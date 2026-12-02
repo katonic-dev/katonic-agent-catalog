@@ -1,12 +1,40 @@
-# Guest Feedback Analysis, a code step. The model does none of this.
+# Guest Feedback Analysis, Code step 2: the four reads as one, and the distinct comments cut into batches for the model. The same text as step.py.
 import json
-import re
 
-THEMES = ["Late delivery", "Wrong or missing item", "Cold food", "App and payment", "Praise", "Other"]
-HARM = "Harm or a safety matter"
-UNLABELLED = "Unlabelled"
 BATCH = 20
-QUOTES = 3
+NOTHING = "No analysis was written and nothing was saved."
+CHANNELS = ("call centre", "app review", "survey", "web form")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_feedback(asked, call_centre, app_review, survey, web_form):
+    """The four reads put together as one read of the period, held to the period and the restaurant asked for: each
+    read must be whole, of its own channel, of the period and of the restaurant. A period with no comment stops."""
+    asked = _loaded(asked)
+    period, site = asked["period"], asked.get("site_id") or ""
+    items = []
+    for channel, read in zip(CHANNELS, (call_centre, app_review, survey, web_form)):
+        read = _loaded(read)
+        if not isinstance(read, dict) or not isinstance(read.get("items"), list):
+            raise SystemExit("The %s comments of %s were not read. %s" % (channel, period, NOTHING))
+        if read.get("total") is not None and int(read["total"]) != len(read["items"]):
+            raise SystemExit("Only %d of %s %s comments of %s were read. %s" % (len(read["items"]), read["total"], channel, period, NOTHING))
+        wrong = [x.get("reference") for x in read["items"] if x.get("channel") != channel
+                 or not str(x.get("date", "")).startswith(period) or (site and x.get("site_id") != site)]
+        if wrong:
+            raise SystemExit("The read of the %s comments holds %s, which is not a %s comment of %s%s. %s"
+                             % (channel, wrong[0], channel, period, " at " + site if site else "", NOTHING))
+        items += read["items"]
+    refs = [x.get("reference") for x in items]
+    if len(refs) != len(set(refs)) or not all(refs):
+        raise SystemExit("The comments of %s cannot be told apart by their references. %s" % (period, NOTHING))
+    if not items:
+        raise SystemExit("The feedback system holds no comments for %s%s. %s" % (period, " at " + site if site else "", NOTHING))
+    return {"period": period, "site_id": site, "items": items, "total": len(items)}
 
 
 def _keys(feedback):
@@ -22,70 +50,10 @@ def make_batches(feedback):
     return ["\n".join(lines[i:i + BATCH]) for i in range(0, len(lines), BATCH)]
 
 
-def _reply_text(r):
-    if isinstance(r, dict):
-        for k in ("text", "result", "output", "content"):
-            if isinstance(r.get(k), str):
-                return r[k]
-        return json.dumps(r)
-    return str(r)
-
-
-def read_labels(replies):
-    """key -> (theme or Unlabelled, harm True/False). A key seen twice with different labels is Unlabelled."""
-    canon = {t.lower(): t for t in THEMES}
-    out, clash = {}, set()
-    for r in replies:
-        for line in _reply_text(r).splitlines():
-            m = re.match(r"^\W*(K\d{3})\s*\|\s*([^|]*?)\s*\|\s*(?:harm\s*:?\s*)?(yes|no)\W*$", line.strip(), re.I)
-            if not m:
-                continue
-            key, theme, harm = m.group(1).upper(), canon.get(m.group(2).strip().lower(), UNLABELLED), m.group(3).lower() == "yes"
-            if key in out and out[key] != (theme, harm):
-                clash.add(key)
-            out[key] = (theme, harm)
-    for k in clash:
-        out[k] = (UNLABELLED, False)
-    return out
-
-
-def analyse(feedback, replies, period=""):
-    items = sorted(feedback["items"], key=lambda x: x["reference"])
-    keys, labels = _keys(feedback), read_labels(replies)
-    by_theme, harm, label_of = {}, [], {}
-    for x in items:
-        theme, is_harm = labels.get(keys[" ".join(str(x["comment"]).split())], (UNLABELLED, False))
-        if is_harm:
-            harm.append(x)
-            label_of[x["reference"]] = HARM
-        else:
-            by_theme.setdefault(theme, []).append(x)
-            label_of[x["reference"]] = theme
-    total = sum(len(v) for v in by_theme.values()) + len(harm)
-    if total != len(items) or len(label_of) != len(items):
-        raise SystemExit("The counts do not add up: %d comments read, %d counted. Nothing was saved." % (len(items), total))
-    themes, parts = [], []
-    for name in THEMES + [UNLABELLED]:
-        rows = by_theme.get(name, [])
-        if name == UNLABELLED and not rows:
-            continue
-        sites = {}
-        for x in rows:
-            sites[x["site_id"]] = sites.get(x["site_id"], 0) + 1
-        quoted = rows[:QUOTES]
-        themes.append({"name": name, "count": len(rows), "counts_by_site": dict(sorted(sites.items(), key=lambda kv: (-kv[1], kv[0]))),
-                       "quoted_references": [x["reference"] for x in quoted]})
-        top = sorted(sites.items(), key=lambda kv: (-kv[1], kv[0]))[:2]
-        parts.append("%s: %d comments%s. Quotes: %s" % (
-            name, len(rows), (", most at %s" % " then ".join("%s (%d)" % kv for kv in top)) if top else "",
-            "; ".join('%s "%s"' % (x["reference"], x["comment"]) for x in quoted) or "none"))
-    harm_part = "%d comments describe harm or a safety matter and go to a person first: %s." % (
-        len(harm), "; ".join('%s (%s, %s) "%s"' % (x["reference"], x["site_id"], x["channel"], x["comment"]) for x in harm) or "none")
-    summary = "%d comments read for %s. %s The other %d by theme, as a model labelled them and code counted them: %s. The counts add up to %d." % (
-        len(items), period or "the period", harm_part, len(items) - len(harm), " | ".join(parts), total)
-    body = {"period": period, "themes": themes, "harm_comments": [x["reference"] for x in harm], "summary": summary,
-            "drafted_by": "Guest Feedback Analysis (code step)"}
-    return body, label_of
-
-feedback = $n_wz_mww179mf_5
-print(json.dumps(make_batches(feedback)))
+true, false, null = True, False, None
+asked = r'''$n_find_the_period.result'''
+call_centre = {{n_read_the_call_centre_comments}}
+app_review = {{n_read_the_app_review_comments}}
+survey = {{n_read_the_survey_comments}}
+web_form = {{n_read_the_web_form_comments}}
+print(json.dumps(make_batches(checked_feedback(asked, call_centre, app_review, survey, web_form))), end="")
