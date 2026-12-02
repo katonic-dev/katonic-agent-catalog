@@ -1,0 +1,21 @@
+# Exit and Offboarding Checklist, Code step 1: the one leaver id in the message. The same text as find_leaver_id in step.py.
+import re
+
+LEAVER_ID = r"\bLVR-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_leaver_id(message):
+    """The one leaver id the message names. It is taken by one pattern from anywhere in the message, so the bare id, a
+    sentence that holds it, "leaver_id: LVR-5901" and the form as JSON all give it. No id, or two different ids, stops
+    the run."""
+    found = sorted(set(re.findall(LEAVER_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one leaver by its id, for example LVR-5901. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.leaver_id: read both.
+message = r'''$trigger.message $trigger.leaver_id'''
+print(find_leaver_id(message), end="")
