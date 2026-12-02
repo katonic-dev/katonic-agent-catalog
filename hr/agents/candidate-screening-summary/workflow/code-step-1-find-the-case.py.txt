@@ -1,0 +1,28 @@
+# Candidate Screening Summary, Code step 1: the candidate id in the message, and the requisition id where it names one. The same text as find_the_case in step.py.
+import json
+import re
+
+CANDIDATE_ID = r"\bCAN-\d{4}\b"
+REQUISITION_ID = r"\bREQ-\d{4}\b"
+NOTHING = "Nothing was summarised or saved."
+
+
+def find_the_case(message):
+    """The one candidate id the message names, and the one requisition id where it names one, as JSON text. Each is
+    taken by one pattern from anywhere in the message, so a sentence, the bare ids, "candidate_id: CAN-5201" and the
+    form as JSON all give them. A message that leaves the requisition empty, as the arrival's does, gives an empty
+    requisition: the system then reads the requisition the candidate applied to. No candidate id, two different
+    candidate ids or two different requisition ids stop the run."""
+    candidates = sorted(set(re.findall(CANDIDATE_ID, message or "")))
+    requisitions = sorted(set(re.findall(REQUISITION_ID, message or "")))
+    if len(candidates) != 1:
+        raise SystemExit("The message must name one candidate by its id, for example CAN-5201. It names %s. %s"
+                         % (", ".join(candidates) if candidates else "none", NOTHING))
+    if len(requisitions) > 1:
+        raise SystemExit("The message must name at most one requisition, and it names %s. %s" % (", ".join(requisitions), NOTHING))
+    return json.dumps({"candidate_id": candidates[0], "requisition_id": requisitions[0] if requisitions else ""})
+
+
+# The message reaches the step as $trigger.message, the form's fields as $trigger.candidate_id and $trigger.requisition_id: read all three.
+message = r'''$trigger.message $trigger.candidate_id $trigger.requisition_id'''
+print(find_the_case(message), end="")
