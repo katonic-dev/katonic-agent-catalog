@@ -42,24 +42,26 @@ Take the rules one at a time, in their order, and go through the whole roster fo
 - Check your list before you answer: every breach has a rule number, and each one can be shown from the times or the hours on the roster.
 
 ## Format
-Start with these lines: the roster number; the site, its name and its town; the week, from its first day to its last; the name and version of the rules; how many colleagues and how many shifts the roster holds.
+Start with these five lines, one each, in this form: "Roster" and the roster number; "Site" and the site's number, its name and its town, separated by commas; "Week" and its first and last day as the roster gives them, joined by "to"; "Rules:" and the name of the rules, a comma and "version" with the version; and how many colleagues and how many shifts the roster holds, for example "12 colleagues and 54 shifts".
 
 Under the heading "Breaches. For the manager who owns the roster.": a Markdown table with these columns, one row for each breach, in the order of the rules.
 | # | Rule | Colleague | Shift | Day | What the roster shows |
-- Rule: the rule's number as the rules write it, with its title.
+- The rows are in the order of the rules: WT-1 to WT-8, then SR-1 to SR-3.
+- Rule: the rule's number as the rules write it, a space and its title, for example "WT-3 Maximum weekly hours". It is never a dash.
 - Colleague: the colleague's number. A dash when the breach is about the site and no single colleague.
 - Shift: the shift's number. A dash when the breach is about the whole week or about a time with nobody on shift.
-- What the roster shows: the figures, for example the two times and the rest between them, and the limit the rule gives.
+- Day: the day with a capital letter, for example "Thursday". A dash when the breach is about the whole week.
+- What the roster shows: one sentence with the figures, for example the two times and the rest between them, and the limit the rule gives.
 If there is no breach, write one line instead of the table: "No breach. The roster keeps every rule."
 
 Under the heading "Changes": the one line "For the manager who owns the roster to make."
 
-Then one line that starts "Draft:" and says whether the check was saved and its version, or that it was not saved and why.
+Then one line that starts "Draft:". When the records said the check was applied, it reads "Draft: version" and the version, then "of the check is saved on roster", the roster number, and ". No shift was changed." Otherwise it says that the check was not saved and what the records said.
 
 The last line is exactly: This check lists breaches. The manager who owns the roster changes it.
 
 ## Saving the draft
-When the check is written, save it once on the roster, through the rostering records. It holds each breach with its rule, the colleague, the shift, the day and what the roster shows. A roster with no breach is saved with no breach. Name the author as Roster Check. A draft changes no shift and publishes nothing.
+When the check is written, save it once on the roster, through the rostering records. It holds each breach with its rule, the colleague, the shift, the day and what the roster shows. A roster with no breach is saved with no breach. Name the author as Roster Check (workflow form). A draft changes no shift and publishes nothing.
 - The records accept only these values, written exactly so. The rule: WT-1, WT-2, WT-3, WT-4, WT-5, WT-6, WT-7, WT-8, SR-1, SR-2 or SR-3. The day: monday, tuesday, wednesday, thursday, friday, saturday or sunday, in lower case. The colleague and the shift: their numbers as the roster gives them.
 - A working time rule, WT-1 to WT-8, needs the colleague. WT-1, WT-2, WT-4, WT-5 and WT-7 need the shift as well, and the shift must be that colleague's. For WT-2 give the later of the two shifts.
 - WT-3, WT-6 and WT-8 are about the whole week: leave the shift and the day empty.

@@ -1,15 +1,34 @@
-"""Roster Check, the code step: every breach of the working time rules (WT-1 to WT-8) and the staffing rules
-(SR-1 to SR-3) in one draft roster, worked out by code. Plain Python, standard library only.
+"""Roster Check, the code steps of the workflow. Plain Python, standard library only.
 
-check_roster(roster, rules) takes the roster exactly as get_draft_roster returns it, and the rules exactly as
-get_working_time_rules returns them (the limits are read from there), and returns
-{"roster_id", "site_id", "week_start", "week_end", "breaches": [...], "summary"} where each breach has the five
-fields save_roster_check accepts: rule, colleague_id, shift_id, day, what_the_roster_shows.
+The people system gives the roster with every shift and the rules with their limits, but it does not say which rule a
+shift breaks: that is worked out here, from the shift times and the limits the rules give. A roster holds no free text
+written by a person, so the workflow has no model step, and code writes every row of the reply.
+
+find_roster(message, rosters)       the one roster the message names, by its id or by its site, or a stop
+check_roster(roster, rules)         every breach of WT-1 to WT-8 and SR-1 to SR-3, with the five fields the save takes
+save_body(roster, rules, asked)     the body of save_roster_check: breaches, summary, author
+render_reply(roster, rules, saved)  the reply, in the shape the agent's instructions set
+
+rosters is what list_draft_rosters returns, roster what get_draft_roster returns, rules what get_working_time_rules
+returns (the limits are read from there) and saved what save_roster_check returns. A function that cannot go on stops
+with one plain sentence (SystemExit), and the step after it does not run.
 
 Rules as Working Time and Staffing Rules version 1.2 states them. A figure exactly on a limit keeps the rule.
 """
 import json
+import re
 from datetime import date
+
+ROSTER_ID = r"\bRS-\d{6}-[RS]\d{3}\b"
+SITE_ID = r"\b[RS]-\d{3}\b"
+AUTHOR = "Roster Check (workflow form)"
+NOTHING = "No check was written and nothing was saved."
+NOT_MINE = r"\b(fix|move|moved|swap|swapped|publish|published|allocate|assign|give|put|cover|shorten|add|change|remove|delete)\b"
+CANNOT = ("Cannot change a roster, allocate a shift or judge a colleague. The manager who owns the roster changes it and "
+          "publishes it.")
+HEADING = "Breaches. For the manager who owns the roster."
+NO_BREACH = "No breach. The roster keeps every rule."
+LAST_LINE = "This check lists breaches. The manager who owns the roster changes it."
 
 # The limits. Each is read from get_working_time_rules where the rules give it as a figure ("limit").
 # Two are given only in the words of a rule, so they stay here: a break is due on a shift longer than 6 hours (WT-4),
@@ -18,6 +37,7 @@ DEFAULT_LIMITS = {"WT-1": 10, "WT-2": 11, "WT-3": 48, "WT-4": 30, "WT-5": 8, "WT
 BREAK_AFTER_HOURS = 6         # WT-4, in the words of the rule only
 YOUNG_EARLIEST = 6 * 60       # WT-7, in the words of the rule only
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+RULE_ORDER = ["WT-1", "WT-2", "WT-3", "WT-4", "WT-5", "WT-6", "WT-7", "WT-8", "SR-1", "SR-2", "SR-3"]
 
 
 def _mins(hhmm):
@@ -119,14 +139,108 @@ def check_roster(roster, rules=None):
                 add("SR-2", lone["colleague_id"] if lone else "", lone["shift_id"] if lone else "", day,
                     "On %s %s on shift at the %s time, %s. The rule asks for %d." % (day.capitalize(), who, label, _hhmm(at), MIN_TO_OPEN_AND_CLOSE))
 
-    out.sort(key=lambda b: (b["rule"], b["colleague_id"], DAYS.index(b["day"]) if b["day"] else -1))
+    out.sort(key=lambda b: (RULE_ORDER.index(b["rule"]), b["colleague_id"], DAYS.index(b["day"]) if b["day"] else -1))
     n = len(out)
     summary = "No breach. The roster keeps every rule." if n == 0 else "%d breach%s of the rules: %s." % (n, "" if n == 1 else "es", ", ".join(b["rule"] for b in out))
     return {"roster_id": roster["roster_id"], "site_id": roster["site_id"], "week_start": roster["week_start"], "week_end": roster["week_end"],
             "rules_document": roster.get("rules_document", ""), "breach_count": n, "breaches": out, "summary": summary}
 
 
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def find_roster(message, rosters):
+    """The one roster the message names: by its roster id, or by its site id looked up in the list of rosters. The ids
+    are taken by their patterns from anywhere in the text, so the bare id, a sentence, the builder's test form and the
+    published form as JSON are all read alike. A message that asks to change, give out or publish a shift stops with
+    the set sentences, and so does a message that names no roster, two rosters or a site with no roster."""
+    text = " ".join(str(message or "").split())
+    rows = (_loaded(rosters) or {}).get("items") or []
+    if re.search(NOT_MINE, re.sub(ROSTER_ID + "|" + SITE_ID, " ", text), re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = set(re.findall(ROSTER_ID, text))
+    for site in sorted(set(re.findall(SITE_ID, re.sub(ROSTER_ID, " ", text)))):
+        held = [r["roster_id"] for r in rows if r.get("site_id") == site]
+        if not held:
+            raise SystemExit("The rostering records hold no roster for %s. %s" % (site, NOTHING))
+        named |= set(held)
+    if len(named) != 1:
+        raise SystemExit("The message must name one roster by its number, such as RS-261130-R014, or one site, such as "
+                         "R-014. It names %s. %s" % (", ".join(sorted(named)) if named else "none", NOTHING))
+    return named.pop()
+
+
+def checked_read(roster, asked=""):
+    """The read of the roster, held to the roster asked for and to the parts the check is written from."""
+    roster = _loaded(roster)
+    if not isinstance(roster, dict) or not roster.get("roster_id"):
+        raise SystemExit("The read of the roster did not come back as one roster. %s" % NOTHING)
+    if asked and roster["roster_id"] != asked:
+        raise SystemExit("The message names %s and the roster that was read is %s. %s" % (asked, roster["roster_id"], NOTHING))
+    missing = [k for k in ("site_id", "site_name", "town", "week_start", "week_end", "opens", "closes", "colleagues", "shifts")
+               if k not in roster]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s"
+                         % (roster["roster_id"], ", ".join(missing), NOTHING))
+    return roster
+
+
+def save_body(roster, rules, asked=""):
+    """The fields of save_roster_check, each given to the Tool step as its own argument."""
+    roster, rules = checked_read(roster, asked), _loaded(rules)
+    if not isinstance(rules, dict) or not rules.get("rules"):
+        raise SystemExit("The rules were not read. %s" % NOTHING)
+    found = check_roster(roster, rules)
+    return {"roster_id": roster["roster_id"], "breaches": found["breaches"], "summary": found["summary"], "drafted_by": AUTHOR}
+
+
+def _rule_title(rules, rule):
+    """WT-3 Maximum weekly hours: the rule's number with its title, as the rules write them."""
+    titles = {r["rule"]: r["title"] for r in rules.get("rules", [])}
+    return _plain("%s %s" % (rule, titles.get(rule, "")))
+
+
+def render_reply(roster, rules, saved):
+    """The reply in the shape the instructions set, written only when the system says the check that was built was saved."""
+    roster, rules, saved = _loaded(roster), _loaded(rules), _loaded(saved)
+    body = save_body(roster, rules)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        said = _plain(saved.get("detail") or saved.get("message") or "") if isinstance(saved, dict) else ""
+        raise SystemExit("The rostering records did not say that the check of %s was saved. No reply was written. %s"
+                         % (roster["roster_id"], said))
+    if draft.get("breaches") != body["breaches"] or draft.get("summary") != body["summary"] or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
+                         "Read the checks on the roster before relying on any of them." % (roster["roster_id"], draft["version"]))
+    out = ["Roster %s" % roster["roster_id"],
+           "Site %s, %s, %s" % (roster["site_id"], roster["site_name"], roster["town"]),
+           "Week %s to %s" % (roster["week_start"], roster["week_end"]),
+           "Rules: %s, version %s" % (rules.get("document", ""), rules.get("version", "")),
+           "%d colleagues and %d shifts" % (len(roster["colleagues"]), len(roster["shifts"])),
+           "", HEADING, ""]
+    if body["breaches"]:
+        out += ["| # | Rule | Colleague | Shift | Day | What the roster shows |", "|---|---|---|---|---|---|"]
+        out += ["| %d | %s | %s | %s | %s | %s |" % (n, _rule_title(rules, b["rule"]), b["colleague_id"] or "-",
+                                                    b["shift_id"] or "-", b["day"].capitalize() or "-",
+                                                    _plain(b["what_the_roster_shows"]))
+                for n, b in enumerate(body["breaches"], start=1)]
+    else:
+        out.append(NO_BREACH)
+    out += ["", "Changes", "For the manager who owns the roster to make.", "",
+            "Draft: version %s of the check is saved on roster %s. No shift was changed." % (draft["version"], roster["roster_id"]),
+            LAST_LINE]
+    return "\n".join(out)
+
+
 if __name__ == "__main__":
+    # python step.py roster.json [rules.json]     prints the breaches
     import sys
     rules = json.load(open(sys.argv[2], encoding="utf-8")) if len(sys.argv) > 2 else None
     print(json.dumps(check_roster(json.load(open(sys.argv[1], encoding="utf-8")), rules), indent=1))

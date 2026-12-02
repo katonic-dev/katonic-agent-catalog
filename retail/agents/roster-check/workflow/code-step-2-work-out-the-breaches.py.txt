@@ -1,14 +1,14 @@
-# Roster Check, the code step. The model does none of this.
+# Roster Check, Code step 2: every breach of the roster, as the body of the save. The same text as step.py.
 import json
 from datetime import date
 
-# The limits. Each is read from get_working_time_rules where the rules give it as a figure ("limit").
-# Two are given only in the words of a rule, so they stay here: a break is due on a shift longer than 6 hours (WT-4),
-# and a young worker's shift starts no earlier than 06:00 (WT-7). The figures below are used when no rules are passed.
+AUTHOR = "Roster Check (workflow form)"
+NOTHING = "No check was written and nothing was saved."
 DEFAULT_LIMITS = {"WT-1": 10, "WT-2": 11, "WT-3": 48, "WT-4": 30, "WT-5": 8, "WT-6": 40, "WT-7": "22:00", "SR-2": 2}
 BREAK_AFTER_HOURS = 6         # WT-4, in the words of the rule only
 YOUNG_EARLIEST = 6 * 60       # WT-7, in the words of the rule only
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+RULE_ORDER = ["WT-1", "WT-2", "WT-3", "WT-4", "WT-5", "WT-6", "WT-7", "WT-8", "SR-1", "SR-2", "SR-3"]
 
 
 def _mins(hhmm):
@@ -25,6 +25,12 @@ def _hours(mins):
     if m == 0:
         return "%d hours" % h
     return "%d hours %d minutes" % (h, m)
+
+
+def _length(shift):
+    """Minutes from the start of a shift to its end. A shift that ends on the next day (end not after start) runs past midnight."""
+    length = _mins(shift["end"]) - _mins(shift["start"])
+    return length + 1440 if length <= 0 else length
 
 
 def _uncovered(shifts, opens, closes):
@@ -63,7 +69,7 @@ def check_roster(roster, rules=None):
         own = sorted((s for s in roster["shifts"] if s["colleague_id"] == cid), key=lambda s: (s["date"], s["start"]))
         week = 0
         for s in own:
-            length = _mins(s["end"]) - _mins(s["start"])
+            length = _length(s)
             week += length
             span = "%s, %s to %s" % (s["day"].capitalize(), s["start"], s["end"])
             if length > MAX_SHIFT_HOURS * 60:
@@ -78,7 +84,7 @@ def check_roster(roster, rules=None):
                     % (span, _hhmm(YOUNG_EARLIEST), _hhmm(YOUNG_LATEST)))
         for before, after in zip(own, own[1:]):
             days = (date.fromisoformat(after["date"]) - date.fromisoformat(before["date"])).days
-            rest = days * 1440 + _mins(after["start"]) - _mins(before["end"])
+            rest = days * 1440 + _mins(after["start"]) - (_mins(before["start"]) + _length(before))
             if rest < MIN_REST_MINUTES:
                 add("WT-2", cid, after["shift_id"], after["day"], "%s of rest: the shift on %s ends at %s and the shift on %s starts at %s. The rule asks for %d hours."
                     % (_hours(rest), before["day"].capitalize(), before["end"], after["day"].capitalize(), after["start"], MIN_REST_MINUTES // 60))
@@ -104,15 +110,43 @@ def check_roster(roster, rules=None):
                 add("SR-2", lone["colleague_id"] if lone else "", lone["shift_id"] if lone else "", day,
                     "On %s %s on shift at the %s time, %s. The rule asks for %d." % (day.capitalize(), who, label, _hhmm(at), MIN_TO_OPEN_AND_CLOSE))
 
-    out.sort(key=lambda b: (b["rule"], b["colleague_id"], DAYS.index(b["day"]) if b["day"] else -1))
+    out.sort(key=lambda b: (RULE_ORDER.index(b["rule"]), b["colleague_id"], DAYS.index(b["day"]) if b["day"] else -1))
     n = len(out)
     summary = "No breach. The roster keeps every rule." if n == 0 else "%d breach%s of the rules: %s." % (n, "" if n == 1 else "es", ", ".join(b["rule"] for b in out))
     return {"roster_id": roster["roster_id"], "site_id": roster["site_id"], "week_start": roster["week_start"], "week_end": roster["week_end"],
             "rules_document": roster.get("rules_document", ""), "breach_count": n, "breaches": out, "summary": summary}
 
-roster = $n_wz_mwvyhseh_12
-if isinstance(roster, str):
-    roster = json.loads(roster)
-rules = {"rules": $n_wz_mwvyho7a_6.rules}
-found = check_roster(roster, rules)
-print(json.dumps({"breaches": found["breaches"], "summary": found["summary"], "drafted_by": "Roster Check (code step)"}), end="")
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(roster, asked=""):
+    """The read of the roster, held to the roster asked for and to the parts the check is written from."""
+    roster = _loaded(roster)
+    if not isinstance(roster, dict) or not roster.get("roster_id"):
+        raise SystemExit("The read of the roster did not come back as one roster. %s" % NOTHING)
+    if asked and roster["roster_id"] != asked:
+        raise SystemExit("The message names %s and the roster that was read is %s. %s" % (asked, roster["roster_id"], NOTHING))
+    missing = [k for k in ("site_id", "site_name", "town", "week_start", "week_end", "opens", "closes", "colleagues", "shifts")
+               if k not in roster]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s"
+                         % (roster["roster_id"], ", ".join(missing), NOTHING))
+    return roster
+
+
+def save_body(roster, rules, asked=""):
+    """The fields of save_roster_check, each given to the Tool step as its own argument."""
+    roster, rules = checked_read(roster, asked), _loaded(rules)
+    if not isinstance(rules, dict) or not rules.get("rules"):
+        raise SystemExit("The rules were not read. %s" % NOTHING)
+    found = check_roster(roster, rules)
+    return {"roster_id": roster["roster_id"], "breaches": found["breaches"], "summary": found["summary"], "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None
+roster = {{n_get_draft_roster}}
+rules = {{n_get_working_time_rules}}
+print(json.dumps(save_body(roster, rules, "$n_find_the_roster.result")), end="")
