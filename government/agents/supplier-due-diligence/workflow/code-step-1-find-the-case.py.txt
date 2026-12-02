@@ -1,0 +1,28 @@
+# Supplier Due Diligence, Code step 1: the one supplier and the one tender the message names. The same text as find_case in step.py.
+import json
+import re
+
+SUPPLIER_ID = r"\bBUS-\d{4}\b"
+TENDER_ID = r"\bTND-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def _one(pattern, text, what, example):
+    found = sorted({x.upper() for x in re.findall(pattern, text, re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one %s by its id, for example %s. It names %s. %s"
+                         % (what, example, ", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+def find_case(message):
+    """The one supplier and the one tender the message names, each by one pattern from anywhere in it: a typed sentence,
+    the bare ids, the builder's test lines of the form, or the published form as JSON. No id, or two different ids of
+    either kind, stops the run. Printed as JSON text, so the Tool step reads each id as a field."""
+    text = str(message or "")
+    return {"supplier_id": _one(SUPPLIER_ID, text, "supplier", "BUS-2108"), "tender_id": _one(TENDER_ID, text, "tender", "TND-9101")}
+
+
+# A typed message reaches the step as $trigger.message, the form's fields as $trigger.supplier_id and $trigger.tender_id: read all three.
+message = r'''$trigger.message $trigger.supplier_id $trigger.tender_id'''
+print(json.dumps(find_case(message)), end="")
