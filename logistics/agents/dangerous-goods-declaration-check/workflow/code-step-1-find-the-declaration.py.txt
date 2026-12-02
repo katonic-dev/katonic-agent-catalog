@@ -1,0 +1,21 @@
+# Dangerous Goods Declaration Check, Code step 1: the one declaration in the message. The same text as find_declaration_id in step.py.
+import re
+
+DECLARATION_ID = r"\bDGD-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_declaration_id(message):
+    """The one dangerous goods declaration id the message names. The id is taken by one pattern from anywhere in the
+    message, so a bare id, a sentence, "declaration_id: DGD-5201", "declaration_id DGD-5201" and the form as JSON all
+    give it. The same id given twice is one id. No id, or two different ids, stops the run."""
+    found = sorted(set(x.upper() for x in re.findall(DECLARATION_ID, str(message or ""), re.I)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one dangerous goods declaration by its id, for example DGD-5201. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.declaration_id: read both.
+message = r'''$trigger.message $trigger.declaration_id'''
+print(find_declaration_id(message), end="")
