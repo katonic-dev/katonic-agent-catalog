@@ -1,0 +1,150 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: contract
+      type: text
+      label: Contract id or today, for example today
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_contract
+  title: Find the contract
+  kind: code
+  config:
+    language: python
+    code: "# Obligation Register, Code step 1: the one contract id in the message, or today. The same text as step.py, cut to what this step needs.\nimport re\n\nCONTRACT_ID = r\"\\b(?:AGR|CTR)-\\d{4}\\b\"\nTODAY = \"today\"\nNOTHING = \"Nothing was prepared or saved.\"\n\n\ndef find_contract(message):\n    \"\"\"The one contract the message names: a customer agreement or a procurement contract by its id. A message that names\n    no contract and says today asks for the run for the company's date. Two different ids, or neither an id nor today,\n    stops the run.\"\"\"\n    found = sorted(set(re.findall(CONTRACT_ID, message or \"\")))\n    if len(found) == 1:\n        return found[0]\n    if not found and re.search(r\"\\btoday\\b\", message or \"\", re.I):\n        return TODAY\n    raise SystemExit(\"The message must name one contract by its id, for example AGR-0000 or CTR-0000, or say today. It \"\n                     \"names %s. %s\" % (\", \".join(found) if found else \"none\", NOTHING))\n\n\nmessage = r'''$trigger.message'''\nprint(find_contract(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_obligation_register
+  title: Read the register
+  kind: tool
+  config:
+    args: '{"contract": "$n_find_the_contract.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_obligation_register (legal connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Obligation Register, Code step 2: hold the system's rows to the record that was read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nTODAY = \"today\"\nAUTHOR = \"Obligation Register (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nMARKS = (\"due soon\", \"not due\", \"overdue\", \"done\", \"done late\", \"waiting\", \"control point\", \"disagree\", \"rules silent\")\nOBLIGATION = re.compile(r\"^OBL-\\d{4}$\")\nNO_EVIDENCE = \"Done with no evidence, \"\nORDER = (((\"rules silent\",), \"for commercial counsel, the rules do not cover it\"),\n         ((\"disagree\",), \"for commercial counsel, the records disagree\"),\n         ((\"control point\",), \"for commercial counsel, a control point first\"),\n         ((\"overdue\",), \"for commercial counsel, an obligation overdue\"),\n         ((\"due soon\",), \"for the obligation owners, obligations due soon\"))\nOTHERWISE = \"for the obligation owners, nothing due\"\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\nCONTROL_WORDS = (\"The row names the record and no motive\",)\nDISAGREE_WORDS = (\"neither is chosen\",)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef due_of(row):\n    \"\"\"The due date a row is ordered by, as the system gives it in the row's facts: its due date, or the earliest of the\n    due dates it gives each way; None for a row with no date.\"\"\"\n    facts = row.get(\"facts\") if isinstance(row.get(\"facts\"), dict) else {}\n    if facts.get(\"due\"):\n        return str(facts[\"due\"])\n    ways = [str(w.get(\"due\")) for w in facts.get(\"ways\") or [] if isinstance(w, dict) and w.get(\"due\")]\n    return min(ways) if ways else None\n\n\ndef order_faults(rows, read):\n    \"\"\"One row for each obligation, in the order of its due date and those with no date last; a control point row right\n    after its obligation's row; for one contract, a row for every obligation of it.\"\"\"\n    faults, seen, last = [], [], None\n    held = [o.get(\"id\") for o in read.get(\"obligations\") or [] if isinstance(o, dict)]\n    dates = []\n    for row in rows:\n        item = row.get(\"item\") if isinstance(row, dict) else None\n        if isinstance(item, str) and OBLIGATION.match(item):\n            if item in seen:\n                faults.append(\"the obligation %s has two rows\" % item)\n            if item not in held:\n                faults.append(\"the row %s is for an obligation the read does not hold\" % item)\n            seen.append(item)\n            last = item\n            dates.append(due_of(row))\n        elif isinstance(item, str) and item.startswith(NO_EVIDENCE):\n            if item[len(NO_EVIDENCE):] != last:\n                faults.append(\"the row %s does not come right after the row of its obligation\" % item)\n        else:\n            faults.append(\"the row %s is not an obligation or a control point on one\" % _plain(item))\n    dated = [d for d in dates if d is not None]\n    if dated != sorted(dated) or dates != dated + [None] * (len(dates) - len(dated)):\n        faults.append(\"the rows are not in the order of their due dates, those with no date last\")\n    if not str(read.get(\"for\", \"\")).startswith(TODAY) and sorted(seen) != sorted(held):\n        faults.append(\"the rows are not one for each obligation of the contract\")\n    return faults\n\n\ndef fits(item, mark):\n    \"\"\"Whether a row of this kind can carry this mark.\"\"\"\n    if item.startswith(NO_EVIDENCE):\n        return mark == \"control point\"\n    return mark in MARKS and mark != \"control point\"\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the register that was read. Returns the rows in the rules' order. Any fault stops the run\n    before anything is saved. No date is worked out here and no row is judged again: the code only checks that the read\n    hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"register_id\") or not read.get(\"for\") \\\n            or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The obligation register was not read. %s\" % NOTHING)\n    rid, added = read[\"register_id\"], read[\"added_by_the_company\"]\n    if asked_for and not (read[\"for\"] == asked_for or (asked_for == TODAY and str(read[\"for\"]).startswith(TODAY))):\n        raise SystemExit(\"The message names %s and the register that was read is for %s. %s\" % (asked_for, read[\"for\"], NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (rid, NOTHING))\n    if not rows and not str(read[\"for\"]).startswith(TODAY):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (rid, NOTHING))\n    faults = order_faults(rows, read)\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        elif isinstance(row.get(\"item\"), str) and not fits(row[\"item\"], row[\"standing\"]):\n            faults.append('the row %s has the mark \"%s\", which that row cannot have' % (name, row[\"standing\"]))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")) or not _plain(row.get(\"source\")):\n            faults.append(\"the row %s has no sentence, no rule or no contract and owner\" % name)\n        if row.get(\"standing\") == \"control point\" and not any(w in str(row.get(\"sentence\")) for w in CONTROL_WORDS):\n            faults.append(\"the control point row %s does not say that it names the record and no motive\" % name)\n        if row.get(\"standing\") == \"disagree\" and not any(w in str(row.get(\"sentence\")).lower() for w in DISAGREE_WORDS):\n            faults.append(\"the row %s marked disagree does not say that neither record is chosen\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's register %s does not hang together: %s. %s\" % (rid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef by_mark(rows):\n    \"\"\"The rows by mark, in the order each mark first comes: \"Due soon: OBL-9000; Not due: OBL-9001.\" No count.\"\"\"\n    groups = {}\n    for r in rows:\n        groups.setdefault(r[\"standing\"], []).append(_plain(r[\"item\"]))\n    return \"; \".join(\"%s: %s\" % (m[:1].upper() + m[1:], \", \".join(items)) for m, items in groups.items()) + \".\" if rows \\\n        else \"No obligation is overdue, due soon, at a control point, disagreeing or silent.\"\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case, the rows by mark, the control points, who decides.\"\"\"\n    contracts = [_plain(read.get(\"contracts\", {}).get(c, c)) for c in read.get(\"contracts_read\") or []]\n    out = [\"Obligation register for %s; the contracts read: %s.\" % (read[\"for\"], \"; \".join(contracts) if contracts else \"none\"),\n           \"The rows by mark: %s\" % by_mark(rows)]\n    control = [r[\"item\"] for r in rows if r[\"standing\"] == \"control point\"]\n    if control:\n        out.append(\"Control point: %s. Each row names the record that holds it and no motive.\" % \"; \".join(control))\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"Each obligation's owner acts, and commercial counsel decides an obligation overdue%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return [_plain(x) for x in out]\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_obligation_register: the contract (or today), one row for each row the system gives, with its\n    obligation, its contract, clause and owner, its sentence with the due date, and its mark as given, the system's\n    proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    contract = TODAY if str(read[\"for\"]).startswith(TODAY) else read[\"for\"]\n    return {\"contract\": contract,\n            \"rows\": [{\"obligation\": _plain(r[\"item\"]), \"contract_clause_and_owner\": _plain(r[\"source\"]),\n   \
+      \                   \"due_date\": _plain(r[\"sentence\"]), \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_obligation_register}}\nprint(json.dumps(save_body(read, \"$n_find_the_contract.result\")), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_obligation_register
+  title: Save the register
+  kind: tool
+  config:
+    args: '{"contract": "$n_check_the_read.json.contract", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_obligation_register (legal connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Obligation Register, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nTODAY = \"today\"\nAUTHOR = \"Obligation Register (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nMARKS = (\"due soon\", \"not due\", \"overdue\", \"done\", \"done late\", \"waiting\", \"control point\", \"disagree\", \"rules silent\")\nOBLIGATION = re.compile(r\"^OBL-\\d{4}$\")\nNO_EVIDENCE = \"Done with no evidence, \"\nORDER = (((\"rules silent\",), \"for commercial counsel, the rules do not cover it\"),\n         ((\"disagree\",), \"for commercial counsel, the records disagree\"),\n         ((\"control point\",), \"for commercial counsel, a control point first\"),\n         ((\"overdue\",), \"for commercial counsel, an obligation overdue\"),\n         ((\"due soon\",), \"for the obligation owners, obligations due soon\"))\nOTHERWISE = \"for the obligation owners, nothing due\"\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\nCONTROL_WORDS = (\"The row names the record and no motive\",)\nDISAGREE_WORDS = (\"neither is chosen\",)\nHEADING = \"Draft obligation register. For commercial counsel. Not issued.\"\nCOLUMNS = \"| # | Obligation | Contract, clause and owner | Due date | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef due_of(row):\n    \"\"\"The due date a row is ordered by, as the system gives it in the row's facts: its due date, or the earliest of the\n    due dates it gives each way; None for a row with no date.\"\"\"\n    facts = row.get(\"facts\") if isinstance(row.get(\"facts\"), dict) else {}\n    if facts.get(\"due\"):\n        return str(facts[\"due\"])\n    ways = [str(w.get(\"due\")) for w in facts.get(\"ways\") or [] if isinstance(w, dict) and w.get(\"due\")]\n    return min(ways) if ways else None\n\n\ndef order_faults(rows, read):\n    \"\"\"One row for each obligation, in the order of its due date and those with no date last; a control point row right\n    after its obligation's row; for one contract, a row for every obligation of it.\"\"\"\n    faults, seen, last = [], [], None\n    held = [o.get(\"id\") for o in read.get(\"obligations\") or [] if isinstance(o, dict)]\n    dates = []\n    for row in rows:\n        item = row.get(\"item\") if isinstance(row, dict) else None\n        if isinstance(item, str) and OBLIGATION.match(item):\n            if item in seen:\n                faults.append(\"the obligation %s has two rows\" % item)\n            if item not in held:\n                faults.append(\"the row %s is for an obligation the read does not hold\" % item)\n            seen.append(item)\n            last = item\n            dates.append(due_of(row))\n        elif isinstance(item, str) and item.startswith(NO_EVIDENCE):\n            if item[len(NO_EVIDENCE):] != last:\n                faults.append(\"the row %s does not come right after the row of its obligation\" % item)\n        else:\n            faults.append(\"the row %s is not an obligation or a control point on one\" % _plain(item))\n    dated = [d for d in dates if d is not None]\n    if dated != sorted(dated) or dates != dated + [None] * (len(dates) - len(dated)):\n        faults.append(\"the rows are not in the order of their due dates, those with no date last\")\n    if not str(read.get(\"for\", \"\")).startswith(TODAY) and sorted(seen) != sorted(held):\n        faults.append(\"the rows are not one for each obligation of the contract\")\n    return faults\n\n\ndef fits(item, mark):\n    \"\"\"Whether a row of this kind can carry this mark.\"\"\"\n    if item.startswith(NO_EVIDENCE):\n        return mark == \"control point\"\n    return mark in MARKS and mark != \"control point\"\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the register that was read. Returns the rows in the rules' order. Any fault stops the run\n    before anything is saved. No date is worked out here and no row is judged again: the code only checks that the read\n    hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"register_id\") or not read.get(\"for\") \\\n            or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The obligation register was not read. %s\" % NOTHING)\n    rid, added = read[\"register_id\"], read[\"added_by_the_company\"]\n    if asked_for and not (read[\"for\"] == asked_for or (asked_for == TODAY and str(read[\"for\"]).startswith(TODAY))):\n        raise SystemExit(\"The message names %s and the register that was read is for %s. %s\" % (asked_for, read[\"for\"], NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (rid, NOTHING))\n    if not rows and not str(read[\"for\"]).startswith(TODAY):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (rid, NOTHING))\n    faults = order_faults(rows, read)\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        elif isinstance(row.get(\"item\"), str) and not fits(row[\"item\"], row[\"standing\"]):\n            faults.append('the row %s has the mark \"%s\", which that row cannot have' % (name, row[\"standing\"]))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")) or not _plain(row.get(\"source\")):\n            faults.append(\"the row %s has no sentence, no rule or no contract and owner\" % name)\n        if row.get(\"standing\") == \"control point\" and not any(w in str(row.get(\"sentence\")) for w in CONTROL_WORDS):\n            faults.append(\"the control point row %s does not say that it names the record and no motive\" % name)\n        if row.get(\"standing\") == \"disagree\" and not any(w in str(row.get(\"sentence\")).lower() for w in DISAGREE_WORDS):\n            faults.append(\"the row %s marked disagree does not say that neither record is chosen\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's register %s does not hang together: %s. %s\" % (rid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef by_mark(rows):\n    \"\"\"The rows by mark, in the order each mark first comes: \"Due soon: OBL-9000; Not due: OBL-9001.\" No count.\"\"\"\n    groups = {}\n    for r in rows:\n        groups.setdefault(r[\"standing\"], []).append(_plain(r[\"item\"]))\n    return \"; \".join(\"%s: %s\" % (m[:1].upper() + m[1:], \", \".join(items)) for m, items in groups.items()) + \".\" if rows \\\n        else \"No obligation is overdue, due soon, at a control point, disagreeing or silent.\"\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case, the rows by mark, the control points, who decides.\"\"\"\n    contracts = [_plain(read.get(\"contracts\", {}).get(c, c)) for c in read.get(\"contracts_read\") or []]\n    out = [\"Obligation register for %s; the contracts read: %s.\" % (read[\"for\"], \"; \".join(contracts) if contracts else \"none\"),\n           \"The rows by mark: %s\" % by_mark(rows)]\n    control = [r[\"item\"] for r in rows if r[\"standing\"] == \"control point\"]\n    if control:\n        out.append(\"Control point: %s. Each row names the record that holds it and no motive.\" % \"; \".join(control))\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"Each obligation's owner acts, and commercial counsel decides an obligation overdue%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return [_plain(x) for x in out]\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_obligation_register: the contract (or today), one row for each row the system gives, with its\n    obligation, its contract, clause and owner, its sentence with the due date, and its mark as given, the system's\n    proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read,\
+      \ asked_for)\n    contract = TODAY if str(read[\"for\"]).startswith(TODAY) else read[\"for\"]\n    return {\"contract\": contract,\n            \"rows\": [{\"obligation\": _plain(r[\"item\"]), \"contract_clause_and_owner\": _plain(r[\"source\"]),\n                      \"due_date\": _plain(r[\"sentence\"]), \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied\n    must hold the rows and the proposal that were sent, on the register that was read, or no reply is written.\"\"\"\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"] \\\n                or saved.get(\"register_id\") != read[\"register_id\"]:\n            raise SystemExit(\"The saved draft %s, version %s, does not hold the rows and the proposal that were checked. \"\n                             \"No reply was written. Read the registers saved before relying on any of them.\"\n                             % (read[\"register_id\"], draft[\"version\"]))\n        return (\"Saved: version %s of the obligation register is saved as a draft. No obligation was marked done and \"\n                \"nothing was sent.\" % draft[\"version\"])\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The legal system did not say that the register %s was saved. No reply was written.\" % read[\"register_id\"])\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the chat form's shape. Every date and sentence is the system's, from the read of the register.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, _plain(r[\"item\"]), _plain(r[\"source\"]), _plain(r[\"sentence\"]), r[\"standing\"])\n            for n, r in enumerate(rows, start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_obligation_register}}\nsaved = {{n_save_obligation_register}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_contract
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_contract
+  target: n_get_obligation_register
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_obligation_register
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_obligation_register
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_obligation_register
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
