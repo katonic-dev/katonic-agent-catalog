@@ -15,10 +15,12 @@ started_by: A new public review arriving in the customer care system. A person c
 meets_people_through: application
 application: Customer care desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, one model step marks what the reviewer's words
+# describe, Code steps check its quotes, write the reply or the mark from fixed sentences that follow the Brand Voice
+# Guide, save the draft and write the reply in the shape instructions.md sets.
 platform:
   kind: chat
-  tier: balanced
+  tier: reasoning
 
 needs:
   - id: customer-care
@@ -26,16 +28,20 @@ needs:
     required: true
     label: The company's customer care system, to read a public review and to save a reply, or a mark for a person, as a draft
     operations:
-      - list_public_reviews
       - get_public_review
       - save_review_reply
+  - id: store-records
+    kind: api
+    required: true
+    label: The company's store list, to name the store a review is about
+    operations: [list_sites]
   - id: brand-voice-guide
     kind: knowledge_source
-    required: true
-    label: A knowledge source that holds the company's Brand Voice Guide
+    required: false
+    label: A knowledge source that holds the company's Brand Voice Guide. The workflow keeps the guide in the fixed sentences of its code, so it is for the person who checks and changes them
     met_by: [SharePoint, Confluence, Google Drive, Notion, File Upload]
 
-demo_retailer_systems: [care]
+demo_retailer_systems: [care, stores]
 
 stops_for_a_person:
   - A person posts every reply. The agent has no operation that publishes one.
