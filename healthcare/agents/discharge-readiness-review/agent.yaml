@@ -20,11 +20,11 @@ meets_people_through: application
 application: Patient access and flow desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
-# admission's id and reads the reply. One read gives the whole case: the
+# The desk, or the arrival of an admission nearing discharge, sends one message
+# with the admission's id and reads the reply. One read gives the whole case: the
 # encounter as recorded with the ward, bed, consultant responsible, expected
 # date of discharge, destination, discharge plan and every record behind a
 # criterion; and under what the organisation worked out the patient with any
@@ -32,7 +32,8 @@ platform:
 # the days since medically optimised, the follow-up appointment, each delay
 # record with its source, and one measure for each criterion with a standing
 # and a sentence. So the agent holds no operation of the register or of the
-# access system and does not read the discharge criteria apart.
+# access system, does not read the discharge criteria apart, and code writes
+# every row.
 needs:
   - id: inpatient-system
     kind: api
