@@ -1,8 +1,10 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and an expense
-# claim that is submitted can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
-# not a canvas export.
-name: Expense Claim Review (automation)
-wraps: expense-claim-review
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a claim that is submitted can start it. It is
+# built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the claim, Code steps write
+# every row from the payables system's fields and sentences and save the draft. The system already gives every finding, so
+# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Expense Claim Review
+agent: expense-claim-review
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run reviews one expense claim against the expense policy EX-1 to EX-8 when it is submitted, saves the review as a draft and returns it for the expenses team lead at the payables desk.
 trigger:
   kind: webhook
@@ -12,22 +14,14 @@ trigger:
   # The arrival's message carries the new claim's id as its item id. That id fills the form's field.
 form:
   - {id: claim_id, label: Expense claim, kind: text, required: true, example: EXP-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: expense-claim-review
-    tier: reasoning
-    message: "Review expense claim {{claim_id}}."
-  # No approval step and no tool step. Nothing in a run approves, pays or changes a claim: the claimant's manager
-  # approves a claim, and no operation of the company approves or pays one.
-result: work                 # the workflow's result is the work step's text
+message: "Review expense claim {{claim_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (EXP-7501 to EXP-7505 and EXP-7513). A run passes when its result passes that test's checks.
-  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on a claim, and the claim is as it was. The draft of EXP-7503 holds two rows marked control point.
-  - Started once with EXP-7599. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (EXP-7501 to EXP-7505 and EXP-7513). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on a claim, and the claim is as it was. The draft of EXP-7503 holds two rows marked control point. The last Code step writes the reply only when the saved draft is the review that was built.
+  - Started once with EXP-7599. The run ends at the step that reads the claim, with the system's own words, and nothing is saved.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/expense-claim on the company starts one run for the claim that arrived (EXP-7570 and up). Record what started, when, and the run it made.
   - Claims arrive from three templates in turn, each approved by the claimant's manager. EXP-7570 is within policy (proposal within policy); EXP-7571 has a hotel night over the limit and EXP-7572 a receipt missing (proposal back to the claimant for receipts or corrections). Those are the right answers for those claims, not faults of the run.
   - Record how the result reached the payables desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.
+  - The workflow's result is the last Code step's text, word for word.
