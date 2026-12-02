@@ -231,3 +231,36 @@ def test_pir_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, i
     saved = client.post("/assurance/incidents/%s/reviews" % incident_id, json=body, headers=H).json()
     reply = run(pasted(files["4"], message, {**tools, "judge_the_cause": answer, "save_incident_review": saved}, as_json))
     assert reply == s.render_reply(incident, gaps, form, s.check_answer(incident, gaps, form, answer), saved)
+
+
+def test_pir_a_recorded_cause_quoted_under_its_ticket_is_left_out_and_is_no_fault(client):
+    """A model may give the cause a ticket recorded on closing as a cause record, with the ticket's id as its source.
+    Code already writes that cause from the ticket's own field, so the entry is left out and the body is the same."""
+    s = step(PIR)
+    for incident_id in INCIDENTS:
+        incident, gaps, form = reads(client, incident_id)
+        recorded = s.recorded_causes(incident)
+        if not recorded:
+            continue
+        ticket = next(t for t in incident["tickets"] if t["id"] == recorded[0]["ticket_id"])
+        words = " ".join(str(ticket["closure"]["recorded_cause"]).split())
+        right = right_answer(incident_id)
+        with_ticket = json.loads(json.dumps(right))
+        with_ticket["cause_records"] = [{"source": ticket["id"], "says": words}] + with_ticket["cause_records"]
+        bodies = [s.save_body(incident, gaps, form, s.check_answer(incident, gaps, form, a)) for a in (right, with_ticket)]
+        assert bodies[0] == bodies[1], incident_id
+        break
+    else:
+        raise AssertionError("no incident of the operator has a ticket that recorded a cause")
+
+
+def test_pir_a_ticket_id_with_other_words_is_still_refused(client):
+    s = step(PIR)
+    incident_id = next(i for i in INCIDENTS if s.recorded_causes(reads(client, i)[0]))
+    incident, gaps, form = reads(client, incident_id)
+    ticket_id = s.recorded_causes(incident)[0]["ticket_id"]
+    wrong = right_answer(incident_id)
+    wrong["cause_records"] = [{"source": ticket_id, "says": "words the ticket does not hold"}]
+    with pytest.raises(SystemExit) as stop:
+        s.check_answer(incident, gaps, form, wrong)
+    assert "is not a note of the incident" in str(stop.value)
