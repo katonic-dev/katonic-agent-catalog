@@ -1,0 +1,103 @@
+"""Every pack's workflow canvases are what tools/make_canvases.py writes from the agents' workflow/ folders, and each
+canvas is a workflow the builder can take: one Request, one Result, unique step names, edges between steps that are
+there, each Code step its code file, and each Tool step a tool the agent or its workflow holds."""
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "tools"))
+import make_canvases as tool  # noqa: E402
+
+CASES = [(pack, agent) for pack in tool.WRITTEN_HERE for agent in tool.workflow_agents(pack)]
+GENERATED = [(pack, agent) for pack, agent in CASES if agent not in tool.settings(pack)["hand_written"]]
+
+
+def load(path):
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def bodies():
+    return {pack: tool.bodies_for(pack) for pack in tool.WRITTEN_HERE}
+
+
+def test_every_pack_with_canvases_is_written_here_or_said_to_be_written_elsewhere():
+    with_canvases = sorted({p.parents[2].name for p in REPO.glob("*/agents/*/workflow.canvas.yaml")})
+    assert with_canvases, "no canvas file found"
+    for pack in with_canvases:
+        assert pack in tool.WRITTEN_HERE or pack in tool.WRITTEN_ELSEWHERE, f"{pack} has canvases no tool is named for"
+    assert not set(tool.WRITTEN_HERE) & set(tool.WRITTEN_ELSEWHERE)
+
+
+@pytest.mark.parametrize("pack", tool.WRITTEN_HERE)
+def test_every_workflow_agent_of_the_pack_has_a_canvas(pack):
+    agents = tool.workflow_agents(pack)
+    assert agents, f"{pack} has no workflow agent"
+    missing = [a for a in agents if not (tool.agents_folder(pack) / a / "workflow.canvas.yaml").is_file()]
+    assert not missing, f"run: py tools/make_canvases.py {pack}"
+
+
+@pytest.mark.parametrize("pack,agent", GENERATED, ids=lambda v: v)
+def test_the_canvas_is_what_the_tool_writes_from_the_folder(pack, agent, bodies):
+    canvas, notes = tool.build(pack, agent, bodies[pack])
+    if tool.settings(pack)["strict"]:
+        assert not notes, notes
+    on_file = (tool.agents_folder(pack) / agent / "workflow.canvas.yaml").read_text(encoding="utf-8")
+    assert on_file == tool.text_of(pack, canvas), f"a hand edit, or a folder changed since: run py tools/make_canvases.py {pack} {agent}"
+
+
+@pytest.mark.parametrize("pack,agent", CASES, ids=lambda v: v)
+def test_the_canvas_is_a_workflow_of_the_folder(pack, agent):
+    folder = tool.agents_folder(pack) / agent
+    canvas = load(folder / "workflow.canvas.yaml")
+    flow = load(folder / "workflow.yaml")
+    assert canvas["type"] == "workflow_dag"
+    nodes = canvas["nodes"]
+    ids = [n["id"] for n in nodes]
+    assert len(ids) == len(set(ids)), "two steps share a name"
+    kinds = [n["kind"] for n in nodes]
+    assert kinds.count("in") == 1 and kinds.count("out") == 1, "a canvas has one Request step and one Result step"
+    assert set(kinds) <= {"in", "code", "tool", "llm", "approve", "out"}
+
+    edges = canvas["edges"]
+    assert len({e["id"] for e in edges}) == len(edges), "two edges share an id"
+    for edge in edges:
+        assert edge["source"] in ids and edge["target"] in ids, f"edge {edge['id']} joins a step that is not there"
+
+    # the Request step asks for the form's fields
+    fields = tool.form_fields(flow)
+    inputs = [i["id"] for i in nodes[kinds.index("in")]["config"]["inputs"]]
+    assert inputs and inputs == [f["id"] for f in fields][:len(inputs)]
+    if not tool.settings(pack)["first_field_only"]:
+        assert inputs == [f["id"] for f in fields]
+
+    # each Code step is the text of one of the folder's code files, as it is
+    files = [tool.code_source(pack, p.read_text(encoding="utf-8"), fields)
+             for p in sorted((folder / "workflow").glob("code-step-*.py.txt"))]
+    if agent in tool.settings(pack)["hand_written"]:  # written by hand as a YAML block that drops the last line break
+        files = [text.rstrip("\n") for text in files]
+    for node in nodes:
+        if node["kind"] == "code":
+            assert node["config"]["code"] in files, f"{node['id']} is not the text of a code file of workflow/"
+
+    # each Tool step is a tool the agent holds, or one its workflow runs after an approval
+    rows = {r["title"]: r for r in tool.step_rows((folder / "workflow" / "README.md").read_text(encoding="utf-8"))}
+    needs = {op for need in load(folder / "agent.yaml").get("needs", []) for op in need.get("operations", [])}
+    after_approval = {s["tool"] for s in flow.get("steps") or [] if s.get("kind") == "tool"}
+    approved = False
+    for node in nodes:
+        if node["kind"] == "approve":
+            approved = True
+        if node["kind"] != "tool":
+            continue
+        if not tool.settings(pack)["stop_at_approve"]:
+            assert node["sub"], f"{node['id']} does not say which tool to pick"
+        name = node["sub"].split()[0] if node["sub"] else tool.re.search(r"`([a-z_]+)`", rows[node["title"]]["uses"]).group(1)
+        if approved:
+            assert name in after_approval, f"{name} runs after the approval but workflow.yaml names no such step"
+        else:
+            assert name in needs, f"{name} is not an operation agent.yaml lists under needs"
+        assert '"body"' not in node["config"]["args"], "a save gives its body's fields as separate arguments"
