@@ -28,46 +28,34 @@ Checks each line of a carrier invoice against the carrier's contract under the o
 - Write to the carrier.
 - Work out an expected amount, a variance or a total of its own, or mark a line by its own reading.
 - Judge a person or a carrier, or name a cause or a motive the records do not show.
-- Guarantee the same words on every run. The audit is a draft for the freight payables officer. Run the tests on your own model before you rely on it.
+- Answer a question after the audit. A workflow does one job on one message.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The operator's freight system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The audit read already gives the carrier's contract and its other invoices, so the agent reads neither apart.
-- The Freight and fleet desk, which sends the invoice's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Freight and fleet desk, which sends the invoice's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_carrier_invoice_audit` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft carrier invoice audit. For the freight payables officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Line cell names the line and is never a dash) with one row for each invoice line, then the rows Duplicates and Invoice total, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the freight system's read gives every line, amount, standing and sentence the reply needs, and code writes the reply. An invoice the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Carrier Invoice Audit (automation)".
-- **The form.** One field, "Carrier invoice": the invoice's id.
-- **What a run does.** One work step hands the agent the message "Audit carrier invoice" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A call. When a carrier invoice arrives, the freight system calls the workflow with the invoice's id. On the invented operator, `POST /admin/simulate/carrier-invoice` makes one arrive, numbered from `CIN-7270`, its lines on the delivered shipments `SHP-7150` to `SHP-7159`.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `PORT_TODAY=2026-11-30`:
+Against the simulated operator at its starting data, started with `PORT_TODAY=2026-11-30`:
 
 - `CIN-7201`: line 1 is 10.60 over, exactly at the tolerance, so within it; line 4 is priced by card A, in force on the shipment date. Proposal: every line within the tolerance.
 - `CIN-7202`: fuel at 15% where the card gives 10%, waiting time billed 20.00 under, and a congestion surcharge the contract does not name. Proposal: lines outside the tolerance.
 - `CIN-7203`: the invoice number `DH-5502` was used before on `CIN-7213`, line 1 repeats a container and shipment date, line 2 is the same container on another date, and line 3 bills `SHP-7199`, which is not held. Proposal: a duplicate or a shipment not held.
 - `CIN-7204`: waiting time of 90.00 by the driver's handheld, 48.75 by the site's gate log: disagree. Proposal: the records disagree.
 - `CIN-7205`: a 45 ft container on a rail card that prices 20 ft and 40 ft only: rules silent. Proposal: the rules do not cover it.
-- `CIN-7299`: the system holds no such invoice. Two sentences, and nothing is saved.
+- `CIN-7299`: the system holds no such invoice. The run stops at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is made up.
 
 ## Where it stops for a person
 
