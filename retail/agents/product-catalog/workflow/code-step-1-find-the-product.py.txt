@@ -1,0 +1,60 @@
+# Product Catalog, Code step 1: the one new product the message names. The same text as find_product in step.py.
+import json
+import re
+
+LINE_ID = r"\b[A-Z]{2}-\d{4}\b"
+NOTHING = "No description was drafted and nothing was saved."
+NOT_MINE = (r"\b(publish|publishes|published|claim|claims|healthy|superfood|gluten[- ]free|vegan|organic|best|finest|"
+            r"perfect|amazing|delicious|miracle)\b")
+CANNOT = ("Cannot publish a listing, add a claim or work out an allergen. A content lead reads and publishes every "
+          "description.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _rows(new_products):
+    new_products = _loaded(new_products)
+    if not isinstance(new_products, dict) or not isinstance(new_products.get("items"), list):
+        raise SystemExit("The read of the new products did not come back as a list. %s" % NOTHING)
+    return new_products["items"]
+
+
+def find_product(message, new_products):
+    """The one new product the message names, by its line id taken by one pattern from anywhere in the text, so that the
+    bare id, a sentence, the builder's test form, the published form as JSON and the event's item id are all read alike.
+    A message that asks to publish, to add a claim or to use a word the style guide rules out stops with the set
+    sentences. A message that names no product stops with the new products that have no description yet; one that
+    names two, a line that is not a new product, and a product that already has a published description stop too."""
+    text = " ".join(str(message or "").split())
+    rows = _rows(new_products)
+    if re.search(NOT_MINE, re.sub(LINE_ID, " ", text), re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = sorted(set(re.findall(LINE_ID, text)))
+    if not named:
+        waiting = ["%s %s" % (r["sku"], _plain(r.get("name"))) for r in sorted(rows, key=lambda r: r["sku"])
+                   if r.get("status") == "awaiting_description"]
+        raise SystemExit("No product was named. The new products with no description yet are: %s. Name one of them. %s"
+                         % ("; ".join(waiting) if waiting else "none", NOTHING))
+    if len(named) > 1:
+        raise SystemExit("The message must name one product, and it names %s. %s" % (", ".join(named), NOTHING))
+    row = [r for r in rows if r.get("sku") == named[0]]
+    if not row:
+        raise SystemExit("The catalogue holds no new product %s. %s" % (named[0], NOTHING))
+    if row[0].get("status") != "awaiting_description":
+        raise SystemExit("%s already has a published description. %s" % (named[0], NOTHING))
+    return named[0]
+
+
+true, false, null = True, False, None
+new_products = {{n_list_new_products}}
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.product'''
+print(find_product(message, new_products), end="")

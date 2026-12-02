@@ -17,8 +17,10 @@ started_by: "A new product arriving in the catalogue system. A person can also n
 meets_people_through: application
 application: Product data desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for. It reads no
-# image: the catalogue system gives each image as a description in words.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, one model step names the things the
+# image descriptions say are in a picture, Code steps check those tags, write the description from the
+# specification, save the draft and write the reply in the shape instructions.md sets. It reads no image: the
+# catalogue system gives each image as a description in words.
 platform:
   kind: chat
   tier: reasoning
