@@ -1,0 +1,70 @@
+# Audit Evidence, Code step 2: check the read and the plan, and print the systems in scope and the sampled changes. The same text as checked_test and plan in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+TEST_KEYS = ("test_id", "title", "policy_id", "clause", "systems_in_scope", "period_from", "period_to", "evidence_plan")
+ACCESS_ITEM = r"^Access review of (\S+) for (\d{4}-Q[1-4])$"
+MFA_ITEM = r"^Latest access review of (\S+) showing the multi-factor status of staff accounts$"
+CHANGE_ITEM = r"^Change record (CHG-\d{4}) with a rollback plan and a named approver$"
+RECOVERY_ITEM = r"^Latest recovery test of (\S+), dated within the 12 months before the bank date$"
+EXEMPTION_ITEM = r"^Any exemption from multi-factor sign-in, with the ticket that approved it$"
+ITEM_KINDS = (("access_review", ACCESS_ITEM), ("access_review", MFA_ITEM), ("change_record", CHANGE_ITEM),
+              ("recovery_test", RECOVERY_ITEM), ("ticket", EXEMPTION_ITEM))
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _kind_of(item):
+    """The kind of a plan item and what its words name, or None for an item this workflow does not collect."""
+    for record_type, pattern in ITEM_KINDS:
+        hit = re.match(pattern, _plain(item.get("item", "")))
+        if hit and item.get("record_type") == record_type:
+            return pattern, hit.groups()
+    return None
+
+
+def checked_test(test, asked_for=""):
+    """The read of the control test, held to the test asked for and to a plan whose every item this workflow collects."""
+    test = _loaded(test)
+    if not isinstance(test, dict) or not test.get("test_id"):
+        raise SystemExit("The read of the control test did not come back as one test. %s" % NOTHING)
+    if asked_for and test["test_id"] != asked_for:
+        raise SystemExit("The message names %s and the test that was read is %s. %s" % (asked_for, test["test_id"], NOTHING))
+    missing = [k for k in TEST_KEYS if not test.get(k)]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the pack is written from. %s" % (test["test_id"], ", ".join(missing), NOTHING))
+    numbers = [i.get("item_no") for i in test["evidence_plan"]]
+    if len(set(numbers)) != len(numbers):
+        raise SystemExit("The evidence plan of %s gives one item number twice. %s" % (test["test_id"], NOTHING))
+    for item in test["evidence_plan"]:
+        if _kind_of(item) is None:
+            raise SystemExit('Item %s of the plan of %s, "%s", is not a kind of item this workflow collects, so a pack '
+                             'would look complete and is not saved. %s' % (item.get("item_no"), test["test_id"],
+                                                                           _plain(item.get("item")), NOTHING))
+    return test
+
+
+def _sample(test):
+    """The change ids the plan names, in plan order."""
+    return [_kind_of(i)[1][0] for i in test["evidence_plan"] if _kind_of(i)[0] == CHANGE_ITEM]
+
+
+def plan(test):
+    """What the four list reads are given: every system in scope, and the changes the plan samples (empty for none)."""
+    test = _loaded(test)
+    return {"systems": ",".join(test["systems_in_scope"]), "change_ids": ",".join(_sample(test))}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+test = {{n_get_control_test}}
+print(json.dumps(plan(checked_test(test, "$n_find_the_test.result"))), end="")
