@@ -218,10 +218,17 @@ def test_a_workflow_agent_has_a_workflow_file_and_no_other_agent_has_one(folder)
     assert (folder / "workflow.yaml").is_file() is is_workflow
 
 
-@pytest.mark.parametrize("folder", WORKFLOW_FOLDERS, ids=lambda p: p.name)
-def test_a_workflow_file_wraps_its_agent_with_a_form_one_work_step_and_a_result(folder, operator_ops):
-    agent, flow = load(folder / "agent.yaml"), load(folder / "workflow.yaml")
-    assert flow["wraps"] == agent["id"] and flow["name"] == f"{agent['name']} (automation)"
+def fixed_steps(folder) -> bool:
+    """A workflow agent whose workflow/ folder is written is built once, as those fixed steps. Its workflow.yaml has no
+    step that hands the work to an agent: it names the agent, the folder and the message the Request step receives."""
+    return (folder / "workflow" / "step.py").is_file()
+
+
+WRAPPED_FOLDERS = [p for p in WORKFLOW_FOLDERS if not fixed_steps(p)]
+FIXED_FOLDERS = [p for p in WORKFLOW_FOLDERS if fixed_steps(p)]
+
+
+def check_trigger_form_and_held_changes(flow, agent, operator_ops):
     trigger = flow["trigger"]
     assert trigger["kind"] in TRIGGERS and trigger["also_by_hand"] is True
     if trigger["kind"] == "clock":
@@ -230,38 +237,59 @@ def test_a_workflow_file_wraps_its_agent_with_a_form_one_work_step_and_a_result(
         assert trigger["event"], "a webhook trigger names the operator's arrival"
     fields = flow["form"]
     assert fields and all(f["kind"] in FIELD_KINDS and f["id"] and f["label"] for f in fields)
-    ids = [f["id"] for f in fields]
+    steps = flow["steps"] or []
+    for step in [s for s in steps if s["kind"] == "tool"]:
+        assert step["tool"] in operator_ops and operator_ops[step["tool"]]["changes_a_record"], "a tool step is a held change"
+        assert step["tool"] not in named_operations(agent), "the agent itself never holds the held change"
+        before = steps[:steps.index(step)]
+        assert any(s["kind"] == "approval" for s in before), f"{step['tool']} runs only after an approval step"
+    for step in [s for s in steps if s["kind"] == "approval"]:
+        assert step["who_may_approve"] and step["shows"] and step["if_declined"]
+    return [f["id"] for f in fields]
+
+
+@pytest.mark.parametrize("folder", FIXED_FOLDERS, ids=lambda p: p.name)
+def test_a_workflow_of_fixed_steps_names_its_agent_its_folder_and_its_message(folder, operator_ops):
+    agent, flow = load(folder / "agent.yaml"), load(folder / "workflow.yaml")
+    assert flow["agent"] == agent["id"] and flow["name"] == agent["name"] and flow["built_from"] == "workflow/"
+    assert "wraps" not in flow, "a workflow of fixed steps wraps no chat agent"
+    ids = check_trigger_form_and_held_changes(flow, agent, operator_ops)
+    assert all(s["kind"] in ("approval", "tool") for s in flow["steps"] or []), "no step hands the work to an agent"
+    used = re.findall(r"\{\{\s*([a-z_]+)\s*\}\}", flow["message"])
+    assert used and set(used) <= set(ids), f"the message uses {used}, the form has {ids}"
+    assert {f["id"] for f in flow["form"] if f.get("required")} <= set(used), "a required field is not in the message"
+    assert flow["result"] == "workflow", "the result is the reply of the workflow's last Code step"
+    assert (folder / "workflow" / "README.md").is_file()
+
+
+@pytest.mark.parametrize("folder", WRAPPED_FOLDERS, ids=lambda p: p.name)
+def test_a_workflow_file_wraps_its_agent_with_a_form_one_work_step_and_a_result(folder, operator_ops):
+    agent, flow = load(folder / "agent.yaml"), load(folder / "workflow.yaml")
+    assert flow["wraps"] == agent["id"] and flow["name"] == f"{agent['name']} (automation)"
+    ids = check_trigger_form_and_held_changes(flow, agent, operator_ops)
     steps = flow["steps"]
     work = [s for s in steps if s["kind"] == "agent"]
     assert len(work) == 1, "one work step hands the message to the agent"
     assert steps[0] is work[0] and work[0]["agent"] == agent["id"] and work[0]["tier"] == agent["platform"]["tier"]
     used = re.findall(r"\{\{\s*([a-z_]+)\s*\}\}", work[0]["message"])
     assert used and set(used) <= set(ids), f"the message uses {used}, the form has {ids}"
-    required = [f["id"] for f in fields if f.get("required")]
+    required = [f["id"] for f in flow["form"] if f.get("required")]
     assert set(required) <= set(used), "a required field is not in the message"
     assert flow["result"] == work[0]["id"], "the workflow's result is the work step's text, never the approval record"
     approvals = [s for s in steps if s["kind"] == "approval"]
     tools = [s for s in steps if s["kind"] == "tool"]
     assert len(steps) == len(work) + len(approvals) + len(tools)
-    for step in tools:
-        assert step["tool"] in operator_ops and operator_ops[step["tool"]]["changes_a_record"], "a tool step is a held change"
-        assert step["tool"] not in named_operations(agent), "the agent itself never holds the held change"
-        before = steps[:steps.index(step)]
-        assert any(s["kind"] == "approval" for s in before), f"{step['tool']} runs only after an approval step"
-    for step in approvals:
-        assert step["who_may_approve"] and step["shows"] and step["if_declined"]
 
 
 @pytest.mark.parametrize("folder", WORKFLOW_FOLDERS, ids=lambda p: p.name)
 def test_the_message_a_workflow_builds_is_a_message_the_tests_send(folder):
-    """The wrapper hands the agent the same plain message its tests use, so the tested behaviour is what runs."""
+    """The workflow is given the same plain message the agent's tests use, so the tested case is what runs."""
     flow = load(folder / "workflow.yaml")
-    work = flow["steps"][0]
-    pattern = re.escape(work["message"])
+    message = flow["message"] if fixed_steps(folder) else flow["steps"][0]["message"]
+    pattern = re.escape(message)
     pattern = re.sub(r"\\\{\\\{\s*[a-z_]+\s*\\\}\\\}", r"(.+?)", pattern)
     sent = [(t.get("input") or (t.get("turns") or [""])[0]) for t in load(folder / "tests.yaml")["tests"]]
-    assert any(re.fullmatch(pattern, message.strip()) for message in sent), \
-        f"no test sends a message of the form {work['message']!r}"
+    assert any(re.fullmatch(pattern, m.strip()) for m in sent), f"no test sends a message of the form {message!r}"
 
 
 # ---- the index
