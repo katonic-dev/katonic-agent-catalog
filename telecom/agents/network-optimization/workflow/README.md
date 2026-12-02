@@ -10,6 +10,8 @@ The performance system already does this whole job. One read of a region's links
 
 What code guarantees, when the steps are wired as written:
 
+- **The published form starts the run as a message does.** A run started from the form gives the form's fields as JSON text, and the builder's test gives one line a field; step 2
+  takes the words of the form's fields as the message: its field holds the region's name.
 - **A message that names no region reads nothing and saves nothing.** Step 2 stops the run before any Tool step, with the two sentences the instructions set: "Please name the region the capacity recommendations are for. Nothing was read or saved." A message that names two regions, or every region, stops in the same place.
 - **A region the system does not hold saves nothing.** The system answers with an empty list and a sentence that names its regions. Step 4 stops the run with the three sentences the instructions set, the name written as the message gave it and the regions as the system lists them.
 - **The read is the region asked for.** A read of another region, of every region, or with a link of another region in it, stops the run.

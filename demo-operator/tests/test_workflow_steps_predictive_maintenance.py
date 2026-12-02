@@ -243,3 +243,18 @@ def test_pm_the_code_steps_give_what_step_py_gives(client, as_json):
         values["save_maintenance_proposal"] = saved
         reply = run(pasted(files["code-step-4-write-the-reply.py.txt"], message, values, as_json))
         assert reply == s.render_reply(listing, judged, saved)
+
+
+def test_pm_the_published_form_starts_the_run_as_the_message_does():
+    """A run started from the published form gives the form as JSON text. Its field holds the region alone, or all
+    regions."""
+    s = step(PM)
+    for region, sent in MESSAGES.items():
+        assert s.find_region(json.dumps({"region": region})) == s.find_region(sent)
+    assert s.find_region(json.dumps({"region": "the Tallowby region"})) == "Tallowby"
+    assert "Please name the region" in stopped(s.find_region, json.dumps({"region": ""}))
+    assert s.form_words(MESSAGES["all regions"]) is None
+    assert s.find_region("region: all regions") == s.find_region(MESSAGES["all regions"])
+    assert s.find_region("region: Port Ilvane") == "Port Ilvane"
+    assert s.find_region("region: Port Ilvane Port Ilvane") == "Port Ilvane"
+    assert s.find_region(json.dumps({"region": "all regions"}) + " all regions") == s.find_region(MESSAGES["all regions"])
