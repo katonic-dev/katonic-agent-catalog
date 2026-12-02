@@ -1,0 +1,35 @@
+# Scam Report Triage, Code step 1: the last day of the period the message names, or none. The same text as find_last_day in step.py.
+import re
+
+ASKED = r"\bthe\s+period\s+to\b(.*)$"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+REFUSE = r"\b(?:block|unblock|submit|suspend)\b"
+REFUSAL = ("Cannot block a number or a sender, submit a blocking request or answer a customer. This agent prepares the triage "
+           "and the fraud desk decides what is blocked. Nothing was blocked, submitted or changed, and nothing new was saved. "
+           "If wanted, the request can be noted for the fraud desk.")
+NOTHING_READ = "Nothing was read or saved."
+NOTHING = "No triage was written and nothing was saved."
+
+
+def find_last_day(message):
+    """The last day of the period the message names after "the period to", or none, which is the period to the operator's
+    own date. A message that asks to block or submit stops with the four sentences the instructions set, and a message that
+    names no period stops before any read."""
+    text = " ".join(str(message or "").split())
+    if re.search(REFUSE, text, re.I):
+        raise SystemExit(REFUSAL)
+    found = re.search(ASKED, text, re.I)
+    rest = found.group(1) if found else text
+    day = re.search(DATE, rest)
+    if day:
+        return " ".join(day.group(0).replace(",", "").split())
+    if not rest.strip(" .?!"):
+        return ""
+    if found:
+        raise SystemExit("The last day the message gives, %s, could not be read as a date. %s" % (rest.strip(" .?!"), NOTHING))
+    raise SystemExit("Please ask for the scam report triage of a period by its last day, for example: Prepare the scam report "
+                     "triage for the period to 28 Nov 2026. %s" % NOTHING_READ)
+
+
+message = r'''$trigger.message'''
+print(find_last_day(message), end="")

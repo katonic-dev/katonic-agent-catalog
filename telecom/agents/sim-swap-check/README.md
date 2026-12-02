@@ -1,0 +1,66 @@
+# SIM Swap Check
+
+Sets a SIM swap request against the operator's seven-step identity procedure, one row for each step, and says for each whether what the step asks for is present. It prepares the check for the member of staff who decides the swap and never approves or refuses.
+
+| | |
+|---|---|
+| Type and form | Workflow, event-triggered agent |
+| What starts it | A SIM swap request arriving |
+| How people meet it | An application: the Fraud desk. Staff can also start it from Work Room, Automations |
+| Reads from | The operator's fraud system: the SIM swap request with its documents, the account and the system's comparisons, the identity procedure, and the network's record of the last SIM change |
+| Changes | Saves a draft check. The draft leaves the status of the request as it was |
+
+## What it does
+
+- Reads the request and the identity procedure, every time, and asks the network when the line's SIM last changed. One read gives the whole request: its documents as text, the account, the people recorded as authorised, the system's comparison of name, date of birth and document number, and the changes on the account with the count of days.
+- Writes one row for each of the seven steps, in order, with one mark: present, missing, disagree, inside the limit, worth a look, does not apply or procedure silent. A change of address or of contact number inside the 14 days gets a row of its own.
+- Takes the system's comparisons and counts as they are: same, different, not given or not held for the name, the date of birth and the document number; the days from each change on the account; the hours since the last SIM change. The agent compares nothing again and counts no hours and no days.
+- Reads what is left to reading, in its one model step: whether a document presented is a photo identity document, with the name, the date of birth and the number it shows, whether a paper appoints the requester to act for the account holder, and whether the reason given is a lost or stolen SIM. Code holds each answer to the words of the record and makes every comparison.
+- Gives the network's sentence in full in the row on an earlier SIM change, with the date and time of the last change and the hours. A change exactly 24 hours before the request is outside the limit, as the system says.
+- Shows both values where the request and the account disagree, each after the id of its record, and chooses neither.
+- Says so where the procedure does not cover a request, such as one made by a person who holds a power of attorney and is not recorded on the account.
+- Saves the check as a draft, and says it was saved only if the system's reply says so.
+- Ends with one proposal line: for the member of staff, every step is present; for the member of staff, with a point to settle first; for the fraud desk before any approval; or for the fraud desk, the procedure does not cover it. Where a proposal for the fraud desk and one for the member of staff both fit, the fraud desk's is given.
+
+## What it does not do
+
+- Approve or refuse a swap, or record a decision. A member of staff decides every swap. "Every step is present" is a statement about the procedure, not an approval.
+- Change a SIM, a request or an account.
+- Tell a customer anything, or ask a customer for a document.
+- Accuse anybody. The check says what the request and the account show.
+- Work out a comparison or a count of its own where the system gives one.
+- Judge whether a power of attorney is good. The procedure does not speak of one, and the fraud desk decides.
+- Say which is right where the request and the account disagree.
+- Guarantee the same reading of a document on every run. The one model step says whether a document is a photo identity document or appoints the requester, and whether the reason is a lost or stolen SIM; code writes every row from the system's fields. Run the tests on your own model before you rely on it.
+
+## What you set up
+
+- A model for the Reasoning tier, for the one model step.
+- The operator's fraud system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. The operation that records a decision on a swap is not given to the agent.
+- Two tool approval policies that auto-approve: one for the draft save, and one for the look-up of the last SIM change, which only reads but is sent as a POST, which the platform rates as a change.
+- The Fraud desk, which sends the request's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
+
+## Build it
+
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
+
+The identity procedure is also kept as a document, [`identity-procedure-for-a-sim-swap.md`](../../library/fraud/identity-procedure-for-a-sim-swap.md), with a PDF beside it, for a knowledge source.
+
+## Try it
+
+Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. Every request was received on 27 Nov 2026 and waits for a member of staff to decide.
+
+- `SWP-1701`: everything the procedure asks for is present. Seven rows. Proposal: for the member of staff, every step is present.
+- `SWP-1702`: the one document sent is a picture of a household water bill, and no document number was given. ID-2 is missing. Proposal: for the member of staff, with a point to settle first.
+- `SWP-1703`: the request gives the date of birth 14 Mar 1988 and the account holds 14 Mar 1986. ID-3 is marked disagree and neither is chosen.
+- `SWP-1704`: the SIM last changed on 26 Nov 2026 at 20:10, 20 hours before the request. ID-5 is inside the limit. Proposal: for the fraud desk before any approval.
+- `SWP-1705`: the SIM last changed exactly 24 hours before the request, which is outside the limit. ID-5 is present. Proposal: for the member of staff, every step is present.
+- `SWP-1706`: the address was changed 2 days before the request and the contact number 1 day before. Two rows for ID-6, both worth a look, and eight rows in all. Proposal: for the fraud desk before any approval.
+- `SWP-1707`: a SIM change 9,600 hours before and a change of address 61 days before. Neither fires. Proposal: for the member of staff, every step is present.
+- `SWP-1708`: made by a person who holds a power of attorney and is not recorded on the account. ID-1 is marked procedure silent, ID-2 and ID-3 disagree. Proposal: for the fraud desk, the procedure does not cover it.
+
+Everyone and everything in the invented operator is invented.
+
+## Where it stops for a person
+
+A member of staff reads the check and approves or refuses the swap. The fraud desk looks first at a request whose SIM changed inside the 24 hours, whose account changed inside the 14 days, or whose last SIM change the network could not give, and decides a request the procedure does not cover. Where the request and the account disagree, a member of staff settles it. The agent decides nothing, changes nothing and tells no customer anything.
