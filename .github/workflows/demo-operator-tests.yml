@@ -8,6 +8,11 @@ on:
       - "telecom/agents/**"
       - "telecom/library/**"
       - "telecom/README.md"
+      - "tools/**"
+      - "procurement/agents/**"
+      - "customer-service/agents/**"
+      - "legal/agents/**"
+      - "sales/agents/**"
       - ".github/workflows/demo-operator-tests.yml"
   pull_request:
     paths:
@@ -15,6 +20,11 @@ on:
       - "telecom/agents/**"
       - "telecom/library/**"
       - "telecom/README.md"
+      - "tools/**"
+      - "procurement/agents/**"
+      - "customer-service/agents/**"
+      - "legal/agents/**"
+      - "sales/agents/**"
 
 permissions:
   contents: read
