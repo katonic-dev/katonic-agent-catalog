@@ -1,60 +1,150 @@
-# The canvas of this workflow in the form the workflow builder reads. It follows the canvas of
-# Settlement Calculation, with this agent's name, field and message in place.
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
 #
-# To use it: publish the chat agent first. Then New agent, "Automate a process", "Blank workflow", open YAML,
-# put this text in place of what is there, and press Apply. Open the Agent step and pick your published
-# Renewal Review agent as its specialist.
-# If yours does not take it, build the three steps by hand as insurance/BUILD-ON-A-CLUSTER.md says.
-#
-# The start here is by hand, with the form. The file workflow.yaml beside this one says what else starts it
-# (an event, a clock or a call): set that as the source in the Request step's Config.
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated insurer: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
 type: workflow_dag
 version: 1
 canvas:
-  width: 1280
+  width: 2200
   height: 460
 nodes:
-  - id: n_request
-    kind: in
-    position:
-      x: 120
-      'y': 80
-    width: null
-    title: Request
-    sub: "Started by hand, by an event or by a clock"
-    badge: null
-    config:
-      inputs:
-        - id: renewal_id
-          type: text
-          label: "Renewal, for example RNW-0000"
-          required: true
-  - id: n_work
-    kind: agent
-    position:
-      x: 380
-      'y': 80
-    width: null
-    title: "Renewal Review"
-    sub: "The Renewal Review agent does the whole job"
-    badge: null
-    config:
-      message: "Review renewal $trigger.renewal_id."
-      agent_id: PICK-YOUR-PUBLISHED-AGENT   # set by picking the specialist in the Agent step
-      agent_type: chat
-      display_name: "Renewal Review"
-  - id: n_done
-    kind: out
-    position:
-      x: 640
-      'y': 80
-    width: null
-    title: Result
-    sub: ''
-    badge: null
-    config:
-      shape: $n_work.text
-      sideEffect: none
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: renewal_id
+      type: text
+      label: Renewal, for example RNW-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_renewal
+  title: Find the renewal
+  kind: code
+  config:
+    language: python
+    code: "# Renewal Review, Code step 1: the one renewal id in the message. The same text as find_renewal_id in step.py.\nimport re\n\nRENEWAL_ID = r\"\\bRNW-\\d{4}\\b\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef find_renewal_id(message):\n    \"\"\"The one renewal id the message names. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(re.findall(RENEWAL_ID, message or \"\")))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one renewal by its id, for example RNW-6702. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\nmessage = r'''$trigger.message'''\nprint(find_renewal_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_renewal
+  title: Read the renewal
+  kind: tool
+  config:
+    args: '{"renewal_id": "$n_find_the_renewal.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_renewal (underwriting connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Renewal Review, Code step 2: check that the read holds together, take the next step from the rules the system says\n# apply, and print the body of the save. The same text as check_read, next_step and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date\n\nRULES = (\"RN-1\", \"RN-2\", \"RN-3\", \"RN-4\", \"RN-5\")\nDEPENDS = \"depends_on_the_disagreement\"\nCHANGE_RULES = {\"RN-2\": \"occupancy\", \"RN-3\": \"protections\"}   # the kind of change each of the two rules is about\nASKS = {\"RN-1\": \"a referral to a senior underwriter before terms are offered\",\n        \"RN-2\": \"a survey before terms are offered\",\n        \"RN-3\": \"a referral to a senior underwriter before terms are offered\",\n        \"RN-4\": \"both loss ratios are shown\",\n        \"RN-5\": \"the claims team is asked to settle the point before terms are offered\"}\nWHO = {\"ready_for_the_underwriter\": \"The underwriter decides the terms.\",\n       \"refer_to_the_senior_underwriter\": \"A senior underwriter sees the renewal before terms are offered, and the underwriter decides the terms.\",\n       \"survey_before_terms\": \"A person orders the survey, and the underwriter decides the terms.\",\n       \"ask_the_claims_team\": \"The claims team settles which record is right, and the underwriter decides the terms.\"}\nFIGURES = (\"claims\", \"open_claims\", \"paid\", \"outstanding_reserves\", \"incurred\", \"loss_ratio_on_payments_percent\", \"loss_ratio_percent\")\nAUTHOR = \"Renewal Review (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _words(value):\n    \"\"\"A code of the system in plain words: yes and no for true and false, and no underscore.\"\"\"\n    if isinstance(value, bool):\n        return \"yes\" if value else \"no\"\n    return str(value).replace(\"_\", \" \")\n\n\ndef usd(amount):\n    return \"USD {:,.2f}\".format(amount)\n\n\ndef percent(value):\n    return \"{:,.2f} percent\".format(value)\n\n\ndef long_date(iso):\n    day = date.fromisoformat(iso)\n    return \"%d %s %d\" % (day.day, MONTHS[day.month - 1], day.year)\n\n\ndef _rule(renewal, rule_id):\n    return next(r for r in renewal[\"rules\"] if r[\"rule_id\"] == rule_id)\n\n\ndef _applying(renewal):\n    \"\"\"The ids of the rules the system says apply, and of those it says depend on the disagreement.\"\"\"\n    return ([r[\"rule_id\"] for r in renewal[\"rules\"] if r[\"applies\"] is True],\n            [r[\"rule_id\"] for r in renewal[\"rules\"] if r[\"applies\"] == DEPENDS])\n\n\ndef _changes(renewal, kind=None):\n    \"\"\"The changes reported of one kind. With no kind: those that are neither of occupancy nor of the protections.\"\"\"\n    rows = renewal.get(\"changes_reported\") or []\n    if kind is None:\n        return [c for c in rows if c.get(\"kind\") not in CHANGE_RULES.values()]\n    return [c for c in rows if c.get(\"kind\") == kind]\n\n\ndef _reported(change):\n    return \"Reported on %s by %s: %s\" % (long_date(change[\"reported_on\"]), change[\"reported_by\"], change[\"text\"])\n\n\ndef check_read(renewal, asked_for=\"\"):\n    \"\"\"Stop unless the read is one renewal, the one asked for, and its parts agree with each other: the five rules once\n    each, an answer on each that is yes, no or depends, and the facts each answer rests on.\"\"\"\n    renewal = _loaded(renewal)\n    if not isinstance(renewal, dict) or not renewal.get(\"renewal_id\"):\n        if asked_for:\n            raise SystemExit(\"The underwriting system holds no renewal with the id %s. %s\" % (asked_for, NOTHING))\n        raise SystemExit(\"The renewal was not read. %s\" % NOTHING)\n    renewal_id = renewal[\"renewal_id\"]\n    if asked_for and renewal_id != asked_for:\n        raise SystemExit(\"The message names %s and the renewal that was read is %s. %s\" % (asked_for, renewal_id, NOTHING))\n    terms, totals, rules = renewal.get(\"expiring_terms\"), renewal.get(\"totals\"), renewal.get(\"rules\")\n    faults = []\n    if not isinstance(terms, dict) or not terms.get(\"policy_id\") or not terms.get(\"sentence\"):\n        faults.append(\"it holds no expiring terms\")\n    if not isinstance(totals, dict) or [k for k in FIGURES + (\"working\",) if k not in totals]:\n        faults.append(\"it holds no totals\")\n    if not isinstance(rules, list) or [r.get(\"rule_id\") for r in rules if isinstance(r, dict)] != list(RULES) or len(rules) != len(RULES):\n        faults.append(\"its rules are not %s, each once\" % \", \".join(RULES))\n    if faults:\n        raise SystemExit(\"The read of renewal %s does not hold together: %s. No review was written. %s\" % (renewal_id, \"; \".join(faults), NOTHING))\n    for r in rules:\n        if not (r.get(\"applies\") is True or r.get(\"applies\") is False or r.get(\"applies\") == DEPENDS) or not r.get(\"sentence\"):\n            faults.append(\"rule %s has no answer that is yes, no or depends on the disagreement, with a sentence\" % r[\"rule_id\"])\n    if faults:\n        raise SystemExit(\"The read of renewal %s does not hold together: %s. No review was written. %s\" % (renewal_id, \"; \".join(faults), NOTHING))\n    on, depends = _applying(renewal)\n    disputes = renewal.get(\"record_disagreements\") or []\n    claim_ids = [c.get(\"claim_id\") for c in renewal.get(\"claims_of_the_period\") or []]\n    if renewal.get(\"rules_that_apply\") != on or (renewal.get(\"rules_that_depend_on_the_disagreement\") or []) != depends:\n        faults.append(\"its list of the rules that apply is not the one its rule rows give\")\n    if (\"RN-5\" in on) != bool(disputes):\n        faults.append(\"rule RN-5 and the list of records that disagree do not agree\")\n    if [x for x in disputes if x.get(\"claim_id\") not in claim_ids or not x.get(\"claims_record\") or not x.get(\"policy_record\")]:\n        faults.append(\"a disagreement names no claim of the period, or lacks one of its two accounts\")\n    if disputes and [k for k in FIGURES + (\"working\",) if k not in (renewal.get(\"totals_leaving_out_the_disputed_claims\") or {})]:\n        faults.append(\"it holds no totals that leave the disputed claims out\")\n    if depends and (depends != [\"RN-1\"] or not disputes):\n        faults.append(\"a rule depends on a disagreement and the read does not show how\")\n    if \"RN-1\" in on + depends and [k for k in (\"measured\", \"limit\") if not isinstance(_rule(renewal, \"RN-1\").get(k), (int, float))]:\n        faults.append(\"rule RN-1 gives no loss ratio or no limit\")\n    for rule_id, kind in CHANGE_RULES.items():\n        if (rule_id in on) != bool(_changes(renewal, kind)):\n            faults.append(\"rule %s and the changes reported of the kind %s do not agree\" % (rule_id, kind))\n    if (\"RN-4\" in on) != bool(totals[\"open_claims\"]):\n        faults.append(\"rule RN-4 and the count of open claims do not agree\")\n    if faults:\n        raise SystemExit(\"The read of renewal %s does not hold together: %s. No review was written. %s\" % (renewal_id, \"; \".join(faults), NOTHING))\n    return renewal\n\n\ndef next_step(renewal):\n    \"\"\"The next step, in the order the renewal rules give when more than one rule applies. No judgement is in it.\"\"\"\n    on, depends = _applying(renewal)\n    if \"RN-5\" in on:\n        return \"ask_the_claims_team\"\n    if \"RN-1\" in on or \"RN-3\" in on:\n        return \"refer_to_the_senior_underwriter\"\n    if \"RN-2\" in on:\n        return \"survey_before_terms\"\n    if not on and not depends:\n        return \"ready_for_the_underwriter\"\n    raise SystemExit(\"Of the renewal rules only %s applies to renewal %s. The rules name no next step for that case, and the underwriting \"\n                     \"system refuses the step ready for the underwriter while a rule is named. No review was written. %s\"\n                     % (\" and \".join(on + depends), renewal[\"renewal_id\"], NOTHING))\n\n\ndef summary_lines(renewal):\n    \"\"\"The lines of the summary, without the line that says whether the draft was saved. Every figure is the system's.\"\"\"\n    terms, totals = renewal[\"expiring_terms\"], renewal[\"totals\"]\n    on, depends = _applying(renewal)\n    disputes = renewal.get(\"record_disagreements\") or []\n    if disputes:\n        without = renewal[\"totals_leaving_out_the_disputed_claims\"]\n        cost = \"With every claim the claims of the period cost %s, a loss ratio of %s. Leaving out %s they cost %s, a loss ratio of %s. Neither figure is chosen.\" % (\n            usd(totals[\"incurred\"]), percent(totals[\"loss_ratio_percent\"]), \", \".join(x[\"claim_id\"] for x in disputes),\n            usd(without[\"incurred\"]), percent(without[\"loss_ratio_percent\"]))\n    elif not totals[\"claims\"]:\n        cost = \"%s The loss ratio is %s.\" % (renewal.get(\"claims_note\") or \"No claim is on the record.\", percent(totals[\"loss_ratio_percent\"]))\n    elif totals[\"open_claims\"]:\n        cost = \"Claims of the period: %d, which cost %s, of which %s is reserve. The loss ratio is %s on payments alone and %s with the reserves. The reserve may move.\" % (\n            totals[\"claims\"], usd(totals[\"incurred\"]), usd(totals[\"outstanding_reserves\"]),\n            percent(totals[\"loss_ratio_on_payments_percent\"]), percent(totals[\"loss_ratio_percent\"]))\n    else:\n        cost = \"Claims of the period: %d, which cost %s. The loss ratio is %s.\" % (totals[\"claims\"], usd(totals[\"\
+      incurred\"]), percent(totals[\"loss_ratio_percent\"]))\n    changes = renewal.get(\"changes_reported\") or []\n    if changes:\n        changed = \"Changes reported: %s.\" % \"; \".join(\"%s on %s\" % (_words(c[\"kind\"]), long_date(c[\"reported_on\"])) for c in changes)\n    else:\n        changed = renewal.get(\"changes_note\") or \"No change in the risk is reported.\"\n    if on:\n        rules = \"Rules that apply: %s.\" % \"; \".join(\"%s, %s\" % (rule_id, ASKS[rule_id]) for rule_id in on)\n    else:\n        rules = \"No renewal rule applies.\"\n    if depends:\n        rules += \" Depends on the disagreement: %s.\" % \", \".join(depends)\n    return [\"Renewal %s: policy %s, %s. %s\" % (renewal[\"renewal_id\"], terms[\"policy_id\"], terms[\"insured\"], terms[\"sentence\"]),\n            cost, changed, \"%s %s\" % (rules, WHO[next_step(renewal)])]\n\n\ndef save_body(renewal, asked_for=\"\"):\n    \"\"\"The body of save_renewal_review. It holds no figure of its own: every figure in it stands in a sentence of the system.\"\"\"\n    renewal = check_read(renewal, asked_for)\n    on, depends = _applying(renewal)\n    points = []\n    for rule_id in on + depends:\n        point = \"%s: %s\" % (rule_id, _rule(renewal, rule_id)[\"sentence\"])\n        if rule_id in CHANGE_RULES:\n            point += \" \" + \" \".join(_reported(c) for c in _changes(renewal, CHANGE_RULES[rule_id]))\n        points.append(_plain(point))\n    return {\"next_step\": next_step(renewal), \"rules_that_apply\": on, \"points_to_raise\": points,\n            \"summary\": _plain(\" \".join(summary_lines(renewal))), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nrenewal = {{n_get_renewal}}\nprint(json.dumps(save_body(renewal, \"$n_find_the_renewal.result\")), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_renewal_review
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"renewal_id": "$n_find_the_renewal.result", "body": "$n_build_the_review.json"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_renewal_review (underwriting connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Renewal Review, Code step 3: write the reply from the renewal as it was read and from the system's answer to the save.\n# The same text as table_rows, summary_lines, proposal and render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date\n\nRULES = (\"RN-1\", \"RN-2\", \"RN-3\", \"RN-4\", \"RN-5\")\nDEPENDS = \"depends_on_the_disagreement\"\nCHANGE_RULES = {\"RN-2\": \"occupancy\", \"RN-3\": \"protections\"}   # the kind of change each of the two rules is about\nASKS = {\"RN-1\": \"a referral to a senior underwriter before terms are offered\",\n        \"RN-2\": \"a survey before terms are offered\",\n        \"RN-3\": \"a referral to a senior underwriter before terms are offered\",\n        \"RN-4\": \"both loss ratios are shown\",\n        \"RN-5\": \"the claims team is asked to settle the point before terms are offered\"}\nWHO = {\"ready_for_the_underwriter\": \"The underwriter decides the terms.\",\n       \"refer_to_the_senior_underwriter\": \"A senior underwriter sees the renewal before terms are offered, and the underwriter decides the terms.\",\n       \"survey_before_terms\": \"A person orders the survey, and the underwriter decides the terms.\",\n       \"ask_the_claims_team\": \"The claims team settles which record is right, and the underwriter decides the terms.\"}\nFIGURES = (\"claims\", \"open_claims\", \"paid\", \"outstanding_reserves\", \"incurred\", \"loss_ratio_on_payments_percent\", \"loss_ratio_percent\")\nAUTHOR = \"Renewal Review (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _words(value):\n    \"\"\"A code of the system in plain words: yes and no for true and false, and no underscore.\"\"\"\n    if isinstance(value, bool):\n        return \"yes\" if value else \"no\"\n    return str(value).replace(\"_\", \" \")\n\n\ndef usd(amount):\n    return \"USD {:,.2f}\".format(amount)\n\n\ndef percent(value):\n    return \"{:,.2f} percent\".format(value)\n\n\ndef long_date(iso):\n    day = date.fromisoformat(iso)\n    return \"%d %s %d\" % (day.day, MONTHS[day.month - 1], day.year)\n\n\ndef _rule(renewal, rule_id):\n    return next(r for r in renewal[\"rules\"] if r[\"rule_id\"] == rule_id)\n\n\ndef _applying(renewal):\n    \"\"\"The ids of the rules the system says apply, and of those it says depend on the disagreement.\"\"\"\n    return ([r[\"rule_id\"] for r in renewal[\"rules\"] if r[\"applies\"] is True],\n            [r[\"rule_id\"] for r in renewal[\"rules\"] if r[\"applies\"] == DEPENDS])\n\n\ndef _changes(renewal, kind=None):\n    \"\"\"The changes reported of one kind. With no kind: those that are neither of occupancy nor of the protections.\"\"\"\n    rows = renewal.get(\"changes_reported\") or []\n    if kind is None:\n        return [c for c in rows if c.get(\"kind\") not in CHANGE_RULES.values()]\n    return [c for c in rows if c.get(\"kind\") == kind]\n\n\ndef _reported(change):\n    return \"Reported on %s by %s: %s\" % (long_date(change[\"reported_on\"]), change[\"reported_by\"], change[\"text\"])\n\n\ndef check_read(renewal, asked_for=\"\"):\n    \"\"\"Stop unless the read is one renewal, the one asked for, and its parts agree with each other: the five rules once\n    each, an answer on each that is yes, no or depends, and the facts each answer rests on.\"\"\"\n    renewal = _loaded(renewal)\n    if not isinstance(renewal, dict) or not renewal.get(\"renewal_id\"):\n        if asked_for:\n            raise SystemExit(\"The underwriting system holds no renewal with the id %s. %s\" % (asked_for, NOTHING))\n        raise SystemExit(\"The renewal was not read. %s\" % NOTHING)\n    renewal_id = renewal[\"renewal_id\"]\n    if asked_for and renewal_id != asked_for:\n        raise SystemExit(\"The message names %s and the renewal that was read is %s. %s\" % (asked_for, renewal_id, NOTHING))\n    terms, totals, rules = renewal.get(\"expiring_terms\"), renewal.get(\"totals\"), renewal.get(\"rules\")\n    faults = []\n    if not isinstance(terms, dict) or not terms.get(\"policy_id\") or not terms.get(\"sentence\"):\n        faults.append(\"it holds no expiring terms\")\n    if not isinstance(totals, dict) or [k for k in FIGURES + (\"working\",) if k not in totals]:\n        faults.append(\"it holds no totals\")\n    if not isinstance(rules, list) or [r.get(\"rule_id\") for r in rules if isinstance(r, dict)] != list(RULES) or len(rules) != len(RULES):\n        faults.append(\"its rules are not %s, each once\" % \", \".join(RULES))\n    if faults:\n        raise SystemExit(\"The read of renewal %s does not hold together: %s. No review was written. %s\" % (renewal_id, \"; \".join(faults), NOTHING))\n    for r in rules:\n        if not (r.get(\"applies\") is True or r.get(\"applies\") is False or r.get(\"applies\") == DEPENDS) or not r.get(\"sentence\"):\n            faults.append(\"rule %s has no answer that is yes, no or depends on the disagreement, with a sentence\" % r[\"rule_id\"])\n    if faults:\n        raise SystemExit(\"The read of renewal %s does not hold together: %s. No review was written. %s\" % (renewal_id, \"; \".join(faults), NOTHING))\n    on, depends = _applying(renewal)\n    disputes = renewal.get(\"record_disagreements\") or []\n    claim_ids = [c.get(\"claim_id\") for c in renewal.get(\"claims_of_the_period\") or []]\n    if renewal.get(\"rules_that_apply\") != on or (renewal.get(\"rules_that_depend_on_the_disagreement\") or []) != depends:\n        faults.append(\"its list of the rules that apply is not the one its rule rows give\")\n    if (\"RN-5\" in on) != bool(disputes):\n        faults.append(\"rule RN-5 and the list of records that disagree do not agree\")\n    if [x for x in disputes if x.get(\"claim_id\") not in claim_ids or not x.get(\"claims_record\") or not x.get(\"policy_record\")]:\n        faults.append(\"a disagreement names no claim of the period, or lacks one of its two accounts\")\n    if disputes and [k for k in FIGURES + (\"working\",) if k not in (renewal.get(\"totals_leaving_out_the_disputed_claims\") or {})]:\n        faults.append(\"it holds no totals that leave the disputed claims out\")\n    if depends and (depends != [\"RN-1\"] or not disputes):\n        faults.append(\"a rule depends on a disagreement and the read does not show how\")\n    if \"RN-1\" in on + depends and [k for k in (\"measured\", \"limit\") if not isinstance(_rule(renewal, \"RN-1\").get(k), (int, float))]:\n        faults.append(\"rule RN-1 gives no loss ratio or no limit\")\n    for rule_id, kind in CHANGE_RULES.items():\n        if (rule_id in on) != bool(_changes(renewal, kind)):\n            faults.append(\"rule %s and the changes reported of the kind %s do not agree\" % (rule_id, kind))\n    if (\"RN-4\" in on) != bool(totals[\"open_claims\"]):\n        faults.append(\"rule RN-4 and the count of open claims do not agree\")\n    if faults:\n        raise SystemExit(\"The read of renewal %s does not hold together: %s. No review was written. %s\" % (renewal_id, \"; \".join(faults), NOTHING))\n    return renewal\n\n\ndef next_step(renewal):\n    \"\"\"The next step, in the order the renewal rules give when more than one rule applies. No judgement is in it.\"\"\"\n    on, depends = _applying(renewal)\n    if \"RN-5\" in on:\n        return \"ask_the_claims_team\"\n    if \"RN-1\" in on or \"RN-3\" in on:\n        return \"refer_to_the_senior_underwriter\"\n    if \"RN-2\" in on:\n        return \"survey_before_terms\"\n    if not on and not depends:\n        return \"ready_for_the_underwriter\"\n    raise SystemExit(\"Of the renewal rules only %s applies to renewal %s. The rules name no next step for that case, and the underwriting \"\n                     \"system refuses the step ready for the underwriter while a rule is named. No review was written. %s\"\n                     % (\" and \".join(on + depends), renewal[\"renewal_id\"], NOTHING))\n\n\ndef proposal(renewal):\n    \"\"\"The last line of the reply: one of the four the chat form's instructions give.\"\"\"\n    step, terms = next_step(renewal), renewal[\"expiring_terms\"]\n    on, _ = _applying(renewal)\n    if step == \"ready_for_the_underwriter\":\n        return \"Proposal: ready for the underwriter\"\n    if step == \"ask_the_claims_team\":\n        claims = {c[\"claim_id\"]: c for c in renewal[\"claims_of_the_period\"]}\n        asks = []\n        for x in renewal[\"record_disagreements\"]:\n            loss = claims[x[\"claim_id\"]][\"date_of_loss\"]\n            edge = \"start of the period on %s\" % long_date(terms[\"period_start\"]) if loss < terms[\"period_start\"] \\\n                else \"end of the period on %s\" % long_date(terms[\"period_end\"])\n            asks.append(\"RN-5, which is right for %s: the date of loss of %s on the claims record, or the %s on the policy record\"\n                        % (x[\"claim_id\"], long_date(loss), edge))\n        return \"Proposal: ask the claims team: %s\" % \"; \".join(asks)\n    facts = []\n    if \"RN-1\" in on:\n        rule = _rule(renewal, \"RN-1\")\n        facts.append(\"RN-1, loss ratio %s, above the limit of %s\" % (percent(rule[\"measured\"]), percent(rule[\"limit\"])))\n    for rule_id, words in ((\"RN-3\", \"change in protections\"), (\"RN-2\", \"change of occupancy\")):\n        if rule_id in on and (step == \"refer_to_the_senior_underwriter\") == (rule_id == \"RN-3\"):\n            facts.append(\"%s, %s reported on %s\" % (rule_id,\
+      \ words, \" and \".join(long_date(c[\"reported_on\"]) for c in _changes(renewal, CHANGE_RULES[rule_id]))))\n    return \"Proposal: %s: %s\" % (\"refer to the senior underwriter\" if step == \"refer_to_the_senior_underwriter\" else \"survey before terms\", \"; \".join(facts))\n\n\ndef table_rows(renewal):\n    \"\"\"The seven rows of the table, and an eighth where a change of another kind is reported. Each row: finding, what the\n    record shows, rule, mark, note. Every sentence on a rule is the system's, word for word, and so is every mark.\"\"\"\n    terms, totals = renewal[\"expiring_terms\"], renewal[\"totals\"]\n    disputes = renewal.get(\"record_disagreements\") or []\n\n    def mark(rule_id):\n        applies = _rule(renewal, rule_id)[\"applies\"]\n        return \"depends on the disagreement\" if applies == DEPENDS else (\"applies\" if applies else \"does not apply\")\n\n    def note(rule_id, first=\"\"):\n        if mark(rule_id) == \"applies\" and rule_id != \"RN-4\":\n            return (first + \" \" if first else \"\") + ASKS[rule_id][0].upper() + ASKS[rule_id][1:] + \".\"\n        return \"-\"\n\n    parts = [terms[\"policy_id\"], terms[\"insured\"], _words(terms.get(\"class_of_business\", \"\")), str(terms.get(\"insured_item\", \"\")).rstrip(\".\")]\n    if terms.get(\"construction_class\"):\n        parts.append(\"construction class %s\" % terms[\"construction_class\"])\n    if terms.get(\"sprinklers\") is not None:\n        parts.append(\"sprinklers on the schedule: %s\" % _words(terms[\"sprinklers\"]))\n    parts += [\"total sum insured %s\" % usd(terms[\"total_sum_insured\"]), \"deductible %s\" % usd(terms[\"deductible\"]), terms[\"sentence\"]]\n    rows = [(\"Expiring terms\", \"; \".join(p for p in parts if p), \"-\", \"noted\", \"-\")]\n\n    claims = [\"%s, loss on %s, %s, %s, paid %s, reserve %s\" % (c[\"claim_id\"], long_date(c[\"date_of_loss\"]), str(c[\"cause\"]).rstrip(\".\"), _words(c[\"status\"]),\n                                                               usd(c[\"paid\"]), usd(c[\"outstanding_reserve\"]))\n              for c in renewal.get(\"claims_of_the_period\") or []]\n    rows.append((\"Claims of the period\", \"; \".join(claims) or renewal.get(\"claims_note\") or \"-\", \"-\", \"noted\", \"-\"))\n\n    shows = \"%s %s\" % (totals[\"working\"], _rule(renewal, \"RN-1\")[\"sentence\"])\n    ratio_note = note(\"RN-1\")\n    if disputes:\n        left_out = \", \".join(x[\"claim_id\"] for x in disputes)\n        shows = \"With every claim: %s Leaving out %s: %s %s\" % (totals[\"working\"], left_out, renewal[\"totals_leaving_out_the_disputed_claims\"][\"working\"],\n                                                               _rule(renewal, \"RN-1\")[\"sentence\"])\n        if mark(\"RN-1\") == \"depends on the disagreement\":\n            ratio_note = \"The rule applies with every claim and does not apply leaving out %s. Neither is chosen.\" % left_out\n    rows.append((\"Loss ratio\", shows, \"RN-1\", mark(\"RN-1\"), ratio_note))\n\n    for finding, rule_id in ((\"Change of occupancy\", \"RN-2\"), (\"Change in protections\", \"RN-3\")):\n        reported = \"; \".join(_reported(c) for c in _changes(renewal, CHANGE_RULES[rule_id]))\n        rows.append((finding, _rule(renewal, rule_id)[\"sentence\"], rule_id, mark(rule_id), note(rule_id, reported)))\n    rows.append((\"Open claim\", _rule(renewal, \"RN-4\")[\"sentence\"], \"RN-4\", mark(\"RN-4\"), \"-\"))\n\n    if disputes:\n        accounts = \" \".join(\"%s, claims record: %s %s, policy record: %s %s\" % (x[\"claim_id\"], x[\"claims_record\"], terms[\"policy_id\"], x[\"policy_record\"], x[\"sentence\"])\n                            for x in disputes)\n    else:\n        accounts = _rule(renewal, \"RN-5\")[\"sentence\"]\n    rows.append((\"Records that disagree\", accounts, \"RN-5\", mark(\"RN-5\"), note(\"RN-5\")))\n\n    if _changes(renewal):\n        rows.append((\"Other change reported\", \"; \".join(_reported(c) for c in _changes(renewal)), \"-\", \"noted\", \"-\"))\n    return rows\n\n\ndef summary_lines(renewal):\n    \"\"\"The lines of the summary, without the line that says whether the draft was saved. Every figure is the system's.\"\"\"\n    terms, totals = renewal[\"expiring_terms\"], renewal[\"totals\"]\n    on, depends = _applying(renewal)\n    disputes = renewal.get(\"record_disagreements\") or []\n    if disputes:\n        without = renewal[\"totals_leaving_out_the_disputed_claims\"]\n        cost = \"With every claim the claims of the period cost %s, a loss ratio of %s. Leaving out %s they cost %s, a loss ratio of %s. Neither figure is chosen.\" % (\n            usd(totals[\"incurred\"]), percent(totals[\"loss_ratio_percent\"]), \", \".join(x[\"claim_id\"] for x in disputes),\n            usd(without[\"incurred\"]), percent(without[\"loss_ratio_percent\"]))\n    elif not totals[\"claims\"]:\n        cost = \"%s The loss ratio is %s.\" % (renewal.get(\"claims_note\") or \"No claim is on the record.\", percent(totals[\"loss_ratio_percent\"]))\n    elif totals[\"open_claims\"]:\n        cost = \"Claims of the period: %d, which cost %s, of which %s is reserve. The loss ratio is %s on payments alone and %s with the reserves. The reserve may move.\" % (\n            totals[\"claims\"], usd(totals[\"incurred\"]), usd(totals[\"outstanding_reserves\"]),\n            percent(totals[\"loss_ratio_on_payments_percent\"]), percent(totals[\"loss_ratio_percent\"]))\n    else:\n        cost = \"Claims of the period: %d, which cost %s. The loss ratio is %s.\" % (totals[\"claims\"], usd(totals[\"incurred\"]), percent(totals[\"loss_ratio_percent\"]))\n    changes = renewal.get(\"changes_reported\") or []\n    if changes:\n        changed = \"Changes reported: %s.\" % \"; \".join(\"%s on %s\" % (_words(c[\"kind\"]), long_date(c[\"reported_on\"])) for c in changes)\n    else:\n        changed = renewal.get(\"changes_note\") or \"No change in the risk is reported.\"\n    if on:\n        rules = \"Rules that apply: %s.\" % \"; \".join(\"%s, %s\" % (rule_id, ASKS[rule_id]) for rule_id in on)\n    else:\n        rules = \"No renewal rule applies.\"\n    if depends:\n        rules += \" Depends on the disagreement: %s.\" % \", \".join(depends)\n    return [\"Renewal %s: policy %s, %s. %s\" % (renewal[\"renewal_id\"], terms[\"policy_id\"], terms[\"insured\"], terms[\"sentence\"]),\n            cost, changed, \"%s %s\" % (rules, WHO[next_step(renewal)])]\n\n\ndef save_body(renewal, asked_for=\"\"):\n    \"\"\"The body of save_renewal_review. It holds no figure of its own: every figure in it stands in a sentence of the system.\"\"\"\n    renewal = check_read(renewal, asked_for)\n    on, depends = _applying(renewal)\n    points = []\n    for rule_id in on + depends:\n        point = \"%s: %s\" % (rule_id, _rule(renewal, rule_id)[\"sentence\"])\n        if rule_id in CHANGE_RULES:\n            point += \" \" + \" \".join(_reported(c) for c in _changes(renewal, CHANGE_RULES[rule_id]))\n        points.append(_plain(point))\n    return {\"next_step\": next_step(renewal), \"rules_that_apply\": on, \"points_to_raise\": points,\n            \"summary\": _plain(\" \".join(summary_lines(renewal))), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(renewal, saved):\n    \"\"\"The reply in the chat form's shape. It is written only when the saved draft holds the step, the rules and the\n    figures of the read.\"\"\"\n    renewal, saved = check_read(renewal), _loaded(saved)\n    body = save_body(renewal)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The underwriting system did not say that the review of renewal %s was saved. No reply was written.\" % renewal[\"renewal_id\"])\n    on, depends = _applying(renewal)\n    figures = draft.get(\"figures_worked_out_by_the_system\") or {}\n    if draft.get(\"next_step\") != body[\"next_step\"] or draft.get(\"rules_that_apply\") != on or draft.get(\"drafted_by\") != AUTHOR \\\n            or figures.get(\"rules_that_apply\") != on or (figures.get(\"rules_that_depend_on_the_disagreement\") or []) != depends \\\n            or [figures.get(k) for k in FIGURES] != [renewal[\"totals\"][k] for k in FIGURES]:\n        raise SystemExit(\"The saved review of renewal %s, version %s, does not hold the step, the rules and the figures of the renewal as it was read. \"\n                         \"No reply was written. Read the reviews saved on the renewal before relying on any of them.\" % (renewal[\"renewal_id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(renewal) + [\"Saved: the draft review was saved as version %s.\" % draft[\"version\"],\n                                                  \"\", \"Draft renewal review. For the underwriter. Not issued.\", \"\",\n                                                  \"| # | Finding | What the record shows | Rule | Mark | Note |\", \"|---|---|---|---|---|---|\"]\n    out += [\"| %d | \" % n + \" | \".join(_plain(cell) for cell in row) + \" |\" for n, row in enumerate(table_rows(renewal), start=1)]\n    return \"\\n\".join(out + [\"\", proposal(renewal)])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nrenewal = {{n_get_renewal}}\nsaved = {{n_save_renewal_review}}\nprint(render_reply(renewal, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
 edges:
-  - {id: e_1, label: null, source: n_request, target: n_work, animated: false, condition: null, source_handle: right, target_handle: left}
-  - {id: e_2, label: null, source: n_work, target: n_done, animated: false, condition: null, source_handle: right, target_handle: left}
+- id: e1
+  source: n_trigger
+  target: n_find_the_renewal
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_renewal
+  target: n_get_renewal
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_renewal
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_renewal_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_renewal_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

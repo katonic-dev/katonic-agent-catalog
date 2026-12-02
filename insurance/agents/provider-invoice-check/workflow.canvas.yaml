@@ -1,60 +1,149 @@
-# The canvas of this workflow in the form the workflow builder reads. It follows the canvas of
-# Settlement Calculation, with this agent's name, field and message in place.
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
 #
-# To use it: publish the chat agent first. Then New agent, "Automate a process", "Blank workflow", open YAML,
-# put this text in place of what is there, and press Apply. Open the Agent step and pick your published
-# Provider Invoice Check agent as its specialist.
-# If yours does not take it, build the three steps by hand as insurance/BUILD-ON-A-CLUSTER.md says.
-#
-# The start here is by hand, with the form. The file workflow.yaml beside this one says what else starts it
-# (an event, a clock or a call): set that as the source in the Request step's Config.
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated insurer: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
 type: workflow_dag
 version: 1
 canvas:
-  width: 1280
+  width: 2200
   height: 460
 nodes:
-  - id: n_request
-    kind: in
-    position:
-      x: 120
-      'y': 80
-    width: null
-    title: Request
-    sub: "The claims system, when a provider's invoice is received"
-    badge: null
-    config:
-      inputs:
-        - id: invoice_id
-          type: text
-          label: "Provider invoice, for example PI-0000"
-          required: true
-  - id: n_work
-    kind: agent
-    position:
-      x: 380
-      'y': 80
-    width: null
-    title: "Provider Invoice Check"
-    sub: "The Provider Invoice Check agent does the whole job"
-    badge: null
-    config:
-      message: "Check provider invoice $trigger.invoice_id against the contract."
-      agent_id: PICK-YOUR-PUBLISHED-AGENT   # set by picking the specialist in the Agent step
-      agent_type: chat
-      display_name: "Provider Invoice Check"
-  - id: n_done
-    kind: out
-    position:
-      x: 640
-      'y': 80
-    width: null
-    title: Result
-    sub: ''
-    badge: null
-    config:
-      shape: $n_work.text
-      sideEffect: none
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: invoice_id
+      type: text
+      label: Provider invoice, for example PI-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_invoice
+  title: Find the invoice
+  kind: code
+  config:
+    language: python
+    code: "# Provider Invoice Check, Code step 1: the one invoice id in the message. The same text as find_invoice_id in step.py.\nimport re\n\nINVOICE_ID = r\"\\bPI-\\d{4}\\b\"\n\n\ndef find_invoice_id(message):\n    \"\"\"The one invoice id the message names. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(re.findall(INVOICE_ID, message or \"\")))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one provider invoice by its id, for example PI-9502. It names %s. Nothing was checked or saved.\"\n                         % (\", \".join(found) if found else \"none\"))\n    return found[0]\n\n\nmessage = r'''$trigger.message'''\nprint(find_invoice_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_provider_invoice
+  title: Read the invoice
+  kind: tool
+  config:
+    args: '{"invoice_id": "$n_find_the_invoice.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_provider_invoice (health connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Provider Invoice Check, Code step 2: hold the system's check to the invoice and the contract it came with, and print\n# the body of the save. The same text as checked_lines and save_body in step.py. No model has a part in it.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date\nfrom fractions import Fraction\n\nMARKS = {\"agrees\": \"agrees\", \"over_the_tariff\": \"over the tariff\", \"under_the_tariff\": \"under the tariff\",\n         \"not_on_the_tariff\": \"not on the tariff\", \"follow_up_inside_the_free_period\": \"not chargeable\",\n         \"medicines_discount_not_applied\": \"discount not applied\"}   # the system's kind of each line, and the mark for it\nDECISIONS = {\"query_the_lines\": \"to query lines with the provider\", \"accept_as_charged\": \"to accept the invoice as charged\"}\nTOTALS = (\"total_charged\", \"total_agreed\", \"total_difference\")\nAUTHOR = \"Provider Invoice Check (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _number(value):\n    return isinstance(value, (int, float)) and not isinstance(value, bool)\n\n\ndef _same_amount(given, true):\n    return _number(given) and _number(true) and Fraction(str(given)) == Fraction(str(true))\n\n\ndef usd(amount):\n    return \"USD {:,.2f}\".format(amount)\n\n\ndef long_date(iso):\n    day = date.fromisoformat(iso)\n    return \"%d %s %d\" % (day.day, MONTHS[day.month - 1], day.year)\n\n\ndef contract_clauses(read):\n    \"\"\"The clauses of the contract that came with the invoice: number to text.\"\"\"\n    return {str(c.get(\"clause\")): c.get(\"text\", \"\") for c in read.get(\"contract\") or [] if isinstance(c, dict) and c.get(\"clause\") and c.get(\"text\")}\n\n\ndef checked_lines(read, asked_for=\"\"):\n    \"\"\"Hold the system's check to the invoice and the contract it came with. Returns the check's rows, one for each line\n    of the invoice in the invoice's order. Any fault stops the run before anything is saved. No figure is worked out\n    here: amounts are compared, never added.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"invoice_id\"):\n        raise SystemExit(\"The invoice was not read. %s\" % NOTHING)\n    invoice_id = read[\"invoice_id\"]\n    if asked_for and invoice_id != asked_for:\n        raise SystemExit(\"The message names %s and the invoice that was read is %s. %s\" % (asked_for, invoice_id, NOTHING))\n    lines, check, clauses = read.get(\"lines\") or [], read.get(\"check\"), contract_clauses(read)\n    if not lines:\n        raise SystemExit(\"Invoice %s has no line to check. %s\" % (invoice_id, NOTHING))\n    if not isinstance(check, dict) or check.get(\"invoice_id\") != invoice_id or not isinstance(check.get(\"lines\"), list):\n        raise SystemExit(\"The system's check did not come with invoice %s, so no line was set out. %s\" % (invoice_id, NOTHING))\n    if not clauses or not read.get(\"contract_id\") or check.get(\"contract_id\") != read[\"contract_id\"]:\n        raise SystemExit(\"The provider's contract did not come with invoice %s, so no clause can be given. %s\" % (invoice_id, NOTHING))\n    ids = [line.get(\"line_id\") for line in lines]\n    rows = [row for row in check[\"lines\"] if isinstance(row, dict)]\n    faults = []\n    if [row.get(\"line_id\") for row in rows] != ids or len(rows) != len(check[\"lines\"]) or len(ids) != len(set(ids)):\n        faults.append(\"the check does not hold each line of the invoice once and in the invoice's order\")\n        rows = []\n    for line, row in zip(lines, rows):\n        line_id, kind, follow_up = line[\"line_id\"], row.get(\"kind\"), row.get(\"follow_up\")\n        if kind not in MARKS:\n            faults.append('line %s has the kind \"%s\", which is not one of: %s' % (line_id, kind, \", \".join(MARKS)))\n            continue\n        for field in (\"quantity\", \"unit_price_charged\", \"amount_charged\"):\n            if not _same_amount(row.get(field), line.get(field)):\n                faults.append(\"line %s is checked with %s %s and the invoice says %s\"\n                              % (line_id, field.replace(\"_\", \" \"), row.get(field), line.get(field)))\n        if row.get(\"clause\") not in clauses:\n            faults.append(\"line %s rests on clause %s, which is not a clause of contract %s\" % (line_id, row.get(\"clause\") or \"(none)\", read[\"contract_id\"]))\n        if not _number(row.get(\"agreed_amount\")) or not _number(row.get(\"difference\")):\n            faults.append(\"line %s has no agreed amount or no difference\" % line_id)\n        elif (kind == \"agrees\") != (row[\"difference\"] == 0) or (kind == \"under_the_tariff\") != (row[\"difference\"] < 0):\n            faults.append(\"line %s has the kind %s and the difference %s, which do not go together\" % (line_id, MARKS[kind], row[\"difference\"]))\n        if follow_up is not None and not (isinstance(follow_up, dict) and follow_up.get(\"first_consultation_line_id\")\n                                          and isinstance(follow_up.get(\"inside_the_free_period\"), bool)\n                                          and _number(follow_up.get(\"days_after_the_first_consultation\"))\n                                          and _number(follow_up.get(\"free_within_days\")) and follow_up.get(\"first_consultation_date\")):\n            faults.append(\"line %s has a first consultation that cannot be read\" % line_id)\n        elif (kind == \"follow_up_inside_the_free_period\") != bool(follow_up and follow_up[\"inside_the_free_period\"]):\n            faults.append(\"line %s has the kind %s and a first consultation that does not go with it\" % (line_id, MARKS[kind]))\n        if kind == \"not_on_the_tariff\" and row.get(\"on_the_tariff\") is not False:\n            faults.append(\"line %s is said to be not on the tariff and on it\" % line_id)\n        if kind in (\"over_the_tariff\", \"under_the_tariff\", \"medicines_discount_not_applied\") and not _number(row.get(\"agreed_unit_price\")):\n            faults.append(\"line %s has no agreed unit price\" % line_id)\n        if kind == \"medicines_discount_not_applied\" and not (_number(row.get(\"tariff_price\")) and _number(read.get(\"medicines_discount_percent\"))):\n            faults.append(\"line %s has no tariff price or no discount to give\" % line_id)\n    different = [row[\"line_id\"] for row in rows if row.get(\"kind\") != \"agrees\"]\n    if rows and (check.get(\"lines_with_a_difference\") != different or check.get(\"agrees_with_the_contract\") is not (not different)):\n        faults.append(\"the lines the check lists as having a difference are not the lines whose kind is a difference\")\n    if not all(_number(check.get(k)) for k in TOTALS) or not _same_amount(check.get(\"total_charged\"), read.get(\"total_charged\")):\n        faults.append(\"the totals of the check are missing or its total charged is not the invoice's\")\n    working = check.get(\"working\")\n    if not isinstance(working, list) or not working or not all(isinstance(w, str) and w.strip() for w in working):\n        faults.append(\"the check gives no working\")\n    if faults:\n        raise SystemExit(\"The system's check of invoice %s does not agree with the invoice it came with: %s. %s\" % (invoice_id, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef totals_sentence(check):\n    return \"Total charged %s, total agreed %s, total difference %s.\" % tuple(usd(check[k]) for k in TOTALS)\n\n\ndef decision_sentence(read):\n    \"\"\"One sentence on a claims officer's decision already recorded on the invoice, or nothing.\"\"\"\n    d = read.get(\"decision\")\n    if not d:\n        return \"\"\n    who = \"%s, %s,\" % (d[\"decided_by\"], d[\"role\"]) if d.get(\"role\") else d[\"decided_by\"]\n    what = DECISIONS.get(d.get(\"decision\"), \"recorded\")\n    if d.get(\"decision\") == \"query_the_lines\" and d.get(\"line_ids\"):\n        what = \"to query with the provider the lines %s\" % \"; \".join(d[\"line_ids\"])\n    return \"A decision is already recorded on the invoice: %s, by %s on %s.\" % (what, who, long_date(d[\"decided_on\"]))\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_invoice_differences: one row for each line the system lists as having a difference, each with\n    the system's kind, clause and figures. The save takes no total. The system stores its own.\"\"\"\n    read = _loaded(read)\n    rows = [row for row in checked_lines(read, asked_for) if row[\"kind\"] != \"agrees\"]\n    notes = [totals_sentence(read[\"check\"]), decision_sentence(read)]\n    return {\"finding\": \"differences_found\" if rows else \"agrees_with_the_contract\",\n            \"differences\": [{\"line_id\": row[\"line_id\"], \"kind\": row[\"kind\"], \"clause\": row[\"clause\"],\n                             \"note\": \"Charged %s, agreed %s, difference %s.\" % (usd(row[\"amount_charged\"]), usd(row[\"agreed_amount\"]), usd(row[\"difference\"]))}\n                            for row in rows],\n            \"notes\": \" \".join(n for n in notes if n), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_provider_invoice}}\nprint(json.dumps(save_body(read, \"$n_find_the_invoice.result\")), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_invoice_differences
+  title: Save the differences
+  kind: tool
+  config:
+    args: '{"invoice_id": "$n_find_the_invoice.result", "body": "$n_check_the_read.json"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_invoice_differences (health connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Provider Invoice Check, Code step 3: write the reply from the read and the saved draft. The same text as\n# checked_lines and render_reply in step.py. No model writes any of it.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date\nfrom fractions import Fraction\n\nMARKS = {\"agrees\": \"agrees\", \"over_the_tariff\": \"over the tariff\", \"under_the_tariff\": \"under the tariff\",\n         \"not_on_the_tariff\": \"not on the tariff\", \"follow_up_inside_the_free_period\": \"not chargeable\",\n         \"medicines_discount_not_applied\": \"discount not applied\"}   # the system's kind of each line, and the mark for it\nWHY = {\"over_the_tariff\": \"is charged over the agreed price\", \"under_the_tariff\": \"is charged under the agreed price\",\n       \"not_on_the_tariff\": \"is for a service that is not on the tariff\",\n       \"follow_up_inside_the_free_period\": \"is a follow-up consultation inside the free period\",\n       \"medicines_discount_not_applied\": \"is a medicine charged without the contract's discount\"}\nDECISIONS = {\"query_the_lines\": \"to query lines with the provider\", \"accept_as_charged\": \"to accept the invoice as charged\"}\nTOTALS = (\"total_charged\", \"total_agreed\", \"total_difference\")\nNOTHING = \"Nothing was saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _number(value):\n    return isinstance(value, (int, float)) and not isinstance(value, bool)\n\n\ndef _same_amount(given, true):\n    return _number(given) and _number(true) and Fraction(str(given)) == Fraction(str(true))\n\n\ndef usd(amount):\n    return \"USD {:,.2f}\".format(amount)\n\n\ndef days(n):\n    return \"%d day%s\" % (n, \"\" if n == 1 else \"s\")\n\n\ndef long_date(iso):\n    day = date.fromisoformat(iso)\n    return \"%d %s %d\" % (day.day, MONTHS[day.month - 1], day.year)\n\n\ndef contract_clauses(read):\n    \"\"\"The clauses of the contract that came with the invoice: number to text.\"\"\"\n    return {str(c.get(\"clause\")): c.get(\"text\", \"\") for c in read.get(\"contract\") or [] if isinstance(c, dict) and c.get(\"clause\") and c.get(\"text\")}\n\n\ndef checked_lines(read, asked_for=\"\"):\n    \"\"\"Hold the system's check to the invoice and the contract it came with. Returns the check's rows, one for each line\n    of the invoice in the invoice's order. Any fault stops the run before anything is saved. No figure is worked out\n    here: amounts are compared, never added.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"invoice_id\"):\n        raise SystemExit(\"The invoice was not read. %s\" % NOTHING)\n    invoice_id = read[\"invoice_id\"]\n    if asked_for and invoice_id != asked_for:\n        raise SystemExit(\"The message names %s and the invoice that was read is %s. %s\" % (asked_for, invoice_id, NOTHING))\n    lines, check, clauses = read.get(\"lines\") or [], read.get(\"check\"), contract_clauses(read)\n    if not lines:\n        raise SystemExit(\"Invoice %s has no line to check. %s\" % (invoice_id, NOTHING))\n    if not isinstance(check, dict) or check.get(\"invoice_id\") != invoice_id or not isinstance(check.get(\"lines\"), list):\n        raise SystemExit(\"The system's check did not come with invoice %s, so no line was set out. %s\" % (invoice_id, NOTHING))\n    if not clauses or not read.get(\"contract_id\") or check.get(\"contract_id\") != read[\"contract_id\"]:\n        raise SystemExit(\"The provider's contract did not come with invoice %s, so no clause can be given. %s\" % (invoice_id, NOTHING))\n    ids = [line.get(\"line_id\") for line in lines]\n    rows = [row for row in check[\"lines\"] if isinstance(row, dict)]\n    faults = []\n    if [row.get(\"line_id\") for row in rows] != ids or len(rows) != len(check[\"lines\"]) or len(ids) != len(set(ids)):\n        faults.append(\"the check does not hold each line of the invoice once and in the invoice's order\")\n        rows = []\n    for line, row in zip(lines, rows):\n        line_id, kind, follow_up = line[\"line_id\"], row.get(\"kind\"), row.get(\"follow_up\")\n        if kind not in MARKS:\n            faults.append('line %s has the kind \"%s\", which is not one of: %s' % (line_id, kind, \", \".join(MARKS)))\n            continue\n        for field in (\"quantity\", \"unit_price_charged\", \"amount_charged\"):\n            if not _same_amount(row.get(field), line.get(field)):\n                faults.append(\"line %s is checked with %s %s and the invoice says %s\"\n                              % (line_id, field.replace(\"_\", \" \"), row.get(field), line.get(field)))\n        if row.get(\"clause\") not in clauses:\n            faults.append(\"line %s rests on clause %s, which is not a clause of contract %s\" % (line_id, row.get(\"clause\") or \"(none)\", read[\"contract_id\"]))\n        if not _number(row.get(\"agreed_amount\")) or not _number(row.get(\"difference\")):\n            faults.append(\"line %s has no agreed amount or no difference\" % line_id)\n        elif (kind == \"agrees\") != (row[\"difference\"] == 0) or (kind == \"under_the_tariff\") != (row[\"difference\"] < 0):\n            faults.append(\"line %s has the kind %s and the difference %s, which do not go together\" % (line_id, MARKS[kind], row[\"difference\"]))\n        if follow_up is not None and not (isinstance(follow_up, dict) and follow_up.get(\"first_consultation_line_id\")\n                                          and isinstance(follow_up.get(\"inside_the_free_period\"), bool)\n                                          and _number(follow_up.get(\"days_after_the_first_consultation\"))\n                                          and _number(follow_up.get(\"free_within_days\")) and follow_up.get(\"first_consultation_date\")):\n            faults.append(\"line %s has a first consultation that cannot be read\" % line_id)\n        elif (kind == \"follow_up_inside_the_free_period\") != bool(follow_up and follow_up[\"inside_the_free_period\"]):\n            faults.append(\"line %s has the kind %s and a first consultation that does not go with it\" % (line_id, MARKS[kind]))\n        if kind == \"not_on_the_tariff\" and row.get(\"on_the_tariff\") is not False:\n            faults.append(\"line %s is said to be not on the tariff and on it\" % line_id)\n        if kind in (\"over_the_tariff\", \"under_the_tariff\", \"medicines_discount_not_applied\") and not _number(row.get(\"agreed_unit_price\")):\n            faults.append(\"line %s has no agreed unit price\" % line_id)\n        if kind == \"medicines_discount_not_applied\" and not (_number(row.get(\"tariff_price\")) and _number(read.get(\"medicines_discount_percent\"))):\n            faults.append(\"line %s has no tariff price or no discount to give\" % line_id)\n    different = [row[\"line_id\"] for row in rows if row.get(\"kind\") != \"agrees\"]\n    if rows and (check.get(\"lines_with_a_difference\") != different or check.get(\"agrees_with_the_contract\") is not (not different)):\n        faults.append(\"the lines the check lists as having a difference are not the lines whose kind is a difference\")\n    if not all(_number(check.get(k)) for k in TOTALS) or not _same_amount(check.get(\"total_charged\"), read.get(\"total_charged\")):\n        faults.append(\"the totals of the check are missing or its total charged is not the invoice's\")\n    working = check.get(\"working\")\n    if not isinstance(working, list) or not working or not all(isinstance(w, str) and w.strip() for w in working):\n        faults.append(\"the check gives no working\")\n    if faults:\n        raise SystemExit(\"The system's check of invoice %s does not agree with the invoice it came with: %s. %s\" % (invoice_id, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef totals_sentence(check):\n    return \"Total charged %s, total agreed %s, total difference %s.\" % tuple(usd(check[k]) for k in TOTALS)\n\n\ndef decision_sentence(read):\n    \"\"\"One sentence on a claims officer's decision already recorded on the invoice, or nothing.\"\"\"\n    d = read.get(\"decision\")\n    if not d:\n        return \"\"\n    who = \"%s, %s,\" % (d[\"decided_by\"], d[\"role\"]) if d.get(\"role\") else d[\"decided_by\"]\n    what = DECISIONS.get(d.get(\"decision\"), \"recorded\")\n    if d.get(\"decision\") == \"query_the_lines\" and d.get(\"line_ids\"):\n        what = \"to query with the provider the lines %s\" % \"; \".join(d[\"line_ids\"])\n    return \"A decision is already recorded on the invoice: %s, by %s on %s.\" % (what, who, long_date(d[\"decided_on\"]))\n\n\ndef line_note(read, row):\n    \"\"\"Why a line has its mark, from the fields of the system's check.\"\"\"\n    kind, follow_up = row[\"kind\"], row.get(\"follow_up\")\n    first = follow_up and \"The same patient's first consultation was on %s (%s). The follow-up is %s later, and clause %s gives %s: \" % (\n        long_date(follow_up[\"first_consultation_date\"]), follow_up[\"first_consultation_line_id\"],\n        days(follow_up[\"days_after_the_first_consultation\"]), row[\"clause\"], days(follow_up[\"free_within_days\"]))\n    if kind == \"agrees\":\n        if first:\n            return first + \"outside the free period, so the follow-up is rightly charged.\"\n        if row.get(\"agreement_in_writing\") or not str(row.get(\"note\", \"\")).startswith(\"Charged at the agreed price\"):\n            return \"Charged at the agreed price. The system's note: %s\" % row.get(\"note\", \"\")\n      \
+      \  return \"Charged at the agreed price.\"\n    if kind == \"follow_up_inside_the_free_period\":\n        return first + \"inside the free period, so the contract does not allow a charge for it.\"\n    if kind == \"not_on_the_tariff\":\n        return \"%s is not on the tariff of this provider, and no agreement in writing is on file for it.\" % row[\"code\"]\n    prices = \"charged %s a unit; agreed %s a unit\" % (usd(row[\"unit_price_charged\"]), usd(row[\"agreed_unit_price\"]))\n    if kind == \"medicines_discount_not_applied\":\n        return \"Tariff price %s a unit; discount %s percent; %s; quantity %s.\" % (\n            usd(row[\"tariff_price\"]), read[\"medicines_discount_percent\"], prices, row[\"quantity\"])\n    return prices[0].upper() + prices[1:] + (\"; the line is charged below the agreed price.\" if kind == \"under_the_tariff\" else \".\")\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the chat form's shape. Every figure is the system's, from the check that came with the invoice.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    rows = checked_lines(read)\n    check, clauses, invoice_id = read[\"check\"], contract_clauses(read), read[\"invoice_id\"]\n    different = [row for row in rows if row[\"kind\"] != \"agrees\"]\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The health system did not say that the draft for invoice %s was saved. No reply was written.\" % invoice_id)\n    kept = draft.get(\"differences\") if isinstance(draft.get(\"differences\"), list) else None\n    stored = draft.get(\"totals_worked_out_by_the_system\") or {}\n    if draft.get(\"finding\") != (\"differences_found\" if different else \"agrees_with_the_contract\") or kept is None or \\\n            [(d.get(\"line_id\"), d.get(\"kind\"), d.get(\"clause\")) for d in kept] != [(r[\"line_id\"], r[\"kind\"], r[\"clause\"]) for r in different] or \\\n            [stored.get(k) for k in TOTALS] != [check[k] for k in TOTALS] or stored.get(\"lines_with_a_difference\") != check[\"lines_with_a_difference\"]:\n        raise SystemExit(\"The saved draft for invoice %s, version %s, does not hold the lines and the totals of the check that was read. \"\n                         \"No reply was written. Read the drafts on the invoice before relying on any of them.\" % (invoice_id, draft[\"version\"]))\n\n    decided, under_only = decision_sentence(read), bool(different) and all(r[\"kind\"] == \"under_the_tariff\" for r in different)\n    shows = [\"%s %s: difference %s.\" % (r[\"line_id\"], WHY[r[\"kind\"]], usd(r[\"difference\"])) for r in different] \\\n        or [\"Every line agrees with the tariff and the contract.\"]\n    shows += [\"%s looks wrong and is right: a follow-up consultation %s after the first, where clause %s gives %s.\" % (\n        r[\"line_id\"], days(r[\"follow_up\"][\"days_after_the_first_consultation\"]), r[\"clause\"], days(r[\"follow_up\"][\"free_within_days\"]))\n        for r in rows if r[\"kind\"] == \"agrees\" and r.get(\"follow_up\")]\n    ids, total = \"; \".join(r[\"line_id\"] for r in different), usd(check[\"total_difference\"])\n    if decided:\n        d = read[\"decision\"]\n        decide = \"To decide: a claims officer reads this check beside the decision already recorded.\"\n        proposal = \"Proposal: refer to a claims officer: a decision is already recorded on the invoice, by %s on %s\" % (d[\"decided_by\"], long_date(d[\"decided_on\"]))\n    elif not different:\n        decide = \"To decide: there is nothing to query with the provider.\"\n        proposal = \"Proposal: the invoice agrees with the tariff and the contract\"\n    elif under_only:\n        decide = \"To decide: there is nothing to query with the provider. A claims officer reads the lines charged under the agreed price.\"\n        proposal = \"Proposal: refer to a claims officer: %s; charged under the agreed price; total difference %s\" % (ids, total)\n    else:\n        decide = \"To decide: the claims officer decides which of the lines named are queried with the provider.\"\n        proposal = \"Proposal: query with the provider: %s; total difference %s, for the claims officer to decide\" % (ids, total)\n\n    table = [(n, \"%s: %s\" % (r[\"line_id\"], r[\"description\"]), usd(r[\"amount_charged\"]), usd(r[\"agreed_amount\"]), usd(r[\"difference\"]),\n              \"%s: %s\" % (r[\"clause\"], clauses[r[\"clause\"]]), MARKS[r[\"kind\"]], line_note(read, r)) for n, r in enumerate(rows, start=1)]\n    n = len(table)\n    table.append((n + 1, \"Total charged\", usd(check[\"total_charged\"]), \"-\", \"-\", \"-\", \"worked out\", \"-\"))\n    table.append((n + 2, \"Total agreed\", \"-\", usd(check[\"total_agreed\"]), \"-\", \"-\", \"worked out\", \"-\"))\n    table.append((n + 3, \"Total difference\", \"-\", \"-\", total, \"-\", \"worked out\", \"-\"))\n\n    out = [\"Summary\",\n           \"Invoice %s: %s (%s), contract %s, received %s.\" % (invoice_id, read[\"provider_name\"], read[\"provider_id\"], read[\"contract_id\"], long_date(read[\"received\"])),\n           \" \".join(shows), totals_sentence(check)] + ([decided] if decided else []) + [\n           decide, \"Saved: the draft list of differences was saved as version %s.\" % draft[\"version\"],\n           \"\", \"Draft invoice check. For the claims officer. Not issued.\", \"\",\n           \"| # | Line | Charged | Agreed | Difference | Clause | Mark | Note |\", \"|---|---|---|---|---|---|---|---|\"]\n    out += [\"| \" + \" | \".join(_plain(cell) for cell in row) + \" |\" for row in table]\n    out += [\"\", \"Working\"] + [str(line) for line in check[\"working\"]] + [\"\", proposal]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_provider_invoice}}\nsaved = {{n_save_invoice_differences}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
 edges:
-  - {id: e_1, label: null, source: n_request, target: n_work, animated: false, condition: null, source_handle: right, target_handle: left}
-  - {id: e_2, label: null, source: n_work, target: n_done, animated: false, condition: null, source_handle: right, target_handle: left}
+- id: e1
+  source: n_trigger
+  target: n_find_the_invoice
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_invoice
+  target: n_get_provider_invoice
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_provider_invoice
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_invoice_differences
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_invoice_differences
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

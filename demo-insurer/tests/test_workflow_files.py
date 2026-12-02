@@ -121,28 +121,42 @@ def test_a_workflow_file_keeps_no_record_of_our_own_runs(folder):
         assert phrase not in text, f"the file says how far our own build got: {phrase!r}"
 
 
-CANVAS_FOLDERS = [f for f in WORKFLOW_FOLDERS if (f / "workflow.canvas.yaml").is_file()]
+CANVAS_FOLDERS = sorted(p.parent for p in AGENTS.glob("*/workflow.canvas.yaml"))
+WORKFLOW_STEP_FOLDERS = sorted(p.parent.parent for p in AGENTS.glob("*/workflow/README.md"))
+# The workflow agents whose canvas cannot be written from the folder; tools/make_canvases.py names what is missing.
+LEFT_OUT = {"investigation-case-file", "treaty-recovery"}
 
 
-def test_most_workflow_agents_have_a_canvas_file():
-    assert len(CANVAS_FOLDERS) >= 20
+def test_every_workflow_of_fixed_steps_has_a_canvas_but_those_left_out():
+    """A workflow agent is built once, as a workflow of fixed steps: its canvas is that workflow, never a wrapper."""
+    assert len(WORKFLOW_STEP_FOLDERS) >= 22
+    assert {f.name for f in CANVAS_FOLDERS} == {f.name for f in WORKFLOW_STEP_FOLDERS} - LEFT_OUT
 
 
 @pytest.mark.parametrize("folder", CANVAS_FOLDERS, ids=lambda p: p.name)
-def test_a_canvas_file_is_the_same_workflow_as_the_plain_file(folder):
-    """Request, one Agent step, Result: the form's fields on the trigger, the tested message as the task."""
+def test_a_canvas_file_is_the_workflow_of_fixed_steps(folder):
+    """Request, the Code, Tool and model steps of workflow/README.md, Result: no Agent step that calls a chat agent."""
     flow, canvas = load(folder / "workflow.yaml"), load(folder / "workflow.canvas.yaml")
     assert canvas["type"] == "workflow_dag"
     kinds = [n["kind"] for n in canvas["nodes"]]
-    assert kinds == ["in", "agent", "out"]
-    request, work, done = canvas["nodes"]
+    assert kinds[0] == "in" and kinds[-1] == "out" and kinds.count("in") == kinds.count("out") == 1
+    assert "agent" not in kinds, "a workflow agent is not a wrapper round a chat agent"
+    assert "code" in kinds and "tool" in kinds
+    request = canvas["nodes"][0]
     assert [i["id"] for i in request["config"]["inputs"]] == [f["id"] for f in flow["form"]]
-    assert all(i["type"] == "text" and i["required"] is True and i["label"] for i in request["config"]["inputs"])
-    expected = re.sub(PLACE, lambda m: "$trigger." + m.group(1), flow["steps"][0]["message"])
-    assert work["config"]["message"] == expected
-    assert work["config"]["agent_type"] == "chat"
-    assert not re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-", str(work["config"]["agent_id"])), "no id of a real cluster"
-    assert done["config"] == {"shape": "$%s.text" % work["id"], "sideEffect": "none"}
-    assert [(e["source"], e["target"]) for e in canvas["edges"]] == [(request["id"], work["id"]), (work["id"], done["id"])]
+    assert all(i["type"] == "text" and i["label"] for i in request["config"]["inputs"])
+    code_files = {p.read_text(encoding="utf-8") for p in (folder / "workflow").glob("code-step-*.py.txt")}
+    agent = load(folder / "agent.yaml")
+    for node in canvas["nodes"]:
+        if node["kind"] == "code":
+            assert node["config"]["code"] in code_files, f"{node['id']} is not a code file of workflow/, as it is"
+        if node["kind"] == "tool":
+            assert re.fullmatch(r"[a-z_]+ \([a-z ]+ connection\)", node["sub"]), "a Tool step names its tool and connection"
+            tool = node["sub"].split()[0]
+            assert tool in named_operations(agent) or tool in {s.get("tool") for s in flow["steps"]}
+    ids = [n["id"] for n in canvas["nodes"]]
+    assert len(ids) == len(set(ids))
+    assert [(e["source"], e["target"]) for e in canvas["edges"]] == list(zip(ids, ids[1:]))
     text = (folder / "workflow.canvas.yaml").read_text(encoding="utf-8")
+    assert "tools/make_canvases.py" in text, "the canvas is written by the tool, not by hand"
     assert "has not been built on a cluster" not in text and "development cluster" not in text, "a record of our own runs"
