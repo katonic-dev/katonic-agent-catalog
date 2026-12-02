@@ -254,3 +254,5 @@ def test_pm_the_published_form_starts_the_run_as_the_message_does():
     assert s.find_region(json.dumps({"region": "the Tallowby region"})) == "Tallowby"
     assert "Please name the region" in stopped(s.find_region, json.dumps({"region": ""}))
     assert s.form_words(MESSAGES["all regions"]) is None
+    assert s.find_region("region: all regions") == s.find_region(MESSAGES["all regions"])
+    assert s.find_region("region: Port Ilvane") == "Port Ilvane"
