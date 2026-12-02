@@ -117,7 +117,7 @@ def test_operations_per_system_and_unique_across_all_nineteen(client):
             assert set(ids) == EXPECTED[s], s
     assert {s: counts[s] for s in NEW} == {"itops": 8, "legacy": 8, "funds": 10, "crm": 5, "finance": 4, "research": 6}
     assert sum(counts[s] for s in NEW) == 41
-    assert len(seen) == len(set(seen)) == 147
+    assert len(seen) == len(set(seen)) == 148
 
 
 def test_itops_and_legacy_have_no_operation_that_changes_a_system(client):

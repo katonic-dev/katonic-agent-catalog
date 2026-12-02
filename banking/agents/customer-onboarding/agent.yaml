@@ -16,29 +16,33 @@ meets_people_through: application
 application: Onboarding and review desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the application's id and reads the reply.
-# The agent reads the application and its documents from the onboarding system
-# and screens the applicant's name with the screening service.
+# A workflow of fixed steps (workflow/README.md). The desk, or the bank's event for a new onboarding application, sends
+# one message with the application's id. Tool steps read the application and its two documents from the onboarding
+# system, screen the name on the form and the name on the identity document, and read the entries of every hit in one
+# read; code compares each field by a fixed rule, writes every row and the proposal, and saves the draft. There is no
+# model step. The application's read gives the checklist and the bank's rule on the age of a proof of address, so
+# get_onboarding_requirements is not called and not listed. The entries of the hits are read with
+# get_watchlist_entries, which takes every hit's id at once and gives an empty list for a screening with no hit, so
+# get_watchlist_entry (one entry by its id) is not called and not listed.
 needs:
   - id: onboarding-system
     kind: api
     required: true
-    label: The bank's onboarding system, to read an application, its documents and the account opening requirements, and to save a draft file
+    label: The bank's onboarding system, to read an application with its checklist and the bank's rules, and its documents, and to save a draft file
     operations:
       - get_onboarding_application
       - get_onboarding_document
-      - get_onboarding_requirements
       - save_onboarding_file
   - id: screening-service
     kind: api
     required: true
-    label: The bank's screening service, to screen a name against the watchlist and read a watchlist entry
+    label: The bank's screening service, to screen a name against the watchlist and read the entries of the hits
     operations:
       - screen_name
-      - get_watchlist_entry
+      - get_watchlist_entries
 
 demo_bank_systems: [onboarding, screening]
 
