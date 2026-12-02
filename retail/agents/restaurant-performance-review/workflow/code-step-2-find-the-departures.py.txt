@@ -1,0 +1,89 @@
+# Restaurant Performance Review, Code step 2: every departure under the company's rules, as the body of the save. The same text as step.py.
+import json
+from fractions import Fraction
+
+AUTHOR = "Restaurant Performance Review (workflow form)"
+NOTHING = "No review was written and nothing was saved."
+NAMES = {"sales": "sales", "labour_cost": "labour cost", "labour_hours": "labour hours", "food_waste": "food waste",
+         "labour_cost_pct_of_sales": "labour cost as a percentage of sales",
+         "food_waste_pct_of_sales": "food waste as a percentage of sales"}
+AHEAD_WHEN_ABOVE = ("sales",)     # sales above plan is ahead of plan; the other three are ahead when below
+NO_DEPARTURE = "No departure. Every figure is within the company's rules for this period."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _times(own, average):
+    """The restaurant's percentage divided by the average of the others, exactly, and to two places."""
+    exact = Fraction(str(own)) / Fraction(str(average))
+    hundredths = (exact * 100 + Fraction(1, 2)) // 1
+    return exact, float(Fraction(hundredths, 100))
+
+
+def departures(figures, peers):
+    """Every departure under the two rules, in the order of the rules and their measures, and every figure within them."""
+    rules = figures["departure_rules"]
+    limit, times_limit = Fraction(str(rules["against_plan"]["more_than_pct"])), Fraction(str(rules["against_peer_group"]["more_than_times"]))
+    out, within = [], []
+    for m in rules["against_plan"]["measures"]:
+        pct = figures["%s_against_plan_pct" % m]
+        row = {"measure": m, "compared_with": "plan", "direction": "above" if pct > 0 else "below", "actual": figures[m],
+               "compared_to": figures["%s_plan" % m], "difference_pct": pct, "times_peer_average": 0.0}
+        ahead = (pct > 0) == (m in AHEAD_WHEN_ABOVE) and pct != 0
+        row["note"] = "%s percent %s plan%s." % (_pct(abs(pct)), row["direction"], ", ahead of plan" if ahead else "")
+        (out if abs(Fraction(str(pct))) > limit else within).append(row)
+    average = peers["average_of_the_others"]
+    for m in rules["against_peer_group"]["measures"]:
+        exact, shown = _times(figures[m], average[m])
+        row = {"measure": m, "compared_with": "peer_group", "direction": "above" if exact > 1 else "below", "actual": figures[m],
+               "compared_to": average[m], "difference_pct": 0.0, "times_peer_average": shown,
+               "note": "%.2f times the average of the others." % shown}
+        (out if exact > times_limit else within).append(row)
+    return out, within
+
+
+def _pct(x):
+    return "%.1f" % float(x)
+
+
+def checked_reads(asked, site, figures, peers, before_1, before_2):
+    """The reads held to the restaurant and the periods asked for."""
+    asked, site, figures, peers = _loaded(asked), _loaded(site), _loaded(figures), _loaded(peers)
+    before_1, before_2 = _loaded(before_1), _loaded(before_2)
+    if not isinstance(site, dict) or site.get("site_id") != asked["site_id"]:
+        raise SystemExit("The restaurant that was read is not %s. %s" % (asked["site_id"], NOTHING))
+    for name, read, period in (("figures", figures, asked["period"]), ("figures of the peer group", peers, asked["period"]),
+                               ("figures of the month before", before_1, asked["before_1"]),
+                               ("figures of two months before", before_2, asked["before_2"])):
+        if not isinstance(read, dict) or read.get("site_id") != asked["site_id"] or read.get("period") != period:
+            raise SystemExit("The %s that were read are not those of %s for %s. %s" % (name, asked["site_id"], period, NOTHING))
+    if not figures.get("departure_rules") or not peers.get("average_of_the_others"):
+        raise SystemExit("The figures of %s for %s come without the company's rules or the peer average. %s"
+                         % (asked["site_id"], asked["period"], NOTHING))
+    return asked, site, figures, peers, before_1, before_2
+
+
+def save_body(asked, site, figures, peers, before_1, before_2):
+    """The fields of save_performance_review, each given to the Tool step as its own argument."""
+    asked, site, figures, peers, before_1, before_2 = checked_reads(asked, site, figures, peers, before_1, before_2)
+    out, within = departures(figures, peers)
+    summary = ("%d departure%s under the company's rules: %s." % (len(out), "" if len(out) == 1 else "s", "; ".join(
+        "%s against %s, %s" % (NAMES[d["measure"]], d["compared_with"].replace("_", " "), d["note"].rstrip(".")) for d in out))
+        if out else NO_DEPARTURE) + " The figures do not say why."
+    return {"site_id": asked["site_id"], "period": asked["period"],
+            "departures": [{k: d[k] for k in ("measure", "compared_with", "direction", "actual", "compared_to", "difference_pct",
+                                              "times_peer_average", "note")} for d in out],
+            "summary": summary, "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None
+asked = r'''$n_find_the_review.result'''
+site = {{n_get_site}}
+figures = {{n_get_restaurant_performance}}
+peers = {{n_get_peer_group_performance}}
+before_1 = {{n_read_the_month_before}}
+before_2 = {{n_read_two_months_before}}
+print(json.dumps(save_body(asked, site, figures, peers, before_1, before_2)), end="")

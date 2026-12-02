@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a clock starts it once a month for each restaurant and staff start it from Work
+# Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the
+# restaurant, its figures with the company's rules, its peer group and the two months before, Code steps apply the rules,
+# save the review as a draft and write the reply. The figures hold no free text, so there is no model step. Written by
+# hand in the plain form of docs/agent-folder-format.md.
+name: Restaurant Performance Review
+agent: restaurant-performance-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets one restaurant's month against its plan and its peer group under the company's rules, saves the review as a draft and returns the departures for the restaurant's area manager.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: {words: "On the 3rd of every month at 06:00, for the month just ended, one clock for each restaurant", cron: "0 6 3 * *"}
+  # Each restaurant's clock sends the clock message with its restaurant and no period; step 3 takes the latest period
+  # the performance system lists.
+form:
+  - {id: restaurant, label: Restaurant, kind: text, required: true, example: R-047}
+  - {id: period, label: Period (year and month, empty for the latest), kind: text, required: false, example: "2026-10"}
+message: "Review restaurant {{restaurant}} for {{period}}."   # what the Request step receives: the message the tests send
+clock_message: "Review restaurant {{restaurant}}."
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (R-047, R-031, R-022, R-058 for 2026-10). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the performance system holds the review the result says was saved, with the same departures, and no figure changes.
+  - Started with S-101 for 2026-10 and with R-047 for 2026-11. Each run ends at the step that reads the figures, with the system's own words, and nothing is saved.
+  - Started with the message of the refusal test. The run ends at the step that finds the review, with the set sentences, and nothing is read or saved.
+  - Started from the published form, whose fields arrive as JSON text. The run finds the restaurant and the period as it does from a typed message.
+  - One start by a restaurant's clock. Record when it started, the period step 3 took and the run it made.
+  - The workflow's result is the last Code step's text, word for word.
