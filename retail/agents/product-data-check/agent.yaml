@@ -16,7 +16,9 @@ started_by: "A clock, once a week. A person can also name a category or one list
 meets_people_through: application
 application: Product data desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: a Tool step reads the listings, a Loop reads each
+# specification, Code steps compare the four attributes, save the check and write the reply in the shape
+# instructions.md sets. There is no model step.
 platform:
   kind: chat
   tier: reasoning

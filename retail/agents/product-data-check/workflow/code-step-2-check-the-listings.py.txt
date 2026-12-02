@@ -1,0 +1,96 @@
+# Product Data Check, Code step 2: every listing in scope set against its specification, as the body of the save. The same text as step.py.
+import json
+
+ATTRIBUTES = ["net_quantity", "pack_size", "allergen_statement", "country_of_origin"]
+AUTHOR = "Product Data Check (workflow form)"
+NOTHING = "No check was written and nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def compare(listings, specs, category=""):
+    """Every listing in scope set against its specification. specs may hold the specifications of more lines than are
+    in scope; a line in scope whose specification was not read stops the check."""
+    by_sku = {}
+    for s in specs:
+        if isinstance(s, str):
+            s = json.loads(s)
+        if isinstance(s, dict) and s.get("sku"):
+            by_sku[s["sku"]] = s
+    findings, not_read, n = [], [], 0
+    for row in sorted(listings["items"], key=lambda r: r["sku"]):
+        if category and row.get("category") != category:
+            continue
+        n += 1
+        spec = by_sku.get(row["sku"])
+        if spec is None:
+            not_read.append(row["sku"])
+            continue
+        for a in ATTRIBUTES:
+            listed = str((row.get("attributes") or {}).get(a) or "").strip()
+            given = str(spec.get(a) or "").strip()
+            if not given or listed == given:
+                continue
+            findings.append({"sku": row["sku"], "attribute": a, "kind": "missing" if not listed else "does_not_match",
+                             "listing_value": listed, "specification_value": given})
+    if not_read:
+        raise SystemExit("No specification was read for %d of %d lines: %s. Nothing was checked." % (len(not_read), n, ", ".join(not_read)))
+    by_attr = {}
+    for f in findings:
+        by_attr[f["attribute"]] = by_attr.get(f["attribute"], 0) + 1
+    missing = len([f for f in findings if f["kind"] == "missing"])
+    summary = "%d listing%s compared with %s specification%s, four attributes each. %d finding%s: %d missing and %d that do not match." % (
+        n, "" if n == 1 else "s", "its" if n == 1 else "their", "" if n == 1 else "s", len(findings),
+        "" if len(findings) == 1 else "s", missing, len(findings) - missing)
+    if findings:
+        summary += " By attribute: %s." % ", ".join("%s %d" % (a, by_attr[a]) for a in ATTRIBUTES if a in by_attr)
+        allergen = [f["sku"] for f in findings if f["attribute"] == "allergen_statement"]
+        if allergen:
+            summary += " The allergen findings, for the content lead to see first: %s." % ", ".join(allergen)
+    return {"findings": findings, "category": category, "summary": summary, "drafted_by": AUTHOR}
+
+
+def _what(scope):
+    if scope["sku"]:
+        return "the line %s" % scope["sku"]
+    if scope["category"]:
+        return "the category %s" % scope["category"]
+    return "every listing"
+
+
+def checked_listings(scope, listings):
+    """The read of the listings, held to being whole, and the rows in scope. A line the catalogue does not hold stops."""
+    listings = _loaded(listings)
+    if not isinstance(listings, dict) or not isinstance(listings.get("items"), list):
+        raise SystemExit("The read of the listings did not come back as a list of listings. %s" % NOTHING)
+    items = listings["items"]
+    if listings.get("count", len(items)) != len(items):
+        raise SystemExit("Only %d of %d listings were read. %s" % (len(items), listings["count"], NOTHING))
+    rows = [r for r in items if (not scope["sku"] or r.get("sku") == scope["sku"])
+            and (not scope["category"] or r.get("category") == scope["category"])]
+    if not rows:
+        raise SystemExit("The catalogue holds no listing for %s. %s" % (_what(scope), NOTHING))
+    return rows
+
+
+def save_body(scope, listings, specs):
+    """The fields of save_product_data_check, each given to the Tool step as its own argument."""
+    scope = _loaded(scope)
+    rows = checked_listings(scope, listings)
+    specs = _loaded(specs)
+    if not isinstance(specs, list):
+        raise SystemExit("The specifications did not come back as a list, one for each line. %s" % NOTHING)
+    found = compare({"items": rows}, specs)
+    summary = "Checked %s. %s" % (_what(scope), found["summary"])
+    return {"findings": found["findings"], "category": scope["category"], "summary": summary, "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None
+scope = r'''$n_find_the_scope.result'''
+listings = {{n_list_product_listings}}
+# The Loop step itself: one specification for each line, in order.
+specs = {{n_for_each_line}}
+print(json.dumps(save_body(scope, listings, specs)), end="")
