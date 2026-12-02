@@ -16,7 +16,8 @@ started_by: An order being flagged for a fraud review in the orders system. A pe
 meets_people_through: application
 application: Loss prevention desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps compare the order with the earlier
+# orders, save the review and write the reply in the shape instructions.md sets. There is no model step.
 platform:
   kind: chat
   tier: reasoning
