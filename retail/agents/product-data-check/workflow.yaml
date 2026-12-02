@@ -1,0 +1,30 @@
+# The workflow of this agent, so that a clock starts it once a week and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads every listing, a Loop
+# reads the supplier's specification of each line, Code steps set each listing in scope against its specification,
+# save the check as a draft and write the reply. A listing and a specification hold values, not free text, so there is
+# no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Product Data Check
+agent: product-data-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets every listing, one category or one line against the supplier's specifications, saves the check as a draft and returns each attribute that is missing or does not match, allergen statements first, for a content lead.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: {words: "Every Monday at 06:00, every listing", cron: "0 6 * * 1"}
+  # The clock sends the message below; a message that names no category and no line checks every listing.
+form:
+  - {id: scope, label: "Every listing, a category or a line", kind: text, required: false, example: bakery}
+message: "Run the product data check for {{scope}}."   # what the Request step receives from the form
+clock_message: "Run the product data check on every listing."
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 7 of workflow/README.md, given out by step 8
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (every listing, bakery, AG-4405, the allergy question on BK-5703). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the catalogue system holds the check the result says was saved, with the same findings and category, read with the operation that gets the saved checks. No listing changes.
+  - The Loop's "Max iter" box reads 60 and "Iterate over" reads the listings of step 3, after the workflow is published and opened again.
+  - Started with "Correct the listings." The run ends at the step that finds the scope, with the set sentences, and nothing is read or saved.
+  - Started with AG-9999. The run ends at the step that checks the listings, with the sentence that the catalogue holds no listing for that line, and nothing is saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the scope as it does from a typed message.
+  - One start by the clock. Record when it started and the check it saved.
+  - The workflow's result is the last Code step's text, word for word.
