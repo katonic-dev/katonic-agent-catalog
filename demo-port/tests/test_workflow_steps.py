@@ -253,10 +253,11 @@ def test_the_pages_of_a_workflow_agent_say_simulated(agent):
 
 @pytest.mark.parametrize("agent", FORMS)
 def test_a_workflow_of_this_pack_has_no_model_step(agent):
-    """The read of each case gives every standing and sentence: no step of these workflows calls a model."""
+    """The read of each case gives every standing and sentence: no step of these workflows calls a model. The one other
+    kind of step is the commercial manager's approval before the reply of a dispute is recorded as sent."""
     sys.path.insert(0, str(TOOLS))
     try:
         import make_workflow_files as maker
     finally:
         sys.path.remove(str(TOOLS))
-    assert [n["kind"] for n in maker.load_spec()[agent]["nodes"] if n["kind"] not in ("code", "tool")] == []
+    assert [n["kind"] for n in maker.load_spec()[agent]["nodes"] if n["kind"] not in ("code", "tool", "approve")] == []

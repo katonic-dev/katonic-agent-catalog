@@ -1,0 +1,225 @@
+# Demurrage and Detention Review, Code step 4: print the version the save gave, for the send after approval. The same text as version_to_send in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Demurrage and Detention Review (workflow form)"
+STANDS = "for the commercial manager to approve, the charge stands as invoiced"
+LOWER = "for the commercial manager to approve, the charge is lower than invoiced"
+DISAGREE = "for the commercial manager, the records disagree"
+SILENT = "for the commercial manager, the rules do not cover it"
+TO_SETTLE = ("disagree", "rules silent")
+INVOICE = "the invoice"
+CLAIM = "the customer's claim"
+DECIDES = "The commercial manager approves the reply and sends it after approving."
+BOTH_STAND = "Both stand and neither is chosen."
+CALENDAR = ("Free time starts on the day after discharge, whatever the hour of discharge, and the days run on calendar days, "
+            "so the days at the end of the week count. A day the terminal was closed, or the container was under a hold, at "
+            "any time is not counted, and a day with two reasons is taken out once.")
+BEING_CHECKED = ("The two gate records are being checked, and no figure is final until they are. Both figures stand until "
+                 "then, and neither is chosen.")
+HOLIDAYS = ("The contract says nothing about public holidays, so the figure is given both ways. No figure is final until "
+            "this is settled, and neither is chosen.")
+CLOSING = "These are the figures the records give for this case. Please quote the case and the invoice in any reply."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+PRIVATE_ID = r"\s*\((?:PTY|VC|CTR|TCL|VSL)-\d+\)|\s+(?:PTY|VC|CTR|TCL|VSL)-\d+\b"
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+
+
+def _loaded(value, key):
+    """A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text
+    holds the JSON: that is unwrapped until a dict that has key is found."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return value
+    if isinstance(value, dict) and key not in value:
+        for name in TEXT_KEYS:
+            if isinstance(value.get(name), str):
+                inner = _loaded(value[name], key)
+                if isinstance(inner, dict) and key in inner:
+                    return inner
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell."""
+    text = _plain(value).lstrip("-").strip()
+    return text or "-"
+
+
+def _public(text):
+    """A line of the reply to the customer: no party, call, contract or closure id, which are the operator's own."""
+    return _plain(re.sub(PRIVATE_ID, "", str(text or "")))
+
+
+def when(iso):
+    """2026-11-12T09:00 as 12 Nov 2026 at 09:00, the way the terminal system's sentences write a time."""
+    iso = str(iso or "")
+    day = "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+    return day + (" at " + iso[11:16] if len(iso) >= 16 else "")
+
+
+def money(amount):
+    """1870.0 as USD 1,870.00."""
+    return "USD {:,.2f}".format(float(amount))
+
+
+def _measures(case):
+    return case["added_by_the_operator"]["rule_measures"]
+
+
+def _row(case, item):
+    found = [m for m in _measures(case) if m["item"] == item]
+    return found[0] if found else None
+
+
+def proposal_of(case):
+    """The first that holds: rules silent; disagree; the invoice marked differs from the invoice; otherwise the charge
+    stands as invoiced."""
+    marks = [m["standing"] for m in _measures(case)]
+    if "rules silent" in marks:
+        return SILENT
+    if "disagree" in marks:
+        return DISAGREE
+    if (_row(case, INVOICE) or {}).get("standing") == "differs from the invoice":
+        return LOWER
+    return STANDS
+
+
+def review_rows(case):
+    """One row for each measure the system gives, in its order: the item, the system's sentence, the rule, the mark."""
+    return [{"item": _cell(m["item"]), "what_the_records_show": _cell(m["sentence"]), "rule": _cell(m["rule"]),
+             "mark": m["standing"]} for m in _measures(case)]
+
+
+def _customer_name(case):
+    return _public(case["added_by_the_operator"]["customer"])
+
+
+def _by(reading):
+    """How a reading is named: by a gate record, with the public holidays counted or not, or as the records stand."""
+    return reading.get("reading") or "as the records stand"
+
+
+def _difference(ours, theirs, whose):
+    """The system's figure against an amount another names, in words."""
+    if round(float(ours), 2) == round(float(theirs), 2):
+        return "the same as %s" % whose
+    if float(theirs) > float(ours):
+        return "%s less than %s" % (money(float(theirs) - float(ours)), whose)
+    return "%s more than %s" % (money(float(ours) - float(theirs)), whose)
+
+
+def reply_text(case):
+    """The reply to the customer, as short paragraphs. Every figure, date and time is the system's; the joining words are
+    fixed. It promises no waiver, credit, refund or new invoice, names no fault and holds no internal id."""
+    worked = case["added_by_the_operator"]
+    invoice, claim = case["invoice"], case["claim"]
+    readings = worked["readings"]
+    paragraphs = ["Dear %s, thank you for your message about case %s and invoice %s. The invoice asks %s and you ask %s. "
+                  "This reply sets out the days and the charge as our records give them." % (
+                      _customer_name(case), case["id"], invoice["number"], money(invoice["total"]), money(claim["amount"]))]
+    for reading in readings:
+        lead = "" if len(readings) == 1 else "%s%s: " % (_by(reading)[:1].upper(), _by(reading)[1:])
+        paragraphs.append(lead + " ".join("For %s, %s: %s" % (line["container"], line["charge"], line["sentence"])
+                                           for line in reading["lines"]))
+    held = []
+    for container in worked["containers"]:
+        for hold in container.get("holds") or []:
+            held.append("The %s (%s) on %s was placed on %s and lifted on %s; the days it covers are not counted." % (
+                hold.get("kind"), hold.get("for"), container["id"], when(hold.get("placed_at")), when(hold.get("lifted_at"))))
+    named = " ".join(r for reading in readings for line in reading["lines"] for d in line["days_not_counted"] for r in d["reasons"])
+    for closure in worked["terminal_closures"]:
+        if closure.get("id") and closure["id"] in named:
+            held.append("The terminal was closed on %s (%s); that day is not counted." % (closure.get("written_out"),
+                                                                                          closure.get("reason")))
+    once = sorted(set(day for reading in readings for line in reading["lines"]
+                      for day in line.get("days_taken_out_once_for_two_reasons") or []))
+    if once:
+        held.append("%s fall%s under two reasons and %s taken out once." % (", ".join(once), "s" if len(once) == 1 else "",
+                                                                             "is" if len(once) == 1 else "are"))
+    if held:
+        paragraphs.append(" ".join(held))
+    paragraphs.append("%s Your contract reads: \"%s\"" % (CALENDAR, worked["contract"]["words"]))
+    if worked.get("gate_records_differ"):
+        times = []
+        for container in worked["containers"]:
+            for event in container.get("events") or []:
+                if event.get("event") == "gate out":
+                    times.append("by the %s, %s left the terminal on %s" % (event.get("record"), container["id"], when(event["at"])))
+        figures = " and ".join("%s %s" % (money(r["total"]), _by(r)) for r in readings)
+        paragraphs.append("The two gate records give different times: %s. The figure is %s. %s" % (
+            "; ".join(times), figures, BEING_CHECKED))
+    elif len(readings) > 1:
+        figures = " and ".join("%s %s" % (money(r["total"]), _by(r)) for r in readings)
+        paragraphs.append("The figure is %s. %s" % (figures, HOLIDAYS))
+    else:
+        total = readings[0]["total"]
+        paragraphs.append("Our figure is %s: %s, and %s." % (money(total), _difference(total, invoice["total"], "the invoice"),
+                                                              _difference(total, claim["amount"], "the amount you ask")))
+    paragraphs.append(CLOSING)
+    return "\n\n".join(_public(p) for p in paragraphs)
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_operator"]
+    invoice, claim = case["invoice"], case["claim"]
+    lines = ["%s: customer %s; %s; the contract: \"%s\"" % (case["id"], worked["customer"], case["charge"],
+                                                          worked["contract"]["words"]),
+             "Invoice %s, %s; the customer claims %s." % (invoice["number"], money(invoice["total"]), money(claim["amount"]))]
+    readings = worked["readings"]
+    invoice_row, claim_row = _row(case, INVOICE), _row(case, CLAIM)
+    if len(readings) == 1:
+        lines.append("The system's figure is %s. %s %s" % (money(readings[0]["total"]), invoice_row["sentence"],
+                                                           claim_row["sentence"]))
+    else:
+        lines.append("%s %s" % (invoice_row["sentence"], BOTH_STAND))
+    settle = [m for m in _measures(case) if m["standing"] in TO_SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join("%s, %s" % (m["item"], m["standing"]) for m in settle)
+                            if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_dispute_review, each given to the Tool step as its own argument."""
+    case = _loaded(case, "id")
+    return {"case_id": case["id"], "rows": review_rows(case), "reply_text": reply_text(case), "proposal": proposal_of(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def _saved_draft(case, saved):
+    """The saved draft, once the system said it was applied and it holds what was built; otherwise a stop."""
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        said = (saved.get("detail") or saved.get("message")) if isinstance(saved, dict) else saved
+        raise SystemExit("The terminal system did not say that the review of %s was saved: %s. No reply was written and "
+                         "nothing can be sent." % (case["id"], _plain(said)))
+    kept = {k: v for k, v in body.items() if k not in ("case_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built, with its reply. No reply "
+                         "was written and nothing can be sent. Read the reviews saved on the case before relying on any of "
+                         "them." % (case["id"], draft["version"]))
+    return draft
+
+
+def version_to_send(case, saved):
+    """The case and the version the save gave, for the step that records the reply as sent after the commercial manager
+    approves. It makes the same checks of the save as the reply does."""
+    case, saved = _loaded(case, "id"), _loaded(saved, "applied")
+    draft = _saved_draft(case, saved)
+    return {"case_id": case["id"], "draft_version": draft["version"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_dispute_review}}
+saved = {{n_save_dispute_review}}
+print(json.dumps(version_to_send(case, saved)), end="")
