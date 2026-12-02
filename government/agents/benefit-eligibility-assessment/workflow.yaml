@@ -1,8 +1,10 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and a hardship assistance application that is submitted can start it. It is written by hand in the plain
-# form of docs/agent-folder-format.md. It is not a canvas export.
-name: Benefit Eligibility Assessment (automation)
-wraps: benefit-eligibility-assessment
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a hardship assistance
+# application that is submitted can start it. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md). The system already measures every rule, so there is no model step. It is not a chat agent with
+# a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Benefit Eligibility Assessment
+agent: benefit-eligibility-assessment
+built_from: workflow/         # the steps and the code: workflow/README.md
 summary: A run checks one hardship assistance application against the eligibility rules EL-1 to EL-9, saves the assessment as a draft and returns it for the benefits officer at the citizen service desk.
 trigger:
   kind: webhook
@@ -12,22 +14,15 @@ trigger:
   # The arrival's message carries the new application's id as its item id. That id fills the form's field.
 form:
   - {id: application_id, label: Assistance application, kind: text, required: true, example: HAA-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: benefit-eligibility-assessment
-    tier: reasoning
-    message: "Assess assistance application {{application_id}}."
-  # No approval step and no tool step. Nothing in a run awards, refuses or pays assistance: the benefits
-  # officer decides, and no operation of the authority does it.
-result: work                         # the workflow's result is the work step's text
+message: "Assess assistance application {{application_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (HAA-7101 to HAA-7105). A run passes when its result passes that test's checks.
+  - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same case.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (HAA-7101 to HAA-7105). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the assessments saved on an application, and the application is still submitted with no amount awarded. The draft of HAA-7102 holds the row of its own that names RES-3184 and the two questions for the applicant.
-  - Started once with HAA-7199. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started with HAA-7199. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/assistance-application on the authority starts one run for the application that arrived (HAA-7170 and up). Record what started, when, and the run it made.
   - Applications arrive from three templates in turn, each applied for on the authority's date with a payslip and a tenancy agreement held. The first (help with utility bills from RES-3179) meets every rule and ends with the proposal that the rules are met. The second (food and essential items from RES-3196, a household of 1 with an income of USD 1,300.00) is over the threshold of USD 1,200.00, so EL-2 is not met. The third (essential household goods from RES-3189) has savings of USD 3,000.00 exactly, so EL-3 is not met. The second and the third end with the proposal that a rule is not met. Those are the right answers for those applications, not faults of the run.
   - Record how the result reached the citizen service desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and the questions for the applicant where there are some.
