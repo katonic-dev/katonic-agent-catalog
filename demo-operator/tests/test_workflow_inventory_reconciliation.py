@@ -295,4 +295,5 @@ def test_ir_the_published_form_starts_the_run_as_the_message_does():
     assert "Please name the region" in stopped(s.find_region, json.dumps({"region": ""}))
     assert s.form_words("Prepare the inventory reconciliation for the Tallowby region.") is None
     assert s.find_region("region: Marlow Reach") == "Marlow Reach"
+    assert s.find_region("region: Marlow Reach\nregion: Marlow Reach") == "Marlow Reach"
     assert "Please name the region" in stopped(s.find_region, "region: ")

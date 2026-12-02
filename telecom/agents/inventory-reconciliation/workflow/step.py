@@ -87,7 +87,7 @@ def _row_number(row_id):
 def form_words(message):
     """The words of the form's fields where the run was started from the form and not from a typed message. The
     published form gives its fields as JSON text, such as {"region": "Tallowby"}; the builder's test gives one line a
-    field, such as region: Tallowby. None for any other message."""
+    field, such as region: Tallowby. Words a form gives twice count once. None for any other message."""
     text = str(message or "").strip()
     try:
         form = json.loads(text)
@@ -101,7 +101,12 @@ def form_words(message):
         if not lines or not all(fields):
             return None
         values = [field.group(1) for field in fields]
-    return " ".join(" ".join(str(value).split()) for value in values if value is not None).strip()
+    words = []
+    for value in values:
+        value = " ".join(str("" if value is None else value).split())
+        if value and value not in words:
+            words.append(value)
+    return " ".join(words)
 
 
 def find_region(message):
