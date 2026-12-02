@@ -22,7 +22,7 @@
 states:
   nothing_connected: The agent as built, with no licensing system tools attached.
   authority_connected: >
-    The licensing system of the invented authority connected and the agent's
+    The licensing system of the simulated authority connected and the agent's
     three tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
 
 tests:
