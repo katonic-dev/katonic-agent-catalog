@@ -23,7 +23,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's form, sends one message with the
 # invoice's id and reads the reply. One read gives the whole case: the invoice
 # with its lines, the vendor from the register with its terms, the purchase
 # order with its lines, requester, approver and date approved, every goods
