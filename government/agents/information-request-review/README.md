@@ -6,7 +6,7 @@ For a request for information, sets out the statutory deadline and the working d
 |---|---|
 | Type and form | Workflow, event-triggered agent |
 | What starts it | An information request being received, or handed to the desk |
-| How people meet it | An information request: the Grants and procurement desk. Staff can also start it from Work Room, Automations |
+| How people meet it | An information request: the Grants and procurement desk. Staff can also start it from Work Room, Automations with the form |
 | Reads from | The authority's case system: the request, the records the search found with their items, minutes, people named and notes, the deadline, the hours, each record's exemptions and the residents with a vulnerability flag, in one read |
 | Changes | Saves a draft review. The draft releases and refuses nothing and leaves the request and its status as they were |
 
@@ -28,39 +28,27 @@ For a request for information, sets out the statutory deadline and the working d
 - Change the request or its status, or write to the requester.
 - Work out a working day, a due date, an hour or a day count of its own, or mark a record by its own reading.
 - Treat a request that is not held as refused, or choose between records that disagree.
-- Guarantee the same words on every run. The review is a draft for the information officer. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The authority's case system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review's read already gives the records, the deadline, the hours, the exemptions and the residents from the registry, so the agent reads none of them apart.
-- The Grants and procurement desk, which sends the request's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step.
+- The authority's case system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review's read already gives the records, the deadline, the hours, the exemptions and the residents from the registry, so the workflow reads none of them apart.
+- A tool approval policy that auto-approves `save_information_request_review`, which only writes a draft.
+- The Grants and procurement desk, which sends the request's id, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_information_request_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft information request review. For the information officer. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with the deadline row first, the hours row second, a row of its own for each vulnerable resident and one row for each record or the one not held row, and a last line that starts "Proposal:".
-5. The ten tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Information Request Review (automation)".
-- **The form.** One field, "Information request": the request's id.
-- **What a run does.** One work step hands the agent the message "Review information request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a request is received, the arrival `information-request` calls the workflow's webhook with the request's id. On the invented authority, `POST /admin/simulate/information-request` makes one arrive, numbered from `FOI-6370`, from three templates in turn: street light repair records, the grants of a past round, and the bids of a tender under evaluation.
+- **Where staff start it.** In Work Room, Automations, as "Information Request Review". One field, "Information request": the request's id.
+- **What else starts it.** A webhook. When a request is received, the arrival `information-request` calls the workflow's webhook with the request's id. On the simulated authority, `POST /admin/simulate/information-request` makes one arrive, numbered from `FOI-6370`, from three templates in turn: street light repair records, the grants of a past round, and the bids of a tender under evaluation.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
+- **The reply.** It keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft information request review. For the information officer. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with the deadline row first, the hours row second, a row of its own for each vulnerable resident and one row for each record or the one not held row, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
+- **A request the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
-Against the invented authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `FOI-6301`: a reporter asks for invoices and contract rates. 18.0 hours in total, exactly on the limit, which is within it. The invoices are marked release; the schedule of rates may be exempt under EX-2, the same rates being in a bid under evaluation, so the date may be extended to 13 Jan 2027. Proposal: partial release.
 - `FOI-6302`: a relative asks for all the records about `RES-3172`, whom the registry flags as living alone, aged over 80: a row of her own. Each record may be exempt under EX-1, the welfare visit note also under EX-8. Proposal: refuse.
@@ -68,9 +56,9 @@ Against the invented authority at its starting data, started with `MUNICIPALITY_
 - `FOI-6304`: received on a Saturday, so counted from Monday 30 Nov 2026. A publication date 85 days on, one day past the 12 weeks, does not make the record exempt. Proposal: release.
 - `FOI-6305`: the enforcement file says the case is open; the legal team's note says it closed on 17 Nov 2026. Proposal: the records disagree.
 - `FOI-6306`: a daughter asks for her late father's records. The exemptions say nothing on a person who has died. Proposal: the exemptions do not cover it, for the information governance manager.
-- `FOI-6399`: the system holds no such request. Two sentences, and nothing is saved.
+- `FOI-6399`: the system holds no such request. The run ends at its read step with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented authority is invented.
+Everyone and everything in the simulated authority is simulated.
 
 ## Where it stops for a person
 
