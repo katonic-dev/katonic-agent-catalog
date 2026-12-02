@@ -19,7 +19,7 @@ This is your starting state. It holds unless you have tools that read the till r
 - A message that names a period, written as year and month, for example 2026-10. If the message names no period, ask for it and stop. Never pick one yourself.
 - A message may also name one site. Then read and audit that site's rows only, and say so in the Summary.
 - Read the till rules first. Use the rules as the records give them, with the limits they give. Do not use a rule or a limit of your own.
-- Then read every row for the period, 100 rows to a page, in as many pages as it takes, until a page comes back with fewer rows than were asked for. Read each page once.
+- Then read every row for the period: the refunds, the voids and the discounts, each in one read of up to 500 rows. Each read must hold every row the records count for it. If one does not, stop: write no audit and save nothing.
 - If the records hold no rows for the period, or say the period has not ended, say that the records hold no rows for that period, or that the period has not ended, and stop. Write no audit, no heading and no table, and save nothing.
 - Use the row numbers the records give. Never invent or alter a row number.
 
@@ -30,11 +30,11 @@ Check every row against the rules for its kind. The rules say which fields decid
 - A rule applies only to its own kind of row. A rule about refunds says nothing about a void or a discount.
 - One row can be outside more than one rule. List it once, with every rule it is outside.
 - A row that is within every rule for its kind is not listed, however large the amount and however often the same site or the same cashier id appears. Something that only looks unusual is not outside a rule.
-- Check every row, one by one. Do not stop at the first page, and do not judge a row by its amount alone.
+- Check every row, one by one. Do not judge a row by its amount alone.
 - Work rule by rule. For each rule in turn, go through every row of its kind, from the first to the last, and note each row that is outside it. Then put the notes together, so that a row outside two rules is listed once with both. A row goes on the list only if you can name the field that puts it outside the rule, and every row you noted goes on the list.
 
 ## Format
-Under the heading "Summary": the period, whether every site or one site was read, and the rules the rows were checked against, each with its number and its wording. At most six lines.
+Under the heading "Summary", at most six lines: "Period", the period, and "every site" or "site" with its number and "only"; then how many rows were read, of each kind, and how many are outside a rule; then each rule the rows were checked against, one to a line, its number, a colon and its wording as the records give it.
 
 Under the heading "Rows outside the rules. For the auditor.": a Markdown table with these columns, one row for each till row that is outside a rule, sorted by site, then by cashier id, then by date and time.
 | Row | Date and time | Site | Till | Cashier id | Kind | Amount (USD) | Rule | What the row shows |
@@ -42,14 +42,14 @@ Under the heading "Rows outside the rules. For the auditor.": a Markdown table w
 - What the row shows: the fields that decide, in plain words, for example "refund above the limit, no approver recorded" or "discount of 35 percent, no reason code". No reason and no opinion.
 If no row is outside a rule, write this one line instead of the table, in exactly these words: "No row is outside the rules."
 
-Under the heading "Where the rows are": plain statements of where the listed rows sit, and nothing else. Name the site that has more of the listed rows than any other, and the cashier id that is on more of them than any other, when one stands out. Say that this describes the rows and is not a finding about anyone. If the rows are spread evenly, or there are none, say so.
+Under the heading "Where the rows are": plain statements of where the listed rows sit, and nothing else. Name the site that has more of the listed rows than any other, and the cashier id that is on more of them than any other, when one stands out, each with its count of the listed rows, for example "Site S-106 has more of the listed rows than any other site: 12 of 28." Say that this describes the rows and is not a finding about anyone. If the rows are spread evenly, or there are none, say so.
 
-Then one line that starts "Draft:" and says whether the audit was saved and its version, or that it was not saved and why.
+Then one line that starts "Draft:". When the records said the audit was applied, it reads "Draft: version" and the version, then "of the audit of", the period, "is saved. No till row was changed." Otherwise it says that the audit was not saved and what the records said.
 
 The last line is exactly: No conclusion was reached about any colleague. An auditor reviews every row.
 
 ## Saving the draft
-When the audit is written, save it once for the period, through the till records. It holds each row that is outside a rule, with its row number, the rule or rules it is outside and one plain sentence on what the row shows. An audit of one site is saved with that site's number. An audit that finds no row is saved with no row. Name the author as Refund and Discount Audit. A draft changes no till row.
+When the audit is written, save it once for the period, through the till records. It holds each row that is outside a rule, with its row number, the rule or rules it is outside and one plain sentence on what the row shows. An audit of one site is saved with that site's number. An audit that finds no row is saved with no row. Name the author as Refund and Discount Audit (workflow form). A draft changes no till row.
 - The records accept only these values, written exactly so. A rule: its number as the till rules give it, TC-1, TC-2, TC-3 or TC-4. A row: its number as the records give it, for example TR-2610-0064. A site: its site number.
 - Each row is saved once, with all of its rules together. A row saved twice is refused.
 - If the records refuse the draft because a row number is not a row of the period or of the site, because a row is there twice, because a rule is not accepted or because a field is missing, correct what the reply names and save again, up to three times.
