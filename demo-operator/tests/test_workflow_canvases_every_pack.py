@@ -11,7 +11,8 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools"))
 import make_canvases as tool  # noqa: E402
 
-CASES = [(pack, agent) for pack in tool.WRITTEN_HERE for agent in tool.workflow_agents(pack)]
+CASES = [(pack, agent) for pack in tool.WRITTEN_HERE for agent in tool.workflow_agents(pack)
+         if agent not in tool.settings(pack)["left_out"]]
 GENERATED = [(pack, agent) for pack, agent in CASES if agent not in tool.settings(pack)["hand_written"]]
 
 
@@ -36,8 +37,10 @@ def test_every_pack_with_canvases_is_written_here_or_said_to_be_written_elsewher
 def test_every_workflow_agent_of_the_pack_has_a_canvas(pack):
     agents = tool.workflow_agents(pack)
     assert agents, f"{pack} has no workflow agent"
-    missing = [a for a in agents if not (tool.agents_folder(pack) / a / "workflow.canvas.yaml").is_file()]
-    assert not missing, f"run: py tools/make_canvases.py {pack}"
+    left_out = tool.settings(pack)["left_out"]
+    assert set(left_out) <= set(agents)
+    have = {a for a in agents if (tool.agents_folder(pack) / a / "workflow.canvas.yaml").is_file()}
+    assert have == set(agents) - set(left_out), f"run: py tools/make_canvases.py {pack}; an agent left out has no canvas"
 
 
 @pytest.mark.parametrize("pack,agent", GENERATED, ids=lambda v: v)
@@ -96,8 +99,9 @@ def test_the_canvas_is_a_workflow_of_the_folder(pack, agent):
         if not tool.settings(pack)["stop_at_approve"]:
             assert node["sub"], f"{node['id']} does not say which tool to pick"
         name = node["sub"].split()[0] if node["sub"] else tool.re.search(r"`([a-z_]+)`", rows[node["title"]]["uses"]).group(1)
-        if approved:
-            assert name in after_approval, f"{name} runs after the approval but workflow.yaml names no such step"
+        if approved:  # the agent may hold it, held for approval; else the workflow.yaml steps after the approval name it
+            assert name in needs | after_approval, f"{name} runs after the approval but neither file names it"
         else:
             assert name in needs, f"{name} is not an operation agent.yaml lists under needs"
-        assert '"body"' not in node["config"]["args"], "a save gives its body's fields as separate arguments"
+        if tool.settings(pack)["bodies"]:  # elsewhere a "body" argument is kept as the step table gives it
+            assert '"body"' not in node["config"]["args"], "a save gives its body's fields as separate arguments"

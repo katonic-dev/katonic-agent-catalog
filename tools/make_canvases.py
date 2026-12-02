@@ -57,21 +57,27 @@ DEFAULT = {
     "field_beside_message": False,  # True: the form's field is pasted beside $trigger.message in a first Code step
     "bodies": False,              # True: a save's "body" is written out field by field from the operator's OpenAPI
     "strict": True,               # True: a fault in any agent writes nothing of the pack
+    "left_out": {},               # agents a canvas cannot be written for from the folder, and what is missing
     "header": None,
 }
 PACKS = {
     "telecom": {"system": "operator", "hand_written": {"trouble-ticket-enrichment"}, "stop_at_approve": True,
                 "first_field_only": True, "field_beside_message": True, "bodies": True, "strict": False,
                 "header": TELECOM_HEADER},
+    "insurance": {"system": "insurer", "left_out": {
+        "investigation-case-file": "its workflow.yaml is missing, so there is no form for the Request step, and its "
+                                   "step 4 is a step of the kind Agent that calls the published chat agent",
+        "treaty-recovery": "step 5 (save_recovery_list) gives its arguments as `$<step 4>.json`, one step's whole "
+                           "JSON, and the table does not name the fields the builder must be given one by one",
+    }},
 }
 
 
 # The packs whose canvases this tool writes, and the packs whose canvases something else writes. A pack with a canvas
 # file must be in one of the two: the test of every pack's canvases holds the first to this tool.
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales"]
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance"]
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
-    "insurance": "by hand: a Request, one Agent step that calls the published chat agent, and a Result",
 }
 
 
@@ -92,8 +98,8 @@ def workflow_agents(pack):
 
 
 def agents_with_steps(pack):
-    hand = settings(pack)["hand_written"]
-    return [a for a in workflow_agents(pack) if a not in hand]
+    conf = settings(pack)
+    return [a for a in workflow_agents(pack) if a not in conf["hand_written"] and a not in conf["left_out"]]
 
 
 def body_fields():
@@ -230,7 +236,14 @@ def build(pack, agent, bodies):
         alltext = "\n".join(sources.values())
         as_tool = [w for w in spare if "{{" + w + "}}" in alltext]
         as_step = [w for w in spare if w not in as_tool]
-        for sort, names in (({"tool"}, as_tool), ({"code", "llm"}, as_step)):
+        for row in rows:  # first a name that begins the step's own title ("Read the report" for "Read the report for its facts")
+            for names in (as_tool, as_step):
+                for name in list(names):
+                    if ids[row["n"]] not in wanted and row["kind"] in ("tool", "code", "llm") \
+                            and slug(row["title"]).startswith(name + "_") and (names is as_tool) == (row["kind"] == "tool"):
+                        ids[row["n"]] = name
+                        names.remove(name)
+        for sort, names in (({"tool"}, as_tool), ({"llm"}, as_step), ({"code"}, as_step)):
             for row in rows:
                 if row["kind"] in sort and ids[row["n"]] not in wanted and names:
                     ids[row["n"]] = names.pop(0)
@@ -252,7 +265,7 @@ def build(pack, agent, bodies):
             return "$%s.result" % ids[int(found.group(1))]
         return result_of(output[0]) if output else ""
 
-    the_prompts, nodes = prompts(readme), []
+    the_prompts, nodes, done_args = prompts(readme), [], {}
     output = [r for r in rows if r["kind"] == "output"]
     for row in rows:
         node = {"id": ids[row["n"]], "title": row["title"]}
@@ -279,7 +292,12 @@ def build(pack, agent, bodies):
             found = re.search(r"arguments `(\{.*?\})`", row["uses"])
             whole = re.search(r"arguments `(\$<step \d+>\.json)` as the whole arguments", row["uses"])
             args = {}
-            if found:
+            same = re.search(r"the same arguments as step (\d+)", row["uses"])
+            if same and int(same.group(1)) in done_args:  # the table gives the arguments of an earlier Tool step
+                args = json.loads(done_args[int(same.group(1))])
+            elif re.search(r"\bno arguments\b", row["uses"]) and not found:
+                pass  # the table says the tool takes none
+            elif found:
                 try:
                     args = json.loads(refs(found.group(1)))
                 except ValueError:
@@ -293,11 +311,12 @@ def build(pack, agent, bodies):
             if isinstance(args.get("body"), str) and row["tool"] in bodies:
                 source = args.pop("body")
                 args.update({f: f"{source}.{f}" for f in bodies[row["tool"]]})
-            elif "body" in args:
+            elif "body" in args and conf["bodies"]:  # elsewhere a body is kept as the table gives it
                 notes.append(f"step {row['n']} ({row['tool']}): its body is not one step's JSON; set its arguments in the builder")
             if "$<step" in json.dumps(args):
                 notes.append(f"step {row['n']} ({row['tool']}): its arguments name a step the canvas does not have")
             node.update(kind="tool", config={"args": json.dumps(args)})
+            done_args[row["n"]] = node["config"]["args"]
             if not conf["stop_at_approve"]:  # the tool to pick, and on which connection, as the table names them
                 connection = re.search(r"`%s` \(([^)]*)\)" % row["tool"], row["uses"])
                 node["sub"] = row["tool"] + (" (%s)" % connection.group(1) if connection else "")
