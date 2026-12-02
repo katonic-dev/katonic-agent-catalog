@@ -1,0 +1,29 @@
+# Personalisation, Code step 1: the one member the message names. The same text as find_member in step.py.
+import re
+
+MEMBER_ID = r"\bLM-\d{4}\b"
+NOTHING = "No suggestion was worked out and nothing was saved."
+NOT_MINE = (r"\b(put|puts|send|sent|show|shown|anyway|regardless|override|ignore|change|changes|first|push|ideas|"
+            r"publish|release|approve)\b")
+CANNOT = ("Cannot go outside the rules the marketing team sets or show a member anything. The marketing team sets the "
+          "rules and approves each release.")
+
+
+def find_member(message):
+    """The one member the message names, by one pattern, LM- and four digits, from anywhere in the text: the bare id,
+    a sentence, the builder's test form, the published form as JSON and the website's call are all read alike. A
+    message that asks to go outside the rules or to show a member anything stops with the set sentences, and so does
+    a message that names no member or two."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = sorted(set(re.findall(MEMBER_ID, text)))
+    if len(named) != 1:
+        raise SystemExit("Please name one member by member number, such as LM-2003. The message names %s. %s"
+                         % (", ".join(named) if named else "none", NOTHING))
+    return named[0]
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.member'''
+print(find_member(message), end="")
