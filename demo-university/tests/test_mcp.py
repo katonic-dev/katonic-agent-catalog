@@ -15,6 +15,7 @@ from conftest import ALL_SYSTEMS, KEY
 READ_CALLS = {
     "records": ("get_student", {"student_id": "STU-24001"}, "id", "STU-24001"),
     "admissions": ("get_application", {"application_id": "APP-5101"}, "id", "APP-5101"),
+    "timetabling": ("get_timetable_clash_review", {"timetable_id": "TTB-5601"}, "id", "TTB-5601"),
 }
 
 
