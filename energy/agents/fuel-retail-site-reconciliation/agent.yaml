@@ -1,0 +1,43 @@
+id: fuel-retail-site-reconciliation
+name: Fuel Retail Site Reconciliation
+pack: energy
+area: Fuel retail
+summary: >
+  For one service station's week, sets out the wet stock reconciliation against the wet stock rules WS-1 to WS-4 as
+  the retail system measured them: each tank's book stock against its closing dip, any dip missing, each delivery
+  against its dispatch note and any product the tolerance does not cover. It lists what to look into for the area
+  manager and writes off nothing.
+
+type: workflow
+form: API
+started_by: A site's week closed in the retail back office, or handed to the area manager
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the retail back office when a site's week is closed, send one message with the reconciliation's id and read the reply. One read gives the
+# whole case: the site reconciliation as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: retail-system
+    kind: api
+    required: true
+    label: The company's retail system, to read a site reconciliation with every rule measured, and to save a draft site reconciliation
+    operations:
+      - get_site_reconciliation_case
+      - save_site_reconciliation
+
+demo_energy_systems: [retail]
+
+stops_for_a_person:
+  - The area manager decides what is looked into and whether any loss is written off. The agent writes off nothing and adjusts no stock.
+  - A tank outside tolerance, a dip missing or a delivery that does not match is named with the system's litres.
+  - Where the tolerance does not cover a product, the agent says so and the area manager decides.
+
+# Saving is a draft kept with its author, a time and a version number. The reconciliation is unchanged: no loss was written off and no stock was adjusted.
+changes:
+  - {tool: save_site_reconciliation, waits_for_approval: false}
