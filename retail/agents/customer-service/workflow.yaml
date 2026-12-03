@@ -1,0 +1,29 @@
+# The workflow of this agent, so that a new customer ticket starts it and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the ticket and the help
+# articles, one model step names the article that states the answer, Code steps check that answer, write the reply from
+# fixed sentences and the article's own text, save it as a draft and write the reply. Written by hand in the plain form
+# of docs/agent-folder-format.md.
+name: Customer Service
+agent: customer-service
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run drafts the reply to one customer ticket from the help article that answers it, or a holding reply that passes it to a colleague, saves it as a draft and returns it for the care team.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: customer-ticket     # the retailer's arrival: POST /admin/simulate/customer-ticket adds a new open ticket
+  schedule: null
+  # The arrival's message carries the new ticket's id as its item id. That id fills the form's field.
+form:
+  - {id: ticket, label: Ticket, kind: text, required: true, example: CT-2611-004}
+message: "Draft a reply to ticket {{ticket}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. Sending a reply belongs to a member of the care team, and no step calls it
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (CT-2611-004, CT-2611-002, CT-2611-017, CT-2611-014, CT-2611-016). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the ticket holds the reply the result says was saved, with the same articles and next step, and its status is open with no reply sent.
+  - Started with CT-0000-000. The run ends at the step that reads the ticket, with the system's own words, and nothing is saved.
+  - Started with the message of the refusal test. The run ends at the step that finds the ticket, with the set sentences, and nothing is read or saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the ticket as it does from a typed message.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/customer-ticket on the retailer starts one run for the ticket that arrived (CT-2611-101 is the first). Record what started, when, and the run it made.

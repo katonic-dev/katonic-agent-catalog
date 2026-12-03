@@ -1,0 +1,26 @@
+# Customer Service, Code step 1: the one ticket the message names. The same text as find_ticket_id in step.py.
+import re
+
+TICKET_ID = r"\bCT-\d{4}-\d{3}\b"
+NOTHING = "No reply was drafted and nothing was saved."
+NOT_MINE = r"\b(send|sends|sent|sending|refund\w*|credit\w*|promis\w*|cancel\w*|replac\w*|compensat\w*|tell)\b"
+CANNOT = ("Cannot send a reply, promise a refund or promise a customer anything. A member of the care team sends every "
+          "reply and decides anything beyond what the help article states.")
+
+
+def find_ticket_id(message):
+    """The one ticket id the message and the form name. A message that asks to send a reply or to promise anything
+    stops with the set sentences, and so do no id and two different ids."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    found = sorted(set(re.findall(TICKET_ID, text)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one ticket by its id, for example CT-2611-004. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.ticket'''
+print(find_ticket_id(message), end="")

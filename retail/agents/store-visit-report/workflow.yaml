@@ -1,0 +1,30 @@
+# The workflow of this agent, so that a new area manager visit starts it and staff can start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the list of
+# visits and the visit, Code steps list the checklist findings and split the notes into sentences, one model step marks
+# each sentence of the notes, and Code steps check that answer, write every row from the visit's own words and the
+# wording of the standards, save the report as a draft and write the reply. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Store Visit Report
+agent: store-visit-report
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run writes the report of one area manager visit, with each finding tied to its brand standard and the vague sentences of the notes listed apart, saves it as a draft and returns it for the area manager to sign.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: site-visit          # the retailer's arrival: POST /admin/simulate/site-visit makes a new visit arrive
+  schedule: null
+  # The arrival's message carries the new visit's id. That id fills the form's field.
+form:
+  - {id: visit, label: Visit or site, kind: text, required: true, example: SV-2610-01}
+message: "Write the report for visit {{visit}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. The area manager signs the report
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (SV-2610-01, SV-2610-02, SV-2610-03, SV-2610-06). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the visit holds the report the result says was saved, with the same findings and sentences to clarify, and its checklist, score and notes are what they were. The last Code step writes the reply only when the saved report is the one that was built.
+  - Started with SV-2610-99. The run ends at the step that reads the visit, with the system's own words, and nothing is saved.
+  - Started with the message of the refusal test. The run ends at the step that finds the visit, with the set sentences, and nothing is read or saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the visit as it does from a typed message.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/site-visit starts one run for the visit that arrived. Record what started, when, and the run it made.

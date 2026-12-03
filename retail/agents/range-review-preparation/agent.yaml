@@ -16,7 +16,8 @@ started_by: "A clock, before each category's range review. A person can also nam
 meets_people_through: company-system
 application: null
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps set every line of the category
+# against the thresholds, save the pack and write the reply in the shape instructions.md sets. There is no model step.
 platform:
   kind: chat
   tier: reasoning

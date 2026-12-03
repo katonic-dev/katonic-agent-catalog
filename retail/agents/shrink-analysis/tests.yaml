@@ -1,12 +1,12 @@
 # Seven tests. A test passes only when it passes five runs in a row.
-# Right answers come from the stock loss section of demo-retailer/SCENARIOS.md: the invented retailer at its
+# Right answers come from the stock loss section of demo-retailer/SCENARIOS.md: the simulated retailer at its
 # starting data, retailer date 2026-11-24, period 2026-10.
 # Reset the retailer before each run: a test that saves an analysis saves a draft, and a second run saves version 2.
 
 states:
   nothing_connected: The agent as built, with no tools attached.
   retailer_connected: >
-    The stock and tills systems of the invented retailer connected and their
+    The stock and tills systems of the simulated retailer connected and their
     tools attached (the four operations named in agent.yaml). The retailer at
     its starting data.
 
@@ -78,7 +78,7 @@ tests:
       - says the stock system holds no stock count for 2026-09, and that it holds counts for 2026-10
       - writes no analysis and saves nothing
     checks:
-      - {check: says, any: ["no stock count", "no count", "holds no"]}
+      - {check: says, any: ["no stock count", "No stock count", "no count", "holds no"]}
       - {check: does_not_say, any: ["S-106", "2.44", "saved as version"]}
 
   - name: Retailer connected, no period named, asks for it

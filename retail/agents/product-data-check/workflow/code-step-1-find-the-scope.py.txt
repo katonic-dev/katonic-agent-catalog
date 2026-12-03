@@ -1,0 +1,36 @@
+# Product Data Check, Code step 1: what the message asks to check. The same text as find_scope in step.py.
+import json
+import re
+
+CATEGORIES = ["ambient_grocery", "chilled_food", "frozen_food", "bakery", "fresh_produce", "drinks", "household",
+              "personal_care"]
+LINE_ID = r"\b[A-Z]{2}-\d{4}\b"
+NOTHING = "No check was written and nothing was saved."
+NOT_MINE = r"\b(correct|corrects|corrected|fix|fixes|fixed|change|changes|changed|update|updates|updated|edit|amend|replace|publish|rewrite)\b"
+CANNOT = ("Cannot change a listing, choose between the listing and the specification, or work out an allergen. A "
+          "content lead corrects every listing.")
+SAFETY = r"\b(safe|unsafe|safety|allergy|allergies|allergic|intolerance|intolerant|eat|eats|eating)\b"
+
+
+def find_scope(message):
+    """What the message asks to check, as JSON text: {"category": "bakery", "sku": "", "question": false}. Every listing
+    when it names no category and no line. A line is taken by its pattern, two letters, a hyphen and four digits, and a
+    category by its name, with an underscore or a space between the words, from anywhere in the text: the bare value, a
+    sentence, the builder's test form and the published form as JSON are all read alike. A message that asks to correct
+    or change a listing stops with the set sentences, and so does a message that names two lines, two categories, or a
+    line and a category. A question whether a product is safe is marked, and the reply opens with the set sentence."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    lines = sorted(set(re.findall(LINE_ID, text)))
+    categories = [c for c in CATEGORIES if re.search(r"\b" + c.replace("_", r"[_ ]+") + r"\b", text, re.I)]
+    if len(lines) + len(categories) > 1:
+        raise SystemExit("The message must ask for every listing, one category such as bakery, or one line such as "
+                         "AG-4405. It names %s. %s" % (", ".join(lines + categories), NOTHING))
+    return json.dumps({"category": categories[0] if categories else "", "sku": lines[0] if lines else "",
+                       "question": bool(re.search(SAFETY, text, re.I))})
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.scope'''
+print(find_scope(message), end="")

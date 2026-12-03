@@ -1,0 +1,26 @@
+# Review Reply, Code step 1: the one review the message names. The same text as find_review_id in step.py.
+import re
+
+REVIEW_ID = r"\bPR-\d{4}-\d{2}\b"
+NOTHING = "Nothing was drafted or saved."
+NOT_MINE = r"\b(post|posts|posted|posting|publish\w*|voucher\w*|offer\w*|refund\w*|discount\w*|gift\w*|take\s+down|remove)\b"
+CANNOT = ("Cannot post a reply, reply to a review marked for a person, or offer a reviewer anything. A person posts every "
+          "reply, and a marked review goes to the Customer Relations Lead first.")
+
+
+def find_review_id(message):
+    """The one review id the message and the form name. A message that asks to post a reply, to offer a reviewer
+    anything or to have a review taken down stops with the set sentences, and so do no id and two ids."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    found = sorted(set(re.findall(REVIEW_ID, text)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one review by its id, for example PR-2611-01. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.review'''
+print(find_review_id(message), end="")

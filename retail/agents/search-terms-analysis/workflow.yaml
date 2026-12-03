@@ -1,0 +1,28 @@
+# The workflow of this agent, so that a clock starts it once a month and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the month's search log and
+# the listings, one model step groups the terms that found nothing, Code steps hold the groups to the log, save the
+# analysis as a draft and write the reply. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Search Terms Analysis
+agent: search-terms-analysis
+built_from: workflow/        # the steps, the code and the model's prompt: workflow/README.md
+summary: A run reads one month of the shop's search log, groups the terms that found nothing by what shoppers seem to have wanted, saves the analysis as a draft and returns it, with the searches behind each group, for the e-commerce team.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: {words: "On the 2nd of every month at 06:00, for the month just ended", cron: "0 6 2 * *"}
+  # The clock sends the message below with no period; step 2 reads "last month" as the month before the day it runs.
+form:
+  - {id: period, label: Period (year and month), kind: text, required: true, example: "2026-10"}
+message: "Run the search terms analysis for {{period}}."   # what the Request step receives: the message the tests send
+clock_message: "Run the search terms analysis for last month."
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+checks_on_a_cluster:
+  - Started five times with 2026-10. The test passes at five passes in a row when each result passes the test's checks and the model's answer passes step 7, with the five groups of SCENARIOS.md.
+  - After each of those runs the catalogue system holds the analysis the result says was saved, with the same groups and totals, read with the operation that gets the analyses of a month. Nothing in the shop changes.
+  - Started with 2026-11. The run ends at the step that reads the search log, with the system's sentence that the period has not ended, and nothing is saved.
+  - Started with the message of the refusal test and with a message that names no period. Each run ends at the step that finds the period, with its sentence, and nothing is read or saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the period as it does from a typed message.
+  - One start by the clock. Record when it started, the period step 2 read and the run it made.
+  - The workflow's result is the last Code step's text, word for word.

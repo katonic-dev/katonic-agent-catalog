@@ -1,0 +1,24 @@
+# Inventory Forecasting, Code step 1: the lines the message asks about. The same text as find_lines in step.py.
+import json
+import re
+
+NOTHING = "No plan was worked out and nothing was saved."
+LINE_ID = r"\b[A-Z]{2}-\d{4}\b"
+NOT_MINE = r"\b(approv\w*|send|sending|sent|place|placing|placed|submit\w*|release\w*|e-?mail\w*|cancel\w*|confirm\w*)\b"
+CANNOT = "Cannot approve a plan or place an order. A buyer approves the plan."
+
+
+def find_lines(message):
+    """The lines the message asks about, as JSON text: {"skus": ["CH-5503"]}, or no line for the whole plan alone. The
+    ids are taken by one pattern from anywhere in the text, so the bare id, a sentence, the builder's test form and the
+    published form as JSON are all read alike. A message that asks to approve the plan or to place or send an order
+    stops with the set sentences."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    return json.dumps({"skus": sorted(set(re.findall(LINE_ID, text)))})
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.lines'''
+print(find_lines(message), end="")

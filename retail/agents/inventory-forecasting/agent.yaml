@@ -16,7 +16,9 @@ started_by: "A clock, once a week. A person can also ask for the plan or about o
 meets_people_through: application
 application: Pricing and replenishment desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps work out every line under the
+# rules, save the plan and write the reply in the shape instructions.md sets. There is no model step. The supply
+# terms say whether the purchasing system holds each supplier, so the workflow reads no supplier's record.
 platform:
   kind: chat
   tier: reasoning
@@ -31,14 +33,8 @@ needs:
       - list_supply_terms
       - get_replenishment_rules
       - save_replenishment_plan
-  - id: purchasing
-    kind: api
-    required: true
-    label: "The company's purchasing system, to read the record of each supplier a draft order goes to"
-    operations:
-      - get_supplier
 
-demo_retailer_systems: [stock, purchasing]
+demo_retailer_systems: [stock]
 
 stops_for_a_person:
   - "A buyer approves every plan before an order is placed, and may change any quantity. The agent has no operation that approves a plan."

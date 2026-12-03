@@ -1,11 +1,19 @@
-# Inventory Forecasting, the code step. The model does none of this.
+# Inventory Forecasting, Code step 2: every line under the rules, and the plan as the body of the save. The same text as step.py.
 import json
 from datetime import date
 from fractions import Fraction
 
+AUTHOR = "Inventory Forecasting (workflow form)"
+NOTHING = "No plan was worked out and nothing was saved."
+
 
 def _num(fr, places=1):
     return ("%%.%df" % places) % float(fr)
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
 
 
 def make_plan(levels, terms, rules):
@@ -48,10 +56,44 @@ def make_plan(levels, terms, rules):
     summary = ("%d lines run out before their next delivery, on the forecast of the last four weeks. %d draft purchase orders: %s. "
                "%d lines are overstocked and get no order%s" % (len(lines), len(suppliers), ", ".join(suppliers) or "none", len(overstocked),
                ": " + ", ".join("%s (%s days of cover)" % (x["sku"], x["days_of_cover"]) for x in positions if x["overstocked"]) + "." if overstocked else "."))
-    plan = {"lines": lines, "overstocked": overstocked, "summary": summary, "drafted_by": "Inventory Forecasting (code step)"}
+    plan = {"lines": lines, "overstocked": overstocked, "summary": summary, "drafted_by": AUTHOR}
     return {"retailer_date": today.isoformat(), "target_cover_days": target, "overstock_days": over, "positions": positions, "plan": plan}
 
-levels = $n_wz_mwvzsvfe_5
-terms = $n_wz_mwvzswtz_7
-rules = {"target_cover_days": $n_wz_mwvzsu08_3.target_cover_days, "overstock_days": $n_wz_mwvzsu08_3.overstock_days}
-print(json.dumps(make_plan(levels, terms, rules)["plan"]), end="")
+
+def checked_reads(asked, levels, terms, rules):
+    """The three reads, held to the parts the plan is written from: every line with its supply terms, and the two
+    figures of the rules. A line the message names must be a line of the stock system."""
+    asked, levels, terms, rules = _loaded(asked), _loaded(levels), _loaded(terms), _loaded(rules)
+    if not isinstance(rules, dict) or rules.get("target_cover_days") is None or rules.get("overstock_days") is None:
+        raise SystemExit("The replenishment rules were not read. %s" % NOTHING)
+    for what, read in (("stock levels", levels), ("supply terms", terms)):
+        if not isinstance(read, dict) or not isinstance(read.get("items"), list) or not read["items"]:
+            raise SystemExit("The %s were not read. %s" % (what, NOTHING))
+        if read.get("count") is not None and int(read["count"]) != len(read["items"]):
+            raise SystemExit("Only %d of %s %s were read. %s" % (len(read["items"]), read["count"], what, NOTHING))
+    if not (levels.get("retailer_date") or terms.get("retailer_date")):
+        raise SystemExit("The reads do not give the retailer date, which the days to the next delivery are counted from. %s" % NOTHING)
+    held = {t["sku"] for t in terms["items"]}
+    lacking = sorted(x["sku"] for x in levels["items"] if x["sku"] not in held)
+    if lacking:
+        raise SystemExit("The supply terms of %s were not read. %s" % (", ".join(lacking), NOTHING))
+    lines = {x["sku"] for x in levels["items"]}
+    unknown = [s for s in asked.get("skus", []) if s not in lines]
+    if unknown:
+        raise SystemExit("The stock system holds no line %s. Line ids look like CH-5502. %s" % (", ".join(unknown), NOTHING))
+    return asked, levels, terms, rules
+
+
+def save_body(asked, levels, terms, rules):
+    """The fields of save_replenishment_plan, each given to the Tool step as its own argument."""
+    asked, levels, terms, rules = checked_reads(asked, levels, terms, rules)
+    plan = make_plan(levels, terms, rules)["plan"]
+    return {"lines": plan["lines"], "overstocked": plan["overstocked"], "summary": plan["summary"], "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None
+asked = r'''$n_find_the_lines.result'''
+levels = {{n_list_stock_levels}}
+terms = {{n_list_supply_terms}}
+rules = {{n_get_replenishment_rules}}
+print(json.dumps(save_body(asked, levels, terms, rules)), end="")

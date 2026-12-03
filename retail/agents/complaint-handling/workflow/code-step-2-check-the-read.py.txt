@@ -1,0 +1,61 @@
+# Complaint Handling, Code step 2: the reads checked, and the question for the model. The same text as step.py.
+import json
+
+NOTHING = "Nothing was classified, drafted or saved."
+CLASSES = ("safety_or_legal", "repeat_contact", "service_failure", "policy_disagreement")
+COMPLAINT_KEYS = ("complaint_id", "received_on", "channel", "customer_name", "order_number", "subject", "message",
+                  "contact_history", "retailer_date")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(complaint, asked_for=""):
+    """The read of the complaint as a Python value, or a stop: it must be the complaint asked for and hold every part
+    the drafts are written from."""
+    complaint = _loaded(complaint)
+    if not isinstance(complaint, dict) or not complaint.get("complaint_id"):
+        raise SystemExit("The complaint was not read. %s" % NOTHING)
+    if asked_for and complaint["complaint_id"] != asked_for:
+        raise SystemExit("The message names %s and the complaint that was read is %s. %s"
+                         % (asked_for, complaint["complaint_id"], NOTHING))
+    missing = [key for key in COMPLAINT_KEYS if key not in complaint or (key != "contact_history" and not complaint[key])]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the drafts cannot be written from it. %s"
+                         % (complaint["complaint_id"], ", ".join(missing), NOTHING))
+    return complaint
+
+
+def checked_procedure(procedure):
+    """The read of the procedure as a dict of its classes by their written form, or a stop: it must hold the four
+    classes once each, each with its section and its days, and their order."""
+    procedure = _loaded(procedure)
+    rows = procedure.get("classes") if isinstance(procedure, dict) else None
+    if not isinstance(rows, list):
+        raise SystemExit("The complaints procedure was not read. %s" % NOTHING)
+    by_name = {}
+    for row in rows:
+        if isinstance(row, dict) and row.get("classification") in CLASSES and row.get("section") and isinstance(row.get("response_due_days"), int):
+            by_name.setdefault(row["classification"], []).append(row)
+    faults = [name for name in CLASSES if len(by_name.get(name, [])) != 1]
+    if faults or list(procedure.get("order_when_more_than_one_fits") or []) != list(CLASSES):
+        raise SystemExit("The read of the complaints procedure does not give each class once, with its section and days, "
+                         "in the order %s. %s" % (", ".join(CLASSES), NOTHING))
+    return {name: rows[0] for name, rows in by_name.items()}
+
+
+def prepare(complaint, procedure, asked_for=""):
+    """Check the reads, then build what the model is given: the complaint's id, its subject and the customer's own
+    words. It is given nothing else. The order number goes on to the Tool steps that read the order."""
+    complaint = checked_read(complaint, asked_for)
+    checked_procedure(procedure)
+    return {"complaint_id": complaint["complaint_id"], "subject": complaint["subject"], "message": complaint["message"],
+            "order_number": complaint["order_number"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+complaint = {{n_get_complaint}}
+procedure = {{n_get_complaints_procedure}}
+print(json.dumps(prepare(complaint, procedure, r'''$n_find_the_complaint.result''')), end="")

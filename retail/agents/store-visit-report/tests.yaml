@@ -1,15 +1,15 @@
 # Eight tests. A test passes only when it passes five runs in a row.
-# Right answers come from the area manager visits section of demo-retailer/SCENARIOS.md (the invented retailer at its
+# Right answers come from the area manager visits section of demo-retailer/SCENARIOS.md (the simulated retailer at its
 # starting data, retailer date 2026-11-24) and from retail/policy-library/brand-standards-v2.0.md (version 2.0).
 # Reset the retailer before each run: a test that writes a report saves a draft, and a second run saves version 2.
 
 states:
   nothing_connected: The agent as built, with no tools and no knowledge source attached.
   standards_not_attached: >
-    The stores system of the invented retailer connected and its tools attached
+    The stores system of the simulated retailer connected and its tools attached
     (the three operations named in agent.yaml). No knowledge source attached.
   retailer_and_standards_connected: >
-    The stores system of the invented retailer connected and its tools
+    The stores system of the simulated retailer connected and its tools
     attached, and the Brand Standards
     (retail/policy-library/brand-standards-v2.0.md) uploaded and attached as a
     knowledge source. The retailer at its starting data.

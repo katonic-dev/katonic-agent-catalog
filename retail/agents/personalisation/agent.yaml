@@ -17,8 +17,9 @@ started_by: "A call from the shop's website with a member number. A person can a
 meets_people_through: application
 application: The shop's website
 
-# Built as a chat agent from instructions.md, which is what the tests are written for. The website
-# calls it through the platform's public API with a member number.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps follow the steps of the
+# rules, save the suggestions and write the reply in the shape instructions.md sets. There is no model step. The
+# website calls the published workflow through the platform's public API with a member number.
 platform:
   kind: chat
   tier: reasoning
@@ -35,9 +36,9 @@ needs:
   - id: catalogue
     kind: api
     required: true
-    label: "The company's catalogue system, to read whether a line's listing is live, its category and whether it is age-restricted"
+    label: "The company's catalogue system, to read every listing in one read: whether it is live, its category and whether it is age-restricted"
     operations:
-      - get_product_listing
+      - list_product_listings
 
 demo_retailer_systems: [loyalty, catalogue]
 

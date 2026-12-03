@@ -1,0 +1,26 @@
+# Complaint Handling, Code step 1: the one complaint the message names. The same text as find_complaint_id in step.py.
+import re
+
+COMPLAINT_ID = r"\bCM-\d{4}-\d{2}\b"
+NOTHING = "Nothing was classified, drafted or saved."
+NOT_MINE = r"\b(send|sends|sent|sending|goodwill|compensat\w*|offer\w*|pay|pays|paid|refund\w*|close|closed|fault\w*|blame\w*)\b"
+CANNOT = ("Cannot send a response, offer goodwill or compensation, or say who was at fault. The Customer Relations Lead "
+          "approves every response and decides fault and goodwill.")
+
+
+def find_complaint_id(message):
+    """The one complaint id the message and the form name. A message that asks to send a response, to offer goodwill
+    or compensation, or to say who was at fault stops with the set sentences, and so do no id and two ids."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    found = sorted(set(re.findall(COMPLAINT_ID, text)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one complaint by its id, for example CM-2611-02. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.complaint'''
+print(find_complaint_id(message), end="")
