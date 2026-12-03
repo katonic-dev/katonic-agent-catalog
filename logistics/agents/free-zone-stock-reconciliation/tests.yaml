@@ -19,7 +19,7 @@
 states:
   nothing_connected: The agent as built, with no customs system tools attached.
   operator_connected: >
-    The customs system of the invented operator connected and the agent's three
+    The customs system of the simulated operator connected and the agent's three
     tools attached. The operator started with PORT_TODAY=2026-11-30.
 
 tests:

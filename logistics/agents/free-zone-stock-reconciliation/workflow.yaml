@@ -1,8 +1,11 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it each month and staff can start it from
-# Work Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas
-# export.
-name: Free Zone Stock Reconciliation (automation)
-wraps: free-zone-stock-reconciliation
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a clock each month
+# can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads
+# the month of the free zone stock, Code steps write every row from the customs system's fields and sentences and save the draft.
+# The system already gives every standing and sentence, so there is no model step. Written by hand in the plain form
+# of docs/agent-folder-format.md. It is not a canvas export.
+name: Free Zone Stock Reconciliation
+agent: free-zone-stock-reconciliation
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run reconciles one month of the free zone stock of the Northgate Free Zone Bonded Warehouse, saves the reconciliation as a draft and returns it for the free zone compliance officer at the customs and trade desk.
 trigger:
   kind: clock
@@ -15,23 +18,15 @@ form:
   # Required. The month by its name and year, as the tests send it. The customs system also takes 2026-11 or Nov 2026,
   # and the agent names the month the way the message does.
   - {id: month, label: Month, kind: text, required: true, example: March 2027}
-steps:
-  - id: work
-    kind: agent
-    agent: free-zone-stock-reconciliation
-    tier: reasoning
-    message: "Reconcile free zone stock for {{month}}."
-  # No approval step and no tool step. Nothing in a run adjusts stock, approves or writes off a loss, or decides on
-  # duty: the free zone compliance officer does each, and no operation of the operator does it.
-result: work                 # the workflow's result is the work step's text
+message: "Reconcile free zone stock for {{month}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each month test of tests.yaml that sends one message (November 2026, October 2026, September 2026, December 2026, August 2026). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each month test of tests.yaml that saves (November 2026, October 2026, September 2026). A test passes at five passes in a row when each result passes that test's checks. Started once with December 2026, which stops before the save with the system's sentence, and once with August 2026, which ends at the step that reads the month with the system's own words.
   - After each run for November, October and September the operator holds the draft the result says was saved, read with the operation that lists the reconciliations saved for a month, and no balance, movement or loss has changed. The runs for December 2026 (count not taken) and August 2026 (before the records start) save nothing.
   - Record whether the platform's schedule can put the month before, by name and year, in the form's field. If it can only carry a fixed value, say so and stop for a decision. The customs system has no read for the month before, and a change to it is asked for.
   - The cron line fires on the first day of the month, which is not always a working day. Record whether the platform's schedule can start on the first working day instead, or that it cannot.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by the clock. Record when it started, the month in its message and the run it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the customs and trade desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.
