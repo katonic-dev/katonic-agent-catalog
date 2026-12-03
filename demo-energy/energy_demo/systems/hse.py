@@ -15,7 +15,7 @@ KEY = "hse"
 TITLE = "HSE"
 LINE = ("Health, safety and environment: contractor prequalification, incidents with their statements and actions, and the "
         "safety procedures.")
-PARTS = ["hse_prequalification"]
+PARTS = ["hse_prequalification", "hse_incidents"]
 
 
 def build(ctx: Ctx):
