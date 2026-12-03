@@ -26,6 +26,8 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 5 | [Academic Integrity Case Preparation](agents/integrity-case-preparation/) | Sets out a referred academic integrity case against the procedure's steps, as the case file for the panel | Workflow, api |
 | | **Planning and resources** | | |
 | 6 | [Timetable Clash Review](agents/timetable-clash-review/) | Lists the clashes of rooms, staff and student groups in a school's timetable for a term | Workflow, api |
+| | **Finance** | | |
+| 7 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
 
 ## How an agent reaches the university's systems
 
