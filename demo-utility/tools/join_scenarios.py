@@ -14,7 +14,7 @@ PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
 ORDER = ["network", "outage", "assets", "meter", "customer"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
-PART_FILES = {"network": ["network", "network-connections"], "outage": ["outage", "outage-switching", "outage-reliability"],
+PART_FILES = {"network": ["network", "network-connections", "network-water-balance"], "outage": ["outage", "outage-switching", "outage-reliability"],
               "assets": ["assets", "assets-condition", "assets-vegetation"], "meter": ["meter", "meter-reads"]}  # the first file of a system starts with its title line
 
 HEAD = """# Scenarios: the cases and their right answers

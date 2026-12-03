@@ -38,7 +38,7 @@ In Control Room, Tools, import `<utility>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Quillmoor demo utility: network` | 10 |
+| `Quillmoor demo utility: network` | 14 |
 | `Quillmoor demo utility: outage` | 24 |
 | `Quillmoor demo utility: assets` | 17 |
 | `Quillmoor demo utility: meter` | 8 |
@@ -48,7 +48,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-12 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+13 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -61,6 +61,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_read_exception_review` | Meter Read Exception Review |
 | `save_arrangement_assessment` | Payment Arrangement Assessment |
 | `save_condition_review` | Asset Condition Review |
+| `save_loss_review` | Leak and Loss Review |
 | `save_connection_check` | New Connection Application Check |
 | `save_reliability_return` | Reliability Return Preparation |
 | `save_cutting_list` | Vegetation Work Prioritisation |
@@ -88,7 +89,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Tariff and Service Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/tariffs](library/tariffs/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 12 workflows
+## Step 5: the 13 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -103,6 +104,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Meter Read Exception Review | a clock (Every morning at 06:00, after the validation run of 05:30 has made the morning's batch. The schedule leaves the form's field empty, so each run reviews the batch that waits for review), or by hand | Read exception batch (leave empty for the batch awaiting review) (may be empty) | `Review the read exceptions of batch {{batch_id}}.` |
 | Payment Arrangement Assessment | the arrival `arrangement-request`, or by hand | Payment arrangement request | `Assess payment arrangement request {{request_id}}.` |
 | Asset Condition Review | the arrival `inspection-round-closed`, or by hand | Inspection round | `Review the condition of inspection round {{round_id}}.` |
+| Leak and Loss Review | a call, or by hand | Month of the balance | `Review the leakage and losses for {{period}}.` |
 | New Connection Application Check | the arrival `connection-application`, or by hand | Connection application | `Check new connection application {{application_id}}.` |
 | Reliability Return Preparation | a clock (At 06:00 on the first day of February, May, August and November, the first day after a quarter of the return ends. The schedule leaves the form's field empty, so each run lists the returns and prepares the latest quarter's return that awaits preparation), or by hand | Reliability return (leave empty for the latest quarter's return) (may be empty) | `Prepare reliability return {{return_id}}.` |
 | Vegetation Work Prioritisation | a call, or by hand | Vegetation patrol | `Prioritise the vegetation work of patrol {{patrol_id}}.` |

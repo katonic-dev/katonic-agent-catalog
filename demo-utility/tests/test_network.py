@@ -62,7 +62,7 @@ def test_ids_not_held_answer_404_with_the_id(client):
         assert r.status_code == 404 and ident in r.json()["detail"]
 
 
-def test_the_network_writes_only_the_draft_check_of_a_connection(client):
+def test_the_network_writes_only_drafts(client):
     doc = client.get("/network/openapi.json").json()
     posts = [op["operationId"] for item in doc["paths"].values() for m, op in item.items() if m != "get"]
-    assert posts == ["save_connection_check"]
+    assert posts == ["save_connection_check", "save_loss_review"]
