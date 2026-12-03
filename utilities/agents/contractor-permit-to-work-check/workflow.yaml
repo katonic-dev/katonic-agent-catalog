@@ -1,0 +1,29 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the assets system can start it
+# with a call when a contractor's permit request arrives. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Tool step reads the request, Code steps write every row from the assets system's fields and
+# sentences and save the draft. The system already gives every check, so there is no model step. It is not a chat
+# agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md;
+# workflow.canvas.yaml beside it is the same workflow for the builder.
+name: Contractor Permit to Work Check
+agent: contractor-permit-to-work-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one contractor's permit request against the isolation and competency records, saves the check as a draft and returns it for the permit issuer.
+trigger:
+  kind: call                 # a call from the assets system when a contractor's permit request arrives
+  also_by_hand: true         # the control team starts it from Work Room, Automations with the form
+  called_by: The utility's assets system, when a contractor's permit request arrives
+  event: null                # webhook only. The utility has no arrival for a permit request
+  schedule: null
+  # The call carries the request's id. That id fills the form's field.
+form:
+  - {id: request_id, label: Permit request, kind: text, required: true, example: PRQ-0000}
+message: "Check contractor permit request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (PRQ-5101 to PRQ-5104). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the checks saved on a permit request, and the request is what it was. The last Code step writes the reply only when the saved draft is the check that was built.
+  - Started with PRQ-5199. The run ends at the step that reads the request, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow makes no model call. Nothing in a run issues a permit or applies an isolation; the permit issuer decides, and no operation of the utility does it.
+  - The start by a call. The simulated utility has no arrival for a permit request, so no event of the utility can start this workflow, and none is claimed here. Make the call by hand, once, with the id of a request, in the way the platform gives for a workflow started by a call. Record how the call was made and the run it made. If the call cannot be made on the cluster, record that, and that the workflow was started by hand only.

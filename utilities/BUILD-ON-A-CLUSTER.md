@@ -40,7 +40,7 @@ In Control Room, Tools, import `<utility>/<system>/openapi.json` once for each s
 |---|---|
 | `Quillmoor demo utility: network` | 14 |
 | `Quillmoor demo utility: outage` | 24 |
-| `Quillmoor demo utility: assets` | 17 |
+| `Quillmoor demo utility: assets` | 21 |
 | `Quillmoor demo utility: meter` | 8 |
 | `Quillmoor demo utility: customer` | 14 |
 
@@ -48,10 +48,11 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-13 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+14 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
+| `save_permit_check` | Contractor Permit to Work Check |
 | `save_outage_notices` | Customer Outage Notification |
 | `save_outage_triage` | Outage Triage |
 | `save_post_outage_review` | Post-outage Review |
@@ -89,12 +90,13 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Tariff and Service Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/tariffs](library/tariffs/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 13 workflows
+## Step 5: the 14 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
 | Workflow | Starts by | Form field | Message the Request step receives |
 |---|---|---|---|
+| Contractor Permit to Work Check | a call, or by hand | Permit request | `Check contractor permit request {{request_id}}.` |
 | Customer Outage Notification | the arrival `outage`, or by hand | Outage | `Prepare the customer notices for outage {{outage_id}}.` Then the duty manager's approval, then the send step. |
 | Outage Triage | the arrival `outage`, or by hand | Outage | `Triage outage {{outage_id}}.` |
 | Post-outage Review | a call, or by hand | Outage | `Prepare the post-outage review of outage {{outage_id}}.` |

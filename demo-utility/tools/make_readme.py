@@ -17,7 +17,7 @@ from utility_demo.seed import event_makers  # noqa: E402
 # (note file, title of its block of things to know). Each built part has a note.
 PARTS = [("network", "Network"), ("outage", "Outage"), ("outage-switching", "Outage: switching plans"),
          ("assets", "Assets and work"), ("meter", "Meter data")]
-EXTRA = ["customer", "meter-reads", "assets-condition", "outage-reliability", "network-connections", "assets-vegetation", "network-water-balance"]
+EXTRA = ["customer", "meter-reads", "assets-condition", "outage-reliability", "network-connections", "assets-vegetation", "network-water-balance", "assets-permits"]
 
 STATUS = ("The agents of [the utilities pack](../utilities/README.md) are built against these systems.")
 
