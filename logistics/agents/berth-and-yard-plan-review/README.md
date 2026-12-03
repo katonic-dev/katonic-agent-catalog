@@ -28,46 +28,35 @@ For a day's berth and yard plan, sets out each berth's calls and their windows w
 - Assign a crane or take one off, or change a plug or a block.
 - Work out an overlap, an occupancy, a plug count or a distance of its own, or mark a row by its own reading.
 - Judge a person, or name a cause or a risk the records do not show.
-- Guarantee the same words on every run. The review is a draft for the terminal planning manager. Run the tests on your own model before you rely on it.
+- Answer a question after the review. A workflow does one job on one message.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The operator's terminal system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The plan read already gives the berths, the blocks and the cranes from the register and the engineering records of the date, so the agent reads neither the plan rules nor the register apart.
-- The Port and terminal desk, which sends the plan's date, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Port and terminal desk, which sends the plan's date, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_berth_and_yard_plan_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft berth and yard plan review. For the terminal planning manager. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Item cell is never a dash, and a quiet berth's row says no call in the 48 hours) with one row for each measure the system gives, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the terminal system's read gives every berth, block, figure, standing and sentence the reply needs, and code writes the reply. A plan the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Berth and Yard Plan Review (automation)".
-- **The form.** One field, "Plan date (leave empty for today)": the plan's date as day, short month and year.
-- **What a run does.** One work step hands the agent the message "Review the berth and yard plan for" with that date. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock, each day at 06:00, half an hour after the terminal builds the day's plan. The clock leaves the date empty, and the agent asks the terminal system for the plan of the operator's day. The terminal system reads it as the operator's date and names the plan it read.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `PORT_TODAY=2026-11-30`:
+Against the simulated operator at its starting data, started with `PORT_TODAY=2026-11-30`:
 
 - `30 Nov 2026`: `VC-5121` starts on BER-31 the hour `VC-5120` ends (clear); 5 hours of overlap on BER-32; 11 cranes for two hours; BLK-A1 at 88.0% and BLK-A2 exactly at 85.0%, BLK-B1 at 84.5% not named; the plan and an engineering record disagree on the reefer plugs; a K2 and a K5 container 8.0 m apart against 12 m; a K8 container the class table does not hold. Proposal: a record to settle first.
 - `29 Nov 2026`: a K3 and a K4 container 4.5 m apart against 6 m. Proposal: a dangerous goods point first.
 - `28 Nov 2026`: 3 hours of overlap on BER-33; the cranes peak at exactly 10. Proposal: a berth or crane conflict.
 - `27 Nov 2026`: the empty container block at 90.0%. Proposal: yard findings to act on.
 - `26 Nov 2026`: every row clear. Proposal: nothing to act on.
-- `1 Dec 2026`: no plan is held. Two sentences, and nothing is saved.
+- `1 Dec 2026`: no plan is held. The run stops at the read with the system's own words, and nothing is saved.
+- The date left empty: the plan of the operator's day, `PLAN-2026-11-30`.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is made up.
 
 ## Where it stops for a person
 

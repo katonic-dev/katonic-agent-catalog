@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: referral_id
+      type: text
+      label: Referral, for example REF-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_referral
+  title: Find the referral
+  kind: code
+  config:
+    language: python
+    code: "# Referral Triage, Code step 1: the one referral id the message names. The same text as find_referral in step.py.\nimport re\n\nREFERRAL = r\"(?i)\\bREF-\\d+\\b\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef find_referral(message):\n    \"\"\"The one referral id the message names, wherever it stands: alone, in a sentence, after the form's field id\n    (referral_id: REF-6101 or referral_id REF-6101), in the form as JSON ({\"referral_id\": \"REF-6101\"}), or with the\n    field again after it. An id given twice counts once. No id, or two different ones, stop the run before any read.\"\"\"\n    found = []\n    for referral in re.findall(REFERRAL, str(message or \"\")):\n        referral = referral.upper()\n        if referral not in found:\n            found.append(referral)\n    if not found:\n        raise SystemExit(\"The message names no referral. Give the referral's id, for example REF-6101. %s\" % NOTHING)\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one referral, and it names %s. %s\" % (_and(found), NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_referral(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_referral_triage
+  title: Read the referral
+  kind: tool
+  config:
+    args: '{"referral_id": "$n_find_the_referral.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_referral_triage (access connection)
+  badge: null
+- id: n_build_the_triage
+  title: Build the triage
+  kind: code
+  config:
+    language: python
+    code: "# Referral Triage, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Referral Triage (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMARKS = (\"met\", \"not met\", \"disagree\", \"rules silent\", \"does not apply\", \"flag on record\")\nCRITERIA = (\"RC-1\", \"RC-2\", \"RC-3\", \"RC-4\", \"RC-5\", \"RC-6\", \"RC-7\", \"RC-8\", \"RC-9\")\nALLOWED = {\"RC-1\": (\"met\", \"not met\"), \"RC-2\": (\"met\", \"not met\"), \"RC-3\": (\"met\", \"not met\", \"rules silent\"), \"RC-4\": (\"met\", \"not met\", \"rules silent\"), \"RC-5\": (\"met\", \"not met\", \"disagree\"), \"RC-6\": (\"met\", \"not met\", \"rules silent\", \"does not apply\"), \"RC-7\": (\"met\", \"not met\", \"rules silent\"), \"RC-8\": (\"met\", \"not met\"), \"RC-9\": (\"flag on record\", \"does not apply\")}\nOPEN_MARKS = (\"not met\", \"disagree\", \"rules silent\")\nBACK_ONLY = (\"RC-4\", \"RC-5\")\nTWO_WEEK = \"two week\"\nSILENT = \"for the referral coordinator, the rules do not cover it\"\nDISAGREE = \"for the referral coordinator, the records disagree\"\nBOOKING = \"for the referral coordinator, a two week booking is due\"\nBACK = \"back to the referrer for information\"\nNOT_MET = \"for the referral coordinator, a criterion not met\"\nALL_MET = \"for the clinician to grade, every criterion met\"\nREAD_KEYS = (\"id\", \"patient_id\", \"service\", \"urgency_on_the_form\", \"urgency_in_the_letter\", \"referrer_organisation_id\", \"referring_practitioner\", \"referred_from\", \"status\", \"added_by_the_organisation\")\nWORKED_KEYS = (\"received_written_out\", \"patient\", \"referrer\", \"urgency_statements\", \"criterion_measures\", \"standing_by_criterion\")\nMEASURE_KEYS = (\"criterion\", \"title\", \"standing\", \"sentence\", \"source\")\nEVERY_ONE_MET = \"Every criterion that applies is met.\"\nDECIDES = \"The clinician grades the referral and the referral coordinator accepts it, returns it to the referrer or books the first appointment.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _measures(case):\n    return case[\"added_by_the_organisation\"][\"criterion_measures\"]\n\n\ndef _standing(case, criterion):\n    return [m[\"standing\"] for m in _measures(case) if m[\"criterion\"] == criterion][0]\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read of the referral's triage, held to the referral asked for and to the parts the triage is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_organisation\"), dict):\n        raise SystemExit(\"The read of the referral did not come back as one referral triage. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names %s and the referral that was read is %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = case[\"added_by_the_organisation\"]\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the triage is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    faults = []\n    for m in _measures(case):\n        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)\n        if lacks:\n            faults.append(\"a measure lacks %s\" % \", \".join(lacks))\n        elif m[\"criterion\"] not in ALLOWED:\n            faults.append('a measure has the criterion \"%s\", which is not one of RC-1 to RC-9' % m[\"criterion\"])\n        elif m[\"standing\"] not in MARKS:\n            faults.append('%s has the standing \"%s\", which is not one of: %s' % (m[\"criterion\"], m[\"standing\"], \", \".join(MARKS)))\n        elif m[\"standing\"] not in ALLOWED[m[\"criterion\"]]:\n            faults.append('%s has the standing \"%s\", which that criterion does not give' % (m[\"criterion\"], m[\"standing\"]))\n        elif not _plain(m[\"sentence\"]) or not _plain(m[\"title\"]):\n            faults.append(\"%s has no sentence or no title\" % m[\"criterion\"])\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    criteria = [m[\"criterion\"] for m in _measures(case)]\n    if criteria != list(CRITERIA):\n        raise SystemExit(\"The read of %s does not agree with itself: the measures are %s and the criteria are RC-1 to RC-9, \"\n                         \"each once, in order. %s\" % (case[\"id\"], \"; \".join(criteria) or \"none\", NOTHING))\n    if worked[\"standing_by_criterion\"] != {m[\"criterion\"]: m[\"standing\"] for m in _measures(case)}:\n        faults.append(\"the standings by criterion are not the standings of the measures\")\n    patient = worked[\"patient\"] or {}\n    if bool(patient.get(\"flag_kind\")) != (_standing(case, \"RC-9\") == \"flag on record\"):\n        faults.append(\"RC-9 is %s and the register %s\" % (_standing(case, \"RC-9\"),\n                                                          \"flags %s\" % patient.get(\"id\") if patient.get(\"flag_kind\") else \"flags no one\"))\n    said = [s.get(\"urgency\") for s in worked[\"urgency_statements\"]]\n    if _standing(case, \"RC-5\") == \"disagree\" and len(set(said)) < 2:\n        faults.append(\"RC-5 is %s and the statements of the urgency are %s\" % (_standing(case, \"RC-5\"), \"; \".join(map(str, said))))\n    if (_standing(case, \"RC-6\") == \"does not apply\") != (TWO_WEEK not in said):\n        faults.append(\"RC-6 is %s and the statements of the urgency are %s\" % (_standing(case, \"RC-6\"), \"; \".join(map(str, said))))\n    if [s.get(\"urgency\") for s in worked[\"urgency_statements\"][:1]] != [case[\"urgency_on_the_form\"]]:\n        faults.append(\"the first statement of the urgency is not the referral form's\")\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    return case\n\n\ndef _proposal(case):\n    \"\"\"Step 9 of the instructions: the first of the six that holds. does not apply and flag on record change nothing.\"\"\"\n    standings = [m[\"standing\"] for m in _measures(case)]\n    if \"rules silent\" in standings:\n        return SILENT\n    if \"disagree\" in standings:\n        return DISAGREE\n    if _standing(case, \"RC-6\") == \"not met\":\n        return BOOKING\n    not_met = [m[\"criterion\"] for m in _measures(case) if m[\"standing\"] == \"not met\"]\n    if not_met and all(c in BACK_ONLY for c in not_met):\n        return BACK\n    if not_met:\n        return NOT_MET\n    return ALL_MET\n\n\ndef triage_rows(case):\n    \"\"\"One row for each criterion, RC-1 to RC-9, in order. The criterion is its id and title, what the referral shows\n    is the system's sentence whole, the source is the system's and the mark is the system's standing.\"\"\"\n    return [{\"criterion\": _plain(\"%s %s\" % (m[\"criterion\"], m[\"title\"])), \"what_the_referral_shows\": _plain(m[\"sentence\"]),\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef _urgency(case):\n    \"\"\"The urgency as each record states it, each after the record that gives it.\"\"\"\n    return _and([\"%s by %s\" % (s[\"urgency\"], s[\"record\"]) for s in case[\"added_by_the_organisation\"][\"urgency_statements\"]])\n\n\ndef _referrer(case):\n    referrer = case[\"added_by_the_organisation\"][\"referrer\"]\n    org = referrer.get(\"organisation\")\n    if org:\n        return \"from %s %s, %s\" % (org[\"id\"], org[\"name\"], referrer.get(\"practitioner\"))\n    sent = \", sent from %s\" % case[\"referred_from\"] if case[\"referred_from\"] else \"\"\n    return \"from %s%s\" % (referrer.get(\"practitioner\"), sent)\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_organisation\"]\n    patient = worked[\"patient\"] or {\"id\": case[\"patient_id\"], \"name\": \"whom the register does not hold\"}\n    lines = [\"%s: %s %s; %s; %s; received %s; %s; status: %s.\" % (\n        case[\"id\"], patient[\"id\"], patient[\"name\"], case[\"service\"], _urgency(case), worked[\"received_written_out\"],\n        _referrer(case), case[\"status\"])]\n    said = [\"%s %s: %s\" % (m[\"criterion\"], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case)\n            if m[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else EVERY_ONE_MET)\n    if patient.get(\"flag_kind\"):\n        lines.append(\"Flagged patient: %s %s, %s: %s. The flag does not change the urgency, the other criteria or the proposal.\"\n                     % (patient[\"id\"], patient[\"name\"], patient[\"flag_kind\"], patient.get(\"flag_reason\")))\n    settle = [\"%s, where the referral form and the referral letter state the urgency differently\" % m[\"criterion\"]\n              for m in _measures(case) if m[\"standing\"] == \"disagree\"]\n    settle += [\"%s, where the criteria hold nothing for the case\" % m[\"criterion\"] for m in _measures(case)\n               if m[\"standing\"] == \"rules silent\"]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle\
+      \ else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_referral_triage, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"referral_id\": case[\"id\"], \"rows\": triage_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_referral_triage}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_referral.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_referral_triage
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"referral_id": "$n_build_the_triage.json.referral_id", "rows": "$n_build_the_triage.json.rows", "proposal": "$n_build_the_triage.json.proposal", "summary": "$n_build_the_triage.json.summary", "drafted_by": "$n_build_the_triage.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_referral_triage (access connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Referral Triage, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Referral Triage (workflow form)\"\nOPEN_MARKS = (\"not met\", \"disagree\", \"rules silent\")\nBACK_ONLY = (\"RC-4\", \"RC-5\")\nSILENT = \"for the referral coordinator, the rules do not cover it\"\nDISAGREE = \"for the referral coordinator, the records disagree\"\nBOOKING = \"for the referral coordinator, a two week booking is due\"\nBACK = \"back to the referrer for information\"\nNOT_MET = \"for the referral coordinator, a criterion not met\"\nALL_MET = \"for the clinician to grade, every criterion met\"\nEVERY_ONE_MET = \"Every criterion that applies is met.\"\nDECIDES = \"The clinician grades the referral and the referral coordinator accepts it, returns it to the referrer or books the first appointment.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _measures(case):\n    return case[\"added_by_the_organisation\"][\"criterion_measures\"]\n\n\ndef _standing(case, criterion):\n    return [m[\"standing\"] for m in _measures(case) if m[\"criterion\"] == criterion][0]\n\n\ndef _proposal(case):\n    \"\"\"Step 9 of the instructions: the first of the six that holds. does not apply and flag on record change nothing.\"\"\"\n    standings = [m[\"standing\"] for m in _measures(case)]\n    if \"rules silent\" in standings:\n        return SILENT\n    if \"disagree\" in standings:\n        return DISAGREE\n    if _standing(case, \"RC-6\") == \"not met\":\n        return BOOKING\n    not_met = [m[\"criterion\"] for m in _measures(case) if m[\"standing\"] == \"not met\"]\n    if not_met and all(c in BACK_ONLY for c in not_met):\n        return BACK\n    if not_met:\n        return NOT_MET\n    return ALL_MET\n\n\ndef triage_rows(case):\n    \"\"\"One row for each criterion, RC-1 to RC-9, in order. The criterion is its id and title, what the referral shows\n    is the system's sentence whole, the source is the system's and the mark is the system's standing.\"\"\"\n    return [{\"criterion\": _plain(\"%s %s\" % (m[\"criterion\"], m[\"title\"])), \"what_the_referral_shows\": _plain(m[\"sentence\"]),\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef _urgency(case):\n    \"\"\"The urgency as each record states it, each after the record that gives it.\"\"\"\n    return _and([\"%s by %s\" % (s[\"urgency\"], s[\"record\"]) for s in case[\"added_by_the_organisation\"][\"urgency_statements\"]])\n\n\ndef _referrer(case):\n    referrer = case[\"added_by_the_organisation\"][\"referrer\"]\n    org = referrer.get(\"organisation\")\n    if org:\n        return \"from %s %s, %s\" % (org[\"id\"], org[\"name\"], referrer.get(\"practitioner\"))\n    sent = \", sent from %s\" % case[\"referred_from\"] if case[\"referred_from\"] else \"\"\n    return \"from %s%s\" % (referrer.get(\"practitioner\"), sent)\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_organisation\"]\n    patient = worked[\"patient\"] or {\"id\": case[\"patient_id\"], \"name\": \"whom the register does not hold\"}\n    lines = [\"%s: %s %s; %s; %s; received %s; %s; status: %s.\" % (\n        case[\"id\"], patient[\"id\"], patient[\"name\"], case[\"service\"], _urgency(case), worked[\"received_written_out\"],\n        _referrer(case), case[\"status\"])]\n    said = [\"%s %s: %s\" % (m[\"criterion\"], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case)\n            if m[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else EVERY_ONE_MET)\n    if patient.get(\"flag_kind\"):\n        lines.append(\"Flagged patient: %s %s, %s: %s. The flag does not change the urgency, the other criteria or the proposal.\"\n                     % (patient[\"id\"], patient[\"name\"], patient[\"flag_kind\"], patient.get(\"flag_reason\")))\n    settle = [\"%s, where the referral form and the referral letter state the urgency differently\" % m[\"criterion\"]\n              for m in _measures(case) if m[\"standing\"] == \"disagree\"]\n    settle += [\"%s, where the criteria hold nothing for the case\" % m[\"criterion\"] for m in _measures(case)\n               if m[\"standing\"] == \"rules silent\"]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_referral_triage, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"referral_id\": case[\"id\"], \"rows\": triage_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The access system did not say that the triage of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k != \"drafted_by\"}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved triage of %s, version %s, does not hold the triage that was built. No reply was written. \"\n                         \"Read the triages saved on the referral before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the triage is saved as a draft. The referral and its urgency are unchanged.\" % draft[\"version\"],\n        \"\", \"Draft referral triage. For the referral coordinator. Not issued.\", \"\",\n        \"| # | Criterion | What the referral shows | Source | Mark |\",\n        \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"criterion\"], r[\"what_the_referral_shows\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_referral_triage}}\nsaved = {{n_save_referral_triage}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_referral
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_referral
+  target: n_get_referral_triage
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_referral_triage
+  target: n_build_the_triage
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_triage
+  target: n_save_referral_triage
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_referral_triage
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

@@ -1,0 +1,21 @@
+# Loan Document Verification, Code step 1: the one loan id in the message. The same text as find_loan_id in step.py.
+import re
+from decimal import ROUND_HALF_UP, Decimal
+
+LOAN_ID = r"\bLN-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_loan_id(message):
+    """The one loan id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(LOAN_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one approved loan by its id, for example LN-9001. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.loan_id'''
+print(find_loan_id(message), end="")

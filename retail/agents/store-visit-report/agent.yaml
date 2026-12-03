@@ -16,7 +16,11 @@ started_by: A new area manager visit arriving in the stores system. A person can
 meets_people_through: company-system
 application: null
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read the visits and the visit, one model step marks
+# each sentence of the notes, Code steps list the checklist findings, check that answer, write every row from the
+# visit's own words and the wording of the standards, save the report and write the reply in the shape
+# instructions.md sets. The wording of the Brand Standards is held in the Code steps (BRAND_STANDARDS in
+# workflow/step.py): no knowledge source is read. Put your own standards there.
 platform:
   kind: chat
   tier: reasoning
@@ -30,11 +34,6 @@ needs:
       - list_site_visits
       - get_site_visit
       - save_visit_report
-  - id: brand-standards
-    kind: knowledge_source
-    required: true
-    label: A knowledge source that holds the company's Brand Standards
-    met_by: [SharePoint, Confluence, Google Drive, Notion, File Upload]
 
 demo_retailer_systems: [stores]
 

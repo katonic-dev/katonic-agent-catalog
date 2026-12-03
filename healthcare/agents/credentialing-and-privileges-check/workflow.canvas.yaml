@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: file_id
+      type: text
+      label: Credentialing file, for example CRD-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_file
+  title: Find the file
+  kind: code
+  config:
+    language: python
+    code: "# Credentialing and Privileges Check, Code step 1: the one credentialing file id the message names. The same text as find_file in step.py.\nimport re\n\nFILE = r\"(?i)\\bCRD-\\d+\\b(?!-\\d)\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef find_file(message):\n    \"\"\"The one credentialing file id the message names, wherever it stands: alone, in a sentence, after the form's\n    field id (file_id: CRD-9301 or file_id CRD-9301), in the form as JSON ({\"file_id\": \"CRD-9301\"}), or with the field\n    again after it. An id given twice counts once. No id, or two different ones, stop the run before any read.\"\"\"\n    found = []\n    for file_id in re.findall(FILE, str(message or \"\")):\n        file_id = file_id.upper()\n        if file_id not in found:\n            found.append(file_id)\n    if not found:\n        raise SystemExit(\"The message names no credentialing file. Give the file's id, for example CRD-9301. %s\" % NOTHING)\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one credentialing file, and it names %s. %s\" % (_and(found), NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_file(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_credentialing_check
+  title: Read the file
+  kind: tool
+  config:
+    args: '{"file_id": "$n_find_the_file.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_credentialing_check (quality connection)
+  badge: null
+- id: n_build_the_check
+  title: Build the check
+  kind: code
+  config:
+    language: python
+    code: "# Credentialing and Privileges Check, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nISO_DAY = r\"^(\\d{4})-(\\d{2})-(\\d{2})$\"\nAUTHOR = \"Credentialing and Privileges Check (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMARKS = (\"met\", \"not met\", \"missing\", \"within 90 days\", \"recorded\", \"not a privilege\", \"does not apply\", \"disagree\", \"rules silent\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nSILENT = \"for the medical staffing officer, the rules are silent\"\nDISAGREE = \"for the medical staffing officer, the records disagree\"\nNOT_MET = \"for the credentials committee, a requirement not met\"\nSEND = \"back to the practitioner, documents to send\"\nMET_ALL = \"for the credentials committee, every requirement met\"\nTO_THE_COMMITTEE = (\"CP-1\", \"CP-5\", \"CP-7\")\nTO_THE_PRACTITIONER = (\"CP-2\", \"CP-3\", \"CP-8\")\nSHORT = (\"not met\", \"missing\")\nTRAINING_ROWS = 3\nFIRST_ITEM = \"the privileges asked\"\nCASES = \"case numbers for \"\nNOT_COUNTED = \"The mark does not count against the request.\"\nNOT_A_PRIVILEGE = \"no privilege was asked or granted for it\"\nNEITHER = \"neither is chosen\"\nREAD_KEYS = (\"id\", \"practitioner_id\", \"request\", \"privileges_asked\", \"received_on\", \"state\", \"qualifications\",\n             \"added_by_the_organisation\")\nWORKED_KEYS = (\"day_of_the_check\", \"window_of_90_days_ends\", \"practitioner\", \"supervisor\", \"grants_in_the_privileges_register\",\n               \"supervisor_grants\", \"requirement_measures\", \"within_90_days\", \"proposal_the_rules_give\")\nMEASURE_KEYS = (\"item\", \"rule\", \"standing\", \"sentence\", \"source\")\nDECIDES = \"The credentials committee decides privileges and the medical staffing officer prepares the file.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _day(iso):\n    \"\"\"A day the system gives as 2026-11-21, written as the system's sentences write a day: 21 Nov 2026. Nothing is\n    counted; the figures are only written in another order.\"\"\"\n    found = re.match(ISO_DAY, str(iso or \"\"))\n    if not found or not 1 <= int(found.group(2)) <= 12:\n        raise SystemExit(\"The read gives the day %s, which is not a day. %s\" % (iso, NOTHING))\n    return \"%d %s %s\" % (int(found.group(3)), MONTHS[int(found.group(2)) - 1], found.group(1))\n\n\ndef _worked(case):\n    return case[\"added_by_the_organisation\"]\n\n\ndef _measures(case):\n    return _worked(case)[\"requirement_measures\"]\n\n\ndef _first_request(case):\n    return case[\"request\"] != \"renewal\"\n\n\ndef _expected_rules(case):\n    \"\"\"The rule of each measure, in the order the system gives them: the privileges asked, the registration, the\n    indemnity, the three training certificates, the case numbers for each privilege asked, the qualifications, the\n    supervised period and the references.\"\"\"\n    held = max(1, len(case[\"qualifications\"]))\n    return [\"-\", \"CP-1\", \"CP-2\"] + [\"CP-3\"] * TRAINING_ROWS + [\"CP-5\"] * len(case[\"privileges_asked\"]) + [\"CP-6\"] * held \\\n        + [\"CP-7\", \"CP-8\"]\n\n\ndef _measure_faults(case):\n    \"\"\"Each standing held to the facts the system gives beside it.\"\"\"\n    faults, worked = [], _worked(case)\n    measures = _measures(case)\n    first = measures[0]\n    if first[\"item\"] != FIRST_ITEM or first[\"standing\"] != \"recorded\":\n        faults.append(\"the first measure is not the privileges asked, marked recorded\")\n    elif not _plain(first[\"sentence\"]).lower().startswith(_plain(case[\"request\"]).lower() + \" of \"):\n        faults.append(\"the first measure does not give the request, %s\" % case[\"request\"])\n    else:\n        grants = worked[\"grants_in_the_privileges_register\"]\n        for code in case[\"privileges_asked\"]:\n            g = [x for x in grants if x.get(\"procedure_code\") == code]\n            said = (\"(%s), granted to %s in the privileges register\" % (code, g[0][\"last_day_written_out\"]) if g\n                    else \"(%s), not granted in the privileges register\" % code)\n            if said not in _plain(first[\"sentence\"]):\n                faults.append(\"the first measure does not give what the privileges register shows for %s\" % code)\n    if [m for m in measures[1:] if m[\"standing\"] == \"recorded\"]:\n        faults.append(\"a measure other than the first is marked recorded\")\n    cases = [m for m in measures if m[\"rule\"] == \"CP-5\"]\n    for code, m in zip(case[\"privileges_asked\"], cases):\n        facts = m.get(\"facts\") or {}\n        if facts.get(\"procedure_code\") != code or not str(m[\"item\"]).startswith(CASES) or not str(m[\"item\"]).endswith(\"(%s)\" % code):\n            faults.append(\"the case numbers are not given for %s in the order asked\" % code)\n        elif m[\"standing\"] in (\"met\", \"not met\") and ((m[\"standing\"] == \"met\") is not (facts.get(\"difference\", -1) >= 0)\n                                                      or \"%s cases\" % facts.get(\"cases_in_window\") not in m[\"sentence\"]):\n            faults.append(\"the case numbers for %s are %s with a difference of %s\" % (code, m[\"standing\"], facts.get(\"difference\")))\n    for m in measures:\n        facts = m.get(\"facts\") or {}\n        if m[\"rule\"] in (\"CP-1\", \"CP-2\", \"CP-3\") and \"in_date\" in facts:\n            want = \"not met\" if facts[\"in_date\"] is not True else (\"within 90 days\" if facts.get(\"within_90_days\") is True else \"met\")\n            if m[\"standing\"] != want:\n                faults.append(\"the %s is %s and its facts make it %s\" % (m[\"item\"], m[\"standing\"], want))\n        if m[\"standing\"] == \"disagree\" and (m[\"rule\"] != \"CP-1\" or NEITHER not in m[\"sentence\"]):\n            faults.append(\"the %s is disagree without both records standing and neither chosen\" % m[\"item\"])\n    within = [m for m in measures if m[\"standing\"] == \"within 90 days\"]\n    if [m[\"item\"] for m in within] != [x.get(\"item\") for x in worked[\"within_90_days\"]]:\n        faults.append(\"the items within 90 days are %s and the measures marked within 90 days are %s\" % (\n            _and([str(x.get(\"item\")) for x in worked[\"within_90_days\"]]) if worked[\"within_90_days\"] else \"none\",\n            _and([m[\"item\"] for m in within]) if within else \"none\"))\n    else:\n        for m, x in zip(within, worked[\"within_90_days\"]):\n            if x.get(\"expires_on_written_out\") not in m[\"sentence\"] or NOT_COUNTED not in _plain(m[\"sentence\"]):\n                faults.append(\"the %s is within 90 days and its sentence does not give the expiry and that the mark does not \"\n                              \"count against the request\" % m[\"item\"])\n    quals = [m for m in measures if m[\"rule\"] == \"CP-6\"]\n    if case[\"qualifications\"]:\n        names = [q.get(\"name\") for q in case[\"qualifications\"]]\n        if [m[\"item\"] for m in quals] != names or any(m[\"standing\"] != \"not a privilege\" or NOT_A_PRIVILEGE not in m[\"sentence\"]\n                                                     for m in quals):\n            faults.append(\"each qualification held is not recorded as not a privilege\")\n    elif [m[\"standing\"] for m in quals] != [\"does not apply\"]:\n        faults.append(\"no qualification is held and the qualifications are not marked does not apply\")\n    for m in measures:\n        if m[\"rule\"] in (\"CP-7\", \"CP-8\") and (m[\"standing\"] == \"does not apply\") is _first_request(case):\n            faults.append(\"the %s is %s for a %s\" % (m[\"item\"], m[\"standing\"], case[\"request\"]))\n    supervised = [m for m in measures if m[\"rule\"] == \"CP-7\"]\n    if supervised and supervised[0][\"standing\"] == \"met\":\n        sup = worked[\"supervisor\"] or {}\n        held = [g.get(\"procedure_code\") for g in worked[\"supervisor_grants\"] if g.get(\"held_today\") is True]\n        if not sup.get(\"id\") or sup[\"id\"] not in supervised[0][\"sentence\"] or any(c not in held for c in case[\"privileges_asked\"]):\n            faults.append(\"the supervised period is met and the supervisor does not hold each privilege asked today\")\n    return faults\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read of the file's check, held to the file asked for and to the parts the check is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_organisation\"), dict):\n        raise SystemExit(\"The read of the credentialing file did not come back as one credentialing check. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names %s and the credentialing file that was read is %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = _worked(case)\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the check is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    if not worked[\"requirement_measures\"] or not case[\"privileges_asked\"] or not worked[\"practitioner\"]:\n        raise SystemExit(\"The quality system gives\
+      \ no measure, no privilege asked or no practitioner for %s, so there is \"\n                         \"nothing to check. %s\" % (case[\"id\"], NOTHING))\n    faults = []\n    for m in worked[\"requirement_measures\"]:\n        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)\n        if lacks:\n            faults.append(\"a measure lacks %s\" % \", \".join(lacks))\n        elif m[\"standing\"] not in MARKS:\n            faults.append('the %s has the standing \"%s\", which is not one of: %s' % (m[\"item\"], m[\"standing\"], \", \".join(MARKS)))\n        elif not _plain(m[\"item\"]) or not _plain(m[\"sentence\"]) or not _plain(m[\"source\"]):\n            faults.append(\"a measure of %s has no item, sentence or source\" % m[\"rule\"])\n    if not faults and [m[\"rule\"] for m in worked[\"requirement_measures\"]] != _expected_rules(case):\n        faults.append(\"the measures are of the rules %s and a file of this request gives %s\" % (\n            \", \".join(m[\"rule\"] for m in worked[\"requirement_measures\"]), \", \".join(_expected_rules(case))))\n    if not faults:\n        faults += _measure_faults(case)\n    if not faults and _proposal(case) != worked[\"proposal_the_rules_give\"]:\n        faults.append(\"the marks of the rows give the proposal %s and the read gives %s\" % (_proposal(case), worked[\"proposal_the_rules_give\"]))\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    return case\n\n\ndef _proposal(case):\n    \"\"\"Step 9 of the instructions: the first of the five that holds. A row marked within 90 days changes nothing here.\"\"\"\n    measures = _measures(case)\n    marks = [m[\"standing\"] for m in measures]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    if any(m[\"rule\"] in TO_THE_COMMITTEE and m[\"standing\"] in SHORT for m in measures):\n        return NOT_MET\n    if any(m[\"rule\"] in TO_THE_PRACTITIONER and m[\"standing\"] in SHORT for m in measures):\n        return SEND\n    return MET_ALL\n\n\ndef check_rows(case):\n    \"\"\"One row for each measure the system gives, in its order. The Requirement is the system's item, what the file\n    shows is the system's sentence whole, the Rule and the Source are the system's, and the mark is its standing.\"\"\"\n    return [{\"requirement\": _plain(m[\"item\"]), \"what_the_file_shows\": _plain(m[\"sentence\"]), \"rule\": _plain(m[\"rule\"]) or \"-\",\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef _privileges_said(case):\n    \"\"\"The privileges asked by name and procedure code, as the system names them in the rows of the case numbers.\"\"\"\n    cases = [m for m in _measures(case) if m[\"rule\"] == \"CP-5\"]\n    return _and([_plain(m[\"item\"])[len(CASES):] for m in cases])\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = _worked(case)\n    p = worked[\"practitioner\"]\n    lines = [\"%s: %s %s, %s, %s; %s of %s; received %s; state: %s.\" % (\n        case[\"id\"], p[\"id\"], p[\"name\"], p.get(\"role\"), p.get(\"specialty\"), case[\"request\"], _privileges_said(case),\n        _day(case[\"received_on\"]), case[\"state\"])]\n    points = [\"%s, %s, %s: %s\" % (m[\"rule\"], m[\"item\"], m[\"standing\"], _plain(m[\"sentence\"]))\n              for m in _measures(case) if m[\"standing\"] in (\"not met\", \"missing\", \"disagree\", \"rules silent\")]\n    lines.append(\" \".join(points) if points else \"Every requirement is met, by the system's measure.\")\n    if worked[\"within_90_days\"]:\n        lines.append(\"Within 90 days, to %s: %s. %s\" % (worked[\"window_of_90_days_ends\"], \"; \".join(\n            \"%s, expiring %s\" % (x[\"item\"], x[\"expires_on_written_out\"]) for x in worked[\"within_90_days\"]), NOT_COUNTED))\n    first = []\n    for m in _measures(case):\n        if m[\"standing\"] == \"rules silent\":\n            first.append(\"the medical staffing officer decides how the file goes on where the rules are silent on the %s (%s)\"\n                         % (m[\"item\"], m[\"rule\"]))\n        elif m[\"standing\"] == \"disagree\":\n            first.append(\"the medical staffing officer settles the two records of the %s (%s)\" % (m[\"item\"], m[\"rule\"]))\n        elif m[\"rule\"] in TO_THE_PRACTITIONER and m[\"standing\"] in SHORT:\n            first.append(\"the medical staffing officer asks the practitioner for the documents to send for the %s (%s)\"\n                         % (m[\"item\"], m[\"rule\"]))\n    lines.append(DECIDES + (\" First: %s.\" % \"; \".join(first) if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_credentialing_check, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"file_id\": case[\"id\"], \"rows\": check_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_credentialing_check}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_file.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_credentialing_check
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"file_id": "$n_build_the_check.json.file_id", "rows": "$n_build_the_check.json.rows", "proposal": "$n_build_the_check.json.proposal", "summary": "$n_build_the_check.json.summary", "drafted_by": "$n_build_the_check.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_credentialing_check (quality connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Credentialing and Privileges Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nISO_DAY = r\"^(\\d{4})-(\\d{2})-(\\d{2})$\"\nAUTHOR = \"Credentialing and Privileges Check (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nSILENT = \"for the medical staffing officer, the rules are silent\"\nDISAGREE = \"for the medical staffing officer, the records disagree\"\nNOT_MET = \"for the credentials committee, a requirement not met\"\nSEND = \"back to the practitioner, documents to send\"\nMET_ALL = \"for the credentials committee, every requirement met\"\nTO_THE_COMMITTEE = (\"CP-1\", \"CP-5\", \"CP-7\")\nTO_THE_PRACTITIONER = (\"CP-2\", \"CP-3\", \"CP-8\")\nSHORT = (\"not met\", \"missing\")\nCASES = \"case numbers for \"\nNOT_COUNTED = \"The mark does not count against the request.\"\nDECIDES = \"The credentials committee decides privileges and the medical staffing officer prepares the file.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _day(iso):\n    \"\"\"A day the system gives as 2026-11-21, written as the system's sentences write a day: 21 Nov 2026. Nothing is\n    counted; the figures are only written in another order.\"\"\"\n    found = re.match(ISO_DAY, str(iso or \"\"))\n    if not found or not 1 <= int(found.group(2)) <= 12:\n        raise SystemExit(\"The read gives the day %s, which is not a day. %s\" % (iso, NOTHING))\n    return \"%d %s %s\" % (int(found.group(3)), MONTHS[int(found.group(2)) - 1], found.group(1))\n\n\ndef _worked(case):\n    return case[\"added_by_the_organisation\"]\n\n\ndef _measures(case):\n    return _worked(case)[\"requirement_measures\"]\n\n\ndef _proposal(case):\n    \"\"\"Step 9 of the instructions: the first of the five that holds. A row marked within 90 days changes nothing here.\"\"\"\n    measures = _measures(case)\n    marks = [m[\"standing\"] for m in measures]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    if any(m[\"rule\"] in TO_THE_COMMITTEE and m[\"standing\"] in SHORT for m in measures):\n        return NOT_MET\n    if any(m[\"rule\"] in TO_THE_PRACTITIONER and m[\"standing\"] in SHORT for m in measures):\n        return SEND\n    return MET_ALL\n\n\ndef check_rows(case):\n    \"\"\"One row for each measure the system gives, in its order. The Requirement is the system's item, what the file\n    shows is the system's sentence whole, the Rule and the Source are the system's, and the mark is its standing.\"\"\"\n    return [{\"requirement\": _plain(m[\"item\"]), \"what_the_file_shows\": _plain(m[\"sentence\"]), \"rule\": _plain(m[\"rule\"]) or \"-\",\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef _privileges_said(case):\n    \"\"\"The privileges asked by name and procedure code, as the system names them in the rows of the case numbers.\"\"\"\n    cases = [m for m in _measures(case) if m[\"rule\"] == \"CP-5\"]\n    return _and([_plain(m[\"item\"])[len(CASES):] for m in cases])\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = _worked(case)\n    p = worked[\"practitioner\"]\n    lines = [\"%s: %s %s, %s, %s; %s of %s; received %s; state: %s.\" % (\n        case[\"id\"], p[\"id\"], p[\"name\"], p.get(\"role\"), p.get(\"specialty\"), case[\"request\"], _privileges_said(case),\n        _day(case[\"received_on\"]), case[\"state\"])]\n    points = [\"%s, %s, %s: %s\" % (m[\"rule\"], m[\"item\"], m[\"standing\"], _plain(m[\"sentence\"]))\n              for m in _measures(case) if m[\"standing\"] in (\"not met\", \"missing\", \"disagree\", \"rules silent\")]\n    lines.append(\" \".join(points) if points else \"Every requirement is met, by the system's measure.\")\n    if worked[\"within_90_days\"]:\n        lines.append(\"Within 90 days, to %s: %s. %s\" % (worked[\"window_of_90_days_ends\"], \"; \".join(\n            \"%s, expiring %s\" % (x[\"item\"], x[\"expires_on_written_out\"]) for x in worked[\"within_90_days\"]), NOT_COUNTED))\n    first = []\n    for m in _measures(case):\n        if m[\"standing\"] == \"rules silent\":\n            first.append(\"the medical staffing officer decides how the file goes on where the rules are silent on the %s (%s)\"\n                         % (m[\"item\"], m[\"rule\"]))\n        elif m[\"standing\"] == \"disagree\":\n            first.append(\"the medical staffing officer settles the two records of the %s (%s)\" % (m[\"item\"], m[\"rule\"]))\n        elif m[\"rule\"] in TO_THE_PRACTITIONER and m[\"standing\"] in SHORT:\n            first.append(\"the medical staffing officer asks the practitioner for the documents to send for the %s (%s)\"\n                         % (m[\"item\"], m[\"rule\"]))\n    lines.append(DECIDES + (\" First: %s.\" % \"; \".join(first) if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_credentialing_check, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"file_id\": case[\"id\"], \"rows\": check_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The quality system did not say that the check of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"drafted_by\", \"file_id\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR \\\n            or draft.get(\"file_id\", case[\"id\"]) != case[\"id\"]:\n        raise SystemExit(\"The saved check of %s, version %s, does not hold the check that was built. No reply was written. \"\n                         \"Read the checks saved on the file before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the check is saved as a draft. The file is unchanged and nothing was granted or refused.\" % draft[\"version\"],\n        \"\", \"Draft credentialing check. For the medical staffing officer. Not issued.\", \"\",\n        \"| # | Requirement | What the file shows | Rule | Source | Mark |\",\n        \"|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s |\" % (n, r[\"requirement\"], r[\"what_the_file_shows\"], r[\"rule\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_credentialing_check}}\nsaved = {{n_save_credentialing_check}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_file
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_file
+  target: n_get_credentialing_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_credentialing_check
+  target: n_build_the_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_check
+  target: n_save_credentialing_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_credentialing_check
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

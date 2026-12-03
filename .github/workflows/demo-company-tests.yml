@@ -11,6 +11,18 @@ on:
       - "hr/library/**"
       - "finance/README.md"
       - "hr/README.md"
+      - "procurement/agents/**"
+      - "procurement/library/**"
+      - "procurement/README.md"
+      - "customer-service/agents/**"
+      - "customer-service/library/**"
+      - "customer-service/README.md"
+      - "legal/agents/**"
+      - "legal/library/**"
+      - "legal/README.md"
+      - "sales/agents/**"
+      - "sales/library/**"
+      - "sales/README.md"
       - ".github/workflows/demo-company-tests.yml"
   pull_request:
     paths:
@@ -21,6 +33,18 @@ on:
       - "hr/library/**"
       - "finance/README.md"
       - "hr/README.md"
+      - "procurement/agents/**"
+      - "procurement/library/**"
+      - "procurement/README.md"
+      - "customer-service/agents/**"
+      - "customer-service/library/**"
+      - "customer-service/README.md"
+      - "legal/agents/**"
+      - "legal/library/**"
+      - "legal/README.md"
+      - "sales/agents/**"
+      - "sales/library/**"
+      - "sales/README.md"
 
 permissions:
   contents: read
@@ -28,7 +52,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     strategy:
       matrix:
         python-version: ["3.11", "3.12"]

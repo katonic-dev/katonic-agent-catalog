@@ -1,0 +1,55 @@
+# Search Terms Analysis, Code step 2: the question for the model, the terms that found nothing and the listings. The same text as step.py.
+import json
+import re
+
+NOTHING = "No analysis was written and nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_log(period, log):
+    """The read of the search log, held to the period asked for and to being whole: the whole log, not only the terms
+    that found nothing, for the summary gives the terms and searches of the month."""
+    period, log = str(period).strip(), _loaded(log)
+    if not isinstance(log, dict) or not isinstance(log.get("rows"), list):
+        raise SystemExit("The read of the search log did not come back as a log. %s" % NOTHING)
+    if log.get("period") != period:
+        raise SystemExit("The period asked for is %s and the log that was read is of %s. %s" % (period, log.get("period"), NOTHING))
+    if log.get("count", len(log["rows"])) != len(log["rows"]):
+        raise SystemExit("Only %d of %d terms of the search log were read. %s" % (len(log["rows"]), log["count"], NOTHING))
+    if not [r for r in log["rows"] if r.get("results_found") != 0]:
+        raise SystemExit("The read of the search log holds only terms that found nothing: read the whole log. %s" % NOTHING)
+    if not [r for r in log["rows"] if r.get("results_found") == 0]:
+        raise SystemExit("No term in the search log of %s found nothing. %s" % (period, NOTHING))
+    return log
+
+
+def _listings(listings):
+    listings = _loaded(listings)
+    if not isinstance(listings, dict) or not isinstance(listings.get("items"), list) or not listings["items"]:
+        raise SystemExit("The read of the listings did not come back as a list of listings. %s" % NOTHING)
+    return {r["sku"]: _plain(r.get("name")) for r in listings["items"]}
+
+
+def prepare(period, log, listings):
+    """The question for the model, as JSON text: the period, each term that found nothing with its searches, and each
+    listing as its line id and name."""
+    log = checked_log(period, log)
+    return json.dumps({"period": log["period"],
+                       "terms_that_found_nothing": ["%s (%d)" % (r["term"], r["searches"]) for r in log["rows"] if r["results_found"] == 0],
+                       "listings": ["%s %s" % (sku, name) for sku, name in sorted(_listings(listings).items())]})
+
+
+true, false, null = True, False, None
+period = r'''$n_find_the_period.result'''
+log = {{n_get_search_log}}
+listings = {{n_list_product_listings}}
+print(prepare(period, log, listings), end="")

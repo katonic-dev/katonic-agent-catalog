@@ -1,0 +1,32 @@
+# Timesheet and Overtime Exceptions, Code step 1: the week the message names, or the time sheet it names. The same text as find_the_week in step.py.
+import json
+import re
+
+TIME_SHEET_ID = r"\bTS-\d{4}\b"
+DATE_IN_WORDS = r"\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{4})\b"
+DATE_KEY = r"\b(\d{4})-(\d{2})-(\d{2})\b"
+NOTHING = "Nothing was reviewed or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def find_the_week(message):
+    """The week the message names, as JSON text {"week": "2026-11-23", "time_sheet_id": ""}. The week is the date given,
+    taken from anywhere in the message as 23 Nov 2026 (or 23 November 2026) or as 2026-11-23, so a sentence, the bare
+    date, "week: 23 Nov 2026", "week 23 Nov 2026" and the form as JSON all give it, and the same date given twice counts
+    once. A message that names a time sheet by its id instead asks for that time sheet's week. A message that names
+    neither, as the clock's run does ("Review time sheets for the week of ."), gives both empty: the system then reads
+    the latest week ended. Two different dates, two time sheets, or a date and a time sheet stop the run."""
+    text = " ".join(str(message or "").split())
+    dates = ["%s-%02d-%02d" % (year, MONTHS.index(month[:3].title()) + 1, int(day))
+             for day, month, year in re.findall(DATE_IN_WORDS, text, re.I)]
+    dates += ["%s-%s-%s" % found for found in re.findall(DATE_KEY, text)]
+    dates = sorted(set(dates))
+    sheets = sorted(set(re.findall(TIME_SHEET_ID, text)))
+    if len(dates) > 1 or len(sheets) > 1 or (dates and sheets):
+        raise SystemExit("The message must name one week or one time sheet, and it names %s. %s" % (", ".join(dates + sheets), NOTHING))
+    return json.dumps({"week": dates[0] if dates else "", "time_sheet_id": sheets[0] if sheets else ""})
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.week: read both.
+message = r'''$trigger.message $trigger.week'''
+print(find_the_week(message), end="")

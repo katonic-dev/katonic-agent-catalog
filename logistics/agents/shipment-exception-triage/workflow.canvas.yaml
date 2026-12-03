@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: shipment_id
+      type: text
+      label: Shipment, for example SHP-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_shipment
+  title: Find the shipment
+  kind: code
+  config:
+    language: python
+    code: "# Shipment Exception Triage, Code step 1: the one shipment id in the message. The same text as find_shipment_id in step.py.\nimport re\n\nSHIPMENT_ID = r\"\\bSHP-\\d{4}\\b\"\nNOTHING = \"Nothing was triaged or saved.\"\n\n\ndef find_shipment_id(message):\n    \"\"\"The one shipment id the message names. The id is taken by one pattern from anywhere in the message, so a bare id,\n    a sentence, \"shipment_id: SHP-7101\", \"shipment_id SHP-7101\" and the form as JSON all give it. The same id given twice\n    is one id. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(x.upper() for x in re.findall(SHIPMENT_ID, str(message or \"\"), re.I)))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one shipment by its id, for example SHP-7101. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.shipment_id: read both.\nmessage = r'''$trigger.message $trigger.shipment_id'''\nprint(find_shipment_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_shipment_exception_triage
+  title: Read the shipment
+  kind: tool
+  config:
+    args: '{"shipment_id": "$n_find_the_shipment.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_shipment_exception_triage (freight connection)
+  badge: null
+- id: n_build_the_triage
+  title: Build the triage
+  kind: code
+  config:
+    language: python
+    code: "# Shipment Exception Triage, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Shipment Exception Triage (workflow form)\"\nNOTHING = \"Nothing was triaged or saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nMARKS = (\"recorded\", \"not late\", \"on time\", \"late\", \"still open\", \"meets the claim threshold\", \"safety point\", \"counted\",\n         \"repeat on the lane\", \"disagree\", \"rules silent\")\nSILENT = \"for the operations controller, the rules do not cover it\"\nDISAGREE = \"for the operations controller, the records disagree\"\nROUTES = (\"for the operations controller, a shipment to move\", \"for the claims team, a claim to open\",\n          \"for the customer service team, the customer to be told\")\nREAD_KEYS = (\"id\", \"customer_id\", \"carrier_id\", \"lane\", \"goods\", \"exception\", \"added_by_the_operator\")\nWORKED_KEYS = (\"customer\", \"carrier\", \"route_sentence\", \"rule_measures\", \"proposal_the_rules_give\")\nMEASURE_KEYS = (\"item\", \"rule\", \"standing\", \"sentence\")\nTOLD = (\"late\", \"still open\", \"disagree\", \"rules silent\")\nTO_SETTLE = (\"disagree\", \"rules silent\")\nDECIDES = \"The operations controller decides a reroute and the claims team opens a claim.\"\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef when(iso):\n    \"\"\"2026-11-30T08:10 as 30 Nov 2026 08:10, the way the freight system's sentences write a time.\"\"\"\n    iso = str(iso or \"\")\n    day = \"%d %s %s\" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])\n    return day + (\" \" + iso[11:16] if len(iso) >= 16 else \"\")\n\n\ndef _measures(case):\n    return case[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef proposal_of(case):\n    \"\"\"The first that holds: a row marked rules silent; a row marked disagree; otherwise the route the rules give.\"\"\"\n    marks = [m[\"standing\"] for m in _measures(case)]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    return case[\"added_by_the_operator\"][\"proposal_the_rules_give\"]\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the shipment, held to the shipment asked for and to the parts the triage is written from.\"\"\"\n    case = _loaded(case, \"id\")\n    if isinstance(case, dict) and not case.get(\"id\") and case.get(\"detail\"):\n        raise SystemExit(_plain(case[\"detail\"]))\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the shipment did not come back as one shipment. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the shipment that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_operator\") or {}\n    if case.get(\"exception\") is None and worked.get(\"exception_sentence\"):\n        raise SystemExit(\"%s %s\" % (_plain(worked[\"exception_sentence\"]), NOTHING))\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the triage is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    measures = worked[\"rule_measures\"]\n    if not measures or not isinstance(case[\"exception\"], dict):\n        raise SystemExit(\"The read of %s gives no exception measured against the rules. %s\" % (case[\"id\"], NOTHING))\n    for m in measures:\n        if [k for k in MEASURE_KEYS if not m.get(k)] or m[\"standing\"] not in MARKS:\n            raise SystemExit(\"The read of %s gives a measure the triage cannot be written from: %s. %s\"\n                             % (case[\"id\"], _plain(json.dumps(m)), NOTHING))\n    given = worked[\"proposal_the_rules_give\"]\n    if given not in ROUTES + (SILENT, DISAGREE) or proposal_of(case) != given:\n        raise SystemExit(\"The read of %s gives the proposal %s, and its marks give %s. %s\"\n                         % (case[\"id\"], given, proposal_of(case), NOTHING))\n    return case\n\n\ndef triage_rows(case):\n    \"\"\"One row for each measure the system gives, in its order: the point, the system's sentence, the rule, the mark.\"\"\"\n    return [{\"point\": _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m[\"rule\"]),\n             \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_operator\"]\n    exc, goods, customer = case[\"exception\"], case[\"goods\"], worked[\"customer\"]\n    lines = [\"%s: customer %s %s; carrier %s; lane %s; %s %s of %s; %s %s exception raised by %s on %s.\" % (\n        case[\"id\"], customer[\"id\"], customer[\"name\"], worked[\"carrier\"], case[\"lane\"], goods[\"count\"], goods[\"unit\"],\n        goods[\"description\"], \"an\" if exc[\"kind\"][:1] in \"aeiou\" else \"a\", exc[\"kind\"], exc[\"raised_by\"], when(exc[\"raised_at\"]))]\n    shown = [m for m in _measures(case) if m[\"standing\"] in TOLD]\n    lines.append(\" \".join([worked[\"route_sentence\"]] + [\"%s, %s (%s): %s\" % (m[\"item\"].capitalize(), m[\"standing\"], m[\"rule\"],\n                                                                                  m[\"sentence\"]) for m in shown]))\n    safety = [m for m in _measures(case) if m[\"standing\"] == \"safety point\"]\n    goods_dg = worked.get(\"dangerous_goods_worked_out\") or {}\n    if safety:\n        if goods_dg.get(\"container\") and goods_dg.get(\"class\"):\n            lines.append(\"Dangerous goods on board: %s, class %s, %s, the terminal's declaration %s.\" % (\n                goods_dg[\"container\"], goods_dg[\"class\"], goods_dg.get(\"covers\") or \"as the class table gives it\",\n                goods_dg.get(\"declaration_id\") or \"not held\"))\n        else:\n            lines.append(\"Dangerous goods on board: \" + \" \".join(m[\"sentence\"] for m in safety))\n    settle = [m for m in _measures(case) if m[\"standing\"] in TO_SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"item\"], m[\"standing\"]) for m in settle)\n                            if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_exception_triage, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case, \"id\")\n    return {\"shipment_id\": case[\"id\"], \"rows\": triage_rows(case), \"proposal\": proposal_of(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_shipment_exception_triage}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_shipment.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_exception_triage
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"shipment_id": "$n_find_the_shipment.result", "rows": "$n_build_the_triage.json.rows", "proposal": "$n_build_the_triage.json.proposal", "summary": "$n_build_the_triage.json.summary", "drafted_by": "$n_build_the_triage.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_exception_triage (freight connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Shipment Exception Triage, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Shipment Exception Triage (workflow form)\"\nHEADING = \"Draft shipment exception triage. For the operations controller. Not issued.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nSILENT = \"for the operations controller, the rules do not cover it\"\nDISAGREE = \"for the operations controller, the records disagree\"\nTOLD = (\"late\", \"still open\", \"disagree\", \"rules silent\")\nTO_SETTLE = (\"disagree\", \"rules silent\")\nDECIDES = \"The operations controller decides a reroute and the claims team opens a claim.\"\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef when(iso):\n    \"\"\"2026-11-30T08:10 as 30 Nov 2026 08:10, the way the freight system's sentences write a time.\"\"\"\n    iso = str(iso or \"\")\n    day = \"%d %s %s\" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])\n    return day + (\" \" + iso[11:16] if len(iso) >= 16 else \"\")\n\n\ndef _measures(case):\n    return case[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef proposal_of(case):\n    \"\"\"The first that holds: a row marked rules silent; a row marked disagree; otherwise the route the rules give.\"\"\"\n    marks = [m[\"standing\"] for m in _measures(case)]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    return case[\"added_by_the_operator\"][\"proposal_the_rules_give\"]\n\n\ndef triage_rows(case):\n    \"\"\"One row for each measure the system gives, in its order: the point, the system's sentence, the rule, the mark.\"\"\"\n    return [{\"point\": _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m[\"rule\"]),\n             \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_operator\"]\n    exc, goods, customer = case[\"exception\"], case[\"goods\"], worked[\"customer\"]\n    lines = [\"%s: customer %s %s; carrier %s; lane %s; %s %s of %s; %s %s exception raised by %s on %s.\" % (\n        case[\"id\"], customer[\"id\"], customer[\"name\"], worked[\"carrier\"], case[\"lane\"], goods[\"count\"], goods[\"unit\"],\n        goods[\"description\"], \"an\" if exc[\"kind\"][:1] in \"aeiou\" else \"a\", exc[\"kind\"], exc[\"raised_by\"], when(exc[\"raised_at\"]))]\n    shown = [m for m in _measures(case) if m[\"standing\"] in TOLD]\n    lines.append(\" \".join([worked[\"route_sentence\"]] + [\"%s, %s (%s): %s\" % (m[\"item\"].capitalize(), m[\"standing\"], m[\"rule\"],\n                                                                                  m[\"sentence\"]) for m in shown]))\n    safety = [m for m in _measures(case) if m[\"standing\"] == \"safety point\"]\n    goods_dg = worked.get(\"dangerous_goods_worked_out\") or {}\n    if safety:\n        if goods_dg.get(\"container\") and goods_dg.get(\"class\"):\n            lines.append(\"Dangerous goods on board: %s, class %s, %s, the terminal's declaration %s.\" % (\n                goods_dg[\"container\"], goods_dg[\"class\"], goods_dg.get(\"covers\") or \"as the class table gives it\",\n                goods_dg.get(\"declaration_id\") or \"not held\"))\n        else:\n            lines.append(\"Dangerous goods on board: \" + \" \".join(m[\"sentence\"] for m in safety))\n    settle = [m for m in _measures(case) if m[\"standing\"] in TO_SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"item\"], m[\"standing\"]) for m in settle)\n                            if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_exception_triage, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case, \"id\")\n    return {\"shipment_id\": case[\"id\"], \"rows\": triage_rows(case), \"proposal\": proposal_of(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case, \"id\"), _loaded(saved, \"applied\")\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = (saved.get(\"detail\") or saved.get(\"message\")) if isinstance(saved, dict) else saved\n        raise SystemExit(\"The freight system did not say that the triage of %s was saved: %s. No reply was written.\"\n                         % (case[\"id\"], _plain(said)))\n    kept = {k: v for k, v in body.items() if k not in (\"shipment_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved triage of %s, version %s, does not hold the triage that was built. No reply was written. \"\n                         \"Read the triages saved on the shipment before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the triage is saved as a draft. Nothing was rerouted and no claim was opened.\" % draft[\"version\"],\n        \"\", HEADING, \"\", \"| # | Point | What the records show | Rule | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"point\"], r[\"what_the_records_show\"], r[\"rule\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_shipment_exception_triage}}\nsaved = {{n_save_exception_triage}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_shipment
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_shipment
+  target: n_get_shipment_exception_triage
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_shipment_exception_triage
+  target: n_build_the_triage
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_triage
+  target: n_save_exception_triage
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_exception_triage
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

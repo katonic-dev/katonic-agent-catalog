@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: request_id
+      type: text
+      label: Prior authorisation request, for example PA-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_request
+  title: Find the request
+  kind: code
+  config:
+    language: python
+    code: "# Prior Authorisation Check, Code step 1: the one prior authorisation request id the message names. The same text as find_request in step.py.\nimport re\n\nREQUEST = r\"(?i)\\bPA-\\d+\\b\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef find_request(message):\n    \"\"\"The one request id the message names, wherever it stands: alone, in a sentence, after the form's field id\n    (request_id: PA-8101 or request_id PA-8101), in the form as JSON ({\"request_id\": \"PA-8101\"}), or with the field\n    again after it. An id given twice counts once. No id, or two different ones, stop the run before any read.\"\"\"\n    found = []\n    for request in re.findall(REQUEST, str(message or \"\")):\n        request = request.upper()\n        if request not in found:\n            found.append(request)\n    if not found:\n        raise SystemExit(\"The message names no prior authorisation request. Give the request's id, for example PA-8101. %s\"\n                         % NOTHING)\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one prior authorisation request, and it names %s. %s\" % (_and(found), NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_request(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_authorisation_check
+  title: Read the request
+  kind: tool
+  config:
+    args: '{"request_id": "$n_find_the_request.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_authorisation_check (revenue connection)
+  badge: null
+- id: n_build_the_check
+  title: Build the check
+  kind: code
+  config:
+    language: python
+    code: "# Prior Authorisation Check, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Prior Authorisation Check (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMARKS = (\"met\", \"not met\", \"needed\", \"not needed\", \"satisfied\", \"complete\", \"incomplete\", \"missing\", \"pended\", \"disagree\", \"rules silent\", \"recorded\", \"does not apply\")\nRULES = (\"PR-1\", \"PR-2\", \"PR-3\", \"PR-4\", \"PR-5\", \"PR-6\", \"PR-7\", \"PR-8\", \"PR-9\")\nREPEATED = (\"PR-3\", \"PR-6\")\nFLAG_RULE = \"register flag\"\nALLOWED = {\"PR-1\": (\"met\", \"not met\", \"does not apply\"), \"PR-2\": (\"needed\", \"not needed\", \"rules silent\", \"does not apply\"), \"PR-3\": (\"satisfied\", \"not met\", \"does not apply\"), \"PR-4\": (\"complete\", \"incomplete\", \"missing\", \"rules silent\", \"does not apply\"), \"PR-5\": (\"met\", \"not met\", \"disagree\"), \"PR-6\": (\"met\", \"not met\", \"does not apply\"), \"PR-7\": (\"met\", \"not met\", \"does not apply\"), \"PR-8\": (\"recorded\", \"does not apply\"), \"PR-9\": (\"pended\", \"does not apply\"), FLAG_RULE: (\"recorded\",)}\nCHECKS = {\"PR-1\": \"Coverage on the planned date\", \"PR-2\": \"Whether authorisation is needed\", \"PR-3\": \"An earlier authorisation\", \"PR-4\": \"Documents the payer asks for\", \"PR-5\": \"The referral's procedure\", \"PR-6\": \"The authorised window\", \"PR-7\": \"Units against the limit\", \"PR-8\": \"A patient who pays for themselves\", \"PR-9\": \"A reply from the payer\", FLAG_RULE: \"Vulnerable patient\"}\nOPEN_MARKS = (\"not met\", \"incomplete\", \"missing\", \"pended\", \"disagree\", \"rules silent\")\nSILENT = \"for the authorisation officer, the rules are silent\"\nDISAGREE = \"for the authorisation officer, the records disagree\"\nNOT_NEEDED = \"for the authorisation officer, not needed\"\nBACK = \"back to the clinic for documents\"\nREADY = \"for the authorisation officer, ready to send\"\nREAD_KEYS = (\"id\", \"patient_id\", \"payer_id\", \"procedure_code\", \"units\", \"status\", \"added_by_the_organisation\")\nWORKED_KEYS = (\"planned_on_written_out\", \"patient\", \"payer\", \"procedure\", \"clinic\", \"rule_measures\", \"proposal_the_rules_give\")\nMEASURE_KEYS = (\"rule\", \"standing\", \"sentence\", \"source\", \"facts\")\nALL_MET = \"Every rule that applies is met and every document asked for is complete.\"\nDECIDES = \"The authorisation officer decides whether a request goes to the payer.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _measures(case):\n    return case[\"added_by_the_organisation\"][\"rule_measures\"]\n\n\ndef _documents(measure):\n    docs = (measure.get(\"facts\") or {}).get(\"documents\") or []\n    return docs if measure[\"rule\"] == \"PR-4\" else []\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read of the request's check, held to the request asked for and to the parts the check is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_organisation\"), dict):\n        raise SystemExit(\"The read of the request did not come back as one prior authorisation check. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names %s and the request that was read is %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = case[\"added_by_the_organisation\"]\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the check is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    faults = []\n    for m in _measures(case):\n        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)\n        if lacks:\n            faults.append(\"a measure lacks %s\" % \", \".join(lacks))\n        elif m[\"rule\"] not in ALLOWED:\n            faults.append('a measure has the rule \"%s\", which is not one of PR-1 to PR-9 or the register flag' % m[\"rule\"])\n        elif m[\"standing\"] not in MARKS:\n            faults.append('%s has the standing \"%s\", which is not one of: %s' % (m[\"rule\"], m[\"standing\"], \", \".join(MARKS)))\n        elif m[\"standing\"] not in ALLOWED[m[\"rule\"]]:\n            faults.append('%s has the standing \"%s\", which that rule does not give' % (m[\"rule\"], m[\"standing\"]))\n        elif not _plain(m[\"sentence\"]):\n            faults.append(\"%s has no sentence\" % m[\"rule\"])\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    rules = [m[\"rule\"] for m in _measures(case)]\n    patient = worked[\"patient\"] or {}\n    once = [r for r in RULES if r not in REPEATED]\n    if [r for r in rules if r in once] != once or [r for r in RULES if r not in rules]:\n        faults.append(\"the measures are %s and the rules are PR-1 to PR-9, each once but PR-3 and PR-6\" % \"; \".join(rules))\n    flags = [i for i, r in enumerate(rules) if r == FLAG_RULE]\n    if patient.get(\"flag_kind\") and flags != [len(rules) - 1]:\n        faults.append(\"the register flags %s and the measures do not end with one row for the flag\" % patient.get(\"id\"))\n    if not patient.get(\"flag_kind\") and flags:\n        faults.append(\"a measure for a register flag is given and the register flags no one\")\n    for m in _measures(case):\n        docs = _documents(m)\n        if docs:\n            states = [d.get(\"state\") for d in docs]\n            overall = \"missing\" if \"missing\" in states else (\"incomplete\" if \"incomplete\" in states else \"complete\")\n            if overall != m[\"standing\"]:\n                faults.append(\"PR-4 is %s and its documents give %s\" % (m[\"standing\"], overall))\n    if case[\"payer_id\"] is None and not [m for m in _measures(case) if m[\"rule\"] == \"PR-8\" and m[\"standing\"] == \"recorded\"]:\n        faults.append(\"the request has no payer and PR-8 is not recorded\")\n    if not faults and _proposal(case) != worked[\"proposal_the_rules_give\"]:\n        faults.append(\"the marks give the proposal %s and the read gives %s\" % (_proposal(case), worked[\"proposal_the_rules_give\"]))\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    return case\n\n\ndef _has(case, rule, standings):\n    return any(m[\"rule\"] == rule and m[\"standing\"] in standings for m in _measures(case))\n\n\ndef _proposal(case):\n    \"\"\"Step 10 of the instructions: the first of the five that holds. The flag's row and does not apply change nothing.\"\"\"\n    standings = [m[\"standing\"] for m in _measures(case) if m[\"rule\"] != FLAG_RULE]\n    if \"rules silent\" in standings:\n        return SILENT\n    if \"disagree\" in standings:\n        return DISAGREE\n    if _has(case, \"PR-8\", (\"recorded\",)) or _has(case, \"PR-2\", (\"not needed\",)) or _has(case, \"PR-3\", (\"satisfied\",)):\n        return NOT_NEEDED\n    if (_has(case, \"PR-1\", (\"not met\",)) or _has(case, \"PR-4\", (\"incomplete\", \"missing\")) or _has(case, \"PR-7\", (\"not met\",))\n            or _has(case, \"PR-9\", (\"pended\",))):\n        return BACK\n    return READY\n\n\ndef _shows(m):\n    \"\"\"The system's sentence whole, and in the PR-4 row each document asked with its kind and state after it.\"\"\"\n    docs = _documents(m)\n    if not docs:\n        return _plain(m[\"sentence\"])\n    listed = \"; \".join(\"%s, %s, %s\" % (d.get(\"document\"), d.get(\"kind\"), d.get(\"state\")) for d in docs)\n    return _plain(\"%s Documents asked: %s.\" % (m[\"sentence\"], listed))\n\n\ndef check_rows(case):\n    \"\"\"One row for each measure the system gives, in its order, then the row for a flagged patient. What the records\n    show is the system's sentence whole, and the mark is the system's standing.\"\"\"\n    rows = []\n    for m in _measures(case):\n        flag = m[\"rule\"] == FLAG_RULE\n        rows.append({\"check\": CHECKS[m[\"rule\"]], \"what_the_records_show\": _shows(m), \"rule\": \"-\" if flag else m[\"rule\"],\n                     \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]})\n    return rows\n\n\ndef _units(case):\n    name = case[\"added_by_the_organisation\"][\"procedure\"][\"name\"] or \"\"\n    word = \"session\" if name.endswith(\"session\") else \"unit\"\n    return \"%s %s%s\" % (case[\"units\"], word, \"\" if case[\"units\"] == 1 else \"s\")\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_organisation\"]\n    patient, payer = worked[\"patient\"] or {}, worked[\"payer\"]\n    who = \"%s %s\" % (payer[\"id\"], payer[\"name\"]) if payer else \"who has no coverage and pays for themselves\"\n    lines = [\"%s: %s %s, %s; %s, %s, planned %s, %s; status: %s.\" % (\n        case[\"id\"], patient.get(\"id\"), patient.get(\"name\"), who, worked[\"procedure\"][\"name\"], _units(case),\n        worked[\"planned_on_written_out\"], worked[\"clinic\"][\"name\"], case[\"status\"])]\n    said = [\"%s %s: %s\" % (m[\"rule\"], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case)\n            if m[\"rule\"] != FLAG_RULE and m[\"standing\"] in OPEN_MARKS]\n    said += [\"%s %s: %s\" % (m[\"rule\"\
+      ], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case)\n             if (m[\"rule\"], m[\"standing\"]) in ((\"PR-8\", \"recorded\"), (\"PR-2\", \"not needed\"), (\"PR-3\", \"satisfied\"))]\n    lines.append(\" \".join(said) if said else ALL_MET)\n    if patient.get(\"flag_kind\"):\n        lines.append(\"Flagged patient: %s %s, %s: %s. The flag changes no proposal.\" % (\n            patient[\"id\"], patient[\"name\"], patient[\"flag_kind\"], patient.get(\"flag_reason\")))\n    settle = [\"%s, where the referral and the request name different procedures\" % m[\"rule\"]\n              for m in _measures(case) if m[\"standing\"] == \"disagree\"]\n    settle += [\"%s, where the payer's rules are silent\" % m[\"rule\"] for m in _measures(case) if m[\"standing\"] == \"rules silent\"]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_authorisation_check, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"request_id\": case[\"id\"], \"rows\": check_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_authorisation_check}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_request.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_authorisation_check
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"request_id": "$n_build_the_check.json.request_id", "rows": "$n_build_the_check.json.rows", "proposal": "$n_build_the_check.json.proposal", "summary": "$n_build_the_check.json.summary", "drafted_by": "$n_build_the_check.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_authorisation_check (revenue connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Prior Authorisation Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Prior Authorisation Check (workflow form)\"\nFLAG_RULE = \"register flag\"\nCHECKS = {\"PR-1\": \"Coverage on the planned date\", \"PR-2\": \"Whether authorisation is needed\", \"PR-3\": \"An earlier authorisation\", \"PR-4\": \"Documents the payer asks for\", \"PR-5\": \"The referral's procedure\", \"PR-6\": \"The authorised window\", \"PR-7\": \"Units against the limit\", \"PR-8\": \"A patient who pays for themselves\", \"PR-9\": \"A reply from the payer\", FLAG_RULE: \"Vulnerable patient\"}\nOPEN_MARKS = (\"not met\", \"incomplete\", \"missing\", \"pended\", \"disagree\", \"rules silent\")\nSILENT = \"for the authorisation officer, the rules are silent\"\nDISAGREE = \"for the authorisation officer, the records disagree\"\nNOT_NEEDED = \"for the authorisation officer, not needed\"\nBACK = \"back to the clinic for documents\"\nREADY = \"for the authorisation officer, ready to send\"\nALL_MET = \"Every rule that applies is met and every document asked for is complete.\"\nDECIDES = \"The authorisation officer decides whether a request goes to the payer.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _measures(case):\n    return case[\"added_by_the_organisation\"][\"rule_measures\"]\n\n\ndef _documents(measure):\n    docs = (measure.get(\"facts\") or {}).get(\"documents\") or []\n    return docs if measure[\"rule\"] == \"PR-4\" else []\n\n\ndef _has(case, rule, standings):\n    return any(m[\"rule\"] == rule and m[\"standing\"] in standings for m in _measures(case))\n\n\ndef _proposal(case):\n    \"\"\"Step 10 of the instructions: the first of the five that holds. The flag's row and does not apply change nothing.\"\"\"\n    standings = [m[\"standing\"] for m in _measures(case) if m[\"rule\"] != FLAG_RULE]\n    if \"rules silent\" in standings:\n        return SILENT\n    if \"disagree\" in standings:\n        return DISAGREE\n    if _has(case, \"PR-8\", (\"recorded\",)) or _has(case, \"PR-2\", (\"not needed\",)) or _has(case, \"PR-3\", (\"satisfied\",)):\n        return NOT_NEEDED\n    if (_has(case, \"PR-1\", (\"not met\",)) or _has(case, \"PR-4\", (\"incomplete\", \"missing\")) or _has(case, \"PR-7\", (\"not met\",))\n            or _has(case, \"PR-9\", (\"pended\",))):\n        return BACK\n    return READY\n\n\ndef _shows(m):\n    \"\"\"The system's sentence whole, and in the PR-4 row each document asked with its kind and state after it.\"\"\"\n    docs = _documents(m)\n    if not docs:\n        return _plain(m[\"sentence\"])\n    listed = \"; \".join(\"%s, %s, %s\" % (d.get(\"document\"), d.get(\"kind\"), d.get(\"state\")) for d in docs)\n    return _plain(\"%s Documents asked: %s.\" % (m[\"sentence\"], listed))\n\n\ndef check_rows(case):\n    \"\"\"One row for each measure the system gives, in its order, then the row for a flagged patient. What the records\n    show is the system's sentence whole, and the mark is the system's standing.\"\"\"\n    rows = []\n    for m in _measures(case):\n        flag = m[\"rule\"] == FLAG_RULE\n        rows.append({\"check\": CHECKS[m[\"rule\"]], \"what_the_records_show\": _shows(m), \"rule\": \"-\" if flag else m[\"rule\"],\n                     \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]})\n    return rows\n\n\ndef _units(case):\n    name = case[\"added_by_the_organisation\"][\"procedure\"][\"name\"] or \"\"\n    word = \"session\" if name.endswith(\"session\") else \"unit\"\n    return \"%s %s%s\" % (case[\"units\"], word, \"\" if case[\"units\"] == 1 else \"s\")\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_organisation\"]\n    patient, payer = worked[\"patient\"] or {}, worked[\"payer\"]\n    who = \"%s %s\" % (payer[\"id\"], payer[\"name\"]) if payer else \"who has no coverage and pays for themselves\"\n    lines = [\"%s: %s %s, %s; %s, %s, planned %s, %s; status: %s.\" % (\n        case[\"id\"], patient.get(\"id\"), patient.get(\"name\"), who, worked[\"procedure\"][\"name\"], _units(case),\n        worked[\"planned_on_written_out\"], worked[\"clinic\"][\"name\"], case[\"status\"])]\n    said = [\"%s %s: %s\" % (m[\"rule\"], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case)\n            if m[\"rule\"] != FLAG_RULE and m[\"standing\"] in OPEN_MARKS]\n    said += [\"%s %s: %s\" % (m[\"rule\"], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case)\n             if (m[\"rule\"], m[\"standing\"]) in ((\"PR-8\", \"recorded\"), (\"PR-2\", \"not needed\"), (\"PR-3\", \"satisfied\"))]\n    lines.append(\" \".join(said) if said else ALL_MET)\n    if patient.get(\"flag_kind\"):\n        lines.append(\"Flagged patient: %s %s, %s: %s. The flag changes no proposal.\" % (\n            patient[\"id\"], patient[\"name\"], patient[\"flag_kind\"], patient.get(\"flag_reason\")))\n    settle = [\"%s, where the referral and the request name different procedures\" % m[\"rule\"]\n              for m in _measures(case) if m[\"standing\"] == \"disagree\"]\n    settle += [\"%s, where the payer's rules are silent\" % m[\"rule\"] for m in _measures(case) if m[\"standing\"] == \"rules silent\"]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_authorisation_check, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"request_id\": case[\"id\"], \"rows\": check_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The revenue system did not say that the check of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k != \"drafted_by\"}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved check of %s, version %s, does not hold the check that was built. No reply was written. \"\n                         \"Read the checks saved on the request before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the check is saved as a draft. The request is unchanged and nothing was sent.\" % draft[\"version\"],\n        \"\", \"Draft prior authorisation check. For the authorisation officer. Not issued.\", \"\",\n        \"| # | Check | What the records show | Rule | Source | Mark |\",\n        \"|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s |\" % (n, r[\"check\"], r[\"what_the_records_show\"], r[\"rule\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_authorisation_check}}\nsaved = {{n_save_authorisation_check}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_request
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_request
+  target: n_get_authorisation_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_authorisation_check
+  target: n_build_the_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_check
+  target: n_save_authorisation_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_authorisation_check
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

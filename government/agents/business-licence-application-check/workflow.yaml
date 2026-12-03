@@ -1,8 +1,10 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and a business licence application that is submitted can start it. It is written by hand in the plain
-# form of docs/agent-folder-format.md. It is not a canvas export.
-name: Business Licence Application Check (automation)
-wraps: business-licence-application-check
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a business licence application
+# that is submitted can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The
+# system already measures every rule, so there is no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Business Licence Application Check
+agent: business-licence-application-check
+built_from: workflow/         # the steps and the code: workflow/README.md
 summary: A run checks one business licence application against the licence rules LR-1 to LR-9, saves the check as a draft and returns it for the licensing officer at the licensing desk.
 trigger:
   kind: webhook
@@ -12,22 +14,15 @@ trigger:
   # The arrival's message carries the new application's id as its item id. That id fills the form's field.
 form:
   - {id: application_id, label: Licence application, kind: text, required: true, example: LAP-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: business-licence-application-check
-    tier: reasoning
-    message: "Check licence application {{application_id}}."
-  # No approval step and no tool step. Nothing in a run grants, refuses or conditions a licence: the
-  # licensing officer decides, and no operation of the authority does it.
-result: work                       # the workflow's result is the work step's text
+message: "Check licence application {{application_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (LAP-5101 to LAP-5105). A run passes when its result passes that test's checks.
+  - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same case.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (LAP-5101 to LAP-5105). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the checks saved on a licence application, and the status of the application is still awaiting check.
-  - Started once with LAP-5199. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started with LAP-5199. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/licence-application on the authority starts one run for the application that arrived (LAP-5151 and up). Record what started, when, and the run it made.
   - Applications arrive from three templates in turn, each submitted on the authority date. The first (a food business licence for a cafe counter at BUS-2144, PRM-1144) has no passed inspection of its premises, marks LR-7 not met and ends with the proposal that a rule is not met. The second (a light industrial licence for a packing room at BUS-2146, PRM-1146) meets every rule. The third (a food business licence for a juice bar at BUS-2145, PRM-1145) has no passed inspection and a fee paid of USD 640 where the fee table gives USD 420, marks LR-7 and LR-8 not met and ends with the proposal that a rule is not met. Those are the right answers for those applications, not faults of the run.
   - Record how the result reached the licensing desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.

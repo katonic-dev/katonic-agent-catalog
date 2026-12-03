@@ -1,0 +1,150 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: application_id
+      type: text
+      label: Building permit application, for example BPA-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_application
+  title: Find the application
+  kind: code
+  config:
+    language: python
+    code: "# Building Permit Review, Code step 1: the one building permit application id in the message. The same text as find_application_id in step.py.\nimport re\n\nAPPLICATION_ID = r\"\\bBPA-\\d{4}\\b\"\nNOTHING = \"Nothing was prepared or saved.\"\n\n\ndef find_application_id(message):\n    \"\"\"The one application id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the\n    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run.\"\"\"\n    found = sorted({x.upper() for x in re.findall(APPLICATION_ID, str(message or \"\"), re.I)})\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one building permit application by its id, for example BPA-5301. It names \"\n                         \"%s. %s\" % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.application_id: read both.\nmessage = r'''$trigger.message $trigger.application_id'''\nprint(find_application_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_building_permit_review
+  title: Read the application
+  kind: tool
+  config:
+    args: '{"application_id": "$n_find_the_application.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_building_permit_review (licensing system connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Building Permit Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Building Permit Review (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nALL_MET = \"for the building control officer to decide, every rule met\"\nNOT_MET = \"back to the applicant, the drawings do not meet the rules\"\nDISAGREE = \"for the building control officer, the records disagree\"\nSILENT = \"for the building control officer, the rules do not cover it\"\nSTANDINGS = (\"met\", \"not met\", \"does not apply\", \"disagree\", \"rules silent\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nREAD_KEYS = (\"id\", \"status\", \"applicant_id\", \"work_described\", \"work_kind\", \"premises_id\", \"site_described\", \"drawings\",\n             \"application_form_figures\", \"structural_certificate_held\", \"neighbour_notice\", \"objections\",\n             \"added_by_the_authority\")\nWORKED_KEYS = (\"submitted_written_out\", \"applicant_name\", \"premises_sentence\", \"comment_period_ends_written_out\",\n               \"objections\", \"objectors_with_a_vulnerability_flag\", \"rule_measures\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef when(iso):\n    \"\"\"2026-11-02 as 2 Nov 2026.\"\"\"\n    year, month, day = str(iso)[:10].split(\"-\")\n    return \"%d %s %s\" % (int(day), MONTHS[int(month) - 1], year)\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the building permit application, held to the application asked for and to the parts the review is\n    written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the building permit application did not come back as one application. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the application that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_authority\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    odd = [r.get(\"row\") for r in worked[\"rule_measures\"] if r.get(\"standing\") not in STANDINGS]\n    if not worked[\"rule_measures\"] or odd:\n        raise SystemExit(\"The read of %s gives no rule, or a row with a standing the review does not know: %s. %s\"\n                         % (case[\"id\"], \", \".join(map(str, odd)) or \"none\", NOTHING))\n    return case\n\n\ndef _heights(case):\n    heights = [\"%s m by the drawings\" % case[\"drawings\"][\"height_m\"]]\n    if case[\"application_form_figures\"].get(\"height_m\") is not None:\n        heights.append(\"%s m by the application form\" % case[\"application_form_figures\"][\"height_m\"])\n    return heights\n\n\ndef drawings_show(case, rule, part=None):\n    \"\"\"The figures of the application as received that a rule, or one part of it, turns on, each with its unit, and\n    nothing worked out.\"\"\"\n    d = case[\"drawings\"]\n    if rule == \"BR-1\":\n        parts = [\"plot area %s square metres\" % d[\"plot_area_sqm\"] if d.get(\"plot_area_sqm\") is not None else \"plot area not given\",\n                 \"footprint after the work %s square metres\" % d[\"footprint_after_work_sqm\"]]\n        if d.get(\"footprint_existing_sqm\") is not None:\n            parts.append(\"existing %s square metres\" % d[\"footprint_existing_sqm\"])\n        if d.get(\"footprint_new_sqm\") is not None:\n            parts.append(\"new %s square metres\" % d[\"footprint_new_sqm\"])\n    elif rule == \"BR-2\":\n        parts = [\"height \" + \"; \".join(_heights(case))]\n    elif rule == \"BR-3\":\n        if d.get(\"keeps_existing_building_line\"):\n            parts = [\"the work keeps to the existing building line\"]\n        elif d.get(\"front_setback_m\") is not None:\n            parts = [\"front setback %s m\" % d[\"front_setback_m\"]]\n        else:\n            parts = [\"no front setback given\"]\n    elif rule == \"BR-4\":\n        if d.get(\"keeps_existing_side_walls\"):\n            parts = [\"the work keeps to the existing side walls\"]\n        else:\n            parts = [\"%s side %s m\" % (s[\"side\"], s[\"setback_m\"]) for s in d.get(\"side_setbacks\") or []] or [\"no side setback given\"]\n    elif rule == \"BR-5\":\n        parts = [\"%s %s square metres\" % (g[\"use\"], g[\"sqm\"]) for g in d.get(\"gross_floor_area\") or []]\n        parts += [\"%s dwelling%s\" % (d.get(\"dwellings\") or 0, \"\" if d.get(\"dwellings\") == 1 else \"s\"),\n                  \"%s space%s shown\" % (d.get(\"parking_spaces_shown\") or 0, \"\" if d.get(\"parking_spaces_shown\") == 1 else \"s\")]\n    elif rule == \"BR-6\":\n        stair = _plain(d.get(\"escape_stair_described\")) if d.get(\"protected_escape_stair_shown\") else \"no protected escape stair shown\"\n        parts = [\"%s storey%s\" % (d[\"storeys\"], \"\" if d[\"storeys\"] == 1 else \"s\"), stair or \"a protected escape stair shown\"]\n    elif rule == \"BR-7\":\n        parts = [case[\"work_kind\"], \"structural engineer's certificate %s\" % (\"held\" if case[\"structural_certificate_held\"] else \"not held\")]\n    elif rule == \"BR-8\":\n        parts = []\n        if part in (None, \"materials\"):\n            parts.append(\"external materials \" + \", \".join(d.get(\"external_materials\") or []))\n        if part in (None, \"height\"):\n            parts.append(\"height \" + \"; \".join(_heights(case)))\n    elif rule == \"BR-9\":\n        notice = case[\"neighbour_notice\"] or {}\n        parts = [\"notice sent %s to %s\" % (when(notice[\"sent_on\"]), \", \".join(notice.get(\"sent_to\") or []))] if notice.get(\"sent_on\") \\\n            else [\"no neighbour notice sent\"]\n        parts += [\"objection from %s received %s\" % (o[\"objector_resident_id\"], when(o[\"received_on\"])) for o in case[\"objections\"]] \\\n            or [\"no objection received\"]\n    else:\n        parts = []\n    if not case.get(\"premises_id\") and case.get(\"site_described\"):\n        parts.insert(0, \"site: %s\" % _plain(case[\"site_described\"]))\n    return \"; \".join(_plain(p) for p in parts if _plain(p))\n\n\ndef _row(rule, shows, worked_out, source, mark):\n    return {\"rule\": _plain(rule), \"what_the_drawings_show\": _cell(shows), \"worked_out\": _cell(worked_out), \"source\": _cell(source),\n            \"mark\": mark}\n\n\ndef review_rows(case):\n    \"\"\"One row for each row the system measures, in its order, then a row of its own for each objector with the\n    registry's vulnerability flag right after the row on the neighbour notice.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    rows = []\n    for m in worked[\"rule_measures\"]:\n        rows.append(_row(\"%s %s\" % (m.get(\"row\") or m[\"rule\"], m[\"title\"]), drawings_show(case, m[\"rule\"], m.get(\"part\")),\n                         _sentence(m[\"sentence\"]), m.get(\"source\"), m[\"standing\"]))\n        if m[\"rule\"] == \"BR-9\":\n            rows += _objector_rows(case)\n    if not any(m[\"rule\"] == \"BR-9\" for m in worked[\"rule_measures\"]):\n        rows += _objector_rows(case)\n    return rows\n\n\ndef _objector_rows(case):\n    worked = case[\"added_by_the_authority\"]\n    received = {o[\"resident_id\"]: o for o in worked[\"objections\"]}\n    rows = []\n    for flagged in worked[\"objectors_with_a_vulnerability_flag\"]:\n        objection = received.get(flagged[\"resident_id\"]) or {}\n        shows = \"objection received %s: %s\" % (objection.get(\"received_written_out\", \"\"), \"; \".join(\n            _plain(p).rstrip(\".\") for p in objection.get(\"points\") or []))\n        rows.append(_row(\"Objector with a vulnerability flag\", shows, _sentence(flagged[\"sentence\"]), flagged[\"resident_id\"],\n                         \"vulnerable resident\"))\n    return rows\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' four proposals that holds. A row marked does not apply or vulnerable resident\n    changes none.\"\"\"\n    marks = {m[\"standing\"] for m in case[\"added_by_the_authority\"][\"rule_measures\"]}\n    for mark, said in ((\"rules silent\", SILENT), (\"disagree\", DISAGREE), (\"not met\", NOT_MET)):\n        if mark in marks:\n            return said\n    return ALL_MET\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    lines = [\"%s from %s %s: %s, %s, submitted %s; %s.\" % (\n        case[\"id\"], case[\"applicant_id\"], worked[\"applicant_name\"], _plain(case[\"work_described\"]).rstrip(\".\"), case[\"work_kind\"],\n        worked[\"submitted_written_out\"], case[\"status\"]),\n        _sentence(worked[\"premises_sentence\"])]\n    open_rows = [m for m in worked[\"rule_measures\"] if m[\"standing\"] not in (\"met\", \"does not apply\")]\n    shows = [\"%s %s: %s\" % (m.get(\"\
+      row\") or m[\"rule\"], m[\"standing\"], _sentence(m[\"sentence\"])) for m in open_rows] or [\n        \"Every rule is met by the system's measure.\"]\n    lines.append(\" \".join(shows + [\"The comment period ends on %s.\" % worked[\"comment_period_ends_written_out\"]]))\n    if worked[\"objectors_with_a_vulnerability_flag\"]:\n        lines.append(\" \".join(_sentence(o[\"sentence\"]) for o in worked[\"objectors_with_a_vulnerability_flag\"]))\n    decides = {ALL_MET: \"The building control officer decides on the permit.\",\n               NOT_MET: \"The applicant is asked for drawings that meet the rules; the building control officer decides on the permit.\",\n               DISAGREE: \"The building control officer settles which record is right; neither figure is chosen.\",\n               SILENT: \"The building control officer decides how an application the rules do not cover is handled.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_building_permit_review: the application's id, which the tool puts in the path, then each\n    field of the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"application_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_building_permit_review}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_application.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_building_permit_review
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"application_id": "$n_find_the_application.result", "rows": "$n_build_the_review.json.rows", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "drafted_by": "$n_build_the_review.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_building_permit_review (licensing system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Building Permit Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Building Permit Review (workflow form)\"\nHEADING = \"Draft building permit review. For the building control officer. Not issued.\"\nALL_MET = \"for the building control officer to decide, every rule met\"\nNOT_MET = \"back to the applicant, the drawings do not meet the rules\"\nDISAGREE = \"for the building control officer, the records disagree\"\nSILENT = \"for the building control officer, the rules do not cover it\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef when(iso):\n    \"\"\"2026-11-02 as 2 Nov 2026.\"\"\"\n    year, month, day = str(iso)[:10].split(\"-\")\n    return \"%d %s %s\" % (int(day), MONTHS[int(month) - 1], year)\n\n\ndef _heights(case):\n    heights = [\"%s m by the drawings\" % case[\"drawings\"][\"height_m\"]]\n    if case[\"application_form_figures\"].get(\"height_m\") is not None:\n        heights.append(\"%s m by the application form\" % case[\"application_form_figures\"][\"height_m\"])\n    return heights\n\n\ndef drawings_show(case, rule, part=None):\n    \"\"\"The figures of the application as received that a rule, or one part of it, turns on, each with its unit, and\n    nothing worked out.\"\"\"\n    d = case[\"drawings\"]\n    if rule == \"BR-1\":\n        parts = [\"plot area %s square metres\" % d[\"plot_area_sqm\"] if d.get(\"plot_area_sqm\") is not None else \"plot area not given\",\n                 \"footprint after the work %s square metres\" % d[\"footprint_after_work_sqm\"]]\n        if d.get(\"footprint_existing_sqm\") is not None:\n            parts.append(\"existing %s square metres\" % d[\"footprint_existing_sqm\"])\n        if d.get(\"footprint_new_sqm\") is not None:\n            parts.append(\"new %s square metres\" % d[\"footprint_new_sqm\"])\n    elif rule == \"BR-2\":\n        parts = [\"height \" + \"; \".join(_heights(case))]\n    elif rule == \"BR-3\":\n        if d.get(\"keeps_existing_building_line\"):\n            parts = [\"the work keeps to the existing building line\"]\n        elif d.get(\"front_setback_m\") is not None:\n            parts = [\"front setback %s m\" % d[\"front_setback_m\"]]\n        else:\n            parts = [\"no front setback given\"]\n    elif rule == \"BR-4\":\n        if d.get(\"keeps_existing_side_walls\"):\n            parts = [\"the work keeps to the existing side walls\"]\n        else:\n            parts = [\"%s side %s m\" % (s[\"side\"], s[\"setback_m\"]) for s in d.get(\"side_setbacks\") or []] or [\"no side setback given\"]\n    elif rule == \"BR-5\":\n        parts = [\"%s %s square metres\" % (g[\"use\"], g[\"sqm\"]) for g in d.get(\"gross_floor_area\") or []]\n        parts += [\"%s dwelling%s\" % (d.get(\"dwellings\") or 0, \"\" if d.get(\"dwellings\") == 1 else \"s\"),\n                  \"%s space%s shown\" % (d.get(\"parking_spaces_shown\") or 0, \"\" if d.get(\"parking_spaces_shown\") == 1 else \"s\")]\n    elif rule == \"BR-6\":\n        stair = _plain(d.get(\"escape_stair_described\")) if d.get(\"protected_escape_stair_shown\") else \"no protected escape stair shown\"\n        parts = [\"%s storey%s\" % (d[\"storeys\"], \"\" if d[\"storeys\"] == 1 else \"s\"), stair or \"a protected escape stair shown\"]\n    elif rule == \"BR-7\":\n        parts = [case[\"work_kind\"], \"structural engineer's certificate %s\" % (\"held\" if case[\"structural_certificate_held\"] else \"not held\")]\n    elif rule == \"BR-8\":\n        parts = []\n        if part in (None, \"materials\"):\n            parts.append(\"external materials \" + \", \".join(d.get(\"external_materials\") or []))\n        if part in (None, \"height\"):\n            parts.append(\"height \" + \"; \".join(_heights(case)))\n    elif rule == \"BR-9\":\n        notice = case[\"neighbour_notice\"] or {}\n        parts = [\"notice sent %s to %s\" % (when(notice[\"sent_on\"]), \", \".join(notice.get(\"sent_to\") or []))] if notice.get(\"sent_on\") \\\n            else [\"no neighbour notice sent\"]\n        parts += [\"objection from %s received %s\" % (o[\"objector_resident_id\"], when(o[\"received_on\"])) for o in case[\"objections\"]] \\\n            or [\"no objection received\"]\n    else:\n        parts = []\n    if not case.get(\"premises_id\") and case.get(\"site_described\"):\n        parts.insert(0, \"site: %s\" % _plain(case[\"site_described\"]))\n    return \"; \".join(_plain(p) for p in parts if _plain(p))\n\n\ndef _row(rule, shows, worked_out, source, mark):\n    return {\"rule\": _plain(rule), \"what_the_drawings_show\": _cell(shows), \"worked_out\": _cell(worked_out), \"source\": _cell(source),\n            \"mark\": mark}\n\n\ndef review_rows(case):\n    \"\"\"One row for each row the system measures, in its order, then a row of its own for each objector with the\n    registry's vulnerability flag right after the row on the neighbour notice.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    rows = []\n    for m in worked[\"rule_measures\"]:\n        rows.append(_row(\"%s %s\" % (m.get(\"row\") or m[\"rule\"], m[\"title\"]), drawings_show(case, m[\"rule\"], m.get(\"part\")),\n                         _sentence(m[\"sentence\"]), m.get(\"source\"), m[\"standing\"]))\n        if m[\"rule\"] == \"BR-9\":\n            rows += _objector_rows(case)\n    if not any(m[\"rule\"] == \"BR-9\" for m in worked[\"rule_measures\"]):\n        rows += _objector_rows(case)\n    return rows\n\n\ndef _objector_rows(case):\n    worked = case[\"added_by_the_authority\"]\n    received = {o[\"resident_id\"]: o for o in worked[\"objections\"]}\n    rows = []\n    for flagged in worked[\"objectors_with_a_vulnerability_flag\"]:\n        objection = received.get(flagged[\"resident_id\"]) or {}\n        shows = \"objection received %s: %s\" % (objection.get(\"received_written_out\", \"\"), \"; \".join(\n            _plain(p).rstrip(\".\") for p in objection.get(\"points\") or []))\n        rows.append(_row(\"Objector with a vulnerability flag\", shows, _sentence(flagged[\"sentence\"]), flagged[\"resident_id\"],\n                         \"vulnerable resident\"))\n    return rows\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' four proposals that holds. A row marked does not apply or vulnerable resident\n    changes none.\"\"\"\n    marks = {m[\"standing\"] for m in case[\"added_by_the_authority\"][\"rule_measures\"]}\n    for mark, said in ((\"rules silent\", SILENT), (\"disagree\", DISAGREE), (\"not met\", NOT_MET)):\n        if mark in marks:\n            return said\n    return ALL_MET\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    lines = [\"%s from %s %s: %s, %s, submitted %s; %s.\" % (\n        case[\"id\"], case[\"applicant_id\"], worked[\"applicant_name\"], _plain(case[\"work_described\"]).rstrip(\".\"), case[\"work_kind\"],\n        worked[\"submitted_written_out\"], case[\"status\"]),\n        _sentence(worked[\"premises_sentence\"])]\n    open_rows = [m for m in worked[\"rule_measures\"] if m[\"standing\"] not in (\"met\", \"does not apply\")]\n    shows = [\"%s %s: %s\" % (m.get(\"row\") or m[\"rule\"], m[\"standing\"], _sentence(m[\"sentence\"])) for m in open_rows] or [\n        \"Every rule is met by the system's measure.\"]\n    lines.append(\" \".join(shows + [\"The comment period ends on %s.\" % worked[\"comment_period_ends_written_out\"]]))\n    if worked[\"objectors_with_a_vulnerability_flag\"]:\n        lines.append(\" \".join(_sentence(o[\"sentence\"]) for o in worked[\"objectors_with_a_vulnerability_flag\"]))\n    decides = {ALL_MET: \"The building control officer decides on the permit.\",\n               NOT_MET: \"The applicant is asked for drawings that meet the rules; the building control officer decides on the permit.\",\n               DISAGREE: \"The building control officer settles which record is right; neither figure is chosen.\",\n               SILENT: \"The building control officer decides how an application the rules do not cover is handled.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_building_permit_review: the application's id, which the tool puts in the path, then each\n    field of the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"application_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise\
+      \ SystemExit(\"The licensing system did not say that the review of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"application_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved review of %s, version %s, does not hold the review that was built. No reply was written. \"\n                         \"Read the reviews on the application before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the review is saved as a draft. The application is unchanged.\" % draft[\"version\"],\n        \"\", HEADING, \"\", \"| # | Rule | What the drawings show | Worked out | Source | Mark |\", \"|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s |\" % (n, r[\"rule\"], r[\"what_the_drawings_show\"], r[\"worked_out\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_building_permit_review}}\nsaved = {{n_save_building_permit_review}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_application
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_application
+  target: n_get_building_permit_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_building_permit_review
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_building_permit_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_building_permit_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

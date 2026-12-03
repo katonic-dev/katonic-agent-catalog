@@ -1,0 +1,39 @@
+# Review Reply, Code step 2: the read checked, and the question for the model. The same text as step.py.
+import json
+
+NOTHING = "Nothing was drafted or saved."
+REVIEW_KEYS = ("review_id", "posted_on", "review_site", "about", "rating", "reviewer_display_name", "text", "status")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(review, asked_for=""):
+    """The read of the review as a Python value, or a stop: it must be the review asked for, still unanswered, and hold
+    every part the reply is written from."""
+    review = _loaded(review)
+    if not isinstance(review, dict) or not review.get("review_id"):
+        raise SystemExit("The review was not read. %s" % NOTHING)
+    if asked_for and review["review_id"] != asked_for:
+        raise SystemExit("The message names %s and the review that was read is %s. %s" % (asked_for, review["review_id"], NOTHING))
+    missing = [key for key in REVIEW_KEYS if not review.get(key)]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so no reply can be written from it. %s"
+                         % (review["review_id"], ", ".join(missing), NOTHING))
+    if review["status"] != "unanswered":
+        raise SystemExit("The reply to %s is already published. %s" % (review["review_id"], NOTHING))
+    return review
+
+
+def prepare(review, asked_for=""):
+    """Check the read, then build what the model is given: the review's id, the rating and the reviewer's own words.
+    It is given nothing else."""
+    review = checked_read(review, asked_for)
+    return {"review_id": review["review_id"], "rating": review["rating"], "text": review["text"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+review = {{n_get_public_review}}
+print(json.dumps(prepare(review, r'''$n_find_the_review.result''')), end="")

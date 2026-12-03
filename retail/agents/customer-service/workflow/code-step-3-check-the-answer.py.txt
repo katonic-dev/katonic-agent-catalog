@@ -1,0 +1,184 @@
+# Customer Service, Code step 3: the model's answer held to the ticket and the articles, as the body of the save. The same text as step.py.
+import json
+import re
+
+AUTHOR = "Customer Service (workflow form)"
+NOTHING = "No reply was drafted and nothing was saved."
+ANSWERED = "answered"
+NO_ARTICLE = "no article answers"
+MARKS = (ANSWERED, NO_ARTICLE)
+MOST_ARTICLES = 2
+QUOTE_LIMIT = 300
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+SIGN_OFF = "Rowanmere Market customer care"
+TICKET_KEYS = ("ticket_id", "received_on", "channel", "customer_name", "subject", "message", "status")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(ticket, asked_for=""):
+    """The read of the ticket as a Python value, or a stop: it must be the ticket asked for and hold every part the
+    reply is written from."""
+    ticket = _loaded(ticket)
+    if not isinstance(ticket, dict) or not ticket.get("ticket_id"):
+        raise SystemExit("The ticket was not read. %s" % NOTHING)
+    if asked_for and ticket["ticket_id"] != asked_for:
+        raise SystemExit("The message names %s and the ticket that was read is %s. %s" % (asked_for, ticket["ticket_id"], NOTHING))
+    missing = [key for key in TICKET_KEYS if not ticket.get(key)]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so no reply can be written from it. %s"
+                         % (ticket["ticket_id"], ", ".join(missing), NOTHING))
+    return ticket
+
+
+def checked_articles(articles):
+    """The read of the help articles as a dict by article id, or a stop: every article has its id, title and text."""
+    articles = _loaded(articles)
+    items = articles.get("items") if isinstance(articles, dict) else None
+    if not isinstance(items, list) or not items:
+        raise SystemExit("The help articles were not read. %s" % NOTHING)
+    out = {}
+    for a in items:
+        if not isinstance(a, dict) or not a.get("article_id") or not a.get("title") or not a.get("body"):
+            raise SystemExit("A help article of the read has no id, title or text. %s" % NOTHING)
+        if a["article_id"] in out:
+            raise SystemExit("The help article %s is read twice. %s" % (a["article_id"], NOTHING))
+        out[a["article_id"]] = a
+    if articles.get("count") is not None and int(articles["count"]) != len(items):
+        raise SystemExit("Only %d of %s help articles were read. %s" % (len(items), articles["count"], NOTHING))
+    return out
+
+
+def prepare(ticket, articles, asked_for=""):
+    """Check the reads, then build what the model is given: the ticket's subject and the customer's own words, and every
+    help article with its number, title and text. It is given nothing else: no name, no email and no order."""
+    ticket, by_id = checked_read(ticket, asked_for), checked_articles(articles)
+    return {"ticket_id": ticket["ticket_id"], "subject": ticket["subject"], "message": ticket["message"],
+            "articles": [{"article_id": a["article_id"], "title": a["title"], "text": a["body"]} for a in by_id.values()]}
+
+
+def parse_answer(answer):
+    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
+    if isinstance(answer, dict) and "articles" not in answer:
+        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
+    if isinstance(answer, str):
+        start, end = answer.find("{"), answer.rfind("}")
+        try:
+            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict) or not isinstance(answer.get("articles"), list):
+        raise SystemExit("The model's answer was not accepted: it is not one JSON object with the list articles. %s" % NOTHING)
+    return answer
+
+
+def _bare(text):
+    """A quote as it is compared: on one line, with an end mark copied with it taken off."""
+    return _plain(text).rstrip(".!?;:, ")
+
+
+def _sentence_of(text, quote):
+    """The whole sentence, or the run of whole sentences, of the text that holds the quote, so that what is printed
+    does not vary with the span the model chose."""
+    text, quote = _plain(text), _bare(quote)
+    start = text.find(quote)
+    ends = [m.end() for m in re.finditer(r"[.!?](?=\s|$)", text)]
+    begin = max([0] + [e for e in ends if e <= start])
+    finish = min([e for e in ends if e >= start + len(quote)] or [len(text)])
+    return text[begin:finish].strip()
+
+
+def _quote_fault(where, says, held, holder):
+    """None when the words are a quote of the text held, letter for letter, else the fault in a few words."""
+    says = _bare(says)
+    if len(says) < 3 or len(says) > QUOTE_LIMIT:
+        return "%s quotes fewer than 3 or more than %d characters" % (where, QUOTE_LIMIT)
+    if says not in _plain(held):
+        return "%s quotes words that %s does not hold word for word" % (where, holder)
+    return None
+
+
+def check_answer(ticket, articles, answer):
+    """Hold the model's answer to what was read: the mark is one of its list, the words of the question are the
+    customer's, every article is one that was read, given once, with words it holds letter for letter, and an answer
+    that no article answers names none. Any fault stops the run."""
+    ticket, by_id = checked_read(ticket), checked_articles(articles)
+    answer = parse_answer(answer)
+    faults = []
+    if answer.get("ticket_id") != ticket["ticket_id"]:
+        faults.append("it names ticket %s and the ticket read is %s" % (answer.get("ticket_id"), ticket["ticket_id"]))
+    asks = _plain(answer.get("asks"))
+    fault = _quote_fault("the question", asks, ticket["message"], "the customer's message")
+    if fault:
+        faults.append(fault)
+    mark = answer.get("answer")
+    if mark not in MARKS:
+        faults.append('the answer has the mark "%s", which is not one of: %s' % (mark, ", ".join(MARKS)))
+    cited, seen = [], []
+    for row in answer["articles"]:
+        if not isinstance(row, dict):
+            faults.append("an entry of articles is not an object")
+            continue
+        aid, says = row.get("article_id"), _plain(row.get("says"))
+        if aid not in by_id:
+            faults.append("%s is not a help article that was read" % aid)
+            continue
+        if aid in seen:
+            faults.append("%s is given twice" % aid)
+            continue
+        seen.append(aid)
+        fault = _quote_fault("the article %s" % aid, says, by_id[aid]["body"], "its text")
+        if fault:
+            faults.append(fault)
+        else:
+            cited.append({"article_id": aid, "says": _sentence_of(by_id[aid]["body"], says)})
+    if mark == ANSWERED and not seen:
+        faults.append("it says an article answers the question and names none")
+    if mark == NO_ARTICLE and seen:
+        faults.append("it says no article answers the question and still names %s" % ", ".join(seen))
+    if len(seen) > MOST_ARTICLES:
+        faults.append("it names %d articles, and a reply rests on %d at most" % (len(seen), MOST_ARTICLES))
+    if faults:
+        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    return {"ticket_id": ticket["ticket_id"], "answer": mark, "asks": _sentence_of(ticket["message"], asks),
+            "articles": cited if mark == ANSWERED else []}
+
+
+def reply_text(ticket, articles, judged):
+    """The reply to the customer, from fixed sentences and the whole text of each article cited. It promises nothing
+    the articles do not state."""
+    ticket, by_id = checked_read(ticket), checked_articles(articles)
+    out = ["Dear %s," % _plain(ticket["customer_name"]), ""]
+    if judged["answer"] == ANSWERED:
+        out.append("Thank you for your message. %s" % " ".join(_plain(by_id[a["article_id"]]["body"]) for a in judged["articles"]))
+        out += ["", "This is from our help %s %s." % ("article" if len(judged["articles"]) == 1 else "articles", " and ".join(
+            '"%s"' % _plain(by_id[a["article_id"]]["title"]) for a in judged["articles"]))]
+    else:
+        out.append("Thank you for your message. Our help articles do not answer your question, so we have passed it to a "
+                   "colleague, who will write back to you.")
+    return "\n".join(out + ["", SIGN_OFF])
+
+
+def save_body(ticket, articles, judged):
+    """The arguments of save_ticket_reply as one object: the ticket's id, which the tool puts in the path, then each
+    field of the body."""
+    ticket = checked_read(ticket)
+    answered = judged["answer"] == ANSWERED
+    return {"ticket_id": ticket["ticket_id"], "answer_status": "answered_from_articles" if answered else "no_article_answers",
+            "reply": reply_text(ticket, articles, judged), "articles_cited": [a["article_id"] for a in judged["articles"]],
+            "proposed_next_step": "send_reply" if answered else "pass_to_a_colleague", "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+ticket = {{n_get_customer_ticket}}
+articles = {{n_search_help_articles}}
+answer = $n_find_the_article
+print(json.dumps(save_body(ticket, articles, check_answer(ticket, articles, answer))), end="")

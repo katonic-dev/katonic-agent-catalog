@@ -11,23 +11,32 @@ summary: >
 type: workflow
 form: scheduled
 started_by: >
-  A clock: each day it prepares the briefs for the next day's meetings in the
-  calendar. It can also be asked for one meeting by its id
+  The bank's announcement of each meeting booked: each run prepares the brief
+  for one meeting, the next day's meetings one run each. It can also be asked
+  for one meeting by its id, or started by a clock with the meeting's id
 
 meets_people_through: bank-system
 application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
+
+# Built as a workflow of fixed steps (workflow/README.md): a run takes the
+# meeting's id from one message or the form, reads the meeting, what the client
+# holds, the credit exposure, the recorded contact and the press archive (one
+# search, then three article reads), has one model step say whom each article
+# is about and mark each contact note, and has code write every line of the
+# brief before it saves the draft.
+# list_client_meetings is not listed: a run briefs one meeting by its id, and a
+# Tool step cannot loop over the meetings of a date, so no step lists them.
 
 needs:
   - id: meetings-and-holdings
     kind: api
     required: true
-    label: The bank's client meetings system, to read the meetings, what a client holds and the earlier contact, and to save a brief as a draft
+    label: The bank's client meetings system, to read a meeting, what a client holds and the earlier contact, and to save a brief as a draft
     operations:
-      - list_client_meetings
       - get_client_meeting
       - get_client_holdings
       - list_client_interactions
@@ -40,7 +49,7 @@ needs:
   - id: news-archive
     kind: api
     required: true
-    label: The bank's press archive, to find and read public news about a client
+    label: The bank's press archive, to search for public news about a client and read each article found
     operations: [search_news, get_news_article]
 
 demo_bank_systems: [crm, core, news]

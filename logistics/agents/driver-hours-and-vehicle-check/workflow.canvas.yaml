@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: check_day
+      type: text
+      label: Day or duty record (leave empty for today), for example 15 Jan 2027
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_day
+  title: Find the day
+  kind: code
+  config:
+    language: python
+    code: "# Driver Hours and Vehicle Check, Code step 1: the one day or duty record in the message, or today. The same text as find_check_day in step.py.\nimport re\nfrom datetime import date\n\nNOTHING = \"Nothing was checked or saved.\"\nTODAY = \"today\"\nDUTY_ID = r\"\\bDTY-\\d{4}\\b\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nISO_DATE = r\"\\b(\\d{4})-(\\d{2})-(\\d{2})\\b\"\nWORDS_DATE = r\"\\b(\\d{1,2})\\s+([A-Za-z]{3,9})\\.?,?\\s+(\\d{4})\\b\"\nNOT_A_DATE = r\"\\b(?:tomorrow|yesterday|next|last|week|month)\\b\"\n\n\ndef _a_day(year, month, day):\n    try:\n        return date(int(year), int(month), int(day)).isoformat()\n    except ValueError:\n        return None\n\n\ndef find_check_day(message):\n    \"\"\"The one day the message names, as 2026-11-30, or the one duty record it names, as DTY-7403, or today where it names\n    neither. A date is read from anywhere in the message, written as 30 Nov 2026, 30 November 2026 or 2026-11-30, and a\n    duty record by its id, so a bare value, a sentence, \"check_day: 30 Nov 2026\", \"check_day DTY-7403\" and the form as\n    JSON all give it, and the same value given twice is one. A message with neither, an empty field, \"vehicles for .\" or\n    the word today asks for the check of the operator's day. Two different values, a date that is no day of the\n    calendar, or words such as tomorrow stop the run.\"\"\"\n    text = \" \".join(str(message or \"\").replace('\\\\\"', '\"').split())\n    found, rest = [], text\n    for match in re.finditer(DUTY_ID, text, re.I):\n        found.append(match.group(0).upper())\n        rest = rest.replace(match.group(0), \" \")\n    for match in re.finditer(ISO_DATE, rest):\n        found.append(_a_day(*match.groups()))\n        rest = rest.replace(match.group(0), \" \")\n    for match in re.finditer(WORDS_DATE, rest):\n        name = match.group(2)[:3].title()\n        if name in MONTHS:\n            found.append(_a_day(match.group(3), MONTHS.index(name) + 1, match.group(1)))\n            rest = rest.replace(match.group(0), \" \")\n    values = []\n    for value in found:\n        if value not in values:\n            values.append(value)\n    if None in values:\n        raise SystemExit(\"The message names a date that is no day of the calendar. Name the day as day, short month and year, \"\n                         \"for example 30 Nov 2026, or a duty record by its id, or leave it empty for today. %s\" % NOTHING)\n    if len(values) > 1:\n        raise SystemExit(\"The message must name one day or one duty record, and it names %s. %s\" % (\" and \".join(values), NOTHING))\n    if values:\n        return values[0]\n    if re.search(r\"\\d\", rest) or re.search(NOT_A_DATE, rest, re.I):\n        raise SystemExit(\"The day in the message cannot be read. Name the day as day, short month and year, for example 30 Nov \"\n                         \"2026, or a duty record by its id, or leave it empty for today. %s\" % NOTHING)\n    return TODAY\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.check_day: read both.\nmessage = r'''$trigger.message $trigger.check_day'''\nprint(find_check_day(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_driver_and_vehicle_check
+  title: Read the day
+  kind: tool
+  config:
+    args: '{"check_date": "$n_find_the_day.result", "parts": "measures"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_driver_and_vehicle_check (freight connection)
+  badge: null
+- id: n_build_the_check
+  title: Build the check
+  kind: code
+  config:
+    language: python
+    code: "# Driver Hours and Vehicle Check, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date\n\nAUTHOR = \"Driver Hours and Vehicle Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nTODAY = \"today\"\nMARKS = (\"met\", \"safety point\", \"question\", \"recorded\", \"disagree\", \"rules silent\")\nNOTHING_TO_ACT = \"for the fleet manager, nothing to act on\"\nSAFETY = \"for the fleet manager, a safety point first\"\nQUERY = \"for the fleet manager, a driver's log to query\"\nSETTLE = \"for the fleet manager, a record to settle first\"\nNOT_MET = \"safety point not met\"\nTOLD = (\"safety point not met\", \"record to settle\", \"rule silent\", \"question\")\nFIRST = (\"safety point not met\", \"record to settle\", \"rule silent\")\nREAD_KEYS = (\"id\", \"date\", \"duty_records\", \"added_by_the_operator\")\nWORKED_KEYS = (\"day_read_sentence\", \"counts_sentence\", \"rule_measures\", \"proposal_the_rules_give\")\nMEASURE_KEYS = (\"item\", \"rule\", \"standing\", \"sentence\")\nALL_MET = \"Every rule is met.\"\nDECIDES = \"The fleet manager decides who drives and which vehicle runs.\"\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef _measures(day):\n    return day[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef proposal_of(day):\n    \"\"\"The first that holds: a safety point not met; a row marked disagree or rules silent; a gap; otherwise nothing to\n    act on. A dangerous goods load whose rule is met changes nothing here.\"\"\"\n    counted = [m.get(\"counts_as\") for m in _measures(day)]\n    marks = [m[\"standing\"] for m in _measures(day)]\n    if NOT_MET in counted:\n        return SAFETY\n    if \"disagree\" in marks or \"rules silent\" in marks:\n        return SETTLE\n    if \"question\" in marks:\n        return QUERY\n    return NOTHING_TO_ACT\n\n\ndef checked_read(day, asked_for=\"\"):\n    \"\"\"The read of the day, held to the day or the duty record asked for (any day, for today) and to the parts the check\n    is written from.\"\"\"\n    day = _loaded(day, \"id\")\n    if isinstance(day, dict) and not day.get(\"id\") and day.get(\"detail\"):\n        raise SystemExit(_plain(day[\"detail\"]))\n    if not isinstance(day, dict) or not day.get(\"id\"):\n        raise SystemExit(\"The read of the day did not come back as one day of the fleet plan. %s\" % NOTHING)\n    duties = [d.get(\"id\") for d in day.get(\"duty_records\") or []]\n    if asked_for and asked_for != TODAY and asked_for not in duties + [day.get(\"date\")]:\n        raise SystemExit(\"The message names %s and the day that was read is %s. %s\" % (asked_for, day.get(\"date\"), NOTHING))\n    worked = day.get(\"added_by_the_operator\") or {}\n    missing = [k for k in READ_KEYS if k not in day] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the check is written from. %s\" % (day[\"id\"], \", \".join(missing), NOTHING))\n    measures = worked[\"rule_measures\"]\n    if not measures or not duties:\n        raise SystemExit(\"The read of %s gives no duty record measured. %s\" % (day[\"id\"], NOTHING))\n    for m in measures:\n        if [k for k in MEASURE_KEYS if not m.get(k)] or m[\"standing\"] not in MARKS:\n            raise SystemExit(\"The read of %s gives a measure the check cannot be written from: %s. %s\"\n                             % (day[\"id\"], _plain(json.dumps(m)), NOTHING))\n    given = worked[\"proposal_the_rules_give\"]\n    if proposal_of(day) != given:\n        raise SystemExit(\"The read of %s gives the proposal %s, and its marks give %s. %s\"\n                         % (day[\"id\"], given, proposal_of(day), NOTHING))\n    return day\n\n\ndef check_rows(day):\n    \"\"\"One row for each measure the system gives, in its order: the driver or vehicle, the system's sentence, the rule,\n    the mark.\"\"\"\n    return [{\"driver_or_vehicle\": _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m[\"rule\"]),\n             \"mark\": m[\"standing\"]} for m in _measures(day)]\n\n\ndef summary_lines(day):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = day[\"added_by_the_operator\"]\n    lines = [worked[\"day_read_sentence\"], worked[\"counts_sentence\"]]\n    shown = [m for m in _measures(day) if m.get(\"counts_as\") in TOLD]\n    lines.append(\" \".join(\"%s (%s), %s: %s\" % (m[\"item\"], m[\"rule\"], m[\"standing\"], m[\"sentence\"]) for m in shown)\n                 if shown else ALL_MET)\n    loads = [m for m in _measures(day) if m[\"item\"].startswith(\"load \")]\n    if loads:\n        lines.append(\"Dangerous goods: %s\" % \" \".join(\"%s, %s: %s\" % (m[\"item\"], m[\"standing\"], m[\"sentence\"]) for m in loads))\n    first = [m for m in _measures(day) if m.get(\"counts_as\") in FIRST]\n    lines.append(DECIDES + (\" To act on first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"item\"], m[\"counts_as\"]) for m in first)\n                            if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(day):\n    \"\"\"The fields of save_driver_and_vehicle_check, each given to the Tool step as its own argument. The date is the date\n    of the day that was read, so a run for today or for a duty record saves on the day it read.\"\"\"\n    day = _loaded(day, \"id\")\n    return {\"check_date\": day[\"date\"], \"rows\": check_rows(day), \"proposal\": proposal_of(day),\n            \"summary\": \"\\n\".join(summary_lines(day)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nday = {{n_get_driver_and_vehicle_check}}\nprint(json.dumps(save_body(checked_read(day, \"$n_find_the_day.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_driver_and_vehicle_check
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"check_date": "$n_build_the_check.json.check_date", "rows": "$n_build_the_check.json.rows", "proposal": "$n_build_the_check.json.proposal", "summary": "$n_build_the_check.json.summary", "drafted_by": "$n_build_the_check.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_driver_and_vehicle_check (freight connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Driver Hours and Vehicle Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date\n\nAUTHOR = \"Driver Hours and Vehicle Check (workflow form)\"\nHEADING = \"Draft driver hours and vehicle check. For the fleet manager. Not issued.\"\nNOTHING_TO_ACT = \"for the fleet manager, nothing to act on\"\nSAFETY = \"for the fleet manager, a safety point first\"\nQUERY = \"for the fleet manager, a driver's log to query\"\nSETTLE = \"for the fleet manager, a record to settle first\"\nNOT_MET = \"safety point not met\"\nTOLD = (\"safety point not met\", \"record to settle\", \"rule silent\", \"question\")\nFIRST = (\"safety point not met\", \"record to settle\", \"rule silent\")\nALL_MET = \"Every rule is met.\"\nDECIDES = \"The fleet manager decides who drives and which vehicle runs.\"\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef _measures(day):\n    return day[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef proposal_of(day):\n    \"\"\"The first that holds: a safety point not met; a row marked disagree or rules silent; a gap; otherwise nothing to\n    act on. A dangerous goods load whose rule is met changes nothing here.\"\"\"\n    counted = [m.get(\"counts_as\") for m in _measures(day)]\n    marks = [m[\"standing\"] for m in _measures(day)]\n    if NOT_MET in counted:\n        return SAFETY\n    if \"disagree\" in marks or \"rules silent\" in marks:\n        return SETTLE\n    if \"question\" in marks:\n        return QUERY\n    return NOTHING_TO_ACT\n\n\ndef check_rows(day):\n    \"\"\"One row for each measure the system gives, in its order: the driver or vehicle, the system's sentence, the rule,\n    the mark.\"\"\"\n    return [{\"driver_or_vehicle\": _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m[\"rule\"]),\n             \"mark\": m[\"standing\"]} for m in _measures(day)]\n\n\ndef summary_lines(day):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = day[\"added_by_the_operator\"]\n    lines = [worked[\"day_read_sentence\"], worked[\"counts_sentence\"]]\n    shown = [m for m in _measures(day) if m.get(\"counts_as\") in TOLD]\n    lines.append(\" \".join(\"%s (%s), %s: %s\" % (m[\"item\"], m[\"rule\"], m[\"standing\"], m[\"sentence\"]) for m in shown)\n                 if shown else ALL_MET)\n    loads = [m for m in _measures(day) if m[\"item\"].startswith(\"load \")]\n    if loads:\n        lines.append(\"Dangerous goods: %s\" % \" \".join(\"%s, %s: %s\" % (m[\"item\"], m[\"standing\"], m[\"sentence\"]) for m in loads))\n    first = [m for m in _measures(day) if m.get(\"counts_as\") in FIRST]\n    lines.append(DECIDES + (\" To act on first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"item\"], m[\"counts_as\"]) for m in first)\n                            if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(day):\n    \"\"\"The fields of save_driver_and_vehicle_check, each given to the Tool step as its own argument. The date is the date\n    of the day that was read, so a run for today or for a duty record saves on the day it read.\"\"\"\n    day = _loaded(day, \"id\")\n    return {\"check_date\": day[\"date\"], \"rows\": check_rows(day), \"proposal\": proposal_of(day),\n            \"summary\": \"\\n\".join(summary_lines(day)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(day, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    day, saved = _loaded(day, \"id\"), _loaded(saved, \"applied\")\n    body = save_body(day)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = (saved.get(\"detail\") or saved.get(\"message\")) if isinstance(saved, dict) else saved\n        raise SystemExit(\"The freight system did not say that the check of %s was saved: %s. No reply was written.\"\n                         % (day[\"date\"], _plain(said)))\n    kept = {k: v for k, v in body.items() if k not in (\"check_date\", \"drafted_by\")}\n    if (any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR\n            or draft.get(\"date\") != day[\"date\"]):\n        raise SystemExit(\"The saved check of %s, version %s, does not hold the check that was built. No reply was written. \"\n                         \"Read the checks saved on the day before relying on any of them.\" % (day[\"date\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(day) + [\n        \"Saved: version %s of the check is saved as a draft. No driver was taken off duty and nothing was changed.\"\n        % draft[\"version\"], \"\", HEADING, \"\", \"| # | Driver or vehicle | What the records show | Rule | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"driver_or_vehicle\"], r[\"what_the_records_show\"], r[\"rule\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nday = {{n_get_driver_and_vehicle_check}}\nsaved = {{n_save_driver_and_vehicle_check}}\nprint(render_reply(day, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_day
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_day
+  target: n_get_driver_and_vehicle_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_driver_and_vehicle_check
+  target: n_build_the_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_check
+  target: n_save_driver_and_vehicle_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_driver_and_vehicle_check
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

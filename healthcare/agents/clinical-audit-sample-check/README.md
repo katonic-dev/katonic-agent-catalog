@@ -30,48 +30,36 @@ For an audit sample marked ready for checking, sets out each sampled record agai
 - Give clinical advice, or say whether a patient was harmed or what a patient's medicines should be.
 - Work out a percentage, a length of time or a count of its own.
 - Judge a person.
-- Guarantee the same words on every run. The check is a draft for the clinical audit lead. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The organisation's quality system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the patients from the register and the words of the standards, so the agent reads neither the register nor the audit standards apart. The list of samples ready for checking is read by the workflow's clock, not by the agent.
-- The Quality and compliance desk, which sends the sample's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step. Code writes every row and line from the quality system's fields and sentences.
+- The organisation's quality system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the patients from the register and the words of the standards, so the workflow reads neither the register nor the audit standards apart. The list of samples ready for checking is read by the workflow's clock, not by the steps. Auto-approve the draft save before the first publish.
+- The Quality and compliance desk, which shows the result, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_audit_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft audit check. For the clinical audit lead. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with the system's rows in order and a row of its own for each flagged patient, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies, and is what the desk's instruction for the kind follows. The reply keeps the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft audit check. For the clinical audit lead. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with the system's rows in order and a row of its own for each flagged patient, and a last line that starts "Proposal:". [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Clinical Audit Sample Check (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Clinical Audit Sample Check".
 - **The form.** One field, "Audit sample": the sample's id.
-- **What a run does.** One work step hands the agent the message "Check audit sample" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock on the first working day of each month at 07:00: the first day of the month that is not a Saturday, a Sunday or a holiday of Meridia. The clock reads the quality system's list of samples ready for checking, whose answer also says whether the day is a first working day, and starts one run for each sample. On the invented organisation 30 Nov 2026 is not a first working day; the next run, on 1 Dec 2026, starts `AUD-9201` to `AUD-9205`. `AUD-9212`, drawn and not marked ready, is not started.
+- **What else starts it.** A clock on the first working day of each month at 07:00: the first day of the month that is not a Saturday, a Sunday or a holiday of Meridia. The clock reads the quality system's list of samples ready for checking, whose answer also says whether the day is a first working day, and starts one run for each sample. On the simulated organisation 30 Nov 2026 is not a first working day; the next run, on 1 Dec 2026, starts `AUD-9201` to `AUD-9205`. `AUD-9212`, drawn and not marked ready, is not started.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the clock.
 
 ## Try it
 
-Against the invented organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
+Against the simulated organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
 
 - `AUD-9201`: consent on Osprey Ward. One form missing, one risks section blank, one cancelled procedure left out. AS-1 80.0%, AS-2 60.0%, AS-3 80.0%, each against 95%. Proposal: a standard below target.
 - `AUD-9202`: observations on Kestrel Ward. A longest gap of exactly 12 h 00 keeps AS-4; an escalation recorded only in a preliminary note is unclear. Proposal: back to the ward, a document not final.
 - `AUD-9203`: medicines reconciliation on Heron Ward. A reconciliation at exactly 24 h 00 keeps AS-6, and 80.0% against 80% meets the target. A row of its own for `PAT-1186`, whose register flag is a vulnerability. Proposal: every standard on or above target.
 - `AUD-9204`: medicines reconciliation on Curlew Ward. The pharmacy system and the ward's electronic record give two completion times for one record: 100.0% by one, 75.0% by the other. Proposal: the records disagree.
 - `AUD-9205`: consent at Northgate Clinic. A form signed for the patient by her registered attorney: AS-3 rules silent, its percentage cannot be told. A row of its own for `PAT-1190`. Proposal: the standards are silent.
-- `AUD-9299`: the system holds no such sample. Two sentences, and nothing is saved.
+- `AUD-9299`: the system holds no such sample. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented organisation is invented.
+Everyone and everything in the simulated organisation is made up.
 
 ## Where it stops for a person
 

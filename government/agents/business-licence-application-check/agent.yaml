@@ -18,10 +18,10 @@ meets_people_through: application
 application: Licensing desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # application's id and reads the reply. One read gives the whole case: the
 # application as received with its documents, and under what the authority
 # worked out the business, its owner and its premises from the registry with

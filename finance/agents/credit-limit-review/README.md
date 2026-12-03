@@ -28,47 +28,36 @@ Reviews a request to set or raise a customer's credit limit when it is logged, o
 - Contact a customer.
 - Work out an exposure, a headroom, a days sales outstanding, a count of late payments or a number of days of its own, or mark a row by its own reading.
 - Judge a customer or a person, say whether a customer is a good or a bad risk, or name a motive the records do not show.
-- Guarantee the same words on every run. The review is a draft for the credit controller. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The company's receivables system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review read already gives the customer, the credit record, the invoices, the orders, the payment history and the approver's authority, so the agent reads neither the register nor the rules apart.
-- The Receivables and planning desk, which sends the customer's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Receivables and planning desk, which sends the customer's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_credit_limit_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft credit limit review. For the credit controller. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Check cell is never a dash) with nine rows, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the company's read gives every finding, figure and sentence the reply needs, and code writes the reply in the shape [`instructions.md`](instructions.md) sets. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Credit Limit Review (automation)".
-- **The form.** One field, "Customer": the customer's id.
-- **What a run does.** One work step hands the agent the message "Review credit limit request for" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a credit limit request is logged, the arrival `credit-limit-request` calls the workflow's webhook. On the invented company, `POST /admin/simulate/credit-limit-request` makes one arrive for the next of CUS-640 to CUS-644, numbered from `CLR-9540`. Its message names the customer; its item id is the request's id, so the webhook's mapping takes the customer's id from the message (see the note in the workflow file).
+- **Where staff start it.** In Work Room, Automations, as "Credit Limit Review", with one field, "Customer": the customer's id.
+- **What else starts it.** A webhook. When a credit limit request is logged, the arrival `credit-limit-request` calls the workflow's webhook. On the simulated company, `POST /admin/simulate/credit-limit-request` makes one arrive for the next of CUS-640 to CUS-644, numbered from `CLR-9540`. Its item id is the request's id and its message names the customer: the workflow is handed the message, and its first step takes the customer's id from it.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `CUS-601`: a raise to USD 60,000.00 with an exposure of USD 57,000.00, since a prepaid order counts nothing. Proposal: every rule met.
 - `CUS-602`: days sales outstanding 64.3 against 45, four late payments, an invoice 65 days past due and the limit asked USD 5,000.00 over the insurance cap. Proposal: rules not met to weigh.
 - `CUS-603`: the credit controller named as approver for USD 90,000.00, USD 40,000.00 over that role's authority: a control point. Days sales outstanding exactly 60.0 and an invoice exactly 60 days past due both meet their rules. Proposal: a control point first.
 - `CUS-604`: the customer's statement gives USD 12,000.00 open, the system USD 21,500.00: disagree. Proposal: the records disagree.
 - `CUS-605`: a temporary limit for 60 days, which the rules do not cover. Proposal: the rules do not cover it.
-- `CUS-606`: no request is open. Two sentences, and nothing is saved.
-- `CUS-699`: the register holds no such customer. Two sentences, and nothing is saved.
+- `CUS-606`: no request is open. The run stops with the system's sentence and "Nothing was reviewed or saved.", and nothing is saved.
+- `CUS-699`: the register holds no such customer. The run ends at its read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is made up.
 
 ## Where it stops for a person
 

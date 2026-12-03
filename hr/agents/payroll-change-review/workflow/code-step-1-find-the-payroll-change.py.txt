@@ -1,0 +1,21 @@
+# Payroll Change Review, Code step 1: the one payroll change id in the message. The same text as find_change_id in step.py.
+import re
+
+CHANGE_ID = r"\bPCH-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_change_id(message):
+    """The one payroll change id the message names. It is taken by one pattern from anywhere in the message, so the bare
+    id, a sentence that holds it, "change_id: PCH-6101" and the form as JSON all give it. No id, or two different ids,
+    stops the run."""
+    found = sorted(set(re.findall(CHANGE_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one payroll change by its id, for example PCH-6101. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.change_id: read both.
+message = r'''$trigger.message $trigger.change_id'''
+print(find_change_id(message), end="")

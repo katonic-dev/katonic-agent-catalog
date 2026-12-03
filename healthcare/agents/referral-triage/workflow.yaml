@@ -1,34 +1,35 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a referral
-# that is received can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a
-# canvas export.
-name: Referral Triage (automation)
-wraps: referral-triage
+# The workflow of this agent, so that a referral that is received starts it and staff start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the
+# referral, a Tool step reads the referral with every referral criterion measured, Code steps write every row from the
+# access system's fields and sentences and the reply, and a Tool step saves the draft. The system already gives every
+# standing, sentence, statement of the urgency and the register's flag, so there is no model step. It is not a chat
+# agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Referral Triage
+agent: referral-triage
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run checks one referral received against the referral criteria RC-1 to RC-9, saves the triage as a draft and returns it for the referral coordinator at the patient access and flow desk.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
   event: referral            # the organisation's arrival: POST /admin/simulate/referral adds a referral, REF-6170 onward
   schedule: null
-  # The arrival's message carries the new referral's id as its item id. That id fills the form's field.
+  # The arrival carries the new referral's id as its item id, and its message names it in its own words; the first
+  # Code step takes it from there.
 form:
   - {id: referral_id, label: Referral, kind: text, required: true, example: REF-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: referral-triage
-    tier: reasoning
-    message: "Triage referral {{referral_id}}."
-  # No approval step and no tool step. Nothing in a run grades, accepts or rejects a referral, sets an urgency or
-  # books an appointment: the clinician and the referral coordinator do each, and no operation of the organisation
-  # does it.
-result: work                 # the workflow's result is the work step's text
+message: "Triage referral {{referral_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. Nothing in a run grades, accepts or rejects a referral, sets an urgency or books an appointment
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The Patient access and flow desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (REF-6101 to REF-6106). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (REF-6101 to REF-6106). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the triages saved on a referral, and the referral is still received, awaiting triage, with its urgency as the referrer gave it. The draft of REF-6104 holds the RC-9 row that names PAT-1105, marked flag on record.
-  - Started once with REF-6199. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
-  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/referral on the organisation starts one run for the referral that arrived (REF-6170 and up). Record what started, when, and the run it made.
+  - Started once with REF-6199. The run ends at the step that reads the referral, with the system's own words, and nothing is saved.
+  - Started once with no referral id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no referral and that nothing was saved.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the webhook. The first Code step reads the referral in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/referral on the organisation starts one run for the referral that arrived (REF-6170 and up). Record what started, when, the id the first Code step found and the run it made. If the platform can start this workflow only by hand, record that.
   - Referrals arrive from three templates in turn, each received on the organisation date. The first (paediatrics, routine, PAT-1135 from ORG-507) meets every criterion and ends with the proposal for the clinician to grade. The second (dermatology, two week, PAT-1137 from ORG-509) has no booking with 14 days left, so RC-6 is not met and the proposal is a two week booking is due. The third (cardiology, urgent, PAT-1138 from ORG-510) lacks the resting ECG report, so RC-4 is not met and the proposal is back to the referrer. Those are the right answers for those referrals, not faults of the run.
   - Record how the result reached the patient access and flow desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether the row marked flag on record shows as a mark of its own.

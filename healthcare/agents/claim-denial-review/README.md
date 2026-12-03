@@ -29,48 +29,36 @@ For a claim response that denies one or more claim lines, sets out each line as 
 - Give clinical advice, or judge whether the clinical documents support a service.
 - Work out an amount, a date or a filing limit, or read a line by its own reading.
 - Judge a person, or name a cause or a risk the records do not show.
-- Guarantee the same words on every run. The review is a draft for the billing officer. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The organisation's revenue system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The denial review read already gives the claim response, the payer's table entries, the coverage, the approvals and the other claims, so the agent reads none of them apart.
-- The Revenue cycle desk, which sends the claim's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step. Code writes every row and line from the revenue system's fields and sentences.
+- The organisation's revenue system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The denial review read already gives the claim response, the payer's table entries, the coverage, the approvals and the other claims, so the workflow reads none of them apart. Auto-approve the draft save before the first publish.
+- The Revenue cycle desk, which shows the result, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_denial_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft denial review. For the billing officer. Not issued.", a seven-column table (the first column is #, the third is What the records show and the seventh is called Mark) with one row for each line, the filing limit and a flagged patient, and a last line that starts "Proposal:". What the records show stands third so that the desk, which shows at most three cells between the first two columns and Mark, shows the system's sentence.
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies, and is what the desk's instruction for the kind follows. The reply keeps the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft denial review. For the billing officer. Not issued.", a seven-column table (the first column is #, the third is What the records show and the seventh is called Mark) with one row for each line, the filing limit and a flagged patient, and a last line that starts "Proposal:". What the records show stands third so that the desk, which shows at most three cells between the first two columns and Mark, shows the system's sentence. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Claim Denial Review (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Claim Denial Review".
 - **The form.** One field, "Claim": the claim's id.
-- **What a run does.** One work step hands the agent the message "Review the denial on claim" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A call when a claim response with a denied line arrives, with the claim's id. On the invented organisation, `POST /admin/simulate/claim-response-denial` makes that call for the demo, adding a claim from `CLM-8270` with its response from `CRS-8370`. A duplicate denial with no paid claim beside it ends with an appeal; a reference to an approval whose window ended before the date of service, and an amount above the agreed fee, end with accept the adjustment.
+- **What else starts it.** A call when a claim response with a denied line arrives, with the claim's id. On the simulated organisation, `POST /admin/simulate/claim-response-denial` makes that call for the demo, adding a claim from `CLM-8270` with its response from `CRS-8370`. A duplicate denial with no paid claim beside it ends with an appeal; a reference to an approval whose window ended before the date of service, and an amount above the agreed fee, end with accept the adjustment.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one start by the call.
 
 ## Try it
 
-Against the invented organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
+Against the simulated organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
 
 - `CLM-8201`: line 1 denied for no authorisation, but `PA-8111` covers the date of service and the line carries the reference: records contradict. Line 2 paid. Filing limit 20 working days, last date 9 Dec 2026, with Charter Day not counted. Proposal: appeal.
 - `CLM-8202`: denied for a missing reference; `PA-8112` covers the date and the reference is missing from the line. The filing limit ends on 30 Nov 2026, the day of the review, and is in time. Proposal: correct and resubmit.
 - `CLM-8203`: an amount above the agreed fee, carried by the organisation under the contract, and a duplicate of `CLM-8213`, already paid: both supported. Proposal: accept the adjustment.
 - `CLM-8204`: coverage not active, by the payer; the coverage record shows it open and the payer's eligibility reply gives a last day of 31 Oct 2026: disagree. The register's vulnerability flag takes a row of its own. Proposal: the records disagree.
 - `CLM-8205`: a reason code, `TMH-990`, that the payer's table does not hold, sent with no words: rules silent. The filing limit passed on 27 Nov 2026. Proposal: the rules are silent.
-- `CLM-8299`: the system holds no such claim. Two sentences, and nothing is saved.
+- `CLM-8299`: the system holds no such claim. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented organisation is invented.
+Everyone and everything in the simulated organisation is made up.
 
 ## Where it stops for a person
 

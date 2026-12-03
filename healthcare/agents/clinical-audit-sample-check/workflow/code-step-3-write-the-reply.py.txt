@@ -1,0 +1,175 @@
+# Clinical Audit Sample Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+PERCENT = r"(\d+(?:\.\d+)?)% against (\d+)%"
+BY_EACH = r"so the percentage is given by each: (.+?), against (\d+%)\."
+AUTHOR = "Clinical Audit Sample Check (workflow form)"
+FLAG_MARK = "recorded"
+SILENT = "for the clinical audit lead, the standards are silent"
+DISAGREE = "for the clinical audit lead, the records disagree"
+NOT_FINAL = "back to the ward, a document not final"
+BELOW = "for the clinical audit lead, a standard below target"
+ON_TARGET = "for the clinical audit lead, every standard on or above target"
+DECIDES = "The clinical audit lead decides what the results mean."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _worked(case):
+    return case["added_by_the_organisation"]
+
+
+def _results_of(case, standard, result=None):
+    return [x for x in _worked(case)["results"] if x["standard"] == standard and (result is None or x["result"] == result)]
+
+
+def _flagged(case):
+    """The patients the register flags, each once, in the order of the sampled records."""
+    out, seen = [], []
+    for p in _worked(case)["patients"]:
+        if isinstance(p, dict) and p.get("flag_kind") and p["id"] not in seen:
+            seen.append(p["id"])
+            out.append(p)
+    return out
+
+
+def _proposal(case):
+    """Step 8 of the instructions: the first of the five that holds. A flag row changes nothing here."""
+    marks = [r["mark"] for r in _worked(case)["table_rows"]]
+    if "rules silent" in marks:
+        return SILENT
+    if "disagree" in marks:
+        return DISAGREE
+    if "unclear" in marks:
+        return NOT_FINAL
+    if "target not met" in marks:
+        return BELOW
+    return ON_TARGET
+
+
+def _record_of(case, patient_id):
+    """The first sampled record of a patient, written in full with the patient."""
+    for x in _worked(case)["results"]:
+        if x["patient_id"] == patient_id:
+            return x["written"]
+    return None
+
+
+def _named_by_disagree(case, standard):
+    """The records the system names where two records disagree on a standard: the pharmacy system, and so on."""
+    names = []
+    for x in _results_of(case, standard, "disagree"):
+        for by in (x.get("facts") or {}).get("results_by_record") or []:
+            if by.get("recorded_in") and _plain(by["recorded_in"]) not in names:
+                names.append(_plain(by["recorded_in"]))
+    return names
+
+
+def _row(standard, records, shows, source, mark):
+    return {"standard": _plain(standard), "records": _plain(records) or "-", "what_the_records_show": _plain(shows),
+            "source": _plain(source) or "-", "mark": mark}
+
+
+def check_rows(case):
+    """The system's rows of the table in its order, then one row of its own for each flagged patient. What the records
+    show is the system's sentence whole, the mark is the system's, and the Source is the sample (and, where two records
+    disagree, each record the system names)."""
+    rows = []
+    for r in _worked(case)["table_rows"]:
+        source = [case["id"]] + (_named_by_disagree(case, r["standard"]) if r["mark"] == "disagree" else [])
+        rows.append(_row(r["standard"], r["records"], r["what_the_records_show"], "; ".join(source), r["mark"]))
+    for f, p in zip(_worked(case)["flags"], _flagged(case)):
+        rows.append(_row(f["item"], _record_of(case, p["id"]), f["sentence"], f["source"], FLAG_MARK))
+    return rows
+
+
+def _percent_said(s):
+    """A standard's percentage against its target, in the words of the system's own sentence."""
+    sid, sentence = s["standard"], _plain(s["sentence"])
+    if s["standing"] in ("target met", "target not met"):
+        return "%s %s, %s" % (sid, re.search(PERCENT, sentence).group(0), s["standing"])
+    if s["standing"] == "disagree":
+        found = re.search(BY_EACH, sentence)
+        return "%s by each record: %s, against %s" % (sid, found.group(1), found.group(2))
+    if s["standing"] == "rules silent":
+        return "%s's percentage cannot be told" % sid
+    return "%s no percentage can be told, every record not applicable" % sid
+
+
+def summary_lines(case):
+    """At most four lines; the Saved line is the last and is written once the system has said the draft was saved."""
+    worked = _worked(case)
+    ready = "marked ready %s" % worked["ready_on_written_out"] if case["ready_on"] else "not marked ready"
+    lines = ["%s: %s, %s %s, drawn %s, %s; state: %s." % (case["id"], case["audit"], worked["place"]["id"], worked["place"]["name"],
+                                                 worked["drawn_on_written_out"], ready, case["state"])]
+    said = "; ".join(_percent_said(s) for s in worked["standards"]) + "."
+    open_points = []
+    for x in worked["results"]:
+        if x["result"] == "unclear":
+            open_points.append("%s unclear for %s, the only document not final, so the percentage may change" % (x["standard"], x["written"]))
+        elif x["result"] == "disagree":
+            open_points.append("%s disagree for %s, both records shown and neither chosen" % (x["standard"], x["written"]))
+        elif x["result"] == "rules silent":
+            open_points.append("%s rules silent for %s" % (x["standard"], x["written"]))
+    lines.append(said + (" " + "; ".join(open_points) + "." if open_points else ""))
+    flagged = _flagged(case)
+    if flagged:
+        lines.append("Flagged patient%s: %s. The flag changes no result and no proposal." % (
+            "s" if len(flagged) > 1 else "",
+            "; ".join("%s %s, %s: %s" % (p["id"], p["name"], p["flag_kind"], p["flag_reason"]) for p in flagged)))
+    first = []
+    for x in worked["results"]:
+        if x["result"] == "unclear":
+            first.append("the ward finishes the document that is not final for %s on %s" % (x["written"], x["standard"]))
+        elif x["result"] == "disagree":
+            first.append("the clinical audit lead settles the two records of %s on %s" % (x["written"], x["standard"]))
+        elif x["result"] == "rules silent":
+            first.append("the clinical audit lead decides %s for %s, where the standards are silent" % (x["standard"], x["written"]))
+    lines.append(DECIDES + (" First: %s." % "; ".join(first) if first else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_audit_check, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"sample_id": case["id"], "rows": check_rows(case), "proposal": _proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The quality system did not say that the check of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("drafted_by", "sample_id")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR \
+            or draft.get("sample_id", case["id"]) != case["id"]:
+        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
+                         "Read the checks saved on the sample before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the check is saved as a draft. The sample is unchanged and nothing was passed or failed." % draft["version"],
+        "", "Draft audit check. For the clinical audit lead. Not issued.", "",
+        "| # | Standard | Records | What the records show | Source | Mark |",
+        "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["standard"], r["records"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_audit_sample_check}}
+saved = {{n_save_audit_check}}
+print(render_reply(case, saved), end="")

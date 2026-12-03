@@ -27,46 +27,34 @@ Answers each fact a customer disputes about a delivery (delivered, on time, comp
 - Say whether a signature is genuine or forged.
 - Work out a time against the promise or a difference in a count of its own, or answer a fact by its own reading.
 - Judge a person, the driver or the customer, or name a cause or a motive the records do not show.
-- Guarantee the same words on every run. The review is a draft for the customer service team leader. Run the tests on your own model before you rely on it.
+- Answer a question after the review. A workflow does one job on one message.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The operator's freight system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review read already gives the shipment, the proof of delivery and the customer's authorised receivers, so the agent reads none of them apart.
-- The Freight and fleet desk, which sends the dispute's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Freight and fleet desk, which sends the dispute's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_delivery_dispute_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft proof of delivery review. For the customer service team leader. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Disputed fact cell names the fact and is never a dash) with one row for each disputed fact and one for a customer's statement about the signature, and a last line that starts "Proposal:".
-5. The ten tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the freight system's read gives every disputed fact, answer, standing and sentence the reply needs, and code writes the reply. A dispute the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Proof of Delivery Dispute Review (automation)".
-- **The form.** One field, "Proof of delivery dispute": the dispute's id.
-- **What a run does.** One work step hands the agent the message "Review proof of delivery dispute" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a customer disputes a delivery, the arrival `pod-dispute` calls the workflow's webhook with the dispute's id. On the invented operator, `POST /admin/simulate/pod-dispute` makes one arrive, numbered from `POD-7370`, on a delivered shipment numbered from `SHP-7180`.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `PORT_TODAY=2026-11-30`:
+Against the simulated operator at its starting data, started with `PORT_TODAY=2026-11-30`:
 
 - `POD-7301`: a delivery event inside the geofence times, signed by a person on the customer's list. The customer's "nobody of ours signed for it" is recorded in a row of its own. Proposal: every disputed fact yes.
 - `POD-7302`: 18 cartons against 20, received in good order. Proposal: a disputed fact no.
 - `POD-7303`: delivered exactly at the 12:00 appointment, and the goods signed for unchecked. Proposal: a disputed fact unknown.
 - `POD-7304`: 50 minutes before the appointment by the delivery event, 1 hour 25 after it by the tracker: disagree. Proposal: the records disagree.
 - `POD-7305`: the customer holds no list of authorised receivers: rules silent. Its statement on the signature is recorded, not judged. Proposal: the rules do not cover it.
-- `POD-7399`: the system holds no such dispute. Two sentences, and nothing is saved.
+- `POD-7399`: the system holds no such dispute. The run stops at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is made up.
 
 ## Where it stops for a person
 

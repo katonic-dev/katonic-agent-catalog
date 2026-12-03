@@ -23,7 +23,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's form, sends one message with the
 # cost centre and the month and reads the reply. One read gives the month whole:
 # the budget line with the cost centre from the register and the budget holder;
 # each account line with its budget, its budget action, its actual, each

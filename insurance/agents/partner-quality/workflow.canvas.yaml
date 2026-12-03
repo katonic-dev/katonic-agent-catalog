@@ -1,60 +1,149 @@
-# The canvas of this workflow in the form the workflow builder reads. It follows the canvas of
-# Settlement Calculation, with this agent's name, field and message in place.
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
 #
-# To use it: publish the chat agent first. Then New agent, "Automate a process", "Blank workflow", open YAML,
-# put this text in place of what is there, and press Apply. Open the Agent step and pick your published
-# Partner Quality agent as its specialist.
-# If yours does not take it, build the three steps by hand as insurance/BUILD-ON-A-CLUSTER.md says.
-#
-# The start here is by hand, with the form. The file workflow.yaml beside this one says what else starts it
-# (an event, a clock or a call): set that as the source in the Request step's Config.
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated insurer: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
 type: workflow_dag
 version: 1
 canvas:
-  width: 1280
+  width: 2200
   height: 460
 nodes:
-  - id: n_request
-    kind: in
-    position:
-      x: 120
-      'y': 80
-    width: null
-    title: Request
-    sub: "Started by hand, by an event or by a clock"
-    badge: null
-    config:
-      inputs:
-        - id: partner_id
-          type: text
-          label: "Partner, for example PTN-0000"
-          required: true
-  - id: n_work
-    kind: agent
-    position:
-      x: 380
-      'y': 80
-    width: null
-    title: "Partner Quality"
-    sub: "The Partner Quality agent does the whole job"
-    badge: null
-    config:
-      message: "Review partner $trigger.partner_id."
-      agent_id: PICK-YOUR-PUBLISHED-AGENT   # set by picking the specialist in the Agent step
-      agent_type: chat
-      display_name: "Partner Quality"
-  - id: n_done
-    kind: out
-    position:
-      x: 640
-      'y': 80
-    width: null
-    title: Result
-    sub: ''
-    badge: null
-    config:
-      shape: $n_work.text
-      sideEffect: none
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: partner_id
+      type: text
+      label: Partner, for example PTN-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_partner
+  title: Find the partner
+  kind: code
+  config:
+    language: python
+    code: "# Partner Quality, Code step 1: the one partner id in the message. The same text as find_partner_id in step.py.\nimport re\n\nPARTNER_ID = r\"\\bPTN-\\d{4}\\b\"\nNOTHING = \"Nothing was reviewed or saved.\"\n\n\ndef find_partner_id(message):\n    \"\"\"The one partner the message names. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(re.findall(PARTNER_ID, message or \"\")))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one partner by its id, for example PTN-8903. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\nmessage = r'''$trigger.message'''\nprint(find_partner_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_partner
+  title: Read the partner
+  kind: tool
+  config:
+    args: '{"partner_id": "$n_find_the_partner.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_partner (reinsurance connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Partner Quality, Code step 2: check the partner's read against itself and print the body of the save. The same text\n# as save_body in step.py. Every result and every sentence is the system's.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date\n\nLEVEL_RESULTS = {\"met\": \"met\", \"not_met\": \"not met\", \"cannot_tell\": \"cannot tell\"}\nCREDENTIAL_RESULTS = {\"valid\": \"valid\", \"expires_within_the_notice_window\": \"warning\", \"expired\": \"expired\"}\nREPORT = \"report_on_time\"                       # the service level that is a date and not a figure\nAUTHOR = \"Partner Quality (workflow form)\"\nNOTHING = \"Nothing was reviewed or saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _number(value):\n    return isinstance(value, (int, float)) and not isinstance(value, bool)\n\n\ndef long_date(iso):\n    day = date.fromisoformat(iso)\n    return \"%d %s %d\" % (day.day, MONTHS[day.month - 1], day.year)\n\n\ndef checked_partner(partner, asked_for=\"\"):\n    \"\"\"The partner's read as a Python value, or a stop. The measure must be the one for this partner, its contract,\n    its period and its credentials, and it must agree with itself: this is what a wrongly wired step would break.\"\"\"\n    partner = _loaded(partner)\n    m = partner.get(\"measured\") if isinstance(partner, dict) else None\n    if not isinstance(m, dict) or not partner.get(\"partner_id\") or not isinstance(partner.get(\"contract\"), dict) or not isinstance(partner.get(\"period\"), dict):\n        raise SystemExit(\"The partner was not read with its contract, its period and the system's measure. %s\" % NOTHING)\n    pid, contract, period = partner[\"partner_id\"], partner[\"contract\"], partner[\"period\"]\n    if asked_for and pid != asked_for:\n        raise SystemExit(\"The message names %s and the partner that was read is %s. %s\" % (asked_for, pid, NOTHING))\n    if m.get(\"partner_id\") != pid:\n        raise SystemExit(\"The measure that was read is for %s and the partner is %s. %s\" % (m.get(\"partner_id\"), pid, NOTHING))\n    faults = []\n    if (m.get(\"period_start\"), m.get(\"period_end\")) != (period.get(\"period_start\"), period.get(\"period_end\")) or not m.get(\"measured_on\"):\n        faults.append(\"it is not for the period of the partner's figures, or gives no date it was taken on\")\n    levels = m.get(\"service_levels\") if isinstance(m.get(\"service_levels\"), list) else []\n    agreed = [(x.get(\"term\"), x.get(\"metric\"), x.get(\"limit\"), x.get(\"unit\")) for x in contract.get(\"service_levels\") or []]\n    if not levels or [(x.get(\"term\"), x.get(\"metric\"), x.get(\"limit\"), x.get(\"unit\")) for x in levels] != agreed or len({a[0] for a in agreed}) != len(agreed):\n        faults.append(\"its service levels are not those of the contract, each once, with the contract's limits\")\n    elif any(x.get(\"result\") not in LEVEL_RESULTS or not x.get(\"metric_label\") or not str(x.get(\"sentence\") or \"\").startswith(\"%s:\" % x[\"term\"]) for x in levels):\n        faults.append(\"a service level has no result of the system's three, or no sentence of its own\")\n    elif any((x[\"result\"] == \"cannot_tell\") is not (x.get(\"measured\") is None) for x in levels if x[\"metric\"] != REPORT):\n        faults.append(\"a service level that cannot be told carries a figure, or one that can be told carries none\")\n    elif any(not x.get(\"due_on\") for x in levels if x[\"metric\"] == REPORT):\n        faults.append(\"the monthly report has no date it was due by\")\n    window = (contract.get(\"credentials_term\") or {}).get(\"notice_window_days\")\n    term = (contract.get(\"credentials_term\") or {}).get(\"term\")\n    held = [(c.get(\"credential_id\"), c.get(\"expires_on\")) for c in partner.get(\"credentials\") or []]\n    credentials = m.get(\"credentials\") if isinstance(m.get(\"credentials\"), list) else []\n    if [(c.get(\"credential_id\"), c.get(\"expires_on\")) for c in credentials] != held or len({h[0] for h in held}) != len(held):\n        faults.append(\"its credentials are not those of the partner, each once, with their expiry dates\")\n    elif any(c.get(\"result\") not in CREDENTIAL_RESULTS or not c.get(\"sentence\") or not c.get(\"kind_label\") or not c.get(\"name\")\n             or c.get(\"term\") != term or c.get(\"notice_window_days\") != window for c in credentials) or (credentials and not _number(window)):\n        faults.append(\"a credential has no result of the system's three, no sentence, or not the credentials term and the notice window of the contract\")\n    if not faults:\n        not_met = [x[\"term\"] for x in levels if x[\"result\"] == \"not_met\"] + [c[\"credential_id\"] for c in credentials if c[\"result\"] == \"expired\"]\n        cannot = [x[\"term\"] for x in levels if x[\"result\"] == \"cannot_tell\"]\n        warnings = [c[\"credential_id\"] for c in credentials if c[\"result\"] == \"expires_within_the_notice_window\"]\n        overall = \"not_met\" if not_met else \"cannot_tell\" if cannot else \"warning\" if warnings else \"within\"\n        if [m.get(\"not_met\"), m.get(\"cannot_tell\"), m.get(\"warnings\"), m.get(\"overall\"), m.get(\"needs_a_person\")] != [not_met, cannot, warnings, overall, bool(cannot)] or not m.get(\"overall_label\"):\n            faults.append(\"its overall result and its lists of items do not follow from its own results\")\n    if faults:\n        raise SystemExit(\"The measure of %s was not accepted: %s. %s\" % (pid, \"; \".join(faults), NOTHING))\n    return partner\n\n\ndef findings(measure):\n    \"\"\"One entry for each item the system lists as not met, as a warning or as one that cannot be told, in the system's\n    order: the item, the result in the form the save asks for, and the system's sentence for it.\"\"\"\n    out = [(x[\"term\"], x[\"result\"], x[\"sentence\"]) for x in measure[\"service_levels\"] if x[\"result\"] != \"met\"]\n    out += [(c[\"credential_id\"], \"not_met\" if c[\"result\"] == \"expired\" else \"warning\", c[\"sentence\"]) for c in measure[\"credentials\"] if c[\"result\"] != \"valid\"]\n    return out\n\n\ndef suggested_step(measure):\n    \"\"\"The chat form's rule and no other: no action when the partner is within; ask for the missing figure when the\n    overall result cannot be told; ask for the renewed credential on a warning, or when only credentials are not\n    met; a review meeting when a service level is not met.\"\"\"\n    if measure[\"overall\"] == \"within\":\n        return \"no_action\"\n    if measure[\"overall\"] == \"cannot_tell\":\n        return \"ask_the_partner_for_the_missing_figure\"\n    if measure[\"overall\"] == \"warning\" or not [x for x in measure[\"service_levels\"] if x[\"result\"] == \"not_met\"]:\n        return \"ask_for_the_renewed_credential\"\n    return \"review_meeting_with_the_partner\"\n\n\ndef first_line(partner):\n    m = partner[\"measured\"]\n    return \"%s: %s, %s, %s to %s, measured on %s.\" % (partner[\"partner_id\"], partner.get(\"name\", \"\"), partner.get(\"kind_label\", \"\"),\n                                                      long_date(m[\"period_start\"]), long_date(m[\"period_end\"]), long_date(m[\"measured_on\"]))\n\n\ndef save_body(partner, asked_for=\"\"):\n    \"\"\"The body of save_partner_review. The overall result, the findings and every sentence are the system's. A\n    partner that is within has no findings and is saved like any other.\"\"\"\n    partner = checked_partner(partner, asked_for)\n    m = partner[\"measured\"]\n    found = findings(m)\n    return {\"overall\": m[\"overall\"], \"findings\": [{\"item\": item, \"result\": result, \"evidence\": sentence} for item, result, sentence in found],\n            \"needs_a_person\": \"yes\" if m[\"needs_a_person\"] else \"no\", \"suggested_step\": suggested_step(m),\n            \"summary\": \" \".join([first_line(partner), \"Overall: %s.\" % m[\"overall_label\"]] + [sentence for _, _, sentence in found]),\n            \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\npartner = {{n_get_partner}}\nprint(json.dumps(save_body(partner, \"$n_find_the_partner.result\")), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_partner_review
+  title: Save the review
+  kind: tool
+  config:
+    args: '{"partner_id": "$n_find_the_partner.result", "body": "$n_build_the_review.json"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_partner_review (reinsurance connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Partner Quality, Code step 3: write the reply from the partner's read and the saved review. The same text as\n# render_reply in step.py. No model writes any of it.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date\n\nLEVEL_RESULTS = {\"met\": \"met\", \"not_met\": \"not met\", \"cannot_tell\": \"cannot tell\"}\nCREDENTIAL_RESULTS = {\"valid\": \"valid\", \"expires_within_the_notice_window\": \"warning\", \"expired\": \"expired\"}\nREPORT = \"report_on_time\"                       # the service level that is a date and not a figure\nON_THE_LIMIT = \"exactly on the limit\"           # the system's words for a figure that is on its limit and meets it\nDECIMALS = {\"days\": 1, \"percent\": 2}            # how the system's sentences write a figure of each unit\nDRAFT_FIELDS = (\"overall\", \"needs_a_person\", \"suggested_step\", \"summary\", \"drafted_by\")\nMEASURE_FIELDS = (\"overall\", \"not_met\", \"warnings\", \"cannot_tell\", \"needs_a_person\")\nAUTHOR = \"Partner Quality (workflow form)\"\nNOTHING = \"Nothing was reviewed or saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _number(value):\n    return isinstance(value, (int, float)) and not isinstance(value, bool)\n\n\ndef long_date(iso):\n    day = date.fromisoformat(iso)\n    return \"%d %s %d\" % (day.day, MONTHS[day.month - 1], day.year)\n\n\ndef figure(value, unit):\n    \"\"\"A figure with its unit, written as the system's sentences write it. No digit is changed.\"\"\"\n    return \"%.*f %s\" % (DECIMALS[unit], value, unit) if unit in DECIMALS else \"%s %s\" % (value, unit)\n\n\ndef checked_partner(partner, asked_for=\"\"):\n    \"\"\"The partner's read as a Python value, or a stop. The measure must be the one for this partner, its contract,\n    its period and its credentials, and it must agree with itself: this is what a wrongly wired step would break.\"\"\"\n    partner = _loaded(partner)\n    m = partner.get(\"measured\") if isinstance(partner, dict) else None\n    if not isinstance(m, dict) or not partner.get(\"partner_id\") or not isinstance(partner.get(\"contract\"), dict) or not isinstance(partner.get(\"period\"), dict):\n        raise SystemExit(\"The partner was not read with its contract, its period and the system's measure. %s\" % NOTHING)\n    pid, contract, period = partner[\"partner_id\"], partner[\"contract\"], partner[\"period\"]\n    if asked_for and pid != asked_for:\n        raise SystemExit(\"The message names %s and the partner that was read is %s. %s\" % (asked_for, pid, NOTHING))\n    if m.get(\"partner_id\") != pid:\n        raise SystemExit(\"The measure that was read is for %s and the partner is %s. %s\" % (m.get(\"partner_id\"), pid, NOTHING))\n    faults = []\n    if (m.get(\"period_start\"), m.get(\"period_end\")) != (period.get(\"period_start\"), period.get(\"period_end\")) or not m.get(\"measured_on\"):\n        faults.append(\"it is not for the period of the partner's figures, or gives no date it was taken on\")\n    levels = m.get(\"service_levels\") if isinstance(m.get(\"service_levels\"), list) else []\n    agreed = [(x.get(\"term\"), x.get(\"metric\"), x.get(\"limit\"), x.get(\"unit\")) for x in contract.get(\"service_levels\") or []]\n    if not levels or [(x.get(\"term\"), x.get(\"metric\"), x.get(\"limit\"), x.get(\"unit\")) for x in levels] != agreed or len({a[0] for a in agreed}) != len(agreed):\n        faults.append(\"its service levels are not those of the contract, each once, with the contract's limits\")\n    elif any(x.get(\"result\") not in LEVEL_RESULTS or not x.get(\"metric_label\") or not str(x.get(\"sentence\") or \"\").startswith(\"%s:\" % x[\"term\"]) for x in levels):\n        faults.append(\"a service level has no result of the system's three, or no sentence of its own\")\n    elif any((x[\"result\"] == \"cannot_tell\") is not (x.get(\"measured\") is None) for x in levels if x[\"metric\"] != REPORT):\n        faults.append(\"a service level that cannot be told carries a figure, or one that can be told carries none\")\n    elif any(not x.get(\"due_on\") for x in levels if x[\"metric\"] == REPORT):\n        faults.append(\"the monthly report has no date it was due by\")\n    window = (contract.get(\"credentials_term\") or {}).get(\"notice_window_days\")\n    term = (contract.get(\"credentials_term\") or {}).get(\"term\")\n    held = [(c.get(\"credential_id\"), c.get(\"expires_on\")) for c in partner.get(\"credentials\") or []]\n    credentials = m.get(\"credentials\") if isinstance(m.get(\"credentials\"), list) else []\n    if [(c.get(\"credential_id\"), c.get(\"expires_on\")) for c in credentials] != held or len({h[0] for h in held}) != len(held):\n        faults.append(\"its credentials are not those of the partner, each once, with their expiry dates\")\n    elif any(c.get(\"result\") not in CREDENTIAL_RESULTS or not c.get(\"sentence\") or not c.get(\"kind_label\") or not c.get(\"name\")\n             or c.get(\"term\") != term or c.get(\"notice_window_days\") != window for c in credentials) or (credentials and not _number(window)):\n        faults.append(\"a credential has no result of the system's three, no sentence, or not the credentials term and the notice window of the contract\")\n    if not faults:\n        not_met = [x[\"term\"] for x in levels if x[\"result\"] == \"not_met\"] + [c[\"credential_id\"] for c in credentials if c[\"result\"] == \"expired\"]\n        cannot = [x[\"term\"] for x in levels if x[\"result\"] == \"cannot_tell\"]\n        warnings = [c[\"credential_id\"] for c in credentials if c[\"result\"] == \"expires_within_the_notice_window\"]\n        overall = \"not_met\" if not_met else \"cannot_tell\" if cannot else \"warning\" if warnings else \"within\"\n        if [m.get(\"not_met\"), m.get(\"cannot_tell\"), m.get(\"warnings\"), m.get(\"overall\"), m.get(\"needs_a_person\")] != [not_met, cannot, warnings, overall, bool(cannot)] or not m.get(\"overall_label\"):\n            faults.append(\"its overall result and its lists of items do not follow from its own results\")\n    if faults:\n        raise SystemExit(\"The measure of %s was not accepted: %s. %s\" % (pid, \"; \".join(faults), NOTHING))\n    return partner\n\n\ndef findings(measure):\n    \"\"\"One entry for each item the system lists as not met, as a warning or as one that cannot be told, in the system's\n    order: the item, the result in the form the save asks for, and the system's sentence for it.\"\"\"\n    out = [(x[\"term\"], x[\"result\"], x[\"sentence\"]) for x in measure[\"service_levels\"] if x[\"result\"] != \"met\"]\n    out += [(c[\"credential_id\"], \"not_met\" if c[\"result\"] == \"expired\" else \"warning\", c[\"sentence\"]) for c in measure[\"credentials\"] if c[\"result\"] != \"valid\"]\n    return out\n\n\ndef suggested_step(measure):\n    \"\"\"The chat form's rule and no other: no action when the partner is within; ask for the missing figure when the\n    overall result cannot be told; ask for the renewed credential on a warning, or when only credentials are not\n    met; a review meeting when a service level is not met.\"\"\"\n    if measure[\"overall\"] == \"within\":\n        return \"no_action\"\n    if measure[\"overall\"] == \"cannot_tell\":\n        return \"ask_the_partner_for_the_missing_figure\"\n    if measure[\"overall\"] == \"warning\" or not [x for x in measure[\"service_levels\"] if x[\"result\"] == \"not_met\"]:\n        return \"ask_for_the_renewed_credential\"\n    return \"review_meeting_with_the_partner\"\n\n\ndef first_line(partner):\n    m = partner[\"measured\"]\n    return \"%s: %s, %s, %s to %s, measured on %s.\" % (partner[\"partner_id\"], partner.get(\"name\", \"\"), partner.get(\"kind_label\", \"\"),\n                                                      long_date(m[\"period_start\"]), long_date(m[\"period_end\"]), long_date(m[\"measured_on\"]))\n\n\ndef save_body(partner, asked_for=\"\"):\n    \"\"\"The body of save_partner_review. The overall result, the findings and every sentence are the system's. A\n    partner that is within has no findings and is saved like any other.\"\"\"\n    partner = checked_partner(partner, asked_for)\n    m = partner[\"measured\"]\n    found = findings(m)\n    return {\"overall\": m[\"overall\"], \"findings\": [{\"item\": item, \"result\": result, \"evidence\": sentence} for item, result, sentence in found],\n            \"needs_a_person\": \"yes\" if m[\"needs_a_person\"] else \"no\", \"suggested_step\": suggested_step(m),\n            \"summary\": \" \".join([first_line(partner), \"Overall: %s.\" % m[\"overall_label\"]] + [sentence for _, _, sentence in found]),\n            \"drafted_by\": AUTHOR}\n\n\ndef reason_line(partner):\n    \"\"\"Why, in the system's own sentences: each item not met, expired, warned or not told; or that everything is met,\n    with each service level the system says is exactly on its limit.\"\"\"\n    m = partner[\"measured\"]\n    note = (partner[\"period\"].get(\"note\") or \"\").strip()\n    parts = [\"%s: %s\" % (\"Cannot tell\" if x[\"result\"] == \"cannot_tell\" else \"Not met\", x[\"sentence\"] + (\" \" + note if x[\"result\"] == \"cannot_tell\" and note else \"\"))\n             for x in m[\"service_levels\"] if x[\"result\"] != \"met\"]\n    parts += [\"%s: %s, %s\" % (\"Expired\" if c[\"result\"] == \"expired\" else \"Warning\", c[\"credential_id\"], c[\"sentence\"]) for c in m[\"credentials\"] if c[\"result\"] != \"valid\"]\n    if parts:\n\
+      \        return \" \".join(parts)\n    return \"Every service level is met and every credential is valid.\" + \"\".join(\n        \" %s is exactly on the limit and is met.\" % x[\"term\"] for x in m[\"service_levels\"] if ON_THE_LIMIT in x[\"sentence\"])\n\n\ndef proposal_line(partner):\n    \"\"\"The last line: one of the two the chat form allows for one partner.\"\"\"\n    m = partner[\"measured\"]\n    if m[\"overall\"] == \"within\":\n        return \"Proposal: no action: %s is within its service levels and its credentials are valid\" % partner[\"partner_id\"]\n    return \"Proposal: for the supplier manager: %s; not met: %s; warning: %s; cannot tell, needs a person: %s\" % (\n        partner[\"partner_id\"], \", \".join(m[\"not_met\"]) or \"none\", \", \".join(m[\"warnings\"]) or \"none\", \", \".join(m[\"cannot_tell\"]) or \"none\")\n\n\ndef table_rows(partner):\n    \"\"\"The rows of the table for one partner, in two groups: the service levels, then the credentials. Each row:\n    item, term, measured, limit, mark, note.\"\"\"\n    m, rows = partner[\"measured\"], []\n    note = (partner[\"period\"].get(\"note\") or \"\").strip()\n    for x in m[\"service_levels\"]:\n        if x[\"metric\"] == REPORT:\n            measured = \"received %s\" % long_date(x[\"received_on\"]) if x.get(\"received_on\") else \"not received\"\n            limit = \"due by %s\" % long_date(x[\"due_on\"])\n        else:\n            measured = \"not reported\" if x[\"result\"] == \"cannot_tell\" else figure(x[\"measured\"], x[\"unit\"])\n            limit = figure(x[\"limit\"], x[\"unit\"])\n        rows.append((x[\"metric_label\"], x[\"term\"], measured, limit, LEVEL_RESULTS[x[\"result\"]],\n                     x[\"sentence\"] + (\" \" + note if x[\"result\"] == \"cannot_tell\" and note else \"\")))\n    for c in m[\"credentials\"]:\n        rows.append((\"%s: %s (%s)\" % (c[\"credential_id\"], c[\"kind_label\"], c[\"name\"]), c[\"term\"],\n                     \"%s %s\" % (\"expired\" if c[\"result\"] == \"expired\" else \"expires\", long_date(c[\"expires_on\"])),\n                     \"notice window %s days\" % c[\"notice_window_days\"], CREDENTIAL_RESULTS[c[\"result\"]], c[\"sentence\"]))\n    return rows\n\n\ndef render_reply(partner, saved):\n    \"\"\"The reply in the chat form's shape for one partner. It is written only when the system said the review was\n    saved, and the system's own measure stored with the draft is the measure that was read.\"\"\"\n    partner, saved = checked_partner(partner), _loaded(saved)\n    body, m = save_body(partner), partner[\"measured\"]\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    pid = partner[\"partner_id\"]\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The reinsurance and partners system did not say that the review of %s was saved. No reply was written.\" % pid)\n    kept = [{k: f.get(k) for k in (\"item\", \"result\", \"evidence\")} for f in draft.get(\"findings\") or [] if isinstance(f, dict)]\n    own = draft.get(\"measured_by_the_system\")\n    if kept != body[\"findings\"] or [draft.get(k) for k in DRAFT_FIELDS] != [body[k] for k in DRAFT_FIELDS] \\\n            or not isinstance(own, dict) or [own.get(k) for k in MEASURE_FIELDS] != [m[k] for k in MEASURE_FIELDS]:\n        raise SystemExit(\"The saved review of %s, version %s, does not hold the results that were read, or the system's own measure stored with it \"\n                         \"is not the measure that was read. No reply was written. Read the reviews saved on the partner before relying on any of them.\"\n                         % (pid, draft[\"version\"]))\n    decide = {\"within\": \"There is nothing for the supplier manager to decide.\",\n              \"cannot_tell\": \"A person must get the missing figure before the service level can be measured. Nothing is assumed.\"}.get(\n        m[\"overall\"], \"The supplier manager decides what follows from this review.\")\n    out = [\"Summary\", first_line(partner), \"Overall: %s.\" % m[\"overall_label\"], reason_line(partner), decide,\n           \"Saved: the review was saved as version %s.\" % draft[\"version\"],\n           \"\", \"Draft partner review. For the supplier manager. Not issued.\", \"\",\n           \"| # | Item | Term | Measured | Limit | Mark | Note |\", \"|---|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s |\" % (n, \" | \".join(_plain(cell) for cell in row)) for n, row in enumerate(table_rows(partner), start=1)]\n    return \"\\n\".join(out + [\"\", proposal_line(partner)])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\npartner = {{n_get_partner}}\nsaved = {{n_save_partner_review}}\nprint(render_reply(partner, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
 edges:
-  - {id: e_1, label: null, source: n_request, target: n_work, animated: false, condition: null, source_handle: right, target_handle: left}
-  - {id: e_2, label: null, source: n_work, target: n_done, animated: false, condition: null, source_handle: right, target_handle: left}
+- id: e1
+  source: n_trigger
+  target: n_find_the_partner
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_partner
+  target: n_get_partner
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_partner
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_partner_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_partner_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

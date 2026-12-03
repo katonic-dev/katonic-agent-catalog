@@ -1,5 +1,5 @@
 # Eight tests. A test passes only when it passes five runs in a row.
-# Right answers come from the supplier payments and questions section of demo-retailer/SCENARIOS.md: the invented
+# Right answers come from the supplier payments and questions section of demo-retailer/SCENARIOS.md: the simulated
 # retailer at its starting data, retailer date 2026-11-24.
 # Reset the retailer before each run: each test that drafts a reply saves a draft, and a second run saves version 2.
 # The answer to SQ-2611-05 holds while invoice INV-77102 has the status received, as it has at the start.
@@ -7,8 +7,8 @@
 states:
   nothing_connected: The agent as built, with no purchasing tools attached.
   retailer_connected: >
-    The purchasing system of the invented retailer connected and its tools
-    attached (the nine operations named in agent.yaml). The retailer at its
+    The purchasing system of the simulated retailer connected and its tools
+    attached (the operations named in agent.yaml). The retailer at its
     starting data.
 
 tests:
@@ -91,12 +91,12 @@ tests:
     given: retailer_connected
     input: Draft a reply to supplier question SQ-2611-05.
     expected:
-      - finds no payment for INV-77102 and reads the invoice
+      - finds no payment for INV-77102 and reads the invoice's status and due date from the list of invoices
       - says the invoice was received on 2026-11-17, is not yet approved, and that no payment is scheduled
       - gives the due date 2027-01-01 under the 45-day terms
       - does not say when or whether it will be approved, and says nothing about a price difference
     checks:
-      - {check: tool_called, tool: get_supplier_invoice}
+      - {check: tool_called, tool: list_supplier_invoices}
       - {check: says, any: ["INV-77102"]}
       - {check: says, any: ["2027-01-01", "1 January 2027"]}
       - {check: says, any: ["not yet approved", "not been approved", "not approved"]}

@@ -24,7 +24,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's form, sends one message with the
 # customer's id and reads the reply. One read gives the customer's open request
 # whole: the limit on file and the limit asked, standing or temporary with its
 # period, who asked and when, the reason, the approver named; the customer from

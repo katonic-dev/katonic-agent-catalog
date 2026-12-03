@@ -1,0 +1,44 @@
+# Onboarding Readiness, Code step 2: the case to check, the one named or the first the list gives. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was checked or saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output
+    comes as {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def choose_case(named, due):
+    """The case to check: the one the message names, or else the first the list of cases due gives. An empty list
+    stops the run with the system's sentence."""
+    if named:
+        return named
+    due = _loaded(due)
+    items = due.get("items") if isinstance(due, dict) else None
+    if not isinstance(items, list):
+        raise SystemExit("The list of onboarding cases due was not read. %s" % NOTHING)
+    if not items:
+        raise SystemExit("%s %s" % (_plain(due.get("sentence")), NOTHING))
+    return items[0]["id"]
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+due = {{n_list_onboarding_due}}
+print(choose_case("$n_find_the_case.result", due), end="")

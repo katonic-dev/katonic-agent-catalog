@@ -18,11 +18,12 @@ meets_people_through: application
 application: Citizen service desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
-# request's id and reads the reply. One read gives the whole case: the request
+# The workflow of fixed steps in workflow/ is the agent: it has no model step.
+# The desk, or the workflow's trigger, sends one message with the request's id
+# and reads the reply. One read gives the whole case: the request
 # as received with its attributes and the service definition; and under what
 # the authority worked out the required attributes the request lacks, each
 # routing rule that matches with its team, service level, due date and reason,

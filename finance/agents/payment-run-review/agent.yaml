@@ -24,7 +24,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's form, sends one message with the
 # run's date and reads the reply. One read gives the whole run: who proposed
 # it and when, its state, each payment with its invoices, the treasury's cash
 # forecast and the bank's balance where one was recorded; and under what the

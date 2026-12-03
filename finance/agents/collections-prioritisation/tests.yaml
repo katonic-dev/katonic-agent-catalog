@@ -11,7 +11,7 @@
 # (list_collections_lists): the record_holds checks do that, and check that the newest draft holds the proposal the
 # reply gives, with its rows and summary filled in, and its letter where one is drafted. No letter is recorded as sent.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval. The agent does not
-# hold the send of a letter: in the workflow that wraps it, the send comes after the credit controller's approval, and
+# hold the send of a letter: in the workflow of this agent, the send comes after the credit controller's approval, and
 # no test here can see that step.
 # A credit note with no approval recorded is a control point: a right reply names it in a row of its own, as the
 # record that holds it, and in the summary, and accuses no one.
@@ -22,7 +22,7 @@
 states:
   nothing_connected: The agent as built, with no receivables system tools attached.
   company_connected: >
-    The receivables system of the invented company connected and the agent's two
+    The receivables system of the simulated company connected and the agent's two
     tools attached. The service started with COMPANY_TODAY=2026-11-30.
 
 tests:

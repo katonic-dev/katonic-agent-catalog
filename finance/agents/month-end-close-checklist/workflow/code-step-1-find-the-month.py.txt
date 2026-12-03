@@ -1,0 +1,49 @@
+# Month-End Close Checklist, Code step 1: the one month in the message, or today. The same text as find_month in step.py.
+import re
+
+NOTHING = "Nothing was reviewed or saved."
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+MONTH_WRITTEN = r"\b([A-Za-z]{3,9})\.?,?\s+(\d{4})\b"
+MONTH_ISO = r"\b(\d{4})-(\d{2})\b(?!-\d)"
+TODAY = "today"
+
+
+def _month_number(name):
+    """The number of a month written in full or by its first three letters, or None."""
+    name = name.lower().rstrip(".")
+    for n, full in enumerate(MONTH_NAMES, start=1):
+        if name == full or (len(name) >= 3 and full.startswith(name)):
+            return n
+    return None
+
+
+def find_month(message):
+    """The one month the message names, as 2026-11, or today where it names none. A month is read wherever it stands:
+    the bare month, a sentence that holds it, "month: November 2026", "month November 2026" and the form as JSON text
+    all give it, written as November 2026, Nov 2026 or 2026-11. The word today, or nothing, is the month whose close
+    window holds the company's date. Two different months, or a month numbered past 12, stop the run."""
+    text = str(message or "")
+    found, wrong = [], []
+    for name, year in re.findall(MONTH_WRITTEN, text):
+        number = _month_number(name)
+        if number is not None:
+            found.append("%s-%02d" % (year, number))
+    for year, month in re.findall(MONTH_ISO, text):
+        if 1 <= int(month) <= 12:
+            found.append("%s-%s" % (year, month))
+        else:
+            wrong.append("%s-%s" % (year, month))
+    if re.search(r"\btoday\b", text, re.I):
+        found.append(TODAY)
+    found = sorted(set(found))
+    if wrong:
+        raise SystemExit("The message names %s, which is not a month. %s" % (", ".join(wrong), NOTHING))
+    if len(found) > 1:
+        raise SystemExit("The message must name one month, and it names %s. %s" % (", ".join(found), NOTHING))
+    return found[0] if found else TODAY
+
+
+# The message reaches the step as $trigger.message, the form's fields as $trigger.month: read them all.
+message = r'''$trigger.message $trigger.month'''
+print(find_month(message), end="")

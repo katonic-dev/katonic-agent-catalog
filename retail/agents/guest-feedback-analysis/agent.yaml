@@ -16,6 +16,9 @@ started_by: A clock, once a month, for the period just ended. A person can also 
 meets_people_through: company-system
 application: null
 
+# Built as the workflow of fixed steps in workflow/: Tool steps read, one model step in a Loop gives each comment a
+# theme and a yes or no for harm, Code steps check every label, count them, save the analysis and write the reply in
+# the shape instructions.md sets.
 platform:
   kind: chat
   tier: reasoning

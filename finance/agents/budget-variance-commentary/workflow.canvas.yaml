@@ -1,0 +1,153 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: cost_centre_id
+      type: text
+      label: Cost centre, for example CC-000
+      required: true
+    - id: month
+      type: text
+      label: Month (leave empty for the month the system reads), for example January 2027
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_cost_centre_and_month
+  title: Find the cost centre and month
+  kind: code
+  config:
+    language: python
+    code: "# Budget Variance Commentary, Code step 1: the cost centre and the month in the message. The same text as find_cost_centre_and_month in step.py.\nimport json\nimport re\n\nNOTHING = \"Nothing was saved.\"\nMONTH_NAMES = (\"january\", \"february\", \"march\", \"april\", \"may\", \"june\", \"july\", \"august\", \"september\", \"october\",\n               \"november\", \"december\")\nMONTH_WRITTEN = r\"\\b([A-Za-z]{3,9})\\.?,?\\s+(\\d{4})\\b\"\nMONTH_ISO = r\"\\b(\\d{4})-(\\d{2})\\b(?!-\\d)\"\nCOST_CENTRE = r\"\\bCC-\\d{3}\\b\"\nTODAY = \"today\"\n\n\ndef _month_number(name):\n    \"\"\"The number of a month written in full or by its first three letters, or None.\"\"\"\n    name = name.lower().rstrip(\".\")\n    for n, full in enumerate(MONTH_NAMES, start=1):\n        if name == full or (len(name) >= 3 and full.startswith(name)):\n            return n\n    return None\n\n\ndef find_cost_centre_and_month(message):\n    \"\"\"The cost centre and the month the message names, as {\"cost_centre_id\": \"CC-115\", \"month\": \"2026-10\"}. Both are\n    read wherever they stand: the bare values, a sentence that holds them, \"cost_centre_id: CC-115\", \"month October\n    2026\" and the form as JSON text all give them. A month is written as October 2026, Oct 2026 or 2026-10; the word\n    today, or no month, is the last month ended. No cost centre, two cost centres, two months or a month numbered past\n    12 stop the run.\"\"\"\n    text = str(message or \"\")\n    months, wrong = [], []\n    for name, year in re.findall(MONTH_WRITTEN, text):\n        number = _month_number(name)\n        if number is not None:\n            months.append(\"%s-%02d\" % (year, number))\n    for year, month in re.findall(MONTH_ISO, text):\n        if 1 <= int(month) <= 12:\n            months.append(\"%s-%s\" % (year, month))\n        else:\n            wrong.append(\"%s-%s\" % (year, month))\n    if re.search(r\"\\btoday\\b\", text, re.I):\n        months.append(TODAY)\n    months = sorted(set(months))\n    centres = sorted(set(re.findall(COST_CENTRE, text)))\n    if wrong:\n        raise SystemExit(\"The message names %s, which is not a month. %s\" % (\", \".join(wrong), NOTHING))\n    if len(centres) != 1:\n        raise SystemExit(\"The message must name one cost centre by its id, for example CC-115. It names %s. %s\"\n                         % (\", \".join(centres) if centres else \"none\", NOTHING))\n    if len(months) > 1:\n        raise SystemExit(\"The message must name one month, and it names %s. %s\" % (\", \".join(months), NOTHING))\n    return {\"cost_centre_id\": centres[0], \"month\": months[0] if months else TODAY}\n\n\n# The message reaches the step as $trigger.message, the form's fields as $trigger.cost_centre_id, $trigger.month: read them all.\nmessage = r'''$trigger.message $trigger.cost_centre_id $trigger.month'''\nprint(json.dumps(find_cost_centre_and_month(message)), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_variance_commentary
+  title: Read the month
+  kind: tool
+  config:
+    args: '{"cost_centre_id": "$n_find_the_cost_centre_and_month.json.cost_centre_id", "month": "$n_find_the_cost_centre_and_month.json.month"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_variance_commentary (receivables connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Budget Variance Commentary, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Budget Variance Commentary (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nTODAY = \"today\"\nMARKS = (\"within threshold\", \"explained\", \"unexplained part\", \"not checked\", \"control point\", \"disagree\", \"rules silent\",\n         \"worked out\")\nSPLIT = (\"within threshold\", \"explained\", \"unexplained part\", \"not checked\", \"control point\")\nPROPOSALS = (((\"rules silent\",), \"for the finance business partner, the rules do not cover it\"),\n             ((\"disagree\",), \"for the finance business partner, the records disagree\"),\n             ((\"control point\",), \"for the finance business partner, a control point first\"),\n             ((\"unexplained part\",), \"for the finance business partner, unexplained variance to follow up\"),\n             ((), \"for the finance business partner, fully explained\"))\nSHOWN = (\"unexplained part\", \"disagree\", \"rules silent\")\nTOTAL_ITEM = \"Cost centre total\"\nNO_LINE = \"The system names no line to comment on for this month.\"\nREAD_KEYS = (\"id\", \"cost_centre_id\", \"period\", \"month_written_out\", \"cost_centre\", \"budget_holder\", \"added_by_the_company\")\nWORKED_KEYS = (\"rule_measures\", \"commented_lines\", \"proposal_the_rules_give\")\nDECIDES = \"The finance business partner decides what goes to the budget holder.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef _ended(text):\n    \"\"\"A sentence of the system with its full stop, so that two sentences of the summary do not run together.\"\"\"\n    text = _plain(text)\n    return text if text.endswith(\".\") else text + \".\"\n\n\ndef money(amount):\n    \"\"\"1250.5 as USD 1,250.50, the way the system's sentences write money.\"\"\"\n    return \"USD \" + format(float(amount), \",.2f\")\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standing a row holds, in the order the instructions set.\"\"\"\n    standings = [m[\"standing\"] for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n    return next(words for marks, words in PROPOSALS if not marks or set(marks) & set(standings))\n\n\ndef checked_read(case, asked_for=None):\n    \"\"\"The read of the cost centre's month, held to the cost centre and the month asked for and to the parts the\n    commentary is written from. A month not yet closed stops the run with the system's own sentence.\"\"\"\n    case = _loaded(case)\n    asked = _loaded(asked_for) if asked_for else {}\n    if isinstance(case, dict) and case.get(\"month_closed\") is False and case.get(\"sentence\"):\n        raise SystemExit(\"%s %s\" % (_plain(case[\"sentence\"]), NOTHING))\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the budget line did not come back as one cost centre's month. %s\" % NOTHING)\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get(\"added_by_the_company\") or {})]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the commentary is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    if asked.get(\"cost_centre_id\") and case[\"cost_centre_id\"] != asked[\"cost_centre_id\"]:\n        raise SystemExit(\"The message names %s and the cost centre that was read is %s. %s\"\n                         % (asked[\"cost_centre_id\"], case[\"cost_centre_id\"], NOTHING))\n    if asked.get(\"month\") not in (None, \"\", TODAY) and case[\"period\"] != asked[\"month\"]:\n        raise SystemExit(\"The message names the month %s and the month that was read is %s. %s\" % (asked[\"month\"], case[\"period\"], NOTHING))\n    measures = case[\"added_by_the_company\"][\"rule_measures\"]\n    if not measures or measures[-1].get(\"item\") != TOTAL_ITEM:\n        raise SystemExit(\"The read of %s gives the rows %s, with no cost centre total last. %s\"\n                         % (case[\"id\"], \", \".join(str(m.get(\"item\")) for m in measures) or \"none\", NOTHING))\n    for m in measures:\n        if m.get(\"standing\") not in MARKS or not _plain(m.get(\"sentence\")) or not _plain(m.get(\"item\")):\n            raise SystemExit(\"The read of %s gives the row %s without a standing in the system's words and a sentence. %s\"\n                             % (case[\"id\"], m.get(\"item\"), NOTHING))\n    items = [m[\"item\"] for m in measures]\n    for line in case[\"added_by_the_company\"][\"commented_lines\"]:\n        if \"%s %s\" % (line.get(\"account\"), line.get(\"name\")) not in items:\n            raise SystemExit(\"The read of %s gives the commented line %s, which no row holds. %s\" % (case[\"id\"], line.get(\"account\"), NOTHING))\n    if case[\"added_by_the_company\"][\"proposal_the_rules_give\"] != proposal(case):\n        raise SystemExit(\"The read of %s gives the proposal %r, and its rows give %r. %s\"\n                         % (case[\"id\"], case[\"added_by_the_company\"][\"proposal_the_rules_give\"], proposal(case), NOTHING))\n    return case\n\n\ndef variance_rows(case):\n    \"\"\"One row for each measure, in the system's order. For a row the instructions split, the system's sentence up to\n    its first semicolon and the rest after it; for any other row and the total, the whole sentence and \"-\".\"\"\"\n    rows = []\n    for m in case[\"added_by_the_company\"][\"rule_measures\"]:\n        first, rest = m[\"sentence\"], \"\"\n        if m[\"standing\"] in SPLIT and m[\"item\"] != TOTAL_ITEM and \";\" in m[\"sentence\"]:\n            first, rest = m[\"sentence\"].split(\";\", 1)\n        rows.append({\"account_line\": _cell(m[\"item\"]), \"budget_actual_and_variance\": _cell(first),\n                     \"explained_and_unexplained\": _cell(rest), \"mark\": m[\"standing\"]})\n    return rows\n\n\ndef commentary(case):\n    \"\"\"One or two sentences for each line the system gives as commented, in its order, from the system's figures and\n    the parts on record, each part's words in quotation marks beside its record.\"\"\"\n    out = []\n    for line in case[\"added_by_the_company\"][\"commented_lines\"]:\n        direction = \"over budget\" if line[\"variance\"] >= 0 else \"under budget\"\n        text = \"%s %s: %s %s, %.1f%%.\" % (line[\"account\"], line[\"name\"], money(abs(line[\"variance\"])), direction, line[\"percent\"])\n        parts = [\"%s, %s %s, \\\"%s\\\" (%s)\" % (p[\"kind\"], money(abs(p[\"amount\"])), \"over budget\" if p[\"amount\"] >= 0 else \"under budget\",\n                                             _plain(p[\"what_it_says\"]), p[\"record\"]) for p in line.get(\"parts\") or []]\n        left = \"%s is unexplained\" % money(abs(line[\"unexplained\"])) if line[\"unexplained\"] else \"nothing is unexplained\"\n        text += (\" Parts on record: \" + \"; \".join(parts) + \"; \" + left + \".\" if parts else \" No part is on record; \" + left + \".\")\n        out.append(_plain(text))\n    return \"\\n\".join(out) if out else NO_LINE\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    measures = worked[\"rule_measures\"]\n    total = measures[-1]\n    centre = case[\"cost_centre\"]\n    lines = [\"%s, %s %s, %s, %s, budget holder %s.\" % (case[\"id\"], case[\"cost_centre_id\"], centre.get(\"name\", \"\"), centre.get(\"entity_id\", \"\"),\n                                                       case[\"month_written_out\"], case[\"budget_holder\"]),\n             \"Cost centre total: \" + _ended(total[\"sentence\"])]\n    shown = [m for m in measures if m[\"standing\"] in SHOWN]\n    points = [m for m in measures if m[\"standing\"] == \"control point\"]\n    if shown:\n        lines.append(\" \".join(\"%s, %s: %s\" % (m[\"item\"], m[\"standing\"], _ended(m[\"sentence\"])) for m in shown))\n    elif worked[\"commented_lines\"]:\n        lines.append(\"Every commented line is explained.\")\n    else:\n        lines.append(\"No line is commented.\")\n    if points:\n        lines.append(\"Control point: \" + \" \".join(\"%s: %s\" % (m[\"item\"], _ended(m[\"sentence\"])) for m in points))\n    first = []\n    for m in measures:\n        if m[\"standing\"] == \"disagree\":\n            first.append(\"%s, where the records disagree and neither is chosen\" % m[\"item\"])\n        elif m[\"standing\"] == \"rules silent\":\n            first.append(\"%s, which the rules do not cover\" % m[\"item\"])\n        elif m[\"standing\"] == \"unexplained part\":\n          \
+      \  first.append(\"%s, the unexplained part to follow up\" % m[\"item\"])\n    lines.append(DECIDES + (\" To settle or follow up first: \" + \"; \".join(first) + \".\" if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_variance_commentary, each given to the Tool step as its own argument: the cost centre and the\n    month as the system read them, which the save takes as its query.\"\"\"\n    case = _loaded(case)\n    return {\"cost_centre_id\": case[\"cost_centre_id\"], \"month\": case[\"period\"], \"rows\": variance_rows(case),\n            \"commentary\": commentary(case), \"proposal\": proposal(case), \"summary\": \"\\n\".join(summary_lines(case)),\n            \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_variance_commentary}}\nprint(json.dumps(save_body(checked_read(case, r'''$n_find_the_cost_centre_and_month.result'''))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_variance_commentary
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"cost_centre_id": "$n_check_the_read.json.cost_centre_id", "month": "$n_check_the_read.json.month", "rows": "$n_check_the_read.json.rows", "commentary": "$n_check_the_read.json.commentary", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_variance_commentary (receivables connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Budget Variance Commentary, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Budget Variance Commentary (workflow form)\"\nSPLIT = (\"within threshold\", \"explained\", \"unexplained part\", \"not checked\", \"control point\")\nPROPOSALS = (((\"rules silent\",), \"for the finance business partner, the rules do not cover it\"),\n             ((\"disagree\",), \"for the finance business partner, the records disagree\"),\n             ((\"control point\",), \"for the finance business partner, a control point first\"),\n             ((\"unexplained part\",), \"for the finance business partner, unexplained variance to follow up\"),\n             ((), \"for the finance business partner, fully explained\"))\nSHOWN = (\"unexplained part\", \"disagree\", \"rules silent\")\nTOTAL_ITEM = \"Cost centre total\"\nNO_LINE = \"The system names no line to comment on for this month.\"\nDECIDES = \"The finance business partner decides what goes to the budget holder.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef _ended(text):\n    \"\"\"A sentence of the system with its full stop, so that two sentences of the summary do not run together.\"\"\"\n    text = _plain(text)\n    return text if text.endswith(\".\") else text + \".\"\n\n\ndef money(amount):\n    \"\"\"1250.5 as USD 1,250.50, the way the system's sentences write money.\"\"\"\n    return \"USD \" + format(float(amount), \",.2f\")\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standing a row holds, in the order the instructions set.\"\"\"\n    standings = [m[\"standing\"] for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n    return next(words for marks, words in PROPOSALS if not marks or set(marks) & set(standings))\n\n\ndef variance_rows(case):\n    \"\"\"One row for each measure, in the system's order. For a row the instructions split, the system's sentence up to\n    its first semicolon and the rest after it; for any other row and the total, the whole sentence and \"-\".\"\"\"\n    rows = []\n    for m in case[\"added_by_the_company\"][\"rule_measures\"]:\n        first, rest = m[\"sentence\"], \"\"\n        if m[\"standing\"] in SPLIT and m[\"item\"] != TOTAL_ITEM and \";\" in m[\"sentence\"]:\n            first, rest = m[\"sentence\"].split(\";\", 1)\n        rows.append({\"account_line\": _cell(m[\"item\"]), \"budget_actual_and_variance\": _cell(first),\n                     \"explained_and_unexplained\": _cell(rest), \"mark\": m[\"standing\"]})\n    return rows\n\n\ndef commentary(case):\n    \"\"\"One or two sentences for each line the system gives as commented, in its order, from the system's figures and\n    the parts on record, each part's words in quotation marks beside its record.\"\"\"\n    out = []\n    for line in case[\"added_by_the_company\"][\"commented_lines\"]:\n        direction = \"over budget\" if line[\"variance\"] >= 0 else \"under budget\"\n        text = \"%s %s: %s %s, %.1f%%.\" % (line[\"account\"], line[\"name\"], money(abs(line[\"variance\"])), direction, line[\"percent\"])\n        parts = [\"%s, %s %s, \\\"%s\\\" (%s)\" % (p[\"kind\"], money(abs(p[\"amount\"])), \"over budget\" if p[\"amount\"] >= 0 else \"under budget\",\n                                             _plain(p[\"what_it_says\"]), p[\"record\"]) for p in line.get(\"parts\") or []]\n        left = \"%s is unexplained\" % money(abs(line[\"unexplained\"])) if line[\"unexplained\"] else \"nothing is unexplained\"\n        text += (\" Parts on record: \" + \"; \".join(parts) + \"; \" + left + \".\" if parts else \" No part is on record; \" + left + \".\")\n        out.append(_plain(text))\n    return \"\\n\".join(out) if out else NO_LINE\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    measures = worked[\"rule_measures\"]\n    total = measures[-1]\n    centre = case[\"cost_centre\"]\n    lines = [\"%s, %s %s, %s, %s, budget holder %s.\" % (case[\"id\"], case[\"cost_centre_id\"], centre.get(\"name\", \"\"), centre.get(\"entity_id\", \"\"),\n                                                       case[\"month_written_out\"], case[\"budget_holder\"]),\n             \"Cost centre total: \" + _ended(total[\"sentence\"])]\n    shown = [m for m in measures if m[\"standing\"] in SHOWN]\n    points = [m for m in measures if m[\"standing\"] == \"control point\"]\n    if shown:\n        lines.append(\" \".join(\"%s, %s: %s\" % (m[\"item\"], m[\"standing\"], _ended(m[\"sentence\"])) for m in shown))\n    elif worked[\"commented_lines\"]:\n        lines.append(\"Every commented line is explained.\")\n    else:\n        lines.append(\"No line is commented.\")\n    if points:\n        lines.append(\"Control point: \" + \" \".join(\"%s: %s\" % (m[\"item\"], _ended(m[\"sentence\"])) for m in points))\n    first = []\n    for m in measures:\n        if m[\"standing\"] == \"disagree\":\n            first.append(\"%s, where the records disagree and neither is chosen\" % m[\"item\"])\n        elif m[\"standing\"] == \"rules silent\":\n            first.append(\"%s, which the rules do not cover\" % m[\"item\"])\n        elif m[\"standing\"] == \"unexplained part\":\n            first.append(\"%s, the unexplained part to follow up\" % m[\"item\"])\n    lines.append(DECIDES + (\" To settle or follow up first: \" + \"; \".join(first) + \".\" if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_variance_commentary, each given to the Tool step as its own argument: the cost centre and the\n    month as the system read them, which the save takes as its query.\"\"\"\n    case = _loaded(case)\n    return {\"cost_centre_id\": case[\"cost_centre_id\"], \"month\": case[\"period\"], \"rows\": variance_rows(case),\n            \"commentary\": commentary(case), \"proposal\": proposal(case), \"summary\": \"\\n\".join(summary_lines(case)),\n            \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the commentary that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The receivables system did not say that the commentary of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], _plain((saved or {}).get(\"message\", \"\")) if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"cost_centre_id\", \"month\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved commentary of %s, version %s, does not hold the commentary that was built. No reply was \"\n                         \"written. Read the commentaries saved on the budget line before relying on any of them.\"\n                         % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the variance commentary is saved as a draft. No budget was changed.\" % draft[\"version\"],\n        \"\", \"Draft variance commentary. For the finance business partner. Not issued.\", \"\",\n        \"| # | Account line | Budget, actual and variance | Explained and unexplained | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"account_line\"], r[\"budget_actual_and_variance\"], r[\"explained_and_unexplained\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    out += [\"\", \"The commentary\"] + body[\"commentary\"].split(\"\\n\")\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_variance_commentary}}\nsaved = {{n_save_variance_commentary}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_cost_centre_and_month
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_cost_centre_and_month
+  target: n_get_variance_commentary
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_variance_commentary
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_variance_commentary
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_variance_commentary
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

@@ -28,6 +28,10 @@ if not any((p / "agents").is_dir() and list((p / "agents").glob("*/agent.yaml"))
 # of its workflow/ folder. It is added here, apart from the lines above, so that the packs can be merged line by line.
 PACKS.append(REPO / "legal")
 NEWER_FORM_PACKS.add("legal")
+# The hr pack is built the same way: every workflow agent of it as the fixed steps of its workflow/ folder.
+NEWER_FORM_PACKS.add("hr")
+# The finance pack too.
+NEWER_FORM_PACKS.add("finance")
 
 AGENT_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/agent.yaml"))
 TEST_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/tests.yaml"))

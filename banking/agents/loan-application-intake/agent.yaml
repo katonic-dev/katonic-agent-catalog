@@ -16,11 +16,16 @@ meets_people_through: application
 application: Lending desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the application's id and reads the reply.
-# The agent reads the application and its documents from the lending system.
+# A workflow of fixed steps (workflow/README.md). The desk, or the bank's event for
+# a new loan application, sends one message or the form's field with the
+# application's id. Tool steps read the application, the list of its documents,
+# the lending policy and each document on file (six reads, the most any product
+# requires); code checks each required document by its lines, compares every
+# figure on the form with the documents, writes every row and saves the draft.
+# There is no model step.
 needs:
   - id: lending-system
     kind: api

@@ -1,0 +1,178 @@
+# Reconciliation Break, Code step 2: check the read, choose the rule the break is tested against and print what each search is given. The same text as checked_break and plan in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date, datetime, timedelta
+
+NOTHING = "Nothing was saved."
+READ_KEYS = ("break_id", "account", "status", "opened", "age_days", "item_side", "ledger_side", "statement_side",
+             "candidates", "auto_match_checks")
+ENTRY_KEYS = ("entry_id", "side", "account_id", "value_date", "amount", "currency", "direction", "reference", "status",
+              "matched_with")
+RULE_MATCH = "RECON-RULE-001"
+RULE_BATCH = "RECON-RULE-002"
+RULE_CHARGE = "RECON-RULE-003"
+RULE_DUPLICATE = "RECON-RULE-004"
+RULE_REFER = "RECON-RULE-005"
+MATCH_DAYS = 3
+CHARGE_LIMIT_CENTS = 2500
+WINDOW_DAYS = 5
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def cents(amount):
+    return int(round(float(amount) * 100))
+
+
+def money(value_in_cents):
+    """1248000 as 12,480.00."""
+    return format(value_in_cents / 100, ",.2f")
+
+
+def _days(a, b):
+    return abs((date.fromisoformat(a) - date.fromisoformat(b)).days)
+
+
+def _one_character_apart(a, b):
+    """The same, or one character mistyped, missing or added."""
+    if a == b:
+        return True
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) == 1
+    short, long_ = (a, b) if len(a) < len(b) else (b, a)
+    return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
+
+
+def checked_break(case, asked_for=""):
+    """The read of the break, held to the break asked for and to the parts the proposal is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("break_id"):
+        raise SystemExit("The read of the break did not come back as one break. %s" % NOTHING)
+    if asked_for and case["break_id"] != asked_for:
+        raise SystemExit("The message names %s and the break that was read is %s. %s" % (asked_for, case["break_id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case]
+    item = (case.get(case.get("item_side", "") + "_side") or [None])[0]
+    if not missing and not isinstance(item, dict):
+        missing = ["the unmatched item"]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the proposal is written from. %s" % (case["break_id"], ", ".join(missing), NOTHING))
+    for e in [item] + [c.get("entry") or {} for c in case["candidates"]]:
+        lacking = [k for k in ENTRY_KEYS if k not in e]
+        if lacking:
+            raise SystemExit("An entry of %s lacks %s. %s" % (case["break_id"], ", ".join(lacking), NOTHING))
+    if case["status"] != "open":
+        raise SystemExit("%s is %s, so there is nothing to propose. %s" % (case["break_id"], case["status"], NOTHING))
+    return case
+
+
+def _item(case):
+    return case[case["item_side"] + "_side"][0]
+
+
+def _entries(case):
+    return [c["entry"] for c in case["candidates"]]
+
+
+def _same_account_and_direction(item, e):
+    return e["account_id"] == item["account_id"] and e["direction"] == item["direction"]
+
+
+def _fits_match(item, e):
+    """RECON-RULE-001: the other side, the same amount, value dates at most three days apart, references the same or one character apart."""
+    return (e["side"] != item["side"] and e["status"] == "unmatched" and _same_account_and_direction(item, e)
+            and cents(e["amount"]) == cents(item["amount"]) and _days(e["value_date"], item["value_date"]) <= MATCH_DAYS
+            and _one_character_apart(e["reference"], item["reference"]))
+
+
+def _batches(item, entries):
+    """RECON-RULE-002: the batches of two or more unmatched ledger entries whose amounts add up exactly to the statement item."""
+    if item["side"] != "statement":
+        return []
+    by_batch = {}
+    for e in entries:
+        if e["side"] == "ledger" and e["status"] == "unmatched" and e.get("batch_id") and _same_account_and_direction(item, e):
+            by_batch.setdefault(e["batch_id"], []).append(e)
+    return [(b, es) for b, es in sorted(by_batch.items())
+            if len(es) > 1 and sum(cents(e["amount"]) for e in es) == cents(item["amount"])]
+
+
+def _statement_of(item, e):
+    return item if item["side"] == "statement" else e
+
+
+def _charge_named(item, e):
+    """The statement narrative names a charge of the difference, for example "less charges 15.00"."""
+    narrative = (_statement_of(item, e).get("narrative") or "").lower()
+    return "charge" in narrative and money(abs(cents(item["amount"]) - cents(e["amount"]))) in narrative
+
+
+def _fits_charge(item, e):
+    """RECON-RULE-003: the other side, the same reference, a difference above 0 and up to USD 25.00 that the statement narrative names."""
+    gap = abs(cents(item["amount"]) - cents(e["amount"]))
+    return (e["side"] != item["side"] and e["status"] == "unmatched" and _same_account_and_direction(item, e)
+            and e["reference"] == item["reference"] and item["currency"] == "USD" and 0 < gap <= CHARGE_LIMIT_CENTS
+            and _charge_named(item, e))
+
+
+def _fits_duplicate(item, e):
+    """RECON-RULE-004: the same ledger entry posted earlier, and matched to the statement, so the item is the later one."""
+    return (item["side"] == "ledger" and e["side"] == "ledger" and e["entry_id"] != item["entry_id"]
+            and _same_account_and_direction(item, e) and cents(e["amount"]) == cents(item["amount"])
+            and e["value_date"] == item["value_date"] and e["reference"] == item["reference"]
+            and bool(e.get("batch_id")) and e.get("batch_id") == item.get("batch_id")
+            and e["status"] == "matched" and any(m.startswith("STM-") for m in e["matched_with"])
+            and bool(e.get("posted_at")) and bool(item.get("posted_at")) and e["posted_at"] < item["posted_at"])
+
+
+def decide(case):
+    """Which rule settles the break, from its own read. Where no rule, or more than one, settles it, it goes to a person."""
+    item, entries = _item(case), _entries(case)
+    fits = []
+    dup = [e for e in entries if _fits_duplicate(item, e)]
+    if len(dup) == 1:
+        fits.append({"rule_id": RULE_DUPLICATE, "resolution": "reverse_duplicate", "kind": "duplicate posting",
+                     "matched": [], "reverse": item["entry_id"], "original": dup[0]["entry_id"], "adjust": 0})
+    one = [e for e in entries if _fits_match(item, e)]
+    if len(one) == 1:
+        kind = "mistyped reference" if one[0]["reference"] != item["reference"] else "value date difference"
+        fits.append({"rule_id": RULE_MATCH, "resolution": "match", "kind": kind, "matched": [one[0]["entry_id"]],
+                     "reverse": "", "original": "", "adjust": 0})
+    batches = _batches(item, entries)
+    if len(batches) == 1:
+        fits.append({"rule_id": RULE_BATCH, "resolution": "match", "kind": "one statement %s for a batch" % item["direction"],
+                     "matched": sorted(e["entry_id"] for e in batches[0][1]), "reverse": "", "original": "",
+                     "adjust": 0, "batch": batches[0][0]})
+    charge = [e for e in entries if _fits_charge(item, e)]
+    if len(charge) == 1:
+        fits.append({"rule_id": RULE_CHARGE, "resolution": "match_with_adjustment", "kind": "bank charge",
+                     "matched": [charge[0]["entry_id"]], "reverse": "", "original": "",
+                     "adjust": abs(cents(item["amount"]) - cents(charge[0]["amount"]))})
+    if len(fits) == 1:
+        return fits[0]
+    kind = "no counterpart" if not entries else ("more than one rule fits" if fits else "no rule settles it")
+    return {"rule_id": RULE_REFER, "resolution": "refer_to_person", "kind": kind, "matched": [], "reverse": "",
+            "original": "", "adjust": 0}
+
+
+def _window(item):
+    vd = date.fromisoformat(item["value_date"])
+    return (vd - timedelta(days=WINDOW_DAYS)).isoformat(), (vd + timedelta(days=WINDOW_DAYS)).isoformat()
+
+
+def plan(case):
+    """The rule to read and what each of the four searches is given."""
+    case = _loaded(case)
+    item = _item(case)
+    date_from, date_to = _window(item)
+    return {"rule_id": decide(case)["rule_id"], "amount": float(item["amount"]), "account": item["account_id"],
+            "date_from": date_from, "date_to": date_to, "reference": item["reference"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_reconciliation_break}}
+print(json.dumps(plan(checked_break(case, "$n_find_the_break.result"))), end="")

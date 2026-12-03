@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: requisition_id
+      type: text
+      label: Purchase requisition, for example PRQ-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_requisition
+  title: Find the requisition
+  kind: code
+  config:
+    language: python
+    code: "# Purchase Requisition Check, Code step 1: the one requisition id in the message. The same text as step.py, cut to what this step needs.\nimport re\n\nREQUISITION_ID = r\"\\bPRQ-\\d{4}\\b\"\nNOTHING = \"Nothing was checked or saved.\"\n\n\ndef find_requisition_id(message):\n    \"\"\"The one requisition id the message names. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(re.findall(REQUISITION_ID, message or \"\")))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one purchase requisition by its id, for example PRQ-7601. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\nmessage = r'''$trigger.message'''\nprint(find_requisition_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_purchase_requisition_check
+  title: Read the requisition
+  kind: tool
+  config:
+    args: '{"requisition_id": "$n_find_the_requisition.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_purchase_requisition_check (procurement connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Purchase Requisition Check, Code step 2: hold the system's rows to the requisition that was read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Purchase Requisition Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"met\", \"within\", \"not met\", \"over\", \"control point\", \"nothing found\", \"does not apply\", \"disagree\", \"rules silent\")\nCHECKS = (\"Budget\", \"Quotes\", \"Approver's limit\", \"Approver\", \"Split check\", \"Supplier\")   # the rows after the lines, in order\nORDER = (((\"rules silent\",), \"for the approver, the rules do not cover it\"), ((\"disagree\",), \"for the approver, the records disagree\"),\n         ((\"control point\",), \"for the approver, a control point first\"), ((\"not met\", \"over\"), \"back to the requester for corrections\"))\nOTHERWISE = \"for the approver, ready to approve\"\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef usd(amount):\n    return \"USD {:,.2f}\".format(amount)\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the requisition that was read. Returns the rows, one for each line of the requisition\n    in its order and then one for each check in CHECKS. Any fault stops the run before anything is saved. No figure is\n    worked out here and no row is judged again: the code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The purchase requisition was not read. %s\" % NOTHING)\n    rid, added = read[\"id\"], read[\"added_by_the_company\"]\n    if asked_for and rid != asked_for:\n        raise SystemExit(\"The message names %s and the requisition that was read is %s. %s\" % (asked_for, rid, NOTHING))\n    lines = read.get(\"lines\") or []\n    rows = added.get(\"rule_measures\")\n    if not lines or not isinstance(rows, list) or not rows:\n        raise SystemExit(\"The system gave no rows for requisition %s. %s\" % (rid, NOTHING))\n    faults = []\n    want = [\"Line %s, \" % ln.get(\"line\") for ln in lines] + list(CHECKS)\n    got = [r.get(\"item\") if isinstance(r, dict) else None for r in rows]\n    if len(got) != len(want) or not all(isinstance(g, str) and (g == w or (w.endswith(\", \") and g.startswith(w)))\n                                        for g, w in zip(got, want)):\n        faults.append(\"the rows are not one for each line in its order and then %s\" % \", \".join(CHECKS))\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")):\n            faults.append(\"the row %s has no sentence or no rule\" % name)\n        if name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n        if row.get(\"standing\") == \"control point\" and \"names the record\" not in str(row.get(\"sentence\")):\n            faults.append(\"the control point row %s does not say that it names the records only\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's check of requisition %s does not hang together: %s. %s\" % (rid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the requisition, the rows by mark, the control points, who decides.\"\"\"\n    added, who = read[\"added_by_the_company\"], read.get(\"requester\") or {}\n    total = usd(added[\"requisition_total\"])\n    if added.get(\"requisition_total_over_the_term\") is not None:\n        total = \"%s for one period and %s over the term\" % (total, usd(added[\"requisition_total_over_the_term\"]))\n    out = [\"Purchase requisition %s from %s (%s), %s, %s, submitted %s; approver named %s; supplier proposed %s; total %s.\"\n           % (read[\"id\"], who.get(\"name\"), who.get(\"id\"), who.get(\"title\"), read.get(\"cost_centre_id\"), added[\"submitted_written_out\"],\n              read.get(\"approver\"), read.get(\"supplier\"), total),\n           \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    control = [r[\"item\"] for r in rows if r[\"standing\"] == \"control point\"]\n    if control:\n        out.append(\"Control point: %s. Each row names the records that hold it, and no person is accused.\" % \"; \".join(control))\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The approver named on the requisition decides whether it is approved%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_purchase_requisition_check: one row for each row the system gives, with its item, sentence, rule\n    and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"rows\": [{\"line_or_check\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_purchase_requisition_check}}\nprint(json.dumps(save_body(read, \"$n_find_the_requisition.result\")), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_purchase_requisition_check
+  title: Save the check
+  kind: tool
+  config:
+    args: '{"requisition_id": "$n_find_the_requisition.result", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_purchase_requisition_check (procurement connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Purchase Requisition Check, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Purchase Requisition Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"met\", \"within\", \"not met\", \"over\", \"control point\", \"nothing found\", \"does not apply\", \"disagree\", \"rules silent\")\nCHECKS = (\"Budget\", \"Quotes\", \"Approver's limit\", \"Approver\", \"Split check\", \"Supplier\")   # the rows after the lines, in order\nORDER = (((\"rules silent\",), \"for the approver, the rules do not cover it\"), ((\"disagree\",), \"for the approver, the records disagree\"),\n         ((\"control point\",), \"for the approver, a control point first\"), ((\"not met\", \"over\"), \"back to the requester for corrections\"))\nOTHERWISE = \"for the approver, ready to approve\"\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\nHEADING = \"Draft requisition check. For the approver. Not issued.\"\nCOLUMNS = \"| # | Line or check | What the records show | Rule | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef usd(amount):\n    return \"USD {:,.2f}\".format(amount)\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the requisition that was read. Returns the rows, one for each line of the requisition\n    in its order and then one for each check in CHECKS. Any fault stops the run before anything is saved. No figure is\n    worked out here and no row is judged again: the code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The purchase requisition was not read. %s\" % NOTHING)\n    rid, added = read[\"id\"], read[\"added_by_the_company\"]\n    if asked_for and rid != asked_for:\n        raise SystemExit(\"The message names %s and the requisition that was read is %s. %s\" % (asked_for, rid, NOTHING))\n    lines = read.get(\"lines\") or []\n    rows = added.get(\"rule_measures\")\n    if not lines or not isinstance(rows, list) or not rows:\n        raise SystemExit(\"The system gave no rows for requisition %s. %s\" % (rid, NOTHING))\n    faults = []\n    want = [\"Line %s, \" % ln.get(\"line\") for ln in lines] + list(CHECKS)\n    got = [r.get(\"item\") if isinstance(r, dict) else None for r in rows]\n    if len(got) != len(want) or not all(isinstance(g, str) and (g == w or (w.endswith(\", \") and g.startswith(w)))\n                                        for g, w in zip(got, want)):\n        faults.append(\"the rows are not one for each line in its order and then %s\" % \", \".join(CHECKS))\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")):\n            faults.append(\"the row %s has no sentence or no rule\" % name)\n        if name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n        if row.get(\"standing\") == \"control point\" and \"names the record\" not in str(row.get(\"sentence\")):\n            faults.append(\"the control point row %s does not say that it names the records only\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's check of requisition %s does not hang together: %s. %s\" % (rid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the requisition, the rows by mark, the control points, who decides.\"\"\"\n    added, who = read[\"added_by_the_company\"], read.get(\"requester\") or {}\n    total = usd(added[\"requisition_total\"])\n    if added.get(\"requisition_total_over_the_term\") is not None:\n        total = \"%s for one period and %s over the term\" % (total, usd(added[\"requisition_total_over_the_term\"]))\n    out = [\"Purchase requisition %s from %s (%s), %s, %s, submitted %s; approver named %s; supplier proposed %s; total %s.\"\n           % (read[\"id\"], who.get(\"name\"), who.get(\"id\"), who.get(\"title\"), read.get(\"cost_centre_id\"), added[\"submitted_written_out\"],\n              read.get(\"approver\"), read.get(\"supplier\"), total),\n           \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    control = [r[\"item\"] for r in rows if r[\"standing\"] == \"control point\"]\n    if control:\n        out.append(\"Control point: %s. Each row names the records that hold it, and no person is accused.\" % \"; \".join(control))\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The approver named on the requisition decides whether it is approved%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_purchase_requisition_check: one row for each row the system gives, with its item, sentence, rule\n    and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"rows\": [{\"line_or_check\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied\n    must hold the rows and the proposal that were sent, or no reply is written.\"\"\"\n    rid = read[\"id\"]\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"]:\n            raise SystemExit(\"The saved draft for requisition %s, version %s, does not hold the rows and the proposal that were checked. \"\n                             \"No reply was written. Read the checks saved on the requisition before relying on any of them.\"\n                             % (rid, draft[\"version\"]))\n        return \"Saved: version %s of the requisition check is saved as a draft. Nothing was approved.\" % draft[\"version\"]\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The procurement system did not say that the check of requisition %s was saved. No reply was written.\" % rid)\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the chat form's shape. Every figure and sentence is the system's, from the read of the requisition.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, _plain(r[\"item\"]), _plain(r[\"sentence\"]), _plain(r[\"rule\"]), r[\"standing\"])\n            for n, r in enumerate(rows, start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_purchase_requisition_check}}\nsaved = {{n_save_purchase_requisition_check}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_requisition
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_requisition
+  target: n_get_purchase_requisition_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_purchase_requisition_check
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_purchase_requisition_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_purchase_requisition_check
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

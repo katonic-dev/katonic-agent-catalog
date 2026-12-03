@@ -1,0 +1,114 @@
+# Free Zone Stock Reconciliation, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Free Zone Stock Reconciliation (workflow form)"
+HEADING = "Draft free zone stock reconciliation. For the free zone compliance officer. Not issued."
+SILENT = "for the free zone compliance officer, the rules do not cover a movement"
+EXPLAIN = "for the free zone compliance officer, differences to explain"
+RECONCILES = "for the free zone compliance officer, the stock reconciles"
+TOLD = ("rules silent", "not supported", "not proved", "difference", "within tolerance")
+TO_SETTLE = ("rules silent", "not supported", "not proved", "difference")
+ALL_RECONCILE = "Every line reconciles."
+DECIDES = "The free zone compliance officer explains or reports the differences."
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+
+
+def _loaded(value, key):
+    """A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text
+    holds the JSON: that is unwrapped until a dict that has key is found."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return value
+    if isinstance(value, dict) and key not in value:
+        for name in TEXT_KEYS:
+            if isinstance(value.get(name), str):
+                inner = _loaded(value[name], key)
+                if isinstance(inner, dict) and key in inner:
+                    return inner
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell."""
+    text = _plain(value).lstrip("-").strip()
+    return text or "-"
+
+
+def _measures(case):
+    return case["added_by_the_operator"]["rule_measures"]
+
+
+def proposal_of(case):
+    """The first that holds: rules silent; not supported, not proved or a difference; otherwise the stock reconciles. A
+    line within tolerance changes nothing here."""
+    marks = [m["standing"] for m in _measures(case)]
+    if "rules silent" in marks:
+        return SILENT
+    if [m for m in marks if m in ("not supported", "not proved", "difference")]:
+        return EXPLAIN
+    return RECONCILES
+
+
+def stock_rows(case):
+    """One row for each stock line, in the system's order: the line, the system's sentence with its rule in brackets, the
+    difference as the system writes it out, the mark."""
+    return [{"stock_line": _cell(m["item"]), "movements_and_balances": _cell("%s (%s)" % (_plain(m["sentence"]), m["rule"])),
+             "difference": _cell(m["facts"]["difference"]), "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most four lines; the Saved line is the fifth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_operator"]
+    lines = ["%s: %s; %s to the count on %s; the openings from %s." % (
+        worked["month_written_out"], worked["warehouse"], worked["starts_on_written_out"], worked["count_date_written_out"],
+        worked["opening_balances_from"])]
+    shown = [m for m in _measures(case) if m["standing"] in TOLD]
+    lines.append(" ".join("%s (%s), %s: %s" % (m["item"], m["rule"], m["standing"], m["sentence"]) for m in shown)
+                 if shown else ALL_RECONCILE)
+    settle = [m for m in _measures(case) if m["standing"] in TO_SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join("%s, %s" % (m["item"], m["standing"]) for m in settle)
+                            if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_stock_reconciliation, each given to the Tool step as its own argument."""
+    case = _loaded(case, "id")
+    return {"month": case["month"], "rows": stock_rows(case), "proposal": proposal_of(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case, "id"), _loaded(saved, "applied")
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        said = (saved.get("detail") or saved.get("message")) if isinstance(saved, dict) else saved
+        raise SystemExit("The customs system did not say that the reconciliation of %s was saved: %s. No reply was written."
+                         % (case["month"], _plain(said)))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved reconciliation of %s, version %s, does not hold the reconciliation that was built. No reply "
+                         "was written. Read the reconciliations saved for the month before relying on any of them."
+                         % (case["month"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the stock reconciliation is saved as a draft. No stock was changed and no loss approved."
+        % draft["version"], "", HEADING, "", "| # | Stock line | Movements and balances | Difference | Mark |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["stock_line"], r["movements_and_balances"], r["difference"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_stock_reconciliation}}
+saved = {{n_save_stock_reconciliation}}
+print(render_reply(case, saved), end="")

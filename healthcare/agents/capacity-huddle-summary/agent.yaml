@@ -19,11 +19,11 @@ meets_people_through: application
 application: Patient access and flow desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
-# day and reads the reply. One read gives the whole day: each ward, a quiet ward
+# The desk, or the workflow's clock, sends one message with the day (or none,
+# for the organisation's day) and reads the reply. One read gives the whole day: each ward, a quiet ward
 # included, with its beds, the beds closed by the bed board, the occupied beds,
 # the expected discharges and admissions and every closure record of the ward;
 # and under what the organisation worked out the open beds, the occupancy, the
@@ -32,7 +32,7 @@ platform:
 # delayed and the reason a record gives, the encounters not counted as delayed,
 # the flags of delayed patients, the site totals and the proposal the rules
 # give. So the agent holds no operation of the register and does not read the
-# escalation rules or the bed closures apart.
+# escalation rules or the bed closures apart, and code writes every row.
 needs:
   - id: inpatient-system
     kind: api

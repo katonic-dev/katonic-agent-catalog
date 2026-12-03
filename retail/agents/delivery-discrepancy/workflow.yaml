@@ -1,0 +1,29 @@
+# The workflow of this agent, so that a new delivery note starts it and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the note, the invoices, the
+# order, the goods received and the invoice for the order, Code steps set every line of the note against the order and
+# the receipt, write the claim, save it as a draft and write the reply. The kind of a difference is set by the records
+# and by the words of the remark written at the dock, so there is no model step. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Delivery Discrepancy
+agent: delivery-discrepancy
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets one delivery note against its purchase order, the goods received and the invoice, drafts the claim to the supplier, saves it as a draft and returns it for a receiving or accounts lead at the accounts payable desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: delivery-note       # the retailer's arrival: POST /admin/simulate/delivery-note adds a note with its order and receipt
+  schedule: null
+  # The arrival's message names the new delivery note. Step 2 takes its number from it.
+form:
+  - {id: note, label: Delivery note, kind: text, required: true, example: DN-4135}
+message: "Check delivery note {{note}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and a person sends every claim
+result: workflow             # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (DN-4100, DN-4135, DN-4142, DN-4149). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the note holds the claim the result says was saved, with the same lines and message, and its status is still received. The last Code step writes the reply only when the saved claim is the one that was built.
+  - Started with DN-0000. The run ends at the step that reads the note, with the system's own words, and nothing is saved.
+  - Started with the message of the refusal test. The run ends at the step that finds the note, with the set sentences, and nothing is read or saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the note as it does from a typed message.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/delivery-note on the retailer starts one run for the note that arrived (DN-4501 and up). Record what started, when, and the run it made.
+  - The workflow's result is the last Code step's text, word for word.

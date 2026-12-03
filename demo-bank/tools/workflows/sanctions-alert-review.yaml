@@ -1,0 +1,78 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments.
+#
+# Every Tool step is on the bank's screening connection but the contact history, which is on its core connection
+# (connection: core on that step).
+
+name: Sanctions Alert Review
+connection: screening
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_alert
+    kind: code
+    title: Find the alert
+    file: code-step-1-find-the-alert.py.txt
+    does: the one alert id in the message
+    runs: [find_alert_id]
+    tail: |
+      # The message and the form's field reach the step on the next line: both are read. A message of many lines is
+      # held whole by the three quotes, so this comment names neither placeholder.
+      message = r'''$trigger.message $trigger.alert_id'''
+      print(find_alert_id(message), end="")
+  - id: n_get_screening_alert
+    kind: tool
+    title: Read the alert
+    args: {alert_id: $n_find_the_alert.result}
+  - id: n_check_the_read
+    kind: code
+    title: Check the read
+    file: code-step-2-check-the-read.py.txt
+    does: check the read and print the ids of the list entry and of the customer
+    runs: [checked_read]
+    tail: |
+      alert = {{n_get_screening_alert}}
+      print(json.dumps(checked_read(alert, "$n_find_the_alert.result")), end="")
+  - id: n_get_watchlist_entry
+    kind: tool
+    title: Read the list entry
+    args: {entry_id: $n_check_the_read.json.entry_id}
+  - id: n_list_customer_contacts
+    kind: tool
+    title: Read the contact history
+    connection: core
+    args: {customer_id: $n_check_the_read.json.customer_id}
+  - id: n_build_the_review
+    kind: code
+    title: Build the review
+    file: code-step-3-build-the-review.py.txt
+    does: hold the three reads to each other and print every field of the save
+    runs: [save_body]
+    tail: |
+      alert = {{n_get_screening_alert}}
+      entry = {{n_get_watchlist_entry}}
+      contacts = {{n_list_customer_contacts}}
+      print(json.dumps(save_body(alert, entry, contacts)), end="")
+  - id: n_record_alert_recommendation
+    kind: tool
+    title: Save the draft
+    args: {alert_id: $n_find_the_alert.result, recommendation: $n_build_the_review.json.recommendation,
+           reasons: $n_build_the_review.json.reasons, field_comparison: $n_build_the_review.json.field_comparison,
+           drafted_by: $n_build_the_review.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-4-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      alert = {{n_get_screening_alert}}
+      entry = {{n_get_watchlist_entry}}
+      contacts = {{n_list_customer_contacts}}
+      saved = {{n_record_alert_recommendation}}
+      print(render_reply(alert, entry, contacts, saved), end="")

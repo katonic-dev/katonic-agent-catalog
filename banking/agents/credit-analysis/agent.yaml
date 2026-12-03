@@ -16,19 +16,25 @@ meets_people_through: application
 application: Lending desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the application's id and reads the reply.
-# The agent reads the application, its documents and the customer's exposure.
+# A workflow of fixed steps (workflow/README.md). The desk, or the bank's lending
+# system, sends one message or the form's field with the application's id. Tool
+# steps read the application, the lending policy, the one document the ratios are
+# read from (the financial statements of a business loan, the payslips of a
+# personal loan) and the customer's exposure; code works out every ratio the policy
+# names, compares it with its limit, writes every row and saves the draft memo.
+# There is no model step. The core system is read on its own connection.
+# list_application_documents is left out: no step calls it, since the
+# application's own read gives the checklist of documents with each document's id.
 needs:
   - id: lending-system
     kind: api
     required: true
-    label: The bank's lending system, to read an application, its documents and the lending policy, and to save a draft credit memo
+    label: The bank's lending system, to read an application with its document checklist, one of its documents and the lending policy, and to save a draft credit memo
     operations:
       - get_loan_application
-      - list_application_documents
       - get_application_document
       - get_credit_policy
       - save_credit_memo

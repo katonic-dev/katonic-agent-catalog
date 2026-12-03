@@ -1,0 +1,127 @@
+# Complaint Handling, Code step 3: check the three reads against each other and build the question for the model. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+from decimal import Decimal
+
+NOTHING = "Nothing was prepared or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+COMPLAINT_KEYS = ("complaint_id", "customer_id", "status", "channel", "subject", "customer_words", "customer", "dates",
+                  "linked_records", "earlier_complaints")
+PROCEDURE_KEYS = ("procedure_id", "categories", "severity", "time_limits", "what_a_response_must_contain", "redress",
+                  "credit_decisions", "vulnerable_customers", "escalation")
+LINKED_KINDS = ("accounts", "transactions", "cards", "payments", "payment_investigations", "loans", "loan_applications")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def when(stamp):
+    """2026-11-22 as 22 Nov 2026, and 2026-11-22T10:12 as 22 Nov 2026, 10:12."""
+    stamp = str(stamp)
+    day = "%d %s %s" % (int(stamp[8:10]), MONTHS[int(stamp[5:7]) - 1], stamp[:4])
+    return day + (", " + stamp[11:16] if len(stamp) >= 16 else "")
+
+
+def money(amount, currency="USD"):
+    """An amount as the system gives it: the currency, a comma between thousands and two decimals."""
+    return "{} {:,.2f}".format(currency, Decimal(str(amount)))
+
+
+def sentences(text):
+    """The customer's words as their sentences, in order: each line, split after an end mark."""
+    out = []
+    for line in str(text or "").splitlines():
+        out += [s for s in (_plain(p) for p in re.split(r"(?<=[.!?])\s+", line.strip())) if s]
+    return out
+
+
+def checked_complaint(complaint, asked_for=""):
+    """The read of the complaint, held to the complaint asked for: the customer's id, or a stop."""
+    complaint = _loaded(complaint)
+    if not isinstance(complaint, dict) or not complaint.get("complaint_id"):
+        raise SystemExit("The complaint was not read. %s" % NOTHING)
+    cid = complaint["complaint_id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the complaint that was read is %s. %s" % (asked_for, cid, NOTHING))
+    missing = [k for k in COMPLAINT_KEYS if k not in complaint]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the review cannot be written from it. %s" % (cid, ", ".join(missing), NOTHING))
+    if complaint["status"] != "open":
+        raise SystemExit("Complaint %s is %s, not open, so no draft is written. %s" % (cid, complaint["status"], NOTHING))
+    return {"customer_id": complaint["customer_id"]}
+
+
+def reasons_of(procedure):
+    """The reasons the procedure names for a customer who may be vulnerable, from the words in its brackets."""
+    found = re.search(r"\(([^)]*)\)", str(procedure.get("vulnerable_customers") or ""))
+    return [r.strip() for r in found.group(1).split(",") if r.strip()] if found else []
+
+
+def _reads(complaint, customer, procedure):
+    """The three reads, checked against each other."""
+    complaint = _loaded(complaint)
+    checked_complaint(complaint)
+    customer, procedure = _loaded(customer), _loaded(procedure)
+    cid = complaint["complaint_id"]
+    if not isinstance(customer, dict) or customer.get("customer_id") != complaint["customer_id"]:
+        raise SystemExit("The customer record that was read is not that of %s, the customer of %s. %s" % (complaint["customer_id"], cid, NOTHING))
+    if not customer.get("customer_since"):
+        raise SystemExit("The customer record of %s gives no date the customer started. %s" % (complaint["customer_id"], NOTHING))
+    missing = [k for k in PROCEDURE_KEYS if not isinstance(procedure, dict) or k not in procedure]
+    if missing:
+        raise SystemExit("The complaints procedure that was read does not hold %s. %s" % (", ".join(missing), NOTHING))
+    if not reasons_of(procedure):
+        raise SystemExit("The complaints procedure names no reason for a customer who may be vulnerable. %s" % NOTHING)
+    linked = complaint["linked_records"]
+    if any(k not in linked for k in LINKED_KINDS):
+        raise SystemExit("The linked records of %s are not complete. %s" % (cid, NOTHING))
+    if not sentences(complaint["customer_words"]):
+        raise SystemExit("Complaint %s holds no words of the customer. %s" % (cid, NOTHING))
+    return complaint, customer, procedure
+
+
+def _records(complaint, customer):
+    """Every record the model may tie a sentence to: (id, kind, what it is)."""
+    ln = complaint["linked_records"]
+    out = [(a["account_id"], "account", "%s, %s, %s" % (a["product"], a["currency"], a["status"])) for a in ln["accounts"]]
+    out += [(t["transaction_id"], "transaction", "%s on %s, %s, %s %s" % (t["narrative"], t["account_id"], when(t["date"]),
+                                                                       t["direction"], money(t["amount"], t["currency"])))
+            for t in ln["transactions"]]
+    out += [(c["card_id"], "card", "card ending %s, %s" % (str(c["masked_number"])[-4:], c["status"])) for c in ln["cards"]]
+    out += [(p["payment_id"], "payment", "payment of %s made %s, %s" % (money(p["amount"], p["currency"]), when(p["created"]), p["status"]))
+            for p in ln["payments"]]
+    out += [(i["investigation_id"], "investigation", "payment investigation raised %s, %s" % (when(i["raised"]), i["status"]))
+            for i in ln["payment_investigations"]]
+    out += [(x.get("loan_id", ""), "loan", "loan, %s" % x.get("status", "")) for x in ln["loans"]]
+    out += [(a["application_id"], "loan application", "%s of %s, %s" % (str(a["product"]).replace("_", " "), money(a["amount"], a["currency"]),
+                                                                       a["status"])) for a in ln["loan_applications"]]
+    out += [(e["complaint_id"], "earlier complaint", "%s, received %s" % (e["subject"], when(e["received"]))) for e in complaint["earlier_complaints"]]
+    out.append((customer["customer_id"], "customer record", "the customer's record: name, address, date of birth and since when a customer"))
+    return out
+
+
+def prepare(complaint, customer, procedure):
+    """The question for the model: the complaint, the records it may tie sentences to, the categories, the reasons and
+    the customer's words as sentences."""
+    c, cu, p = _reads(complaint, customer, procedure)
+    return {"complaint_id": c["complaint_id"], "customer": c["customer"]["name"], "subject": c["subject"], "channel": c["channel"],
+            "categories": [{"category": x["category"], "covers": x["covers"]} for x in p["categories"]],
+            "reasons": reasons_of(p),
+            "records": [{"id": i, "kind": k, "what": w} for i, k, w in _records(c, cu)],
+            "sentences": sentences(c["customer_words"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+complaint = {{n_get_complaint}}
+customer = {{n_get_customer}}
+procedure = {{n_get_complaints_procedure}}
+print(json.dumps(prepare(complaint, customer, procedure)), end="")

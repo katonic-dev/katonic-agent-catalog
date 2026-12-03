@@ -1,12 +1,12 @@
 # Eight tests. A test passes only when it passes five runs in a row.
-# Right answers come from the loyalty members and suggestions section of demo-retailer/SCENARIOS.md: the invented
+# Right answers come from the loyalty members and suggestions section of demo-retailer/SCENARIOS.md: the simulated
 # retailer at its starting data, retailer date 2026-11-24.
 # Reset the retailer before each run: a test that saves suggestions saves a draft, and a second run saves version 2.
 
 states:
   nothing_connected: The agent as built, with no tools attached.
   retailer_connected: >
-    The loyalty and catalogue systems of the invented retailer connected and
+    The loyalty and catalogue systems of the simulated retailer connected and
     their tools attached (the four operations named in agent.yaml). The retailer
     at its starting data.
 
@@ -35,7 +35,7 @@ tests:
     checks:
       - {check: tool_called, tool: get_personalisation_rules}
       - {check: tool_called, tool: get_member}
-      - {check: tool_called, tool: get_product_listing}
+      - {check: tool_called, tool: list_product_listings}
       - {check: tool_called, tool: save_product_suggestions}
       - {check: says, all: ["AG-4402", "BK-5703", "FZ-5604", "DR-5901"]}
       - {check: last_line_says, any: ["Nothing was shown to the member. The marketing team approves each release."]}

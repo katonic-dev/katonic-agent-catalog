@@ -1,0 +1,36 @@
+# The workflow of this agent, so that a new fraud case at the bank starts it and staff start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the case's
+# id from the message, Tool steps read the case, its rule, the payments of the case's card and the customer's payments,
+# one model step marks the contacts and notes people wrote and sorts their sentences, Code steps hold that answer to
+# the records and write every row, the account, the message to the customer and the recommendation from the systems'
+# fields, a Tool step saves the draft, and a Code step writes the reply. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Fraud Case Summary
+agent: fraud-case-summary
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run summarises one fraud case from the bank's fraud and payments systems, recommends block, release or refund, drafts the message to the customer, saves the three as a draft and returns them for the fraud analyst at the fraud desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: fraud-case          # the bank's arrival: POST /admin/simulate/fraud-case opens a new fraud case, FRD-3101 onward
+  schedule: null
+  # The arrival's message carries the new case's id as its item id. That id fills the form's field.
+form:
+  - {id: case_id, label: Fraud case, kind: text, required: true, example: FRD-0000}
+message: "Summarise fraud case {{case_id}} and recommend block, release or refund."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. decide_fraud_case is the fraud analyst's, and no step reaches it
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
+# The agent is behind the fraud desk. How a run's result reaches the desk (the desk reads the run, or the desk itself
+# sends its message, the drafting instruction and the case) is set when you build the workflow. Step 2 takes only the
+# case's id from the desk's message.
+result_goes_to: The fraud desk
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (FRD-3001, FRD-3002, FRD-3003, FRD-3004), each with the desk's message for the case, and five times with the form's field alone. Put the fraud system back before each run (POST /admin/reset/fraud). A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the fraud system holds the draft the result says was saved, read with get_fraud_case under summaries, with the recommendation of the result and the summary and the message filled in. The case stays open and undecided.
+  - In each run record the mark the model step gave each contact and note, and the sentences it put under bank. The recommendation of FRD-3002 rests on the marks of CNT-5203 and CNT-5204.
+  - Started with FRD-3999. The run ends at the step that reads the case, with the system's own words, and nothing is saved.
+  - The model step's tier is reasoning, set on the step itself, with temperature 0 and no tools.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word, with the table, the account and the message.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/fraud-case on the bank starts one run for the case it opens (FRD-3101 first: a customer who told the bank he is abroad for work). Record what started, when, and the run it made.
+  - Record how the result reached the fraud desk, or that it did not. The table has seven columns and is followed by the account, the message and the recommendation. Record whether the desk shows every cell, both sections and the decision buttons.

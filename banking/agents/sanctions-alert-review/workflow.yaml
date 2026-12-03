@@ -1,0 +1,33 @@
+# The workflow of this agent, so that a new screening alert starts it and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the alert, the list entry
+# and the customer's contact history, a Code step compares each field by a fixed rule and writes every row and the
+# recommendation from the bank's fields, a Tool step saves the draft, and a Code step writes the reply. There is no
+# model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Sanctions Alert Review
+agent: sanctions-alert-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run compares the customer's record with the list entry of one screening alert field by field, saves the review and its recommendation as a draft, and returns it for the compliance officer at the sanctions desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: screening-alert     # the bank's arrival: POST /admin/simulate/screening-alert adds an open alert, SCR-2101 onward, with a new list entry
+  schedule: null
+  # The arrival's message carries the new alert's id as its item id. That id fills the form's field.
+form:
+  - {id: alert_id, label: Screening alert, kind: text, required: true, example: SCR-0000}
+message: "Review screening alert {{alert_id}} and recommend clear or escalate."   # what the Request step receives: the plain message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. close_screening_alert is the compliance officer's and no step reaches it
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+# The agent is behind the sanctions desk. How a run's result reaches the desk (the desk reads the run, or the desk
+# itself sends the message) is set when you build the workflow.
+result_goes_to: The sanctions desk
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (SCR-2001 to SCR-2006), with POST /admin/reset/screening on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the alert holds the draft the result says was saved, read with get_screening_alert under recommendations, with the recommendation, the reasons and the field by field comparison of the result's table, and the alert is still open.
+  - Started once with SCR-2999. The run ends at the step that reads the alert, with the system's own words, and nothing is saved.
+  - Started once with SCR-2001 after a person has closed it. The run ends at the step that saves the draft, with the system's words that the alert is already closed, and nothing is saved. Put the screening system back afterwards.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/screening-alert on the bank starts one run for the alert that arrived. Record what started, when, and the run it made.
+  - Record how the result reached the sanctions desk, or that it did not.

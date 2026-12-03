@@ -1,0 +1,29 @@
+# Range Review Preparation, Code step 1: the one category the message names. The same text as find_category in step.py.
+import re
+
+NOTHING = "No pack was written and nothing was saved."
+CATEGORIES = ("ambient_grocery", "chilled_food", "frozen_food", "bakery", "fresh_produce", "drinks", "household",
+              "personal_care")
+NOT_MINE = (r"\b(delist\w*|de-list\w*|discontinu\w*|drop|dropp\w*|keep|kept|replac\w*|remov\w*|reprice\w*|range out|"
+            r"give the space|more space|less space|cut the range)\b")
+CANNOT = "Cannot decide a listing or a delisting. The buying team decides every listing and delisting."
+
+
+def find_category(message):
+    """The one category the message names, as the system writes it: frozen_food. It is read as the system writes it or
+    with a space or a hyphen between its words, from anywhere in the text, so the bare value, a sentence, the builder's
+    test form and the published form as JSON are all read alike. A message that asks to list, delist, keep or replace a
+    line stops with the set sentences, and so do no category and two categories."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    found = [c for c in CATEGORIES if re.search(r"(?<![A-Za-z])" + c.replace("_", "[ _-]") + r"(?![A-Za-z])", text, re.I)]
+    if len(found) != 1:
+        raise SystemExit("Please name one category, as the system writes it: %s. The message names %s. %s"
+                         % (", ".join(CATEGORIES), ", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.category'''
+print(find_category(message), end="")

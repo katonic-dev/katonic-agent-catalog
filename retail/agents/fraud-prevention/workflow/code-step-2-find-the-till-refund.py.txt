@@ -1,0 +1,51 @@
+# Fraud Prevention, Code step 2: what to read from the tills system for an earlier refund. The same text as till_read in step.py.
+import json
+
+NOTHING = "No review was written and nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _earlier(order, history):
+    """The customer's earlier orders: every order of the history that is not this one and is not flagged."""
+    return [o for o in history.get("orders", []) if o.get("order_number") != order["order_number"] and not o.get("flagged")]
+
+
+def till_read(asked, order, history):
+    """What to read from the tills system, as JSON text: the refunds of the site and the month of the newest refund made
+    at a till on an earlier order. With no such refund, the refunds of the order's own month at no site, one row at
+    most, which the review does not use: a Tool step always runs."""
+    asked, order, history = checked_reads(asked, order, history)
+    for o in _earlier(order, history):
+        refund = o.get("refund") or {}
+        if refund.get("till_row_id"):
+            return json.dumps({"period": str(refund["date"])[:7], "site_id": refund["site_id"], "kind": "refund", "limit": 500,
+                               "till_row_id": refund["till_row_id"], "order_number": o["order_number"]})
+    return json.dumps({"period": order["placed_on"][:7], "site_id": "", "kind": "refund", "limit": 1, "till_row_id": "",
+                       "order_number": ""})
+
+
+def checked_reads(asked, order, history):
+    """The reads held to the order and the customer asked for."""
+    asked, order, history = _loaded(asked), _loaded(order), _loaded(history)
+    if not isinstance(order, dict) or order.get("order_number") != asked["order_number"]:
+        raise SystemExit("The order that was read is not %s. %s" % (asked["order_number"], NOTHING))
+    if not order.get("flag"):
+        raise SystemExit("Order %s is not flagged for a fraud review, so it is not reviewed. %s" % (asked["order_number"], NOTHING))
+    if not isinstance(history, dict) or history.get("customer_id") != asked["customer_id"] or order.get("customer_id") != asked["customer_id"]:
+        raise SystemExit("The history that was read is not the history of %s, the customer of order %s. %s"
+                         % (asked["customer_id"], asked["order_number"], NOTHING))
+    if not _earlier(order, history):
+        raise SystemExit("The history of %s holds no earlier order to set order %s against. A person reviews it. %s"
+                         % (asked["customer_id"], asked["order_number"], NOTHING))
+    return asked, order, history
+
+
+true, false, null = True, False, None
+asked = r'''$n_find_the_order.result'''
+order = {{n_get_order}}
+history = {{n_get_customer_order_history}}
+print(till_read(asked, order, history), end="")

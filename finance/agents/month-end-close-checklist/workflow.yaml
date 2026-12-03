@@ -1,8 +1,11 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it each working day of the close window and
-# the finance controller can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Month-End Close Checklist (automation)
-wraps: month-end-close-checklist
+# The workflow of this agent, so that a clock starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the month from the message and the
+# form, a Tool step reads its close checklist, Code steps write every row from the ledger's fields and sentences and save the
+# draft. The system already gives every finding, so there is no model step. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Month-End Close Checklist
+agent: month-end-close-checklist
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run checks the close checklist of one month against the close rules CK-1 to CK-8, saves the review as a draft and returns it for the finance controller at the close and controls desk.
 trigger:
   kind: clock
@@ -16,27 +19,16 @@ form:
   # empty. The finance controller fills it in, as the month and the year such as October 2026, to have another month
   # checked.
   - {id: month, label: Month (leave empty for the month in its close window), kind: text, required: false, example: January 2027}
-steps:
-  - id: work
-    kind: agent
-    agent: month-end-close-checklist
-    tier: reasoning
-    # With the field filled in, the message is, for example, "Check the close checklist for November 2026." With the
-    # field left empty, nothing stands in its place and the message is exactly "Check the close checklist for ." The
-    # agent then reads the checklist with the month left empty. One test sends that message.
-    message: "Check the close checklist for {{month}}."
-  # No approval step and no tool step. Nothing in a run marks a task done, names an owner or sets a lock date: each
-  # task's owner and the finance controller do that, and no operation of the company does it.
-result: work                 # the workflow's result is the work step's text
+message: "Check the close checklist for {{month}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (November, October, September, August, July and June 2026, and the field left empty). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (November 2026, the field left empty, October, September, August, July and June 2026). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved for a month, and no task is marked done and no lock date is set. The run with the field empty saves its review on November 2026. The draft of September 2026 holds one row marked control point.
-  - Started once with December 2026. The result is the sentences of the test, and nothing is saved.
-  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision. The tested message is the one that ends "for ."
+  - Started once with December 2026. The run ends at the step that reads the checklist, with the system's own words, and nothing is saved.
+  - Record what reaches the Request step when the field is left empty. Step 2 reads an empty field, or the word today, as the company's month, and the system names what it read.
   - Record whether the platform's clock can start a run only on the working days of a close window. If it cannot, record what the cron line above starts on a day outside every window (the ledger then reads the company's own month, whose checklist may not be open yet) and stop for a decision.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
   - One real start by the clock, with the field empty. Record when it started, the month the result names and the run it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the close and controls desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, the days of the close left among them, and whether a row marked control point shows as a mark of its own.
+  - The workflow's result is the last Code step's text, word for word.

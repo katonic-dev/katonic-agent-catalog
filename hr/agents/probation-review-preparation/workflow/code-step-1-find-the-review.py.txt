@@ -1,0 +1,20 @@
+# Probation Review Preparation, Code step 1: the one probation review id the message names, or an empty text where it names none. The same text as find_review_id in step.py.
+import re
+
+REVIEW_ID = r"\bPRB-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_review_id(message):
+    """The one probation review id the message names, or an empty text where it names none, as the clock's run does
+    ("Prepare probation review ."). It is taken by one pattern from anywhere in the message, so the bare id, a sentence
+    that holds it, "review_id: PRB-5701" and the form as JSON all give it. Two different ids stop the run."""
+    found = sorted(set(re.findall(REVIEW_ID, message or "")))
+    if len(found) > 1:
+        raise SystemExit("The message must name one probation review at most, and it names %s. %s" % (", ".join(found), NOTHING))
+    return found[0] if found else ""
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.review_id: read both.
+message = r'''$trigger.message $trigger.review_id'''
+print(find_review_id(message), end="")

@@ -28,45 +28,34 @@ Each morning, for every driver and vehicle on the day's plan, sets out against t
 - Close a defect or book an inspection.
 - Work out a driving time, a rest or a gap of its own, or mark a row by its own reading.
 - Judge a driver, or name a cause or a motive the records do not show.
-- Guarantee the same words on every run. The check is a draft for the fleet manager. Run the tests on your own model before you rely on it.
+- Answer a question after the check. A workflow does one job on one message.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The operator's freight system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The day read already gives each duty record with its driver, vehicle, documents, inspections and defects, so the agent reads no duty record apart.
-- The Freight and fleet desk, which sends the day, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Freight and fleet desk, which sends the day, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_driver_and_vehicle_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft driver hours and vehicle check. For the fleet manager. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Driver or vehicle cell names the driver, the vehicle or the load and is never a dash) with one row for each measure the system gives, and a last line that starts "Proposal:".
-5. The thirteen tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the freight system's read gives every driver, vehicle, figure, standing and sentence the reply needs, and code writes the reply. A day the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Driver Hours and Vehicle Check (automation)".
-- **The form.** One field, "Day or duty record (leave empty for today)": a date such as 29 Nov 2026, a duty record's id for that record's whole day, or nothing for the operator's day.
-- **What a run does.** One work step hands the agent the message "Check driver hours and vehicles for" with what the field holds. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock, each day at 05:00, with the field left empty. A schedule cannot carry the date it runs on, so the agent reads the operator's day, and the freight system names the day it read.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `PORT_TODAY=2026-11-30`:
+Against the simulated operator at its starting data, started with `PORT_TODAY=2026-11-30`:
 
 - `30 Nov 2026`: `DRV-604` has 58 h 15 in the 7 days, `VEH-705` is out of inspection and `VEH-714` has an open brake defect, each a safety point; `DRV-606` has a gap of 2 h 30, a question; `DRV-609`'s medical certificate is expired by one record and in date by another; `DRV-640`'s licence is issued by another country, which the rules do not cover. `DRV-603`'s 10 h 00 and `VEH-703` due on the day are met. Proposal: a safety point first.
 - `29 Nov 2026`: `DRV-611` has exactly 56 h 00 in the 7 days, which meets the rule, and `VEH-714`'s brake defect came after 05:00 that day. Proposal: nothing to act on.
 - `28 Nov 2026`: a gap of 1 h 15 in `DRV-613`'s log that no rule turns on. Proposal: a driver's log to query.
 - `27 Nov 2026`: `VEH-716` is due 10 Dec 2026 by the fleet system's record and was due 26 Nov 2026 by the inspection station's certificate: disagree. Proposal: a record to settle first.
-- `1 Dec 2026`: the system holds no duty record for the date. Two sentences, and nothing is saved.
+- `1 Dec 2026`: the system holds no duty record for the date. The run stops at the read with the system's own words, and nothing is saved.
+- The date left empty: the check of the operator's day, 30 Nov 2026. `DTY-7403`: that duty record's whole day.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is made up.
 
 ## Where it stops for a person
 

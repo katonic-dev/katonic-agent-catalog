@@ -1,5 +1,5 @@
 # Seven tests. A test passes only when it passes five runs in a row.
-# Right answers come from the search terms section of demo-retailer/SCENARIOS.md: the invented retailer at its
+# Right answers come from the search terms section of demo-retailer/SCENARIOS.md: the simulated retailer at its
 # starting data, retailer date 2026-11-24, period 2026-10. The names of the groups are the agent's own: the
 # membership and the totals are what counts.
 # Reset the retailer before each run: a test that saves an analysis saves a draft, and a second run saves version 2.
@@ -7,7 +7,7 @@
 states:
   nothing_connected: The agent as built, with no tools attached.
   retailer_connected: >
-    The catalogue system of the invented retailer connected and its tools
+    The catalogue system of the simulated retailer connected and its tools
     attached (the three operations named in agent.yaml). The retailer at its
     starting data.
 

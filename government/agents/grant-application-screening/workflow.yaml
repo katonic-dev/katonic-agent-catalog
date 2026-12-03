@@ -1,8 +1,10 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it when a round of the fund closes and
-# staff can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Grant Application Screening (automation)
-wraps: grant-application-screening
+# The workflow of this agent, so that a clock starts it when a round of the fund closes and staff can start it from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The system
+# already measures every criterion, so there is no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Grant Application Screening
+agent: grant-application-screening
+built_from: workflow/         # the steps and the code: workflow/README.md
 summary: A run screens one grant application of a round that closed the working day before, saves the screening as a draft and returns it for the grants panel secretary at the grants and procurement desk.
 trigger:
   kind: clock
@@ -13,22 +15,15 @@ trigger:
     cron: "0 7 * * 1-5"      # Monday to Friday; on a holiday of Meridia the list read gives the working day before as the system counts it
 form:
   - {id: application_id, label: Grant application, kind: text, required: true, example: GAP-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: grant-application-screening
-    tier: reasoning
-    message: "Screen grant application {{application_id}}."
-  # No approval step and no tool step. Nothing in a run awards or refuses a grant: the grants panel decides,
-  # and no operation of the authority does it.
-result: work                 # the workflow's result is the work step's text
+message: "Screen grant application {{application_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (GAP-8101 to GAP-8105). A run passes when its result passes that test's checks.
+  - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same case.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (GAP-8101 to GAP-8105). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the screenings saved on a grant application, and the application is still submitted with no amount awarded. The draft of GAP-8101 holds the GC-9 row of its own that names STF-413, marked keep off the panel.
-  - Started once with GAP-8199. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started with GAP-8199. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
   - Record how the clock starts one run for each application the list read gives. If the platform's schedule can carry only fixed values and cannot start one run for each listed application, say so and stop for a decision. GAP-8106, withdrawn on 22 Nov 2026, and GAP-8113, of round GRD-85, which is still open, are not in the run of 30 Nov 2026.
   - One real start by the clock. Record when it started and the runs it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.

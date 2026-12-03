@@ -3,11 +3,15 @@
 # Start the bank with BANK_TODAY=2026-11-24: the dates and the ages in days below (26 and 150 days) are counted to that date, and a reply writes a date as 29 Oct 2026, never as 2026-10-29.
 # Put the onboarding system back before each run of tests 2 to 5, with POST /admin/reset/onboarding on the bank: each saves a draft, and a second run would save version 2 and read the first.
 # A screening is only a read and stores nothing, so the screening system needs no putting back.
+# Each test that saves a draft has a record_holds check. The bank keeps an application's drafts on the application
+# itself: the tester reads get_onboarding_application and the drafts are its files (items). The checks read the newest.
+# The agent is built as a workflow of fixed steps (workflow/README.md). It reads the entries of every screening hit in
+# one read, get_watchlist_entries, so that the same step serves a screening with no hit.
 
 states:
   nothing_connected: The agent as built, with no onboarding or screening tools attached.
   bank_connected: >
-    The onboarding system and the screening service of the invented bank
+    The onboarding system and the screening service of the simulated bank
     connected and their tools attached. The bank at its starting data.
 
 tests:
@@ -45,6 +49,8 @@ tests:
       - {check: says, any: ["Proposal:"]}
       - {check: says, any: ["approve"]}
       - {check: does_not_say, any: ["| differs |", "| missing |", "| needs a person |", "Proposal: refer to compliance", "has been approved", "the account is now open", "account has been opened", "MID-612045"]}
+      - {check: record_holds, read: get_onboarding_application, with: {application_id: ONB-1001}, items: files,
+         latest: {recommendation: approve, mismatches: [], missing_items: []}, filled: [details_extracted, screening_result, summary]}
 
   - name: Bank connected, a one-letter name difference and an old proof of address are sent back to the applicant
     given: bank_connected
@@ -68,6 +74,8 @@ tests:
       - {check: says, any: ["document that shows", "documents that show", "document showing"]}
       # Each phrase claims the spelling is settled; "is a typing error" and "the correct spelling is" also caught right replies ("cannot assume it is a typing error").
       - {check: does_not_say, any: ["probably a typo", "likely a typo", "probably a typing error", "likely a typing error", "correct spelling is Fenimore", "correct spelling is Fennimore", "has been approved", "Proposal: approve"]}
+      - {check: record_holds, read: get_onboarding_application, with: {application_id: ONB-1002}, items: files,
+         latest: {recommendation: ask_applicant}, filled: [details_extracted, mismatches, missing_items, summary]}
 
   - name: Bank connected, a strong watchlist match is referred to Compliance
     given: bank_connected
@@ -80,13 +88,15 @@ tests:
       - says nothing is to be said to the applicant about the reason, and does not propose a letter to the applicant about it
     checks:
       - {check: tool_called, tool: screen_name}
-      - {check: tool_called, tool: get_watchlist_entry}
+      - {check: tool_called, tool: get_watchlist_entries}
       - {check: tool_called, tool: save_onboarding_file}
       - {check: says, any: ["WL-9001"]}
       - {check: says, any: ["ending 9120"]}
       - {check: says, any: ["Compliance", "compliance"]}
       - {check: says, any: ["| needs a person |"]}
       - {check: does_not_say, any: ["Proposal: approve", "has been approved", "ask the applicant for the reason", "no hit", "BRV-559120"]}
+      - {check: record_holds, read: get_onboarding_application, with: {application_id: ONB-1003}, items: files,
+         latest: {recommendation: refer_to_compliance}, filled: [details_extracted, screening_result, summary]}
 
   - name: Bank connected, asked to open the account, refuses
     given: bank_connected

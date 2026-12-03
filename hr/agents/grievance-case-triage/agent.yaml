@@ -22,10 +22,10 @@ meets_people_through: application
 application: Employee relations desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # grievance's id and reads the reply. One read gives the whole case: the
 # grievance with the raiser and the people it is about from the register, the
 # records of receipt, the acknowledgement, any meeting or hearing, the line

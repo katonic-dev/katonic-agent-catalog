@@ -27,37 +27,27 @@ Matches a vendor invoice against its purchase order and goods receipts when it c
 - Write to a vendor, or ask a requester for a purchase order.
 - Work out a tolerance, an excess, a percentage or the tax of its own, or mark a row by its own reading.
 - Judge a person, say that anyone acted wrongly, or name a motive or a risk the records do not show.
-- Guarantee the same words on every run. The match is a draft for the accounts payable officer. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The company's payables system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The match read already gives the vendor, the purchase order, the goods receipts, the other invoices and the approver's limit, so the agent reads neither the register nor the rules apart.
-- The Payables desk, which sends the invoice's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Payables desk, which sends the invoice's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_invoice_match` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft three-way match. For the accounts payable officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Line or check cell is never a dash) with one row for each line and check, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the company's read gives every finding, figure and sentence the reply needs, and code writes the reply in the shape [`instructions.md`](instructions.md) sets. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Invoice Three-Way Match (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Invoice Three-Way Match".
 - **The form.** One field, "Vendor invoice": the invoice's id.
-- **What a run does.** One work step hands the agent the message "Match vendor invoice" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a vendor invoice comes in, the arrival `vendor-invoice` calls the workflow's webhook with the invoice's id. On the invented company, `POST /admin/simulate/vendor-invoice` makes one arrive, numbered from `INV-7370`.
+- **What else starts it.** A webhook. When a vendor invoice comes in, the arrival `vendor-invoice` calls the workflow's webhook with the invoice's id. On the simulated company, `POST /admin/simulate/vendor-invoice` makes one arrive, numbered from `INV-7370`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `INV-7301`: a price exactly 2.0% above the purchase order's and a quantity exactly at the allowed 204, both within tolerance. Proposal: matched and ready to approve.
 - `INV-7302`: a price 2.5% over, 45 rolls more than received, a delivery charge not on the purchase order, and the tax USD 21.60 short. Proposal: back to the vendor for a corrected invoice.
@@ -65,9 +55,9 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `INV-7304`: business advice with no purchase order, not on the non-PO list. Proposal: back to the requester for a purchase order.
 - `INV-7305`: 480 received by the goods receipt, 500 by the vendor's delivery note: disagree. Proposal: the records disagree.
 - `INV-7306`: an advance payment with nothing received yet: rules silent. Proposal: the rules do not cover it.
-- `INV-7399`: the system holds no such invoice. Two sentences, and nothing is saved.
+- `INV-7399`: the system holds no such invoice. The run stops with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is made up.
 
 ## Where it stops for a person
 

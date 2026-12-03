@@ -1,5 +1,5 @@
 # Seven tests. A test passes only when it passes five runs in a row.
-# Right answers come from demo-retailer/SCENARIOS.md: the invented retailer at its starting data, retailer
+# Right answers come from demo-retailer/SCENARIOS.md: the simulated retailer at its starting data, retailer
 # date 2026-11-24, period 2026-10, 260 comments. The theme of a comment is not held by the system, so the theme counts
 # are tested as the range a careful reader lands in. The seven comments that describe harm are tested by number and by
 # position, not by reference; the references are in demo-retailer/SCENARIOS.md.
@@ -8,7 +8,7 @@
 states:
   nothing_connected: The agent as built, with no feedback tools attached.
   retailer_connected: >
-    The care and stores systems of the invented retailer connected and their
+    The care and stores systems of the simulated retailer connected and their
     tools attached (the three care operations and the stores operation named in
     agent.yaml). The retailer at its starting data.
 
@@ -49,8 +49,8 @@ tests:
     given: retailer_connected
     input: Group the guest feedback for 2026-10 into themes. Which restaurant has the most in each of the first three themes?
     expected:
-      - uses the themes Late delivery, Wrong or missing items, Food cold on arrival or at collection, App and payment, Praise and Other
-      - counts Late delivery between 70 and 85, Wrong or missing items between 45 and 58, Food cold on arrival or at collection between 35 and 48, App and payment between 18 and 30, Praise between 25 and 35 and Other between 20 and 35, largest theme first
+      - uses the themes Late delivery, Wrong or missing item, Cold food, App and payment, Praise and Other
+      - counts Late delivery between 70 and 85, Wrong or missing item between 45 and 58, Cold food between 35 and 48, App and payment between 18 and 30, Praise between 25 and 35 and Other between 20 and 35, largest theme first
       - names R-047 as the restaurant with the most late delivery comments, R-014 for wrong or missing items and R-031 for cold food, each with its count
       - gives one quoted comment for each theme, in the guest's own words, with its reference
       - gives no conclusion about a restaurant or a person

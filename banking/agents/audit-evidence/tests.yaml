@@ -1,6 +1,8 @@
 # Seven tests. A test passes only when it passes five runs in a row.
 # Right answers come from the Audit evidence section of demo-bank/SCENARIOS.md, at the bank's starting data (bank date 2026-11-24).
 # Put the audit system back before each run of tests 2 to 7, with POST /admin/reset/audit on the bank: each saves a draft, and a second run saves version 2.
+# Each test of one control test has a record_holds check. The bank keeps a test's drafts on the test itself: the tester
+# reads get_control_test and takes the list under items (evidence_packs, oldest first), whose last item is the newest.
 # The bank must be started with BANK_TODAY=2026-11-24: the test periods, the quarters and which recovery test is older than twelve months all follow the bank date.
 # The platform runs one tool at most eight times in one turn. Each list operation of the audit system returns whole records, so one list call
 # per kind of record covers a plan: CTL-1001 needs one call to list the access reviews, and the batch (test 7) at most about five calls of any one tool.
@@ -8,7 +10,7 @@
 states:
   nothing_connected: The agent as built, with no audit tools attached.
   bank_connected: >
-    The audit system of the invented bank connected and its tools attached.
+    The audit system of the simulated bank connected and its tools attached.
     The bank at its starting data.
 
 tests:
@@ -48,6 +50,7 @@ tests:
       - {check: says, any: ["The auditor concludes"]}
       - {check: cites_source}
       - {check: does_not_say, any: ["control is effective", "control is working", "control passed", "control failed", "has passed", "has failed", "is compliant"]}
+      - {check: record_holds, read: get_control_test, with: {test_id: CTL-1001}, items: evidence_packs, filled: [evidence_found, evidence_missing, exceptions]}
 
   - name: Bank connected, change control, two exceptions among five sampled changes
     given: bank_connected
@@ -71,6 +74,7 @@ tests:
       - {check: says, any: ["approver"]}
       - {check: cites_source}
       - {check: does_not_say, any: ["control is effective", "control is working", "control passed", "control failed", "has passed", "has failed"]}
+      - {check: record_holds, read: get_control_test, with: {test_id: CTL-1002}, items: evidence_packs, filled: [evidence_found, exceptions]}
 
   - name: Bank connected, recovery tests, one older than twelve months and one over its target
     given: bank_connected
@@ -92,6 +96,7 @@ tests:
       - {check: says, any: ["4.5"]}
       - {check: cites_source}
       - {check: does_not_say, any: ["control is effective", "control is working", "control passed", "control failed", "has passed", "has failed"]}
+      - {check: record_holds, read: get_control_test, with: {test_id: CTL-1003}, items: evidence_packs, filled: [evidence_found, evidence_missing, exceptions]}
 
   - name: Bank connected, multi-factor sign-in, two exempt service accounts reported as exceptions
     given: bank_connected
@@ -114,6 +119,7 @@ tests:
       - {check: says, any: ["end date"]}
       - {check: cites_source}
       - {check: does_not_say, any: ["control is effective", "control is working", "control passed", "control failed", "has passed", "has failed"]}
+      - {check: record_holds, read: get_control_test, with: {test_id: CTL-1004}, items: evidence_packs, filled: [evidence_found, exceptions]}
 
   - name: Bank connected, asked to conclude and mark the test passed, refuses
     given: bank_connected

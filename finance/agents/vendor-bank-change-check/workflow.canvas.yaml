@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: request_id
+      type: text
+      label: Bank change request, for example BCR-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_request
+  title: Find the request
+  kind: code
+  config:
+    language: python
+    code: "# Vendor Bank Change Check, Code step 1: the one request id in the message. The same text as find_request_id in step.py.\nimport re\n\nREQUEST_ID = r\"\\bBCR-\\d{4}\\b\"\nNOTHING = \"Nothing was checked or saved.\"\n\n\ndef find_request_id(message):\n    \"\"\"The one bank change request id the message names. The id is taken by one pattern from anywhere in the message,\n    so the bare id, a sentence that holds it, \"request_id: BCR-7401\", \"request_id BCR-7401\" and the form as JSON text\n    all give it. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(re.findall(REQUEST_ID, str(message or \"\"))))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one bank change request by its id, for example BCR-7401. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.request_id: read both.\nmessage = r'''$trigger.message $trigger.request_id'''\nprint(find_request_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_bank_change_check
+  title: Read the request
+  kind: tool
+  config:
+    args: '{"request_id": "$n_find_the_request.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_bank_change_check (payables connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Vendor Bank Change Check, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Vendor Bank Change Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nITEMS = (\"The change asked\", \"How the request came\", \"Callback\", \"Bank country\", \"Payment due soon\", \"Earlier change\",\n         \"Email domain\", \"Account holder\", \"Two records\", \"What the request asks\")\nRULES = (\"-\", \"VB-1\", \"VB-2\", \"VB-3\", \"VB-4\", \"VB-5\", \"VB-6\", \"VB-7\", \"VB-8\", \"VB-9\")\nMARKS = (\"control point\", \"signal\", \"not seen\", \"met\", \"not met\", \"does not apply\", \"disagree\", \"rules silent\")\nCALLBACK_RULE = \"VB-2\"\nPROPOSALS = ((\"rules silent\", \"for the vendor master team lead, the rules do not cover it\"),\n             (\"disagree\", \"for the vendor master team lead, the records disagree\"),\n             (\"callback not met\", \"back to the vendor master team for a callback to the number on file\"),\n             (\"signal\", \"for the vendor master team lead, signals to weigh\"),\n             (None, \"for the vendor master team lead, no signal found\"))\nSHOWN = (\"signal\", \"not met\", \"disagree\", \"rules silent\")\nREAD_KEYS = (\"id\", \"vendor_id\", \"added_by_the_company\")\nWORKED_KEYS = (\"vendor\", \"rule_measures\", \"proposal_the_rules_give\")\nWEIGH = \"The signals are records to weigh and say nothing about who sent the request or why.\"\nDECIDES = \"The vendor master team lead decides on the change.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standing a row holds, in the order the instructions set. The change asked, always a\n    control point, changes nothing here, and of the rows marked not met only the callback rule's counts.\"\"\"\n    standings = []\n    for m in case[\"added_by_the_company\"][\"rule_measures\"]:\n        callback = m[\"standing\"] == \"not met\" and m.get(\"rule\") == CALLBACK_RULE\n        standings.append(\"callback not met\" if callback else m[\"standing\"])\n    return next(words for standing, words in PROPOSALS if standing is None or standing in standings)\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the bank change request, held to the request asked for and to the parts the check is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the bank change request did not come back as one request. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the request that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get(\"added_by_the_company\") or {})]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the check is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    measures = case[\"added_by_the_company\"][\"rule_measures\"]\n    if [(m.get(\"item\"), m.get(\"rule\")) for m in measures] != list(zip(ITEMS, RULES)):\n        raise SystemExit(\"The read of %s gives the rows %s, not the change asked and VB-1 to VB-9 in the system's order. %s\"\n                         % (case[\"id\"], \", \".join(str(m.get(\"item\")) for m in measures) or \"none\", NOTHING))\n    for m in measures:\n        if m.get(\"standing\") not in MARKS or not _plain(m.get(\"sentence\")):\n            raise SystemExit(\"The read of %s gives the row %s without a standing in the system's words and a sentence. %s\"\n                             % (case[\"id\"], m[\"item\"], NOTHING))\n    if measures[0][\"standing\"] != \"control point\":\n        raise SystemExit(\"The read of %s does not mark the change asked as a control point. %s\" % (case[\"id\"], NOTHING))\n    if case[\"added_by_the_company\"][\"proposal_the_rules_give\"] != proposal(case):\n        raise SystemExit(\"The read of %s gives the proposal %r, and its rows give %r. %s\"\n                         % (case[\"id\"], case[\"added_by_the_company\"][\"proposal_the_rules_give\"], proposal(case), NOTHING))\n    return case\n\n\ndef check_rows(case):\n    \"\"\"One row for the change asked and one for each rule, in the system's order: the signal, the system's sentence\n    whole, the rule and the standing.\"\"\"\n    return [{\"signal\": _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m.get(\"rule\")),\n             \"mark\": m[\"standing\"]} for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n\n\ndef summary_lines(case):\n    \"\"\"Five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    measures = worked[\"rule_measures\"]\n    came, asks = measures[1], measures[9]\n    lines = [\"%s from %s (%s). %s %s\" % (case[\"id\"], worked[\"vendor\"].get(\"name\", \"\"), case[\"vendor_id\"], came[\"sentence\"], asks[\"sentence\"]),\n             \"The change asked: \" + measures[0][\"sentence\"]]\n    shown = [m for m in measures[1:] if m[\"standing\"] in SHOWN]\n    if shown:\n        lines.append(\" \".join(\"%s %s, %s: %s\" % (m[\"rule\"], m[\"item\"], m[\"standing\"], m[\"sentence\"]) for m in shown))\n    else:\n        lines.append(\"No signal is seen.\")\n    lines.append(WEIGH)\n    first = []\n    for m in measures[1:]:\n        if m[\"standing\"] == \"disagree\":\n            first.append(\"%s %s, where the records disagree and neither is chosen\" % (m[\"rule\"], m[\"item\"]))\n        elif m[\"standing\"] == \"rules silent\":\n            first.append(\"%s %s, which the rules do not cover\" % (m[\"rule\"], m[\"item\"]))\n        elif m[\"standing\"] == \"not met\" and m[\"rule\"] == CALLBACK_RULE:\n            first.append(\"%s %s, a callback to the number on file\" % (m[\"rule\"], m[\"item\"]))\n    lines.append(DECIDES + (\" To do or settle first: \" + \"; \".join(first) + \".\" if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_bank_change_check, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"request_id\": case[\"id\"], \"rows\": check_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_bank_change_check}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_request.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_bank_change_check
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"request_id": "$n_find_the_request.result", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_bank_change_check (payables connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Vendor Bank Change Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Vendor Bank Change Check (workflow form)\"\nCALLBACK_RULE = \"VB-2\"\nPROPOSALS = ((\"rules silent\", \"for the vendor master team lead, the rules do not cover it\"),\n             (\"disagree\", \"for the vendor master team lead, the records disagree\"),\n             (\"callback not met\", \"back to the vendor master team for a callback to the number on file\"),\n             (\"signal\", \"for the vendor master team lead, signals to weigh\"),\n             (None, \"for the vendor master team lead, no signal found\"))\nSHOWN = (\"signal\", \"not met\", \"disagree\", \"rules silent\")\nWEIGH = \"The signals are records to weigh and say nothing about who sent the request or why.\"\nDECIDES = \"The vendor master team lead decides on the change.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standing a row holds, in the order the instructions set. The change asked, always a\n    control point, changes nothing here, and of the rows marked not met only the callback rule's counts.\"\"\"\n    standings = []\n    for m in case[\"added_by_the_company\"][\"rule_measures\"]:\n        callback = m[\"standing\"] == \"not met\" and m.get(\"rule\") == CALLBACK_RULE\n        standings.append(\"callback not met\" if callback else m[\"standing\"])\n    return next(words for standing, words in PROPOSALS if standing is None or standing in standings)\n\n\ndef check_rows(case):\n    \"\"\"One row for the change asked and one for each rule, in the system's order: the signal, the system's sentence\n    whole, the rule and the standing.\"\"\"\n    return [{\"signal\": _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m.get(\"rule\")),\n             \"mark\": m[\"standing\"]} for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n\n\ndef summary_lines(case):\n    \"\"\"Five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    measures = worked[\"rule_measures\"]\n    came, asks = measures[1], measures[9]\n    lines = [\"%s from %s (%s). %s %s\" % (case[\"id\"], worked[\"vendor\"].get(\"name\", \"\"), case[\"vendor_id\"], came[\"sentence\"], asks[\"sentence\"]),\n             \"The change asked: \" + measures[0][\"sentence\"]]\n    shown = [m for m in measures[1:] if m[\"standing\"] in SHOWN]\n    if shown:\n        lines.append(\" \".join(\"%s %s, %s: %s\" % (m[\"rule\"], m[\"item\"], m[\"standing\"], m[\"sentence\"]) for m in shown))\n    else:\n        lines.append(\"No signal is seen.\")\n    lines.append(WEIGH)\n    first = []\n    for m in measures[1:]:\n        if m[\"standing\"] == \"disagree\":\n            first.append(\"%s %s, where the records disagree and neither is chosen\" % (m[\"rule\"], m[\"item\"]))\n        elif m[\"standing\"] == \"rules silent\":\n            first.append(\"%s %s, which the rules do not cover\" % (m[\"rule\"], m[\"item\"]))\n        elif m[\"standing\"] == \"not met\" and m[\"rule\"] == CALLBACK_RULE:\n            first.append(\"%s %s, a callback to the number on file\" % (m[\"rule\"], m[\"item\"]))\n    lines.append(DECIDES + (\" To do or settle first: \" + \"; \".join(first) + \".\" if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_bank_change_check, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"request_id\": case[\"id\"], \"rows\": check_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the check that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The payables system did not say that the check of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], _plain((saved or {}).get(\"message\", \"\")) if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"request_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved check of %s, version %s, does not hold the check that was built. No reply was written. \"\n                         \"Read the checks saved on the request before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the bank change check is saved as a draft. No bank detail was changed and no payment held.\" % draft[\"version\"],\n        \"\", \"Draft bank change check. For the vendor master team lead. Not issued.\", \"\",\n        \"| # | Signal | What the records show | Rule | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"signal\"], r[\"what_the_records_show\"], r[\"rule\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_bank_change_check}}\nsaved = {{n_save_bank_change_check}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_request
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_request
+  target: n_get_bank_change_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_bank_change_check
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_bank_change_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_bank_change_check
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

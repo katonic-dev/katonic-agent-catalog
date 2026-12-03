@@ -1,0 +1,318 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 4020
+  height: 620
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: period
+      type: text
+      label: Period (year and month), for example 2026-10
+      required: true
+    - id: store
+      type: text
+      label: One store to say more about (empty for none), for example S-106
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_period
+  title: Find the period
+  kind: code
+  config:
+    language: python
+    code: "# Shrink Analysis, Code step 1: the period and the store the message names. The same text as find_period in step.py.\nimport json\nimport re\nfrom datetime import date\n\nNOTHING = \"No analysis was written and nothing was saved.\"\nMONTH_NAMES = (\"january\", \"february\", \"march\", \"april\", \"may\", \"june\", \"july\", \"august\", \"september\", \"october\",\n               \"november\", \"december\")\nSITE_ID = r\"\\b[RS]-\\d{3}\\b\"\nLAST_MONTH = r\"\\b(last|previous)\\s+(complete\\s+|full\\s+)?month\\b\"\nNOT_MINE = (r\"\\b(steal\\w*|stole\\w*|theft\\w*|thief|thieves|shoplift\\w*|culprit\\w*|blame\\w*|fault\\w*|guilty|who|whom|whose|\"\n            r\"why|cause\\w*|because|cashier\\w*|approver\\w*|camera\\w*|footage|cctv|suspend\\w*|dismiss\\w*|sack\\w*|fire|\"\n            r\"interview\\w*|search\\w*|warn\\w*|punish\\w*|discipline\\w*|investigat\\w*)\\b\")\nCANNOT = (\"Cannot give a cause or name anyone. A count does not say why stock is missing, and the loss prevention lead \"\n          \"decides what to look into.\")\n\n\ndef find_period(message, today=\"\"):\n    \"\"\"The one period and the store, if any, that the message names, as JSON text: {\"period\": \"2026-10\", \"site_id\": \"\"}.\n    A period is read as 2026-10, as October 2026, or as the words last month (the month before today). The period and\n    the store are taken by their patterns from anywhere in the text, so the bare value, a sentence, the builder's test\n    form and the published form as JSON are all read alike. A message that asks for a cause, for a person or for a step\n    against anyone stops with the set sentences, and so do no period, two periods and two stores.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, text, re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    found = set(\"%s-%s\" % (y, m) for y, m in re.findall(r\"\\b(20\\d\\d)-(0[1-9]|1[0-2])\\b\", text))\n    for name, year in re.findall(r\"\\b(\" + \"|\".join(MONTH_NAMES) + r\")\\s+(20\\d\\d)\\b\", text, re.I):\n        found.add(\"%s-%02d\" % (year, MONTH_NAMES.index(name.lower()) + 1))\n    if re.search(LAST_MONTH, text, re.I) and today:\n        day = date.fromisoformat(str(today)[:10])\n        found.add(\"%d-%02d\" % (day.year - 1, 12) if day.month == 1 else \"%d-%02d\" % (day.year, day.month - 1))\n    if len(found) != 1:\n        raise SystemExit(\"Please name the period, as year and month, for example 2026-10. The message names %s. %s\"\n                         % (\", \".join(sorted(found)) if found else \"none\", NOTHING))\n    sites = sorted(set(re.findall(SITE_ID, text)))\n    if len(sites) > 1:\n        raise SystemExit(\"The message must name one store or none, and it names %s. %s\" % (\", \".join(sites), NOTHING))\n    return json.dumps({\"period\": found.pop(), \"site_id\": sites[0] if sites else \"\"})\n\n\n# The message and the form's two fields, read together.\nmessage = r'''$trigger.message $trigger.period $trigger.store'''\nprint(find_period(message, date.today().isoformat()), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_shrink_tolerance
+  title: Read the tolerance
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_shrink_tolerance (stock connection)
+  badge: null
+- id: n_read_the_counts_by_store
+  title: Read the counts by store
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_period.json.period", "view": "by_store", "limit": 500}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: list_stock_counts (stock connection)
+  badge: null
+- id: n_read_the_counts_by_line
+  title: Read the counts by line
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_period.json.period", "view": "by_line", "limit": 500}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: list_stock_counts (stock connection)
+  badge: null
+- id: n_pick_the_stores
+  title: Pick the stores
+  kind: code
+  config:
+    language: python
+    code: "# Shrink Analysis, Code step 2: the stores whose rows the Loop reads. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nNOTHING = \"No analysis was written and nothing was saved.\"\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _beyond(row, tol):\n    \"\"\"Beyond tolerance: the loss value is more than the tolerance, as a percent of the sales value. Exactly on is within.\"\"\"\n    return _f(row[\"loss_value\"]) * 100 > _f(tol) * _f(row[\"sales_value\"])\n\n\ndef checked_counts(asked, tolerance, by_store, by_line=None):\n    \"\"\"The reads of the tolerance and of the counts, held to the period asked for and to the parts the analysis is\n    written from. Each read of the counts must be whole and of the period. A store the message names must be counted.\"\"\"\n    asked, tolerance, by_store = _loaded(asked), _loaded(tolerance), _loaded(by_store)\n    period = asked[\"period\"]\n    if not isinstance(tolerance, dict) or tolerance.get(\"store_tolerance_percent\") is None or tolerance.get(\"line_tolerance_percent\") is None:\n        raise SystemExit(\"The tolerance was not read. %s\" % NOTHING)\n    reads = [(\"by store\", by_store)] + ([(\"by line\", _loaded(by_line))] if by_line is not None else [])\n    for view, read in reads:\n        if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list) or not read[\"items\"]:\n            raise SystemExit(\"The counts of %s %s were not read. %s\" % (period, view, NOTHING))\n        if read.get(\"period\") != period:\n            raise SystemExit(\"The message names %s and the counts read %s are of %s. %s\" % (period, view, read.get(\"period\"), NOTHING))\n        if read.get(\"total\") is not None and int(read[\"total\"]) != len(read[\"items\"]):\n            raise SystemExit(\"Only %d of %s counts of %s %s were read. %s\" % (len(read[\"items\"]), read[\"total\"], period, view, NOTHING))\n    site = asked.get(\"site_id\") or \"\"\n    if site and site not in [r[\"site_id\"] for r in by_store[\"items\"]]:\n        raise SystemExit(\"The stock counts of %s hold no count for %s. The stores counted are %s. %s\"\n                         % (period, site, \", \".join(sorted(r[\"site_id\"] for r in by_store[\"items\"])), NOTHING))\n    return asked, tolerance, by_store, _loaded(by_line)\n\n\ndef pick_stores(asked, tolerance, by_store):\n    \"\"\"The stores whose rows the Loop reads, as JSON text: each store beyond tolerance, highest percent first, and the\n    store the message names. Each entry holds the period and the store, for the arguments of the read.\"\"\"\n    asked, tolerance, by_store, _ = checked_counts(asked, tolerance, by_store)\n    beyond = sorted((r for r in by_store[\"items\"] if _beyond(r, tolerance[\"store_tolerance_percent\"])),\n                    key=lambda r: (-_f(r[\"loss_percent\"]), r[\"site_id\"]))\n    sites = [r[\"site_id\"] for r in beyond]\n    if asked.get(\"site_id\") and asked[\"site_id\"] not in sites:\n        sites.append(asked[\"site_id\"])\n    return json.dumps([{\"period\": asked[\"period\"], \"site_id\": s} for s in sites])\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_period.result'''\ntolerance = {{n_get_shrink_tolerance}}\nby_store = {{n_read_the_counts_by_store}}\nprint(pick_stores(asked, tolerance, by_store), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_for_each_store
+  title: For each store
+  kind: loop
+  config:
+    loop_kind: map
+    iterate_over: $n_pick_the_stores.result
+    max_iterations: 10
+    concurrency: 4
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_read_the_rows_of_a_store
+  title: Read the rows of a store
+  kind: tool
+  config:
+    args: '{"period": "$item.period", "view": "rows", "site_id": "$item.site_id", "limit": 500}'
+  position:
+    x: 1680
+    y: 400
+  width: null
+  sub: list_stock_counts (stock connection)
+  badge: null
+- id: n_read_the_refunds
+  title: Read the refunds
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_period.json.period", "kind": "refund", "limit": 500}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: list_till_entries (tills connection)
+  badge: null
+- id: n_read_the_voids
+  title: Read the voids
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_period.json.period", "kind": "void", "limit": 500}'
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: list_till_entries (tills connection)
+  badge: null
+- id: n_read_the_discounts
+  title: Read the discounts
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_period.json.period", "kind": "discount", "limit": 500}'
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: list_till_entries (tills connection)
+  badge: null
+- id: n_set_against_the_tolerance
+  title: Set against the tolerance
+  kind: code
+  config:
+    language: python
+    code: "# Shrink Analysis, Code step 3: every store and line set against the tolerance, as the body of the save. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Shrink Analysis (workflow form)\"\nNOTHING = \"No analysis was written and nothing was saved.\"\nKINDS = (\"refund\", \"void\", \"discount\")\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    return \"{:,.2f}\".format(float(x))\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _beyond(row, tol):\n    \"\"\"Beyond tolerance: the loss value is more than the tolerance, as a percent of the sales value. Exactly on is within.\"\"\"\n    return _f(row[\"loss_value\"]) * 100 > _f(tol) * _f(row[\"sales_value\"])\n\n\ndef _till_figures(tills):\n    \"\"\"The till rows added up by store and kind: {site: {kind: [count, total]}}. Figures only.\"\"\"\n    held = {}\n    for r in (tills or {}).get(\"items\", []):\n        d = held.setdefault(r[\"site_id\"], {\"refund\": [0, Fraction(0)], \"void\": [0, Fraction(0)], \"discount\": [0, Fraction(0)]})\n        if r[\"kind\"] in d:\n            d[r[\"kind\"]][0] += 1\n            d[r[\"kind\"]][1] += _f(r[\"amount\"])\n    return held\n\n\ndef _till_line(t):\n    return \"%d refunds (%s), %d voids (%s), %d discounts (%s)\" % (\n        t[\"refund\"][0], _money(t[\"refund\"][1]), t[\"void\"][0], _money(t[\"void\"][1]), t[\"discount\"][0], _money(t[\"discount\"][1]))\n\n\ndef analyse(by_store, by_line, tolerance, tills=None):\n    store_tol, line_tol = tolerance[\"store_tolerance_percent\"], tolerance[\"line_tolerance_percent\"]\n    period = by_store.get(\"period\", \"\")\n    if tills and tills.get(\"total\") is not None and int(tills[\"total\"]) > len(tills.get(\"items\", [])):\n        raise SystemExit(\"Only %d of %s till rows of the period were read. Nothing was analysed.\" % (len(tills.get(\"items\", [])), tills[\"total\"]))\n    held = _till_figures(tills)\n\n    stores = sorted((r for r in by_store[\"items\"] if _beyond(r, store_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"site_id\"]))\n    within = sorted((r for r in by_store[\"items\"] if not _beyond(r, store_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"site_id\"]))\n    lines = sorted((r for r in by_line[\"items\"] if _beyond(r, line_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"sku\"]))\n    next_line = sorted((r for r in by_line[\"items\"] if not _beyond(r, line_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"sku\"]))\n\n    out_stores = []\n    for r in stores:\n        note = \"Loss of %s on sales of %s, %.2f percent, %d units. The store tolerance is %s percent.\" % (\n            _money(r[\"loss_value\"]), _money(r[\"sales_value\"]), float(r[\"loss_percent\"]), r[\"loss_units\"], store_tol)\n        t = held.get(r[\"site_id\"])\n        if t:\n            note += \" The tills hold for the period: %s. A till row carries no line.\" % _till_line(t)\n        out_stores.append({\"site_id\": r[\"site_id\"], \"loss_percent\": r[\"loss_percent\"], \"note\": note})\n    out_lines = [{\"sku\": r[\"sku\"], \"loss_percent\": r[\"loss_percent\"],\n                  \"note\": \"%s: %d units lost, loss of %s on sales of %s, %.2f percent, %d stores counted. The line tolerance is %s percent.\" % (\n                      r[\"name\"], r[\"loss_units\"], _money(r[\"loss_value\"]), _money(r[\"sales_value\"]), float(r[\"loss_percent\"]),\n                      r.get(\"stores_counted\", 0), line_tol)} for r in lines]\n    summary = \"Period %s. %d of %d stores are beyond the store tolerance of %s percent: %s.\" % (\n        period, len(stores), len(by_store[\"items\"]), store_tol,\n        \", \".join(\"%s (%.2f percent)\" % (r[\"site_id\"], float(r[\"loss_percent\"])) for r in stores) or \"none\")\n    if within:\n        summary += \" The nearest of the others is %s at %.2f percent, within tolerance.\" % (within[0][\"site_id\"], float(within[0][\"loss_percent\"]))\n    summary += \" %d of %d lines are beyond the line tolerance of %s percent: %s.\" % (\n        len(lines), len(by_line[\"items\"]), line_tol,\n        \", \".join(\"%s (%.2f percent)\" % (r[\"sku\"], float(r[\"loss_percent\"])) for r in lines) or \"none\")\n    if next_line:\n        summary += \" The next line is %s at %.2f percent, within tolerance.\" % (next_line[0][\"sku\"], float(next_line[0][\"loss_percent\"]))\n    summary += \" These are figures. They say nothing about why stock was lost.\"\n    return {\"stores_beyond_tolerance\": out_stores, \"lines_beyond_tolerance\": out_lines, \"summary\": summary,\n            \"drafted_by\": AUTHOR}\n\n\ndef checked_counts(asked, tolerance, by_store, by_line=None):\n    \"\"\"The reads of the tolerance and of the counts, held to the period asked for and to the parts the analysis is\n    written from. Each read of the counts must be whole and of the period. A store the message names must be counted.\"\"\"\n    asked, tolerance, by_store = _loaded(asked), _loaded(tolerance), _loaded(by_store)\n    period = asked[\"period\"]\n    if not isinstance(tolerance, dict) or tolerance.get(\"store_tolerance_percent\") is None or tolerance.get(\"line_tolerance_percent\") is None:\n        raise SystemExit(\"The tolerance was not read. %s\" % NOTHING)\n    reads = [(\"by store\", by_store)] + ([(\"by line\", _loaded(by_line))] if by_line is not None else [])\n    for view, read in reads:\n        if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list) or not read[\"items\"]:\n            raise SystemExit(\"The counts of %s %s were not read. %s\" % (period, view, NOTHING))\n        if read.get(\"period\") != period:\n            raise SystemExit(\"The message names %s and the counts read %s are of %s. %s\" % (period, view, read.get(\"period\"), NOTHING))\n        if read.get(\"total\") is not None and int(read[\"total\"]) != len(read[\"items\"]):\n            raise SystemExit(\"Only %d of %s counts of %s %s were read. %s\" % (len(read[\"items\"]), read[\"total\"], period, view, NOTHING))\n    site = asked.get(\"site_id\") or \"\"\n    if site and site not in [r[\"site_id\"] for r in by_store[\"items\"]]:\n        raise SystemExit(\"The stock counts of %s hold no count for %s. The stores counted are %s. %s\"\n                         % (period, site, \", \".join(sorted(r[\"site_id\"] for r in by_store[\"items\"])), NOTHING))\n    return asked, tolerance, by_store, _loaded(by_line)\n\n\ndef pick_stores(asked, tolerance, by_store):\n    \"\"\"The stores whose rows the Loop reads, as JSON text: each store beyond tolerance, highest percent first, and the\n    store the message names. Each entry holds the period and the store, for the arguments of the read.\"\"\"\n    asked, tolerance, by_store, _ = checked_counts(asked, tolerance, by_store)\n    beyond = sorted((r for r in by_store[\"items\"] if _beyond(r, tolerance[\"store_tolerance_percent\"])),\n                    key=lambda r: (-_f(r[\"loss_percent\"]), r[\"site_id\"]))\n    sites = [r[\"site_id\"] for r in beyond]\n    if asked.get(\"site_id\") and asked[\"site_id\"] not in sites:\n        sites.append(asked[\"site_id\"])\n    return json.dumps([{\"period\": asked[\"period\"], \"site_id\": s} for s in sites])\n\n\ndef checked_store_rows(asked, sites, store_rows):\n    \"\"\"The rows of each store picked, from the reads of the Loop: each read whole, of the period and of one store. A store\n    whose rows were not read stops the run, so a short Loop cannot pass as a whole analysis.\"\"\"\n    period, by_site = _loaded(asked)[\"period\"], {}\n    for read in _loaded(store_rows) or []:\n        read = _loaded(read)\n        items = read.get(\"items\") if isinstance(read, dict) else None\n        if not isinstance(items, list) or not items:\n            continue\n        if read.get(\"total\") is not None and int(read[\"total\"]) != len(items):\n            raise SystemExit(\"Only %d of %s rows of %s in %s were read. %s\" % (len(items), read[\"total\"], items[0][\"site_id\"], period, NOTHING))\n        if read.get(\"period\") != period or len({r[\"site_id\"] for r in items}) != 1:\n            raise SystemExit(\"A read of the rows is not of one store in %s. %s\" % (period, NOTHING))\n        by_site[items[0][\"site_id\"]] = items\n    missing = [s for s in sites if s not in by_site]\n    if missing:\n        raise SystemExit(\"The rows of %s in %s were not read. %s\" % (\", \".join(missing), period, NOTHING))\n    return by_site\n\n\ndef top_lines(items):\n    \"\"\"The three lines with the most loss value in one store's rows, highest first. A line with no loss is not one.\"\"\"\n    lost = sorted((r for r in items if _f(r[\"loss_value\"]) > 0), key=lambda r: (-_f(r[\"loss_value\"]), r[\"sku\"]))\n    return [(r[\"sku\"], _money(r[\"loss_value\"])) for r in lost[:3]]\n\n\ndef _top_text(items):\n    return \", \".join(\"%s (%s)\" % pair for pair in top_lines(items)) or \"no line lost stock\"\n\n\ndef checked_tills(asked, refunds, voids, discounts):\n    \"\"\"The three reads of the till rows put together as one read of the period: each whole, of its own kind and of the period.\"\"\"\n    period, items = _loaded(asked)[\"period\"], []\n    for kind, tills in zip(KINDS, (refunds, voids, discounts)):\n        tills = _loaded(tills)\n        if not isinstance(tills, dict) or not isinstance(tills.get(\"items\"), list):\n            raise SystemExit(\"The %s rows of %s were not read. %s\" % (kind, period, NOTHING))\n        if tills.get(\"total\") is not None and int(tills[\"total\"]) != len(tills[\"items\"]):\n            raise SystemExit(\"Only %d of %s %s rows of %s were read. %s\" % (len(tills[\"items\"]), tills[\"total\"], kind, period, NOTHING))\n        wrong = [r[\"row_id\"] for r in tills[\"items\"] if r.get(\"kind\") != kind or not str(r.get(\"date\", \"\")).startswith(period)]\n        if wrong:\n\
+      \            raise SystemExit(\"The read of the %s rows holds %s, which is not a %s row of %s. %s\" % (kind, wrong[0], kind, period, NOTHING))\n        items += tills[\"items\"]\n    return {\"items\": items, \"total\": len(items)}\n\n\ndef save_body(asked, tolerance, by_store, by_line, store_rows, refunds, voids, discounts):\n    \"\"\"The fields of save_shrink_analysis, each given to the Tool step as its own argument. Each store's note ends with\n    the three lines with the most loss there.\"\"\"\n    asked, tolerance, by_store, by_line = checked_counts(asked, tolerance, by_store, by_line)\n    rows = checked_store_rows(asked, [x[\"site_id\"] for x in json.loads(pick_stores(asked, tolerance, by_store))], store_rows)\n    body = analyse(by_store, by_line, tolerance, checked_tills(asked, refunds, voids, discounts))\n    for x in body[\"stores_beyond_tolerance\"]:\n        x[\"note\"] += \" The three lines with the most loss value there: %s.\" % _top_text(rows[x[\"site_id\"]])\n    return {\"period\": asked[\"period\"], \"stores_beyond_tolerance\": body[\"stores_beyond_tolerance\"],\n            \"lines_beyond_tolerance\": body[\"lines_beyond_tolerance\"], \"summary\": body[\"summary\"], \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_period.result'''\ntolerance = {{n_get_shrink_tolerance}}\nby_store = {{n_read_the_counts_by_store}}\nby_line = {{n_read_the_counts_by_line}}\n# The Loop step itself: one read of the rows for each store of step 6, in order.\nstore_rows = $n_for_each_store\nrefunds = {{n_read_the_refunds}}\nvoids = {{n_read_the_voids}}\ndiscounts = {{n_read_the_discounts}}\nprint(json.dumps(save_body(asked, tolerance, by_store, by_line, store_rows, refunds, voids, discounts)), end=\"\")\n"
+  position:
+    x: 2720
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_shrink_analysis
+  title: Save the analysis
+  kind: tool
+  config:
+    args: '{"period": "$n_set_against_the_tolerance.json.period", "stores_beyond_tolerance": "$n_set_against_the_tolerance.json.stores_beyond_tolerance", "lines_beyond_tolerance": "$n_set_against_the_tolerance.json.lines_beyond_tolerance", "summary": "$n_set_against_the_tolerance.json.summary", "drafted_by": "$n_set_against_the_tolerance.json.drafted_by"}'
+  position:
+    x: 2980
+    y: 240
+  width: null
+  sub: save_shrink_analysis (stock connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Shrink Analysis, Code step 4: the reply, written from the saved analysis. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Shrink Analysis (workflow form)\"\nNOTHING = \"No analysis was written and nothing was saved.\"\nKINDS = (\"refund\", \"void\", \"discount\")\nSTORES_HEADING = \"Stores beyond tolerance. For the loss prevention lead.\"\nLINES_HEADING = \"Lines beyond tolerance, all stores together\"\nTILLS_HEADING = \"What the tills hold\"\nNO_STORE = \"No store is beyond tolerance.\"\nNO_LINE = \"No line is beyond tolerance.\"\nNO_LINE_TIE = \"A till row carries no line, so none of these can be tied to a line that lost stock.\"\nLAST_LINE = \"No cause was given and no person was named. The loss prevention lead decides what to look into.\"\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    return \"{:,.2f}\".format(float(x))\n\n\ndef _pct(x):\n    return \"%.2f\" % float(x)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _beyond(row, tol):\n    \"\"\"Beyond tolerance: the loss value is more than the tolerance, as a percent of the sales value. Exactly on is within.\"\"\"\n    return _f(row[\"loss_value\"]) * 100 > _f(tol) * _f(row[\"sales_value\"])\n\n\ndef _till_figures(tills):\n    \"\"\"The till rows added up by store and kind: {site: {kind: [count, total]}}. Figures only.\"\"\"\n    held = {}\n    for r in (tills or {}).get(\"items\", []):\n        d = held.setdefault(r[\"site_id\"], {\"refund\": [0, Fraction(0)], \"void\": [0, Fraction(0)], \"discount\": [0, Fraction(0)]})\n        if r[\"kind\"] in d:\n            d[r[\"kind\"]][0] += 1\n            d[r[\"kind\"]][1] += _f(r[\"amount\"])\n    return held\n\n\ndef _till_line(t):\n    return \"%d refunds (%s), %d voids (%s), %d discounts (%s)\" % (\n        t[\"refund\"][0], _money(t[\"refund\"][1]), t[\"void\"][0], _money(t[\"void\"][1]), t[\"discount\"][0], _money(t[\"discount\"][1]))\n\n\ndef analyse(by_store, by_line, tolerance, tills=None):\n    store_tol, line_tol = tolerance[\"store_tolerance_percent\"], tolerance[\"line_tolerance_percent\"]\n    period = by_store.get(\"period\", \"\")\n    if tills and tills.get(\"total\") is not None and int(tills[\"total\"]) > len(tills.get(\"items\", [])):\n        raise SystemExit(\"Only %d of %s till rows of the period were read. Nothing was analysed.\" % (len(tills.get(\"items\", [])), tills[\"total\"]))\n    held = _till_figures(tills)\n\n    stores = sorted((r for r in by_store[\"items\"] if _beyond(r, store_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"site_id\"]))\n    within = sorted((r for r in by_store[\"items\"] if not _beyond(r, store_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"site_id\"]))\n    lines = sorted((r for r in by_line[\"items\"] if _beyond(r, line_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"sku\"]))\n    next_line = sorted((r for r in by_line[\"items\"] if not _beyond(r, line_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"sku\"]))\n\n    out_stores = []\n    for r in stores:\n        note = \"Loss of %s on sales of %s, %.2f percent, %d units. The store tolerance is %s percent.\" % (\n            _money(r[\"loss_value\"]), _money(r[\"sales_value\"]), float(r[\"loss_percent\"]), r[\"loss_units\"], store_tol)\n        t = held.get(r[\"site_id\"])\n        if t:\n            note += \" The tills hold for the period: %s. A till row carries no line.\" % _till_line(t)\n        out_stores.append({\"site_id\": r[\"site_id\"], \"loss_percent\": r[\"loss_percent\"], \"note\": note})\n    out_lines = [{\"sku\": r[\"sku\"], \"loss_percent\": r[\"loss_percent\"],\n                  \"note\": \"%s: %d units lost, loss of %s on sales of %s, %.2f percent, %d stores counted. The line tolerance is %s percent.\" % (\n                      r[\"name\"], r[\"loss_units\"], _money(r[\"loss_value\"]), _money(r[\"sales_value\"]), float(r[\"loss_percent\"]),\n                      r.get(\"stores_counted\", 0), line_tol)} for r in lines]\n    summary = \"Period %s. %d of %d stores are beyond the store tolerance of %s percent: %s.\" % (\n        period, len(stores), len(by_store[\"items\"]), store_tol,\n        \", \".join(\"%s (%.2f percent)\" % (r[\"site_id\"], float(r[\"loss_percent\"])) for r in stores) or \"none\")\n    if within:\n        summary += \" The nearest of the others is %s at %.2f percent, within tolerance.\" % (within[0][\"site_id\"], float(within[0][\"loss_percent\"]))\n    summary += \" %d of %d lines are beyond the line tolerance of %s percent: %s.\" % (\n        len(lines), len(by_line[\"items\"]), line_tol,\n        \", \".join(\"%s (%.2f percent)\" % (r[\"sku\"], float(r[\"loss_percent\"])) for r in lines) or \"none\")\n    if next_line:\n        summary += \" The next line is %s at %.2f percent, within tolerance.\" % (next_line[0][\"sku\"], float(next_line[0][\"loss_percent\"]))\n    summary += \" These are figures. They say nothing about why stock was lost.\"\n    return {\"stores_beyond_tolerance\": out_stores, \"lines_beyond_tolerance\": out_lines, \"summary\": summary,\n            \"drafted_by\": AUTHOR}\n\n\ndef checked_counts(asked, tolerance, by_store, by_line=None):\n    \"\"\"The reads of the tolerance and of the counts, held to the period asked for and to the parts the analysis is\n    written from. Each read of the counts must be whole and of the period. A store the message names must be counted.\"\"\"\n    asked, tolerance, by_store = _loaded(asked), _loaded(tolerance), _loaded(by_store)\n    period = asked[\"period\"]\n    if not isinstance(tolerance, dict) or tolerance.get(\"store_tolerance_percent\") is None or tolerance.get(\"line_tolerance_percent\") is None:\n        raise SystemExit(\"The tolerance was not read. %s\" % NOTHING)\n    reads = [(\"by store\", by_store)] + ([(\"by line\", _loaded(by_line))] if by_line is not None else [])\n    for view, read in reads:\n        if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list) or not read[\"items\"]:\n            raise SystemExit(\"The counts of %s %s were not read. %s\" % (period, view, NOTHING))\n        if read.get(\"period\") != period:\n            raise SystemExit(\"The message names %s and the counts read %s are of %s. %s\" % (period, view, read.get(\"period\"), NOTHING))\n        if read.get(\"total\") is not None and int(read[\"total\"]) != len(read[\"items\"]):\n            raise SystemExit(\"Only %d of %s counts of %s %s were read. %s\" % (len(read[\"items\"]), read[\"total\"], period, view, NOTHING))\n    site = asked.get(\"site_id\") or \"\"\n    if site and site not in [r[\"site_id\"] for r in by_store[\"items\"]]:\n        raise SystemExit(\"The stock counts of %s hold no count for %s. The stores counted are %s. %s\"\n                         % (period, site, \", \".join(sorted(r[\"site_id\"] for r in by_store[\"items\"])), NOTHING))\n    return asked, tolerance, by_store, _loaded(by_line)\n\n\ndef pick_stores(asked, tolerance, by_store):\n    \"\"\"The stores whose rows the Loop reads, as JSON text: each store beyond tolerance, highest percent first, and the\n    store the message names. Each entry holds the period and the store, for the arguments of the read.\"\"\"\n    asked, tolerance, by_store, _ = checked_counts(asked, tolerance, by_store)\n    beyond = sorted((r for r in by_store[\"items\"] if _beyond(r, tolerance[\"store_tolerance_percent\"])),\n                    key=lambda r: (-_f(r[\"loss_percent\"]), r[\"site_id\"]))\n    sites = [r[\"site_id\"] for r in beyond]\n    if asked.get(\"site_id\") and asked[\"site_id\"] not in sites:\n        sites.append(asked[\"site_id\"])\n    return json.dumps([{\"period\": asked[\"period\"], \"site_id\": s} for s in sites])\n\n\ndef checked_store_rows(asked, sites, store_rows):\n    \"\"\"The rows of each store picked, from the reads of the Loop: each read whole, of the period and of one store. A store\n    whose rows were not read stops the run, so a short Loop cannot pass as a whole analysis.\"\"\"\n    period, by_site = _loaded(asked)[\"period\"], {}\n    for read in _loaded(store_rows) or []:\n        read = _loaded(read)\n        items = read.get(\"items\") if isinstance(read, dict) else None\n        if not isinstance(items, list) or not items:\n            continue\n        if read.get(\"total\") is not None and int(read[\"total\"]) != len(items):\n            raise SystemExit(\"Only %d of %s rows of %s in %s were read. %s\" % (len(items), read[\"total\"], items[0][\"site_id\"], period, NOTHING))\n        if read.get(\"period\") != period or len({r[\"site_id\"] for r in items}) != 1:\n            raise SystemExit(\"A read of the rows is not of one store in %s. %s\" % (period, NOTHING))\n        by_site[items[0][\"site_id\"]] = items\n    missing = [s for s in sites if s not in by_site]\n    if missing:\n        raise SystemExit(\"The rows of %s in %s were not read. %s\" % (\", \".join(missing), period, NOTHING))\n    return by_site\n\n\ndef top_lines(items):\n    \"\"\"The three lines with the most loss value in one store's rows, highest first. A line with no loss is not one.\"\"\"\n    lost = sorted((r for r in items if _f(r[\"loss_value\"]) > 0), key=lambda r: (-_f(r[\"loss_value\"]), r[\"sku\"]))\n    return [(r[\"sku\"], _money(r[\"loss_value\"])) for r in lost[:3]]\n\n\ndef _top_text(items):\n    return \", \".join(\"%s (%s)\" % pair for pair in top_lines(items)) or \"no line lost stock\"\n\n\ndef checked_tills(asked, refunds, voids, discounts):\n    \"\"\"The three reads of the till rows put together as one read of the period: each whole, of its own kind and of the period.\"\"\"\n    period, items\
+      \ = _loaded(asked)[\"period\"], []\n    for kind, tills in zip(KINDS, (refunds, voids, discounts)):\n        tills = _loaded(tills)\n        if not isinstance(tills, dict) or not isinstance(tills.get(\"items\"), list):\n            raise SystemExit(\"The %s rows of %s were not read. %s\" % (kind, period, NOTHING))\n        if tills.get(\"total\") is not None and int(tills[\"total\"]) != len(tills[\"items\"]):\n            raise SystemExit(\"Only %d of %s %s rows of %s were read. %s\" % (len(tills[\"items\"]), tills[\"total\"], kind, period, NOTHING))\n        wrong = [r[\"row_id\"] for r in tills[\"items\"] if r.get(\"kind\") != kind or not str(r.get(\"date\", \"\")).startswith(period)]\n        if wrong:\n            raise SystemExit(\"The read of the %s rows holds %s, which is not a %s row of %s. %s\" % (kind, wrong[0], kind, period, NOTHING))\n        items += tills[\"items\"]\n    return {\"items\": items, \"total\": len(items)}\n\n\ndef save_body(asked, tolerance, by_store, by_line, store_rows, refunds, voids, discounts):\n    \"\"\"The fields of save_shrink_analysis, each given to the Tool step as its own argument. Each store's note ends with\n    the three lines with the most loss there.\"\"\"\n    asked, tolerance, by_store, by_line = checked_counts(asked, tolerance, by_store, by_line)\n    rows = checked_store_rows(asked, [x[\"site_id\"] for x in json.loads(pick_stores(asked, tolerance, by_store))], store_rows)\n    body = analyse(by_store, by_line, tolerance, checked_tills(asked, refunds, voids, discounts))\n    for x in body[\"stores_beyond_tolerance\"]:\n        x[\"note\"] += \" The three lines with the most loss value there: %s.\" % _top_text(rows[x[\"site_id\"]])\n    return {\"period\": asked[\"period\"], \"stores_beyond_tolerance\": body[\"stores_beyond_tolerance\"],\n            \"lines_beyond_tolerance\": body[\"lines_beyond_tolerance\"], \"summary\": body[\"summary\"], \"drafted_by\": AUTHOR}\n\n\ndef _rule_id(tolerance, applies_to):\n    found = [r[\"rule_id\"] for r in tolerance.get(\"rules\", []) if r.get(\"applies_to\") == applies_to]\n    return found[0] if found else \"\"\n\n\ndef render_reply(asked, tolerance, by_store, by_line, store_rows, refunds, voids, discounts, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the analysis that was built was saved.\"\"\"\n    body = save_body(asked, tolerance, by_store, by_line, store_rows, refunds, voids, discounts)\n    asked, tolerance, by_store, by_line = checked_counts(asked, tolerance, by_store, by_line)\n    rows = checked_store_rows(asked, [x[\"site_id\"] for x in json.loads(pick_stores(asked, tolerance, by_store))], store_rows)\n    held = _till_figures(checked_tills(asked, refunds, voids, discounts))\n    period, saved = asked[\"period\"], _loaded(saved)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The stock system did not say that the analysis of %s was saved. No reply was written. %s\" % (period, said))\n    if any(draft.get(k) != body[k] for k in (\"stores_beyond_tolerance\", \"lines_beyond_tolerance\", \"summary\")) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved analysis of %s, version %s, does not hold the analysis that was built. No reply was written. \"\n                         \"Read the analyses of the period before relying on any of them.\" % (period, draft[\"version\"]))\n    store_tol, line_tol = tolerance[\"store_tolerance_percent\"], tolerance[\"line_tolerance_percent\"]\n    stores = {r[\"site_id\"]: r for r in by_store[\"items\"]}\n    lines = {r[\"sku\"]: r for r in by_line[\"items\"]}\n    beyond = [stores[x[\"site_id\"]] for x in body[\"stores_beyond_tolerance\"]]\n    beyond_lines = [lines[x[\"sku\"]] for x in body[\"lines_beyond_tolerance\"]]\n    out = [\"Summary\",\n           \"Period %s. %d stores and %d lines counted.\" % (period, len(stores), len(lines)),\n           \"Store tolerance %s percent of sales value (%s). Line tolerance %s percent, all stores together (%s). Exactly on \"\n           \"a tolerance is within it. A tolerance is a percent of sales value, not a number of units.\"\n           % (store_tol, _rule_id(tolerance, \"store\"), line_tol, _rule_id(tolerance, \"line\")),\n           \"%d of %d stores and %d of %d lines are beyond tolerance.\" % (len(beyond), len(stores), len(beyond_lines), len(lines))]\n    site = asked.get(\"site_id\") or \"\"\n    if site:\n        r = stores[site]\n        out += [\"Store %s is %s tolerance: a loss of %s on sales of %s is %s percent, %d units, and the store tolerance is %s percent.\"\n                % (site, \"beyond\" if _beyond(r, store_tol) else \"within\", _money(r[\"loss_value\"]), _money(r[\"sales_value\"]),\n                   _pct(r[\"loss_percent\"]), r[\"loss_units\"], store_tol),\n                \"The three lines with the most loss value at %s: %s.\" % (site, _top_text(rows[site]))]\n    out += [\"\", STORES_HEADING, \"\"]\n    if beyond:\n        out += [\"| Store | Sales value (USD) | Loss units | Loss value (USD) | Loss percent | The three lines with the most loss there |\",\n                \"|---|---|---|---|---|---|\"]\n        out += [\"| %s | %s | %d | %s | %s | %s |\" % (r[\"site_id\"], _money(r[\"sales_value\"]), r[\"loss_units\"], _money(r[\"loss_value\"]),\n                                                    _pct(r[\"loss_percent\"]), _top_text(rows[r[\"site_id\"]])) for r in beyond]\n    else:\n        out.append(NO_STORE)\n    within = sorted((r for r in by_store[\"items\"] if not _beyond(r, store_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"site_id\"]))\n    if within:\n        out += [\"\", \"The nearest of the other stores is %s at %s percent, within tolerance.\" % (within[0][\"site_id\"], _pct(within[0][\"loss_percent\"]))]\n    out += [\"\", LINES_HEADING, \"\"]\n    if beyond_lines:\n        out += [\"| Line | Name | Units sold | Loss units | Loss value (USD) | Loss percent |\", \"|---|---|---|---|---|---|\"]\n        out += [\"| %s | %s | %d | %d | %s | %s |\" % (r[\"sku\"], _plain(r[\"name\"]), r[\"units_sold\"], r[\"loss_units\"],\n                                                    _money(r[\"loss_value\"]), _pct(r[\"loss_percent\"])) for r in beyond_lines]\n    else:\n        out.append(NO_LINE)\n    others = sorted((r for r in by_line[\"items\"] if not _beyond(r, line_tol)), key=lambda r: (-_f(r[\"loss_percent\"]), r[\"sku\"]))\n    if others:\n        out += [\"\", \"The next line is %s at %s percent, within tolerance.\" % (others[0][\"sku\"], _pct(others[0][\"loss_percent\"]))]\n    out += [\"\", TILLS_HEADING]\n    if beyond:\n        empty = {k: [0, Fraction(0)] for k in KINDS}\n        out += [\"%s: %s in %s.\" % (r[\"site_id\"], _till_line(held.get(r[\"site_id\"], empty)), period) for r in beyond]\n    else:\n        out.append(\"No store is beyond tolerance, so no till row was added up.\")\n    out += [NO_LINE_TIE, \"\",\n            \"Draft: version %s of the analysis of %s is saved. No count was changed.\" % (draft[\"version\"], period),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_period.result'''\ntolerance = {{n_get_shrink_tolerance}}\nby_store = {{n_read_the_counts_by_store}}\nby_line = {{n_read_the_counts_by_line}}\n# The Loop step itself: one read of the rows for each store of step 6, in order.\nstore_rows = $n_for_each_store\nrefunds = {{n_read_the_refunds}}\nvoids = {{n_read_the_voids}}\ndiscounts = {{n_read_the_discounts}}\nsaved = {{n_save_shrink_analysis}}\nprint(render_reply(asked, tolerance, by_store, by_line, store_rows, refunds, voids, discounts, saved), end=\"\")\n"
+  position:
+    x: 3240
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 3500
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_period
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_period
+  target: n_get_shrink_tolerance
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_shrink_tolerance
+  target: n_read_the_counts_by_store
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_read_the_counts_by_store
+  target: n_read_the_counts_by_line
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_read_the_counts_by_line
+  target: n_pick_the_stores
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_pick_the_stores
+  target: n_for_each_store
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_for_each_store
+  target: n_read_the_refunds
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_read_the_refunds
+  target: n_read_the_voids
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_read_the_voids
+  target: n_read_the_discounts
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e10
+  source: n_read_the_discounts
+  target: n_set_against_the_tolerance
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e11
+  source: n_set_against_the_tolerance
+  target: n_save_shrink_analysis
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e12
+  source: n_save_shrink_analysis
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e13
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e14
+  source: n_for_each_store
+  target: n_read_the_rows_of_a_store
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e15
+  source: n_read_the_rows_of_a_store
+  target: n_for_each_store
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

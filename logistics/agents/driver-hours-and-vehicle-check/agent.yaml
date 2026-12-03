@@ -21,10 +21,10 @@ meets_people_through: application
 application: Freight and fleet desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # day's date (or a duty record's id, or nothing for the operator's day) and
 # reads the reply. One read gives the whole day as the records stood at 05:00:
 # each duty record with its driver, vehicle, planned start and load; and under

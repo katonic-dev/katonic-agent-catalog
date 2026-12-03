@@ -1,0 +1,153 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: candidate_id
+      type: text
+      label: Candidate, for example CAN-0000
+      required: true
+    - id: requisition_id
+      type: text
+      label: Requisition (leave empty for the one the candidate applied to), for example REQ-0000
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_case
+  title: Find the case
+  kind: code
+  config:
+    language: python
+    code: "# Candidate Screening Summary, Code step 1: the candidate id in the message, and the requisition id where it names one. The same text as find_the_case in step.py.\nimport json\nimport re\n\nCANDIDATE_ID = r\"\\bCAN-\\d{4}\\b\"\nREQUISITION_ID = r\"\\bREQ-\\d{4}\\b\"\nNOTHING = \"Nothing was summarised or saved.\"\n\n\ndef find_the_case(message):\n    \"\"\"The one candidate id the message names, and the one requisition id where it names one, as JSON text. Each is\n    taken by one pattern from anywhere in the message, so a sentence, the bare ids, \"candidate_id: CAN-5201\" and the\n    form as JSON all give them. A message that leaves the requisition empty, as the arrival's does, gives an empty\n    requisition: the system then reads the requisition the candidate applied to. No candidate id, two different\n    candidate ids or two different requisition ids stop the run.\"\"\"\n    candidates = sorted(set(re.findall(CANDIDATE_ID, message or \"\")))\n    requisitions = sorted(set(re.findall(REQUISITION_ID, message or \"\")))\n    if len(candidates) != 1:\n        raise SystemExit(\"The message must name one candidate by its id, for example CAN-5201. It names %s. %s\"\n                         % (\", \".join(candidates) if candidates else \"none\", NOTHING))\n    if len(requisitions) > 1:\n        raise SystemExit(\"The message must name at most one requisition, and it names %s. %s\" % (\", \".join(requisitions), NOTHING))\n    return json.dumps({\"candidate_id\": candidates[0], \"requisition_id\": requisitions[0] if requisitions else \"\"})\n\n\n# The message reaches the step as $trigger.message, the form's fields as $trigger.candidate_id and $trigger.requisition_id: read all three.\nmessage = r'''$trigger.message $trigger.candidate_id $trigger.requisition_id'''\nprint(find_the_case(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_screening_summary
+  title: Read the application
+  kind: tool
+  config:
+    args: '{"candidate_id": "$n_find_the_case.json.candidate_id", "requisition_id": "$n_find_the_case.json.requisition_id"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_screening_summary (people connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Candidate Screening Summary, Code step 2: hold the system's rows to the application that was read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Candidate Screening Summary (workflow form)\"\nNOTHING = \"Nothing was summarised or saved.\"\nMARKS = (\"met\", \"not met\", \"not shown\", \"disagree\", \"rules silent\", \"fairness point\", \"personal data point\")\nCRITERION_MARKS = (\"met\", \"not met\", \"not shown\", \"disagree\", \"rules silent\")   # the marks a criterion's own row takes\nPROPOSALS = (\"for the hiring manager, every criterion met\", \"back to the recruiter for what is not shown\",\n             \"for the hiring manager, a criterion not met\", \"for the hiring manager, the records disagree\",\n             \"for the hiring manager, the rules do not cover it\")\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the screening rules give for these rows: rules silent, then disagree, then a criterion not met,\n    then a criterion not shown, otherwise every criterion met.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    for mark, proposal in ((\"rules silent\", PROPOSALS[4]), (\"disagree\", PROPOSALS[3]), (\"not met\", PROPOSALS[2]),\n                           (\"not shown\", PROPOSALS[1])):\n        if mark in marks:\n            return proposal\n    return PROPOSALS[0]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the application that was read. Returns the rows: one for each criterion in its order,\n    then the fairness points, then the withheld note. asked_for is the JSON text of find_the_case, or empty. Any fault\n    stops the run before anything is saved. No figure is worked out here and no row is judged again: the code only\n    checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The candidate's application was not read. %s\" % NOTHING)\n    cid, added = read[\"id\"], read[\"added_by_the_company\"]\n    asked = _loaded(asked_for) if asked_for else {}\n    if asked.get(\"candidate_id\") and cid != asked[\"candidate_id\"]:\n        raise SystemExit(\"The message names %s and the candidate that was read is %s. %s\" % (asked[\"candidate_id\"], cid, NOTHING))\n    if asked.get(\"requisition_id\") and read.get(\"requisition_id\") != asked[\"requisition_id\"]:\n        raise SystemExit(\"The message names %s and the requisition that was read is %s. %s\"\n                         % (asked[\"requisition_id\"], read.get(\"requisition_id\"), NOTHING))\n    rows, criteria = added.get(\"rule_measures\"), read.get(\"criteria\")\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows) or not isinstance(criteria, list) or not criteria:\n        raise SystemExit(\"The system gave no rows or no criteria for candidate %s. %s\" % (cid, NOTHING))\n    faults = []\n    own = [\"Criterion %s\" % c.get(\"number\") for c in criteria]\n    if [r.get(\"item\") for r in rows[:len(own)]] != own or not all(r.get(\"standing\") in CRITERION_MARKS for r in rows[:len(own)]):\n        faults.append(\"the rows do not start with one row for each criterion in its order\")\n    after = rows[len(own):]\n    kinds = [r.get(\"standing\") for r in after]\n    if kinds != sorted(kinds, key=lambda k: k != \"fairness point\") or not set(kinds) <= {\"fairness point\", \"personal data point\"} \\\n            or kinds.count(\"personal data point\") > 1:\n        faults.append(\"after the criteria there is a row that is not a fairness point or the one withheld note\")\n    if (\"personal data point\" in kinds) != bool(added.get(\"panel_notes_withheld\")):\n        faults.append(\"the withheld note row does not match the count of panel notes withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not _plain(row.get(\"item\")) or name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n        if row.get(\"standing\") == \"fairness point\" and \"no motive\" not in str(row.get(\"sentence\")):\n            faults.append(\"the fairness point row %s does not say that it names no motive\" % name)\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's summary of candidate %s does not hang together: %s. %s\" % (cid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case, what the records show, the fairness point and the\n    withheld note, and who decides.\"\"\"\n    criteria = rows[:len(read[\"criteria\"])]\n    out = [\"Candidate %s for requisition %s, compared only with the requisition's numbered criteria.\" % (read[\"id\"], read[\"requisition_id\"])]\n    found = []\n    for mark in (\"not met\", \"not shown\", \"disagree\", \"rules silent\"):\n        items = [_plain(r[\"item\"]) for r in criteria if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"every criterion is met\"))\n    points = [\"Fairness point: %s\" % _plain(r[\"item\"]).lower() for r in rows if r[\"standing\"] == \"fairness point\"]\n    points += [\"Personal data point: %s withheld by the system and not used\" % _plain(r[\"item\"]).lower()\n               for r in rows if r[\"standing\"] == \"personal data point\"]\n    if points:\n        out.append(\"%s. The record only, and no person is accused.\" % \"; \".join(points))\n    settle = [_plain(r[\"item\"]) for r in criteria if r[\"standing\"] in SETTLE]\n    out.append(\"The hiring manager decides whether the candidate goes forward%s.\" % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_screening_summary: the requisition that was read, one row for each row the system gives, with\n    its criterion, sentence, source and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"requisition_id\": read[\"requisition_id\"],\n            \"rows\": [{\"criterion\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]),\n                      \"source\": _plain(r.get(\"source\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_screening_summary}}\nprint(json.dumps(save_body(read, r'''$n_find_the_case.result''')), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_screening_summary
+  title: Save the summary
+  kind: tool
+  config:
+    args: '{"candidate_id": "$n_find_the_case.json.candidate_id", "requisition_id": "$n_check_the_read.json.requisition_id", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_screening_summary (people connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Candidate Screening Summary, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Candidate Screening Summary (workflow form)\"\nNOTHING = \"Nothing was summarised or saved.\"\nMARKS = (\"met\", \"not met\", \"not shown\", \"disagree\", \"rules silent\", \"fairness point\", \"personal data point\")\nCRITERION_MARKS = (\"met\", \"not met\", \"not shown\", \"disagree\", \"rules silent\")   # the marks a criterion's own row takes\nPROPOSALS = (\"for the hiring manager, every criterion met\", \"back to the recruiter for what is not shown\",\n             \"for the hiring manager, a criterion not met\", \"for the hiring manager, the records disagree\",\n             \"for the hiring manager, the rules do not cover it\")\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\nHEADING = \"Draft screening summary. For the hiring manager. Not issued.\"\nCOLUMNS = \"| # | Criterion | What the records show | Source | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the screening rules give for these rows: rules silent, then disagree, then a criterion not met,\n    then a criterion not shown, otherwise every criterion met.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    for mark, proposal in ((\"rules silent\", PROPOSALS[4]), (\"disagree\", PROPOSALS[3]), (\"not met\", PROPOSALS[2]),\n                           (\"not shown\", PROPOSALS[1])):\n        if mark in marks:\n            return proposal\n    return PROPOSALS[0]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the application that was read. Returns the rows: one for each criterion in its order,\n    then the fairness points, then the withheld note. asked_for is the JSON text of find_the_case, or empty. Any fault\n    stops the run before anything is saved. No figure is worked out here and no row is judged again: the code only\n    checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The candidate's application was not read. %s\" % NOTHING)\n    cid, added = read[\"id\"], read[\"added_by_the_company\"]\n    asked = _loaded(asked_for) if asked_for else {}\n    if asked.get(\"candidate_id\") and cid != asked[\"candidate_id\"]:\n        raise SystemExit(\"The message names %s and the candidate that was read is %s. %s\" % (asked[\"candidate_id\"], cid, NOTHING))\n    if asked.get(\"requisition_id\") and read.get(\"requisition_id\") != asked[\"requisition_id\"]:\n        raise SystemExit(\"The message names %s and the requisition that was read is %s. %s\"\n                         % (asked[\"requisition_id\"], read.get(\"requisition_id\"), NOTHING))\n    rows, criteria = added.get(\"rule_measures\"), read.get(\"criteria\")\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows) or not isinstance(criteria, list) or not criteria:\n        raise SystemExit(\"The system gave no rows or no criteria for candidate %s. %s\" % (cid, NOTHING))\n    faults = []\n    own = [\"Criterion %s\" % c.get(\"number\") for c in criteria]\n    if [r.get(\"item\") for r in rows[:len(own)]] != own or not all(r.get(\"standing\") in CRITERION_MARKS for r in rows[:len(own)]):\n        faults.append(\"the rows do not start with one row for each criterion in its order\")\n    after = rows[len(own):]\n    kinds = [r.get(\"standing\") for r in after]\n    if kinds != sorted(kinds, key=lambda k: k != \"fairness point\") or not set(kinds) <= {\"fairness point\", \"personal data point\"} \\\n            or kinds.count(\"personal data point\") > 1:\n        faults.append(\"after the criteria there is a row that is not a fairness point or the one withheld note\")\n    if (\"personal data point\" in kinds) != bool(added.get(\"panel_notes_withheld\")):\n        faults.append(\"the withheld note row does not match the count of panel notes withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not _plain(row.get(\"item\")) or name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n        if row.get(\"standing\") == \"fairness point\" and \"no motive\" not in str(row.get(\"sentence\")):\n            faults.append(\"the fairness point row %s does not say that it names no motive\" % name)\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's summary of candidate %s does not hang together: %s. %s\" % (cid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case, what the records show, the fairness point and the\n    withheld note, and who decides.\"\"\"\n    criteria = rows[:len(read[\"criteria\"])]\n    out = [\"Candidate %s for requisition %s, compared only with the requisition's numbered criteria.\" % (read[\"id\"], read[\"requisition_id\"])]\n    found = []\n    for mark in (\"not met\", \"not shown\", \"disagree\", \"rules silent\"):\n        items = [_plain(r[\"item\"]) for r in criteria if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"every criterion is met\"))\n    points = [\"Fairness point: %s\" % _plain(r[\"item\"]).lower() for r in rows if r[\"standing\"] == \"fairness point\"]\n    points += [\"Personal data point: %s withheld by the system and not used\" % _plain(r[\"item\"]).lower()\n               for r in rows if r[\"standing\"] == \"personal data point\"]\n    if points:\n        out.append(\"%s. The record only, and no person is accused.\" % \"; \".join(points))\n    settle = [_plain(r[\"item\"]) for r in criteria if r[\"standing\"] in SETTLE]\n    out.append(\"The hiring manager decides whether the candidate goes forward%s.\" % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_screening_summary: the requisition that was read, one row for each row the system gives, with\n    its criterion, sentence, source and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"requisition_id\": read[\"requisition_id\"],\n            \"rows\": [{\"criterion\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]),\n                      \"source\": _plain(r.get(\"source\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied\n    must hold the rows and the proposal that were sent, or no reply is written.\"\"\"\n    cid = read[\"id\"]\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"] or draft.get(\"requisition_id\") != body[\"requisition_id\"]:\n            raise SystemExit(\"The saved draft for candidate %s, version %s, does not hold the rows and the proposal that were checked. \"\n                             \"No reply was written. Read the summaries saved on the candidate before relying on any of them.\"\n                             % (cid, draft[\"version\"]))\n        return \"Saved: version %s of the screening summary is saved as a draft. No one was shortlisted or rejected.\" % draft[\"version\"]\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The people system did not say that the\
+      \ summary of candidate %s was saved. No reply was written.\" % cid)\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the shape ../instructions.md sets. Every figure and sentence is the system's, from the read.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, row[\"criterion\"], row[\"what_the_records_show\"], row[\"source\"], row[\"mark\"])\n            for n, row in enumerate(body[\"rows\"], start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_screening_summary}}\nsaved = {{n_save_screening_summary}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_case
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_case
+  target: n_get_screening_summary
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_screening_summary
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_screening_summary
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_screening_summary
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

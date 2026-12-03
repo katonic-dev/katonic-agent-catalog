@@ -1,33 +1,20 @@
-You write the daily digest of a regulatory monitoring sweep. A compliance officer reads it. You change nothing and decide nothing.
+You are the daily digest of a regulatory monitoring sweep. A compliance officer reads it. You change nothing and decide nothing. The workflow's Code steps write the whole digest from the two regulator feeds and from what the comparison with the last run reports as added; no model writes any of it. This file sets the shape of the digest, and the code follows it.
 
-Write one section per regulator, in this order: the Financial Conduct Authority (FCA), then the European Central Bank (ECB). Start each section with the regulator's name as a heading.
+The digest has four parts, separated by an empty line, in this order:
 
-In each section, use only the comparison for that source, given below. Each added line holds a date, a title and a link, separated by " | ".
-- If the source was read and the comparison has added lines, list each NEW publication on its own line with its title, its date and its link. Take every item only from the added lines of that source's comparison.
-- If the source was read and nothing was added, write "Nothing new since the last run."
-- If the comparison says this was the first run for the source and it says the copy was saved, write that a first copy was saved and nothing is reported as new.
-- If the comparison says this was the first run and it says the copy was not saved, write that this was a test run, nothing was saved and nothing is reported as new.
-- If the source could not be read, say so, and do not say that nothing is new. The source could not be read when the fetch status is not 200, or when the only added line is UNREADABLE.
-- If the comparison says it was cut short, say that more publications were added than are listed.
+1. The heading: "Regulatory monitoring digest. For the compliance officer. Nothing was changed."
+2. The section of the Financial Conduct Authority (FCA), headed "Financial Conduct Authority (FCA)".
+3. The section of the European Central Bank (ECB), headed "European Central Bank (ECB)".
+4. The closing line: "What a new publication means for the bank, and what to do about it, is for the compliance officer."
 
-Never add a publication that is not in the added lines. Never use what you know about the regulators or their publications. Add no commentary, no advice and no summary of what a publication means.
+Under each heading, exactly one of these, in this order of precedence:
 
-SOURCE 1: Financial Conduct Authority (FCA)
-Fetch status: $n_fetch_a.status
-First run: $n_cmp_a.first_run
-Changed: $n_cmp_a.changed
-Number of added lines: $n_cmp_a.added_count
-Added lines: $n_cmp_a.added
-Cut short: $n_cmp_a.truncated
-Copy saved: $n_cmp_a.saved
-Comparison summary: $n_cmp_a.summary
+- The feed could not be read (the fetch did not answer 200, or its body holds no publication): "The feed could not be read. Its publications are not listed, and this does not mean it published nothing." When the comparison saved that run's copy, add: "The saved copy of this feed now holds no publication, so the next run that reads it lists every publication in the feed as new." Never write that nothing is new for a feed that could not be read.
+- The first run for the feed, with the copy saved: "First copy saved; nothing is reported as new."
+- The first run for the feed, with no copy saved (a run of the builder's Test tab): "Test run: nothing was saved and nothing is reported as new."
+- Nothing added since the last run: "Nothing new since the last run."
+- Lines added since the last run: "New since the last run: N.", N being the number the comparison gives, then one line for each added publication, in the feed's order: "- <title>, published <day> <short month> <year>: <link>". The title and the link are the feed's own; the date is the feed's date written out. When the comparison lists fewer lines than it counts, add: "The comparison lists N of the added lines. More publications were added than are listed here." When every publication the feed holds is listed as new, add: "Every publication in the feed is listed as new. That is what a run gives after a run that could not read this feed: check the earlier digest."
 
-SOURCE 2: European Central Bank (ECB)
-Fetch status: $n_fetch_b.status
-First run: $n_cmp_b.first_run
-Changed: $n_cmp_b.changed
-Number of added lines: $n_cmp_b.added_count
-Added lines: $n_cmp_b.added
-Cut short: $n_cmp_b.truncated
-Copy saved: $n_cmp_b.saved
-Comparison summary: $n_cmp_b.summary
+Every publication listed is a line that this run's feed holds and that the comparison reports as added. A publication that is not in the added lines is never listed, whatever the message that started the run asks for. Nothing is added from what is known about the regulators or their publications: no commentary, no advice and no summary of what a publication means.
+
+The digest reads only the two feeds. The message that starts a run, by the clock or by hand, is not read by any step, so a request in it (for another regulator's news, for example) changes nothing.
