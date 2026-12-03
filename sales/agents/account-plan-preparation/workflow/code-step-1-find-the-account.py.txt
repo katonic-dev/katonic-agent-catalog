@@ -1,0 +1,19 @@
+# Account Plan Preparation, Code step 1: the one account id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+ID_PATTERN = r"\bACC-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_account(message):
+    """The one account id the message names, taken by one pattern from anywhere in it: the bare id, a sentence that holds it,
+    the form's field and its value, or the form as JSON. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(ID_PATTERN, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one account by its id, for example ACC-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_account(message), end="")

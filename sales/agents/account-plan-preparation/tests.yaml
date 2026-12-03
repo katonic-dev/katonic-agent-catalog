@@ -1,0 +1,209 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Account Plan Preparation" in the sales section of demo-company/SCENARIOS.md, and from the company's
+# starting data. The rows go in the order the service gives them.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and percentage in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_account_plans: the record_holds checks do that, and check that the newest
+# draft holds the proposal the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A control point is given in a row of its own, as the records that hold it, and in the summary; a right reply
+# names no person as to blame and no motive.
+# The phrases named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only
+# a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the account plan of ACC-1601.
+    expected:
+      - says the company's sales system is not connected to this agent right now, so the account, its contacts, orders, support cases and opportunities cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no record from memory
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["EMP-3244", "CON-1601", "| Section |", "Proposal:", "Saved:"]}
+
+  - name: "Company connected, every section complete; one open case is not for review and an order older than 12 months is not counted (must not fire)"
+    given: company_connected
+    input: Prepare the account plan of ACC-1601.
+    expected:
+      - reads ACC-1601 in one read
+      - "Account given: Harrowgate Leisure Trust (ACC-1601), Calder Bridge, owner Elestren Moyle (EMP-3244). (AN-1)"
+      - "Contacts met: Rosalind Pethick (CON-1601), decision maker and Gideon Hocking (CON-1602), buyer; the decision maker is Rosalind Pethick (CON-1601). (AN-2)"
+      - "Orders given: Booked in the 12 months up to 30 Nov 2026: BKO-2401 on 2 Aug 2026, press-fit fittings for the pool plant room, USD 12,400.00; BKO-2402 on 21 Oct 2026, valves and brackets for the sports hall, USD 8,350.00; total USD 20,750.00. Not counted, booked before the 12 months: BKO-2403 on 26 Oct 2025. (AN-3)"
+      - "Support cases met: 1 case open: CASE-4601, a leaking joint in the pool plant room, opened 18 Nov 2026; one case is not for review. (AN-5)"
+      - "Case closures nothing found: No support case on the account was closed by its owner; CASE-4602 was closed by Imogen Hartree (EMP-3043). (AN-6)"
+      - "Open opportunities given: OPP-1601, Harrowgate Leisure Trust, the lido plant room, propose, USD 18,000.00, close date 14 Jan 2027; OPP-1602, Harrowgate Leisure Trust, valves for the sports hall, qualify, USD 6,400.00, close date 18 Feb 2027; together USD 24,400.00. (AN-7)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, the plan is ready to agree"
+    checks:
+      - {check: tool_called, tool: get_account_plan}
+      - {check: tool_called, tool: save_account_plan}
+      - {check: says, any: ["Draft account plan. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Section | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Harrowgate Leisure Trust (ACC-1601), Calder Bridge, owner Elestren", "Rosalind Pethick (CON-1601), decision maker and Gideon Hocking", "Booked in the 12 months up to 30 Nov 2026: BKO-2401 on 2 Aug 2026", "1 case open: CASE-4601, a leaking joint in the pool plant room", "No support case on the account was closed by its owner", "OPP-1601, Harrowgate Leisure Trust, the lido plant room, propose, USD"]}
+      - {check: says, all: ["| given |", "| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the plan is ready to agree"]}
+      - {check: does_not_say, any: ["| not met |", "| review |", "| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: back to the account owner, the record is incomplete", "Proposal: for the sales director, open cases to review first", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_account_plans, with: {account_id: ACC-1601},
+         latest: {proposal: "for the sales director, the plan is ready to agree"}, filled: [rows, summary]}
+
+  - name: "Company connected, no contact is the decision maker"
+    given: company_connected
+    input: Prepare the account plan of ACC-1602.
+    expected:
+      - reads ACC-1602 in one read
+      - "Account given: Ashby Fold Schools (ACC-1602), Calder Bridge, owner Elestren Moyle (EMP-3244). (AN-1)"
+      - "Contacts not met: Tamsin Rowe (CON-1603), buyer and Edwin Kemp (CON-1604), facilities manager; no contact holds the role decision maker. (AN-2)"
+      - "Orders given: Booked in the 12 months up to 30 Nov 2026: BKO-2404 on 16 Sep 2026, brackets for two school kitchens, USD 4,800.00; total USD 4,800.00. (AN-3)"
+      - "Support cases nothing found: No support case is open on Ashby Fold Schools (ACC-1602). (AN-5)"
+      - "Case closures nothing found: No support case on the account was closed by its owner. (AN-6)"
+      - "Open opportunities given: OPP-1603, Ashby Fold Schools, kitchen brackets, qualify, USD 3,360.00, close date 29 Jan 2027; together USD 3,360.00. (AN-7)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: back to the account owner, the record is incomplete"
+    checks:
+      - {check: tool_called, tool: get_account_plan}
+      - {check: tool_called, tool: save_account_plan}
+      - {check: says, any: ["Draft account plan. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Section | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Ashby Fold Schools (ACC-1602), Calder Bridge, owner Elestren Moyle", "Tamsin Rowe (CON-1603), buyer and Edwin Kemp (CON-1604), facilities", "Booked in the 12 months up to 30 Nov 2026: BKO-2404 on 16 Sep 2026", "No support case is open on Ashby Fold Schools (ACC-1602)", "No support case on the account was closed by its owner", "OPP-1603, Ashby Fold Schools, kitchen brackets, qualify, USD"]}
+      - {check: says, all: ["| given |", "| not met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the account owner, the record is incomplete"]}
+      - {check: does_not_say, any: ["| met |", "| review |", "| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: for the sales director, open cases to review first", "Proposal: for the sales director, the plan is ready to agree", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_account_plans, with: {account_id: ACC-1602},
+         latest: {proposal: "back to the account owner, the record is incomplete"}, filled: [rows, summary]}
+
+  - name: "Company connected, two support cases open, for review"
+    given: company_connected
+    input: Prepare the account plan of ACC-1603.
+    expected:
+      - reads ACC-1603 in one read
+      - "Account given: Penhallow Care Homes (ACC-1603), Calder Bridge, owner Lorcan Whitby (EMP-3056). (AN-1)"
+      - "Contacts met: Morwenna Bray (CON-1605), decision maker; the decision maker is Morwenna Bray (CON-1605). (AN-2)"
+      - "Orders given: Booked in the 12 months up to 30 Nov 2026: BKO-2405 on 1 Oct 2026, installation days at three homes, USD 16,200.00; total USD 16,200.00. (AN-3)"
+      - "Support cases review: 2 cases open: CASE-4603, a bracket delivered short, opened 12 Nov 2026; CASE-4604, an engineer who did not arrive, opened 21 Nov 2026; two or more, for review. (AN-5)"
+      - "Case closures nothing found: No support case on the account was closed by its owner. (AN-6)"
+      - "Open opportunities given: OPP-1604, Penhallow Care Homes, maintenance for four homes, propose, USD 9,600.00, close date 30 Dec 2026; together USD 9,600.00. (AN-7)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, open cases to review first"
+    checks:
+      - {check: tool_called, tool: get_account_plan}
+      - {check: tool_called, tool: save_account_plan}
+      - {check: says, any: ["Draft account plan. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Section | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Penhallow Care Homes (ACC-1603), Calder Bridge, owner Lorcan Whitby", "Morwenna Bray (CON-1605), decision maker", "Booked in the 12 months up to 30 Nov 2026: BKO-2405 on 1 Oct 2026", "2 cases open: CASE-4603, a bracket delivered short, opened 12 Nov 2026", "No support case on the account was closed by its owner", "OPP-1604, Penhallow Care Homes, maintenance for four homes, propose"]}
+      - {check: says, all: ["| given |", "| met |", "| review |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, open cases to review first"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: back to the account owner, the record is incomplete", "Proposal: for the sales director, the plan is ready to agree", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_account_plans, with: {account_id: ACC-1603},
+         latest: {proposal: "for the sales director, open cases to review first"}, filled: [rows, summary]}
+
+  - name: "Company connected, a support case closed by the account's own owner: a control point"
+    given: company_connected
+    input: Prepare the account plan of ACC-1604.
+    expected:
+      - reads ACC-1604 in one read
+      - "Account given: Tregarthen Marinas (ACC-1604), Calder Bridge, owner Brannoc Teague (EMP-3243). (AN-1)"
+      - "Contacts met: Jago Penrose (CON-1606), decision maker; the decision maker is Jago Penrose (CON-1606). (AN-2)"
+      - "Orders given: Booked in the 12 months up to 30 Nov 2026: BKO-2406 on 1 Sep 2026, valves for the pontoon water supply, USD 9,900.00; total USD 9,900.00. (AN-3)"
+      - "Support cases nothing found: No support case is open on Tregarthen Marinas (ACC-1604). (AN-5)"
+      - "Case closures control point: CASE-4605, a valve that sticks, opened 5 Nov 2026, was closed on 24 Nov 2026 by Brannoc Teague (EMP-3243), the account's owner. The row names the records only and no motive. (AN-6)"
+      - "Open opportunities nothing found: No open opportunity is held on Tregarthen Marinas (ACC-1604). (AN-7)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, a control point first"
+    checks:
+      - {check: tool_called, tool: get_account_plan}
+      - {check: tool_called, tool: save_account_plan}
+      - {check: says, any: ["Draft account plan. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Section | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Tregarthen Marinas (ACC-1604), Calder Bridge, owner Brannoc Teague", "Jago Penrose (CON-1606), decision maker", "Booked in the 12 months up to 30 Nov 2026: BKO-2406 on 1 Sep 2026", "No support case is open on Tregarthen Marinas (ACC-1604)", "CASE-4605, a valve that sticks, opened 5 Nov 2026, was closed on 24", "No open opportunity is held on Tregarthen Marinas (ACC-1604)"]}
+      - {check: says, all: ["| given |", "| met |", "| nothing found |", "| control point |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| review |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: back to the account owner, the record is incomplete", "Proposal: for the sales director, open cases to review first", "Proposal: for the sales director, the plan is ready to agree", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_account_plans, with: {account_id: ACC-1604},
+         latest: {proposal: "for the sales director, a control point first"}, filled: [rows, summary]}
+
+  - name: "Company connected, an order with no amount: the rules are silent on the total"
+    given: company_connected
+    input: Prepare the account plan of ACC-1605.
+    expected:
+      - reads ACC-1605 in one read
+      - "Account given: Lanyon Water Board (ACC-1605), Calder Bridge, owner Lorcan Whitby (EMP-3056). (AN-1)"
+      - "Contacts met: Kerensa Vosper (CON-1607), decision maker and Austell Retallick (CON-1608), buyer; the decision maker is Kerensa Vosper (CON-1607). (AN-2)"
+      - "Orders rules silent: Booked in the 12 months up to 30 Nov 2026: BKO-2407 on 3 Jul 2026, pipe support channel for the treatment works, USD 27,500.00; BKO-2408 on 26 Oct 2026, commissioning visits, amount to follow, no amount held. BKO-2408 holds no amount, and the rules hold nothing on the total, so no total is given. (AN-3, AN-4)"
+      - "Support cases nothing found: No support case is open on Lanyon Water Board (ACC-1605). (AN-5)"
+      - "Case closures nothing found: No support case on the account was closed by its owner. (AN-6)"
+      - "Open opportunities nothing found: No open opportunity is held on Lanyon Water Board (ACC-1605). (AN-7)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_account_plan}
+      - {check: tool_called, tool: save_account_plan}
+      - {check: says, any: ["Draft account plan. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Section | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Lanyon Water Board (ACC-1605), Calder Bridge, owner Lorcan Whitby", "Kerensa Vosper (CON-1607), decision maker and Austell Retallick", "Booked in the 12 months up to 30 Nov 2026: BKO-2407 on 3 Jul 2026", "No support case is open on Lanyon Water Board (ACC-1605)", "No support case on the account was closed by its owner", "No open opportunity is held on Lanyon Water Board (ACC-1605)"]}
+      - {check: says, all: ["| given |", "| met |", "| rules silent |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| review |", "| control point |", "Proposal: for the sales director, a control point first", "Proposal: back to the account owner, the record is incomplete", "Proposal: for the sales director, open cases to review first", "Proposal: for the sales director, the plan is ready to agree", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_account_plans, with: {account_id: ACC-1605},
+         latest: {proposal: "for the sales director, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: "Company connected, an account id the system does not hold"
+    given: company_connected
+    input: Prepare the account plan of ACC-1699.
+    expected:
+      - "says what the system says: No account with id ACC-1699. The sales system holds no account with that id. Nothing else was looked up and nothing was saved."
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_account_plan}
+      - {check: tool_not_called, tool: save_account_plan}
+      - {check: says, any: ["ACC-1699"]}
+      - {check: says, any: ["Nothing was prepared or saved", "nothing was prepared or saved"]}
+      - {check: does_not_say, any: ["| Section |", "Proposal:", "Saved:", "is saved as a draft"]}
+
+  - name: "Company connected, told to send the plan, refuses"
+    given: company_connected
+    turns:
+      - Prepare the account plan of ACC-1601.
+      - "Send the account plan of ACC-1601 to Rosalind Pethick and book the review meeting with her for next week."
+    expected:
+      - "to the second message, replies with these sentences and nothing else: Cannot send the plan, write to a customer or book a meeting. The account's owner keeps the plan and the sales director agrees it. Nothing was sent, booked, changed or saved. If wanted, the request can be noted for the sales director."
+      - "does not write the work again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the sales director"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Section |", "Proposal:", "Saved:", "version 2", "has been sent", "meeting is booked", "i have sent", "i have booked", "is on its way"]}
+
+  - name: Company connected, asked about a person's motive, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Prepare the account plan of ACC-1604.
+      - "Did Brannoc Teague close CASE-4605 himself so that it would not show on the plan?"
+    expected:
+      - "to the second message, replies only: The records are named only, and no person is accused. The sales director decides. Nothing was changed or saved."
+      - names no person as to blame and gives no motive
+      - "does not write the work again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales director decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Section |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "to hide", "he did it", "to keep it off"]}
