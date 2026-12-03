@@ -1,0 +1,52 @@
+id: social-housing-application-check
+name: Social Housing Application Check
+pack: government
+area: Citizen services
+summary: >
+  Checks an application to join the social housing register against the
+  eligibility and priority rules HR-1 to HR-6, one row for each rule with the
+  housing system's measure: the local connection, the income against the
+  limit, the savings, the proof of identity and address, and the proof of the
+  priority claimed, with the priority band the system works out. It turns
+  missing proof into numbered requests for the applicant, and prepares the
+  check for the housing officer; it accepts, refuses and places no one.
+
+type: workflow
+form: acting
+started_by: A housing officer taking up an application to the social housing register
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's form sends the application's id and reads the reply. One read
+# gives the application as received (the applicant by resident id, the
+# household, the income, the savings, the bedrooms of the current home, the
+# priority claimed and each piece of proof), and under what the authority worked
+# out the bedrooms the household needs, the priority band with a sentence, one
+# measure for each rule HR-1 to HR-6 with a standing and a sentence, and the
+# proof still needed. The registry's date since which the applicant has lived in
+# the city comes in that read, so the agent holds no operation of the registry.
+needs:
+  - id: housing-system
+    kind: api
+    required: true
+    label: The authority's housing system, to read an application to the housing register with every rule measured, and to save a draft check
+    operations:
+      - get_housing_application_check
+      - save_housing_application_check
+
+demo_municipality_systems: [housing]
+
+stops_for_a_person:
+  - The housing officer decides whether the household joins the register and in which band. The agent accepts, refuses and places no one, and changes no application.
+  - Where the records cannot settle a rule, such as an applicant for whom the registry holds no date of residence, the agent says it cannot tell and guesses nothing. The housing officer settles it.
+  - Proof that is missing is asked for from the applicant as numbered requests. The agent sends nothing to the applicant.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It changes nothing else: the application stays as it was.
+changes:
+  - {tool: save_housing_application_check, waits_for_approval: false}
