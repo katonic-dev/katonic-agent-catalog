@@ -14,6 +14,7 @@ from conftest import ALL_SYSTEMS, KEY
 # One read call for each system: the tool, its arguments, and a field of the answer with the value it must have.
 READ_CALLS = {
     "operations": ("get_flight", {"flight_id": "LEG-4001"}, "id", "LEG-4001"),
+    "passenger": ("get_booking", {"booking_id": "BKG-5101"}, "id", "BKG-5101"),
 }
 
 

@@ -1,0 +1,11 @@
+# Aviation agents
+
+Agents for an airline and the airport that is its home base. Each prepares work for a named person at the airline: a duty manager, an engineer, a claims officer or an accountant. None declares an aircraft serviceable, clears a crew member to fly or pays a claim, and the last line of every reply hands the decision to a named role.
+
+Every agent runs against [`demo-airline`](../demo-airline/), the simulated airline Wrenmoor Airways and its simulated home base, Marlow Reach Airport. Everyone and everything in it is made up.
+
+## The agents
+
+| Agent | What it does | Form | Started by |
+|---|---|---|---|
+| [Flight Disruption Summary](agents/flight-disruption-summary/) | Summarises one disrupted flight: its status, cause and events, and each group of its passengers marked rebooked, partly rebooked, not rebooked, connection holds, no action needed or cannot tell | Workflow of fixed steps | A call, or by hand |

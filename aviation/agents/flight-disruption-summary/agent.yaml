@@ -1,0 +1,46 @@
+id: flight-disruption-summary
+name: Flight Disruption Summary
+pack: aviation
+area: Operations control
+summary: >
+  Summarises one disrupted flight for the duty manager: the flight's status,
+  cause and events as operations control recorded them, and its passengers in
+  groups, those ending their journey at the destination and those connecting
+  to each onward flight, each group marked rebooked, partly rebooked, not
+  rebooked, connection holds, no action needed or cannot tell. It rebooks no
+  one, offers no care and pays no compensation.
+
+type: workflow
+form: request-response
+started_by: A duty manager asking for the summary of one flight, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the flight as operations control recorded it, with its passengers in groups, each group
+# measured against the rebookings the passenger system holds and the minimum connection time at the home base, with a
+# standing and a sentence. So the agent holds no operation of the passenger system and code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The airline's operations system, to read a disrupted flight with its passengers grouped and measured, and to save a draft disruption summary
+    operations:
+      - get_flight_disruption
+      - save_disruption_summary
+
+demo_airline_systems: [operations]
+
+stops_for_a_person:
+  - The duty manager decides on any further rebooking, on care for the passengers and on compensation. The agent rebooks no one and changes no flight.
+  - Where a rebooking is onto a flight the operations system does not hold, the agent marks the group cannot tell and says which booking it is. The duty manager has the record checked.
+  - The agent names no cause the records do not show and judges no person.
+
+# Saving a disruption summary is a draft kept with its author, a time and a version number. It rebooks no one and leaves
+# the flight, its passengers and their bookings as they were.
+changes:
+  - {tool: save_disruption_summary, waits_for_approval: false}
