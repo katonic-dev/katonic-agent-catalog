@@ -19,6 +19,7 @@ from . import seed_people_onboarding as onboarding
 from . import seed_people_relations as relations
 from . import seed_people_time as time_part
 from . import seed_people_permits as permits_part
+from . import seed_people_references as people_references_part
 from . import seed_people_promotion as people_promotion_part
 from . import seed_people_absence as people_absence_part
 from . import seed_people_training as training_part
@@ -26,7 +27,7 @@ from .seed_people_rules import grade_table, rules_built, TEMPLATES
 
 PARTS = [hiring.build_hiring, onboarding.build_onboarding, relations.build_relations, handbook.build_handbook,
          time_part.build_time, training_part.build_training,
-         permits_part.build_permits, people_promotion_part.build_promotion, people_absence_part.build_absence]
+         permits_part.build_permits, people_references_part.build_references, people_promotion_part.build_promotion, people_absence_part.build_absence]
 
 
 def build_people(today: date) -> dict:
