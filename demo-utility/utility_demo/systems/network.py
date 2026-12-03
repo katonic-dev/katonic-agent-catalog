@@ -8,6 +8,7 @@ from fastapi import Path
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_network import customers_behind, transformers_behind, upstream_path, usage_points_behind
 from . import network_connections
+from . import network_water_balance
 
 KEY = "network"
 TITLE = "Network"
@@ -104,4 +105,5 @@ def build(ctx: Ctx):
         return listing(out, sentence=f"Gas pressure areas listed: {len(out)}.")
 
     network_connections.register(app, ctx)
+    network_water_balance.register(app, ctx)
     return app

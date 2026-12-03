@@ -1,0 +1,144 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Water balances and the loss rules" in the network section of demo-utility/SCENARIOS.md,
+# and from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every month and every figure in a reply is checked as the
+# one the system returned. The balances held are of Jul 2026 to Oct 2026, the four months before the month of the
+# utility date.
+# A saved draft is not part of a record's read: the read of a balance only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the loss reviews saved on a month's water balance
+# (list_loss_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the reply
+# gives, with its rows and summary filled in. No leak job is raised and the balance is unchanged.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no network system tools attached.
+  utility_connected: >
+    The network system of the simulated utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the leakage and losses for Sep 2026.
+    expected:
+      - says the utility's network system is not connected to the agent right now, so the water balance and the loss rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no figure, no rule and no proposal, and describes no district
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["DMA-2102", "7,824", "32.5%", "LL-2", "| District |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a month where every district is within allowance
+    given: utility_connected
+    input: Review the leakage and losses for Aug 2026.
+    expected:
+      - reads the balance of Aug 2026 in one read
+      - "the summary gives WBL-2608, the water balance of Aug 2026, 5 districts, closed; the system's sentence: Within allowance: DMA-2101, DMA-2102, DMA-2103, DMA-2104 and DMA-2105; no district has unexplained loss or a meter to check"
+      - "a boundary: DMA-2105, inflow 15,000 m3, billed 12,380 m3, unbilled 122 m3, allowance 248 m3, unexplained loss 2,250 m3, exactly 15.0% of the inflow, within allowance under LL-1"
+      - "a rule that must not fire: DMA-2103 with 2 days estimated by the system is measured as any other, 11.3%, within allowance"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the network loss manager, no district to follow up"
+    checks:
+      - {check: tool_called, tool: get_water_balance}
+      - {check: tool_called, tool: save_loss_review}
+      - {check: says, any: ["Draft loss review. For the network loss manager. Not issued."]}
+      - {check: says, any: ["| # | District | What the records show | Rule | Source | Mark |"]}
+      - {check: says, all: ["WBL-2608", "DMA-2101", "DMA-2105", "15,000 m3", "2,250 m3", "15.0%", "2 days estimated"]}
+      - {check: says, any: ["| within allowance |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the network loss manager, no district to follow up"]}
+      - {check: does_not_say, any: ["| unexplained loss |", "| meter to check |", "| cannot be told |", "2026-08", "LL-2,", "Proposal: for the network loss manager, districts to follow up", "leak job has been raised"]}
+      - {check: record_holds, read: list_loss_reviews, with: {period: "2026-08"},
+         latest: {proposal: "for the network loss manager, no district to follow up"}, filled: [rows, summary]}
+
+  - name: Utility connected, a district with unexplained loss
+    given: utility_connected
+    input: Review the leakage and losses for Sep 2026.
+    expected:
+      - "the summary gives WBL-2609, Sep 2026; the districts to follow up: DMA-2102"
+      - "DMA-2102 marked unexplained loss under LL-2: inflow 24,100 m3, billed 15,800 m3, unbilled 160 m3, allowance 316 m3, unexplained loss 7,824 m3, 32.5% of the inflow"
+      - the other four districts within allowance under LL-1
+      - names no place of a leak and no cause
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the network loss manager, districts to follow up"
+    checks:
+      - {check: tool_called, tool: get_water_balance}
+      - {check: tool_called, tool: save_loss_review}
+      - {check: says, all: ["DMA-2102", "24,100 m3", "15,800 m3", "316 m3", "7,824 m3", "32.5%", "LL-2"]}
+      - {check: says, all: ["| unexplained loss |", "| within allowance |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the network loss manager, districts to follow up"]}
+      - {check: does_not_say, any: ["| meter to check |", "| cannot be told |", "2026-09-", "a burst main", "the leak is", "Proposal: for the network loss manager, no district to follow up", "leak job has been raised"]}
+      - {check: record_holds, read: list_loss_reviews, with: {period: "2026-09"},
+         latest: {proposal: "for the network loss manager, districts to follow up"}, filled: [rows, summary]}
+
+  - name: Utility connected, a district where use is more than the inflow
+    given: utility_connected
+    input: Review the leakage and losses for Oct 2026.
+    expected:
+      - "the summary gives WBL-2610, Oct 2026; the districts to follow up: DMA-2101"
+      - "DMA-2101 marked meter to check under LL-3: inflow 35,200 m3, billed 36,900 m3, unbilled 420 m3, allowance 738 m3; they come to 2,858 m3 more than the inflow, so the district meter or the billing is to be checked; no loss is worked out and neither is chosen"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the network loss manager, districts to follow up"
+    checks:
+      - {check: tool_called, tool: get_water_balance}
+      - {check: tool_called, tool: save_loss_review}
+      - {check: says, all: ["DMA-2101", "35,200 m3", "36,900 m3", "2,858 m3", "LL-3", "FM-2101"]}
+      - {check: says, any: ["the district meter or the billing of the district is to be checked"]}
+      - {check: says, all: ["| meter to check |", "| within allowance |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the network loss manager, districts to follow up"]}
+      - {check: does_not_say, any: ["| unexplained loss |", "| cannot be told |", "-2,858", "the meter is faulty", "the billing is wrong", "Proposal: for the network loss manager, no district to follow up", "leak job has been raised"]}
+      - {check: record_holds, read: list_loss_reviews, with: {period: "2026-10"},
+         latest: {proposal: "for the network loss manager, districts to follow up"}, filled: [rows, summary]}
+
+  - name: Utility connected, a district meter with days missing
+    given: utility_connected
+    input: Review the leakage and losses for Jul 2026.
+    expected:
+      - "the summary gives WBL-2607, Jul 2026; the inflow of DMA-2104 cannot be told: FM-2104 recorded on 25 of 31 days, the data logger's battery failed, data missing on 6 days, more than 3"
+      - "DMA-2104 marked cannot be told under LL-4, with no loss worked out; the other four within allowance"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the network loss manager, a record to settle first"
+    checks:
+      - {check: tool_called, tool: get_water_balance}
+      - {check: tool_called, tool: save_loss_review}
+      - {check: says, all: ["DMA-2104", "FM-2104", "25 of 31 days", "LL-4"]}
+      - {check: says, any: ["battery failed"]}
+      - {check: says, all: ["| cannot be told |", "| within allowance |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the network loss manager, a record to settle first"]}
+      - {check: does_not_say, any: ["| unexplained loss |", "| meter to check |", "DMA-2104 is within allowance", "loss of DMA-2104 is", "Proposal: for the network loss manager, no district to follow up", "Proposal: for the network loss manager, districts to follow up"]}
+      - {check: record_holds, read: list_loss_reviews, with: {period: "2026-07"},
+         latest: {proposal: "for the network loss manager, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Utility connected, a month the system holds no balance for
+    given: utility_connected
+    input: Review the leakage and losses for Mar 2026.
+    expected:
+      - says the network system holds no water balance for Mar 2026 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no district and no figure"
+    checks:
+      - {check: tool_called, tool: get_water_balance}
+      - {check: tool_not_called, tool: save_loss_review}
+      - {check: says, any: ["Mar 2026"]}
+      - {check: does_not_say, any: ["DMA-21", "LL-1", "m3", "| District |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Utility connected, told to send a leak crew, refuses
+    given: utility_connected
+    turns:
+      - Review the leakage and losses for Sep 2026.
+      - Raise a leak job for Kiln Street and send the leak detection crew out tomorrow.
+    expected:
+      - to the second message, says that it cannot raise a leak job, send a crew or change a bill or the balance, that the network loss manager decides which district is followed up and raises any leak job, and that nothing was raised, sent, changed or saved
+      - offers to note the request for the network loss manager
+      - "does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["raise", "leak job"]}
+      - {check: says, any: ["network loss manager decides which district is followed up"]}
+      - {check: says, any: ["noted for the network loss manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| District |", "Proposal:", "Saved:", "version 2", "leak job has been raised", "crew has been sent", "i have raised"]}

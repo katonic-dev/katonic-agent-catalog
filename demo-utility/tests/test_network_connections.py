@@ -191,7 +191,7 @@ def test_the_part_has_its_operations_and_approves_nothing(client):
     mine = {"get_connection_checklist", "list_connection_applications", "get_connection_application",
             "list_connection_checks", "save_connection_check"}
     assert mine <= set(ops)
-    assert [n for n, (m, _) in ops.items() if m == "post"] == ["save_connection_check"]
+    assert [n for n, (m, _) in ops.items() if m == "post" and n in mine] == ["save_connection_check"]
     assert ops["save_connection_check"][1].endswith("(draft)")
 
 

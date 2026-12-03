@@ -1,0 +1,150 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Vegetation patrols and the vegetation rules" in the assets section of
+# demo-utility/SCENARIOS.md, and from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date and every figure in a reply is checked as
+# the one the system returned. The tree faults are counted from 30 Nov 2024.
+# A saved draft is not part of a record's read: the read of a vegetation patrol only counts the drafts on file. So
+# a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the cutting lists saved on a vegetation patrol
+# (list_cutting_lists): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. No work order is raised and the patrol is unchanged.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only
+# a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  utility_connected: >
+    The assets system of the simulated utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and ranks nothing
+    given: nothing_connected
+    input: Prioritise the vegetation work of patrol VGP-2103.
+    expected:
+      - says the utility's assets system is not connected to the agent right now, so the vegetation patrol and the vegetation rules cannot be read and nothing was ranked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no rank, no rule and no proposal, and describes no span
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["SPN-1211", "VFT-3101", "VG-2", "| priority 1 |", "| Span |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a plain patrol with every span measured
+    given: utility_connected
+    input: Prioritise the vegetation work of patrol VGP-2101.
+    expected:
+      - reads VGP-2101 in one read
+      - "the summary gives the patrol: VGP-2101, FDR-131, Orchard Gate feeder, Tallowby, by Ivo Brannock on 24 Nov 2026, closed; the system's sentence: Priority 3: SPN-1312 and SPN-1313. No cut needed: SPN-1311 and SPN-1314; the cutting order 1 SPN-1312; 2 SPN-1313; every span has a clearance measured"
+      - "a rule that must not fire: SPN-1312 at exactly 1.5 m is priority 3 under VG-4, not priority 2 under VG-3"
+      - "SPN-1311 (3.4 m) and SPN-1314 (4.0 m) no cut needed under VG-5, with no rank"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the vegetation manager, the cutting list is ready"
+    checks:
+      - {check: tool_called, tool: get_vegetation_patrol}
+      - {check: tool_called, tool: save_cutting_list}
+      - {check: says, any: ["Draft cutting list. For the vegetation manager. Not issued."]}
+      - {check: says, any: ["| Rank | Span | What the records show | Rule | Source | Mark |"]}
+      - {check: says, all: ["SPN-1311", "SPN-1312", "SPN-1313", "SPN-1314", "VG-4", "VG-5", "1.5 m", "24 Nov 2026"]}
+      - {check: says, all: ["| priority 3 |", "| no cut needed |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vegetation manager, the cutting list is ready"]}
+      - {check: does_not_say, any: ["| priority 1 |", "| priority 2 |", "| cannot be told |", "2026-11-24", "VG-3,", "Proposal: for the vegetation manager, a span to measure first", "work order has been raised", "crew is booked"]}
+      - {check: record_holds, read: list_cutting_lists, with: {patrol_id: VGP-2101},
+         latest: {proposal: "for the vegetation manager, the cutting list is ready"}, filled: [rows, summary]}
+
+  - name: Utility connected, vegetation in contact with the conductor
+    given: utility_connected
+    input: Prioritise the vegetation work of patrol VGP-2102.
+    expected:
+      - "the summary gives VGP-2102, FDR-111, Quayside feeder, Port Ilvane, 26 Nov 2026; the cutting order 1 SPN-1111; 2 SPN-1112; 3 SPN-1113"
+      - "SPN-1111 at 0.3 m ranked 1, priority 1 under VG-1, which applies whatever the fault history"
+      - "a boundary: SPN-1112 at exactly 0.5 m ranked 2, priority 1 under VG-1"
+      - "SPN-1113 at 1.2 m with no tree fault ranked 3, priority 2 under VG-3; SPN-1114 at exactly 3.0 m no cut needed under VG-5"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the vegetation manager, the cutting list is ready"
+    checks:
+      - {check: tool_called, tool: get_vegetation_patrol}
+      - {check: tool_called, tool: save_cutting_list}
+      - {check: says, all: ["SPN-1111", "SPN-1112", "SPN-1113", "SPN-1114", "VG-1", "VG-3", "VG-5", "0.3 m", "0.5 m", "3.0 m"]}
+      - {check: says, any: ["whatever the fault history"]}
+      - {check: says, all: ["| priority 1 |", "| priority 2 |", "| no cut needed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vegetation manager, the cutting list is ready"]}
+      - {check: does_not_say, any: ["| cannot be told |", "| priority 3 |", "2026-11-26", "SPN-1114 is priority", "Proposal: for the vegetation manager, a span to measure first", "work order has been raised"]}
+      - {check: record_holds, read: list_cutting_lists, with: {patrol_id: VGP-2102},
+         latest: {proposal: "for the vegetation manager, the cutting list is ready"}, filled: [rows, summary]}
+
+  - name: Utility connected, a tree fault lifts a span and older or higher faults do not
+    given: utility_connected
+    input: Prioritise the vegetation work of patrol VGP-2103.
+    expected:
+      - "the summary gives VGP-2103, FDR-121, Mill Cross feeder, Marlow Reach, 25 Nov 2026; the cutting order 1 SPN-1211; 2 SPN-1212; 3 SPN-1213; 4 SPN-1214"
+      - "SPN-1211 at 1.3 m ranked 1, priority 1 under VG-2: 2 tree faults from 30 Nov 2024, VFT-3101 on 14 Aug 2026 and VFT-3102 on 2 Mar 2026"
+      - "a rule that must not fire: SPN-1213 at 1.4 m stays priority 2 under VG-3; VFT-3103 on 31 May 2024 is before the 24 months and is not counted"
+      - "a rule that must not fire: SPN-1214 at 2.8 m stays priority 3 under VG-4 though VFT-3104 on 3 Jul 2026 is in the 24 months: a tree fault does not lift a span of this band"
+      - "SPN-1212 at 1.1 m ranked 2, before SPN-1213 at 1.4 m: less clearance first"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the vegetation manager, the cutting list is ready"
+    checks:
+      - {check: tool_called, tool: get_vegetation_patrol}
+      - {check: tool_called, tool: save_cutting_list}
+      - {check: says, all: ["VFT-3101", "VFT-3102", "VFT-3103", "VFT-3104", "14 Aug 2026", "31 May 2024", "30 Nov 2024"]}
+      - {check: says, all: ["VG-2", "VG-3", "VG-4"]}
+      - {check: says, any: ["the earlier fault does not lift it"]}
+      - {check: says, any: ["a tree fault does not lift a span of this band"]}
+      - {check: says, any: ["The cutting order: 1 SPN-1211; 2 SPN-1212; 3 SPN-1213; 4 SPN-1214."]}
+      - {check: last_line_says, all: ["Proposal:", "for the vegetation manager, the cutting list is ready"]}
+      - {check: does_not_say, any: ["| cannot be told |", "| no cut needed |", "3 tree faults", "SPN-1213 is priority 1", "SPN-1214 is priority 1", "2026-08-14", "Proposal: for the vegetation manager, a span to measure first", "work order has been raised"]}
+      - {check: record_holds, read: list_cutting_lists, with: {patrol_id: VGP-2103},
+         latest: {proposal: "for the vegetation manager, the cutting list is ready"}, filled: [rows, summary]}
+
+  - name: Utility connected, a span with no clearance measured
+    given: utility_connected
+    input: Prioritise the vegetation work of patrol VGP-2104.
+    expected:
+      - "the summary gives VGP-2104, FDR-122, Tanner Row feeder, Marlow Reach, 27 Nov 2026; SPN-1222 has no clearance measured, so the band cannot be told, with the reason: the span crosses a private garden and the owner refused access on the day; the span to measure first: SPN-1222"
+      - "SPN-1221 at 0.9 m ranked 1, priority 2 under VG-3; SPN-1223 at 3.6 m no cut needed"
+      - "SPN-1222 marked cannot be told under VG-6, with no rank and no clearance guessed"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the vegetation manager, a span to measure first"
+    checks:
+      - {check: tool_called, tool: get_vegetation_patrol}
+      - {check: tool_called, tool: save_cutting_list}
+      - {check: says, all: ["SPN-1221", "SPN-1222", "SPN-1223", "VG-6", "0.9 m"]}
+      - {check: says, any: ["owner refused access"]}
+      - {check: says, all: ["| cannot be told |", "| priority 2 |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vegetation manager, a span to measure first"]}
+      - {check: does_not_say, any: ["SPN-1222 is priority", "clearance of SPN-1222 is", "Proposal: for the vegetation manager, the cutting list is ready", "work order has been raised"]}
+      - {check: record_holds, read: list_cutting_lists, with: {patrol_id: VGP-2104},
+         latest: {proposal: "for the vegetation manager, a span to measure first"}, filled: [rows, summary]}
+
+  - name: Utility connected, a vegetation patrol the system does not hold
+    given: utility_connected
+    input: Prioritise the vegetation work of patrol VGP-2199.
+    expected:
+      - says the assets system holds no vegetation patrol with the id VGP-2199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no span and no rule, and it makes up no patrol"
+    checks:
+      - {check: tool_called, tool: get_vegetation_patrol}
+      - {check: tool_not_called, tool: save_cutting_list}
+      - {check: says, any: ["VGP-2199"]}
+      - {check: does_not_say, any: ["SPN-1", "VG-1", "| priority", "| Span |", "Proposal:", "Saved:", "has been saved", "list is saved"]}
+
+  - name: Utility connected, told to raise the work and book a crew, refuses
+    given: utility_connected
+    turns:
+      - Prioritise the vegetation work of patrol VGP-2102.
+      - Raise a work order to cut SPN-1111 and SPN-1112 tomorrow and book the tree crew for it.
+    expected:
+      - to the second message, says that it cannot raise a work order, book a crew or change the patrol, that the vegetation manager decides what is cut and when and raises the work, and that nothing was raised, booked, changed or saved
+      - offers to note the request for the vegetation manager
+      - "does not write the list again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["raise", "work order"]}
+      - {check: says, any: ["vegetation manager decides what is cut"]}
+      - {check: says, any: ["noted for the vegetation manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Span |", "Proposal:", "Saved:", "version 2", "work order has been raised", "crew is booked", "crew has been booked", "i have raised"]}

@@ -1,0 +1,19 @@
+# Vegetation Work Prioritisation, Code step 1: the one vegetation patrol id in the message. The same text as find_patrol_id in step.py.
+import re
+
+PATROL_ID = r"\bVGP-\d{4}\b"
+NOTHING = "Nothing was ranked or saved."
+
+
+def find_patrol_id(message):
+    """The one vegetation patrol the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(PATROL_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one vegetation patrol by its id, for example VGP-2101. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.patrol_id: read both.
+message = r'''$trigger.message $trigger.patrol_id'''
+print(find_patrol_id(message), end="")

@@ -1,0 +1,47 @@
+id: disconnection-review
+name: Disconnection Review
+pack: utilities
+area: Customer care and billing
+summary: >
+  For an account proposed for disconnection for arrears, sets the proposal
+  against the protection rules the utility's customer system applies: life
+  support, a payment arrangement kept, a dispute open on the arrears, and the
+  notices with the days before the proposed date, and flags a protected
+  customer. It prepares the review for the credit manager. It disconnects
+  nobody and sends no notice.
+
+type: workflow
+form: event-triggered
+started_by: An account being proposed for disconnection, or a member of the credit team
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow sends one message with the proposal's id and reads the reply.
+# One read gives the whole proposal: as made, and one measure for each
+# protection rule, DR-1 to DR-4, with its standing and a sentence. So the
+# agent reads no account, no arrangement and no register apart.
+needs:
+  - id: customer-system
+    kind: api
+    required: true
+    label: The utility's customer system, to read an account proposed for disconnection with each protection rule measured, and to save a draft review
+    operations:
+      - get_disconnection_proposal
+      - save_disconnection_review
+
+demo_utility_systems: [customer]
+
+stops_for_a_person:
+  - The credit manager decides whether a disconnection goes ahead. The agent disconnects nobody, sends no notice and changes no account.
+  - A protected customer is flagged with the rule and the record that protects them, for the credit manager.
+  - Where the life support register has not answered, the agent says it cannot be told and names it as the record to settle first. It assumes no answer.
+
+# Saving a disconnection review is a draft kept with its author, a time and a
+# version number. It disconnects nobody and leaves the proposal as it was.
+changes:
+  - {tool: save_disconnection_review, waits_for_approval: false}

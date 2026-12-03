@@ -1,0 +1,89 @@
+# Disconnection Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Disconnection Review (workflow form)"
+NOTHING = "Nothing was reviewed or saved."
+CLEAR = "for the credit manager, no protection found"
+PROTECTED = "for the credit manager, a protected customer"
+SETTLE = "for the credit manager, a record to settle first"
+SHORT = "for the credit manager, the notice falls short"
+MARKS = ("clear", "protected", "notice short", "cannot be told")
+RULES = ("DR-1", "DR-2", "DR-3", "DR-4")
+READ_KEYS = ("id", "status", "account_holder", "premises", "added_by_the_utility")
+WORKED_KEYS = ("arrears_sentence", "rule_measures", "standings_sentence")
+MEASURE_KEYS = ("rule", "rule_title", "standing", "sentence", "source")
+DECIDES = "The credit manager decides whether the disconnection goes ahead; this review disconnects nobody and sends no notice."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(case, asked_for=""):
+    """The read of the proposal, held to the proposal asked for and to one measure for each rule, in order."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the disconnection proposal did not come back as one proposal. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the proposal that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    measures = case["added_by_the_utility"]["rule_measures"]
+    if tuple(m.get("rule") for m in measures) != RULES:
+        raise SystemExit("The read of %s does not give one measure for each protection rule, DR-1 to DR-4, in order. %s" % (case["id"], NOTHING))
+    for m in measures:
+        if [k for k in MEASURE_KEYS if not m.get(k)] or m["standing"] not in MARKS:
+            raise SystemExit("The read gives %s of %s no measure the review can use. %s" % (m["rule"], case["id"], NOTHING))
+    return case
+
+
+def review_rows(case, titled=False):
+    """One row for each rule. With titled, the first cell gives the rule's id and its title, as the table shows it."""
+    return [{"rule": "%s, %s" % (m["rule"], m["rule_title"]) if titled else m["rule"], "what_the_records_show": _plain(m["sentence"]),
+             "source": _plain(m["source"]), "mark": m["standing"]} for m in case["added_by_the_utility"]["rule_measures"]]
+
+
+def proposal(case):
+    standings = [m["standing"] for m in case["added_by_the_utility"]["rule_measures"]]
+    if "protected" in standings:
+        return PROTECTED
+    if "cannot be told" in standings:
+        return SETTLE
+    if "notice short" in standings:
+        return SHORT
+    return CLEAR
+
+
+def summary_lines(case):
+    """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    measures = worked["rule_measures"]
+    protects = [m for m in measures if m["standing"] == "protected"]
+    other = [m for m in measures if m["standing"] in ("cannot be told", "notice short")]
+    lines = ["%s, status %s. %s" % (case["id"], str(case["status"]).replace("_", " "), worked["arrears_sentence"]),
+             worked["standings_sentence"],
+             " ".join("Protected under %s: %s" % (m["rule"], m["sentence"]) for m in protects) if protects else "No rule protects the customer.",
+             " ".join("%s, %s: %s" % (m["rule"], m["standing"], m["sentence"]) for m in other) if other else
+             "Every rule can be told from the records, and the notices meet DR-4."]
+    lines.append(DECIDES)
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_disconnection_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"proposal_id": case["id"], "rows": review_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_disconnection_proposal}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_proposal.result"))), end="")

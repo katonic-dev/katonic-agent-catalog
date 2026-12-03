@@ -1,0 +1,29 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the project office's monthly
+# reporting can start it with a call. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool
+# step reads the project, Code steps write every row from the assets system's fields and sentences and save the draft.
+# The system already works out every slippage and the forecast at completion, so there is no model step. It is not a
+# chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md;
+# workflow.canvas.yaml beside it is the same workflow for the builder.
+name: Capital Project Status Report
+agent: capital-project-status-report
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run drafts the status report of one capital project from its milestones and spend, saves it as a draft and returns it for the project sponsor.
+trigger:
+  kind: call                 # a call from the project office's monthly reporting, once for each project in delivery
+  also_by_hand: true         # the capital programme team starts it from Work Room, Automations with the form
+  called_by: The project office's monthly reporting, once for each capital project in delivery
+  event: null                # webhook only. The utility has no arrival for a reporting month
+  schedule: null
+  # The call carries the project's id. That id fills the form's field.
+form:
+  - {id: project_id, label: Capital project, kind: text, required: true, example: CPX-0000}
+message: "Prepare the status report of capital project {{project_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (CPX-1101 to CPX-1104). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the status reports saved on a capital project, and the project is what it was. The last Code step writes the reply only when the saved draft is the report that was built.
+  - Started with CPX-1199. The run ends at the step that reads the project, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow makes no model call. Nothing in a run changes a plan, a budget or an order or issues a report; the project sponsor does, and no operation of the utility does it.
+  - The start by a call. The simulated utility has no arrival for a reporting month, so no event of the utility can start this workflow, and none is claimed here. Make the call by hand, once, with the id of a project, in the way the platform gives for a workflow started by a call. Record how the call was made and the run it made. If the call cannot be made on the cluster, record that, and that the workflow was started by hand only.

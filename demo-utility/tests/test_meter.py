@@ -75,8 +75,9 @@ def test_the_meters_and_events_part_only_reads(client, store):
     doc = client.get("/meter/openapi.json").json()
     ops = {op["operationId"]: m for item in doc["paths"].values() for m, op in item.items()}
     assert {"get_meter", "list_meters", "list_meter_events"} <= set(ops)
-    assert all(m == "get" for op, m in ops.items() if op != "save_read_exception_review")
-    assert ops["save_read_exception_review"] == "post" and len(ops) == 8
+    drafts = ("save_read_exception_review", "save_rollout_exception_review")
+    assert all(m == "get" for op, m in ops.items() if op not in drafts)
+    assert all(ops[op] == "post" for op in drafts) and len(ops) == 12
     get(client, "/meters/MTR-5101")
     assert store.data["md_meters"] == fresh["md_meters"]
 
