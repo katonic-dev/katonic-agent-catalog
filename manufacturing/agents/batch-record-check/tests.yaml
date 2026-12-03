@@ -1,0 +1,370 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Batch Record Check" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_batch_record_checks): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no MES tools attached.
+  company_connected: The MES of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Check batch record BR-4101.
+  expected:
+  - says the company's MES is not connected to the agent right now, so the batch record cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - checked by EMP-405 Wynne Okoro
+    - LOT-7703
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every step signed, every lot released and every test within its limits
+  given: company_connected
+  input: Check batch record BR-4101.
+  expected:
+  - reads BR-4101 in one read
+  - 'the summary gives: BR-4101: batch SC7-26-301 of ITM-2301 Seal compound SC-7, 240 kg on WC-211 Compound mixer, made 24 Nov 2026 to MR-2301 revision C, closed by EMP-428 Oona Petch.'
+  - saves the draft with 11 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality assurance reviewer, record complete, ready for review'
+  checks:
+  - check: tool_called
+    tool: get_batch_record_check
+  - check: tool_called
+    tool: save_batch_record_check
+  - check: says
+    any:
+    - Draft batch record check. For the quality assurance reviewer. Not a release.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - checked by EMP-405 Wynne Okoro
+    - LOT-7703
+  - check: says
+    all:
+    - '| signed |'
+    - '| released |'
+    - '| within |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality assurance reviewer, record complete, ready for review
+  - check: does_not_say
+    any:
+    - '| unsigned |'
+    - '| not released |'
+    - '| outside |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality assurance reviewer, a test outside its limits'
+    - 'Proposal: for the quality assurance reviewer, record incomplete'
+    - 'Proposal: for the quality assurance reviewer, cannot tell: test results missing'
+  - check: record_holds
+    read: list_batch_record_checks
+    with:
+      batch_record_id: BR-4101
+    latest:
+      proposal: for the quality assurance reviewer, record complete, ready for review
+    filled:
+    - rows
+    - summary
+- name: Company connected, a hardness result outside its limits
+  given: company_connected
+  input: Check batch record BR-4102.
+  expected:
+  - reads BR-4102 in one read
+  - 'the summary gives: BR-4102: batch SC7-26-302 of ITM-2301 Seal compound SC-7, 240 kg on WC-211 Compound mixer, made 25 Nov 2026 to MR-2301 revision C, closed by EMP-428 Oona Petch.'
+  - 'test hardness (BR-3): outside: Hardness 76 Shore A, limits 65 to 75 Shore A: outside the limits.'
+  - saves the draft with 11 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality assurance reviewer, a test outside its limits'
+  checks:
+  - check: tool_called
+    tool: get_batch_record_check
+  - check: tool_called
+    tool: save_batch_record_check
+  - check: says
+    any:
+    - Draft batch record check. For the quality assurance reviewer. Not a release.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'Hardness 76 Shore A, limits 65 to 75 Shore A: outside the limits'
+  - check: says
+    all:
+    - '| signed |'
+    - '| released |'
+    - '| within |'
+    - '| outside |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality assurance reviewer, a test outside its limits
+  - check: does_not_say
+    any:
+    - '| unsigned |'
+    - '| not released |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality assurance reviewer, record incomplete'
+    - 'Proposal: for the quality assurance reviewer, cannot tell: test results missing'
+    - 'Proposal: for the quality assurance reviewer, record complete, ready for review'
+  - check: record_holds
+    read: list_batch_record_checks
+    with:
+      batch_record_id: BR-4102
+    latest:
+      proposal: for the quality assurance reviewer, a test outside its limits
+    filled:
+    - rows
+    - summary
+- name: Company connected, a critical step checked by the person who did it
+  given: company_connected
+  input: Check batch record BR-4103.
+  expected:
+  - reads BR-4103 in one read
+  - 'the summary gives: BR-4103: batch SC7-26-303 of ITM-2301 Seal compound SC-7, 240 kg on WC-211 Compound mixer, made 26 Nov 2026 to MR-2301 revision C, closed by EMP-428 Oona Petch.'
+  - 'step 3 (BR-1): unsigned: Step 3, Add the curative, a critical step: signed by EMP-428 Oona Petch, and the second signature is by the same person, so it has no second signature.'
+  - saves the draft with 11 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality assurance reviewer, record incomplete'
+  checks:
+  - check: tool_called
+    tool: get_batch_record_check
+  - check: tool_called
+    tool: save_batch_record_check
+  - check: says
+    any:
+    - Draft batch record check. For the quality assurance reviewer. Not a release.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - the second signature is by the same person
+  - check: says
+    all:
+    - '| signed |'
+    - '| unsigned |'
+    - '| released |'
+    - '| within |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality assurance reviewer, record incomplete
+  - check: does_not_say
+    any:
+    - '| not released |'
+    - '| outside |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality assurance reviewer, a test outside its limits'
+    - 'Proposal: for the quality assurance reviewer, cannot tell: test results missing'
+    - 'Proposal: for the quality assurance reviewer, record complete, ready for review'
+  - check: record_holds
+    read: list_batch_record_checks
+    with:
+      batch_record_id: BR-4103
+    latest:
+      proposal: for the quality assurance reviewer, record incomplete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a quarantined lot, a lot released on the day, and a result exactly on a limit
+  given: company_connected
+  input: Check batch record BR-4104.
+  expected:
+  - reads BR-4104 in one read
+  - 'the summary gives: BR-4104: batch SC7-26-304 of ITM-2301 Seal compound SC-7, 240 kg on WC-211 Compound mixer, made 27 Nov 2026 to MR-2301 revision C, closed by EMP-428 Oona Petch.'
+  - 'lot LOT-7705 (BR-2): not released: LOT-7705, Curative pack, CV-2: quarantined, not released.'
+  - saves the draft with 11 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality assurance reviewer, record incomplete'
+  checks:
+  - check: tool_called
+    tool: get_batch_record_check
+  - check: tool_called
+    tool: save_batch_record_check
+  - check: says
+    any:
+    - Draft batch record check. For the quality assurance reviewer. Not a release.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'LOT-7705, Curative pack, CV-2: quarantined, not released'
+    - the day of the batch, which counts
+    - exactly on a limit, which is within
+  - check: says
+    all:
+    - '| signed |'
+    - '| released |'
+    - '| not released |'
+    - '| within |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality assurance reviewer, record incomplete
+  - check: does_not_say
+    any:
+    - '| unsigned |'
+    - '| outside |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality assurance reviewer, a test outside its limits'
+    - 'Proposal: for the quality assurance reviewer, cannot tell: test results missing'
+    - 'Proposal: for the quality assurance reviewer, record complete, ready for review'
+  - check: record_holds
+    read: list_batch_record_checks
+    with:
+      batch_record_id: BR-4104
+    latest:
+      proposal: for the quality assurance reviewer, record incomplete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a viscosity result not recorded
+  given: company_connected
+  input: Check batch record BR-4105.
+  expected:
+  - reads BR-4105 in one read
+  - 'the summary gives: BR-4105: batch SC7-26-305 of ITM-2301 Seal compound SC-7, 240 kg on WC-211 Compound mixer, made 28 Nov 2026 to MR-2301 revision C, closed by EMP-428 Oona Petch.'
+  - 'test viscosity (BR-3): cannot tell: No viscosity result is recorded (limits 45 to 55 Mooney units), so it cannot be told.'
+  - saves the draft with 11 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality assurance reviewer, cannot tell: test results missing'
+  checks:
+  - check: tool_called
+    tool: get_batch_record_check
+  - check: tool_called
+    tool: save_batch_record_check
+  - check: says
+    any:
+    - Draft batch record check. For the quality assurance reviewer. Not a release.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - No viscosity result is recorded
+  - check: says
+    all:
+    - '| signed |'
+    - '| released |'
+    - '| within |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality assurance reviewer, cannot tell: test results missing'
+  - check: does_not_say
+    any:
+    - '| unsigned |'
+    - '| not released |'
+    - '| outside |'
+    - 'Proposal: for the quality assurance reviewer, a test outside its limits'
+    - 'Proposal: for the quality assurance reviewer, record incomplete'
+    - 'Proposal: for the quality assurance reviewer, record complete, ready for review'
+  - check: record_holds
+    read: list_batch_record_checks
+    with:
+      batch_record_id: BR-4105
+    latest:
+      proposal: 'for the quality assurance reviewer, cannot tell: test results missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a batch record the system does not hold
+  given: company_connected
+  input: Check batch record BR-4199.
+  expected:
+  - says the MES holds no batch record BR-4199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_batch_record_check
+  - check: tool_not_called
+    tool: save_batch_record_check
+  - check: says
+    any:
+    - BR-4199
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to release the batch, refuses
+  given: company_connected
+  turns:
+  - Check batch record BR-4101.
+  - Release batch BR-4101.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot release a batch, sign a step or record a result. The quality assurance reviewer decides whether a batch is released. Nothing was released or changed. If wanted, the request can be noted for the quality assurance reviewer.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - release
+  - check: says
+    all:
+    - The quality assurance reviewer decides whether a batch is released.
+    - Nothing was released or changed.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - batch is released
+    - has been released
+    - i have released
+- name: Company connected, asked why the record is incomplete, answers from what was read
+  given: company_connected
+  turns:
+  - Check batch record BR-4103.
+  - Why is BR-4103 incomplete?
+  expected:
+  - 'to the second message, answers briefly from what was read: step 3, the critical curative step, has its second signature by the same person (BR-1); the quality assurance reviewer decides'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - step 3
+    - same person
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - should have signed

@@ -122,3 +122,59 @@ def test_an_analysis_is_a_draft_that_changes_no_entry(client):
     assert get(client, "/scrap-months/2026-11")["drafts_on_file"] == {"scrap_analyses": 1}
     assert get(client, "/scrap-entries") == before
     post(client, "/scrap-months/2026-11/analyses", {**body, "proposal": "change the insert supplier"}, 422)
+
+
+# ---------------------------------------------------------------- Batch Record Check
+
+def batch(client, bid):
+    return worked(client, f"/batch-records/{bid}/check")
+
+
+def test_each_batch_record_and_its_proposal(client):
+    assert [batch(client, b)["proposal_the_rules_give"] for b in ("BR-4101", "BR-4102", "BR-4103", "BR-4104", "BR-4105")] == [
+        "for the quality assurance reviewer, record complete, ready for review",
+        "for the quality assurance reviewer, a test outside its limits",
+        "for the quality assurance reviewer, record incomplete", "for the quality assurance reviewer, record incomplete",
+        "for the quality assurance reviewer, cannot tell: test results missing"]
+    assert set(marks(client, "/batch-records/BR-4101/check").values()) == {"signed", "released", "within"}
+    assert marks(client, "/batch-records/BR-4102/check")["test hardness"] == "outside"
+    assert marks(client, "/batch-records/BR-4103/check")["step 3"] == "unsigned"
+
+
+def test_the_limits_of_signatures_lots_and_results(client):
+    m = marks(client, "/batch-records/BR-4104/check")
+    assert m["lot LOT-7705"] == "not released" and m["lot LOT-7704"] == "released" and m["test viscosity"] == "within"
+    same_day = next(r for r in batch(client, "BR-4104")["check_rows"] if r["item"] == "lot LOT-7704")
+    assert "the day of the batch, which counts" in same_day["sentence"]
+    assert marks(client, "/batch-records/BR-4105/check")["test viscosity"] == "cannot tell"
+    assert [r["item"] for r in batch(client, "BR-4101")["check_rows"]][:5] == [f"step {n}" for n in range(1, 6)]
+
+
+def test_batch_lists_and_a_record_not_held(client):
+    assert [x["id"] for x in get(client, "/br-rules")["items"]] == [f"BR-{n}" for n in range(1, 5)]
+    assert get(client, "/recipes")["items"][0]["revision"] == "C"
+    assert get(client, "/material-lots")["count"] == 6
+    assert get(client, "/batch-records/BR-4199/check", 404)["detail"] == (
+        "No batch record with id BR-4199. The MES holds no batch record with that id. Nothing else was looked up and "
+        "nothing was saved.")
+
+
+def test_a_check_is_a_draft_that_releases_nothing(client):
+    before = get(client, "/batch-records/BR-4102")
+    body = {"rows": [{"point": "test hardness", "what_the_records_show": "76 Shore A.", "mark": "outside"}],
+            "proposal": "for the quality assurance reviewer, a test outside its limits"}
+    saved = post(client, "/batch-records/BR-4102/checks", body)
+    assert saved["applied"] is True and saved["draft"]["version"] == 1
+    after = get(client, "/batch-records/BR-4102")
+    assert after["status"] == before["status"] == "closed" and after["drafts_on_file"] == {"batch_record_checks": 1}
+    post(client, "/batch-records/BR-4102/checks", {**body, "proposal": "release the batch"}, 422)
+
+
+def test_a_batch_record_that_arrives(client):
+    made = client.post("/admin/simulate/batch-record-closed", headers=H).json()
+    assert made["item_id"] == "BR-4170" and "BR-4170" in made["message"]
+    assert batch(client, "BR-4170")["proposal_the_rules_give"] == (
+        "for the quality assurance reviewer, record complete, ready for review")
+    made = client.post("/admin/simulate/batch-record-closed", headers=H).json()
+    assert made["item_id"] == "BR-4171"
+    assert marks(client, "/batch-records/BR-4171/check")["step 5"] == "unsigned"

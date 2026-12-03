@@ -5,11 +5,12 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_mes_batch import batch_record_closed, build_batch
 from .seed_mes_downtime import build_downtime
 from .seed_mes_scrap import build_scrap
 
-PARTS: list = [build_downtime, build_scrap]
-EVENTS: dict = {}
+PARTS: list = [build_downtime, build_scrap, build_batch]
+EVENTS: dict = {"batch-record-closed": batch_record_closed}
 
 
 def build_mes(today: date) -> dict:
@@ -21,4 +22,5 @@ def build_mes(today: date) -> dict:
 
 def counts(d: dict) -> dict:
     return {"stoppages recorded": len(d.get("mes_stoppages", {})),
-            "scrap entries recorded": len(d.get("mes_scrap_entries", {}))}
+            "scrap entries recorded": len(d.get("mes_scrap_entries", {})),
+            "batch records closed": len(d.get("mes_batch_records", {}))}

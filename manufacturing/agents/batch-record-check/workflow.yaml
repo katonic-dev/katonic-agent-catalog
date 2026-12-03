@@ -1,0 +1,29 @@
+# The workflow of this agent, so that a batch record that is closed starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the batch record, a Tool step reads its
+# check, a Code step checks the read and writes every row from the system's fields and sentences, a Tool step saves
+# the draft and a last Code step writes the reply. The system already gives every standing, sentence and figure, so
+# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Batch Record Check
+agent: batch-record-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one closed batch record, its signatures, material lots and test results under the rules BR-1 to BR-4, saves the check as a draft and returns it for the quality assurance reviewer.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: batch-record-closed
+  schedule: null
+  # The arrival carries the closed batch record's id as its item id, and its message names it; the first Code step takes it from there.
+form:
+  - {id: batch_record_id, label: Batch record, kind: text, required: true, example: BR-0000}
+message: "Check batch record {{batch_record_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The person who started the run, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (BR-4101, BR-4102, BR-4103, BR-4104, BR-4105). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with list_batch_record_checks, and the record itself is as it was."
+  - "Started once with BR-4199. The run ends at the step that reads it, with the system's own words, and nothing is saved."
+  - "Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no batch record and that nothing was saved."
+  - "Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the trigger. The first Code step reads the value in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "The workflow's result is the last Code step's text, word for word."
