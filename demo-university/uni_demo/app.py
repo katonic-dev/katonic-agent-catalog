@@ -17,10 +17,10 @@ from .config import UNIVERSITY_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import records
+from .systems import admissions, records
 
 log = logging.getLogger("demo-university")
-SYSTEMS = [records]
+SYSTEMS = [records, admissions]
 
 
 class DemoHeaderMiddleware:

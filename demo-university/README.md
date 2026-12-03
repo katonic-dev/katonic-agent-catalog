@@ -15,6 +15,7 @@ The agents of [the education pack](../education/README.md) are built against the
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | records | `/records` | The register every system reads: four schools, seven programmes, twelve courses, the staff with their role and the twenty students; attendance by month with the attendance rules; extension requests with the extension rules; academic integrity cases with the procedure; course evaluations with their comments and the evaluation themes | 5 |
+| admissions | `/admissions` | The entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's closing and start dates, and the applications with their results, documents and English test scores | 5 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -32,6 +33,14 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - The register (schools, programmes, courses, staff, students) is fixed: every other system reads it and none changes it. An age is in whole years on the university date, and a birthday on that date gives the new age.
 - `get_student` gives one student with the age, the programme and the personal tutor by name; `list_students`, `list_staff`, `get_staff_member` and `list_programmes` read the rest of the register.
+
+### Admissions
+
+- `get_application_check` gives one application whole with each entry requirement measured under `added_by_the_university`; `get_application` is the plain read.
+- A value exactly on a limit meets it: a subject result on the minimum, an English score on the minimum, an application received on the closing date, a birthday on the start date.
+- A qualification the table of qualifications does not list is rules silent: no points are worked out for it.
+- Every save is a draft with earlier versions kept: nothing makes an offer, rejects an application or writes to an applicant.
+- Arrival: `application-received` (APP-5170 onwards) from two rotating templates.
 
 ## Quick start
 
@@ -77,7 +86,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
-
+- `POST /admin/simulate/application-received` makes one new item arrive in the admissions system and tells every subscriber: `{"message": "...", "event_type": "application-received", "item_id": "...", "system": "admissions", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform
