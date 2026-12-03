@@ -1,0 +1,48 @@
+id: records-retention-check
+name: Records Retention Check
+pack: government
+area: Council, finance and records
+summary: >
+  Reads one file series against the authority's retention schedule and lists,
+  file by file, what is due on the day of the check: due for disposal, due for
+  review, not yet due, held by a legal hold, or that the schedule cannot
+  settle it, each with the day the records system works out. It prepares the
+  check for the records manager and destroys, transfers and reviews nothing.
+
+type: workflow
+form: acting
+started_by: The records manager taking up a file series for its retention check
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's form sends the series' id and reads the reply. One read gives
+# the series as kept (its title, the team that keeps it, its class of the
+# retention schedule and each file with the day it was closed and any legal
+# hold), and under what the authority worked out a sentence on the series and
+# its class, and for each file the day it falls due and a standing with a
+# sentence, with the count of files of each standing.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The authority's records system, to read a file series with what is due for each file, and to save a draft retention check
+    operations:
+      - get_retention_check
+      - save_retention_check
+
+demo_municipality_systems: [records]
+
+stops_for_a_person:
+  - The records manager decides whether a file due for disposal is destroyed and reviews each file due for review. The agent destroys, transfers and reviews nothing.
+  - A file under a legal hold is set out with the hold's reason. The agent lifts no hold.
+  - Where the schedule cannot settle a file, such as a series with no class of the schedule, the agent says so and gives no date. The records manager settles it.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It leaves the series and its files as they were.
+changes:
+  - {tool: save_retention_check, waits_for_approval: false}
