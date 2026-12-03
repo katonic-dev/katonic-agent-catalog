@@ -12,3 +12,4 @@
 | 8 | [Emissions Return Preparation](agents/emissions-return-preparation/) | Reads a period's flaring, venting and fuel records, drafts the return with the figures and their sources | Workflow, by-hand | Environmental adviser |
 | 9 | [Incident Investigation Summary](agents/incident-investigation-summary/) | Reads an incident's report, statements and actions, drafts the investigation summary with what is missing or overdue | Workflow, event-triggered | Investigation lead |
 | 11 | [Lifting and Nomination Check](agents/lifting-and-nomination-check/) | Reads a cargo nomination against entitlement and the lifting schedule, lists what does not agree | Workflow, event-triggered | Lifting coordinator |
+| 12 | [Safety Procedures Q&A](agents/safety-procedures-qa/) | Answers a question from the safety procedures only, with the procedure after every statement; says where they are silent or disagree | Conversational, answering | Area authority |
