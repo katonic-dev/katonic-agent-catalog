@@ -40,13 +40,13 @@ In Control Room, Tools, import `<operator>/<system>/openapi.json` once for each 
 |---|---|
 | `Ilvane demo port: terminal` | 33 |
 | `Ilvane demo port: customs` | 21 |
-| `Ilvane demo port: freight` | 39 |
+| `Ilvane demo port: freight` | 45 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-14 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+15 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -59,6 +59,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_declaration_check` | Import Declaration Check |
 | `save_document_review` | Shipment Document Discrepancy Review |
 | `save_carrier_invoice_audit` | Carrier Invoice Audit |
+| `save_cold_chain_excursion_review` | Cold Chain Excursion Review |
 | `save_driver_and_vehicle_check` | Driver Hours and Vehicle Check |
 | `save_delivery_dispute_review` | Proof of Delivery Dispute Review |
 | `save_route_cost_review` | Route Cost Variance Review |
@@ -83,6 +84,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Import Declaration Check](agents/import-declaration-check/) | reasoning | customs | `get_declaration_check`, `save_declaration_check` | 10 |
 | [Shipment Document Discrepancy Review](agents/shipment-document-discrepancy-review/) | reasoning | customs | `get_document_set_review`, `save_document_review` | 9 |
 | [Carrier Invoice Audit](agents/carrier-invoice-audit/) | reasoning | freight | `get_carrier_invoice_audit`, `save_carrier_invoice_audit` | 11 |
+| [Cold Chain Excursion Review](agents/cold-chain-excursion-review/) | reasoning | freight | `get_cold_chain_excursion_review`, `save_cold_chain_excursion_review` | 8 |
 | [Driver Hours and Vehicle Check](agents/driver-hours-and-vehicle-check/) | reasoning | freight | `get_driver_and_vehicle_check`, `save_driver_and_vehicle_check` | 13 |
 | [Proof of Delivery Dispute Review](agents/proof-of-delivery-dispute-review/) | reasoning | freight | `get_delivery_dispute_review`, `save_delivery_dispute_review` | 10 |
 | [Route Cost Variance Review](agents/route-cost-variance-review/) | reasoning | freight | `get_route_cost_review`, `save_route_cost_review` | 8 |
@@ -102,7 +104,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Customer Shipment Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/guide](library/guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 14 workflows
+## Step 5: the 15 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -117,6 +119,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Import Declaration Check | the arrival `declaration-drafted`, or by hand | Import declaration | `Check import declaration {{declaration_id}}.` |
 | Shipment Document Discrepancy Review | a call, or by hand | Document set | `Review document set {{set_id}}.` |
 | Carrier Invoice Audit | a call, or by hand | Carrier invoice | `Audit carrier invoice {{invoice_id}}.` |
+| Cold Chain Excursion Review | a call, or by hand | Reefer shipment | `Review the temperature log of reefer shipment {{shipment_id}}.` |
 | Driver Hours and Vehicle Check | a clock (Each day at 05:00, for that day's plan, as the records stand at 05:00. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and each run asks for the check of the operator's day. The freight system reads a date left empty, or written as today, as the operator's date and names the day it read), or by hand | Day or duty record (leave empty for today) (may be empty) | `Check driver hours and vehicles for {{check_day}}.` |
 | Proof of Delivery Dispute Review | the arrival `pod-dispute`, or by hand | Proof of delivery dispute | `Review proof of delivery dispute {{dispute_id}}.` |
 | Route Cost Variance Review | a clock (On the second day of each month at 07:00, for the month before, written as its name and year in the form's field, so that the run on 2 Dec 2026 reviews November 2026. A schedule carries fixed values, and whether the platform's schedule can put the month before in the field is to be checked on a cluster, among the checks below), or by hand | Month | `Review route cost variance for {{month}}.` |
