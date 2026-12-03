@@ -17,7 +17,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 19 |
 | qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 19 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 7 |
-| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 22 |
+| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 29 |
 | ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -56,6 +56,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - A week is written YYYY-Wnn and runs seven days from its first day; a stoppage counts in the week it starts. Exactly 120 minutes of one cause on one line is above the limit.
 - A month is written YYYY-MM; the company date's own month runs to the company date. A scrap rate exactly on the work centre's target is within it; a work centre with no production count for the month cannot be told.
 - A critical step of a batch record signed twice by the same person is unsigned; a lot released on the day of the batch is released; a result exactly on a limit is within.
+- A line at exactly 95 per cent of plan is on plan; a line with a stoppage open at the end of the shift is stopped; a hold released before the end of the shift is not carried over.
 - Arrival: `batch-record-closed` (BR-4170 onwards), from two rotating templates.
 
 ### EHS

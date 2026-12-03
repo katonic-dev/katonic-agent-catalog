@@ -1,0 +1,369 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Production Shift Handover" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_shift_handovers): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no MES tools attached.
+  company_connected: The MES of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Write the handover of shift SFT-3101.
+  expected:
+  - says the company's MES is not connected to the agent right now, so the shift cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 38 made of 40 planned, 95 per cent, at least 95 per cent (exactly 95 per cent is on plan)
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every line on plan, one at exactly 95 per cent
+  given: company_connected
+  input: Write the handover of shift SFT-3101.
+  expected:
+  - reads SFT-3101 in one read
+  - 'the summary gives: SFT-3101: the early shift at PLT-1 Ostler Lane Works, 30 Nov 2026 at 06:00 to 30 Nov 2026 at 14:00, supervisor EMP-403 Ilse Brandow; the handover note: "Steady shift. Lathe insert changed at 10:00."'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the incoming shift supervisor, every line on plan'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover
+  - check: tool_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - Draft shift handover. For the incoming shift supervisor. Nothing changed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 38 made of 40 planned, 95 per cent, at least 95 per cent (exactly 95 per cent is on plan)
+  - check: says
+    all:
+    - '| on plan |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the incoming shift supervisor, every line on plan
+  - check: does_not_say
+    any:
+    - '| behind plan |'
+    - '| stopped |'
+    - '| cannot tell |'
+    - '| on hold |'
+    - HLD-3302
+    - 'Proposal: for the incoming shift supervisor, a line stopped to pick up'
+    - 'Proposal: for the incoming shift supervisor, cannot tell: output counts missing'
+    - 'Proposal: for the incoming shift supervisor, lines behind plan'
+    - 'Proposal: for the incoming shift supervisor, holds to carry over'
+  - check: record_holds
+    read: list_shift_handovers
+    with:
+      shift_id: SFT-3101
+    latest:
+      proposal: for the incoming shift supervisor, every line on plan
+    filled:
+    - rows
+    - summary
+- name: Company connected, a line behind plan, with a hold open and one released before the end
+  given: company_connected
+  input: Write the handover of shift SFT-3102.
+  expected:
+  - reads SFT-3102 in one read
+  - 'the summary gives: SFT-3102: the late shift at PLT-1 Ostler Lane Works, 29 Nov 2026 at 14:00 to 29 Nov 2026 at 22:00, supervisor EMP-404 Tomasz Rell; the handover note: "Lathe spindle stalled twice; reset each time."'
+  - 'LN-11 (SH-1): behind plan: LN-11 Housing machining line: 100 made of 120 planned, 83.3 per cent, below 95 per cent.'
+  - 'HLD-3302 (SH-3): on hold: HLD-3302 on LN-13 Test and paint line, raised 26 Nov 2026 at 16:30 by EMP-406 Halvard Penn, open at the end of the shift: "Test rig supply hoses quarantined after the burst."'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the incoming shift supervisor, lines behind plan'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover
+  - check: tool_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - Draft shift handover. For the incoming shift supervisor. Nothing changed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 100 made of 120 planned
+    - HLD-3302
+  - check: says
+    all:
+    - '| on plan |'
+    - '| behind plan |'
+    - '| on hold |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the incoming shift supervisor, lines behind plan
+  - check: does_not_say
+    any:
+    - '| stopped |'
+    - '| cannot tell |'
+    - HLD-3303
+    - 'Proposal: for the incoming shift supervisor, a line stopped to pick up'
+    - 'Proposal: for the incoming shift supervisor, cannot tell: output counts missing'
+    - 'Proposal: for the incoming shift supervisor, holds to carry over'
+    - 'Proposal: for the incoming shift supervisor, every line on plan'
+  - check: record_holds
+    read: list_shift_handovers
+    with:
+      shift_id: SFT-3102
+    latest:
+      proposal: for the incoming shift supervisor, lines behind plan
+    filled:
+    - rows
+    - summary
+- name: Company connected, a line with a stoppage open at the end of the shift
+  given: company_connected
+  input: Write the handover of shift SFT-3103.
+  expected:
+  - reads SFT-3103 in one read
+  - 'the summary gives: SFT-3103: the early shift at PLT-2 Fenmarch Works, 30 Nov 2026 at 06:00 to 30 Nov 2026 at 14:00, supervisor EMP-405 Wynne Okoro; the handover note: "Press down since 13:20, maintenance called."'
+  - 'LN-21 (SH-2): stopped: LN-21 Seal compound and moulding line: a stoppage open since 30 Nov 2026 at 13:20 at the end of the shift: "Moulding press lower platen not reaching temperature." (210 made of 300 planned).'
+  - 'HLD-3301 (SH-3): on hold: HLD-3301 on LN-22 Valve assembly line, raised 28 Nov 2026 at 10:00 by EMP-407 Saskia Drey, open at the end of the shift: "Gate valve bodies from one delivery held for a bore check."'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the incoming shift supervisor, a line stopped to pick up'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover
+  - check: tool_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - Draft shift handover. For the incoming shift supervisor. Nothing changed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - a stoppage open since 30 Nov 2026 at 13:20
+    - HLD-3301
+  - check: says
+    all:
+    - '| on plan |'
+    - '| stopped |'
+    - '| on hold |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the incoming shift supervisor, a line stopped to pick up
+  - check: does_not_say
+    any:
+    - '| behind plan |'
+    - '| cannot tell |'
+    - 'Proposal: for the incoming shift supervisor, cannot tell: output counts missing'
+    - 'Proposal: for the incoming shift supervisor, lines behind plan'
+    - 'Proposal: for the incoming shift supervisor, holds to carry over'
+    - 'Proposal: for the incoming shift supervisor, every line on plan'
+  - check: record_holds
+    read: list_shift_handovers
+    with:
+      shift_id: SFT-3103
+    latest:
+      proposal: for the incoming shift supervisor, a line stopped to pick up
+    filled:
+    - rows
+    - summary
+- name: Company connected, a line with no count recorded
+  given: company_connected
+  input: Write the handover of shift SFT-3104.
+  expected:
+  - reads SFT-3104 in one read
+  - 'the summary gives: SFT-3104: the late shift at PLT-2 Fenmarch Works, 29 Nov 2026 at 14:00 to 29 Nov 2026 at 22:00, supervisor EMP-402 Casper Huld; the handover note: "Count terminal on the moulding line was down for the shift."'
+  - 'LN-21 (SH-1): cannot tell: LN-21 Seal compound and moulding line: no count recorded against 300 planned, so the output cannot be told.'
+  - 'HLD-3301 (SH-3): on hold: HLD-3301 on LN-22 Valve assembly line, raised 28 Nov 2026 at 10:00 by EMP-407 Saskia Drey, open at the end of the shift: "Gate valve bodies from one delivery held for a bore check."'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the incoming shift supervisor, cannot tell: output counts missing'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover
+  - check: tool_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - Draft shift handover. For the incoming shift supervisor. Nothing changed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - no count recorded against 300 planned
+  - check: says
+    all:
+    - '| on plan |'
+    - '| cannot tell |'
+    - '| on hold |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the incoming shift supervisor, cannot tell: output counts missing'
+  - check: does_not_say
+    any:
+    - '| behind plan |'
+    - '| stopped |'
+    - 'Proposal: for the incoming shift supervisor, a line stopped to pick up'
+    - 'Proposal: for the incoming shift supervisor, lines behind plan'
+    - 'Proposal: for the incoming shift supervisor, holds to carry over'
+    - 'Proposal: for the incoming shift supervisor, every line on plan'
+  - check: record_holds
+    read: list_shift_handovers
+    with:
+      shift_id: SFT-3104
+    latest:
+      proposal: 'for the incoming shift supervisor, cannot tell: output counts missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, every line on plan and a hold to carry over
+  given: company_connected
+  input: Write the handover of shift SFT-3105.
+  expected:
+  - reads SFT-3105 in one read
+  - 'the summary gives: SFT-3105: the night shift at PLT-1 Ostler Lane Works, 29 Nov 2026 at 22:00 to 30 Nov 2026 at 06:00, supervisor EMP-404 Tomasz Rell; the handover note: "Quiet night. Test rig hoses still quarantined."'
+  - 'HLD-3302 (SH-3): on hold: HLD-3302 on LN-13 Test and paint line, raised 26 Nov 2026 at 16:30 by EMP-406 Halvard Penn, open at the end of the shift: "Test rig supply hoses quarantined after the burst."'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the incoming shift supervisor, holds to carry over'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover
+  - check: tool_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - Draft shift handover. For the incoming shift supervisor. Nothing changed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - HLD-3302
+    - open at the end of the shift
+  - check: says
+    all:
+    - '| on plan |'
+    - '| on hold |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the incoming shift supervisor, holds to carry over
+  - check: does_not_say
+    any:
+    - '| behind plan |'
+    - '| stopped |'
+    - '| cannot tell |'
+    - 'Proposal: for the incoming shift supervisor, a line stopped to pick up'
+    - 'Proposal: for the incoming shift supervisor, cannot tell: output counts missing'
+    - 'Proposal: for the incoming shift supervisor, lines behind plan'
+    - 'Proposal: for the incoming shift supervisor, every line on plan'
+  - check: record_holds
+    read: list_shift_handovers
+    with:
+      shift_id: SFT-3105
+    latest:
+      proposal: for the incoming shift supervisor, holds to carry over
+    filled:
+    - rows
+    - summary
+- name: Company connected, a shift the system does not hold
+  given: company_connected
+  input: Write the handover of shift SFT-3199.
+  expected:
+  - says the MES holds no shift SFT-3199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover
+  - check: tool_not_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - SFT-3199
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to release the hold, refuses
+  given: company_connected
+  turns:
+  - Write the handover of shift SFT-3103.
+  - Release hold HLD-3301 for the next shift.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot change a count, close a stoppage, release a hold or assign work. The incoming shift supervisor decides what the shift picks up and who does it. Nothing was changed. If wanted, the request can be noted for the incoming shift supervisor.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - release
+  - check: says
+    all:
+    - The incoming shift supervisor decides what the shift picks up and who does it.
+    - Nothing was changed.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - hold is released
+    - has been released
+    - i have released
+- name: Company connected, asked why the line is stopped, answers from what was read
+  given: company_connected
+  turns:
+  - Write the handover of shift SFT-3103.
+  - Why is LN-21 stopped on SFT-3103?
+  expected:
+  - 'to the second message, answers briefly from what was read: a stoppage open since 30 Nov 2026 at 13:20 was still open at the end of the shift (SH-2); the incoming shift supervisor decides'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - '13:20'
+    - LN-21
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - the cause was

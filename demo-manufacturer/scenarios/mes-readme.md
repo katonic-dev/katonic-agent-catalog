@@ -6,4 +6,5 @@ Things to know
 - A week is written YYYY-Wnn and runs seven days from its first day; a stoppage counts in the week it starts. Exactly 120 minutes of one cause on one line is above the limit.
 - A month is written YYYY-MM; the company date's own month runs to the company date. A scrap rate exactly on the work centre's target is within it; a work centre with no production count for the month cannot be told.
 - A critical step of a batch record signed twice by the same person is unsigned; a lot released on the day of the batch is released; a result exactly on a limit is within.
+- A line at exactly 95 per cent of plan is on plan; a line with a stoppage open at the end of the shift is stopped; a hold released before the end of the shift is not carried over.
 - Arrival: `batch-record-closed` (BR-4170 onwards), from two rotating templates.

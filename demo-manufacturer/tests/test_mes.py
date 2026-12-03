@@ -178,3 +178,41 @@ def test_a_batch_record_that_arrives(client):
     made = client.post("/admin/simulate/batch-record-closed", headers=H).json()
     assert made["item_id"] == "BR-4171"
     assert marks(client, "/batch-records/BR-4171/check")["step 5"] == "unsigned"
+
+
+# ---------------------------------------------------------------- Production Shift Handover
+
+def shift(client, sid):
+    return worked(client, f"/shifts/{sid}/check")
+
+
+def test_each_shift_and_its_proposal(client):
+    assert [shift(client, s)["proposal_the_rules_give"] for s in ("SFT-3101", "SFT-3102", "SFT-3103", "SFT-3104", "SFT-3105")] == [
+        "for the incoming shift supervisor, every line on plan", "for the incoming shift supervisor, lines behind plan",
+        "for the incoming shift supervisor, a line stopped to pick up",
+        "for the incoming shift supervisor, cannot tell: output counts missing",
+        "for the incoming shift supervisor, holds to carry over"]
+    assert marks(client, "/shifts/SFT-3102/check") == {"LN-11": "behind plan", "LN-12": "on plan", "LN-13": "on plan",
+                                                        "HLD-3302": "on hold"}
+
+
+def test_the_limits_of_plan_stoppages_and_holds(client):
+    exact = shift(client, "SFT-3101")["check_rows"][1]
+    assert exact["facts"]["percent"] == 95 and exact["standing"] == "on plan"
+    assert "HLD-3302" not in marks(client, "/shifts/SFT-3101/check")  # released at 09:00, before the end at 14:00
+    assert "HLD-3302" in marks(client, "/shifts/SFT-3105/check")  # open at the end at 06:00
+    assert "HLD-3303" not in marks(client, "/shifts/SFT-3102/check")  # released at 20:00, before the end at 22:00
+    assert marks(client, "/shifts/SFT-3103/check")["LN-21"] == "stopped"
+    assert marks(client, "/shifts/SFT-3104/check")["LN-21"] == "cannot tell"
+
+
+def test_shift_lists_a_shift_not_held_and_a_handover_that_changes_nothing(client):
+    assert [x["id"] for x in get(client, "/sh-rules")["items"]] == [f"SH-{n}" for n in range(1, 5)]
+    assert get(client, "/shifts")["count"] == 5 and get(client, "/holds")["count"] == 3
+    assert get(client, "/shifts/SFT-3199/check", 404)["detail"].startswith("No shift with id SFT-3199.")
+    before = get(client, "/holds")
+    body = {"rows": [{"point": "LN-21", "what_the_records_show": "Stopped since 13:20.", "mark": "stopped"}],
+            "proposal": "for the incoming shift supervisor, a line stopped to pick up"}
+    assert post(client, "/shifts/SFT-3103/handovers", body)["draft"]["version"] == 1
+    assert get(client, "/holds") == before
+    post(client, "/shifts/SFT-3103/handovers", {**body, "proposal": "send maintenance"}, 422)
