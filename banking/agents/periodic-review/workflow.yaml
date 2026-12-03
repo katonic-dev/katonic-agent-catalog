@@ -1,0 +1,37 @@
+# The workflow of this agent, so that a clock starts it for each open periodic review and staff start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the review and
+# its fresh documents, a model step reads the documents and gives each value with its line, a Code step holds that
+# answer to the documents, Tool steps screen the customer or the company and its owners, a Code step compares each
+# value with the profile by a fixed rule and writes every row, the proposed rating and the proposal from the systems'
+# fields, a Tool step saves the refreshed profile as a draft, and a Code step writes the reply. It is not a chat agent
+# with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Periodic Review
+agent: periodic-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run compares the profile the bank holds for one periodic review with its fresh documents and a fresh screening, marks every change, proposes a risk rating, saves the refreshed profile as a draft, and returns it for the onboarding officer.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the clock is the agent's form; the bank's event kyc-review (POST /admin/simulate/kyc-review) also announces a new review, with its id as the item id
+  schedule:
+    in_words: Each morning, one run for each open review in the onboarding system's list (list_kyc_reviews with status open). A schedule carries fixed values, so the clock is set once for each open review, with its id in the form's field (KYR-1001 to KYR-1003 at the bank's starting data). The time below is an example, at 07:00 on working days; set it to the bank's own review cycle.
+    cron: "0 7 * * 1-5"
+form:
+  - {id: review_id, label: Periodic review, kind: text, required: true, example: KYR-0000}
+message: "Draft the refreshed profile for periodic review {{review_id}}."   # what the Request step receives: the plain message the tests send
+steps: []                    # no change waits for a person in the run: the only save is a draft. complete_kyc_review is the reviewer's, with a named approver for a rating change, and no step reaches it
+result: workflow             # the reply of the last Code step, step 16 of workflow/README.md, given out by step 17
+# The agent is behind the onboarding and review desk. How a run's result reaches the desk (the desk reads the run, or
+# the desk itself sends the message) is set when you build the workflow.
+result_goes_to: The onboarding and review desk
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (KYR-1001 to KYR-1003), with POST /admin/reset/onboarding on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the review holds the draft the result says was saved, read with get_kyc_review under profile_drafts, as version 1, with the changes, the unchanged fields and the proposed rating of the result, and the review is still open with its rating unchanged.
+  - Started once with KYR-9999. The run ends at the step that reads the review, with the system's own words, and nothing is saved.
+  - Started once with KYR-1001 after a person has completed it. The run ends at the step that checks the review, with the sentence that the review is completed, and nothing is saved. Put the onboarding system back afterwards.
+  - Record how the model step's answer reached the Code steps, as text or as an object, and that the answer for KYR-1002 gives the occupation and the employer from KYD-1002-02.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that changes and unchanged_fields arrive as lists.
+  - Record that the four screening steps each ran, and whether screen_name, sent as a POST, was held for approval.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock, set for one review. Record what started, when, and the run it made.
+  - Record how the result reached the onboarding and review desk, or that it did not.

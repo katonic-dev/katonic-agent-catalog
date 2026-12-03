@@ -16,10 +16,19 @@ meets_people_through: application
 application: Onboarding and review desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the review's id and reads the reply.
+# A workflow of fixed steps (workflow/README.md). The desk, or a clock for each open
+# review, sends one message with the review's id. Tool steps read the review and its
+# fresh documents; a model step reads the documents and gives each value with the
+# line it is on, and code holds that answer to the documents; Tool steps screen the
+# customer, or the company and each owner of 25 percent or more; code compares each
+# value with the profile, writes every row, the proposed rating and the proposal,
+# and saves the draft. The screening service is read on its own connection.
+# list_kyc_reviews is kept for the schedule, which lists the open reviews; no step
+# of a run calls it. get_watchlist_entry is kept for a developer who reads the entry
+# of a hit; no step calls it, and a hit is left to the officer.
 needs:
   - id: onboarding-system
     kind: api
