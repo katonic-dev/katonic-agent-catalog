@@ -19,8 +19,10 @@ ALL_OPS = {"get_discharge_criteria", "list_encounters", "get_encounter", "get_di
            "list_capacity_snapshots", "get_capacity_snapshot", "list_capacity_huddle_summaries", "save_capacity_huddle_summary",
            # Theatre List Readiness Check
            "get_theatre_rules", "list_theatre_lists", "get_theatre_list_readiness", "list_theatre_readiness_checks",
-           "save_theatre_readiness_check"}
-DRAFTS = {"save_discharge_readiness", "save_capacity_huddle_summary", "save_theatre_readiness_check"}
+           "save_theatre_readiness_check",
+           # Medication Reconciliation Check
+           "get_medicines_rules", "list_medicines_reconciliations", "get_medicines_reconciliation_check", "list_medicines_reconciliation_checks", "save_medicines_reconciliation_check"}
+DRAFTS = {"save_discharge_readiness", "save_capacity_huddle_summary", "save_theatre_readiness_check", "save_medicines_reconciliation_check"}
 
 
 def get(client, path, status=200):
