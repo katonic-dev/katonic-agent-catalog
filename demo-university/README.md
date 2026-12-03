@@ -15,7 +15,7 @@ The agents of [the education pack](../education/README.md) are built against the
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | records | `/records` | The register every system reads: four schools, seven programmes, twelve courses, the staff with their role and the twenty students; attendance by month with the attendance rules; extension requests with the extension rules; academic integrity cases with the procedure; course evaluations with their comments and the evaluation themes | 5 |
-| admissions | `/admissions` | The entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's closing and start dates, and the applications with their results, documents and English test scores | 5 |
+| admissions | `/admissions` | The entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's closing and start dates, and the applications with their results, documents and English test scores; the scholarship awards AWD-61 to AWD-63 with the criteria SC-1 to SC-7 and the scholarship applications | 9 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -37,8 +37,9 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Admissions
 
 - `get_application_check` gives one application whole with each entry requirement measured under `added_by_the_university`; `get_application` is the plain read.
-- A value exactly on a limit meets it: a subject result on the minimum, an English score on the minimum, an application received on the closing date, a birthday on the start date.
-- A qualification the table of qualifications does not list is rules silent: no points are worked out for it.
+- A value exactly on a limit meets it: a subject result on the minimum, an English score on the minimum, an application received on the closing date, a birthday on the start date, an average mark on the award's minimum, a household income on the threshold.
+- `get_scholarship_assessment` gives one scholarship application whole with each criterion measured; the student's programme, mode and fee status come from the register.
+- A qualification the table of qualifications does not list is rules silent: no points are worked out for it. A part-time student is rules silent for a full-time award.
 - Every save is a draft with earlier versions kept: nothing makes an offer, rejects an application or writes to an applicant.
 - Arrival: `application-received` (APP-5170 onwards) from two rotating templates.
 

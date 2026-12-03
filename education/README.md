@@ -19,6 +19,7 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 |---|---|---|---|
 | | **Admissions and awards** | | |
 | 1 | [Admission Application Check](agents/admission-application-check/) | Checks an application against the programme's entry requirements; lists what is met, not met and missing | Workflow, event-triggered |
+| 2 | [Scholarship Eligibility Assessment](agents/scholarship-eligibility-assessment/) | Assesses a scholarship application against the award's criteria and drafts the assessment | Workflow, api |
 
 ## How an agent reaches the university's systems
 

@@ -64,3 +64,48 @@ def test_the_arrival_adds_an_application(client, store):
     from uni_demo import events
     events.simulate(store, "application-received", wait=True)
     assert client.get("/admissions/applications/APP-5170", headers=H).status_code == 200
+
+
+def assess(client, ident):
+    return client.get(f"/admissions/scholarships/applications/{ident}/assessment", headers=H).json()["added_by_the_university"]
+
+
+def test_the_scholarship_criteria_and_the_awards(client):
+    body = client.get("/admissions/scholarships/criteria", headers=H).json()
+    assert body["count"] == 7 and [a["id"] for a in body["awards"]] == ["AWD-61", "AWD-62", "AWD-63"]
+
+
+def test_sca_5201_every_criterion_met_with_an_income_exactly_on_the_threshold(client):
+    w = assess(client, "SCA-5201")
+    assert set(w["standing_by_item"].values()) == {"met"}
+    assert "exactly on the threshold of USD 32,000.00" in w["measures"][4]["sentence"]
+
+
+def test_sca_5202_another_award_held(client):
+    w = assess(client, "SCA-5202")
+    assert w["standing_by_item"]["SC-7"] == "not met" and w["measures"][6]["source"] == "SCA-5190"
+
+
+def test_sca_5203_no_income_statement_is_missing(client):
+    assert assess(client, "SCA-5203")["standing_by_item"]["SC-5"] == "missing"
+
+
+def test_sca_5204_part_time_is_rules_silent(client):
+    assert assess(client, "SCA-5204")["standing_by_item"]["SC-2"] == "rules silent"
+
+
+def test_sca_5205_a_mark_below_the_minimum_and_two_criteria_that_do_not_apply(client):
+    w = assess(client, "SCA-5205")["standing_by_item"]
+    assert w["SC-4"] == "not met" and w["SC-3"] == w["SC-5"] == "does not apply"
+
+
+def test_a_mark_exactly_on_the_minimum_meets_it_and_an_income_over_does_not(client, store):
+    store.data["ad_scholarship_applications"]["SCA-5205"]["average_mark_last_year"] = 80
+    assert "exactly on the minimum of 80" in assess(client, "SCA-5205")["measures"][3]["sentence"]
+    store.data["ad_scholarship_applications"]["SCA-5201"]["household_income"] = 32001
+    assert assess(client, "SCA-5201")["standing_by_item"]["SC-5"] == "not met"
+
+
+def test_a_scholarship_application_not_held_is_a_404(client):
+    r = client.get("/admissions/scholarships/applications/SCA-5299/assessment", headers=H)
+    assert r.status_code == 404 and "No scholarship application with id SCA-5299." in r.json()["detail"]

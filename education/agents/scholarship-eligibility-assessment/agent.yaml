@@ -1,0 +1,47 @@
+id: scholarship-eligibility-assessment
+name: Scholarship Eligibility Assessment
+pack: education
+area: Admissions and awards
+summary: >
+  Assesses a scholarship application against the award's criteria SC-1 to
+  SC-7, one row for each: the level of study, the mode of study, the fee
+  status, the academic record, the household income, the statements and any
+  other award held. It lists what is met, not met and missing, so that the
+  scholarships panel decides from a complete picture. It awards nothing and
+  refuses nothing.
+
+type: workflow
+form: api
+started_by: The scholarship portal, for each application once the award's closing date has passed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The scholarship portal, or staff, send one message with the scholarship application's id and read the reply. One
+# read gives the whole case: the application as received, and under what the university worked out the award, the
+# student as the register holds them and one measure for each criterion with a standing and a sentence. So code writes
+# every row.
+needs:
+  - id: admissions-system
+    kind: api
+    required: true
+    label: The university's admissions system, to read a scholarship application with every criterion measured, and to save a draft assessment
+    operations:
+      - get_scholarship_assessment
+      - save_scholarship_assessment
+
+demo_university_systems: [admissions]
+
+stops_for_a_person:
+  - The scholarships panel decides whether to award the scholarship. The agent awards nothing and refuses nothing.
+  - Where the criteria say nothing of the student's case, the agent says the rules are silent and the scholarships officer decides how it is assessed.
+  - Where an income statement or a statement is missing, the scholarships officer decides whether to ask the student for it. The agent writes to no student.
+  - The agent judges no person and no statement.
+
+# Saving a scholarship assessment is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_scholarship_assessment, waits_for_approval: false}

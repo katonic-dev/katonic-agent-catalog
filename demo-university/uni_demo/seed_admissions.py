@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from . import seed_awards
 from .seed_common import at, born, d_ago, long_date
 
 DOCUMENTS = ("an academic transcript", "a personal statement", "a reference")
@@ -96,12 +97,14 @@ def build_admissions(today: date) -> dict:
                                    "portfolio": f} for p, (a, s, m, f) in PROGRAMME_ENTRY.items()},
         "ad_intake": intake_dates(today),
         "ad_applications": {a["id"]: a for a in application_records(today)},
+        **seed_awards.build_awards(today),
     }
 
 
 def counts(d: dict) -> dict:
     return {"applications awaiting a decision": sum(1 for a in d.get("ad_applications", {}).values()
-                                                    if a.get("status") == "received, awaiting a decision")}
+                                                    if a.get("status") == "received, awaiting a decision"),
+            **seed_awards.counts(d)}
 
 
 # ------------------------------------------------------------------ the arrival

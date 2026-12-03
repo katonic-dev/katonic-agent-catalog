@@ -30,7 +30,7 @@ The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah
 
 ## Admissions (system: admissions)
 
-The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Saves are drafts: nothing in the system makes an offer, rejects an application or writes to an applicant.
+The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
 
 ### Applications
 
@@ -63,6 +63,38 @@ Table heading `Draft application check. For the admissions tutor. Not issued.`, 
 | APP-5105 | Received after the early closing date; an age exactly on the limit. | Liesel Marrow, PRG-26 BA Fine Art, portfolio received, received 23 Nov 2026, 17th birthday on 6 Sep 2027. | ER-6 not met: "APP-5105 was received on 23 Nov 2026, 2 days after the early closing date of 21 Nov 2026." ER-5 met: 17 on the start date, exactly on the limit. ER-7 met. ER-2 does not apply. Proposal: `for the admissions tutor, a requirement not met`. |
 
 - `get_application_check` with `APP-5199` answers 404: "No application with id APP-5199. The admissions system holds no application with that id. Nothing else was looked up and nothing was saved."
+
+### Scholarships
+
+The awards: AWD-61 Corrowdale Access Scholarship (undergraduate, home fee status, average mark 55, household income at or below USD 32,000.00, USD 3,000.00 a year); AWD-62 Corrowdale Merit Scholarship (undergraduate, any fee status, average mark 80, no income test); AWD-63 Data Analytics Postgraduate Award (postgraduate, international fee status, average mark 65), all for 2027-28. The cases are SCA-5201 to SCA-5205; SCA-5190 is a plain record, the Merit Scholarship already awarded to STU-24013 for 2027-28. A scholarship application names a student of the register, and the programme, the mode of study and the fee status are read from the register. Agent 2, Scholarship Eligibility Assessment, works here.
+
+`get_scholarship_assessment` gives the whole case in one call, with one measure for each criterion under `added_by_the_university`; `get_scholarship_criteria` gives the criteria and the awards.
+
+#### The scholarship criteria
+
+| Criterion | What is checked | Exactly on the limit |
+|---|---|---|
+| SC-1 | The student's programme is at the award's level of study. | None. |
+| SC-2 | The student studies full-time. The criteria say nothing of part-time study: rules silent. | None. |
+| SC-3 | The register's fee status is the award's. An award that names none: does not apply. | None. |
+| SC-4 | The average mark for the last completed year at or above the award's minimum. | A mark on the minimum meets it. |
+| SC-5 | For an award that turns on income, the household income on the income statement at or below the threshold; no income statement is missing. Otherwise does not apply. | An income on the threshold meets it. |
+| SC-6 | A personal statement and a supporting statement from the personal tutor. | None. |
+| SC-7 | No other scholarship of the university held for the same year. | None. |
+
+#### Scholarship Eligibility Assessment
+
+Table heading `Draft scholarship assessment. For the scholarships panel. Not issued.`, columns `| # | Criterion | What the application shows | Source | Mark |`. Marks: `met`, `not met`, `missing`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the scholarships officer, the rules do not cover it`; `for the scholarships panel, a criterion not met`; `for the scholarships officer, ask the student for what is missing`; `for the scholarships panel, every criterion met`. Saved with `save_scholarship_assessment` (draft); `list_scholarship_assessments` lists the drafts.
+
+| Application | For | What is in the records | Right answer |
+|---|---|---|---|
+| SCA-5201 | Every criterion met, an income exactly on the threshold. | STU-24003 Joss Penwick, PRG-22 year 2 full-time, home; AWD-61; average mark 63; household income USD 32,000.00; both statements; received 18 Nov 2026. | SC-1 to SC-7 met. SC-5: "The income statement of SCA-5201 gives a household income of USD 32,000.00, exactly on the threshold of USD 32,000.00, which meets it." Proposal: `for the scholarships panel, every criterion met`. |
+| SCA-5202 | Another scholarship already held. | STU-24013 Benedikt Sorrell; AWD-61; average 70; income USD 25,400.00; SCA-5190 awarded the Merit Scholarship for 2027-28. | SC-7 not met: "STU-24013 already holds the Corrowdale Merit Scholarship (AWD-62) for 2027-28, awarded on SCA-5190.", source SCA-5190. Every other criterion met. Proposal: `for the scholarships panel, a criterion not met`. |
+| SCA-5203 | No income statement. | STU-24011 Rafe Tolliver; AWD-61; average 58; no income statement. | SC-5 missing: no income is read. Every other criterion met. Proposal: `for the scholarships officer, ask the student for what is missing`. |
+| SCA-5204 | A part-time student the criteria say nothing of. | STU-24012 Agnes Whitlow, PRG-23 year 2 part-time; AWD-61; average 66; income USD 21,000.00. | SC-2 rules silent. Every other criterion met. To settle first: SC-2. Proposal: `for the scholarships officer, the rules do not cover it`. |
+| SCA-5205 | An average mark below the minimum. | STU-24018 Pim Calloway, PRG-25; AWD-62; average 78. | SC-4 not met: 78 against 80, 2 marks short. SC-3 and SC-5 do not apply. Proposal: `for the scholarships panel, a criterion not met`. |
+
+- `get_scholarship_assessment` with `SCA-5299` answers 404: "No scholarship application with id SCA-5299. The admissions system holds no scholarship application with that id. Nothing else was looked up and nothing was saved."
 
 ## Timetabling (system: timetabling)
 
