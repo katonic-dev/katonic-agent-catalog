@@ -100,3 +100,35 @@ def test_a_request_made_the_day_after_the_deadline_is_late(client, store):
 def test_an_extension_request_not_held_is_a_404(client):
     r = client.get("/records/extensions/requests/EXR-5499/review", headers=H)
     assert r.status_code == 404 and "No extension request with id EXR-5499." in r.json()["detail"]
+
+
+def aic(client, ident):
+    return client.get(f"/records/integrity/cases/{ident}/file", headers=H).json()["added_by_the_university"]
+
+
+def test_the_integrity_procedure(client):
+    assert client.get("/records/integrity/steps", headers=H).json()["count"] == 7
+
+
+def test_aic_5501_every_step_in_order_with_two_on_the_limit(client):
+    w = aic(client, "AIC-5501")
+    assert set(w["standing_by_item"].values()) == {"in order", "does not apply"}
+    assert "the 10th working day" in w["measures"][0]["sentence"] and "the last day" in w["measures"][3]["sentence"]
+
+
+def test_aic_5502_to_5505_one_exception_each(client):
+    assert aic(client, "AIC-5502")["standing_by_item"]["AI-1"] == "not in order"
+    assert aic(client, "AIC-5503")["standing_by_item"]["AI-4"] == "outstanding"
+    assert aic(client, "AIC-5504")["standing_by_item"]["AI-5"] == "not in order"
+    assert aic(client, "AIC-5505")["standing_by_item"]["AI-7"] == "rules silent"
+
+
+def test_no_integrity_sentence_says_what_a_student_did(client):
+    for ident in ("AIC-5501", "AIC-5502", "AIC-5503", "AIC-5504", "AIC-5505"):
+        text = str(aic(client, ident)).lower()
+        assert not any(w in text for w in ("cheat", "plagiari", "guilty", "penalty"))
+
+
+def test_an_integrity_case_not_held_is_a_404(client):
+    r = client.get("/records/integrity/cases/AIC-5599/file", headers=H)
+    assert r.status_code == 404 and "No academic integrity case with id AIC-5599." in r.json()["detail"]
