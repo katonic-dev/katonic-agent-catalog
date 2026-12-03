@@ -1,0 +1,48 @@
+id: commission-statement-check
+name: Commission Statement Check
+pack: sales
+area: Accounts, commission and reviews
+summary: >
+  Checks one month's commission statement of one payee against the commission
+  plan when the sales coordinator issues it: one row for each deal the payee
+  closed won in the month, with the commission the plan gives against the
+  statement's line, then the total and who prepared the statement, as the sales
+  system works them out. A deal missing from the statement or a line that
+  differs is named; a statement prepared or last changed by its own payee is a
+  control point, accusing no one. It prepares the check for the sales director.
+  It pays nothing and changes no statement.
+
+type: workflow
+form: acting
+started_by: The sales coordinator or the sales director, by hand, for one statement
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow, or a person, sends one message with the statement's id and reads the reply. One read gives the
+# whole case: the record as held and, under what the company worked out, one measure for each row with a rule, a
+# standing and a sentence, a sentence that lists the rows by standing, and the proposal the rules give. So the agent
+# holds no other operation of the sales system.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read one commission statement with every commission rule worked out, and to save a draft check
+    operations:
+      - get_commission_statement_check
+      - save_commission_statement_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales director decides, and the sales coordinator corrects a statement. The agent does none of the work of a person: it does not pay commission, change a statement, a line or a deal, or write to the payee.
+  - Where the rules hold nothing on a case, the agent gives the system's sentence that says so, marks the row rules silent and chooses no way. A person decides.
+  - A control point is named in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_commission_statement_check, waits_for_approval: false}
