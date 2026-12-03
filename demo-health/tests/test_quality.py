@@ -17,8 +17,10 @@ ALL_OPS = {"get_incident_framework", "list_incident_reports", "get_incident_repo
            "list_credentialing_files", "get_credentialing_file", "get_credentialing_check", "list_credentialing_checks",
            "save_credentialing_check", "search_patient_guide", "get_guide_section",
            # Complaint Acknowledgement Preparation
-           "get_complaints_procedure", "list_complaints", "get_complaint_acknowledgement_check", "list_complaint_acknowledgements", "save_complaint_acknowledgement"}
-DRAFTS = {"save_incident_review", "save_audit_check", "save_credentialing_check", "save_complaint_acknowledgement"}
+           "get_complaints_procedure", "list_complaints", "get_complaint_acknowledgement_check", "list_complaint_acknowledgements", "save_complaint_acknowledgement",
+           # Medical Device Recall Check
+           "get_recall_rules", "list_devices", "list_recall_notices", "get_device_recall_check", "list_device_recall_checks", "save_device_recall_check"}
+DRAFTS = {"save_incident_review", "save_audit_check", "save_credentialing_check", "save_complaint_acknowledgement", "save_device_recall_check"}
 CLOSE = "for the patient safety manager, review and close"
 
 

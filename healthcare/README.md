@@ -1,6 +1,6 @@
 # Healthcare pack
 
-A starter pack: seventeen agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one invented organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the invented country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
+A starter pack: eighteen agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one invented organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the invented country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
 
 The invented organisation's systems run with their tests in [demo-health](../demo-health/README.md), and the patient and staff guide is in [library/guide](library/guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -11,7 +11,7 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 
 ## Four things to know before you read the tables
 
-- **A starter pack.** Seventeen agents, one proven example of each kind of work a health organisation does, rather than every agent it could use.
+- **A starter pack.** Eighteen agents, one proven example of each kind of work a health organisation does, rather than every agent it could use.
 - **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
 - **The system does the sums.** Weeks waited, days to a breach, lengths of stay, delayed days, the filing limit for an appeal, the duty of candour deadline, audit compliance percentages, case numbers against a minimum, amounts by category: these come from the organisation's systems as figures. The agent's work is the reading.
 - **The systems speak the words of a public standard.** Referrals, appointments, admissions, coverage, claims, claim responses and incidents use the resource names of HL7 FHIR. The invented organisation is not an implementation of it and claims no conformance. The codes are an invented code table; no real code set, drug or device is named.
@@ -41,6 +41,7 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 | 15 | [Credentialing and Privileges Check](agents/credentialing-and-privileges-check/) | Checks a privileges request against registration, indemnity, training and case numbers | Workflow, event-triggered | Quality and compliance desk |
 | 16 | [Patient and Staff Guide Q&A](agents/patient-and-staff-guide-qa/) | Answers a question from the numbered sections of the patient and staff guide, with the section cited; never gives clinical advice | Conversational, answering | Chat |
 | 17 | [Complaint Acknowledgement Preparation](agents/complaint-acknowledgement-preparation/) | For a complaint, lists each point in the complainant's own words, any sentence that tells of harm, and drafts the acknowledgement letter | Workflow, API | Work Room, Automations |
+| 18 | [Medical Device Recall Check](agents/medical-device-recall-check/) | For a maker's recall notice, lists every device of the model in the register against the serial range, with where each affected device is | Workflow, API | Work Room, Automations |
 
 ## The desks
 
