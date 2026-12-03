@@ -1,0 +1,205 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2980
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: category
+      type: text
+      label: Category, for example household
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_category
+  title: Find the category
+  kind: code
+  config:
+    language: python
+    code: "# Range Review Preparation, Code step 1: the one category the message names. The same text as find_category in step.py.\nimport re\n\nNOTHING = \"No pack was written and nothing was saved.\"\nCATEGORIES = (\"ambient_grocery\", \"chilled_food\", \"frozen_food\", \"bakery\", \"fresh_produce\", \"drinks\", \"household\",\n              \"personal_care\")\nNOT_MINE = (r\"\\b(delist\\w*|de-list\\w*|discontinu\\w*|drop|dropp\\w*|keep|kept|replac\\w*|remov\\w*|reprice\\w*|range out|\"\n            r\"give the space|more space|less space|cut the range)\\b\")\nCANNOT = \"Cannot decide a listing or a delisting. The buying team decides every listing and delisting.\"\n\n\ndef find_category(message):\n    \"\"\"The one category the message names, as the system writes it: frozen_food. It is read as the system writes it or\n    with a space or a hyphen between its words, from anywhere in the text, so the bare value, a sentence, the builder's\n    test form and the published form as JSON are all read alike. A message that asks to list, delist, keep or replace a\n    line stops with the set sentences, and so do no category and two categories.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, text, re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    found = [c for c in CATEGORIES if re.search(r\"(?<![A-Za-z])\" + c.replace(\"_\", \"[ _-]\") + r\"(?![A-Za-z])\", text, re.I)]\n    if len(found) != 1:\n        raise SystemExit(\"Please name one category, as the system writes it: %s. The message names %s. %s\"\n                         % (\", \".join(CATEGORIES), \", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.category'''\nprint(find_category(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_range_review_thresholds
+  title: Read the thresholds
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_range_review_thresholds (pricing connection)
+  badge: null
+- id: n_get_range_review_data
+  title: Read the range review data
+  kind: tool
+  config:
+    args: '{"category": "$n_find_the_category.result"}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: get_range_review_data (pricing connection)
+  badge: null
+- id: n_list_stock_levels
+  title: Read the stock
+  kind: tool
+  config:
+    args: '{"category": "$n_find_the_category.result"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: list_stock_levels (stock connection)
+  badge: null
+- id: n_get_replenishment_rules
+  title: Read the stock rules
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: get_replenishment_rules (stock connection)
+  badge: null
+- id: n_set_against_the_thresholds
+  title: Set against the thresholds
+  kind: code
+  config:
+    language: python
+    code: "# Range Review Preparation, Code step 2: every line of the category set against the thresholds, as the body of the save. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Range Review Preparation (workflow form)\"\nNOTHING = \"No pack was written and nothing was saved.\"\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _p1(x):\n    return \"%.1f\" % float(x)\n\n\ndef _money(x):\n    return \"{:,.2f}\".format(float(x))\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _figure(threshold, value):\n    return _money(value) if threshold[\"measure\"] == \"sales_per_facing_per_week\" else _p1(value) + \" percent\"\n\n\ndef _measure(threshold):\n    return threshold[\"measure\"].replace(\"_\", \" \").replace(\" percent\", \"\").capitalize()\n\n\ndef below(line, thresholds):\n    \"\"\"The thresholds one line is below, in their order, and the figure and the limit of each, in plain words.\"\"\"\n    ids, said = [], []\n    for t in thresholds[\"thresholds\"]:\n        if _f(line[t[\"measure\"]]) < _f(t[\"below\"]):\n            ids.append(t[\"threshold_id\"])\n            said.append(\"%s %s, below %s\" % (_measure(t), _figure(t, line[t[\"measure\"]]),\n                                            _money(t[\"below\"]) if t[\"measure\"] == \"sales_per_facing_per_week\" else _p1(t[\"below\"])))\n    return ids, \"; \".join(said)\n\n\ndef _cover(level):\n    sold = int(level[\"units_sold_last_four_weeks\"])\n    return Fraction(int(level[\"on_hand\"]) * 28, sold) if sold else None\n\n\ndef checked_reads(category, thresholds, data, levels, stock_rules):\n    \"\"\"The four reads, held to the category asked for and to the parts the pack is written from.\"\"\"\n    category = str(category).strip()\n    thresholds, data, levels, stock_rules = _loaded(thresholds), _loaded(data), _loaded(levels), _loaded(stock_rules)\n    if not isinstance(thresholds, dict) or not thresholds.get(\"thresholds\"):\n        raise SystemExit(\"The thresholds were not read. %s\" % NOTHING)\n    if not isinstance(stock_rules, dict) or stock_rules.get(\"overstock_days\") is None:\n        raise SystemExit(\"The stock rules were not read. %s\" % NOTHING)\n    if not isinstance(data, dict) or data.get(\"category\") != category or not isinstance(data.get(\"lines\"), list) or not data[\"lines\"]:\n        raise SystemExit(\"The range review data of %s were not read. %s\" % (category, NOTHING))\n    if data.get(\"count\") is not None and int(data[\"count\"]) != len(data[\"lines\"]):\n        raise SystemExit(\"Only %d of %s lines of %s were read. %s\" % (len(data[\"lines\"]), data[\"count\"], category, NOTHING))\n    wrong = [x[\"sku\"] for x in data[\"lines\"] if x.get(\"category\") != category]\n    if wrong:\n        raise SystemExit(\"The read of %s holds %s, which is not a line of the category. %s\" % (category, wrong[0], NOTHING))\n    if not isinstance(levels, dict) or not isinstance(levels.get(\"items\"), list):\n        raise SystemExit(\"The stock of %s was not read. %s\" % (category, NOTHING))\n    held = {x[\"sku\"] for x in levels[\"items\"]}\n    lacking = [x[\"sku\"] for x in data[\"lines\"] if x[\"sku\"] not in held]\n    if lacking:\n        raise SystemExit(\"The stock of %s was not read. %s\" % (\", \".join(lacking), NOTHING))\n    return category, thresholds, data, levels, stock_rules\n\n\ndef _cover_text(level, over):\n    cover = _cover(level)\n    if cover is None:\n        return \"no sales in the last four weeks\"\n    return _p1(cover) + (\", overstocked (more than %d)\" % over if cover > over else \"\")\n\n\ndef save_body(category, thresholds, data, levels, stock_rules):\n    \"\"\"The fields of save_range_review_pack, each given to the Tool step as its own argument.\"\"\"\n    category, thresholds, data, levels, stock_rules = checked_reads(category, thresholds, data, levels, stock_rules)\n    level = {x[\"sku\"]: x for x in levels[\"items\"]}\n    over = int(stock_rules[\"overstock_days\"])\n    rows = []\n    for x in sorted(data[\"lines\"], key=lambda r: r[\"sku\"]):\n        ids, said = below(x, thresholds)\n        if ids:\n            rows.append({\"sku\": x[\"sku\"], \"thresholds\": ids,\n                         \"note\": \"%s. Days of cover %s.\" % (said[0].upper() + said[1:], _cover_text(level[x[\"sku\"]], over))})\n    summary = \"%d of %d lines of %s are below a threshold%s. Nothing was listed or delisted.\" % (\n        len(rows), len(data[\"lines\"]), category,\n        \": \" + \", \".join(\"%s (%s)\" % (r[\"sku\"], \", \".join(r[\"thresholds\"])) for r in rows) if rows else \"\")\n    return {\"category\": category, \"lines_below_thresholds\": rows, \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\ncategory = r'''$n_find_the_category.result'''\nthresholds = {{n_get_range_review_thresholds}}\ndata = {{n_get_range_review_data}}\nlevels = {{n_list_stock_levels}}\nstock_rules = {{n_get_replenishment_rules}}\nprint(json.dumps(save_body(category, thresholds, data, levels, stock_rules)), end=\"\")\n"
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_range_review_pack
+  title: Save the pack
+  kind: tool
+  config:
+    args: '{"category": "$n_set_against_the_thresholds.json.category", "lines_below_thresholds": "$n_set_against_the_thresholds.json.lines_below_thresholds", "summary": "$n_set_against_the_thresholds.json.summary", "drafted_by": "$n_set_against_the_thresholds.json.drafted_by"}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: save_range_review_pack (pricing connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Range Review Preparation, Code step 3: the reply, written from the saved pack. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Range Review Preparation (workflow form)\"\nNOTHING = \"No pack was written and nothing was saved.\"\nEVERY_HEADING = \"Every line\"\nBELOW_HEADING = \"Lines below a threshold. For the buying team.\"\nNO_LINE = \"No line of this category is below a threshold.\"\nLAST_LINE = \"Nothing was listed or delisted. The buying team decides.\"\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _p1(x):\n    return \"%.1f\" % float(x)\n\n\ndef _money(x):\n    return \"{:,.2f}\".format(float(x))\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _figure(threshold, value):\n    return _money(value) if threshold[\"measure\"] == \"sales_per_facing_per_week\" else _p1(value) + \" percent\"\n\n\ndef _measure(threshold):\n    return threshold[\"measure\"].replace(\"_\", \" \").replace(\" percent\", \"\").capitalize()\n\n\ndef below(line, thresholds):\n    \"\"\"The thresholds one line is below, in their order, and the figure and the limit of each, in plain words.\"\"\"\n    ids, said = [], []\n    for t in thresholds[\"thresholds\"]:\n        if _f(line[t[\"measure\"]]) < _f(t[\"below\"]):\n            ids.append(t[\"threshold_id\"])\n            said.append(\"%s %s, below %s\" % (_measure(t), _figure(t, line[t[\"measure\"]]),\n                                            _money(t[\"below\"]) if t[\"measure\"] == \"sales_per_facing_per_week\" else _p1(t[\"below\"])))\n    return ids, \"; \".join(said)\n\n\ndef on_the_limit(line, thresholds):\n    \"\"\"The thresholds a line sits exactly on, and is therefore not below.\"\"\"\n    return [t[\"threshold_id\"] for t in thresholds[\"thresholds\"] if _f(line[t[\"measure\"]]) == _f(t[\"below\"])]\n\n\ndef _cover(level):\n    sold = int(level[\"units_sold_last_four_weeks\"])\n    return Fraction(int(level[\"on_hand\"]) * 28, sold) if sold else None\n\n\ndef checked_reads(category, thresholds, data, levels, stock_rules):\n    \"\"\"The four reads, held to the category asked for and to the parts the pack is written from.\"\"\"\n    category = str(category).strip()\n    thresholds, data, levels, stock_rules = _loaded(thresholds), _loaded(data), _loaded(levels), _loaded(stock_rules)\n    if not isinstance(thresholds, dict) or not thresholds.get(\"thresholds\"):\n        raise SystemExit(\"The thresholds were not read. %s\" % NOTHING)\n    if not isinstance(stock_rules, dict) or stock_rules.get(\"overstock_days\") is None:\n        raise SystemExit(\"The stock rules were not read. %s\" % NOTHING)\n    if not isinstance(data, dict) or data.get(\"category\") != category or not isinstance(data.get(\"lines\"), list) or not data[\"lines\"]:\n        raise SystemExit(\"The range review data of %s were not read. %s\" % (category, NOTHING))\n    if data.get(\"count\") is not None and int(data[\"count\"]) != len(data[\"lines\"]):\n        raise SystemExit(\"Only %d of %s lines of %s were read. %s\" % (len(data[\"lines\"]), data[\"count\"], category, NOTHING))\n    wrong = [x[\"sku\"] for x in data[\"lines\"] if x.get(\"category\") != category]\n    if wrong:\n        raise SystemExit(\"The read of %s holds %s, which is not a line of the category. %s\" % (category, wrong[0], NOTHING))\n    if not isinstance(levels, dict) or not isinstance(levels.get(\"items\"), list):\n        raise SystemExit(\"The stock of %s was not read. %s\" % (category, NOTHING))\n    held = {x[\"sku\"] for x in levels[\"items\"]}\n    lacking = [x[\"sku\"] for x in data[\"lines\"] if x[\"sku\"] not in held]\n    if lacking:\n        raise SystemExit(\"The stock of %s was not read. %s\" % (\", \".join(lacking), NOTHING))\n    return category, thresholds, data, levels, stock_rules\n\n\ndef _cover_text(level, over):\n    cover = _cover(level)\n    if cover is None:\n        return \"no sales in the last four weeks\"\n    return _p1(cover) + (\", overstocked (more than %d)\" % over if cover > over else \"\")\n\n\ndef save_body(category, thresholds, data, levels, stock_rules):\n    \"\"\"The fields of save_range_review_pack, each given to the Tool step as its own argument.\"\"\"\n    category, thresholds, data, levels, stock_rules = checked_reads(category, thresholds, data, levels, stock_rules)\n    level = {x[\"sku\"]: x for x in levels[\"items\"]}\n    over = int(stock_rules[\"overstock_days\"])\n    rows = []\n    for x in sorted(data[\"lines\"], key=lambda r: r[\"sku\"]):\n        ids, said = below(x, thresholds)\n        if ids:\n            rows.append({\"sku\": x[\"sku\"], \"thresholds\": ids,\n                         \"note\": \"%s. Days of cover %s.\" % (said[0].upper() + said[1:], _cover_text(level[x[\"sku\"]], over))})\n    summary = \"%d of %d lines of %s are below a threshold%s. Nothing was listed or delisted.\" % (\n        len(rows), len(data[\"lines\"]), category,\n        \": \" + \", \".join(\"%s (%s)\" % (r[\"sku\"], \", \".join(r[\"thresholds\"])) for r in rows) if rows else \"\")\n    return {\"category\": category, \"lines_below_thresholds\": rows, \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef render_reply(category, thresholds, data, levels, stock_rules, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the pack that was built was saved.\"\"\"\n    body = save_body(category, thresholds, data, levels, stock_rules)\n    category, thresholds, data, levels, stock_rules = checked_reads(category, thresholds, data, levels, stock_rules)\n    saved = _loaded(saved)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The pricing system did not say that the pack for %s was saved. No reply was written. %s\" % (category, said))\n    if draft.get(\"lines_below_thresholds\") != body[\"lines_below_thresholds\"] or draft.get(\"summary\") != body[\"summary\"] or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved pack for %s, version %s, does not hold the pack that was built. No reply was written. Read \"\n                         \"the packs of the category before relying on any of them.\" % (category, draft[\"version\"]))\n    level = {x[\"sku\"]: x for x in levels[\"items\"]}\n    over = int(stock_rules[\"overstock_days\"])\n    lines = sorted(data[\"lines\"], key=lambda r: r[\"sku\"])\n    out = [\"Summary\", \"Category %s: %d lines.\" % (category, len(lines)),\n           \"%s, version %s.\" % (_plain(thresholds.get(\"document\", \"\")), thresholds.get(\"version\", \"\"))]\n    out += [\"%s: %s\" % (t[\"threshold_id\"], _plain(t[\"text\"])) for t in thresholds[\"thresholds\"]]\n    out += [\"%d of %d lines are below a threshold.\" % (len(body[\"lines_below_thresholds\"]), len(lines)),\n            \"\", EVERY_HEADING, \"\",\n            \"| Line | Name | Sales, 13 weeks (USD) | Margin | Facings | Sales per facing per week | Availability |\",\n            \"|---|---|---|---|---|---|---|\"]\n    out += [\"| %s | %s | %s | %s | %d | %s | %s |\" % (x[\"sku\"], _plain(x[\"name\"]), _money(x[\"sales_13_weeks_value\"]),\n                                                    _p1(x[\"margin_percent\"]), int(x[\"facings\"]),\n                                                    _money(x[\"sales_per_facing_per_week\"]), _p1(x[\"availability_percent\"]))\n            for x in lines]\n    out += [\"\", BELOW_HEADING, \"\"]\n    by_sku = {x[\"sku\"]: x for x in lines}\n    if body[\"lines_below_thresholds\"]:\n        out += [\"| Line | Name | Below | The figure and the limit | Days of cover |\", \"|---|---|---|---|---|\"]\n        for r in body[\"lines_below_thresholds\"]:\n            x = by_sku[r[\"sku\"]]\n            out.append(\"| %s | %s | %s | %s | %s |\" % (x[\"sku\"], _plain(x[\"name\"]), \", \".join(r[\"thresholds\"]),\n                                                     _plain(below(x, thresholds)[1]), _cover_text(level[x[\"sku\"]], over)))\n    else:\n        out.append(NO_LINE)\n    exact = [(x, on_the_limit(x, thresholds)) for x in lines if on_the_limit(x, thresholds)]\n    if exact:\n        out += [\"\", \"Exactly on a threshold, and so not below it: %s.\" % \"; \".join(\n            \"%s %s, %s\" % (x[\"sku\"], _plain(x[\"name\"]), \", \".join(ids)) for x, ids in exact)]\n    out += [\"\", \"Draft: version %s of the pack for %s is saved. Nothing in the range was changed.\" % (draft[\"version\"], category),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\ncategory = r'''$n_find_the_category.result'''\nthresholds = {{n_get_range_review_thresholds}}\ndata = {{n_get_range_review_data}}\nlevels = {{n_list_stock_levels}}\nstock_rules = {{n_get_replenishment_rules}}\nsaved = {{n_save_range_review_pack}}\nprint(render_reply(category, thresholds, data, levels, stock_rules, saved), end=\"\")\n"
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_category
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_category
+  target: n_get_range_review_thresholds
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_range_review_thresholds
+  target: n_get_range_review_data
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_get_range_review_data
+  target: n_list_stock_levels
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_list_stock_levels
+  target: n_get_replenishment_rules
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_get_replenishment_rules
+  target: n_set_against_the_thresholds
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_set_against_the_thresholds
+  target: n_save_range_review_pack
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_save_range_review_pack
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

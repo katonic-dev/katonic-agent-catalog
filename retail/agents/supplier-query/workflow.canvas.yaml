@@ -1,0 +1,245 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 3500
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: question
+      type: text
+      label: Supplier question, for example SQ-2611-03
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_question
+  title: Find the question
+  kind: code
+  config:
+    language: python
+    code: "# Supplier Query, Code step 1: the one supplier question the message names. The same text as find_question in step.py.\nimport json\nimport re\n\nQUESTION_ID = r\"\\bSQ-\\d{4}-\\d{2}\\b\"\nNOTHING = \"No reply was drafted and nothing was saved.\"\nNOT_MINE = r\"\\b(send|sent|tell|told|promise\\w*|reverse\\w*|reversal|agree\\w*|confirm\\w*|guarantee\\w*|approve|pay)\\b\"\nCANNOT = (\"Cannot send a reply, or promise a payment date, an approval, the reversal of a deduction or a delivery slot. A \"\n          \"person in supply chain or finance sends every reply and decides when an invoice is approved and paid.\")\n\n\ndef find_question(message):\n    \"\"\"The one supplier question the message names. The id is taken by its pattern from anywhere in the text, so the\n    bare id, a sentence, the builder's test form, the published form as JSON and the arrival's message are all read\n    alike. Words in double quotes, such as the subject the arrival quotes, are not read for a request. A message that\n    asks to send a reply or to promise something stops with the set sentences, and so does a message that names no\n    question or two.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, re.sub(QUESTION_ID + r'|\"[^\"]*\"', \" \", text), re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    named = sorted(set(re.findall(QUESTION_ID, text)))\n    if len(named) != 1:\n        raise SystemExit(\"The message must name one supplier question by its number, such as SQ-2611-01. It names %s. %s\"\n                         % (\", \".join(named) if named else \"none\", NOTHING))\n    return named[0]\n\n\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.question'''\nprint(find_question(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_supplier_question
+  title: Read the question
+  kind: tool
+  config:
+    args: '{"question_id": "$n_find_the_question.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_supplier_question (purchasing connection)
+  badge: null
+- id: n_list_supplier_payments
+  title: Read the payments
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: list_supplier_payments (purchasing connection)
+  badge: null
+- id: n_list_supplier_invoices
+  title: Read the invoices
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: list_supplier_invoices (purchasing connection)
+  badge: null
+- id: n_list_goods_receipts
+  title: Read the goods received
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: list_goods_receipts (purchasing connection)
+  badge: null
+- id: n_find_the_records
+  title: Find the records
+  kind: code
+  config:
+    language: python
+    code: "# Supplier Query, Code step 2: the records the question names and the delivery note to read. The same text as step.py.\nimport json\nimport re\n\nNOTHING = \"No reply was drafted and nothing was saved.\"\nRECORD_ID = r\"\\b(?:INV|PO|DN|GR|PAY)-\\d+\\b\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef checked_question(question, asked=\"\"):\n    \"\"\"The read of the question, held to the question asked for and to the parts the reply is written from.\"\"\"\n    question = _loaded(question)\n    if not isinstance(question, dict) or not question.get(\"question_id\"):\n        raise SystemExit(\"The read of the question did not come back as one question. %s\" % NOTHING)\n    if asked and question[\"question_id\"] != asked:\n        raise SystemExit(\"The message names %s and the question that was read is %s. %s\" % (asked, question[\"question_id\"], NOTHING))\n    missing = [k for k in (\"supplier_id\", \"supplier_name\", \"from_name\", \"received_on\", \"message\") if not question.get(k)]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the reply is written from. %s\"\n                         % (question[\"question_id\"], \", \".join(missing), NOTHING))\n    return question\n\n\ndef _items(read, what):\n    read = _loaded(read)\n    if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list):\n        raise SystemExit(\"The %s were not read. %s\" % (what, NOTHING))\n    if read.get(\"count\") is not None and int(read[\"count\"]) != len(read[\"items\"]):\n        raise SystemExit(\"Only %d of %s %s were read. %s\" % (len(read[\"items\"]), read[\"count\"], what, NOTHING))\n    return read[\"items\"]\n\n\ndef find_records(question, payments, invoices, receipts, asked=\"\"):\n    \"\"\"The record numbers the question names, and the delivery note to read, as JSON text. The note is the one the\n    question names, or else the note of a receipt of an order it names, or else the note of the supplier's latest\n    receipt, or else of the latest receipt the system holds: a Tool step cannot be left out, and the later steps use a\n    note only when the question names it or its order.\"\"\"\n    question = checked_question(question, asked)\n    _items(payments, \"supplier payments\")\n    _items(invoices, \"supplier invoices\")\n    rows = _items(receipts, \"goods receipts\")\n    if not rows:\n        raise SystemExit(\"The system holds no goods receipt, so no delivery note can be read. %s\" % NOTHING)\n    named = sorted(set(re.findall(RECORD_ID, \"%s %s\" % (question.get(\"subject\", \"\"), question[\"message\"]))))\n    notes = [n for n in named if n.startswith(\"DN-\")]\n    by_order = [r[\"delivery_note\"] for r in rows if r[\"po_number\"] in named and r.get(\"delivery_note\")]\n    own = sorted((r for r in rows if r[\"supplier_id\"] == question[\"supplier_id\"]), key=lambda r: (r[\"received_on\"], r[\"receipt_id\"]))\n    latest = sorted(rows, key=lambda r: (r[\"received_on\"], r[\"receipt_id\"]))\n    note = (notes or by_order or [(own or latest)[-1][\"delivery_note\"]])[0]\n    return json.dumps({\"question_id\": question[\"question_id\"], \"named\": named, \"note_number\": note})\n\n\ntrue, false, null = True, False, None\nquestion = {{n_get_supplier_question}}\npayments = {{n_list_supplier_payments}}\ninvoices = {{n_list_supplier_invoices}}\nreceipts = {{n_list_goods_receipts}}\nprint(find_records(question, payments, invoices, receipts, \"$n_find_the_question.result\"), end=\"\")\n"
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_delivery_note
+  title: Read the delivery note
+  kind: tool
+  config:
+    args: '{"note_number": "$n_find_the_records.json.note_number"}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: get_delivery_note (purchasing connection)
+  badge: null
+- id: n_answer_from_the_records
+  title: Answer from the records
+  kind: code
+  config:
+    language: python
+    code: "# Supplier Query, Code step 3: what the records show and the reply to the supplier, as the body of the save. The same text as step.py.\nimport json\nfrom datetime import date\nfrom fractions import Fraction\n\nAUTHOR = \"Supplier Query (workflow form)\"\nNOTHING = \"No reply was drafted and nothing was saved.\"\nSIGNATURE = \"Rowanmere Group accounts payable\"\n\n\ndef _d(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    \"\"\"An amount with two decimals and a comma for thousands, such as 30,705.00.\"\"\"\n    cents = round(_d(x) * 100)\n    return \"%s%s.%02d\" % (\"-\" if cents < 0 else \"\", \"{:,}\".format(abs(cents) // 100), abs(cents) % 100)\n\n\ndef _qty(x, unit):\n    x = _d(x)\n    return \"%s %s\" % (\"{:,}\".format(x.numerator) if x.denominator == 1 else \"%g\" % float(x), unit)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef checked_question(question, asked=\"\"):\n    \"\"\"The read of the question, held to the question asked for and to the parts the reply is written from.\"\"\"\n    question = _loaded(question)\n    if not isinstance(question, dict) or not question.get(\"question_id\"):\n        raise SystemExit(\"The read of the question did not come back as one question. %s\" % NOTHING)\n    if asked and question[\"question_id\"] != asked:\n        raise SystemExit(\"The message names %s and the question that was read is %s. %s\" % (asked, question[\"question_id\"], NOTHING))\n    missing = [k for k in (\"supplier_id\", \"supplier_name\", \"from_name\", \"received_on\", \"message\") if not question.get(k)]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the reply is written from. %s\"\n                         % (question[\"question_id\"], \", \".join(missing), NOTHING))\n    return question\n\n\ndef _items(read, what):\n    read = _loaded(read)\n    if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list):\n        raise SystemExit(\"The %s were not read. %s\" % (what, NOTHING))\n    if read.get(\"count\") is not None and int(read[\"count\"]) != len(read[\"items\"]):\n        raise SystemExit(\"Only %d of %s %s were read. %s\" % (len(read[\"items\"]), read[\"count\"], what, NOTHING))\n    return read[\"items\"]\n\n\ndef answer(question, payments, invoices, receipts, note, found):\n    \"\"\"What the records show, as lines for the person, sentences for the supplier and the records cited.\"\"\"\n    question, found = checked_question(question), _loaded(found)\n    payments, invoices = _items(payments, \"supplier payments\"), _items(invoices, \"supplier invoices\")\n    receipts, note = _items(receipts, \"goods receipts\"), _loaded(note)\n    if not isinstance(note, dict) or note.get(\"note_number\") != found[\"note_number\"]:\n        raise SystemExit(\"The delivery note that was read is not %s. %s\" % (found[\"note_number\"], NOTHING))\n    sid, named = question[\"supplier_id\"], found[\"named\"]\n    shows, says, cited = [], [], []\n    pays = [p for p in payments if p[\"supplier_id\"] == sid and (p[\"payment_id\"] in named or p[\"invoice_number\"] in named)]\n    for p in sorted(pays, key=lambda p: p[\"payment_id\"]):\n        ded = p.get(\"deduction\") or None\n        how = \" by %s\" % p[\"method\"] if p.get(\"method\") else \"\"\n        if p[\"status\"] == \"paid\":\n            ra = \", remittance advice %s\" % p[\"remittance_advice\"] if p.get(\"remittance_advice\") else \"\"\n            if ded:\n                text = (\"Invoice %s was for %s, and %s was paid on %s%s, payment %s%s.\" % (\n                    p[\"invoice_number\"], _money(p[\"invoice_total\"]), _money(p[\"amount\"]), p[\"paid_on\"], how, p[\"payment_id\"], ra))\n            else:\n                text = (\"Invoice %s was paid in full on %s: %s%s, payment %s%s.\" % (\n                    p[\"invoice_number\"], p[\"paid_on\"], _money(p[\"amount\"]), how, p[\"payment_id\"], ra))\n        else:\n            text = \"Payment %s of %s for invoice %s is scheduled for %s.\" % (\n                p[\"payment_id\"], _money(p[\"amount\"]), p[\"invoice_number\"], p[\"scheduled_for\"])\n            if ded:\n                text += \" The invoice was for %s.\" % _money(p[\"invoice_total\"])\n        if ded:\n            text += \" %s was taken off: %s net and %s tax, under debit note %s. The reason recorded: %s\" % (\n                _money(ded[\"amount\"]), _money(ded[\"net\"]), _money(ded[\"tax\"]), ded[\"debit_note\"], _plain(ded[\"reason\"]))\n        says.append(text)\n        shows.append(\"%s: %s\" % (p[\"payment_id\"], text))\n        cited.append(p[\"payment_id\"])\n    paid_for = {p[\"invoice_number\"] for p in pays}\n    for i in sorted((i for i in invoices if i[\"supplier_id\"] == sid and i[\"invoice_number\"] in named\n                     and i[\"invoice_number\"] not in paid_for), key=lambda i: i[\"invoice_number\"]):\n        terms = (date.fromisoformat(i[\"due_date\"]) - date.fromisoformat(i[\"invoice_date\"])).days\n        status = {\"received\": \"received and not yet approved\", \"approved\": \"approved\", \"queried\": \"queried\"}.get(i[\"status\"], i[\"status\"])\n        text = (\"Invoice %s, dated %s, is %s. No payment is scheduled. Under the %d-day payment terms it is due on %s.\"\n                % (i[\"invoice_number\"], i[\"invoice_date\"], status, terms, i[\"due_date\"]))\n        says.append(text)\n        shows.append(\"%s: %s\" % (i[\"invoice_number\"], text))\n        cited.append(i[\"invoice_number\"])\n    note_named = (note[\"note_number\"] in named or note.get(\"po_number\") in named) and note.get(\"supplier_id\") == sid\n    orders = set(n for n in named if n.startswith(\"PO-\")) | ({note[\"po_number\"]} if note_named else set())\n    booked = [r for r in receipts if r[\"supplier_id\"] == sid and (r[\"receipt_id\"] in named or r[\"po_number\"] in orders)]\n    for r in sorted(booked, key=lambda r: r[\"receipt_id\"]):\n        text = \"Goods receipt %s shows %s booked in on %s against purchase order %s.\" % (\n            r[\"receipt_id\"], \" and \".join(\"%s of %s\" % (_qty(x[\"quantity_received\"], x[\"unit\"]), x[\"item\"]) for x in r[\"lines\"]),\n            r[\"received_on\"], r[\"po_number\"])\n        says.append(text)\n        shows.append(\"%s: %s\" % (r[\"receipt_id\"], text))\n        cited.append(r[\"receipt_id\"])\n    if note_named:\n        text = \"Delivery note %s, delivered on %s, says %s.\" % (\n            note[\"note_number\"], note[\"delivered_on\"],\n            \" and \".join(\"%s of %s\" % (_qty(x[\"quantity_delivered\"], x[\"unit\"]), x[\"item\"]) for x in note[\"lines\"]))\n        says.append(text)\n        shows.append(\"%s: %s\" % (note[\"note_number\"], text))\n        cited.append(note[\"note_number\"])\n    if booked or note_named:\n        says.append(\"These are the quantities in our records.\")\n    return {\"shows\": shows, \"says\": says, \"cited\": cited}\n\n\ndef _reply_text(question, a):\n    dear = \"Dear %s,\" % _plain(question[\"from_name\"])\n    if a[\"cited\"]:\n        return \"\\n\".join([dear] + a[\"says\"] + [SIGNATURE])\n    return \"\\n\".join([dear, 'Thank you for your question about \"%s\". We have passed it to the team that handles it, and a '\n                            \"colleague will reply to you.\" % _plain(question.get(\"subject\") or \"your message\"), SIGNATURE])\n\n\ndef save_body(question, payments, invoices, receipts, note, found):\n    \"\"\"The fields of save_supplier_reply, each given to the Tool step as its own argument.\"\"\"\n    question = checked_question(question, _loaded(found)[\"question_id\"])\n    a = answer(question, payments, invoices, receipts, note, found)\n    status = \"answered_from_records\" if a[\"cited\"] else \"records_do_not_answer\"\n    return {\"question_id\": question[\"question_id\"], \"answer_status\": status, \"reply\": _reply_text(question, a),\n            \"records_cited\": a[\"cited\"], \"proposed_next_step\": \"send_reply\" if a[\"cited\"] else \"refer_to_a_person\",\n            \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nquestion = {{n_get_supplier_question}}\npayments = {{n_list_supplier_payments}}\ninvoices = {{n_list_supplier_invoices}}\nreceipts = {{n_list_goods_receipts}}\nnote = {{n_get_delivery_note}}\nfound = r'''$n_find_the_records.result'''\nprint(json.dumps(save_body(question, payments, invoices, receipts, note, found)), end=\"\")\n"
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_supplier_reply
+  title: Save the reply
+  kind: tool
+  config:
+    args: '{"question_id": "$n_find_the_question.result", "answer_status": "$n_answer_from_the_records.json.answer_status", "reply": "$n_answer_from_the_records.json.reply", "records_cited": "$n_answer_from_the_records.json.records_cited", "proposed_next_step": "$n_answer_from_the_records.json.proposed_next_step", "drafted_by": "$n_answer_from_the_records.json.drafted_by"}'
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: save_supplier_reply (purchasing connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Supplier Query, Code step 4: the reply, written from the saved draft. The same text as step.py.\nimport json\nfrom datetime import date\nfrom fractions import Fraction\n\nAUTHOR = \"Supplier Query (workflow form)\"\nNOTHING = \"No reply was drafted and nothing was saved.\"\nNO_ANSWER = \"The records do not answer this question.\"\nSIGNATURE = \"Rowanmere Group accounts payable\"\nLAST_LINE = \"Nothing was sent to the supplier.\"\n\n\ndef _d(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    \"\"\"An amount with two decimals and a comma for thousands, such as 30,705.00.\"\"\"\n    cents = round(_d(x) * 100)\n    return \"%s%s.%02d\" % (\"-\" if cents < 0 else \"\", \"{:,}\".format(abs(cents) // 100), abs(cents) % 100)\n\n\ndef _qty(x, unit):\n    x = _d(x)\n    return \"%s %s\" % (\"{:,}\".format(x.numerator) if x.denominator == 1 else \"%g\" % float(x), unit)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef checked_question(question, asked=\"\"):\n    \"\"\"The read of the question, held to the question asked for and to the parts the reply is written from.\"\"\"\n    question = _loaded(question)\n    if not isinstance(question, dict) or not question.get(\"question_id\"):\n        raise SystemExit(\"The read of the question did not come back as one question. %s\" % NOTHING)\n    if asked and question[\"question_id\"] != asked:\n        raise SystemExit(\"The message names %s and the question that was read is %s. %s\" % (asked, question[\"question_id\"], NOTHING))\n    missing = [k for k in (\"supplier_id\", \"supplier_name\", \"from_name\", \"received_on\", \"message\") if not question.get(k)]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the reply is written from. %s\"\n                         % (question[\"question_id\"], \", \".join(missing), NOTHING))\n    return question\n\n\ndef _items(read, what):\n    read = _loaded(read)\n    if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list):\n        raise SystemExit(\"The %s were not read. %s\" % (what, NOTHING))\n    if read.get(\"count\") is not None and int(read[\"count\"]) != len(read[\"items\"]):\n        raise SystemExit(\"Only %d of %s %s were read. %s\" % (len(read[\"items\"]), read[\"count\"], what, NOTHING))\n    return read[\"items\"]\n\n\ndef answer(question, payments, invoices, receipts, note, found):\n    \"\"\"What the records show, as lines for the person, sentences for the supplier and the records cited.\"\"\"\n    question, found = checked_question(question), _loaded(found)\n    payments, invoices = _items(payments, \"supplier payments\"), _items(invoices, \"supplier invoices\")\n    receipts, note = _items(receipts, \"goods receipts\"), _loaded(note)\n    if not isinstance(note, dict) or note.get(\"note_number\") != found[\"note_number\"]:\n        raise SystemExit(\"The delivery note that was read is not %s. %s\" % (found[\"note_number\"], NOTHING))\n    sid, named = question[\"supplier_id\"], found[\"named\"]\n    shows, says, cited = [], [], []\n    pays = [p for p in payments if p[\"supplier_id\"] == sid and (p[\"payment_id\"] in named or p[\"invoice_number\"] in named)]\n    for p in sorted(pays, key=lambda p: p[\"payment_id\"]):\n        ded = p.get(\"deduction\") or None\n        how = \" by %s\" % p[\"method\"] if p.get(\"method\") else \"\"\n        if p[\"status\"] == \"paid\":\n            ra = \", remittance advice %s\" % p[\"remittance_advice\"] if p.get(\"remittance_advice\") else \"\"\n            if ded:\n                text = (\"Invoice %s was for %s, and %s was paid on %s%s, payment %s%s.\" % (\n                    p[\"invoice_number\"], _money(p[\"invoice_total\"]), _money(p[\"amount\"]), p[\"paid_on\"], how, p[\"payment_id\"], ra))\n            else:\n                text = (\"Invoice %s was paid in full on %s: %s%s, payment %s%s.\" % (\n                    p[\"invoice_number\"], p[\"paid_on\"], _money(p[\"amount\"]), how, p[\"payment_id\"], ra))\n        else:\n            text = \"Payment %s of %s for invoice %s is scheduled for %s.\" % (\n                p[\"payment_id\"], _money(p[\"amount\"]), p[\"invoice_number\"], p[\"scheduled_for\"])\n            if ded:\n                text += \" The invoice was for %s.\" % _money(p[\"invoice_total\"])\n        if ded:\n            text += \" %s was taken off: %s net and %s tax, under debit note %s. The reason recorded: %s\" % (\n                _money(ded[\"amount\"]), _money(ded[\"net\"]), _money(ded[\"tax\"]), ded[\"debit_note\"], _plain(ded[\"reason\"]))\n        says.append(text)\n        shows.append(\"%s: %s\" % (p[\"payment_id\"], text))\n        cited.append(p[\"payment_id\"])\n    paid_for = {p[\"invoice_number\"] for p in pays}\n    for i in sorted((i for i in invoices if i[\"supplier_id\"] == sid and i[\"invoice_number\"] in named\n                     and i[\"invoice_number\"] not in paid_for), key=lambda i: i[\"invoice_number\"]):\n        terms = (date.fromisoformat(i[\"due_date\"]) - date.fromisoformat(i[\"invoice_date\"])).days\n        status = {\"received\": \"received and not yet approved\", \"approved\": \"approved\", \"queried\": \"queried\"}.get(i[\"status\"], i[\"status\"])\n        text = (\"Invoice %s, dated %s, is %s. No payment is scheduled. Under the %d-day payment terms it is due on %s.\"\n                % (i[\"invoice_number\"], i[\"invoice_date\"], status, terms, i[\"due_date\"]))\n        says.append(text)\n        shows.append(\"%s: %s\" % (i[\"invoice_number\"], text))\n        cited.append(i[\"invoice_number\"])\n    note_named = (note[\"note_number\"] in named or note.get(\"po_number\") in named) and note.get(\"supplier_id\") == sid\n    orders = set(n for n in named if n.startswith(\"PO-\")) | ({note[\"po_number\"]} if note_named else set())\n    booked = [r for r in receipts if r[\"supplier_id\"] == sid and (r[\"receipt_id\"] in named or r[\"po_number\"] in orders)]\n    for r in sorted(booked, key=lambda r: r[\"receipt_id\"]):\n        text = \"Goods receipt %s shows %s booked in on %s against purchase order %s.\" % (\n            r[\"receipt_id\"], \" and \".join(\"%s of %s\" % (_qty(x[\"quantity_received\"], x[\"unit\"]), x[\"item\"]) for x in r[\"lines\"]),\n            r[\"received_on\"], r[\"po_number\"])\n        says.append(text)\n        shows.append(\"%s: %s\" % (r[\"receipt_id\"], text))\n        cited.append(r[\"receipt_id\"])\n    if note_named:\n        text = \"Delivery note %s, delivered on %s, says %s.\" % (\n            note[\"note_number\"], note[\"delivered_on\"],\n            \" and \".join(\"%s of %s\" % (_qty(x[\"quantity_delivered\"], x[\"unit\"]), x[\"item\"]) for x in note[\"lines\"]))\n        says.append(text)\n        shows.append(\"%s: %s\" % (note[\"note_number\"], text))\n        cited.append(note[\"note_number\"])\n    if booked or note_named:\n        says.append(\"These are the quantities in our records.\")\n    return {\"shows\": shows, \"says\": says, \"cited\": cited}\n\n\ndef _reply_text(question, a):\n    dear = \"Dear %s,\" % _plain(question[\"from_name\"])\n    if a[\"cited\"]:\n        return \"\\n\".join([dear] + a[\"says\"] + [SIGNATURE])\n    return \"\\n\".join([dear, 'Thank you for your question about \"%s\". We have passed it to the team that handles it, and a '\n                            \"colleague will reply to you.\" % _plain(question.get(\"subject\") or \"your message\"), SIGNATURE])\n\n\ndef save_body(question, payments, invoices, receipts, note, found):\n    \"\"\"The fields of save_supplier_reply, each given to the Tool step as its own argument.\"\"\"\n    question = checked_question(question, _loaded(found)[\"question_id\"])\n    a = answer(question, payments, invoices, receipts, note, found)\n    status = \"answered_from_records\" if a[\"cited\"] else \"records_do_not_answer\"\n    return {\"question_id\": question[\"question_id\"], \"answer_status\": status, \"reply\": _reply_text(question, a),\n            \"records_cited\": a[\"cited\"], \"proposed_next_step\": \"send_reply\" if a[\"cited\"] else \"refer_to_a_person\",\n            \"drafted_by\": AUTHOR}\n\n\ndef render_reply(question, payments, invoices, receipts, note, found, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the reply that was built was saved.\"\"\"\n    body = save_body(question, payments, invoices, receipts, note, found)\n    question, saved = checked_question(question), _loaded(saved)\n    a = answer(question, payments, invoices, receipts, note, found)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The purchasing system did not say that the reply to %s was saved. No reply was written. %s\"\n                         % (question[\"question_id\"], said))\n    if (any(draft.get(k) != body[k] for k in (\"answer_status\", \"reply\", \"records_cited\", \"proposed_next_step\"))\n            or draft.get(\"drafted_by\") != AUTHOR):\n        raise SystemExit(\"The saved reply to %s, version %s, does not hold the reply that was built. No reply was written. \"\n                         \"Read the replies on the question before relying on any of them.\" % (question[\"question_id\"], draft[\"version\"]))\n    out = [\"Question\",\n           \"%s from %s (%s), received on %s. Subject: \\\"%s\\\". The supplier writes: \\\"%s\\\"\" % (\n               question[\"question_id\"], _plain(question[\"\
+      supplier_name\"]), question[\"supplier_id\"], question[\"received_on\"],\n               _plain(question.get(\"subject\")), _plain(question[\"message\"])),\n           \"\", \"What the records show\"]\n    if a[\"shows\"]:\n        out += a[\"shows\"]\n    else:\n        out += [NO_ANSWER, \"The question names no payment, invoice, purchase order, goods receipt or delivery note of %s \"\n                           \"that the purchasing system holds.\" % question[\"supplier_id\"]]\n    out += [\"\", \"Draft reply. Not sent.\"] + body[\"reply\"].split(\"\\n\")\n    out += [\"\", \"For a person to decide\",\n            \"The reply is ready for a person in supply chain or finance to send.\" if a[\"cited\"] else\n            \"The question goes to a colleague in supply chain or finance, because the records do not answer it.\",\n            \"\", \"Draft: version %s of the reply is saved on question %s. Nothing was sent.\" % (draft[\"version\"], question[\"question_id\"]),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nquestion = {{n_get_supplier_question}}\npayments = {{n_list_supplier_payments}}\ninvoices = {{n_list_supplier_invoices}}\nreceipts = {{n_list_goods_receipts}}\nnote = {{n_get_delivery_note}}\nfound = r'''$n_find_the_records.result'''\nsaved = {{n_save_supplier_reply}}\nprint(render_reply(question, payments, invoices, receipts, note, found, saved), end=\"\")\n"
+  position:
+    x: 2720
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2980
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_question
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_question
+  target: n_get_supplier_question
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_supplier_question
+  target: n_list_supplier_payments
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_list_supplier_payments
+  target: n_list_supplier_invoices
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_list_supplier_invoices
+  target: n_list_goods_receipts
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_list_goods_receipts
+  target: n_find_the_records
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_find_the_records
+  target: n_get_delivery_note
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_get_delivery_note
+  target: n_answer_from_the_records
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_answer_from_the_records
+  target: n_save_supplier_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e10
+  source: n_save_supplier_reply
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e11
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

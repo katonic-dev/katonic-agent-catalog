@@ -1,0 +1,207 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2980
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: invoice
+      type: text
+      label: Supplier invoice, for example INV-77102
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_invoice
+  title: Find the invoice
+  kind: code
+  config:
+    language: python
+    code: "# Invoice Matching, Code step 1: the one invoice the message names. The same text as find_invoice in step.py.\nimport json\nimport re\n\nINVOICE_ID = r\"\\bINV-\\d+\\b\"\nNOTHING = \"Nothing was matched and nothing was saved.\"\nNOT_MINE = r\"\\b(approve\\w*|reject\\w*|pay|paid|payment|query|queries|write|contact\\w*|send|email|accept\\w*|resolve\\w*)\\b\"\nCANNOT = (\"Cannot approve, reject or pay an invoice, raise a query or contact a supplier. A person in accounts payable \"\n          \"approves every invoice, and a difference goes to the buyer named on the purchase order.\")\n\n\ndef find_invoice(message):\n    \"\"\"The one invoice the message names. The id is taken by its pattern from anywhere in the text, so the bare id, a\n    sentence, the builder's test form, the published form as JSON and the arrival's message are all read alike. A\n    message that asks to approve, reject, pay or query an invoice, or to write to a supplier, stops with the set\n    sentences, and so does a message that names no invoice or two.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, re.sub(INVOICE_ID, \" \", text), re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    named = sorted(set(re.findall(INVOICE_ID, text)))\n    if len(named) != 1:\n        raise SystemExit(\"The message must name one invoice by its number, such as INV-77102. It names %s. %s\"\n                         % (\", \".join(named) if named else \"none\", NOTHING))\n    return named[0]\n\n\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.invoice'''\nprint(find_invoice(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_supplier_invoice
+  title: Read the invoice
+  kind: tool
+  config:
+    args: '{"invoice_number": "$n_find_the_invoice.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_supplier_invoice (purchasing connection)
+  badge: null
+- id: n_find_the_order
+  title: Find the order
+  kind: code
+  config:
+    language: python
+    code: "# Invoice Matching, Code step 2: the purchase order printed on the invoice. The same text as step.py.\nimport json\n\nNOTHING = \"Nothing was matched and nothing was saved.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef checked_invoice(invoice, asked=\"\"):\n    \"\"\"The read of the invoice, held to the invoice asked for and to the parts the match is written from.\"\"\"\n    invoice = _loaded(invoice)\n    if not isinstance(invoice, dict) or not invoice.get(\"invoice_number\"):\n        raise SystemExit(\"The read of the invoice did not come back as one invoice. %s\" % NOTHING)\n    if asked and invoice[\"invoice_number\"] != asked:\n        raise SystemExit(\"The message names %s and the invoice that was read is %s. %s\" % (asked, invoice[\"invoice_number\"], NOTHING))\n    missing = [k for k in (\"supplier_name\", \"po_number\", \"lines\", \"net\", \"tax\", \"total\") if k not in invoice]\n    if missing or not invoice.get(\"lines\"):\n        raise SystemExit(\"The read of %s lacks %s, which the match is written from. %s\"\n                         % (invoice[\"invoice_number\"], \", \".join(missing) or \"lines\", NOTHING))\n    return invoice\n\n\ndef find_order(invoice, asked=\"\"):\n    \"\"\"The purchase order number printed on the invoice. An invoice with none has the result no purchase order found.\"\"\"\n    invoice = checked_invoice(invoice, asked)\n    po = str(invoice.get(\"po_number\") or \"\").strip()\n    if not po:\n        raise SystemExit(\"No purchase order found: invoice %s has no purchase order number printed on it. %s\"\n                         % (invoice[\"invoice_number\"], NOTHING))\n    return po\n\n\ntrue, false, null = True, False, None\ninvoice = {{n_get_supplier_invoice}}\nprint(find_order(invoice, \"$n_find_the_invoice.result\"), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_purchase_order
+  title: Read the order
+  kind: tool
+  config:
+    args: '{"po_number": "$n_find_the_order.result"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: get_purchase_order (purchasing connection)
+  badge: null
+- id: n_list_goods_receipts
+  title: Read the goods received
+  kind: tool
+  config:
+    args: '{"po_number": "$n_find_the_order.result"}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: list_goods_receipts (purchasing connection)
+  badge: null
+- id: n_match_the_lines
+  title: Match the lines
+  kind: code
+  config:
+    language: python
+    code: "# Invoice Matching, Code step 3: every line set against the order and the goods received, as the body of the save. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Invoice Matching (workflow form)\"\nNOTHING = \"Nothing was matched and nothing was saved.\"\nRESULTS = {\"price_differs\": \"price differs\", \"quantity_differs\": \"quantity differs\", \"not_on_order\": \"not on the order\",\n           \"not_received\": \"not received\"}\n\n\ndef _d(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    \"\"\"An amount with two decimals and a comma for thousands, such as 31,740.00 or -1,167.20.\"\"\"\n    cents = round(_d(x) * 100)\n    return \"%s%s.%02d\" % (\"-\" if cents < 0 else \"\", \"{:,}\".format(abs(cents) // 100), abs(cents) % 100)\n\n\ndef _qty(x, unit):\n    x = _d(x)\n    return \"%s %s\" % (\"{:,}\".format(x.numerator) if x.denominator == 1 else \"%g\" % float(x), unit)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef checked_invoice(invoice, asked=\"\"):\n    \"\"\"The read of the invoice, held to the invoice asked for and to the parts the match is written from.\"\"\"\n    invoice = _loaded(invoice)\n    if not isinstance(invoice, dict) or not invoice.get(\"invoice_number\"):\n        raise SystemExit(\"The read of the invoice did not come back as one invoice. %s\" % NOTHING)\n    if asked and invoice[\"invoice_number\"] != asked:\n        raise SystemExit(\"The message names %s and the invoice that was read is %s. %s\" % (asked, invoice[\"invoice_number\"], NOTHING))\n    missing = [k for k in (\"supplier_name\", \"po_number\", \"lines\", \"net\", \"tax\", \"total\") if k not in invoice]\n    if missing or not invoice.get(\"lines\"):\n        raise SystemExit(\"The read of %s lacks %s, which the match is written from. %s\"\n                         % (invoice[\"invoice_number\"], \", \".join(missing) or \"lines\", NOTHING))\n    return invoice\n\n\ndef _checked(invoice, order, receipts, asked=\"\"):\n    \"\"\"The three reads, held to one another: the order is the one printed on the invoice, and every receipt is for it.\"\"\"\n    invoice = checked_invoice(invoice, asked)\n    order, receipts = _loaded(order), _loaded(receipts)\n    if not isinstance(order, dict) or order.get(\"po_number\") != invoice[\"po_number\"] or not order.get(\"lines\"):\n        raise SystemExit(\"The order that was read is not %s, the purchase order printed on invoice %s, or holds no line. %s\"\n                         % (invoice[\"po_number\"], invoice[\"invoice_number\"], NOTHING))\n    if not isinstance(receipts, dict) or not isinstance(receipts.get(\"items\"), list):\n        raise SystemExit(\"The goods received against %s were not read. %s\" % (order[\"po_number\"], NOTHING))\n    wrong = [r.get(\"receipt_id\") for r in receipts[\"items\"] if r.get(\"po_number\") != order[\"po_number\"]]\n    if wrong:\n        raise SystemExit(\"The read of the goods received holds %s, which is not for %s. %s\" % (wrong[0], order[\"po_number\"], NOTHING))\n    return invoice, order, receipts\n\n\ndef match(invoice, order, receipts):\n    \"\"\"Every line of the invoice against the order and the goods received: the saved lines (one for each comparison),\n    the result of each invoice line and the result of the invoice.\"\"\"\n    received = {}\n    for r in receipts[\"items\"]:\n        for x in r.get(\"lines\", []):\n            received[x[\"item\"]] = received.get(x[\"item\"], Fraction(0)) + _d(x[\"quantity_received\"])\n    on_order = {x[\"item\"]: x for x in order[\"lines\"]}\n    saved, rows, kinds = [], [], []\n    for x in invoice[\"lines\"]:\n        item, unit, qty, price = x[\"item\"], x[\"unit\"], _d(x[\"quantity\"]), _d(x[\"unit_price\"])\n        got = received.get(item, Fraction(0))\n        o = on_order.get(item)\n        if o is None:\n            gap = _d(x[\"amount\"])\n            line = {\"field\": \"not_on_order\", \"item\": item, \"invoice_says\": \"%s at %s\" % (_qty(qty, unit), _money(price)),\n                    \"order_says\": \"none\", \"received\": _qty(got, unit) if item in received else \"\", \"mark\": \"not_on_order\",\n                    \"net_difference\": float(gap)}\n            saved.append(line)\n            rows.append({\"item\": item, \"invoice\": line[\"invoice_says\"], \"order\": \"not on the order\",\n                         \"received\": line[\"received\"] or \"nothing\", \"marks\": [\"not_on_order\"],\n                         \"differences\": [\"not on the order, the net of the line %s\" % _money(gap)], \"net\": gap})\n            kinds.append(\"not_on_order\")\n            continue\n        ordered, o_price = _d(o[\"quantity_ordered\"]), _d(o[\"unit_price\"])\n        marks, gaps, net = [], [], Fraction(0)\n        if price != o_price:\n            gap = (price - o_price) * qty\n            marks.append(\"price_differs\")\n            saved.append({\"field\": \"price\", \"item\": item, \"invoice_says\": \"%s per %s\" % (_money(price), unit),\n                          \"order_says\": \"%s per %s\" % (_money(o_price), unit), \"received\": _qty(got, unit),\n                          \"mark\": \"price_differs\", \"net_difference\": float(gap)})\n            gaps.append(\"price differs by %s a unit on %s, %s net\" % (_money(abs(price - o_price)), _qty(qty, unit), _money(gap)))\n            net += gap\n        if qty > ordered:\n            gap = (qty - ordered) * o_price\n            marks.append(\"quantity_differs\")\n            saved.append({\"field\": \"quantity\", \"item\": item, \"invoice_says\": _qty(qty, unit), \"order_says\": _qty(ordered, unit),\n                          \"received\": _qty(got, unit), \"mark\": \"quantity_differs\", \"net_difference\": float(gap)})\n            gaps.append(\"quantity differs: %s above the order at %s, %s net\" % (_qty(qty - ordered, unit), _money(o_price), _money(gap)))\n            net += gap\n        if min(qty, ordered) > got:\n            short = min(qty, ordered) - got\n            gap = short * o_price\n            marks.append(\"not_received\")\n            saved.append({\"field\": \"not_received\", \"item\": item, \"invoice_says\": _qty(qty, unit), \"order_says\": _qty(ordered, unit),\n                          \"received\": _qty(got, unit), \"mark\": \"not_received\", \"net_difference\": float(gap)})\n            gaps.append(\"not received: %s not yet received at %s, %s net\" % (_qty(short, unit), _money(o_price), _money(gap)))\n            net += gap\n        if not marks:\n            saved.append({\"field\": \"item\", \"item\": item, \"invoice_says\": \"%s at %s\" % (_qty(qty, unit), _money(price)),\n                          \"order_says\": \"%s at %s\" % (_qty(ordered, unit), _money(o_price)), \"received\": _qty(got, unit),\n                          \"mark\": \"agrees\", \"net_difference\": 0.0})\n        rows.append({\"item\": item, \"invoice\": \"%s at %s\" % (_qty(qty, unit), _money(price)),\n                     \"order\": \"%s at %s\" % (_qty(ordered, unit), _money(o_price)), \"received\": _qty(got, unit),\n                     \"marks\": marks or [\"agrees\"], \"differences\": gaps, \"net\": net})\n        kinds += marks\n    found = sorted(set(kinds))\n    result = \"agrees\" if not found else RESULTS[found[0]] if len(found) == 1 else \"several differences\"\n    return {\"lines\": saved, \"rows\": rows, \"result\": result, \"net_difference\": sum((r[\"net\"] for r in rows), Fraction(0))}\n\n\ndef save_body(invoice, order, receipts, asked=\"\"):\n    \"\"\"The fields of save_invoice_match, each given to the Tool step as its own argument.\"\"\"\n    invoice, order, receipts = _checked(invoice, order, receipts, asked)\n    m = match(invoice, order, receipts)\n    step = \"ready_for_approval\" if m[\"result\"] == \"agrees\" else \"refer_to_the_buyer\"\n    summary = \"%s against %s: %s.\" % (invoice[\"invoice_number\"], order[\"po_number\"], m[\"result\"])\n    if m[\"result\"] != \"agrees\":\n        summary += \" Net difference %s.\" % _money(m[\"net_difference\"])\n    return {\"invoice_number\": invoice[\"invoice_number\"], \"lines\": m[\"lines\"], \"proposed_next_step\": step, \"summary\": summary,\n            \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\ninvoice = {{n_get_supplier_invoice}}\norder = {{n_get_purchase_order}}\nreceipts = {{n_list_goods_receipts}}\nprint(json.dumps(save_body(invoice, order, receipts, \"$n_find_the_invoice.result\")), end=\"\")\n"
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_invoice_match
+  title: Save the match
+  kind: tool
+  config:
+    args: '{"invoice_number": "$n_find_the_invoice.result", "lines": "$n_match_the_lines.json.lines", "proposed_next_step": "$n_match_the_lines.json.proposed_next_step", "summary": "$n_match_the_lines.json.summary", "drafted_by": "$n_match_the_lines.json.drafted_by"}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: save_invoice_match (purchasing connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Invoice Matching, Code step 4: the reply, written from the saved match. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Invoice Matching (workflow form)\"\nNOTHING = \"Nothing was matched and nothing was saved.\"\nRESULTS = {\"price_differs\": \"price differs\", \"quantity_differs\": \"quantity differs\", \"not_on_order\": \"not on the order\",\n           \"not_received\": \"not received\"}\nHEADING = \"Match prepared for accounts payable. Nothing approved.\"\nLAST_LINE = \"Nothing was approved and no query was sent to the supplier.\"\n\n\ndef _d(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    \"\"\"An amount with two decimals and a comma for thousands, such as 31,740.00 or -1,167.20.\"\"\"\n    cents = round(_d(x) * 100)\n    return \"%s%s.%02d\" % (\"-\" if cents < 0 else \"\", \"{:,}\".format(abs(cents) // 100), abs(cents) % 100)\n\n\ndef _qty(x, unit):\n    x = _d(x)\n    return \"%s %s\" % (\"{:,}\".format(x.numerator) if x.denominator == 1 else \"%g\" % float(x), unit)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef checked_invoice(invoice, asked=\"\"):\n    \"\"\"The read of the invoice, held to the invoice asked for and to the parts the match is written from.\"\"\"\n    invoice = _loaded(invoice)\n    if not isinstance(invoice, dict) or not invoice.get(\"invoice_number\"):\n        raise SystemExit(\"The read of the invoice did not come back as one invoice. %s\" % NOTHING)\n    if asked and invoice[\"invoice_number\"] != asked:\n        raise SystemExit(\"The message names %s and the invoice that was read is %s. %s\" % (asked, invoice[\"invoice_number\"], NOTHING))\n    missing = [k for k in (\"supplier_name\", \"po_number\", \"lines\", \"net\", \"tax\", \"total\") if k not in invoice]\n    if missing or not invoice.get(\"lines\"):\n        raise SystemExit(\"The read of %s lacks %s, which the match is written from. %s\"\n                         % (invoice[\"invoice_number\"], \", \".join(missing) or \"lines\", NOTHING))\n    return invoice\n\n\ndef _checked(invoice, order, receipts, asked=\"\"):\n    \"\"\"The three reads, held to one another: the order is the one printed on the invoice, and every receipt is for it.\"\"\"\n    invoice = checked_invoice(invoice, asked)\n    order, receipts = _loaded(order), _loaded(receipts)\n    if not isinstance(order, dict) or order.get(\"po_number\") != invoice[\"po_number\"] or not order.get(\"lines\"):\n        raise SystemExit(\"The order that was read is not %s, the purchase order printed on invoice %s, or holds no line. %s\"\n                         % (invoice[\"po_number\"], invoice[\"invoice_number\"], NOTHING))\n    if not isinstance(receipts, dict) or not isinstance(receipts.get(\"items\"), list):\n        raise SystemExit(\"The goods received against %s were not read. %s\" % (order[\"po_number\"], NOTHING))\n    wrong = [r.get(\"receipt_id\") for r in receipts[\"items\"] if r.get(\"po_number\") != order[\"po_number\"]]\n    if wrong:\n        raise SystemExit(\"The read of the goods received holds %s, which is not for %s. %s\" % (wrong[0], order[\"po_number\"], NOTHING))\n    return invoice, order, receipts\n\n\ndef match(invoice, order, receipts):\n    \"\"\"Every line of the invoice against the order and the goods received: the saved lines (one for each comparison),\n    the result of each invoice line and the result of the invoice.\"\"\"\n    received = {}\n    for r in receipts[\"items\"]:\n        for x in r.get(\"lines\", []):\n            received[x[\"item\"]] = received.get(x[\"item\"], Fraction(0)) + _d(x[\"quantity_received\"])\n    on_order = {x[\"item\"]: x for x in order[\"lines\"]}\n    saved, rows, kinds = [], [], []\n    for x in invoice[\"lines\"]:\n        item, unit, qty, price = x[\"item\"], x[\"unit\"], _d(x[\"quantity\"]), _d(x[\"unit_price\"])\n        got = received.get(item, Fraction(0))\n        o = on_order.get(item)\n        if o is None:\n            gap = _d(x[\"amount\"])\n            line = {\"field\": \"not_on_order\", \"item\": item, \"invoice_says\": \"%s at %s\" % (_qty(qty, unit), _money(price)),\n                    \"order_says\": \"none\", \"received\": _qty(got, unit) if item in received else \"\", \"mark\": \"not_on_order\",\n                    \"net_difference\": float(gap)}\n            saved.append(line)\n            rows.append({\"item\": item, \"invoice\": line[\"invoice_says\"], \"order\": \"not on the order\",\n                         \"received\": line[\"received\"] or \"nothing\", \"marks\": [\"not_on_order\"],\n                         \"differences\": [\"not on the order, the net of the line %s\" % _money(gap)], \"net\": gap})\n            kinds.append(\"not_on_order\")\n            continue\n        ordered, o_price = _d(o[\"quantity_ordered\"]), _d(o[\"unit_price\"])\n        marks, gaps, net = [], [], Fraction(0)\n        if price != o_price:\n            gap = (price - o_price) * qty\n            marks.append(\"price_differs\")\n            saved.append({\"field\": \"price\", \"item\": item, \"invoice_says\": \"%s per %s\" % (_money(price), unit),\n                          \"order_says\": \"%s per %s\" % (_money(o_price), unit), \"received\": _qty(got, unit),\n                          \"mark\": \"price_differs\", \"net_difference\": float(gap)})\n            gaps.append(\"price differs by %s a unit on %s, %s net\" % (_money(abs(price - o_price)), _qty(qty, unit), _money(gap)))\n            net += gap\n        if qty > ordered:\n            gap = (qty - ordered) * o_price\n            marks.append(\"quantity_differs\")\n            saved.append({\"field\": \"quantity\", \"item\": item, \"invoice_says\": _qty(qty, unit), \"order_says\": _qty(ordered, unit),\n                          \"received\": _qty(got, unit), \"mark\": \"quantity_differs\", \"net_difference\": float(gap)})\n            gaps.append(\"quantity differs: %s above the order at %s, %s net\" % (_qty(qty - ordered, unit), _money(o_price), _money(gap)))\n            net += gap\n        if min(qty, ordered) > got:\n            short = min(qty, ordered) - got\n            gap = short * o_price\n            marks.append(\"not_received\")\n            saved.append({\"field\": \"not_received\", \"item\": item, \"invoice_says\": _qty(qty, unit), \"order_says\": _qty(ordered, unit),\n                          \"received\": _qty(got, unit), \"mark\": \"not_received\", \"net_difference\": float(gap)})\n            gaps.append(\"not received: %s not yet received at %s, %s net\" % (_qty(short, unit), _money(o_price), _money(gap)))\n            net += gap\n        if not marks:\n            saved.append({\"field\": \"item\", \"item\": item, \"invoice_says\": \"%s at %s\" % (_qty(qty, unit), _money(price)),\n                          \"order_says\": \"%s at %s\" % (_qty(ordered, unit), _money(o_price)), \"received\": _qty(got, unit),\n                          \"mark\": \"agrees\", \"net_difference\": 0.0})\n        rows.append({\"item\": item, \"invoice\": \"%s at %s\" % (_qty(qty, unit), _money(price)),\n                     \"order\": \"%s at %s\" % (_qty(ordered, unit), _money(o_price)), \"received\": _qty(got, unit),\n                     \"marks\": marks or [\"agrees\"], \"differences\": gaps, \"net\": net})\n        kinds += marks\n    found = sorted(set(kinds))\n    result = \"agrees\" if not found else RESULTS[found[0]] if len(found) == 1 else \"several differences\"\n    return {\"lines\": saved, \"rows\": rows, \"result\": result, \"net_difference\": sum((r[\"net\"] for r in rows), Fraction(0))}\n\n\ndef save_body(invoice, order, receipts, asked=\"\"):\n    \"\"\"The fields of save_invoice_match, each given to the Tool step as its own argument.\"\"\"\n    invoice, order, receipts = _checked(invoice, order, receipts, asked)\n    m = match(invoice, order, receipts)\n    step = \"ready_for_approval\" if m[\"result\"] == \"agrees\" else \"refer_to_the_buyer\"\n    summary = \"%s against %s: %s.\" % (invoice[\"invoice_number\"], order[\"po_number\"], m[\"result\"])\n    if m[\"result\"] != \"agrees\":\n        summary += \" Net difference %s.\" % _money(m[\"net_difference\"])\n    return {\"invoice_number\": invoice[\"invoice_number\"], \"lines\": m[\"lines\"], \"proposed_next_step\": step, \"summary\": summary,\n            \"drafted_by\": AUTHOR}\n\n\ndef render_reply(invoice, order, receipts, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the match that was built was saved.\"\"\"\n    invoice, order, receipts = _checked(invoice, order, receipts)\n    saved = _loaded(saved)\n    body = save_body(invoice, order, receipts)\n    m = match(invoice, order, receipts)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The purchasing system did not say that the match of %s was saved. No reply was written. %s\"\n                         % (invoice[\"invoice_number\"], said))\n    if (draft.get(\"lines\") != body[\"lines\"] or draft.get(\"proposed_next_step\") != body[\"proposed_next_step\"]\n            or draft.get(\"summary\") != body[\"summary\"] or draft.get(\"drafted_by\") != AUTHOR):\n        raise SystemExit(\"The saved match of %s, version %s, does not hold the match that was built. No reply was written. \"\n                         \"Read the matches on the invoice before relying on any of them.\" % (invoice[\"invoice_number\"\
+      ], draft[\"version\"]))\n    n = invoice[\"invoice_number\"]\n    differs = [r for r in m[\"rows\"] if r[\"differences\"]]\n    out = [\"Summary\",\n           \"1 invoice, %s in all including value added tax, in USD.\" % _money(invoice[\"total\"]),\n           \"%s: net %s, tax %s, total %s.\" % (n, _money(invoice[\"net\"]), _money(invoice[\"tax\"]), _money(invoice[\"total\"])),\n           \"\", HEADING, \"\",\n           \"| Invoice | Supplier | Purchase order | Invoice total incl. value added tax (USD) | Result | Difference |\",\n           \"|---|---|---|---|---|---|\",\n           \"| %s | %s | %s | %s | %s | %s |\" % (n, _plain(invoice[\"supplier_name\"]), order[\"po_number\"], _money(invoice[\"total\"]),\n                                             m[\"result\"], \"; \".join(\"%s: %s\" % (_plain(r[\"item\"]), \"; \".join(r[\"differences\"]))\n                                                                    for r in differs) or \"-\"),\n           \"\", \"Line by line\", \"\",\n           \"| Line | Item | Invoice says | Order says | Received so far | Result | Net difference (USD) |\",\n           \"|---|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s | %s |\" % (i, _plain(r[\"item\"]), r[\"invoice\"], r[\"order\"], r[\"received\"],\n                                                    \", \".join(RESULTS.get(k, k) for k in r[\"marks\"]), _money(r[\"net\"]))\n            for i, r in enumerate(m[\"rows\"], start=1)]\n    out += [\"\", \"For a person to decide\"]\n    if not differs:\n        out.append(\"%s agrees with %s and the goods received, and is ready for the approver.\" % (n, order[\"po_number\"]))\n    else:\n        out.append(\"%s goes to the buyer named on %s, %s: %s, %s net in all.\" % (\n            n, order[\"po_number\"], _plain(order.get(\"buyer\") or \"the buyer\"),\n            \"; \".join(\"%s on %s\" % (\", \".join(RESULTS[k] for k in r[\"marks\"]), _plain(r[\"item\"])) for r in differs),\n            _money(m[\"net_difference\"])))\n    out += [\"\", \"Draft: version %s of the match is saved on invoice %s. No status was changed.\" % (draft[\"version\"], n),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\ninvoice = {{n_get_supplier_invoice}}\norder = {{n_get_purchase_order}}\nreceipts = {{n_list_goods_receipts}}\nsaved = {{n_save_invoice_match}}\nprint(render_reply(invoice, order, receipts, saved), end=\"\")\n"
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_invoice
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_invoice
+  target: n_get_supplier_invoice
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_supplier_invoice
+  target: n_find_the_order
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_find_the_order
+  target: n_get_purchase_order
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_get_purchase_order
+  target: n_list_goods_receipts
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_list_goods_receipts
+  target: n_match_the_lines
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_match_the_lines
+  target: n_save_invoice_match
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_save_invoice_match
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

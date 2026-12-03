@@ -15,6 +15,7 @@ on:
       - "sales/agents/**"
       - "insurance/agents/**"
       - "government/agents/**"
+      - "retail/agents/**"
       - ".github/workflows/demo-operator-tests.yml"
   pull_request:
     paths:
@@ -29,6 +30,7 @@ on:
       - "sales/agents/**"
       - "insurance/agents/**"
       - "government/agents/**"
+      - "retail/agents/**"
 
 permissions:
   contents: read

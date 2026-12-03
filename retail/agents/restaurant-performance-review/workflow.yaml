@@ -16,7 +16,7 @@ trigger:
   # the performance system lists.
 form:
   - {id: restaurant, label: Restaurant, kind: text, required: true, example: R-047}
-  - {id: period, label: Period (year and month, empty for the latest), kind: text, required: false, example: "2026-10"}
+  - {id: period, label: "Period (year and month, empty for the latest)", kind: text, required: false, example: "2026-10"}
 message: "Review restaurant {{restaurant}} for {{period}}."   # what the Request step receives: the message the tests send
 clock_message: "Review restaurant {{restaurant}}."
 steps: []                    # no change waits for a person: the only save is a draft
