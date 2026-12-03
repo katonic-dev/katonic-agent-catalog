@@ -23,10 +23,10 @@ meets_people_through: application
 application: Employee relations desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # probation review's id, or with no id from the clock, and reads the reply. One
 # read gives the whole case: the employee from the register and the first day
 # by the signed contract, the grade table's probation length, the objectives,
