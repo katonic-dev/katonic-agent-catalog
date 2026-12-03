@@ -28,37 +28,27 @@ For a month, sets out each close task that is not plain done, so that the financ
 - Choose an owner for a task with none named.
 - Work out a due date, a count of working days or a count of tasks of its own, or mark a row by its own reading.
 - Judge a person, or name a motive or a risk the records do not show.
-- Guarantee the same words on every run. The review is a draft for the finance controller. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The company's ledger, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The checklist read already checks the bank and intercompany reconciliations named as evidence, so the agent reads neither apart.
-- The Close and controls desk, which sends the month, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Close and controls desk, which sends the month, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_close_checklist_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft close checklist review. For the finance controller. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Task cell is never a dash) with one row for each task not plain done, the lock date and the days of the close left, and a last line that starts "Proposal:".
-5. The fourteen tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the company's read gives every finding, figure and sentence the reply needs, and code writes the reply in the shape [`instructions.md`](instructions.md) sets. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Month-End Close Checklist (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Month-End Close Checklist".
 - **The form.** One field, "Month (leave empty for the month in its close window)", written as the month and the year.
-- **What a run does.** One work step hands the agent the message "Check the close checklist for" with that month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, each working day of the close window at 08:00. A schedule cannot carry the month, so it leaves the field empty, and the ledger reads the month whose close window holds the company's day.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `November 2026`, or the field left empty: a task 2 working days overdue, a task blocked behind it, a task marked done with no evidence and a task with no owner named; the lock date not yet set, as the rules ask; 5 working days of the close left. Proposal: tasks to chase.
 - `October 2026` and `August 2026`: the intercompany reconciliation marked done does not tie. Proposal: the records disagree.
@@ -67,7 +57,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `June 2026`: every task done and the lock date set last on the close day. Proposal: nothing to chase.
 - `December 2026`: no checklist is open yet. The sentences that say so, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is made up.
 
 ## Where it stops for a person
 
