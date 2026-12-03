@@ -17,10 +17,10 @@ from .config import AIRLINE_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import crew, engineering, operations, passenger
+from .systems import airport, crew, engineering, operations, passenger
 
 log = logging.getLogger("demo-airline")
-SYSTEMS = [operations, passenger, crew, engineering]
+SYSTEMS = [operations, passenger, crew, engineering, airport]
 
 
 class DemoHeaderMiddleware:

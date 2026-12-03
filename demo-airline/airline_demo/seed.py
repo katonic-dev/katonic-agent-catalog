@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_crew, seed_engineering, seed_operations, seed_passenger
+from . import seed_airport, seed_crew, seed_engineering, seed_operations, seed_passenger
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
 SEEDS = {
@@ -12,6 +12,7 @@ SEEDS = {
     "passenger": (seed_passenger, seed_passenger.build_passenger),
     "crew": (seed_crew, seed_crew.build_crew),
     "engineering": (seed_engineering, seed_engineering.build_engineering),
+    "airport": (seed_airport, seed_airport.build_airport),
 }
 
 
