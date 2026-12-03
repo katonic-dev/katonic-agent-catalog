@@ -1,0 +1,106 @@
+# Goods Receipt Discrepancy Review, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Goods Receipt Discrepancy Review (workflow form)"
+NOTHING = "Nothing was reviewed or saved."
+MARKS = ("matched", "within", "short", "over", "wrong item", "cannot tell")
+PROPOSALS = (("cannot tell", "for the buyer, the receipt cannot tell"),
+             ("wrong item", "for the buyer, a wrong item to settle with the supplier"),
+             ("short", "for the buyer, quantities to settle with the supplier"),
+             ("over", "for the buyer, quantities to settle with the supplier"),
+             (None, "for the buyer, the receipt matches the order"))
+SETTLE = ("short", "over", "wrong item", "cannot tell")
+READ_KEYS = ("id", "po_id", "received_on_written_out", "site", "received_by", "received_by_name", "buyer_name",
+             "delivery_note_number", "purchase_order", "supplier_name", "added_by_the_company")
+WORKED_KEYS = ("rule_measures", "standings_sentence", "proposal_the_rules_give")
+HEADING = "Draft goods receipt discrepancy review. For the buyer. Not issued."
+COLUMNS = "| # | Order line | Ordered and counted | Rule | Mark |"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as
+    {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one plain line, "-" where it is empty, and never starting with a dash otherwise."""
+    text = _plain(value)
+    return text if text and not text.startswith("-") else (text.lstrip("- ") or "-")
+
+
+def proposal(case):
+    """The first proposal whose standing a row holds, in the order the instructions set."""
+    standings = [m["standing"] for m in case["added_by_the_company"]["rule_measures"]]
+    return next(words for standing, words in PROPOSALS if standing is None or standing in standings)
+
+
+def review_rows(case):
+    """One row for each measure, in the system's order: the order line, the system's sentence whole, the rule and the standing."""
+    return [{"order_line": _cell(m["item"]), "ordered_and_counted": _cell(m["sentence"]), "rule": _cell(m.get("rule")),
+             "mark": m["standing"]} for m in case["added_by_the_company"]["rule_measures"]]
+
+
+def summary_lines(case):
+    """At most four lines; the Saved line is the fifth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    order = case["purchase_order"] or {}
+    lines = ["%s, received %s at %s by %s, against %s to %s (%s); the supplier's delivery note %s." % (
+        case["id"], case["received_on_written_out"], case["site"], case["received_by_name"], case["po_id"],
+        case["supplier_name"], order.get("vendor_id"), case["delivery_note_number"]),
+        "The rows by mark: %s" % worked["standings_sentence"]]
+    settle = [m for m in worked["rule_measures"] if m["standing"] in SETTLE]
+    if settle:
+        lines.append("To settle: " + "; ".join("%s, %s" % (m["item"], m["standing"]) for m in settle) + ".")
+    else:
+        lines.append("Every order line matches or is within.")
+    lines.append("The buyer, %s, decides what is settled with the supplier." % case["buyer_name"])
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_receipt_discrepancy_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"receipt_id": case["id"], "rows": review_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the review that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The procurement system did not say that the review of %s was saved. No reply was written. %s"
+                         % (case["id"], _plain((saved or {}).get("message", "")) if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("receipt_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the reviews saved on the receipt before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the discrepancy review is saved as a draft. Nothing was returned and no supplier was written "
+        "to." % draft["version"], "", HEADING, "", COLUMNS, "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["order_line"], r["ordered_and_counted"], r["rule"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_receipt_discrepancy_review}}
+saved = {{n_save_receipt_discrepancy_review}}
+print(render_reply(case, saved), end="")

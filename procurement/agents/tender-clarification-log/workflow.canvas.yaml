@@ -1,0 +1,213 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2720
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: tender_id
+      type: text
+      label: Tender, for example TND-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_tender
+  title: Find the tender
+  kind: code
+  config:
+    language: python
+    code: "# Tender Clarification Log, Code step 1: the one tender id in the message. The same text as step.py, cut to what this step needs.\nimport re\n\nTENDER_ID = r\"\\bTND-\\d{4}\\b\"\nNOTHING = \"Nothing was logged or saved.\"\n\n\ndef find_tender_id(message):\n    \"\"\"The one tender id the message names. The id is taken by one pattern from anywhere in the message, so the bare id,\n    a sentence that holds it, \"tender_id: TND-9101\", \"tender_id TND-9101\" and the form as JSON text all give it. No id,\n    or two different ids, stops the run.\"\"\"\n    found = sorted(set(re.findall(TENDER_ID, str(message or \"\"))))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one tender by its id, for example TND-9101. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.tender_id: read both.\nmessage = r'''$trigger.message $trigger.tender_id'''\nprint(find_tender_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_tender_clarifications
+  title: Read the tender
+  kind: tool
+  config:
+    args: '{"tender_id": "$n_find_the_tender.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_tender_clarifications (procurement connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Tender Clarification Log, Code step 2: hold the read to the tender asked for, and build the model's input. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nNOTHING = \"Nothing was logged or saved.\"\nSTANDINGS = (\"to answer\", \"late\", \"control point\", \"cannot tell\")\nREAD_KEYS = (\"id\", \"title\", \"category_manager_name\", \"deadline_written_out\", \"bidders_invited\", \"documents\", \"questions\",\n             \"added_by_the_company\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the tender, held to the tender asked for, to its documents and to one measure for each question.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the tender did not come back as one tender. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the tender that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    missing = [k for k in READ_KEYS if k not in case] + \\\n        [k for k in (\"rule_measures\", \"questions_to_answer\") if k not in (case.get(\"added_by_the_company\") or {})]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the log is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    sections = case[\"documents\"]\n    if not sections or any(not s.get(\"id\") or not s.get(\"title\") or not s.get(\"sentences\") for s in sections):\n        raise SystemExit(\"The read of %s gives a section of the documents with no id, title or sentences. %s\" % (case[\"id\"], NOTHING))\n    measures = case[\"added_by_the_company\"][\"rule_measures\"]\n    if [m.get(\"item\") for m in measures] != [q.get(\"id\") for q in case[\"questions\"]]:\n        raise SystemExit(\"The read of %s does not give one measure for each question, in the order of their ids. %s\"\n                         % (case[\"id\"], NOTHING))\n    for m in measures:\n        if m.get(\"standing\") not in STANDINGS or not _plain(m.get(\"sentence\")):\n            raise SystemExit(\"The read of %s gives the question %s without a standing in the system's words and a sentence. %s\"\n                             % (case[\"id\"], m.get(\"item\"), NOTHING))\n    to_answer = [m[\"item\"] for m in measures if m[\"standing\"] == \"to answer\"]\n    if case[\"added_by_the_company\"][\"questions_to_answer\"] != to_answer:\n        raise SystemExit(\"The read of %s lists the questions to answer as %s, and its measures give %s. %s\"\n                         % (case[\"id\"], case[\"added_by_the_company\"][\"questions_to_answer\"], to_answer, NOTHING))\n    return case\n\n\ndef question_for_the_model(case):\n    \"\"\"The model's input, as JSON text: the tender's id, its sections sentence by sentence, and the questions to answer in\n    the bidders' words. Nothing else of the read is given.\"\"\"\n    case = checked_read(case)\n    wanted = set(case[\"added_by_the_company\"][\"questions_to_answer\"])\n    return json.dumps({\"tender_id\": case[\"id\"],\n                       \"sections\": [{\"section_id\": s[\"id\"], \"title\": s[\"title\"], \"sentences\": s[\"sentences\"]}\n                                    for s in case[\"documents\"]],\n                       \"questions\": [{\"question_id\": q[\"id\"], \"text\": q[\"text\"]} for q in case[\"questions\"] if q[\"id\"] in wanted]},\n                      ensure_ascii=False)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = checked_read({{n_get_tender_clarifications}}, \"$n_find_the_tender.result\")\nprint(question_for_the_model(case), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_name_the_answering_sentences
+  title: Name the answering sentences
+  kind: llm
+  config:
+    tier: reasoning
+    temperature: 0
+    prompt: 'You read questions that bidders sent on a company''s tender, and for each one you point at the sentence of the tender''s documents that answers it. You write no answer of your own: the company''s code copies the sentence you point at, whole, into a clarification log that a category manager reads before anything is sent.
+
+
+      At the end of this prompt is one JSON object. It holds the tender''s id, its sections, each with its id, its title and its sentences in order, and the questions to answer, each with its id and the bidder''s own words.
+
+
+      For each question, in the order given:
+
+      - Find the sentence of the sections that answers the question. Where more than one sentence answers it, choose the first such sentence in the order of the sections, and within a section the first in its order.
+
+      - Give the section''s id exactly as written, and as the quote at least twelve characters copied word for word from that one sentence. Copy the words; do not change, shorten or join them, and do not take words from two sentences.
+
+      - Where no sentence of the sections answers the question, give the section id "none" and an empty quote. Never answer a question from what tenders usually say, from your own knowledge or from another tender.
+
+
+      Answer with one JSON object and nothing else, in this form:
+
+      {"tender_id": "<the tender''s id>", "answers": [{"question_id": "<the question''s id>", "section_id": "<a section''s id, or none>", "quote": "<words copied from one sentence of that section, or empty>"}]}
+
+      The list answers has exactly one item for each question, in the same order.
+
+
+      $n_check_the_read.result'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_check_the_answer
+  title: Check the answer
+  kind: code
+  config:
+    language: python
+    code: "# Tender Clarification Log, Code step 3: hold the model's answer to the tender documents, and build the fields of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Tender Clarification Log (workflow form)\"\nNOTHING = \"Nothing was logged or saved.\"\nSTANDINGS = (\"to answer\", \"late\", \"control point\", \"cannot tell\")\nPROPOSALS = ((\"cannot tell\", \"for the category manager, the record cannot tell\"),\n             (\"control point\", \"for the category manager, a control point first\"),\n             (\"not in the documents\", \"for the category manager, questions the documents do not answer\"),\n             (\"late\", \"for the category manager, a late question to decide on\"),\n             (None, \"for the category manager, every answer drawn from the tender documents\"))\nROW_ORDER = (\"answered\", \"not in the documents\", \"late\", \"control point\", \"cannot tell\")\nNOT_IN = \"The tender documents do not answer it; the category manager answers it (TC-3).\"\nREAD_KEYS = (\"id\", \"title\", \"category_manager_name\", \"deadline_written_out\", \"bidders_invited\", \"documents\", \"questions\",\n             \"added_by_the_company\")\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\nEND_MARKS = \" .;:,!?\\\"'\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef _bare(text):\n    \"\"\"Words compared as written, with the end marks a model may copy or drop taken off both ends.\"\"\"\n    return _plain(text).strip(END_MARKS)\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the tender, held to the tender asked for, to its documents and to one measure for each question.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the tender did not come back as one tender. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the tender that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    missing = [k for k in READ_KEYS if k not in case] + \\\n        [k for k in (\"rule_measures\", \"questions_to_answer\") if k not in (case.get(\"added_by_the_company\") or {})]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the log is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    sections = case[\"documents\"]\n    if not sections or any(not s.get(\"id\") or not s.get(\"title\") or not s.get(\"sentences\") for s in sections):\n        raise SystemExit(\"The read of %s gives a section of the documents with no id, title or sentences. %s\" % (case[\"id\"], NOTHING))\n    measures = case[\"added_by_the_company\"][\"rule_measures\"]\n    if [m.get(\"item\") for m in measures] != [q.get(\"id\") for q in case[\"questions\"]]:\n        raise SystemExit(\"The read of %s does not give one measure for each question, in the order of their ids. %s\"\n                         % (case[\"id\"], NOTHING))\n    for m in measures:\n        if m.get(\"standing\") not in STANDINGS or not _plain(m.get(\"sentence\")):\n            raise SystemExit(\"The read of %s gives the question %s without a standing in the system's words and a sentence. %s\"\n                             % (case[\"id\"], m.get(\"item\"), NOTHING))\n    to_answer = [m[\"item\"] for m in measures if m[\"standing\"] == \"to answer\"]\n    if case[\"added_by_the_company\"][\"questions_to_answer\"] != to_answer:\n        raise SystemExit(\"The read of %s lists the questions to answer as %s, and its measures give %s. %s\"\n                         % (case[\"id\"], case[\"added_by_the_company\"][\"questions_to_answer\"], to_answer, NOTHING))\n    return case\n\n\ndef parse_answer(answer):\n    \"\"\"The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key.\"\"\"\n    if isinstance(answer, dict) and \"answers\" not in answer:\n        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)\n    if isinstance(answer, str):\n        start, end = answer.find(\"{\"), answer.rfind(\"}\")\n        try:\n            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None\n        except ValueError:\n            answer = None\n    if not isinstance(answer, dict) or not isinstance(answer.get(\"answers\"), list):\n        raise SystemExit(\"The model's answer was not accepted: it is not one JSON object with a list named answers. %s\" % NOTHING)\n    return answer\n\n\ndef checked_answer(case, answer):\n    \"\"\"Hold the model's answer to the documents. For each question to answer it gives a section and words of one of its\n    sentences, or \"none\". Returns {question id: (section, the whole sentence that holds the words) or None}. Any fault\n    stops the run, and nothing is saved.\"\"\"\n    case = checked_read(case)\n    answer = parse_answer(answer)\n    wanted = case[\"added_by_the_company\"][\"questions_to_answer\"]\n    sections = {s[\"id\"]: s for s in case[\"documents\"]}\n    faults, picks = [], {}\n    if _bare(answer.get(\"tender_id\")) != case[\"id\"]:\n        faults.append(\"it is for %s, not %s\" % (answer.get(\"tender_id\"), case[\"id\"]))\n    given = [a.get(\"question_id\") if isinstance(a, dict) else None for a in answer[\"answers\"]]\n    if [_bare(g) for g in given] != wanted:\n        faults.append(\"it answers %s, and the questions to answer are %s\" % (\", \".join(map(str, given)) or \"none\", \", \".join(wanted) or \"none\"))\n    else:\n        for qid, a in zip(wanted, answer[\"answers\"]):\n            sid, quote = _bare(a.get(\"section_id\")), _bare(a.get(\"quote\"))\n            if sid.lower() == \"none\":\n                picks[qid] = None\n                continue\n            if sid not in sections:\n                faults.append(\"%s names the section %s, which the documents do not hold\" % (qid, sid or \"(none)\"))\n                continue\n            if len(quote) < 12:\n                faults.append(\"%s gives no words of %s to hold the answer to\" % (qid, sid))\n                continue\n            holding = [s for s in sections[sid][\"sentences\"] if quote.lower() in _plain(s).lower()]\n            if len(holding) != 1:\n                faults.append(\"%s quotes words that stand in %s of the sentences of %s\" % (qid, len(holding), sid))\n                continue\n            picks[qid] = (sections[sid], holding[0])\n    if faults:\n        raise SystemExit(\"The model's answer was not accepted: %s. %s\" % (\"; \".join(faults), NOTHING))\n    return picks\n\n\ndef log_rows(case, picks):\n    \"\"\"One row for each question: those answered grouped by section in the order of the sections (TC-6), then those the\n    documents do not answer, then the late, the control points and those that cannot be told, each in question order.\n    An answer is the whole sentence of the documents, never words of the model's (TC-3).\"\"\"\n    order = {s[\"id\"]: n for n, s in enumerate(case[\"documents\"])}\n    questions = {q[\"id\"]: q for q in case[\"questions\"]}\n    rows = []\n    for n, m in enumerate(case[\"added_by_the_company\"][\"rule_measures\"]):\n        q = questions[m[\"item\"]]\n        asked = \"%s: %s\" % (q[\"id\"], q[\"text\"])\n        if m[\"standing\"] == \"to answer\":\n            pick = picks.get(q[\"id\"])\n            if pick is None:\n                rows.append(((ROW_ORDER.index(\"not in the documents\"), 0, n),\n                             {\"question\": _cell(asked), \"group\": \"-\", \"drafted_answer\": NOT_IN, \"mark\": \"not in the documents\"}))\n            else:\n                section, sentence = pick\n                rows.append(((0, order[section[\"id\"]], n),\n                             {\"question\": _cell(asked), \"group\": _cell(\"%s %s\" % (section[\"id\"], section[\"title\"])),\n                              \"drafted_answer\": _cell(\"%s (%s, TC-3)\" % (sentence, section[\"id\"])), \"mark\": \"answered\"}))\n        else:\n            rows.append(((ROW_ORDER.index(m[\"standing\"]), 0, n),\n                         {\"question\": _cell(asked), \"group\": \"-\", \"drafted_answer\": _cell(m[\"sentence\"]), \"mark\": m[\"standing\"]}))\n    return [row for _, row in sorted(rows, key=lambda r: r[0])]\n\n\ndef proposal(rows):\n    \"\"\"The first proposal whose mark a row holds, in the order the instructions set.\"\"\"\n    marks = [r[\"mark\"] for r in rows]\n    return next(words for mark, words in PROPOSALS if mark is None or mark in marks)\n\n\ndef summary_lines(case, rows):\n    \"\"\"At most four lines; the Saved line is the fifth and is written\
+      \ once the system has said the draft was saved.\"\"\"\n    by = {}\n    for r in rows:\n        by.setdefault(r[\"mark\"], []).append(r[\"question\"].split(\":\")[0])\n    lines = [\"%s, %s: %d questions from the bidders, the clarification deadline %s.\" % (\n        case[\"id\"], case[\"title\"], len(rows), case[\"deadline_written_out\"]),\n        \"The questions by mark: \" + \"; \".join(\"%s: %s\" % (k[0].upper() + k[1:], \", \".join(v)) for k, v in by.items()) + \".\"]\n    settle = [r[\"question\"].split(\":\")[0] + \", \" + r[\"mark\"] for r in rows if r[\"mark\"] != \"answered\"]\n    lines.append((\"To settle first: \" + \"; \".join(settle) + \".\") if settle else\n                 \"Every question is answered by a whole sentence of the tender documents.\")\n    lines.append(\"The category manager, %s, decides what is sent, and to every bidder invited without the name of the \"\n                 \"bidder who asked (TC-4).\" % case[\"category_manager_name\"])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case, answer):\n    \"\"\"The fields of save_tender_clarification_log, each given to the Tool step as its own argument.\"\"\"\n    case = checked_read(_loaded(case))\n    rows = log_rows(case, checked_answer(case, answer))\n    return {\"tender_id\": case[\"id\"], \"rows\": rows, \"proposal\": proposal(rows), \"summary\": \"\\n\".join(summary_lines(case, rows)),\n            \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = checked_read({{n_get_tender_clarifications}}, \"$n_find_the_tender.result\")\nanswer = $n_name_the_answering_sentences\nprint(json.dumps(save_body(case, answer)), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_tender_clarification_log
+  title: Save the log
+  kind: tool
+  config:
+    args: '{"tender_id": "$n_find_the_tender.result", "rows": "$n_check_the_answer.json.rows", "proposal": "$n_check_the_answer.json.proposal", "summary": "$n_check_the_answer.json.summary", "drafted_by": "$n_check_the_answer.json.drafted_by"}'
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: save_tender_clarification_log (procurement connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Tender Clarification Log, Code step 4: write the reply from the read, the model's answer and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Tender Clarification Log (workflow form)\"\nNOTHING = \"Nothing was logged or saved.\"\nSTANDINGS = (\"to answer\", \"late\", \"control point\", \"cannot tell\")\nPROPOSALS = ((\"cannot tell\", \"for the category manager, the record cannot tell\"),\n             (\"control point\", \"for the category manager, a control point first\"),\n             (\"not in the documents\", \"for the category manager, questions the documents do not answer\"),\n             (\"late\", \"for the category manager, a late question to decide on\"),\n             (None, \"for the category manager, every answer drawn from the tender documents\"))\nROW_ORDER = (\"answered\", \"not in the documents\", \"late\", \"control point\", \"cannot tell\")\nNOT_IN = \"The tender documents do not answer it; the category manager answers it (TC-3).\"\nREAD_KEYS = (\"id\", \"title\", \"category_manager_name\", \"deadline_written_out\", \"bidders_invited\", \"documents\", \"questions\",\n             \"added_by_the_company\")\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\nEND_MARKS = \" .;:,!?\\\"'\"\nHEADING = \"Draft tender clarification log. For the category manager. Not sent to any bidder.\"\nCOLUMNS = \"| # | Question | Group | Drafted answer | Mark |\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef _bare(text):\n    \"\"\"Words compared as written, with the end marks a model may copy or drop taken off both ends.\"\"\"\n    return _plain(text).strip(END_MARKS)\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the tender, held to the tender asked for, to its documents and to one measure for each question.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the tender did not come back as one tender. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the tender that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    missing = [k for k in READ_KEYS if k not in case] + \\\n        [k for k in (\"rule_measures\", \"questions_to_answer\") if k not in (case.get(\"added_by_the_company\") or {})]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the log is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    sections = case[\"documents\"]\n    if not sections or any(not s.get(\"id\") or not s.get(\"title\") or not s.get(\"sentences\") for s in sections):\n        raise SystemExit(\"The read of %s gives a section of the documents with no id, title or sentences. %s\" % (case[\"id\"], NOTHING))\n    measures = case[\"added_by_the_company\"][\"rule_measures\"]\n    if [m.get(\"item\") for m in measures] != [q.get(\"id\") for q in case[\"questions\"]]:\n        raise SystemExit(\"The read of %s does not give one measure for each question, in the order of their ids. %s\"\n                         % (case[\"id\"], NOTHING))\n    for m in measures:\n        if m.get(\"standing\") not in STANDINGS or not _plain(m.get(\"sentence\")):\n            raise SystemExit(\"The read of %s gives the question %s without a standing in the system's words and a sentence. %s\"\n                             % (case[\"id\"], m.get(\"item\"), NOTHING))\n    to_answer = [m[\"item\"] for m in measures if m[\"standing\"] == \"to answer\"]\n    if case[\"added_by_the_company\"][\"questions_to_answer\"] != to_answer:\n        raise SystemExit(\"The read of %s lists the questions to answer as %s, and its measures give %s. %s\"\n                         % (case[\"id\"], case[\"added_by_the_company\"][\"questions_to_answer\"], to_answer, NOTHING))\n    return case\n\n\ndef parse_answer(answer):\n    \"\"\"The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key.\"\"\"\n    if isinstance(answer, dict) and \"answers\" not in answer:\n        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)\n    if isinstance(answer, str):\n        start, end = answer.find(\"{\"), answer.rfind(\"}\")\n        try:\n            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None\n        except ValueError:\n            answer = None\n    if not isinstance(answer, dict) or not isinstance(answer.get(\"answers\"), list):\n        raise SystemExit(\"The model's answer was not accepted: it is not one JSON object with a list named answers. %s\" % NOTHING)\n    return answer\n\n\ndef checked_answer(case, answer):\n    \"\"\"Hold the model's answer to the documents. For each question to answer it gives a section and words of one of its\n    sentences, or \"none\". Returns {question id: (section, the whole sentence that holds the words) or None}. Any fault\n    stops the run, and nothing is saved.\"\"\"\n    case = checked_read(case)\n    answer = parse_answer(answer)\n    wanted = case[\"added_by_the_company\"][\"questions_to_answer\"]\n    sections = {s[\"id\"]: s for s in case[\"documents\"]}\n    faults, picks = [], {}\n    if _bare(answer.get(\"tender_id\")) != case[\"id\"]:\n        faults.append(\"it is for %s, not %s\" % (answer.get(\"tender_id\"), case[\"id\"]))\n    given = [a.get(\"question_id\") if isinstance(a, dict) else None for a in answer[\"answers\"]]\n    if [_bare(g) for g in given] != wanted:\n        faults.append(\"it answers %s, and the questions to answer are %s\" % (\", \".join(map(str, given)) or \"none\", \", \".join(wanted) or \"none\"))\n    else:\n        for qid, a in zip(wanted, answer[\"answers\"]):\n            sid, quote = _bare(a.get(\"section_id\")), _bare(a.get(\"quote\"))\n            if sid.lower() == \"none\":\n                picks[qid] = None\n                continue\n            if sid not in sections:\n                faults.append(\"%s names the section %s, which the documents do not hold\" % (qid, sid or \"(none)\"))\n                continue\n            if len(quote) < 12:\n                faults.append(\"%s gives no words of %s to hold the answer to\" % (qid, sid))\n                continue\n            holding = [s for s in sections[sid][\"sentences\"] if quote.lower() in _plain(s).lower()]\n            if len(holding) != 1:\n                faults.append(\"%s quotes words that stand in %s of the sentences of %s\" % (qid, len(holding), sid))\n                continue\n            picks[qid] = (sections[sid], holding[0])\n    if faults:\n        raise SystemExit(\"The model's answer was not accepted: %s. %s\" % (\"; \".join(faults), NOTHING))\n    return picks\n\n\ndef log_rows(case, picks):\n    \"\"\"One row for each question: those answered grouped by section in the order of the sections (TC-6), then those the\n    documents do not answer, then the late, the control points and those that cannot be told, each in question order.\n    An answer is the whole sentence of the documents, never words of the model's (TC-3).\"\"\"\n    order = {s[\"id\"]: n for n, s in enumerate(case[\"documents\"])}\n    questions = {q[\"id\"]: q for q in case[\"questions\"]}\n    rows = []\n    for n, m in enumerate(case[\"added_by_the_company\"][\"rule_measures\"]):\n        q = questions[m[\"item\"]]\n        asked = \"%s: %s\" % (q[\"id\"], q[\"text\"])\n        if m[\"standing\"] == \"to answer\":\n            pick = picks.get(q[\"id\"])\n            if pick is None:\n                rows.append(((ROW_ORDER.index(\"not in the documents\"), 0, n),\n                             {\"question\": _cell(asked), \"group\": \"-\", \"drafted_answer\": NOT_IN, \"mark\": \"not in the documents\"}))\n            else:\n                section, sentence = pick\n                rows.append(((0, order[section[\"id\"]], n),\n                             {\"question\": _cell(asked), \"group\": _cell(\"%s %s\" % (section[\"id\"], section[\"title\"])),\n                              \"drafted_answer\": _cell(\"%s (%s, TC-3)\" % (sentence, section[\"id\"])), \"mark\": \"answered\"}))\n        else:\n            rows.append(((ROW_ORDER.index(m[\"standing\"]), 0, n),\n                         {\"question\": _cell(asked), \"group\": \"-\", \"drafted_answer\": _cell(m[\"sentence\"]), \"mark\": m[\"standing\"]}))\n    return [row for _, row in sorted(rows, key=lambda r: r[0])]\n\n\ndef proposal(rows):\n    \"\"\"The first proposal whose mark a row holds, in the order the instructions set.\"\"\"\n    marks = [r[\"mark\"] for r in rows]\n    return next(words for mark,\
+      \ words in PROPOSALS if mark is None or mark in marks)\n\n\ndef summary_lines(case, rows):\n    \"\"\"At most four lines; the Saved line is the fifth and is written once the system has said the draft was saved.\"\"\"\n    by = {}\n    for r in rows:\n        by.setdefault(r[\"mark\"], []).append(r[\"question\"].split(\":\")[0])\n    lines = [\"%s, %s: %d questions from the bidders, the clarification deadline %s.\" % (\n        case[\"id\"], case[\"title\"], len(rows), case[\"deadline_written_out\"]),\n        \"The questions by mark: \" + \"; \".join(\"%s: %s\" % (k[0].upper() + k[1:], \", \".join(v)) for k, v in by.items()) + \".\"]\n    settle = [r[\"question\"].split(\":\")[0] + \", \" + r[\"mark\"] for r in rows if r[\"mark\"] != \"answered\"]\n    lines.append((\"To settle first: \" + \"; \".join(settle) + \".\") if settle else\n                 \"Every question is answered by a whole sentence of the tender documents.\")\n    lines.append(\"The category manager, %s, decides what is sent, and to every bidder invited without the name of the \"\n                 \"bidder who asked (TC-4).\" % case[\"category_manager_name\"])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case, answer):\n    \"\"\"The fields of save_tender_clarification_log, each given to the Tool step as its own argument.\"\"\"\n    case = checked_read(_loaded(case))\n    rows = log_rows(case, checked_answer(case, answer))\n    return {\"tender_id\": case[\"id\"], \"rows\": rows, \"proposal\": proposal(rows), \"summary\": \"\\n\".join(summary_lines(case, rows)),\n            \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, answer, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the log that was built was saved.\"\"\"\n    case, saved = checked_read(_loaded(case)), _loaded(saved)\n    body = save_body(case, answer)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The procurement system did not say that the log of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], _plain((saved or {}).get(\"message\", \"\")) if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"tender_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved log of %s, version %s, does not hold the log that was built. No reply was written. \"\n                         \"Read the logs saved on the tender before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case, body[\"rows\"]) + [\n        \"Saved: version %s of the clarification log is saved as a draft. No bidder was answered and nothing was sent.\"\n        % draft[\"version\"], \"\", HEADING, \"\", COLUMNS, \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"question\"], r[\"group\"], r[\"drafted_answer\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_tender_clarifications}}\nanswer = $n_name_the_answering_sentences\nsaved = {{n_save_tender_clarification_log}}\nprint(render_reply(case, answer, saved), end=\"\")\n"
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_tender
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_tender
+  target: n_get_tender_clarifications
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_tender_clarifications
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_name_the_answering_sentences
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_name_the_answering_sentences
+  target: n_check_the_answer
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_check_the_answer
+  target: n_save_tender_clarification_log
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_save_tender_clarification_log
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
