@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_erp
+from . import seed_erp, seed_qms
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
 SEEDS = {
     "erp": (seed_erp, seed_erp.build_erp),
+    "qms": (seed_qms, seed_qms.build_qms),
 }
 
 
