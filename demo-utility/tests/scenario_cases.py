@@ -14,6 +14,7 @@ CASES: list[str] = (
     # group 3: assets and compliance
     + ["INS-311", "INS-312", "INS-319", "REL-301", "REL-302", "REL-309"] + [f"NC-810{n}" for n in range(1, 6)] + ["NC-8199"]
     # new agents of the utilities pack
+    + [f"SMB-710{n}" for n in range(1, 5)] + ["SMB-7199"]
     + [f"PRQ-510{n}" for n in range(1, 5)] + ["PRQ-5199"]
     + [f"WBL-260{n}" for n in range(7, 10)] + ["WBL-2610"]
     + [f"VGP-210{n}" for n in range(1, 5)] + ["VGP-2199"]

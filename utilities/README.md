@@ -39,6 +39,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 13 | [Vegetation Work Prioritisation](agents/vegetation-work-prioritisation/) | Ranks the spans of a vegetation patrol for cutting from the clearance measured and the tree faults recorded, with the rule for each span | Workflow, event-triggered | Work Room, Automations |
 | 14 | [Leak and Loss Review](agents/leak-and-loss-review/) | For a month's water balance, sets each district meter's inflow against the volume billed and lists the districts with loss the records cannot explain | Workflow, event-triggered | Work Room, Automations |
 | 15 | [Contractor Permit to Work Check](agents/contractor-permit-to-work-check/) | Sets a contractor's permit request against the isolation and competency records, check by check, and flags each gap | Workflow, event-triggered | Work Room, Automations |
+| 16 | [Smart Meter Rollout Exception Review](agents/smart-meter-rollout-exception-review/) | For a weekly rollout batch, groups the failed installations by the cause the installer recorded and lists the revisits needed with what each needs | Workflow, event-triggered | Work Room, Automations |
 
 ## The desks
 
