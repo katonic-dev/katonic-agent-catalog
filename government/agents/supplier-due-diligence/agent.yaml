@@ -20,10 +20,10 @@ meets_people_through: application
 application: Grants and procurement desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # supplier's id and the tender's id and reads the reply. One read gives the
 # whole case: the supplier from the registry with its legal form, owner and
 # beneficial owners with their identifiers, its bids on the tender, the

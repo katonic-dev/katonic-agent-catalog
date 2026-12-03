@@ -1,0 +1,199 @@
+# Building Permit Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Building Permit Review (workflow form)"
+NOTHING = "Nothing was prepared or saved."
+ALL_MET = "for the building control officer to decide, every rule met"
+NOT_MET = "back to the applicant, the drawings do not meet the rules"
+DISAGREE = "for the building control officer, the records disagree"
+SILENT = "for the building control officer, the rules do not cover it"
+STANDINGS = ("met", "not met", "does not apply", "disagree", "rules silent")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("id", "status", "applicant_id", "work_described", "work_kind", "premises_id", "site_described", "drawings",
+             "application_form_figures", "structural_certificate_held", "neighbour_notice", "objections",
+             "added_by_the_authority")
+WORKED_KEYS = ("submitted_written_out", "applicant_name", "premises_sentence", "comment_period_ends_written_out",
+               "objections", "objectors_with_a_vulnerability_flag", "rule_measures")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def when(iso):
+    """2026-11-02 as 2 Nov 2026."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
+
+
+def checked_read(case, asked_for=""):
+    """The read of the building permit application, held to the application asked for and to the parts the review is
+    written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the building permit application did not come back as one application. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    worked = case.get("added_by_the_authority") or {}
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    odd = [r.get("row") for r in worked["rule_measures"] if r.get("standing") not in STANDINGS]
+    if not worked["rule_measures"] or odd:
+        raise SystemExit("The read of %s gives no rule, or a row with a standing the review does not know: %s. %s"
+                         % (case["id"], ", ".join(map(str, odd)) or "none", NOTHING))
+    return case
+
+
+def _heights(case):
+    heights = ["%s m by the drawings" % case["drawings"]["height_m"]]
+    if case["application_form_figures"].get("height_m") is not None:
+        heights.append("%s m by the application form" % case["application_form_figures"]["height_m"])
+    return heights
+
+
+def drawings_show(case, rule, part=None):
+    """The figures of the application as received that a rule, or one part of it, turns on, each with its unit, and
+    nothing worked out."""
+    d = case["drawings"]
+    if rule == "BR-1":
+        parts = ["plot area %s square metres" % d["plot_area_sqm"] if d.get("plot_area_sqm") is not None else "plot area not given",
+                 "footprint after the work %s square metres" % d["footprint_after_work_sqm"]]
+        if d.get("footprint_existing_sqm") is not None:
+            parts.append("existing %s square metres" % d["footprint_existing_sqm"])
+        if d.get("footprint_new_sqm") is not None:
+            parts.append("new %s square metres" % d["footprint_new_sqm"])
+    elif rule == "BR-2":
+        parts = ["height " + "; ".join(_heights(case))]
+    elif rule == "BR-3":
+        if d.get("keeps_existing_building_line"):
+            parts = ["the work keeps to the existing building line"]
+        elif d.get("front_setback_m") is not None:
+            parts = ["front setback %s m" % d["front_setback_m"]]
+        else:
+            parts = ["no front setback given"]
+    elif rule == "BR-4":
+        if d.get("keeps_existing_side_walls"):
+            parts = ["the work keeps to the existing side walls"]
+        else:
+            parts = ["%s side %s m" % (s["side"], s["setback_m"]) for s in d.get("side_setbacks") or []] or ["no side setback given"]
+    elif rule == "BR-5":
+        parts = ["%s %s square metres" % (g["use"], g["sqm"]) for g in d.get("gross_floor_area") or []]
+        parts += ["%s dwelling%s" % (d.get("dwellings") or 0, "" if d.get("dwellings") == 1 else "s"),
+                  "%s space%s shown" % (d.get("parking_spaces_shown") or 0, "" if d.get("parking_spaces_shown") == 1 else "s")]
+    elif rule == "BR-6":
+        stair = _plain(d.get("escape_stair_described")) if d.get("protected_escape_stair_shown") else "no protected escape stair shown"
+        parts = ["%s storey%s" % (d["storeys"], "" if d["storeys"] == 1 else "s"), stair or "a protected escape stair shown"]
+    elif rule == "BR-7":
+        parts = [case["work_kind"], "structural engineer's certificate %s" % ("held" if case["structural_certificate_held"] else "not held")]
+    elif rule == "BR-8":
+        parts = []
+        if part in (None, "materials"):
+            parts.append("external materials " + ", ".join(d.get("external_materials") or []))
+        if part in (None, "height"):
+            parts.append("height " + "; ".join(_heights(case)))
+    elif rule == "BR-9":
+        notice = case["neighbour_notice"] or {}
+        parts = ["notice sent %s to %s" % (when(notice["sent_on"]), ", ".join(notice.get("sent_to") or []))] if notice.get("sent_on") \
+            else ["no neighbour notice sent"]
+        parts += ["objection from %s received %s" % (o["objector_resident_id"], when(o["received_on"])) for o in case["objections"]] \
+            or ["no objection received"]
+    else:
+        parts = []
+    if not case.get("premises_id") and case.get("site_described"):
+        parts.insert(0, "site: %s" % _plain(case["site_described"]))
+    return "; ".join(_plain(p) for p in parts if _plain(p))
+
+
+def _row(rule, shows, worked_out, source, mark):
+    return {"rule": _plain(rule), "what_the_drawings_show": _cell(shows), "worked_out": _cell(worked_out), "source": _cell(source),
+            "mark": mark}
+
+
+def review_rows(case):
+    """One row for each row the system measures, in its order, then a row of its own for each objector with the
+    registry's vulnerability flag right after the row on the neighbour notice."""
+    worked = case["added_by_the_authority"]
+    rows = []
+    for m in worked["rule_measures"]:
+        rows.append(_row("%s %s" % (m.get("row") or m["rule"], m["title"]), drawings_show(case, m["rule"], m.get("part")),
+                         _sentence(m["sentence"]), m.get("source"), m["standing"]))
+        if m["rule"] == "BR-9":
+            rows += _objector_rows(case)
+    if not any(m["rule"] == "BR-9" for m in worked["rule_measures"]):
+        rows += _objector_rows(case)
+    return rows
+
+
+def _objector_rows(case):
+    worked = case["added_by_the_authority"]
+    received = {o["resident_id"]: o for o in worked["objections"]}
+    rows = []
+    for flagged in worked["objectors_with_a_vulnerability_flag"]:
+        objection = received.get(flagged["resident_id"]) or {}
+        shows = "objection received %s: %s" % (objection.get("received_written_out", ""), "; ".join(
+            _plain(p).rstrip(".") for p in objection.get("points") or []))
+        rows.append(_row("Objector with a vulnerability flag", shows, _sentence(flagged["sentence"]), flagged["resident_id"],
+                         "vulnerable resident"))
+    return rows
+
+
+def proposal(case):
+    """The first of the instructions' four proposals that holds. A row marked does not apply or vulnerable resident
+    changes none."""
+    marks = {m["standing"] for m in case["added_by_the_authority"]["rule_measures"]}
+    for mark, said in (("rules silent", SILENT), ("disagree", DISAGREE), ("not met", NOT_MET)):
+        if mark in marks:
+            return said
+    return ALL_MET
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the last and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_authority"]
+    lines = ["%s from %s %s: %s, %s, submitted %s; %s." % (
+        case["id"], case["applicant_id"], worked["applicant_name"], _plain(case["work_described"]).rstrip("."), case["work_kind"],
+        worked["submitted_written_out"], case["status"]),
+        _sentence(worked["premises_sentence"])]
+    open_rows = [m for m in worked["rule_measures"] if m["standing"] not in ("met", "does not apply")]
+    shows = ["%s %s: %s" % (m.get("row") or m["rule"], m["standing"], _sentence(m["sentence"])) for m in open_rows] or [
+        "Every rule is met by the system's measure."]
+    lines.append(" ".join(shows + ["The comment period ends on %s." % worked["comment_period_ends_written_out"]]))
+    if worked["objectors_with_a_vulnerability_flag"]:
+        lines.append(" ".join(_sentence(o["sentence"]) for o in worked["objectors_with_a_vulnerability_flag"]))
+    decides = {ALL_MET: "The building control officer decides on the permit.",
+               NOT_MET: "The applicant is asked for drawings that meet the rules; the building control officer decides on the permit.",
+               DISAGREE: "The building control officer settles which record is right; neither figure is chosen.",
+               SILENT: "The building control officer decides how an application the rules do not cover is handled."}
+    lines.append(decides[proposal(case)])
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The arguments of save_building_permit_review: the application's id, which the tool puts in the path, then each
+    field of the body by itself."""
+    case = _loaded(case)
+    return {"application_id": case["id"], "rows": review_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_building_permit_review}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_application.result"))), end="")

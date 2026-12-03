@@ -19,10 +19,10 @@ meets_people_through: application
 application: Licensing desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # report's id and reads the reply. One read gives the whole report: the report
 # as filed with each finding (the inspector's note, any reading, the probe log
 # or photo record attached, whether it was put right, the standard item), and
