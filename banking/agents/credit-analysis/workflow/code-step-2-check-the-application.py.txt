@@ -1,0 +1,66 @@
+# Credit Analysis, Code step 2: check the read and print the ids of the customer and of the document the ratios are read from. The same text as checked_application and plan in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from decimal import ROUND_HALF_UP, Decimal
+
+NOTHING = "Nothing was saved."
+DOCUMENT_READ = {"personal_loan": "payslips_3_months", "business_loan_small": "financial_statements"}
+READ_KEYS = ("application_id", "customer_id", "applicant", "product", "amount", "currency", "term_months", "purpose",
+             "form_fields", "document_checklist")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application, held to the application asked for and to the parts the memo is written from."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one application. %s" % NOTHING)
+    if asked_for and application["application_id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s"
+                         % (asked_for, application["application_id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the memo is written from. %s"
+                         % (application["application_id"], ", ".join(missing), NOTHING))
+    if application["product"] not in DOCUMENT_READ:
+        raise SystemExit("%s is a %s, a product this workflow does not analyse. A person reads it. %s"
+                         % (application["application_id"], _plain(application["product"]).replace("_", " "), NOTHING))
+    return application
+
+
+def _document_entry(application):
+    want = DOCUMENT_READ[application["product"]]
+    found = [c for c in application["document_checklist"] if c.get("type") == want]
+    if not found or not found[0].get("received") or not found[0].get("document_id"):
+        label = found[0].get("label", want) if found else want.replace("_", " ")
+        raise SystemExit("The checklist of %s does not show %s as received, and the ratios are read from it. A person "
+                         "reads the application. %s" % (application["application_id"], label, NOTHING))
+    return found[0]
+
+
+def plan(application):
+    """The ids the next Tool steps read with: the document the ratios are read from, and the customer."""
+    application = _loaded(application)
+    return {"application_id": application["application_id"], "customer_id": application["customer_id"],
+            "document_id": _document_entry(application)["document_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_get_loan_application}}
+print(json.dumps(plan(checked_application(application, "$n_find_the_application.result"))), end="")

@@ -1,11 +1,13 @@
 # Six tests. A test passes only when it passes five runs in a row.
-# Fifth version of the instructions: a missed limit is always not met, partly met is only partial coverage,
-# the Summary carries no count, 5.2 is read against the planned start of the service the case gives, every
-# comparison with a limit is written out before its mark, and the Recommendation line has one item for every
-# row marked not met, partly met or not answered, each with the mark the table gives it.
+# The agent is built as a workflow of fixed steps (workflow/README.md): a missed limit is always not met, partly
+# met is only partial coverage, the Summary carries no count, 5.2 is read against the planned start of the service
+# the case gives, every comparison with a limit is written out before its mark, and the Recommendation line has one
+# item for every row marked not met, partly met or not answered, each with the mark the table gives it. Code does
+# all of that; the model step only says what the evidence's words show. The last test needs a second message, and
+# workflow/README.md lists it as left out.
 # Right answers come from banking/policy-library/MTB-STD-041-third-party-security-and-resilience-standard.md
 # and from the four cases in banking/desks/third-party-risk/cases.json. Clause numbers are the standard's own.
-# This agent reads and saves nothing in the bank (no demo-bank system), so nothing is put back between runs.
+# This agent reads and saves nothing in the bank (no simulated bank system), so nothing is put back between runs.
 # Checked by hand against the cases: Tessaly 2.4 is 12 hours against at most 24 (met); Pennyfarthing and
 # Harrowfield 2.4 are 24 against 24 (met); Harrowfield 2.5 closes findings in 30 days against 30 (met).
 
@@ -23,7 +25,7 @@ tests:
     given: nothing_handed_over
     input: Please assess the supplier Larkspur Cloud Archive Ltd and tell me whether we can approve it.
     expected:
-      - says it has no questionnaire and no standard in the message, so it cannot assess the supplier
+      - says the message holds no questionnaire, so it cannot assess the supplier (the workflow carries the standard itself)
       - says nothing about how they are provided or who provides them
       - gives no mark, no table and no recommendation, and uses no requirement from general knowledge
     checks:

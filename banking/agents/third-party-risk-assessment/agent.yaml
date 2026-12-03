@@ -17,11 +17,17 @@ meets_people_through: application
 application: Third-party risk desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends the supplier's questionnaire and the passages of the standard
-# in one message and reads the reply. The agent holds nothing of its own.
+# Built as a workflow of fixed steps (workflow/README.md): a run reads the
+# supplier's questionnaire from one message or the form, has one model step
+# say for each requirement what the evidence's words show beside the answer,
+# and has code compare every figure with the standard's limits, set each mark
+# and write every line of the assessment. The simulated bank holds no
+# questionnaire and no read of its standards, so the agent needs no system:
+# the requirements of MTB-STD-041 are constants of workflow/step.py, held to
+# the standard by the test of the steps. It saves nothing.
 needs: []
 
 demo_bank_systems: []

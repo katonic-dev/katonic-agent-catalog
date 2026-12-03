@@ -1,0 +1,128 @@
+# Payment Exception Repair, Code step 3: choose the payment to read in full and the IBAN to check. The same text as choose_source in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+REFER = "The repair is for a person to settle. Nothing was saved, and the payment stays held."
+IBAN_RULE = "MTB-PAY-RULE-101"
+BIC_RULE = "MTB-PAY-RULE-102"
+ADDRESS_RULE = "MTB-PAY-RULE-103"
+PURPOSE_RULE = "MTB-PAY-RULE-104"
+FIELD_OF = {IBAN_RULE: "beneficiary_iban", BIC_RULE: "beneficiary_bic", ADDRESS_RULE: "beneficiary_address", PURPOSE_RULE: "purpose_code"}
+FIELD_WORDS = {"beneficiary_iban": "beneficiary IBAN", "beneficiary_bic": "beneficiary BIC", "beneficiary_address": "beneficiary address", "purpose_code": "purpose code"}
+RULE_ALLOWS = {IBAN_RULE: "earlier payment to the same beneficiary", BIC_RULE: "bank directory", ADDRESS_RULE: "earlier payment to the same beneficiary", PURPOSE_RULE: "invoice or contract reference"}
+ITEM_KEYS = ("repair_id", "payment_id", "status", "held_since", "held_message", "stop_reason", "rule_id", "iso_reason_code", "rule", "payment")
+PAYMENT_KEYS = ("payment_id", "customer_id", "debit_account_id", "amount", "currency", "status", "beneficiary", "purpose_code", "reference", "timeline", "messages")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _same(a, b):
+    return _plain(a).casefold() == _plain(b).casefold()
+
+
+def _ids(ids):
+    """PAY-6050, or PAY-6050 and PAY-6101, or none."""
+    ids = list(ids)
+    if not ids:
+        return "none"
+    return ids[0] if len(ids) == 1 else ", ".join(ids[:-1]) + " and " + ids[-1]
+
+
+def checked_read(item, asked_for=""):
+    """The read of the repair item, held to the item asked for, to a payment still held, and to a rule this workflow
+    repairs under, whose text allows the source the workflow uses."""
+    item = _loaded(item)
+    if not isinstance(item, dict) or not item.get("repair_id"):
+        raise SystemExit("The read of the repair item did not come back as one repair item. %s" % NOTHING)
+    rid = item["repair_id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the repair item that was read is %s. %s" % (asked_for, rid, NOTHING))
+    missing = [k for k in ITEM_KEYS if k not in item] + [k for k in PAYMENT_KEYS if k not in (item.get("payment") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the proposal is written from. %s" % (rid, ", ".join(missing), NOTHING))
+    payment, rule = item["payment"], item["rule"] or {}
+    if item["status"] != "held" or payment["status"] != "held":
+        raise SystemExit("%s is %s and its payment %s is %s: only a held payment is repaired. %s"
+                         % (rid, item["status"], payment["payment_id"], payment["status"], NOTHING))
+    if payment["payment_id"] != item["payment_id"]:
+        raise SystemExit("%s names %s and the payment read with it is %s. %s" % (rid, item["payment_id"], payment["payment_id"], NOTHING))
+    if item["rule_id"] not in FIELD_OF or rule.get("rule_id") != item["rule_id"]:
+        raise SystemExit("%s was stopped by %s, and no step of this workflow repairs a payment under that rule. %s"
+                         % (rid, item["rule_id"], REFER))
+    if RULE_ALLOWS[item["rule_id"]] not in _plain(rule.get("text")).lower():
+        raise SystemExit("The text of %s does not say that the value may be taken from the %s. %s"
+                         % (item["rule_id"], RULE_ALLOWS[item["rule_id"]], REFER))
+    bene = payment["beneficiary"]
+    if not _plain(bene.get("name")) or not _plain(bene.get("bank_name")) or not _plain(bene.get("iban")):
+        raise SystemExit("%s names no beneficiary name, bank or IBAN to search by. %s" % (payment["payment_id"], REFER))
+    return item
+
+
+def _field(item):
+    return FIELD_OF[item["rule_id"]]
+
+
+def _rows_of(listing, what):
+    listing = _loaded(listing)
+    if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
+        raise SystemExit("The %s did not come back as a list. %s" % (what, NOTHING))
+    if listing.get("total_matches", len(listing["items"])) > len(listing["items"]):
+        raise SystemExit("The %s found %s payments and returned %d, so not every payment was seen. %s"
+                         % (what, listing["total_matches"], len(listing["items"]), REFER))
+    return listing["items"]
+
+
+def _sources(item, by_name):
+    """The payments of the search by name that may give a value: this customer's own, credited, to the same name at the
+    same bank (the bank code inside the IBAN), and not the held payment. Under the address rule also to the same IBAN."""
+    payment = item["payment"]
+    bene = payment["beneficiary"]
+    code = _plain(bene["iban"])[4:8]
+    out = []
+    for r in _rows_of(by_name, "search by the beneficiary's name"):
+        account = _plain(r.get("beneficiary_account"))
+        if r["payment_id"] == payment["payment_id"] or r.get("customer_id") != payment["customer_id"]:
+            continue
+        if r.get("status") != "credited" or not _same(r.get("beneficiary_name"), bene["name"]) or account[4:8] != code:
+            continue
+        if item["rule_id"] == ADDRESS_RULE and account != _plain(bene["iban"]):
+            continue
+        out.append(r)
+    return sorted(out, key=lambda r: (r["created"], r["payment_id"]), reverse=True)
+
+
+def choose_source(item, by_name):
+    """The payment the next Tool step reads in full and the IBAN the system is to check. Under a rule that lets an
+    earlier payment give the value it is the newest earlier payment that may give it; under the others it is the held
+    payment itself and its IBAN. No such earlier payment, or earlier payments with two different IBANs, stops the run."""
+    item = checked_read(item)
+    payment = item["payment"]
+    if item["rule_id"] not in (IBAN_RULE, ADDRESS_RULE):
+        return {"payment_id": payment["payment_id"], "iban": _plain(payment["beneficiary"]["iban"])}
+    found = _sources(item, by_name)
+    words = FIELD_WORDS[_field(item)]
+    if not found:
+        raise SystemExit("No credited earlier payment of %s to %s at the same bank is in the search by the beneficiary's "
+                         "name, so no record gives the %s of %s. %s" % (payment["customer_id"], payment["beneficiary"]["name"],
+                                                                        words, payment["payment_id"], REFER))
+    accounts = sorted({_plain(r["beneficiary_account"]) for r in found})
+    if item["rule_id"] == IBAN_RULE and len(accounts) > 1:
+        raise SystemExit("The earlier payments %s to %s give different IBANs (%s), so the records do not settle the %s. %s"
+                         % (_ids(r["payment_id"] for r in found), payment["beneficiary"]["name"], ", ".join(accounts), words, REFER))
+    iban = accounts[0] if item["rule_id"] == IBAN_RULE else _plain(payment["beneficiary"]["iban"])
+    return {"payment_id": found[0]["payment_id"], "iban": iban}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+item = {{n_get_repair_item}}
+by_name = {{n_search_by_name}}
+print(json.dumps(choose_source(item, by_name)), end="")

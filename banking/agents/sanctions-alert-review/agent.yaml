@@ -17,11 +17,13 @@ meets_people_through: application
 application: Sanctions desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the alert's id and reads the reply.
-# The agent reads the alert, the list entry and the customer's contacts from the bank's systems.
+# A workflow of fixed steps (workflow/README.md). The desk, or the bank's event for a new screening alert, sends one
+# message with the alert's id. Tool steps read the alert, the list entry and the customer's contact history; code
+# compares each field by a fixed rule, writes every row and the recommendation, and saves the draft. There is no
+# model step. The core system is read on its own connection.
 needs:
   - id: screening-system
     kind: api

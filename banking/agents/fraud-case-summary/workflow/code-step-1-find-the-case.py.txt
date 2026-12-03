@@ -1,0 +1,22 @@
+# Fraud Case Summary, Code step 1: the one fraud case id in the message. The same text as find_case_id in step.py.
+import re
+from datetime import datetime
+from decimal import Decimal
+
+CASE_ID = r"(?<!earlier fraud case, )(?<!earlier fraud case )\bFRD-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_case_id(message):
+    """The one fraud case id the message names. An earlier case the desk's account names as such does not count. No
+    id, or two different ids, stops the run."""
+    found = sorted(set(m.upper() for m in re.findall(CASE_ID, message or "", re.I)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one fraud case by its id, for example FRD-3001. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The run's message and the form's field case_id both reach this step: read both.
+message = r'''$trigger.message $trigger.case_id'''
+print(find_case_id(message), end="")

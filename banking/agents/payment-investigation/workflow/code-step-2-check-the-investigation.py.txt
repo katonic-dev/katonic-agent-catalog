@@ -1,0 +1,52 @@
+# Payment Investigation, Code step 2: check the read and print the name to search by. The same text as checked_read and search_by in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+REFER = "The case is for a person to settle: refer it to a person. Nothing was saved."
+CASE_KEYS = ("investigation_id", "payment_id", "customer_id", "status", "type", "raised", "claim", "rule_ids", "rule_note", "rules", "payment")
+PAYMENT_KEYS = ("payment_id", "customer_id", "debit_account_id", "amount", "currency", "created", "status", "beneficiary", "charges_bearer", "timeline", "messages")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(case, asked_for=""):
+    """The read of the investigation, held to the investigation asked for, to an open investigation, and to a payment
+    that is the one it names."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("investigation_id"):
+        raise SystemExit("The read of the investigation did not come back as one investigation. %s" % NOTHING)
+    iid = case["investigation_id"]
+    if asked_for and iid != asked_for:
+        raise SystemExit("The message names %s and the investigation that was read is %s. %s" % (asked_for, iid, NOTHING))
+    missing = [k for k in CASE_KEYS if k not in case] + [k for k in PAYMENT_KEYS if k not in (case.get("payment") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the proposal is written from. %s" % (iid, ", ".join(missing), NOTHING))
+    payment = case["payment"]
+    if case["status"] != "open":
+        raise SystemExit("%s is %s: only an open investigation is answered. %s" % (iid, case["status"], NOTHING))
+    if payment["payment_id"] != case["payment_id"]:
+        raise SystemExit("%s names %s and the payment read with it is %s. %s" % (iid, case["payment_id"], payment["payment_id"], NOTHING))
+    if not _plain(payment["beneficiary"].get("name")):
+        raise SystemExit("%s names no beneficiary to search by. %s" % (payment["payment_id"], REFER))
+    return case
+
+
+def search_by(case):
+    """What the search of the payments is given: the beneficiary's name as the payment gives it."""
+    case = checked_read(case)
+    return {"investigation_id": case["investigation_id"], "payment_id": case["payment_id"],
+            "beneficiary_name": case["payment"]["beneficiary"]["name"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_payment_investigation}}
+print(json.dumps(search_by(checked_read(case, "$n_find_the_investigation.result"))), end="")

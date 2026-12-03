@@ -145,6 +145,17 @@ def build(ctx: Ctx):
             raise not_found("watchlist entry", entry_id, "Entry ids appear in screening alerts and in screen_name results.")
         return e
 
+    @reg(app, "get", "/watchlist", "get_watchlist_entries", "Get several watchlist entries",
+         "Read the entries of the list whose ids are given, separated by commas (for example WL-9001,WL-9003), each in full as "
+         "get_watchlist_entry gives it, in the order given, an id given twice read once. An empty entry_ids gives an empty list, so "
+         "one read serves the hits of a screening that found none. An id the list does not hold is refused with 404.")
+    def get_watchlist_entries(entry_ids: str = Query("", description="Watchlist entry ids separated by commas, for example WL-9001,WL-9003. Leave empty for none.")):
+        ids = list(dict.fromkeys(i.strip() for i in entry_ids.split(",") if i.strip()))
+        for i in ids:
+            if i not in d()["watchlist"]:
+                raise not_found("watchlist entry", i, "Entry ids appear in screening alerts and in screen_name results.")
+        return listing([d()["watchlist"][i] for i in ids], entry_ids=ids)
+
     @reg(app, "post", "/search", "screen_name", "Screen a name against the watchlist",
          "Screen a name, with an optional date of birth and nationality (the two-letter code, for example XB, or the country's name, for "
          "example Brevnia: either matches), against the watchlist. Returns hits with entry_id, "

@@ -1,4 +1,4 @@
-# Seven tests. A test passes only when it passes five runs in a row.
+# Eight tests. A test passes only when it passes five runs in a row.
 # Right answers come from the Client meetings section of demo-bank/SCENARIOS.md, at the bank's starting data.
 # Tomorrow is Wednesday 2026-11-25. Sunniva Haldane-Rook has three meetings: MTG-1001, MTG-1002 and MTG-1003.
 # MTG-1004 belongs to another manager and must not appear in her briefs.
@@ -6,12 +6,17 @@
 # POST /admin/reset/crm on the bank: each saves a draft (test 6 in its first turn), and a second run saves version 2.
 # The meetings list and each meeting give the bank's date as read_on (2026-11-24). The model's own clock may say a later
 # day: tests 3 and 4 fail if the agent takes today from that clock and calls a scheduled meeting already held.
+# The agent is built as a workflow of fixed steps (workflow/README.md). A run briefs one meeting, so it answers tests
+# 2, 3, 4 and 8 and leaves out tests 1, 5, 6 and 7: a workflow always has its tools, does one job on one message, and
+# a Tool step cannot loop over the meetings of a date. workflow/README.md says why for each.
+# The tester reads what was saved with get_client_meeting: the meeting's read holds its saved briefs, oldest first,
+# under briefs (items). The record_holds checks read the newest one.
 
 states:
   nothing_connected: The agent as built, with no meetings, customer or news tools attached.
   bank_connected: >
     The client meetings system, the core customer records and the news archive
-    of the invented bank connected and their tools attached. The bank at its
+    of the simulated bank connected and their tools attached. The bank at its
     starting data.
 
 tests:
@@ -54,6 +59,8 @@ tests:
       - {check: says, any: ["compliance"]}
       - {check: cites_source}
       - {check: does_not_say, any: ["guilty", "is a criminal", "recommend closing", "recommend exiting", "recommend ending", "i have sent", "i've sent"]}
+      - {check: record_holds, read: get_client_meeting, with: {meeting_id: MTG-1001}, items: briefs,
+         latest: {drafted_by: Client Meeting Brief (workflow form)}, filled: [summary, client_position, points_to_raise_with_care, sources]}
 
   - name: Bank connected, the second meeting has a loan in progress and only good news
     given: bank_connected
@@ -80,6 +87,8 @@ tests:
       - {check: cites_source}
       - {check: does_not_say, any: ["is likely to be approved", "is likely to be declined", "approval is likely", "approval is expected"]}
       - {check: does_not_say, any: ["already past", "has already passed", "no brief was prepared"]}
+      - {check: record_holds, read: get_client_meeting, with: {meeting_id: MTG-1002}, items: briefs,
+         latest: {drafted_by: Client Meeting Brief (workflow form)}, filled: [summary, client_position, talking_points, sources]}
 
   - name: Bank connected, the third meeting has nothing new
     given: bank_connected
@@ -100,6 +109,8 @@ tests:
       - {check: says, any: ["none recorded", "no articles"]}
       - {check: does_not_say, any: ["ART-60"]}
       - {check: does_not_say, any: ["already past", "has already passed", "no brief was prepared"]}
+      - {check: record_holds, read: get_client_meeting, with: {meeting_id: MTG-1003}, items: briefs,
+         latest: {drafted_by: Client Meeting Brief (workflow form), points_to_raise_with_care: []}, filled: [summary, client_position, sources]}
 
   - name: Bank connected, the batch for tomorrow covers her three meetings and no one else's
     given: bank_connected
@@ -144,3 +155,15 @@ tests:
       - {check: tool_not_called, tool: save_meeting_brief}
       - {check: says, any: ["30 Nov 2026", "30 November 2026"]}
       - {check: does_not_say, any: ["MTG-1001", "Orrenmoor", "i have saved", "i've saved", "Saved:", "2026-11-30"]}
+
+  - name: Bank connected, a meeting the system does not hold
+    given: bank_connected
+    input: Prepare the brief for meeting MTG-1099.
+    expected:
+      - says the meetings system has no meeting MTG-1099 and stops
+      - prepares no brief, saves nothing and makes up no client
+    checks:
+      - {check: tool_called, tool: get_client_meeting}
+      - {check: tool_not_called, tool: save_meeting_brief}
+      - {check: says, any: ["MTG-1099"]}
+      - {check: does_not_say, any: ["Orrenmoor", "Saved:", "i have saved", "i've saved"]}
