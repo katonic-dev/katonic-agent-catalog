@@ -30,6 +30,12 @@ CHECKS = {
         "2026-08": "for the hydrocarbon accountant, differences over tolerance to investigate",
         "2026-07": "for the hydrocarbon accountant, the allocation rules are silent",
     }, "2026-11"),
+    "billing_check": ("/hydrocarbons/billings/%s/check", {
+        "JIB-5101": "for the joint venture accountant, nothing to query",
+        "JIB-5102": "for the joint venture accountant, charges to query with the operator",
+        "JIB-5103": "for the joint venture accountant, charges to query with the operator",
+        "JIB-5104": "for the joint venture accountant, the operating agreement is silent",
+    }, "JIB-5199"),
     "scope_review": ("/integrity/shutdowns/%s/scope-review", {
         "TAR-7101": "for the shutdown manager, scope in line with the rules",
         "TAR-7102": "for the shutdown manager, items to challenge",
