@@ -18,6 +18,8 @@ CASES: list[str] = [
     "November 2026", "October 2026", "September 2026", "December 2026", "FZM-6399",
     "CG-6", "CG-7", "CG-9", "CG-11", "CG-13", "CG-15", "CG-16", "CG-18", "CG-22", "ILVU 620178 0", "DND-5302",
     "PTY-1150", "PTY-1169", "TH-G770",
+    # Customs Hold Summary
+    "CSA-6401", "CSA-6402", "CSA-6403", "CSA-6404", "CSA-6405", "CSA-6499",
     # group 3, freight: Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review, Driver Hours and
     # Vehicle Check, and the register additions
     "SHP-7101", "SHP-7102", "SHP-7103", "SHP-7104", "SHP-7105", "SHP-7199", "SHP-7115",

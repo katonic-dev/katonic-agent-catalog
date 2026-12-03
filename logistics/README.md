@@ -31,6 +31,7 @@ Every agent follows one rule: it prepares the work, and a named officer decides.
 | 6 | [Shipment Document Discrepancy Review](agents/shipment-document-discrepancy-review/) | Sets the invoice, packing list and transport document side by side, field by field | Workflow, API | Customs and trade desk |
 | 7 | [Free Zone Stock Reconciliation](agents/free-zone-stock-reconciliation/) | For a month, each bonded stock line's movements against the counted balance | Workflow, scheduled | Customs and trade desk |
 | 8 | [Customer Shipment Q&A](agents/customer-shipment-qa/) | Answers a question from the numbered sections of the customer service guide, with the section cited | Conversational, answering | Chat |
+| 17 | [Customs Hold Summary](agents/customs-hold-summary/) | For a consignee, the open customs holds grouped by reason with their age, the aged ones named first | Workflow, API | Customs and trade desk |
 | | **Freight and fleet** | | | |
 | 9 | [Shipment Exception Triage](agents/shipment-exception-triage/) | Sets out a late, damaged, held or short shipment with the hours late the system works out, and proposes one route | Workflow, event-triggered | Freight and fleet desk |
 | 10 | [Carrier Invoice Audit](agents/carrier-invoice-audit/) | Checks each invoice line against the rate card in force, accessorials and duplicates | Workflow, API | Freight and fleet desk |
