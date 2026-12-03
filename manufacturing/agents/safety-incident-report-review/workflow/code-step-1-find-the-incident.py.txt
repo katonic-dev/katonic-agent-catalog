@@ -1,0 +1,31 @@
+# Safety Incident Report Review, Code step 1: the one safety incident report the message names. The same text as find_incident in step.py.
+import re
+
+IDS = r"(?i)\bSIR-\d+\b(?!-\d)"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_incident(message):
+    """The one safety incident report id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (incident_id: SIR-2101 or incident_id SIR-2101), in the form as JSON ({"incident_id": "SIR-2101"}), or with the field
+    again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(IDS, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no safety incident report. Give its id, for example SIR-2101. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one safety incident report, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_incident(message), end="")
