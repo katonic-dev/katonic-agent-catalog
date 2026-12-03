@@ -75,7 +75,7 @@ PACKS = {
 
 # The packs whose canvases this tool writes, and the packs whose canvases something else writes. A pack with a canvas
 # file must be in one of the two: the test of every pack's canvases holds the first to this tool.
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance"]
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government"]
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
 }
@@ -149,6 +149,26 @@ def step_rows(readme):
     return rows
 
 
+def with_loop_bodies(rows, readme):
+    """The rows, with the body of each Loop step after it. The README gives a body in a row numbered after its Loop
+    with an "a" ("| 7a | Read the rows of a store | Tool, the body of the Loop | ..."). A body row's number is the
+    Loop's plus a half, and it carries body_of, the Loop's number."""
+    bodies = {}
+    for line in readme.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        found = re.fullmatch(r"(\d+)a", cells[0]) if len(cells) >= 4 else None
+        if found and "body of the loop" in cells[2].lower():
+            n = int(found.group(1))
+            bodies[n] = {"n": n + 0.5, "title": cells[1], "kind": cells[2].split(",")[0].strip().lower(), "uses": cells[3],
+                         "body_of": n}
+    out = []
+    for row in rows:
+        out.append(row)
+        if row["kind"] == "loop" and row["n"] in bodies:
+            out.append(bodies[row["n"]])
+    return out
+
+
 def prompts(readme):
     part = readme.split("## The model's prompt", 1)
     return re.findall(r"```text\n(.*?)\n```", part[1].split("\n## ", 1)[0], re.S) if len(part) == 2 else []
@@ -185,6 +205,8 @@ def build(pack, agent, bodies):
     flow = yaml.safe_load((folder / "workflow.yaml").read_text(encoding="utf-8"))
     fields = form_fields(flow)
     rows, notes = step_rows(readme), []
+    if not conf["stop_at_approve"]:
+        rows = with_loop_bodies(rows, readme)
     code_text = {p.name: p.read_text(encoding="utf-8") for p in sorted((folder / "workflow").glob("code-step-*.py.txt"))}
     named = [re.search(r"`(code-step-[^`]+\.py\.txt)`", r["uses"]) for r in rows if r["kind"] == "code"]
     if conf["stop_at_approve"]:
@@ -217,6 +239,8 @@ def build(pack, agent, bodies):
             else:
                 row["tool"] = found.group(1)
             ids[row["n"]] = "n_" + row["tool"]
+            if row.get("body_of") and ids[row["n"]] in used:  # a Loop's body reads a tool read before it: name it by its title
+                ids[row["n"]] = slug(row["title"])
         else:
             ids[row["n"]] = slug(row["title"])
         used.add(ids[row["n"]])
@@ -236,17 +260,23 @@ def build(pack, agent, bodies):
         alltext = "\n".join(sources.values())
         as_tool = [w for w in spare if "{{" + w + "}}" in alltext]
         as_step = [w for w in spare if w not in as_tool]
+        seen = set()
+        for row in rows:  # a tool read a second time does not own the name its first read has
+            row["free"] = ids[row["n"]] not in wanted or ids[row["n"]] in seen
+            seen.add(ids[row["n"]])
         for row in rows:  # first a name that begins the step's own title ("Read the report" for "Read the report for its facts")
             for names in (as_tool, as_step):
                 for name in list(names):
-                    if ids[row["n"]] not in wanted and row["kind"] in ("tool", "code", "llm") \
-                            and slug(row["title"]).startswith(name + "_") and (names is as_tool) == (row["kind"] == "tool"):
+                    if row["free"] and row["kind"] in ("tool", "code", "llm") \
+                            and (slug(row["title"]) + "_").startswith(name + "_") and (names is as_tool) == (row["kind"] == "tool"):
                         ids[row["n"]] = name
                         names.remove(name)
+                        row["free"] = False
         for sort, names in (({"tool"}, as_tool), ({"llm"}, as_step), ({"code"}, as_step)):
             for row in rows:
-                if row["kind"] in sort and ids[row["n"]] not in wanted and names:
+                if row["kind"] in sort and row["free"] and names:
                     ids[row["n"]] = names.pop(0)
+                    row["free"] = False
 
     def refs(text):
         return re.sub(r"\$<step (\d+)>", lambda m: "$" + ids[int(m.group(1))] if int(m.group(1)) in ids else m.group(0), text)
@@ -320,12 +350,28 @@ def build(pack, agent, bodies):
             if not conf["stop_at_approve"]:  # the tool to pick, and on which connection, as the table names them
                 connection = re.search(r"`%s` \(([^)]*)\)" % row["tool"], row["uses"])
                 node["sub"] = row["tool"] + (" (%s)" % connection.group(1) if connection else "")
+        elif row["kind"] == "loop":
+            # the builder's Loop: config loop_kind (map runs the passes side by side, for_each one after another),
+            # iterate_over, max_iterations and concurrency; its body is the step on the path that leaves it and comes back
+            over = re.search(r'Iterate over"? `([^`]+)`', row["uses"])
+            how = re.search(r'Loop kind "([A-Za-z ]+)"', row["uses"])
+            loop_kind = {"parallel": "map", "sequential": "for_each"}.get(how.group(1).lower()) if how else None
+            most = re.search(r'"Max iter" (\d+)', row["uses"])
+            limit = re.search(r"parallel limit (\d+)", row["uses"])
+            if not over or not loop_kind or not any(r.get("body_of") == row["n"] for r in rows):
+                notes.append(f"step {row['n']} ({row['title']}): the table does not give the Loop's kind, its list and its body")
+                continue
+            node.update(kind="loop", config={"loop_kind": loop_kind, "iterate_over": refs(over.group(1)),
+                                             "max_iterations": int(most.group(1)) if most else 50,
+                                             "concurrency": int(limit.group(1)) if limit else 4})
         elif row["kind"] in ("approve", "approval"):
             node.update(kind="approve", config={"set_by_hand": row["uses"],
                                                 "shows": shows(row)})
         else:
             notes.append(f"step {row['n']}: a step of the kind {row['kind']!r} is not written; add it in the builder")
             continue
+        if row.get("body_of"):
+            node["body_of"] = ids[row["body_of"]]
         nodes.append(node)
 
     have = [n["id"] for n in nodes]
@@ -337,11 +383,25 @@ def build(pack, agent, bodies):
             notes.append("two steps share a name: " + ", ".join(sorted({i for i in have if have.count(i) > 1})))
         if [n["kind"] for n in nodes].count("in") != 1 or [n["kind"] for n in nodes].count("out") != 1:
             notes.append("the table does not give one Request step and one Result step")
-    for i, node in enumerate(nodes):
-        node.update(position={"x": 120 + 260 * i, "y": 240}, width=None, sub=node.pop("sub", ""), badge=None)
+    main = [n for n in nodes if "body_of" not in n]
+    at = {}
+    for i, node in enumerate(main):
+        at[node["id"]] = 120 + 260 * i
+    for node in nodes:  # a Loop's body sits under its Loop
+        body_of = node.pop("body_of", None)
+        node.update(position={"x": at[body_of] if body_of else at[node["id"]], "y": 400 if body_of else 240}, width=None,
+                    sub=node.pop("sub", ""), badge=None)
+        if body_of:
+            node["_loop"] = body_of
+    pairs = list(zip(main, main[1:]))
+    for node in nodes:  # the body's path: out of the Loop, through the body, back to the Loop
+        if "_loop" in node:
+            loop = node.pop("_loop")
+            pairs += [({"id": loop}, node), (node, {"id": loop})]
     edges = [{"id": f"e{i + 1}", "source": a["id"], "target": b["id"], "source_handle": "right", "target_handle": "left",
-              "label": None, "animated": False, "condition": None} for i, (a, b) in enumerate(zip(nodes, nodes[1:]))]
-    canvas = {"type": "workflow_dag", "version": 1, "canvas": {"width": 380 + 260 * len(nodes), "height": 460}, "nodes": nodes, "edges": edges}
+              "label": None, "animated": False, "condition": None} for i, (a, b) in enumerate(pairs)]
+    height = 620 if len(main) < len(nodes) else 460
+    canvas = {"type": "workflow_dag", "version": 1, "canvas": {"width": 380 + 260 * len(main), "height": height}, "nodes": nodes, "edges": edges}
     return canvas, notes
 
 

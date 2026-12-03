@@ -63,7 +63,7 @@ def test_the_canvas_is_a_workflow_of_the_folder(pack, agent):
     assert len(ids) == len(set(ids)), "two steps share a name"
     kinds = [n["kind"] for n in nodes]
     assert kinds.count("in") == 1 and kinds.count("out") == 1, "a canvas has one Request step and one Result step"
-    assert set(kinds) <= {"in", "code", "tool", "llm", "approve", "out"}
+    assert set(kinds) <= {"in", "code", "tool", "llm", "approve", "loop", "out"}
 
     edges = canvas["edges"]
     assert len({e["id"] for e in edges}) == len(edges), "two edges share an id"
