@@ -22,6 +22,7 @@ CASES: list[str] = [
     "CRD-9301", "CRD-9302", "CRD-9303", "CRD-9304", "CRD-9305", "CRD-9399",
     "GS-2", "GS-5", "GS-6", "GS-8", "GS-10", "GS-11", "GS-12", "GS-20", "GS-21", "GS-28", "GS-30", "GS-31", "GS-33",
     "CH-1", "CH-2", "CH-3", "CH-4", "CH-5", "CMP-9401", "CMP-9402", "CMP-9403", "CMP-9404", "CMP-9405", "CMP-9499",
+    "MD-1", "MD-2", "MD-3", "MD-4", "RCL-7701", "RCL-7702", "RCL-7703", "RCL-7704", "RCL-7799",
 ]
 
 # The area files whose systems are built: every case id each one names must be on the page.
