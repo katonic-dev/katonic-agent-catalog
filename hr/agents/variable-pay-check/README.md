@@ -27,45 +27,29 @@ After a quarter closes, checks each variable pay result of the quarter against i
 - Work out an achievement, a factor, a payout or a proration of its own, or mark a row by its own reading.
 - Say why a participant was on leave or what a withheld note holds.
 - Use, guess or give age, sex, family, health or any other protected trait, judge a person, or name a motive.
-- Guarantee the same words on every run. The check is a draft for the reward manager. Run the tests on your own model before you rely on it.
+- Write the reply with a model. Code writes every row and every line from the payroll system's fields and sentences.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The company's payroll system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The quarter's read already gives the plan, every result, the participants from the register and the leave category, so the agent reads no single result or rule apart.
-- The Pay and time desk, which sends the quarter, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The company's payroll system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The quarter's read already gives the plan, every result, the participants from the register and the leave category, so the workflow reads no single result or rule apart.
+- A tool approval policy that auto-approves `save_variable_pay_check`: it saves a draft only.
+- The Pay and time desk, which sends the quarter, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_variable_pay_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft variable pay check. For the reward manager. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Result cell is never a dash) with one row for each row the system gives, and a last line that starts "Proposal:".
-5. The fifteen tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Variable Pay Check (automation)".
-- **The form.** One field, "Quarter, in words (leave empty for the last quarter closed)".
-- **What a run does.** One work step hands the agent the message "Check variable pay results for" with that quarter. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock, on the fifth working day after a quarter closes at 08:00, leaving the quarter empty. The payroll system reads an empty quarter as the last quarter closed, so the run checks the quarter that has just closed.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+This agent is a workflow of fixed steps with no model step. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the contract the desk reads.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `the third quarter of 2026`: a payout exactly on the cap, one over the cap, a joiner not prorated, a leaver before the payment date, a discretionary change with no approval, a result the receivables extract disagrees with, and a target changed for a period of leave with a personal data point. Proposal: results to correct before payment.
 - `the second quarter of 2026`: a move out of the plan within the company, which the plan says nothing on. Proposal: the rules do not cover it.
 - `the first quarter of 2026`: a result and the receivables extract disagree. Proposal: the records disagree.
 - `the fourth quarter of 2025`: four results that agree, one exactly at 80.0%. Proposal: every result agrees with the plan.
-- `the fourth quarter of 2026`: the quarter has not closed. One sentence, and nothing is saved.
+- `the fourth quarter of 2026`: the quarter has not closed. The run ends with the system's sentence, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 
