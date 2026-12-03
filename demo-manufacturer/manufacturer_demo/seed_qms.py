@@ -7,9 +7,10 @@ from datetime import date
 
 from .seed_qms_ncr import build_ncr, non_conformance_raised
 from .seed_qms_scar import build_scar
+from .seed_qms_warranty import build_warranty, warranty_claim_received
 
-PARTS: list = [build_ncr, build_scar]
-EVENTS: dict = {"non-conformance-raised": non_conformance_raised}
+PARTS: list = [build_ncr, build_scar, build_warranty]
+EVENTS: dict = {"non-conformance-raised": non_conformance_raised, "warranty-claim-received": warranty_claim_received}
 
 
 def build_qms(today: date) -> dict:
@@ -21,4 +22,5 @@ def build_qms(today: date) -> dict:
 
 def counts(d: dict) -> dict:
     return {"non-conformance reports open": sum(1 for x in d.get("qms_ncrs", {}).values() if x["status"] == "open"),
-            "supplier corrective action requests open": sum(1 for x in d.get("qms_scars", {}).values() if x["status"] == "open")}
+            "supplier corrective action requests open": sum(1 for x in d.get("qms_scars", {}).values() if x["status"] == "open"),
+            "warranty claims open": sum(1 for x in d.get("qms_warranty_claims", {}).values() if x["status"] == "open")}

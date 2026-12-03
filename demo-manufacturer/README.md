@@ -15,7 +15,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 19 |
-| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 13 |
+| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 19 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 7 |
 | mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 22 |
 | ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
@@ -40,7 +40,9 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 
 - One read gives each whole check, for example `get_non_conformance_review`; `get_non_conformance` (the MCP read) gives the report as held.
 - A value exactly on a specification limit is within it; a value taken with a gauge due for calibration before the day of the measurement cannot be told either way.
+- A warranty runs two years from shipping, to and including the same day two years later; a claim exactly 30 days after the failure is in time.
 - Arrival: `non-conformance-raised` (NCR-8170 onwards), from two rotating templates.
+- Arrival: `warranty-claim-received` (WCL-9170 onwards), from two rotating templates.
 
 ### CMMS
 
@@ -112,6 +114,7 @@ These routes need the key.
 - `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/order-planned` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "order-planned", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/safety-incident-reported` makes one new item arrive in the ehs system and tells every subscriber: `{"message": "...", "event_type": "safety-incident-reported", "item_id": "...", "system": "ehs", "demo_data": true}`.
+- `POST /admin/simulate/warranty-claim-received` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "warranty-claim-received", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform
