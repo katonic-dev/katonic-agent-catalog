@@ -289,6 +289,35 @@ Table heading `Draft fee account review. For the student finance officer. Not is
 
 - `get_fee_account_review` with `FEE-5799` answers 404: "No fee account with id FEE-5799. The finance system holds no fee account with that id. Nothing else was looked up and nothing was saved."
 
+### Research grants
+
+The grants are GRT-5901 to GRT-5906, each active, with an approved budget under four headings (staff, equipment, travel, consumables) and the transactions charged to it, each with a cost category. Agent 9, Research Grant Budget Check, works here.
+
+`get_grant_budget_review` gives the whole grant in one call, with one measure for each rule under `added_by_the_university`; `get_grant_rules` gives the rules, the headings, the excluded categories and the tolerance.
+
+#### The grant rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| GB-1 to GB-4 | Spend under staff, equipment, travel and consumables against the heading's budget; up to 10% over is within tolerance. | Exactly 10% over is within tolerance. |
+| GB-5 | Every transaction of a category the terms allow; hospitality excluded (not allowed); another category: rules silent; no category: cannot tell. | None. |
+| GB-6 | Every transaction dated within the grant period. | The first and last days are within it. |
+
+#### Research Grant Budget Check
+
+Table heading `Draft grant budget check. For the research finance officer. Not issued.`, columns `| # | Rule | What the grant shows | Source | Mark |`. Marks: `within budget`, `within tolerance`, `over budget`, `allowed`, `not allowed`, `cannot tell`, `rules silent`. Proposals, the first that applies: `for the research finance officer, the funder's terms do not cover it`; `for the research finance officer, a cost the terms do not allow`; `for the research finance officer, a heading over budget`; `for the research finance officer, transactions to complete`; `for the research finance officer, within the tolerance`; `for the research finance officer, within budget`. Saved with `save_grant_budget_check` (draft); `list_grant_budget_checks` lists the drafts.
+
+| Grant | For | What is in the records | Right answer |
+|---|---|---|---|
+| GRT-5901 | Within budget. | Low-carbon concrete in coastal structures, PI STF-433. | Every heading within budget; GB-5 and GB-6 allowed. Proposal: `for the research finance officer, within budget`. |
+| GRT-5902 | Within the tolerance, one exactly on it. | Equipment USD 10,800.00 against USD 10,000.00; travel USD 3,300.00 against USD 3,000.00. | GB-2 within tolerance, 8.0%; GB-3 within tolerance, exactly 10.0%. Proposal: `for the research finance officer, within the tolerance`. |
+| GRT-5903 | Over budget. | Staff USD 57,500.00 against USD 50,000.00 (TRN-59031, TRN-59032). | GB-1 over budget, 15.0%. Proposal: `for the research finance officer, a heading over budget`. |
+| GRT-5904 | A cost the terms exclude. | TRN-59043, USD 640.00, a dinner for the advisory board, hospitality. | GB-5 not allowed. To settle first: GB-5. Proposal: `for the research finance officer, a cost the terms do not allow`. |
+| GRT-5905 | A category the terms say nothing of. | TRN-59053, USD 2,400.00, an article processing charge, open-access publication. | GB-5 rules silent. To settle first: GB-5. Proposal: `for the research finance officer, the funder's terms do not cover it`. |
+| GRT-5906 | A transaction with no category. | TRN-59063, USD 780.00, not yet coded. | GB-5 cannot tell. Proposal: `for the research finance officer, transactions to complete`. |
+
+- `get_grant_budget_review` with `GRT-5999` answers 404: "No grant with id GRT-5999. The finance system holds no grant with that id. Nothing else was looked up and nothing was saved."
+
 ## Welfare (system: welfare)
 
 Not built yet.

@@ -17,7 +17,7 @@ The agents of [the education pack](../education/README.md) are built against the
 | records | `/records` | The register every system reads: four schools, seven programmes, twelve courses, the staff with their role and the twenty students; attendance by month with the attendance rules AR-1 to AR-5; the assessments with their deadlines and the extension requests with the extension rules EX-1 to EX-6; academic integrity cases with the procedure's steps AI-1 to AI-7; course evaluations with the evaluation policy CE-1 to CE-5, their responses and comments, and the comment themes ET-1 to ET-6 | 21 |
 | admissions | `/admissions` | The entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's closing and start dates, and the applications with their results, documents and English test scores; the scholarship awards AWD-61 to AWD-63 with the criteria SC-1 to SC-7 and the scholarship applications | 9 |
 | timetabling | `/timetabling` | The rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term with its events | 4 |
-| finance | `/finance` | The fee schedule and the fee rules FE-1 to FE-6; each student's fee account for the year with the charges, credits, awards notified, payments posted, bank lines and balance | 4 |
+| finance | `/finance` | The fee schedule and the fee rules FE-1 to FE-6; each student's fee account for the year with the charges, credits, awards notified, payments posted, bank lines and balance; the research grants with the grant rules GB-1 to GB-6, their budgets by heading and the transactions charged | 8 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -61,6 +61,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 - `get_fee_account_review` gives one fee account whole with each rule measured; every amount is written out in its sentence as USD with two decimal places.
 - Where the account and the register disagree on the fee status, the standing is records disagree and the system does not say which is right. A change of mode partway through the year is rules silent.
 - Every save is a draft with earlier versions kept: nothing charges, credits, refunds or posts.
+- `get_grant_budget_review` gives one research grant whole with each rule measured. Exactly 10% over a heading is within the funder's tolerance; a cost of a category the terms say nothing of is rules silent, and one with no category cannot be told.
 
 ## Quick start
 
