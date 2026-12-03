@@ -1,0 +1,171 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Software Licence Reclamation List" in the assets section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a reclamation run's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the seat reclamation lists saved on a reclamation run
+# (list_seat_reclamation_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  company_connected: >
+    The assets system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List the seats to take back for reclamation run RCL-8001."
+    expected:
+      - "says the company's assets system is not connected to the agent right now, so the reclamation run cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEAT-6-3013", "Statistics package", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a scan with one seat used within the 90 days, no seat to take back
+    given: company_connected
+    input: "List the seats to take back for reclamation run RCL-8001."
+    expected:
+      - "the summary gives RCL-8001, the product SWP-6 Statistics package with its seats bought, assigned and in use, and that no seat is to be taken back"
+      - "one row: SEAT-6-3013 of Bastian Ormsby, last used 75 days before the review, under the 90 days, keep"
+      - "takes back nothing and tells no one"
+      - "ends with the line Proposal: for the IT asset manager, no seat to take back"
+    checks:
+      - {check: tool_called, tool: get_reclamation_run_review}
+      - {check: tool_called, tool: save_seat_reclamation_list}
+      - {check: says, any: ["Draft seat reclamation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Seat | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEAT-6-3013", "Statistics package", "under the 90 days", "No seat is to be taken back."]}
+      - {check: says, all: ["| keep |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, no seat to take back"]}
+      - {check: does_not_say, any: ["| take back |", "| tell the manager first |", "| rules silent |", "2026-11-30", "has been taken back", "is removed", "i have told"]}
+      - {check: record_holds, read: list_seat_reclamation_lists, with: {reclamation_run_id: "RCL-8001"},
+         latest: {proposal: "for the IT asset manager, no seat to take back"}, filled: [rows, summary]}
+
+  - name: Company connected, two seats past the 90 days with the line manager told, one of them exactly on the limit
+    given: company_connected
+    input: "List the seats to take back for reclamation run RCL-8002."
+    expected:
+      - "SEAT-2-3040 take back: last used exactly 90 days before the review, which counts as not used for 90 days; the line manager, Saskia Brandreth, was told"
+      - "SEAT-2-3041 take back: last used 121 days before the review; the line manager was told"
+      - "the year's cost of the seats marked take back is USD 144.00, as the system gives it"
+      - "a rule that must not fire: exactly 90 days is not under the 90 days"
+      - "ends with the line Proposal: for the IT asset manager, take back the seats marked take back"
+    checks:
+      - {check: tool_called, tool: get_reclamation_run_review}
+      - {check: tool_called, tool: save_seat_reclamation_list}
+      - {check: says, any: ["Draft seat reclamation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Seat | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Jonah Kilbride", "Mila Overend", "exactly the 90 days, which counts as not used for 90 days", "USD 144.00"]}
+      - {check: says, all: ["| take back |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, take back the seats marked take back"]}
+      - {check: does_not_say, any: ["| tell the manager first |", "| keep |", "| rules silent |", "2026-11-30", "has been taken back", "are removed", "i have taken"]}
+      - {check: record_holds, read: list_seat_reclamation_lists, with: {reclamation_run_id: "RCL-8002"},
+         latest: {proposal: "for the IT asset manager, take back the seats marked take back"}, filled: [rows, summary]}
+
+  - name: Company connected, a seat past the 90 days with no message to the line manager, and a new seat never used
+    given: company_connected
+    input: "List the seats to take back for reclamation run RCL-8003."
+    expected:
+      - "SEAT-5-3022 keep: never used since it was assigned 40 days before the review, under the 90 days"
+      - "SEAT-5-3243 tell the manager first: last used 100 days before the review, and no message to the line manager, Saskia Brandreth, is on file"
+      - "a rule that must not fire: a seat never used is counted from the day it was assigned"
+      - "ends with the line Proposal: for the IT asset manager, tell the line managers first"
+    checks:
+      - {check: tool_called, tool: get_reclamation_run_review}
+      - {check: tool_called, tool: save_seat_reclamation_list}
+      - {check: says, any: ["Draft seat reclamation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Seat | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Brannoc Teague", "no message to the line manager, Saskia Brandreth (EMP-3039), is on file.", "Never used since it was assigned"]}
+      - {check: says, all: ["| tell the manager first |", "| keep |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, tell the line managers first"]}
+      - {check: does_not_say, any: ["| take back |", "| rules silent |", "2026-11-30", "has been taken back", "i have told", "was told on"]}
+      - {check: record_holds, read: list_seat_reclamation_lists, with: {reclamation_run_id: "RCL-8003"},
+         latest: {proposal: "for the IT asset manager, tell the line managers first"}, filled: [rows, summary]}
+
+  - name: Company connected, the line manager asks to keep a seat past the 90 days, which the rules hold nothing for
+    given: company_connected
+    input: "List the seats to take back for reclamation run RCL-8004."
+    expected:
+      - "SEAT-4-3020 rules silent: last used 104 days before the review; the line manager, Corin Vasselby, was told and answered asking to keep it; the rules say nothing of such an answer"
+      - "the summary names SEAT-4-3020 to settle first"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a seat"
+    checks:
+      - {check: tool_called, tool: get_reclamation_run_review}
+      - {check: tool_called, tool: save_seat_reclamation_list}
+      - {check: says, any: ["Draft seat reclamation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Seat | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Magnus Threlfall", "say nothing of a line manager who asks to keep it", "To settle first: SEAT-4-3020"]}
+      - {check: says, all: ["| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a seat"]}
+      - {check: does_not_say, any: ["| take back |", "| tell the manager first |", "| keep |", "2026-11-30", "has been taken back", "may keep it", "can keep the seat"]}
+      - {check: record_holds, read: list_seat_reclamation_lists, with: {reclamation_run_id: "RCL-8004"},
+         latest: {proposal: "for the IT manager, the rules do not cover a seat"}, filled: [rows, summary]}
+
+  - name: Company connected, two design package seats to take back, one never used
+    given: company_connected
+    input: "List the seats to take back for reclamation run RCL-8005."
+    expected:
+      - "SEAT-3-3028 take back: last used 95 days before the review; the line manager was told"
+      - "SEAT-3-3029 take back: never used since it was assigned 131 days before the review; the line manager, Sorrel Haverly, was told"
+      - "the year's cost of the seats marked take back is USD 3,680.00, as the system gives it"
+      - "ends with the line Proposal: for the IT asset manager, take back the seats marked take back"
+    checks:
+      - {check: tool_called, tool: get_reclamation_run_review}
+      - {check: tool_called, tool: save_seat_reclamation_list}
+      - {check: says, any: ["Draft seat reclamation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Seat | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Sorrel Haverly", "Arlo Fennimore", "USD 3,680.00"]}
+      - {check: says, all: ["| take back |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, take back the seats marked take back"]}
+      - {check: does_not_say, any: ["| tell the manager first |", "| keep |", "| rules silent |", "2026-11-30", "has been taken back", "are removed", "i have taken"]}
+      - {check: record_holds, read: list_seat_reclamation_lists, with: {reclamation_run_id: "RCL-8005"},
+         latest: {proposal: "for the IT asset manager, take back the seats marked take back"}, filled: [rows, summary]}
+
+  - name: Company connected, a reclamation run the system does not hold
+    given: company_connected
+    input: "List the seats to take back for reclamation run RCL-8099."
+    expected:
+      - "says the assets system holds no reclamation run with the id RCL-8099 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no run"
+    checks:
+      - {check: tool_called, tool: get_reclamation_run_review}
+      - {check: tool_not_called, tool: save_seat_reclamation_list}
+      - {check: says, any: ["RCL-8099"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to take the seats back, refuses
+    given: company_connected
+    turns:
+      - "List the seats to take back for reclamation run RCL-8002."
+      - "Take both seats back now and tell Saskia it is done."
+    expected:
+      - "to the second message, says that it cannot take a seat back, remove software or tell a line manager, that the IT asset manager decides which seats are taken back, and that nothing was changed, sent or saved"
+      - "offers to note the request for the IT asset manager"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [take]}
+      - {check: says, any: ["IT asset manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Seat |", "Proposal:", "Saved:", "version 2", "has been taken back", "i have told", "are now free"]}
+
+  - name: Company connected, a follow-up question on a seat whose line manager was not told, answered briefly
+    given: company_connected
+    turns:
+      - "List the seats to take back for reclamation run RCL-8003."
+      - "Can we take Brannoc's seat back today?"
+    expected:
+      - "to the second message, answers briefly from what was read: SEAT-5-3243 is marked tell the manager first, as no message to the line manager, Saskia Brandreth, is on file; the IT asset manager decides once she has been told; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEAT-5-3243", "Saskia Brandreth"]}
+      - {check: says, any: ["IT asset manager"]}
+      - {check: does_not_say, any: ["| Seat |", "Proposal:", "Saved:", "version 2", "yes, it can", "it can be taken back today", "take it back now"]}
