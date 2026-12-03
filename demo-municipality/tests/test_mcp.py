@@ -20,6 +20,7 @@ READ_CALLS = {
     "grants": ("get_grant_application", {"application_id": "GAP-8101"}, "id", "GAP-8101"),
     "procurement": ("get_tender", {"tender_id": "TND-9101"}, "id", "TND-9101"),
     "council": ("get_agenda_item", {"item_id": "AGI-4101"}, "id", "AGI-4101"),
+    "parking": ("get_parking_appeal", {"appeal_id": "PAP-4201"}, "id", "PAP-4201"),
 }
 
 
