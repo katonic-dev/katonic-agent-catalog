@@ -31,6 +31,8 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | | **Finance** | | |
 | 9 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
 | 10 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
+| | **Student support** | | |
+| 11 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
 
 ## How an agent reaches the university's systems
 
