@@ -7,7 +7,8 @@ AP-7 and AP-9; FP-4 from AP-8; FP-5 from RN-1, RN-2, RN-4 and DP-1 to DP-6; FP-8
 table and EX-1 to EX-7); FP-16 from GL-1 to GL-3 and GL-5 to GL-7; FP-17 from GL-4; FP-21 from the close tasks and CK-1 to
 CK-7; FP-25 from CR-1 to CR-7; FP-26 from DN-2, DN-5 and DN-6; FP-27 from DN-2 and DN-8; FP-28 from DN-7; FP-29 from BV-4
 and BV-5; FP-30 from BV-1 to BV-3; FP-39 from GL-9; FP-18 from AC-1 to AC-6;
-FP-23 from FA-1 to FA-6; FP-38 from FC-1 to FC-7. FP-22 disagrees with FP-10 on purpose (30
+FP-23 from FA-1 to FA-6; FP-38 from FC-1 to FC-7;
+FP-33 from TX-1 to TX-6. FP-22 disagrees with FP-10 on purpose (30
 days against 60). Sections written by their title only say so and give no rule.
 """
 
@@ -24,10 +25,11 @@ from .seed_payables_expenses import EX_RULES, POLICY
 from .seed_payables_invoices import AP_RULES
 from .seed_payables_duplicates import DP_RULES
 from .seed_payables_runs import RN_RULES
+from .seed_payables_tax import TX_RULES
 from .seed_receivables_rules import BV_RULES, CR_RULES, DN_RULES
 from .seed_registry import APPROVAL_LIMITS, GRADES
 
-RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES + AC_RULES + FA_RULES + DP_RULES + FC_RULES)
+RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES + AC_RULES + FA_RULES + DP_RULES + FC_RULES + TX_RULES)
 TITLE_ONLY = "This section is held by its title only. It gives no rule."
 
 # section -> the rules it restates word for word, in order
@@ -41,6 +43,7 @@ COPIES = {
     "FP-39": ["GL-9"],
     "FP-18": ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6"],
     "FP-38": ["FC-1", "FC-2", "FC-3", "FC-4", "FC-5", "FC-6", "FC-7"],
+    "FP-33": ["TX-1", "TX-2", "TX-3", "TX-4", "TX-5", "TX-6"],
     "FP-23": ["FA-1", "FA-2", "FA-3", "FA-4", "FA-5", "FA-6"],
 }
 # FP-2 restates the approval matrix row by row; FP-8, FP-9 and FP-12 restate rows of the expense policy's table
@@ -149,7 +152,9 @@ def sections() -> list[tuple[str, str, str]]:
          "month. " + copied("FP-30")),
         ("FP-31", "Capital expenditure", TITLE_ONLY),
         ("FP-32", "Foreign currency", TITLE_ONLY),
-        ("FP-33", "Sales and purchase tax", TITLE_ONLY),
+        ("FP-33", "Sales and purchase tax",
+         "Sales tax in Meridia is 12%. The payables system holds each vendor's sales tax registration. These are the "
+         "rules an incoming tax invoice is checked against. " + copied("FP-33")),
         ("FP-34", "Record keeping", TITLE_ONLY),
         ("FP-35", "Segregation of duties", TITLE_ONLY),
         ("FP-36", "Fraud and whistleblowing", TITLE_ONLY),

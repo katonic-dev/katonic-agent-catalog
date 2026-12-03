@@ -1,0 +1,25 @@
+# The workflow of this agent, so that the accounts payable officer starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the invoice id from the message and
+# the form, a Tool step reads the tax invoice, Code steps write every row from the payables system's fields and sentences
+# and save the draft. The system already gives every finding, so there is no model step. Written by hand in the plain
+# form of docs/agent-folder-format.md.
+name: Tax Invoice Check
+agent: tax-invoice-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one incoming tax invoice against the tax rules TX-1 to TX-6 for the vendor's registration, saves the check as a draft and returns it for the accounts payable officer at the payables desk.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # the accounts payable officer starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a tax invoice
+  schedule: null
+form:
+  - {id: invoice_id, label: Tax invoice, kind: text, required: true, example: TXI-0000}
+message: "Check the tax on invoice {{invoice_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (TXI-6601, TXI-6602, TXI-6603 and TXI-6605). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a tax invoice, and the invoice is in the state it was.
+  - Started once with TXI-6699. The run ends at the step that reads the invoice, with the system's own words, and nothing is saved.
+  - Record how the result reached the payables desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.
+  - The workflow's result is the last Code step's text, word for word.

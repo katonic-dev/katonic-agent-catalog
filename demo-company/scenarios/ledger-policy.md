@@ -2,7 +2,7 @@
 
 `search_finance_policy` (parameter `q`: any word matches; empty lists every section) and `get_policy_section` (parameter `section_id`, FP-1 to FP-40) read the forty sections held in the ledger's `gl_policy`. The same texts are written as documents in `finance/library/policy/` by `tools/make_policy_documents.py`, and a test keeps the two in step. The chat agent reads no claim, invoice, journal, customer or budget.
 
-Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and FP-11 corporate cards as 03 writes them), FP-16, FP-17, FP-18, FP-21, FP-23, FP-38, FP-22, FP-24 to FP-30 and FP-39. Held by their title only, each saying "This section is held by its title only. It gives no rule.": FP-6 vendor bank detail changes, FP-13 gifts and hospitality, FP-14 training and conferences, FP-15 petty cash, FP-19 bank reconciliation, FP-20 intercompany charges, FP-31 capital expenditure, FP-32 foreign currency, FP-33 sales and purchase tax, FP-34 record keeping, FP-35 segregation of duties, FP-36 fraud and whistleblowing, FP-37 insurance, FP-40 changes to this policy. Sections that restate rules of the systems copy them word for word, each as "<rule id>: <the rule's text>", after a lead sentence:
+Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and FP-11 corporate cards as 03 writes them), FP-16, FP-17, FP-18, FP-21, FP-23, FP-33, FP-38, FP-22, FP-24 to FP-30 and FP-39. Held by their title only, each saying "This section is held by its title only. It gives no rule.": FP-6 vendor bank detail changes, FP-13 gifts and hospitality, FP-14 training and conferences, FP-15 petty cash, FP-19 bank reconciliation, FP-20 intercompany charges, FP-31 capital expenditure, FP-32 foreign currency, FP-34 record keeping, FP-35 segregation of duties, FP-36 fraud and whistleblowing, FP-37 insurance, FP-40 changes to this policy. Sections that restate rules of the systems copy them word for word, each as "<rule id>: <the rule's text>", after a lead sentence:
 
 | Section | Restates |
 |---|---|
@@ -19,6 +19,7 @@ Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and F
 | FP-18 Reversals and recurring journals | AC-1 to AC-6 (after a lead sentence on the month-end accrual, which reverses on the first day of the next month) |
 | FP-23 Fixed assets | FA-1 to FA-6 (after a lead sentence on coding an addition to 1700 plant and equipment) |
 | FP-38 Cash and bank accounts | FC-1 to FC-7 (after a lead sentence on the 13-week cash forecast) |
+| FP-33 Sales and purchase tax | TX-1 to TX-6 (after a lead sentence on the 12% sales tax and the vendors' registrations) |
 | FP-21 Month-end close timetable | the close tasks CL-1 to CL-20 with their due working days, CK-1 to CK-7 |
 | FP-25 Customer credit limits | CR-1 to CR-7 |
 | FP-26 Collections and dunning | DN-2, DN-5, DN-6 |

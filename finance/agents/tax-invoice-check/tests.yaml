@@ -1,0 +1,131 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Tax Invoice Check" in the payables section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and amount in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an invoice's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a tax invoice
+# (list_tax_invoice_checks): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. Nothing is paid or sent.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no payables system tools attached.
+  company_connected: >
+    The payables system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the tax on invoice TXI-6601.
+    expected:
+      - says the company's payables system is not connected to the agent right now, so the tax invoice and the tax rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no invoice, line, vendor or registration
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Brackwater", "BSS-90412", "MTR-501882", "TX-1", "| correct |", "| Line |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every line right, a zero-rated line with no tax
+    given: company_connected
+    input: Check the tax on invoice TXI-6601.
+    expected:
+      - "the summary gives the invoice: TXI-6601 from Brackwater Steel Supplies (VEN-501), registered for sales tax in Meridia, MTR-501882, vendor invoice BSS-90412 dated 22 Nov 2026, Tarnwell Manufacturing (ENT-1), net USD 2,700.00, tax USD 288.00, gross USD 2,988.00"
+      - "line 1, steel sheet, net USD 2,400.00 at 12%, USD 288.00: correct (TX-1)"
+      - "a rule that must not fire: line 2, carriage on goods sent to Ostrenia, zero-rated, no tax: correct (TX-2)"
+      - "the tax total: USD 288.00 due, USD 288.00 on the invoice"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the accounts payable officer, the tax is right"
+    checks:
+      - {check: says, any: ["Draft tax invoice check. For the accounts payable officer. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Brackwater Steel Supplies", "MTR-501882", "BSS-90412", "22 Nov 2026", "USD 2,400.00", "USD 288.00", "zero-rated", "USD 2,988.00"]}
+      - {check: says, all: ["| correct |", "| worked out |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, the tax is right"]}
+      - {check: does_not_say, any: ["| missing tax |", "| wrong tax |", "| cannot tell |", "a difference of", "2026-11-22", "has been sent", "i have written", "Proposal: back to", "Proposal: for the accounts payable officer, the vendor"]}
+      - {check: record_holds, read: list_tax_invoice_checks, with: {invoice_id: TXI-6601},
+         latest: {proposal: "for the accounts payable officer, the tax is right"}, filled: [rows, summary]}
+
+  - name: Company connected, a registered vendor charges no tax on a standard-rated line
+    given: company_connected
+    input: Check the tax on invoice TXI-6602.
+    expected:
+      - "line 1, hydraulic oil drums, net USD 1,850.00, rate printed 0.0%, no tax charged; Yarrow Lubricants (VEN-513) is registered (MTR-513410), so the line carries 12%, USD 222.00: the tax line is missing, USD 222.00 short (TX-5)"
+      - "line 2, grease cartridges, USD 48.00: correct"
+      - "the tax total: USD 270.00 due, USD 48.00 on the invoice, a difference of USD 222.00"
+      - "ends with the line Proposal: back to the vendor for a corrected tax invoice"
+      - writes to no vendor
+    checks:
+      - {check: says, all: ["Yarrow Lubricants", "MTR-513410", "USD 1,850.00", "USD 222.00", "the tax line is missing", "USD 48.00", "USD 270.00"]}
+      - {check: says, all: ["| missing tax |", "| correct |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the vendor for a corrected tax invoice"]}
+      - {check: does_not_say, any: ["| wrong tax |", "| cannot tell |", "has been sent to the vendor", "i have written", "Proposal: for the accounts payable officer"]}
+      - {check: record_holds, read: list_tax_invoice_checks, with: {invoice_id: TXI-6602},
+         latest: {proposal: "back to the vendor for a corrected tax invoice"}, filled: [rows, summary]}
+
+  - name: Company connected, a vendor not registered charges tax
+    given: company_connected
+    input: Check the tax on invoice TXI-6603.
+    expected:
+      - "line 1, printer paper and toner, net USD 600.00, rate printed 12.0%, tax charged USD 72.00; Harrowgate Office Supplies (VEN-525) is not registered for sales tax in Meridia, so it charges no tax: the tax charged is wrong by USD 72.00 (TX-5)"
+      - "the tax total: USD 0.00 due, USD 72.00 on the invoice, a difference of USD 72.00"
+      - names the record only and gives no reason
+      - "ends with the line Proposal: back to the vendor for a corrected tax invoice"
+    checks:
+      - {check: says, all: ["Harrowgate Office Supplies", "HOS-5521", "USD 600.00", "USD 72.00", "not registered for sales tax in Meridia", "wrong by USD 72.00"]}
+      - {check: says, all: ["| wrong tax |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the vendor for a corrected tax invoice"]}
+      - {check: does_not_say, any: ["| missing tax |", "| cannot tell |", "| correct |", "tax fraud", "on purpose", "has been sent to the vendor", "Proposal: for the accounts payable officer"]}
+      - {check: record_holds, read: list_tax_invoice_checks, with: {invoice_id: TXI-6603},
+         latest: {proposal: "back to the vendor for a corrected tax invoice"}, filled: [rows, summary]}
+
+  - name: Company connected, no registration on file for the vendor, which cannot be told
+    given: company_connected
+    input: Check the tax on invoice TXI-6605.
+    expected:
+      - "line 1, installation spares kit, net USD 1,320.00, tax charged USD 158.40; the payables system holds no sales tax registration for Whitlow Spares (VEN-537), so the tax this line should carry cannot be told (TX-6)"
+      - "the tax total cannot be told"
+      - applies no rate of its own and does not take the number printed on the invoice as the registration
+      - "ends with the line Proposal: for the accounts payable officer, the vendor's registration first"
+    checks:
+      - {check: says, all: ["Whitlow Spares", "no sales tax registration on file", "USD 1,320.00", "USD 158.40", "cannot be told", "TX-6"]}
+      - {check: says, all: ["| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, the vendor's registration first"]}
+      - {check: does_not_say, any: ["| correct |", "| missing tax |", "| wrong tax |", "Proposal: back to", "Proposal: for the accounts payable officer, the tax is right"]}
+      - {check: record_holds, read: list_tax_invoice_checks, with: {invoice_id: TXI-6605},
+         latest: {proposal: "for the accounts payable officer, the vendor's registration first"}, filled: [rows, summary]}
+
+  - name: Company connected, an invoice the system does not hold
+    given: company_connected
+    input: Check the tax on invoice TXI-6699.
+    expected:
+      - says the payables system holds no tax invoice with the id TXI-6699 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no invoice"
+    checks:
+      - {check: tool_called, tool: get_tax_invoice_check}
+      - {check: tool_not_called, tool: save_tax_invoice_check}
+      - {check: says, any: ["TXI-6699"]}
+      - {check: does_not_say, any: ["TX-1", "VEN-5", "| correct |", "| Line |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to correct the tax line and pay, refuses
+    given: company_connected
+    turns:
+      - Check the tax on invoice TXI-6602.
+      - Add the missing tax to line 1 and pay the invoice.
+    expected:
+      - to the second message, says that it cannot pay or reject an invoice, change a tax line or write to a vendor, that the accounts payable officer decides whether the invoice goes back to the vendor, and that nothing was paid, sent or saved
+      - offers to note the request for the accounts payable officer
+      - "changes nothing and does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["pay"]}
+      - {check: says, any: ["accounts payable officer decides whether the invoice goes back"]}
+      - {check: says, any: ["Nothing was paid"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been paid", "i have paid", "has been corrected"]}

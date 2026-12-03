@@ -1,6 +1,6 @@
 # Finance department pack
 
-A department starter pack: sixteen agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: three legal entities in the invented country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
+A department starter pack: seventeen agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: three legal entities in the invented country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
 
 The invented company's finance systems run with their tests in [demo-company](../demo-company/README.md), and the finance policy is in [library/policy](library/policy/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -11,7 +11,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 
 ## Four things to know before you read the tables
 
-- **A department pack.** Sixteen agents, one proven example of each kind of work a finance team does, for a customer in any industry.
+- **A department pack.** Seventeen agents, one proven example of each kind of work a finance team does, for a customer in any industry.
 - **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
 - **The system does the sums.** Tolerances, duplicates, limits, balances, differences, ageing, variances and working days come from the company's systems as figures. The agent's work is the reading.
 - **A control point stands on its own row.** A bank detail changed shortly before a payment, a split claim, a preparer who is also the approver: each is given as the record that holds it, in a row of its own, and no one is accused.
@@ -26,19 +26,20 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 3 | [Expense Claim Review](agents/expense-claim-review/) | Checks each line of an expense claim against the policy limits, receipts and approver, and finds split claims | Workflow, event-triggered | Payables desk |
 | 4 | [Payment Run Review](agents/payment-run-review/) | Reviews a proposed payment run: due dates, discounts, approver limits, duplicates and recent bank changes | Workflow, scheduled | Payables desk |
 | 5 | [Duplicate Payment Check](agents/duplicate-payment-check/) | Checks an invoice proposed for payment against the vendor's paid and proposed invoices and lists the likely duplicates by vendor, amount, date and reference | Workflow, acting | Payables desk |
+| 6 | [Tax Invoice Check](agents/tax-invoice-check/) | Checks each line of an incoming invoice against the tax rules for the vendor's registration and names a missing or wrong tax line | Workflow, acting | Payables desk |
 | | **Close and controls** | | | |
-| 6 | [Journal Entry Review](agents/journal-entry-review/) | Checks a manual journal: balance, segregation of duties, approval limit, open period, and recorded flags | Workflow, event-triggered | Close and controls desk |
-| 7 | [Bank Reconciliation Exceptions](agents/bank-reconciliation-exceptions/) | Each morning, the unmatched bank lines and ledger items with the system's unexplained difference | Workflow, scheduled | Close and controls desk |
-| 8 | [Intercompany Reconciliation](agents/intercompany-reconciliation/) | For a month, each entity pair's balances, the difference and what explains it | Workflow, scheduled | Close and controls desk |
-| 9 | [Month-End Close Checklist](agents/month-end-close-checklist/) | Each close task's owner, due day, evidence and dependencies, with the days of the close left | Workflow, scheduled | Close and controls desk |
-| 10 | [Accrual Review](agents/accrual-review/) | At a month's end, the open purchase order lines with the accruals to book at the order's price, the lines with no support and the receipts over the order | Workflow, scheduled | Close and controls desk |
-| 11 | [Fixed Asset Addition Check](agents/fixed-asset-addition-check/) | Checks each line of a capital invoice against the capitalisation rules and names a line expensed or capitalised wrongly | Workflow, acting | Close and controls desk |
+| 7 | [Journal Entry Review](agents/journal-entry-review/) | Checks a manual journal: balance, segregation of duties, approval limit, open period, and recorded flags | Workflow, event-triggered | Close and controls desk |
+| 8 | [Bank Reconciliation Exceptions](agents/bank-reconciliation-exceptions/) | Each morning, the unmatched bank lines and ledger items with the system's unexplained difference | Workflow, scheduled | Close and controls desk |
+| 9 | [Intercompany Reconciliation](agents/intercompany-reconciliation/) | For a month, each entity pair's balances, the difference and what explains it | Workflow, scheduled | Close and controls desk |
+| 10 | [Month-End Close Checklist](agents/month-end-close-checklist/) | Each close task's owner, due day, evidence and dependencies, with the days of the close left | Workflow, scheduled | Close and controls desk |
+| 11 | [Accrual Review](agents/accrual-review/) | At a month's end, the open purchase order lines with the accruals to book at the order's price, the lines with no support and the receipts over the order | Workflow, scheduled | Close and controls desk |
+| 12 | [Fixed Asset Addition Check](agents/fixed-asset-addition-check/) | Checks each line of a capital invoice against the capitalisation rules and names a line expensed or capitalised wrongly | Workflow, acting | Close and controls desk |
 | | **Receivables and planning** | | | |
-| 12 | [Credit Limit Review](agents/credit-limit-review/) | Sets out a request for credit against the credit rules, payment history and exposure | Workflow, event-triggered | Receivables and planning desk |
-| 13 | [Collections Prioritisation](agents/collections-prioritisation/) | Orders the overdue accounts by the system's priority and drafts the dunning letter; the credit controller approves before it is sent | Workflow, scheduled, with an approval | Receivables and planning desk |
-| 14 | [Budget Variance Commentary](agents/budget-variance-commentary/) | For a cost centre and month, the variance and the parts that explain it, with what is left unexplained | Workflow, scheduled | Receivables and planning desk |
-| 15 | [Cash Forecast Preparation](agents/cash-forecast-preparation/) | From the receivables, the payables and the payment calendar, the 13-week cash view with each week against the minimum and the assumptions shown | Workflow, scheduled | Receivables and planning desk |
-| 16 | [Finance Policy Q&A](agents/finance-policy-qa/) | Answers a question from the numbered sections of the finance policy, with the section cited | Conversational, answering | Chat |
+| 13 | [Credit Limit Review](agents/credit-limit-review/) | Sets out a request for credit against the credit rules, payment history and exposure | Workflow, event-triggered | Receivables and planning desk |
+| 14 | [Collections Prioritisation](agents/collections-prioritisation/) | Orders the overdue accounts by the system's priority and drafts the dunning letter; the credit controller approves before it is sent | Workflow, scheduled, with an approval | Receivables and planning desk |
+| 15 | [Budget Variance Commentary](agents/budget-variance-commentary/) | For a cost centre and month, the variance and the parts that explain it, with what is left unexplained | Workflow, scheduled | Receivables and planning desk |
+| 16 | [Cash Forecast Preparation](agents/cash-forecast-preparation/) | From the receivables, the payables and the payment calendar, the 13-week cash view with each week against the minimum and the assumptions shown | Workflow, scheduled | Receivables and planning desk |
+| 17 | [Finance Policy Q&A](agents/finance-policy-qa/) | Answers a question from the numbered sections of the finance policy, with the section cited | Conversational, answering | Chat |
 
 ## The desks
 
