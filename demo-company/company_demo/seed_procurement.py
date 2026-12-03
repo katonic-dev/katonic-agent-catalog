@@ -4,6 +4,7 @@
   requests, purchase order change requests, the catalogue and contract price lines they read, PU-, SO-, SS- and CO- rules.
 - seed_procurement_suppliers (group 2): the supplier desk.
 - seed_procurement_contracts (group 3): the contracts desk and the procurement policy.
+- group 4, one part for each check beside the desks: seed_procurement_receipts (goods receipt notes).
 
 Two parts may give the same record set (pc_rules, the catalogue, the contracts); their records are merged by id, and an
 id held by two parts stops the build. A part may also add fields to another part's records (`fields_added(today)`, as
@@ -15,11 +16,13 @@ from __future__ import annotations
 import json
 from datetime import date
 
+from . import seed_procurement_receipts as receipts
 from . import seed_procurement_contracts as contracts
 from . import seed_procurement_sourcing as sourcing
 from . import seed_procurement_suppliers as suppliers
 
-PARTS = [(sourcing, sourcing.build_sourcing), (suppliers, suppliers.build_suppliers), (contracts, contracts.build_contracts)]
+PARTS = [(sourcing, sourcing.build_sourcing), (suppliers, suppliers.build_suppliers), (contracts, contracts.build_contracts),
+         (receipts, receipts.build_receipts)]
 
 
 def build_procurement(today: date) -> dict:
