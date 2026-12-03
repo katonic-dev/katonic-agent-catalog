@@ -1,6 +1,6 @@
 # Utilities pack
 
-A starter pack: twelve agents an electricity, water and gas utility can build on the Katonic platform, and the three desks people use them through. They are specified against one invented company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the invented country Meridia.
+A starter pack: eighteen agents an electricity, water and gas utility can build on the Katonic platform, and the three desks people use them through. They are specified against one invented company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the invented country Meridia.
 
 The invented utility's systems run with their tests in [demo-utility](../demo-utility/README.md), and the tariff sections are in [library/tariffs](library/tariffs/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -11,7 +11,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 
 ## Four things to know before you read the tables
 
-- **A starter pack, finished.** Twelve agents, one proven example of each kind of work a utility does, rather than every agent it could use. The banking, retail, insurance and telecom packs show the wider range.
+- **A starter pack, finished.** Eighteen agents, one proven example of each kind of work a utility does, rather than every agent it could use. The banking, retail, insurance and telecom packs show the wider range.
 - **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code.
 - **The system does the sums.** Customers behind a device, minutes off supply, customer minutes interrupted, SAIDI and SAIFI, the headroom on a transformer, the last day a notice may go, instalment amounts: these come from the utility's systems as figures. The agent's work is the reading.
 - **The systems speak the words of the public standard.** Feeders, breakers, reclosers, fuses, transformers, usage points, meter events, outages, switching plans and work orders use the names of the common information model of IEC 61968 and 61970. The invented utility is not an implementation of it and claims no conformance.
@@ -41,6 +41,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 15 | [Contractor Permit to Work Check](agents/contractor-permit-to-work-check/) | Sets a contractor's permit request against the isolation and competency records, check by check, and flags each gap | Workflow, event-triggered | Work Room, Automations |
 | 16 | [Smart Meter Rollout Exception Review](agents/smart-meter-rollout-exception-review/) | For a weekly rollout batch, groups the failed installations by the cause the installer recorded and lists the revisits needed with what each needs | Workflow, event-triggered | Work Room, Automations |
 | 17 | [Disconnection Review](agents/disconnection-review/) | Sets an account proposed for disconnection for arrears against the protection rules, rule by rule, and flags a protected customer | Workflow, event-triggered | Work Room, Automations |
+| 18 | [Capital Project Status Report](agents/capital-project-status-report/) | Drafts a capital project's monthly status report: each milestone against its baseline with the slippage in days, and the forecast at completion against the budget | Workflow, API | Work Room, Automations, the project office's reporting |
 
 ## The desks
 

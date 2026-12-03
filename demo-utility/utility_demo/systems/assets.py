@@ -13,6 +13,7 @@ from ..seed_common import long_date, long_time
 from . import assets_condition
 from . import assets_vegetation
 from . import assets_permits
+from . import assets_capital
 
 KEY = "assets"
 TITLE = "Assets and work"
@@ -444,4 +445,5 @@ def build(ctx: Ctx):
     assets_condition.register(app, ctx)
     assets_vegetation.register(app, ctx)
     assets_permits.register(app, ctx)
+    assets_capital.register(app, ctx)
     return app

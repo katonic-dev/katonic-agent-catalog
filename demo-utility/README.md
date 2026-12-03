@@ -16,7 +16,7 @@ The agents of [the utilities pack](../utilities/README.md) are built against the
 |---|---|---|---|
 | network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 14 |
 | outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; switching plans and the switching rules | 24 |
-| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 21 |
+| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 25 |
 | meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 12 |
 | customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 18 |
 
@@ -142,6 +142,11 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 
 - The read of a proposal measures each protection rule: life support (a register that has not answered cannot be told), an arrangement kept (a broken one protects nothing), an open dispute, and the notices with the days from the final notice to the proposed date (at least 14).
 - A disconnection review is a draft; nothing disconnects anyone or sends a notice.
+
+### Assets capital
+
+- The read of a project measures each milestone against its baseline (done or forecast before or on it is on track, after it slipped by the system's days, no forecast cannot be told) and the forecast at completion against the approved budget, with the amount and share over.
+- A status report is a draft; nothing changes a plan, a budget or an order, or issues the report.
 
 ## Quick start
 
