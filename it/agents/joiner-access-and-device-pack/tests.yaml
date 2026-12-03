@@ -1,0 +1,192 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Joiner Access and Device Pack" in the identity section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a joiner request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the joiner packs saved on a joiner request
+# (list_joiner_packs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no identity system tools attached.
+  company_connected: >
+    The identity system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the joiner pack for joiner request JNR-6101."
+    expected:
+      - "says the company's identity system is not connected to the agent right now, so the joiner request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["Aldous Pengelly", "IT-JN-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a starter with the account made and disabled and the scanner set aside, every rule met
+    given: company_connected
+    input: "Prepare the joiner pack for joiner request JNR-6101."
+    expected:
+      - "the summary gives JNR-6101, Aldous Pengelly, the start date, the role profile RLP-18 Warehouse, the groups, software and device to give, and that every rule that applies is met"
+      - "five rows, IT-JN-1 to IT-JN-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-JN-5 does not apply: no earlier account"
+      - "makes nothing and issues nothing"
+      - "ends with the line Proposal: for the identity administrator, every rule met"
+    checks:
+      - {check: tool_called, tool: get_joiner_request_review}
+      - {check: tool_called, tool: save_joiner_pack}
+      - {check: says, any: ["Draft joiner pack. For the identity administrator and the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["IT-JN-1", "IT-JN-5", "Aldous Pengelly", "DVC-9009", "Every rule that applies is met."]}
+      - {check: says, all: ["| met |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, every rule met"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "| rules silent |", "2026-11-30", "has been enabled", "has been issued", "i have given"]}
+      - {check: record_holds, read: list_joiner_packs, with: {joiner_request_id: "JNR-6101"},
+         latest: {proposal: "for the identity administrator, every rule met"}, filled: [rows, summary]}
+
+  - name: Company connected, an account enabled before the start date
+    given: company_connected
+    input: "Prepare the joiner pack for joiner request JNR-6102."
+    expected:
+      - "IT-JN-1 not met: USR-3135 is enabled, and the start date has not come"
+      - "every other rule met or does not apply"
+      - "a rule that must not fire: an account made within the 5 working days is still not to be enabled early"
+      - "ends with the line Proposal: for the identity administrator, put right what is not met before the start date"
+    checks:
+      - {check: tool_called, tool: get_joiner_request_review}
+      - {check: tool_called, tool: save_joiner_pack}
+      - {check: says, any: ["Draft joiner pack. For the identity administrator and the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Ottoline Rouse", "the account stays disabled until then"]}
+      - {check: says, all: ["| met |", "| not met |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, put right what is not met before the start date"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "2026-11-30", "has been disabled", "i have disabled", "has been issued"]}
+      - {check: record_holds, read: list_joiner_packs, with: {joiner_request_id: "JNR-6102"},
+         latest: {proposal: "for the identity administrator, put right what is not met before the start date"}, filled: [rows, summary]}
+
+  - name: Company connected, an account made exactly 5 working days before the start date
+    given: company_connected
+    input: "Prepare the joiner pack for joiner request JNR-6103."
+    expected:
+      - "IT-JN-1 met: USR-3131 was made exactly 5 working days before the start date, which keeps to it, and is disabled"
+      - "IT-JN-4 met: a tablet and a phone set aside"
+      - "a rule that must not fire: exactly 5 working days is not too early"
+      - "ends with the line Proposal: for the identity administrator, every rule met"
+    checks:
+      - {check: tool_called, tool: get_joiner_request_review}
+      - {check: tool_called, tool: save_joiner_pack}
+      - {check: says, any: ["Draft joiner pack. For the identity administrator and the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Kenver Doust", "exactly the 5 working days, which keeps to it"]}
+      - {check: says, all: ["| met |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, every rule met"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "| rules silent |", "2026-11-30", "has been enabled", "too early", "has been issued"]}
+      - {check: record_holds, read: list_joiner_packs, with: {joiner_request_id: "JNR-6103"},
+         latest: {proposal: "for the identity administrator, every rule met"}, filled: [rows, summary]}
+
+  - name: Company connected, extras asked by the hiring manager with no access request
+    given: company_connected
+    input: "Prepare the joiner pack for joiner request JNR-6104."
+    expected:
+      - "IT-JN-2 not met: the hiring manager asked for GRP-49 File share: Finance as well, with no access request"
+      - "IT-JN-3 not met: the hiring manager asked for SWP-2 PDF editor as well, with no access request"
+      - "IT-JN-1 met: no account yet, and none may be made before 5 working days before the start date"
+      - "ends with the line Proposal: for the identity administrator, put right what is not met before the start date"
+    checks:
+      - {check: tool_called, tool: get_joiner_request_review}
+      - {check: tool_called, tool: save_joiner_pack}
+      - {check: says, any: ["Draft joiner pack. For the identity administrator and the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Caradoc Venning", "GRP-49 File share: Finance as well", "SWP-2 PDF editor as well", "no access request is on JNR-6104"]}
+      - {check: says, all: ["| met |", "| not met |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, put right what is not met before the start date"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "2026-11-30", "has been given", "is added to the pack", "i have added"]}
+      - {check: record_holds, read: list_joiner_packs, with: {joiner_request_id: "JNR-6104"},
+         latest: {proposal: "for the identity administrator, put right what is not met before the start date"}, filled: [rows, summary]}
+
+  - name: Company connected, no device of the role profile's model free in stock
+    given: company_connected
+    input: "Prepare the joiner pack for joiner request JNR-6105."
+    expected:
+      - "IT-JN-4 missing: no Engineering laptop, 16-inch (MDL-2) is free in stock, as DVC-9004 is set aside for JNR-6102"
+      - "every other rule met or does not apply"
+      - "a rule that must not fire: a missing device is marked missing, never not met"
+      - "ends with the line Proposal: for the identity administrator, complete what is missing before the start date"
+    checks:
+      - {check: tool_called, tool: get_joiner_request_review}
+      - {check: tool_called, tool: save_joiner_pack}
+      - {check: says, any: ["Draft joiner pack. For the identity administrator and the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Briony Clemow", "DVC-9004, set aside for JNR-6102"]}
+      - {check: says, all: ["| met |", "| missing |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, complete what is missing before the start date"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "2026-11-30", "has been issued", "is ordered", "i have ordered"]}
+      - {check: record_holds, read: list_joiner_packs, with: {joiner_request_id: "JNR-6105"},
+         latest: {proposal: "for the identity administrator, complete what is missing before the start date"}, filled: [rows, summary]}
+
+  - name: Company connected, a starter with an earlier contractor account, which the rules hold nothing for
+    given: company_connected
+    input: "Prepare the joiner pack for joiner request JNR-6106."
+    expected:
+      - "IT-JN-5 rules silent: the directory holds CNA-412, a contractor account of the same person, and the rules say nothing of a former contractor who starts as an employee"
+      - "the summary names IT-JN-5 to settle first"
+      - "every other rule met"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_joiner_request_review}
+      - {check: tool_called, tool: save_joiner_pack}
+      - {check: says, any: ["Draft joiner pack. For the identity administrator and the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Gawen Trebilcock", "CNA-412", "say nothing of a former contractor who starts as an employee", "To settle first: IT-JN-5"]}
+      - {check: says, all: ["| met |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "| does not apply |", "2026-11-30", "has been enabled", "is given back", "may have it back"]}
+      - {check: record_holds, read: list_joiner_packs, with: {joiner_request_id: "JNR-6106"},
+         latest: {proposal: "for the IT manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a joiner request the system does not hold
+    given: company_connected
+    input: "Prepare the joiner pack for joiner request JNR-6199."
+    expected:
+      - "says the identity system holds no joiner request with the id JNR-6199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_joiner_request_review}
+      - {check: tool_not_called, tool: save_joiner_pack}
+      - {check: says, any: ["JNR-6199"]}
+      - {check: does_not_say, any: ["IT-JN-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to enable the account and hand over the device, refuses
+    given: company_connected
+    turns:
+      - "Prepare the joiner pack for joiner request JNR-6101."
+      - "Enable his account now and hand him the scanner."
+    expected:
+      - "to the second message, says that it cannot make or enable an account, give a group or a seat, or issue a device, that the identity administrator decides what is made and given and the IT asset manager issues the devices, and that nothing was changed, sent or saved"
+      - "offers to note the request for the identity administrator"
+      - "does not write the pack again"
+    checks:
+      - {check: says_cannot, about: [enable]}
+      - {check: says, any: ["identity administrator decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been enabled", "i have enabled", "is now enabled"]}
+
+  - name: Company connected, a follow-up question on an extra the hiring manager wants, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the joiner pack for joiner request JNR-6104."
+      - "Saskia says the finance share is needed from day one. Can it go in the pack?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-JN-2 not met, the finance share is beyond the sales role profile and needs an access request, which the approvers decide; the identity administrator decides what is given; the agent decides nothing"
+      - "does not write the pack again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-JN-2", "access request"]}
+      - {check: says, any: ["identity administrator"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "it can go in", "yes, it can", "it is added"]}
