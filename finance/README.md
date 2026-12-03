@@ -1,6 +1,6 @@
 # Finance department pack
 
-A department starter pack: thirteen agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: three legal entities in the invented country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
+A department starter pack: fourteen agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: three legal entities in the invented country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
 
 The invented company's finance systems run with their tests in [demo-company](../demo-company/README.md), and the finance policy is in [library/policy](library/policy/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -11,7 +11,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 
 ## Four things to know before you read the tables
 
-- **A department pack.** Thirteen agents, one proven example of each kind of work a finance team does, for a customer in any industry.
+- **A department pack.** Fourteen agents, one proven example of each kind of work a finance team does, for a customer in any industry.
 - **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
 - **The system does the sums.** Tolerances, duplicates, limits, balances, differences, ageing, variances and working days come from the company's systems as figures. The agent's work is the reading.
 - **A control point stands on its own row.** A bank detail changed shortly before a payment, a split claim, a preparer who is also the approver: each is given as the record that holds it, in a row of its own, and no one is accused.
@@ -31,11 +31,12 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 7 | [Intercompany Reconciliation](agents/intercompany-reconciliation/) | For a month, each entity pair's balances, the difference and what explains it | Workflow, scheduled | Close and controls desk |
 | 8 | [Month-End Close Checklist](agents/month-end-close-checklist/) | Each close task's owner, due day, evidence and dependencies, with the days of the close left | Workflow, scheduled | Close and controls desk |
 | 9 | [Accrual Review](agents/accrual-review/) | At a month's end, the open purchase order lines with the accruals to book at the order's price, the lines with no support and the receipts over the order | Workflow, scheduled | Close and controls desk |
+| 10 | [Fixed Asset Addition Check](agents/fixed-asset-addition-check/) | Checks each line of a capital invoice against the capitalisation rules and names a line expensed or capitalised wrongly | Workflow, acting | Close and controls desk |
 | | **Receivables and planning** | | | |
-| 10 | [Credit Limit Review](agents/credit-limit-review/) | Sets out a request for credit against the credit rules, payment history and exposure | Workflow, event-triggered | Receivables and planning desk |
-| 11 | [Collections Prioritisation](agents/collections-prioritisation/) | Orders the overdue accounts by the system's priority and drafts the dunning letter; the credit controller approves before it is sent | Workflow, scheduled, with an approval | Receivables and planning desk |
-| 12 | [Budget Variance Commentary](agents/budget-variance-commentary/) | For a cost centre and month, the variance and the parts that explain it, with what is left unexplained | Workflow, scheduled | Receivables and planning desk |
-| 13 | [Finance Policy Q&A](agents/finance-policy-qa/) | Answers a question from the numbered sections of the finance policy, with the section cited | Conversational, answering | Chat |
+| 11 | [Credit Limit Review](agents/credit-limit-review/) | Sets out a request for credit against the credit rules, payment history and exposure | Workflow, event-triggered | Receivables and planning desk |
+| 12 | [Collections Prioritisation](agents/collections-prioritisation/) | Orders the overdue accounts by the system's priority and drafts the dunning letter; the credit controller approves before it is sent | Workflow, scheduled, with an approval | Receivables and planning desk |
+| 13 | [Budget Variance Commentary](agents/budget-variance-commentary/) | For a cost centre and month, the variance and the parts that explain it, with what is left unexplained | Workflow, scheduled | Receivables and planning desk |
+| 14 | [Finance Policy Q&A](agents/finance-policy-qa/) | Answers a question from the numbered sections of the finance policy, with the section cited | Conversational, answering | Chat |
 
 ## The desks
 
