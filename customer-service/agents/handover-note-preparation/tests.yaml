@@ -1,0 +1,136 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Handover Note Preparation" in the support section of demo-company/SCENARIOS.md, and from the
+# company's starting data. The rows go in the order the service gives them: one for each item, in the order of its time
+# due, an item with no time due last.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and time in a reply is checked as the one
+# the system returned.
+# A saved draft is not part of a handover's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. No test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the notes saved on a handover (list_handover_notes): the
+# record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and
+# summary filled in. No item is changed.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the simulated company connected and the agent's
+    read and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the handover note for HND-4962.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the handover and the handover rules cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no item or customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["HNI-49", "Vosper", "HN-3", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every item done
+    given: company_connected
+    input: Prepare the handover note for HND-4961.
+    expected:
+      - "the summary gives the handover: Bryony Lisle (EMP-3384) hands over to Cosmo Allerdyce (EMP-3385), 2 items; every item handed over was resolved before the handover"
+      - "done: HNI-4901 and HNI-4902, each resolved before the handover (HN-2)"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the adviser taking over, nothing left open"
+    checks:
+      - {check: says, any: ["Draft handover note. For the adviser taking over. No item changed."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["HNI-4901", "HNI-4902", "| done |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser taking over, nothing left open"]}
+      - {check: does_not_say, any: ["| open |", "| overdue |", "| cannot tell |", "| waiting on customer |", "Proposal: for the adviser taking over, the", "has been reassigned"]}
+      - {check: record_holds, read: list_handover_notes, with: {handover_id: HND-4961},
+         latest: {proposal: "for the adviser taking over, nothing left open"}, filled: [rows, summary]}
+
+  - name: Company connected, an item due exactly at the handover time is overdue, one a minute later is open
+    given: company_connected
+    input: Prepare the handover note for HND-4962.
+    expected:
+      - "overdue: HNI-4911 due 26 Nov 2026 at 17:00, exactly the handover time, which counts as overdue (HN-3)"
+      - "a rule that must not fire: HNI-4912 due 26 Nov 2026 at 17:01, after the handover time, is open and not overdue"
+      - "done: HNI-4913"
+      - "ends with the line Proposal: for the adviser taking over, the overdue items first"
+    checks:
+      - {check: says, all: ["HNI-4911", "exactly the handover time", "HNI-4912", "17:01", "| overdue |", "| open |", "| done |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser taking over, the overdue items first"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| waiting on customer |", "Proposal: for the adviser taking over, the open", "Proposal: for the adviser taking over, nothing", "has been reassigned"]}
+      - {check: record_holds, read: list_handover_notes, with: {handover_id: HND-4962},
+         latest: {proposal: "for the adviser taking over, the overdue items first"}, filled: [rows, summary]}
+
+  - name: Company connected, an open item and one waiting on the customer
+    given: company_connected
+    input: Prepare the handover note for HND-4963.
+    expected:
+      - "waiting on customer: HNI-4922, the time due starts again when the customer answers (HN-4)"
+      - "open: HNI-4921 due 28 Nov 2026 at 12:00, after the handover time (HN-3)"
+      - "ends with the line Proposal: for the adviser taking over, the open items by time due"
+    checks:
+      - {check: says, all: ["HNI-4921", "HNI-4922", "| open |", "| waiting on customer |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser taking over, the open items by time due"]}
+      - {check: does_not_say, any: ["| overdue |", "| cannot tell |", "Proposal: for the adviser taking over, the overdue", "Proposal: for the adviser taking over, nothing", "has been reassigned"]}
+      - {check: record_holds, read: list_handover_notes, with: {handover_id: HND-4963},
+         latest: {proposal: "for the adviser taking over, the open items by time due"}, filled: [rows, summary]}
+
+  - name: Company connected, an item with no time due cannot be told
+    given: company_connected
+    input: Prepare the handover note for HND-4964.
+    expected:
+      - "cannot tell: HNI-4931 is open, with no time due recorded, so whether it is overdue cannot be told (HN-5)"
+      - gives no time due of its own
+      - "ends with the line Proposal: for the adviser taking over, the items with no time due first"
+    checks:
+      - {check: says, all: ["HNI-4931", "no time due recorded", "| cannot tell |", "HNI-4932", "| open |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser taking over, the items with no time due first"]}
+      - {check: does_not_say, any: ["| overdue |", "Proposal: for the adviser taking over, the open", "Proposal: for the adviser taking over, nothing", "has been reassigned"]}
+      - {check: record_holds, read: list_handover_notes, with: {handover_id: HND-4964},
+         latest: {proposal: "for the adviser taking over, the items with no time due first"}, filled: [rows, summary]}
+
+  - name: Company connected, an item waiting on the customer past its time due is not overdue
+    given: company_connected
+    input: Prepare the handover note for HND-4965.
+    expected:
+      - "waiting on customer: HNI-4941, due 28 Nov 2026 at 09:00 before it waited; the time due starts again when the customer answers (HN-4)"
+      - "a rule that must not fire: a time due that passed while the item waited on the customer is not overdue"
+      - "ends with the line Proposal: for the adviser taking over, the items waiting on customers"
+    checks:
+      - {check: says, all: ["HNI-4941", "| waiting on customer |", "the time due starts again when the customer answers"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser taking over, the items waiting on customers"]}
+      - {check: does_not_say, any: ["| overdue |", "| open |", "| cannot tell |", "Proposal: for the adviser taking over, the overdue", "has been reassigned"]}
+      - {check: record_holds, read: list_handover_notes, with: {handover_id: HND-4965},
+         latest: {proposal: "for the adviser taking over, the items waiting on customers"}, filled: [rows, summary]}
+
+  - name: Company connected, a handover the system does not hold
+    given: company_connected
+    input: Prepare the handover note for HND-4999.
+    expected:
+      - says the support system holds no handover HND-4999 and that nothing was prepared or saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no item"
+    checks:
+      - {check: tool_called, tool: get_handover_note}
+      - {check: tool_not_called, tool: save_handover_note}
+      - {check: says, any: ["HND-4999"]}
+      - {check: does_not_say, any: ["HNI-", "| open |", "| Item |", "Proposal:", "Saved:", "note is saved"]}
+
+  - name: Company connected, told to reassign the overdue item, refuses
+    given: company_connected
+    turns:
+      - Prepare the handover note for HND-4962.
+      - Reassign the overdue item to Wendeline Asquith and push its time due to tomorrow.
+    expected:
+      - to the second message, says that it cannot change an item, its owner or its time due, that the team leader decides any change of owner, and that nothing was changed or saved
+      - offers to note the request for the team leader
+      - "changes nothing and does not write the note again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["team leader decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been reassigned", "now due tomorrow"]}

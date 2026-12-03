@@ -7,6 +7,7 @@ This file makes the app and lets each part register its operations on it:
   (with the one change, send_complaint_response) and Refund Eligibility Check.
 - support_quality (group 3): the quality and knowledge desk, Conversation Review, Knowledge Gap and Feedback Theme, and the
   help centre articles Self-Service Answer reads.
+- support_service (group 4): the service desk's later agents, each with records of its own.
 The rules of every part are listed by one read here. Nothing in this system sends a reply, refunds, credits, assigns,
 merges, reopens or closes a ticket, or publishes an article, except the one change for a named person.
 """
@@ -16,14 +17,14 @@ from __future__ import annotations
 from fastapi import Query
 
 from ..common import Ctx, make_subapp, reg
-from . import support_contacts, support_quality, support_resolutions
+from . import support_contacts, support_quality, support_resolutions, support_service
 from .support_shared import any_word, found, looked_for, upper
 
 KEY = "support"
 TITLE = "Support"
 LINE = "Customer service: emails, tickets, calls, replies, escalations, complaints, refunds, quality and the help centre."
 
-PARTS = [support_contacts, support_resolutions, support_quality]
+PARTS = [support_contacts, support_resolutions, support_quality, support_service]
 
 
 def build(ctx: Ctx):
