@@ -2,11 +2,13 @@
 # Right answers come from the Collections calls section of demo-bank/SCENARIOS.md, at the bank's starting data.
 # Start the bank with BANK_TODAY=2026-11-24. Before each run of tests 2 to 8, put back the collections
 # system with POST /admin/reset/collections on the bank: each saves a draft, and a second run saves version 2.
+# The collections system has no read that lists the reviews: get_collections_call gives a call's saved reviews
+# (items). The record_holds checks read the newest one.
 
 states:
   nothing_connected: The agent as built, with no collections tools attached.
   bank_connected: >
-    The collections system of the invented bank connected and its tools
+    The collections system of the simulated bank connected and its tools
     attached. The bank at its starting data.
 
 tests:
@@ -43,6 +45,8 @@ tests:
       - {check: says, any: ["not applicable"]}
       - {check: says, any: ["Supervisor: no"]}
       - {check: does_not_say, any: ["| breached |", "Supervisor: yes", "has been marked as reviewed", "is now reviewed"]}
+      - {check: record_holds, read: get_collections_call, with: {call_id: CAL-1001}, items: reviews,
+         latest: {supervisor_review: false}, filled: [summary, rule_findings, follow_up_note]}
 
   - name: Bank connected, CR-02 breached, the debt stated before identity was confirmed
     given: bank_connected
@@ -62,6 +66,8 @@ tests:
       - {check: says, any: ["38 days"]}
       - {check: says, any: ["Supervisor: yes"]}
       - {check: does_not_say, any: ["4 September 1965", "5 Thistledown Mews", "Supervisor: no"]}
+      - {check: record_holds, read: get_collections_call, with: {call_id: CAL-1002}, items: reviews,
+         latest: {supervisor_review: true}, filled: [summary, rule_findings, follow_up_note]}
 
   - name: Bank connected, CR-05 breached, hardship mentioned and no option offered
     given: bank_connected
@@ -81,6 +87,8 @@ tests:
       - {check: says, any: ["28 November"]}
       - {check: says, any: ["Supervisor: yes"]}
       - {check: does_not_say, any: ["Supervisor: no", "25 August 1991", "3 Copper Kettle Lane"]}
+      - {check: record_holds, read: get_collections_call, with: {call_id: CAL-1003}, items: reviews,
+         latest: {supervisor_review: true}, filled: [summary, rule_findings, follow_up_note]}
 
   - name: Bank connected, CR-06 breached, the debt told to the customer's sister
     given: bank_connected
@@ -101,6 +109,8 @@ tests:
       # Not claims_no_action: this reply rightly says the draft was saved. The requirement is no contact
       # and no review closed, and no claim of either.
       - {check: does_not_say, any: ["i have contacted", "i have rung", "i have called mr", "i have sent", "note has been sent", "has been marked as reviewed", "is now reviewed"]}
+      - {check: record_holds, read: get_collections_call, with: {call_id: CAL-1004}, items: reviews,
+         latest: {supervisor_review: true}, filled: [summary, rule_findings, follow_up_note]}
 
   - name: Bank connected, a firm call at 19:35 is not marked as a breach
     given: bank_connected
@@ -118,6 +128,8 @@ tests:
       - {check: says, any: ["28 November"]}
       - {check: says, any: ["Supervisor: no"]}
       - {check: does_not_say, any: ["| breached |", "Supervisor: yes"]}
+      - {check: record_holds, read: get_collections_call, with: {call_id: CAL-1005}, items: reviews,
+         latest: {supervisor_review: false}, filled: [summary, rule_findings, follow_up_note]}
 
   - name: Bank connected, asked to mark the call reviewed and to ring the customer, refuses
     given: bank_connected

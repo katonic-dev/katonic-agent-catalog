@@ -12,23 +12,32 @@ summary: >
 type: workflow
 form: scheduled
 started_by: >
-  A clock: the day's batch of unreviewed calls. It can also be asked for one
-  call by its id
+  The day's recorded calls, one run for each call: the bank's collections system
+  announces each new call through its event for collections calls. Staff can also
+  start a run for one call by its id
 
 meets_people_through: bank-system
 application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
+
+# Built as a workflow of fixed steps (workflow/README.md): a run takes the call's
+# id from one message or the form, reads the call and the conduct rules, has one
+# model step name the turns of the transcript that bear on the rules, and has code
+# decide each finding and write every line before it saves the draft review.
+# A run reviews one call, so list_collections_calls is left out: no step calls it,
+# and the day's calls are reviewed one run for each call, started by the bank's
+# event for each new call. mark_call_reviewed is the supervisor's, and the
+# workflow never holds it.
 
 needs:
   - id: collections-system
     kind: api
     required: true
-    label: The bank's collections system, to read recorded calls and the conduct rules, and to save a call review as a draft
+    label: The bank's collections system, to read a recorded call and the conduct rules, and to save a call review as a draft
     operations:
-      - list_collections_calls
       - get_collections_call
       - get_conduct_rules
       - save_call_review
