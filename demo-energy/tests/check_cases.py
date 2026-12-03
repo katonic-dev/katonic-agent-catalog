@@ -54,6 +54,13 @@ CHECKS = {
         "2026-08": "for the environmental adviser, a flaring limit exceeded to report",
         "2026-07": "for the environmental adviser, the return rules are silent",
     }, "2026-11"),
+    "investigation_summary": ("/hse/incidents/%s/summary", {
+        "IR-9101": "for the investigation lead, ready to review",
+        "IR-9102": "for the investigation lead, open points to close",
+        "IR-9103": "for the investigation lead, statements disagree",
+        "IR-9104": "for the investigation lead, open points to close",
+        "IR-9105": "for the investigation lead, the classification is silent",
+    }, "IR-9199"),
     "nomination_check": ("/hydrocarbons/nominations/%s/check", {
         "NOM-5501": "for the lifting coordinator, in line with entitlement and schedule",
         "NOM-5502": "for the lifting coordinator, points that do not agree",
