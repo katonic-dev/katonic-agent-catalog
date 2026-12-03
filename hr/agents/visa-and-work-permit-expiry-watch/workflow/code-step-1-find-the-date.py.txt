@@ -1,0 +1,33 @@
+# Visa and Work Permit Expiry Watch, Code step 1: the period and the employee the message names. The same text as find_the_date in step.py.
+import json
+import re
+
+EMPLOYEE_ID = r"\bEMP-\d{4}\b"
+DATE_IN_WORDS = r"\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{4})\b"
+DATE_KEY = r"\b(\d{4})-(\d{2})-(\d{2})\b"
+NOTHING = "Nothing was checked or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def find_the_date(message):
+    """The date and the employee the message names, as JSON text {"as_at": "2026-11-30", "employee_id": "EMP-3044"}. The
+    date is taken from anywhere in the message as 30 Nov 2026 (or 30 November 2026) or as 2026-11-30, so a sentence, the
+    bare date, "as_at: 30 Nov 2026", "as_at 30 Nov 2026" and the form as JSON all give it, and the same date given twice
+    counts once. An employee id, EMP- and four digits, narrows the watch to that employee. A message that names no date,
+    as the clock's run does ("Watch permit expiries as at ."), gives the date empty: the system then reads the company
+    date. Two different dates, or two employees, stop the run."""
+    text = " ".join(str(message or "").split())
+    dates = ["%s-%02d-%02d" % (year, MONTHS.index(month[:3].title()) + 1, int(day))
+             for day, month, year in re.findall(DATE_IN_WORDS, text, re.I)]
+    dates += ["%s-%s-%s" % found for found in re.findall(DATE_KEY, text)]
+    dates = sorted(set(dates))
+    people = sorted(set(re.findall(EMPLOYEE_ID, text)))
+    if len(dates) > 1 or len(people) > 1:
+        raise SystemExit("The message must name one date and at most one employee, and it names %s. %s"
+                         % (", ".join(dates + people), NOTHING))
+    return json.dumps({"as_at": dates[0] if dates else "", "employee_id": people[0] if people else ""})
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.as_at: read both.
+message = r'''$trigger.message $trigger.as_at'''
+print(find_the_date(message), end="")

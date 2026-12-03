@@ -1,0 +1,54 @@
+id: promotion-case-preparation
+name: Promotion Case Preparation
+pack: hr
+area: People records
+summary: >
+  For one promotion nomination, reads the employee's records against the
+  promotion criteria PM-1 to PM-6 and drafts the case for the promotion panel
+  with what is met and what is not: the grade step, the time in grade, the two
+  latest yearly ratings, the mandatory training on the day of the nomination,
+  any live formal warning and who nominated, as the system measures them. Where
+  the nomination and the grade history disagree it shows both and chooses
+  neither, where a record is missing it says so, and a note withheld as holding
+  personal details takes a row of its own. It promotes no one and changes no
+  record.
+
+type: workflow
+form: acting
+started_by: The line manager or the HR business partner, for one nomination, from Work Room, Automations
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's trigger sends one message with the nomination's id and reads the
+# reply. One read gives the whole case: the nomination, the employee from the
+# register, the grade history, the ratings, the mandatory training records, the
+# count of formal warnings (never their detail) and of notes withheld, and under
+# what the company worked out one row per criterion with a standing and a
+# sentence, the case sentence and the proposal the rules give. So the agent reads
+# no single record or rule apart.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a promotion nomination with every promotion criterion measured, and to save a draft case
+    operations:
+      - get_promotion_case
+      - save_promotion_case
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The promotion panel decides on the promotion. The agent recommends no outcome, promotes no one and changes no grade.
+  - Where the nomination and the grade history give the time in grade otherwise, the agent shows each after its record and chooses neither. The line manager settles it.
+  - The HR business partner completes a record that is missing, such as a rating not recorded. The agent makes up no rating and no date.
+  - A formal warning's detail is never read, and a note withheld as holding personal details is a personal data point in a row of its own. The agent uses, guesses and gives no protected trait.
+
+# Saving a case is a draft kept on the nomination with its author, a time and a
+# version number. It promotes no one and changes no record.
+changes:
+  - {tool: save_promotion_case, waits_for_approval: false}

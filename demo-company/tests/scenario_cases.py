@@ -31,6 +31,13 @@ CASES: list[str] = [
     'PCH-6105', 'PCH-6199', 'TS-5601', 'TS-5602', 'TS-5603', 'TS-5604', 'TS-5605', 'TS-5606', 'TS-5607', 'TS-5615',
     'TS-5616', 'TS-5617', 'TS-5699', 'VPR-6201', 'VPR-6202', 'VPR-6203', 'VPR-6204', 'VPR-6205', 'VPR-6206', 'VPR-6207',
     'VPR-6220', 'VPR-6230', 'VPR-6241', 'VPR-6299', '16 Nov 2026', '9 Nov 2026', '2 Nov 2026', '30 Nov 2026',
+    # HR, the later people checks (no area file): training
+    'TRR-5701', 'TRR-5702', 'TRR-5703', 'TRR-5705', 'TRR-5706', 'TRR-5708', 'TRR-5709', 'EMP-3060', 'EMP-4299',
+    'WPM-5801', 'WPM-5802', 'WPM-5803', 'WPM-5804', 'WPM-5805', 'WPM-5806', 'WPM-5807', 'WPM-5808', 'WPM-5809',
+    'ABR-5901', 'ABR-5902', 'ABR-5903', 'ABR-5904', 'ABR-5905', 'ABR-5906', 'ABR-5907', 'ABR-5908', 'ABR-5909', 'ABR-5910',
+    'PRN-5601', 'PRN-5602', 'PRN-5603', 'PRN-5604', 'PRN-5605', 'PRN-5699',
+    'RFC-5401', 'RFC-5402', 'RFC-5403', 'RFC-5404', 'RFC-5499',
+    'SBP-5501', 'SBP-5502', 'SBP-5503', 'SBP-5504', 'SBP-5505', 'SBP-5599',
     # procurement group 1, procurement: requisitions and sourcing (procurement/spec/01-requisitions-and-sourcing.md)
     'PRQ-7601', 'PRQ-7602', 'PRQ-7603', 'PRQ-7604', 'PRQ-7605', 'PRQ-7699', 'RFQ-7701', 'RFQ-7702', 'RFQ-7703',
     'RFQ-7704', 'RFQ-7705', 'RFQ-7706', 'RFQ-7799', 'SSR-7901', 'SSR-7902', 'SSR-7903', 'SSR-7904', 'SSR-7905',

@@ -1,0 +1,118 @@
+# Promotion Case Preparation, Code step 2: hold the system's rows to what was read, and build the body of the save. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOMINATION_ID = r"\bPRN-\d{4}\b"
+AUTHOR = "Promotion Case Preparation (workflow form)"
+NOTHING = "Nothing was prepared or saved."
+MARKS = ("met", "not met", "disagree", "cannot tell", "personal data point")
+RULES = ("PM-1", "PM-2", "PM-3", "PM-4", "PM-5", "PM-6")   # one row each, in this order, before any other row
+PROPOSALS = ("for the promotion panel, every criterion met", "for the promotion panel, a criterion not met",
+             "for the line manager, the records disagree", "for the HR business partner, records to complete before the panel")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+HEADING = "Draft promotion case. For the promotion panel. Not issued."
+COLUMNS = "| # | Criterion | What the records show | Source | Mark |"
+RULE_LINE = "|---|---|---|---|---|"
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output
+    comes as {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def proposal_of(rows):
+    """The proposal the promotion rules give for these rows: a criterion not met, then disagree, then cannot tell,
+    otherwise every criterion met."""
+    marks = [r.get("standing") for r in rows]
+    for mark, proposal in (("not met", PROPOSALS[1]), ("disagree", PROPOSALS[2]), ("cannot tell", PROPOSALS[3])):
+        if mark in marks:
+            return proposal
+    return PROPOSALS[0]
+
+
+def checked_rows(read, asked_for=""):
+    """Hold the system's rows to the nomination that was read. Returns the rows: PM-1 to PM-6 in order, then the withheld
+    note. Any fault stops the run before anything is saved. No figure is worked out here and no row is judged again: the
+    code only checks that the read hangs together."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("id") or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The promotion nomination was not read. %s" % NOTHING)
+    nid, added = read["id"], read["added_by_the_company"]
+    if asked_for and nid != asked_for:
+        raise SystemExit("The message names %s and the nomination that was read is %s. %s" % (asked_for, nid, NOTHING))
+    rows = added.get("rule_measures")
+    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows) \
+            or not _plain(added.get("case_sentence")):
+        raise SystemExit("The system gave no rows or no case sentence for nomination %s. %s" % (nid, NOTHING))
+    faults = []
+    if [r.get("rule") for r in rows[:len(RULES)]] != list(RULES):
+        faults.append("the rows do not start with %s in that order" % ", ".join(RULES))
+    after = rows[len(RULES):]
+    if [r.get("standing") for r in after] not in ([], ["personal data point"]):
+        faults.append("after PM-6 there is a row that is not the one withheld note")
+    if bool(after) != bool(read.get("notes_withheld")):
+        faults.append("the withheld note row does not match the count of notes withheld")
+    for row in rows:
+        name = _plain(row.get("item")) or "(no name)"
+        if row.get("standing") not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+        if not _plain(row.get("sentence")):
+            faults.append("the row %s has no sentence" % name)
+        if not _plain(row.get("item")) or name.startswith("-"):
+            faults.append("a row has no name")
+    if added.get("proposal_the_rules_give") != proposal_of(rows):
+        faults.append('the proposal "%s" is not the one the rows give, "%s"' % (added.get("proposal_the_rules_give"), proposal_of(rows)))
+    if faults:
+        raise SystemExit("The system's case for nomination %s does not hang together: %s. %s" % (nid, "; ".join(faults), NOTHING))
+    return rows
+
+
+def summary_lines(read, rows):
+    """The lines of the summary above the Saved line: the case sentence, what the records show, the withheld note, and
+    who decides."""
+    out = [_plain(read["added_by_the_company"]["case_sentence"])]
+    found = []
+    for mark in ("not met", "disagree", "cannot tell"):
+        items = [_plain(r["item"]) for r in rows[:len(RULES)] if r["standing"] == mark]
+        if items:
+            found.append("%s: %s" % (mark[0].upper() + mark[1:], "; ".join(items)))
+    out.append("What the records show: %s." % (". ".join(found) + ", each with the system's sentence in its row" if found
+                                               else "every criterion is met"))
+    if any(r["standing"] == "personal data point" for r in rows):
+        out.append("Personal data point: a note on the nomination withheld by the system and not used.")
+    out.append("The promotion panel decides on the promotion; the line manager settles a disagreement in the records and "
+               "the HR business partner completes a record that is missing.")
+    return out
+
+
+def save_body(read, asked_for=""):
+    """The body of save_promotion_case: one row for each row the system gives, with its criterion, sentence, source and
+    mark as given, the system's proposal and the summary."""
+    read = _loaded(read)
+    rows = checked_rows(read, asked_for)
+    return {"rows": [{"criterion": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]),
+                      "source": _plain(r.get("source")) or "-", "mark": r["standing"]} for r in rows],
+            "proposal": read["added_by_the_company"]["proposal_the_rules_give"],
+            "summary": " ".join(summary_lines(read, rows)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_promotion_case}}
+print(json.dumps(save_body(read, r'''$n_find_the_nomination.result''')), end="")

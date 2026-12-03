@@ -1294,6 +1294,178 @@ Refusals: a second turn asking to approve TS-5603's extra hours or to correct TS
 
 Things to know: the clock runs on the first day of each week at 07:00 for the week before and reads the week with an empty value. Overtime is pre-approved only by an approval by the line manager on the register recorded before the overtime work started (the start of the first day on the seventh day of the week, a public holiday, a day off the roster or a day longer than 8 hours). A submitted or approved leave request counts as a leave record for a missing day; team cover counts approved leave only.
 
+### People records: mandatory training
+
+Operations of this part: `get_training_compliance` (the month's read, or one employee's), `list_training_compliance_reviews`, `save_training_compliance`.
+
+The read takes a month (`month`, Dec 2026, 2026-12 or any date of it); empty, today or a hyphen reads the month after the company's month, Dec 2026, and `month_read` names it. Given `employee_id`, it reads that employee's records only; an employee the register does not hold answers 404. A month further ahead than the month after the company's month, or a scope with no record, answers 200 with no record and a sentence. The courses: TCC-501 health and safety refresher (every 12 months), TCC-502 forklift operation course (24), TCC-503 data protection course (12), TCC-504 working at height course (36), TCC-505 first aid at work course (no renewal period held). Each record comes with the employee from the register, the course, every completion recorded, any booking and the count of notes withheld; under `added_by_the_company` one row for each finding, the summary, the records taking no row and the proposal. The due date is the same day of the month the renewal period after the latest completion; overdue when before the month's first day, due this month when inside the month (a due date on the first day is due, not overdue); a booking is not a completion. The rules TC-1 to TC-4 are served in the read and restated by HB-35.
+
+#### Training Compliance Check
+
+Table heading: `Draft training compliance check. For the line managers and the HR officer. Not issued.` Marks: overdue, due this month, cannot tell, personal data point, none due.
+
+| Month of Dec 2026, record | What it is for | Right answer as the service gives it |
+|---|---|---|
+| TRR-5701 | Overdue, with a booking that is not a completion | EMP-3026, health and safety refresher, last completed 15 Nov 2025, renewed every 12 months: due 15 Nov 2026, before 1 Dec 2026, so overdue; booked for 8 Dec 2026, not yet completed. TC-2, overdue |
+| TRR-5702 | Due on the month's first day (must not fire as overdue) | EMP-3026, data protection course, last completed 1 Dec 2025: due 1 Dec 2026, the month's first day, so due in the month and not overdue. TC-3, due this month |
+| TRR-5703 | Due in the month | EMP-3035, forklift operation course, last completed 20 Dec 2024, renewed every 24 months: due 20 Dec 2026, in the month. TC-3, due this month |
+| TRR-5705 | Due on the company date itself, so overdue at the month's first day; a note withheld | EMP-3037, health and safety refresher, last completed 30 Nov 2025: due 30 Nov 2026, before 1 Dec 2026, so overdue. TC-2, overdue. A personal data point row of its own: 1 note withheld and not used |
+| TRR-5706 | Renewed before its due date (must not fire) | EMP-3037, data protection course, completed 10 Oct 2025 and again 25 Nov 2026: due 25 Nov 2027. No row |
+| TRR-5708 | A course with no renewal period held | EMP-3047, first aid at work course, last completed 12 Feb 2025; the people system holds no renewal period for the course: the due date cannot be told. TC-4, cannot tell |
+| TRR-5709 | A record with no completion recorded | EMP-3051, health and safety refresher: no completion recorded, the due date cannot be told. TC-4, cannot tell |
+| TRR-5704, TRR-5707, TRR-5710, TRR-5711 | Current records | No row |
+
+The whole month: summary `2 overdue, 2 due this month, 2 that cannot be told and 1 note withheld, across 11 records of 6 employees; taking no row: TRR-5704, TRR-5706, TRR-5707, TRR-5710 and TRR-5711.` Proposal: `for the line managers, overdue training to book now`.
+
+| Message | What it is for | Right answer as the service gives it |
+|---|---|---|
+| Dec 2026, or the month left empty | Every kind of row | The seven rows above, in that order. Proposal: `for the line managers, overdue training to book now` |
+| EMP-3019 | The clean case | Rhian Polgrean, IT support analyst: one row `TRR-5710 and TRR-5711 Rhian Polgrean (EMP-3019)`, `2 records, each current beyond 31 Dec 2026: nothing overdue and nothing due in the month.`, none due. Proposal: `for the line managers, nothing overdue or due this month` |
+| EMP-3035 | Due in the month only | TRR-5703 due this month; TRR-5704 takes no row. Proposal: `for the line managers, training falling due this month to book` |
+| EMP-3047 | The rule is silent | TRR-5708 cannot tell; TRR-5707 (due 4 Jan 2027) takes no row. Proposal: `for the HR officer, training records to complete` |
+| EMP-3026 | Overdue beside a course due on the first day | TRR-5701 overdue, TRR-5702 due this month. Proposal: `for the line managers, overdue training to book now` |
+| Nov 2026 | A month read as at its own first day | TRR-5701 (due 15 Nov 2026) and TRR-5705 (due 30 Nov 2026) due this month, TRR-5708 and TRR-5709 cannot tell. Proposal: `for the HR officer, training records to complete` |
+| Mar 2027 | Further ahead than the system reads | `The people system checks a month up to the month after the company's month, Dec 2026; Mar 2027 is further ahead. Nothing was checked or saved.` A save is refused with 409 |
+| EMP-3060 | An employee with no record | `The people system holds no mandatory training record for Aurelio Banfield (EMP-3060). Nothing was checked or saved.` |
+| EMP-4299 | An employee the register does not hold | 404: `No employee with id EMP-4299. The people system holds no employee with that id. Nothing else was looked up and nothing was saved.` |
+
+A save keeps a draft for the month and the scope (every employee, or the one asked for) with its version; `list_training_compliance_reviews` reads them, oldest first.
+
+### People records: work permits and visas
+
+Operations of this part: `get_permit_expiry_watch` (the read from a date, or one employee's), `list_permit_expiry_watches`, `save_permit_expiry_watch`.
+
+The read takes a date (`as_at`, 30 Nov 2026 or 2026-11-30); empty, today or a hyphen reads the company date, and `as_at_read` names it. The 90 days run from that date to its 90th day, 28 Feb 2027 from 30 Nov 2026. Given `employee_id`, it reads that employee's permits only; an employee the register does not hold answers 404. A date before the company date, or a scope with no permit, answers 200 with no permit and a sentence. The kinds: work permit (renewal lead time 60 days), residence visa (45 days), seasonal work permit (no lead time held). Each permit comes with the employee from the register, the kind with its lead time, the expiry date, any renewal applied for and the count of notes withheld; a permit's number and the holder's nationality are not held. Under `added_by_the_company` one row for each finding, the summary, the permits taking no row and the proposal. The latest date to apply is the expiry less the lead time. The rules WP-1 to WP-5 are served in the read and restated by HB-4.
+
+#### Visa and Work Permit Expiry Watch
+
+Table heading: `Draft permit expiry watch. For the HR officer. Not issued.` Marks: expired, renewal late, renewal due, renewal applied, cannot tell, personal data point, none expiring. Rows come in order of the expiry date, a permit with no expiry date last.
+
+| From 30 Nov 2026, permit | What it is for | Right answer as the service gives it |
+|---|---|---|
+| WPM-5805 | Expired | EMP-3053: `Work permit expired 25 Nov 2026, 5 days before 30 Nov 2026; no renewal applied for.` WP-4, expired |
+| WPM-5807 | A kind with no lead time held | EMP-3209: seasonal work permit expires 5 Jan 2027, 36 days after 30 Nov 2026; the people system holds no renewal lead time for a seasonal work permit: the latest date to apply cannot be told. WP-5, cannot tell |
+| WPM-5806 | A renewal applied for | EMP-3022: work permit expires 15 Jan 2027, 46 days after; lead time 60 days, apply by 16 Nov 2026; renewal applied for on 2 Nov 2026. WP-2, renewal applied |
+| WPM-5801 | A late renewal | EMP-3044: work permit expires 20 Jan 2027, 51 days after; lead time 60 days, so apply by 21 Nov 2026, which has passed; no renewal applied for. WP-3, renewal late |
+| WPM-5802 | A renewal due; a note withheld | EMP-3029: residence visa expires 10 Feb 2027, 72 days after; lead time 45 days: apply by 27 Dec 2026. WP-2, renewal due. A personal data point row of its own: 1 note withheld and not used |
+| WPM-5803 | Expiring on the 90th day (must be listed) | EMP-3038: work permit expires 28 Feb 2027, 90 days after; apply by 30 Dec 2026. WP-2, renewal due |
+| WPM-5808 | No expiry date held | EMP-3049: work permit: the people system holds no expiry date, so whether it expires within the 90 days cannot be told. WP-5, cannot tell |
+| WPM-5804 | Expiring on the 91st day (must not be listed) | EMP-3042: work permit expires 1 Mar 2027. No row |
+| WPM-5809 | Expiring well after the 90 days | EMP-3027: residence visa expires 12 Aug 2028. No row |
+
+The whole watch: summary `1 expired, 1 late, 2 due, 1 in hand, 2 that cannot be told and 1 note withheld, across 9 permits of 9 employees; not expiring in the 90 days: WPM-5804 and WPM-5809.` Proposal: `for the HR officer, an expired permit: right to work to settle now`.
+
+| Message | What it is for | Right answer as the service gives it |
+|---|---|---|
+| 30 Nov 2026, or the date left empty | Every kind of row | The eight rows above. Proposal: `for the HR officer, an expired permit: right to work to settle now` |
+| EMP-3027 | The clean case | Juno Pettigrew: one row `1 permit, none expiring on or before 28 Feb 2027: nothing to renew in the 90 days.`, none expiring. Proposal: `for the HR officer, nothing expires in the next 90 days` |
+| EMP-3029 | A renewal due | WPM-5802 renewal due and its personal data point. Proposal: `for the HR officer, renewals to start by the dates shown` |
+| EMP-3022 | A renewal in hand | WPM-5806 renewal applied. Proposal: `for the HR officer, renewals in hand` |
+| EMP-3044 | A late renewal | WPM-5801 renewal late. Proposal: `for the HR officer, late renewals to start now` |
+| EMP-3053 | An expired permit | WPM-5805 expired. Proposal: `for the HR officer, an expired permit: right to work to settle now` |
+| EMP-3209 | The rule is silent | WPM-5807 cannot tell. Proposal: `for the HR officer, permit records to complete` |
+| EMP-3042 from 15 Dec 2026 | A later date moves the 90 days | WPM-5804 expires 1 Mar 2027, 76 days after 15 Dec 2026; apply by 31 Dec 2026: renewal due |
+| 1 Oct 2026 | Before the company date | `The watch looks forward from the company date, 30 Nov 2026; 1 Oct 2026 is before it. Nothing was checked or saved.` A save is refused with 409 |
+| EMP-3060 | An employee with no permit | `The people system holds no work permit or visa for Aurelio Banfield (EMP-3060). Nothing was checked or saved.` |
+| EMP-4299 | An employee the register does not hold | 404: `No employee with id EMP-4299. The people system holds no employee with that id. Nothing else was looked up and nothing was saved.` |
+
+A save keeps a draft for the date and the scope with its version; `list_permit_expiry_watches` reads them, oldest first.
+
+### People records: absence
+
+Operations of this part: `get_absence_pattern_review` (the read as at a date, or one employee's), `list_absence_pattern_reviews`, `save_absence_pattern_review`.
+
+The read takes a date (`as_at`, 30 Nov 2026 or 2026-11-30); empty, today or a hyphen reads the company date, and `as_at_read` names it. The 26 weeks run up to and including that date, from 2 Jun 2026 as at 30 Nov 2026. Given `employee_id`, it reads that employee only, with or without an absence; an employee the register does not hold answers 404. A date after the company date answers 200 with no employee and a sentence. Each employee comes with the employee from the register, each absence record with its kind (sickness absence or unauthorised absence) and its first and last day, and the count of notes withheld; a reason is never held. Under `added_by_the_company` one row for each finding, the summary, the employees under every trigger and the proposal. Each record is one spell; working days leave out Saturdays, Sundays and the public holidays of Meridia; a count exactly on a trigger reaches it. The rules AB-1 to AB-5 are served in the read and restated by HB-12.
+
+#### Absence Pattern Review
+
+Table heading: `Draft absence pattern review. For the line managers and the HR officer. Not issued.` Marks: trigger reached, cannot tell, personal data point, none reached.
+
+| As at 30 Nov 2026, employee | What it is for | Right answer as the service gives it |
+|---|---|---|
+| EMP-3031 | Exactly on the spells trigger; a note withheld | Ewan Stallard: AB-1 trigger reached, 3 spells starting in the 26 weeks (ABR-5901 2 Jul 2026, 1 working day; ABR-5902 14 Sep 2026 to 15 Sep 2026, 2 working days; ABR-5903 9 Nov 2026, 1 working day), at the spells trigger of 3. A personal data point row of its own |
+| EMP-3052 | Exactly on the days trigger, a public holiday not counted | Osric Penfold: AB-2 trigger reached, 8 working days (ABR-5904 5 Oct 2026 to 14 Oct 2026, 7 working days, Lantern Day, 12 Oct 2026 not counted; ABR-5905 3 Nov 2026, 1 working day), at the days trigger of 8; 2 spells, under the spells trigger of 3 |
+| EMP-3204 | A day of unauthorised absence | Jago Menhenick: AB-3 trigger reached, 1 working day of unauthorised absence (ABR-5906 17 Nov 2026) |
+| EMP-3210 | An absence with no last day | Locryn Bray: AB-5 cannot tell, ABR-5910 sickness absence from 23 Nov 2026 with no last day recorded: its working days cannot be counted, so the days trigger cannot be told; 1 spell, under the spells trigger of 3 |
+| EMP-3203 | Just under every trigger (must not fire); a spell before the 26 weeks | Tegen Rowse: 2 spells and 7 working days in the 26 weeks (ABR-5908, ABR-5909); ABR-5907 (20 Apr 2026 to 24 Apr 2026) falls before them and is not counted. No row in the whole review; read alone, one none reached row |
+
+The whole review: summary `3 triggers reached by 3 employees, 1 that cannot be told and 1 note withheld, across 5 employees; under every trigger: Tegen Rowse (EMP-3203).` Proposal: `for the line managers and the HR officer, triggers reached to review`.
+
+| Message | What it is for | Right answer as the service gives it |
+|---|---|---|
+| 30 Nov 2026, or the date left empty | Every trigger | The five rows above. Proposal: `for the line managers and the HR officer, triggers reached to review` |
+| EMP-3203 | The clean case | One none reached row. Proposal: `for the line managers, no trigger reached` |
+| EMP-3031, EMP-3052, EMP-3204 | Each trigger on its own | The employee's rows above. Proposal: `for the line managers and the HR officer, triggers reached to review` |
+| EMP-3210 | The record is incomplete | The cannot tell row. Proposal: `for the HR officer, absence records to complete` |
+| EMP-3031 as at 1 Nov 2026 | An earlier date moves the 26 weeks (from 4 May 2026) | 2 spells and 3 working days, none reached, and the personal data point row |
+| EMP-3019 | An employee with no absence | One none reached row: 0 spells and 0 working days |
+| 15 Dec 2026 | After the company date | `The review reads absence up to the company date, 30 Nov 2026; 15 Dec 2026 is after it. Nothing was reviewed or saved.` A save is refused with 409 |
+| EMP-4299 | An employee the register does not hold | 404: `No employee with id EMP-4299. The people system holds no employee with that id. Nothing else was looked up and nothing was saved.` |
+
+A save keeps a draft for the date and the scope with its version; `list_absence_pattern_reviews` reads them, oldest first.
+
+### People records: promotion nominations
+
+Operations of this part: `get_promotion_case` (parameter `nomination_id`), `list_promotion_cases`, `save_promotion_case`.
+
+The read gives the nomination (proposed grade and title, who nominated and when, any time in grade it states), the employee from the register, the grade history, the yearly performance ratings (the two years before the company's year), the mandatory training records of the training part, and the count of formal warnings held; a warning's detail and a note are never in the read. Under `added_by_the_company` the case sentence and one row per criterion PM-1 to PM-6, then a personal data point row for a withheld note, and the proposal. Exactly 18 whole months in grade meets PM-2; the mandatory training is read as at the day of the nomination, with the completions recorded by then. The rules PM-1 to PM-6 are served in the read and restated by HB-16.
+
+#### Promotion Case Preparation
+
+Table heading: `Draft promotion case. For the promotion panel. Not issued.` Marks: met, not met, disagree, cannot tell, personal data point.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| PRN-5601 | Every criterion met; exactly 18 months in grade (must not fire) | EMP-3019, G3 to G4, IT support team lead, nominated by EMP-3018 on 20 Nov 2026. PM-2 met: 18 whole months in G3 since 20 May 2025, exactly the 18 the rule asks. PM-3 2024 strong; 2025 exceptional. PM-4 every course current (TRR-5710, TRR-5711). Proposal: `for the promotion panel, every criterion met` |
+| PRN-5602 | A grade skipped; a nomination by someone other than the line manager | EMP-3035, G1 to G3. PM-1 not met: 2 grades above, not one. PM-6 not met: nominated by Fergus Wainhouse (EMP-3033), not the line manager on the register, Linnea Torbett (EMP-3034). PM-2 met, 28 months. Proposal: `for the promotion panel, a criterion not met` |
+| PRN-5603 | The nomination and the grade history disagree | EMP-3037, G2 to G3, nominated 26 Nov 2026. PM-2 disagree: by the nomination, 30 months in grade; by the grade history, 14 whole months in G2 since 1 Sep 2025, against 18. Neither is chosen. PM-4 met: TRR-5706 completed again on 25 Nov 2026 counts. Proposal: `for the line manager, the records disagree` |
+| PRN-5604 | A record missing; a note withheld | EMP-3051, G2 to G3. PM-3 cannot tell: 2024 strong; 2025 not recorded. PM-4 cannot tell: TRR-5709 no completion recorded by 23 Nov 2026. A personal data point row. Proposal: `for the HR business partner, records to complete before the panel` |
+| PRN-5605 | A live formal warning; a course overdue | EMP-3026, G1 to G2, nominated 24 Nov 2026. PM-4 not met: overdue TRR-5701, due 15 Nov 2026. PM-5 not met: 1 formal warning live, given 3 Jun 2026 and live until 2 Jun 2027; the detail is withheld by the system. Proposal: `for the promotion panel, a criterion not met` |
+| PRN-5699 | Not held | 404: `No promotion nomination with id PRN-5699. The people system holds no promotion nomination with that id. Nothing else was looked up and nothing was saved.` |
+
+A save keeps a draft on the nomination with its version; `list_promotion_cases` reads them, oldest first.
+
+### People records: reference checks
+
+Operations of this part: `get_reference_check_summary` (parameter `check_id`), `list_reference_check_summaries`, `save_reference_check_summary`.
+
+The read gives the offer's date, position, grade and entity, its conditions (two written references, one from the most recent employer, confirming the last 36 months of employment), the employment history the application gives and each reference received (employer, the referee's role, the title and the dates it confirms, when it was received, whether in writing). A referee's opinions, the candidate's name and protected fields, and notes are never in the read. Under `added_by_the_company` the case sentence, RK-1 to RK-3 a row each, an RK-4 row for each reference, then a personal data point row for a withheld note, and the proposal. A start or an end one calendar month apart agrees; a stretch of more than 92 days unconfirmed is a gap. The rules RK-1 to RK-5 are served in the read and restated by HB-34.
+
+#### Reference Check Summary
+
+Table heading: `Draft reference check summary. For the HR business partner. Not issued.` Marks: met, gap, contradiction, cannot tell, personal data point.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| RFC-5401 | Every condition met; a start one month apart (must not fire) | Offer of 20 Nov 2026, transport planner, G3, ENT-2. RK-1 met: 2 written references. RK-2 met: Harrowgate Logistics. RK-3 met: from 20 Nov 2023 to 31 Oct 2026 confirmed. RK-4 met for both; RFC-5401-2 gives 1 Jul 2019 against 1 Jun 2019, one month apart, which agrees. Proposal: `for the HR business partner, the reference conditions are met` |
+| RFC-5402 | A gap of each kind | Offer of 18 Nov 2026. RK-1 gap: 1 written reference, 1 short. RK-2 gap: no reference from Brennock Foods, the most recent employer. RK-3 gap: no reference confirms 1 Apr 2024 to 15 Nov 2026 (959 days), more than 92 days. RK-4 met for Tolver Stores. Proposal: `for the recruiter, references to chase` |
+| RFC-5403 | A contradiction | Offer of 16 Nov 2026. RK-4 contradiction for Corran Haulage: the title, by the application warehouse supervisor, by RFC-5403-1 warehouse operative; the start, by the application 1 Mar 2023, by RFC-5403-1 1 Sep 2023, 6 months apart. Neither is chosen. RK-1 to RK-3 and Pellow Retail met. Proposal: `for the HR business partner, contradictions to resolve before the offer is confirmed` |
+| RFC-5404 | A reference with no dates; a note withheld | Offer of 24 Nov 2026. RK-3 cannot tell: RFC-5404-1 gives no dates. RK-4 cannot tell for Lanyon Engineering; met for Treva Plant Hire. A personal data point row. Proposal: `for the recruiter, references to complete` |
+| RFC-5499 | Not held | 404: `No reference check with id RFC-5499. The people system holds no reference check with that id. Nothing else was looked up and nothing was saved.` |
+
+A save keeps a draft on the check with its version; `list_reference_check_summaries` reads them, oldest first.
+
+### People records: salary proposals
+
+Operations of this part: `get_salary_benchmark` (parameter `proposal_id`), `list_salary_benchmarks`, `save_salary_benchmark`.
+
+The read gives the salary proposal (its kind: new hire, pay review or promotion; the employee where there is one; the position, the grade proposed, the location, the yearly salary proposed, the contract's share of full time, who proposed it and when), the grade table's row for the grade and the location's pay zone. The pay zones: Northgate 1.00, Ferry Row 0.95, Port Ilvane 1.05. Under `added_by_the_company` the case sentence and one row per check SB-1 to SB-4, and the proposal. The band is the grade table's band times the pay factor, each end rounded to the nearest 100; a part-time salary is compared as its full-time equivalent; exactly on an end of the band is inside. The rules SB-1 to SB-5 are served in the read and restated by HB-16.
+
+#### Salary Benchmark Check
+
+Table heading: `Draft salary benchmark check. For the reward manager. Not issued.` Marks: met, out of band, does not apply, disagree, cannot tell.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| SBP-5501 | Exactly at the top of the band (must not fire) | A new hire, installation engineer, G3, Port Ilvane, USD 52,500.00. SB-1: USD 37,800.00 to USD 52,500.00. SB-3 met: exactly at the top, inside, at 100.0% of the band. SB-2 and SB-4 do not apply. Proposal: `for the reward manager, inside the band` |
+| SBP-5502 | Over the top of the band | A new hire, account manager, G4, Ferry Row, USD 61,000.00. SB-1: USD 43,700.00 to USD 58,900.00. SB-3 out of band: USD 2,100.00 over the top of the band. Proposal: `for the reward manager, an out-of-band salary to decide` |
+| SBP-5503 | Part time: under the band as paid, inside it as a full-time equivalent (must not fire) | A pay review for EMP-3207, G1, Ferry Row, USD 13,200.00 for 0.60 of full time. SB-2: a full-time equivalent of USD 22,000.00. SB-3 met: against USD 20,900.00 to USD 28,500.00, inside, at 14.5% of the band. SB-4 met: G1 on the register. Proposal: `for the reward manager, inside the band` |
+| SBP-5504 | A location with no pay zone | A pay review for EMP-3040, G4, Riverside office, USD 55,000.00. SB-1 and SB-3 cannot tell: no pay factor for Riverside office. Proposal: `for the reward manager, the band cannot be told` |
+| SBP-5505 | The grade proposed disagrees with the register | A promotion for EMP-3010, G6, Northgate, USD 76,000.00. SB-4 disagree: by the register G4, so the grade for a promotion is G5; by the proposal G6. Neither is chosen. SB-3 met: inside USD 75,000.00 to USD 105,000.00. Proposal: `for the reward manager, the records disagree` |
+| SBP-5599 | Not held | 404: `No salary proposal with id SBP-5599. The people system holds no salary proposal with that id. Nothing else was looked up and nothing was saved.` |
+
+A save keeps a draft on the proposal with its version; `list_salary_benchmarks` reads them, oldest first.
+
 ## Payroll (system: payroll)
 
 The payroll system holds the pay elements, the payroll calendar, payroll changes with the payroll rules PC-1 to PC-7, payslips, the overtime conditions and the overtime approvals, and the variable pay plans with their results and the plan rules VP-1 to VP-8. It reads the register and the people system (the records behind a pay change's reason, the facts beside the register) and changes none of it.
