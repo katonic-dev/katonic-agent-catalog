@@ -21,4 +21,6 @@ CASES: list[str] = [
     "CGB-4201", "CGB-4202", "CGB-4203", "CGB-4204", "CGB-4205", "CGB-4299", "LEG-4141", "LEG-4142",
     # Airport Tenant Billing Check
     "TBI-7101", "TBI-7102", "TBI-7103", "TBI-7104", "TBI-7105", "TBI-7199", "LSE-7101", "MRE-7102", "TOS-7103",
+    # Safety Report Triage
+    "ASR-8101", "ASR-8102", "ASR-8103", "ASR-8104", "ASR-8105", "ASR-8106", "ASR-8199", "SRT-1", "SRT-2", "SRT-3",
 ]

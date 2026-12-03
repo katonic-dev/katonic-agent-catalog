@@ -1,0 +1,46 @@
+id: safety-report-triage
+name: Safety Report Triage
+pack: aviation
+area: Safety
+summary: >
+  Triages one safety report of the simulated airline against three criteria of
+  its safety management manual: accident, serious incident and mandatory
+  occurrence, with the last day to report a mandatory occurrence to the
+  authority. It reads the report's fixed fields only, so a frightening
+  narrative raises nothing on its own. It prepares the triage for the safety
+  manager. It files nothing with the authority, opens no investigation and
+  grounds no aircraft.
+
+type: workflow
+form: event-triggered
+started_by: A safety report being received, or the safety manager asking for one report
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the report as received and the three criteria measured, each with a standing and a
+# sentence. So the agent holds no other operation and code writes every row.
+needs:
+  - id: engineering-system
+    kind: api
+    required: true
+    label: The airline's engineering system, to read a safety report with the triage criteria measured, and to save a draft safety report triage
+    operations:
+      - get_safety_report_triage
+      - save_safety_report_triage
+
+demo_airline_systems: [engineering]
+
+stops_for_a_person:
+  - The safety manager decides the classification, any report to the authority and any investigation. The agent files nothing and grounds no aircraft.
+  - Where no injury is recorded, the agent marks the accident criterion cannot tell. The safety manager has the report completed.
+  - The agent classifies from the fixed fields only. It reads no meaning into the narrative and judges no reporter.
+
+# Saving a safety report triage is a draft kept with its author, a time and a version number. It leaves the report as it
+# was.
+changes:
+  - {tool: save_safety_report_triage, waits_for_approval: false}
