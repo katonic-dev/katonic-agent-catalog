@@ -1,8 +1,16 @@
-# Aviation agents
+# Aviation pack
 
-Agents for an airline and the airport that is its home base. Each prepares work for a named person at the airline: a duty manager, an engineer, a claims officer or an accountant. None declares an aircraft serviceable, clears a crew member to fly or pays a claim, and the last line of every reply hands the decision to a named role.
+Twelve agents an airline and the airport that is its home base can build on the Katonic platform. They are specified against one simulated company, Wrenmoor Airways, and its simulated home base, Marlow Reach Airport, in the simulated country Meridia. It flies to five stations, keeps a fleet of six aircraft, carries passengers, bags and cargo, rosters its crews, defers and rectifies defects, takes safety reports, buys ground handling and catering, and lets space in its terminal to tenants.
 
-Every agent runs against [`demo-airline`](../demo-airline/), the simulated airline Wrenmoor Airways and its simulated home base, Marlow Reach Airport. Everyone and everything in it is made up.
+The simulated company's systems run with their tests in [demo-airline](../demo-airline/README.md), and the passenger policy is in [library/passenger-policy](library/passenger-policy/README.md) as documents for a knowledge source. To build the pack, read [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md).
+
+Every agent follows one rule: it prepares the work, and a named person decides. No agent declares an aircraft serviceable, clears a crew member to fly or pays a claim, and none rebooks a passenger, moves a flight, files a slot, offloads cargo, bills a tenant, credits a supplier or files a report with an authority. The last line of every workflow's reply hands the decision to a named role.
+
+## Three things to know before you read the table
+
+- **A workflow of fixed steps.** Eleven agents are workflows built once as seven fixed steps: a Code step finds the record in the message, a Tool step reads it, a Code step checks the read, a Tool step saves a draft, a Code step writes the reply. No step is a model step, so the same case gives the same reply every time. Each folder's `workflow/README.md` gives the steps and its `workflow/` folder holds their code.
+- **The system does the sums.** Minutes late, hours of duty and rest, days to a limit, loads against capacity, percentages against a target, amounts against a lease: these come from the company's systems as figures, each with a sentence. A value exactly on a limit meets it, and the system's sentence says so.
+- **Every save is a draft.** A save keeps the draft with its author, a time and a version number, and changes nothing else.
 
 ## The agents
 
@@ -20,3 +28,15 @@ Every agent runs against [`demo-airline`](../demo-airline/), the simulated airli
 | [Safety Report Triage](agents/safety-report-triage/) | Triages one safety report against the criteria SRT-1 to SRT-3 (accident, serious incident, mandatory occurrence) from its fixed fields only: each applies, does not apply or cannot tell, with the day to report by | Workflow of fixed steps | A safety report that is received, or by hand |
 | [Catering Uplift Reconciliation](agents/catering-uplift-reconciliation/) | Reconciles one day's catering uplift from the home base: for each departure, the meals loaded against the meals ordered, marked matches, over-loaded, short-loaded or cannot tell | Workflow of fixed steps | The clock each day, or by hand |
 | [Passenger Policy Q&A](agents/passenger-policy-qa/) | Answers a passenger's question from the passenger policy PSP-1 to PSP-30 only, with the section after every statement: answered, partly answered, not in the policy or the policy disagrees | Conversational, answering | A question in chat |
+
+## How an agent reaches the company's systems
+
+1. **An imported API.** The company gives the platform the OpenAPI file of an API it already runs, and each operation becomes a tool.
+2. **An MCP server**, running inside the company's own cluster.
+3. **A knowledge source.** The passenger policy, indexed with each reader's permissions kept.
+
+To try an agent before your own systems are connected, the simulated company in [`demo-airline/`](../demo-airline/README.md) offers the first two routes, and its [scenario list](../demo-airline/SCENARIOS.md) gives the right answer for every case.
+
+## Simulated data
+
+Wrenmoor Airways and Marlow Reach Airport do not exist. Every flight, aircraft, passenger, crew member, booking, claim, bag, defect, safety report, tenant, invoice and record of them in this repository is simulated, and is labelled as simulated where it appears. No real airline, airport, aircraft type, regulator or rule of passenger rights, flight time limitation, dangerous goods or maintenance is reproduced: every rule here is the simulated company's own, with its own figures.
