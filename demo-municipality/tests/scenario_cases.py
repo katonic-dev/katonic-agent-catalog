@@ -53,5 +53,11 @@ CASES += [
     "FOI-6370", "DOC-6480", "PCL-9401", "RES-3172", "RES-3174", "DEC-451", "DEC-452", "OWE-1550", "OWE-1552", "OWE-1556",
 ]
 
+# The council, parking, housing, finance and records systems.
+CASES += [
+    # Council Meeting Paper Preparation
+    "AGI-4101", "AGI-4102", "AGI-4103", "AGI-4104", "AGI-4105", "AGI-4199",
+]
+
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]

@@ -17,10 +17,10 @@ from .config import MUNICIPALITY_NAME, INVENTED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import benefits, cases, grants, licensing, procurement, registry
+from .systems import benefits, cases, council, grants, licensing, procurement, registry
 
 log = logging.getLogger("demo-municipality")
-SYSTEMS = [registry, licensing, cases, benefits, grants, procurement]
+SYSTEMS = [registry, licensing, cases, benefits, grants, procurement, council]
 
 
 class DemoHeaderMiddleware:
