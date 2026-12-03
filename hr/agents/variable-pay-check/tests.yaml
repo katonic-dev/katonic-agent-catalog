@@ -23,7 +23,7 @@
 states:
   nothing_connected: The agent as built, with no payroll system tools attached.
   company_connected: >
-    The payroll system of the invented company connected and the agent's two
+    The payroll system of the simulated company connected and the agent's two
     tools attached. The service started with COMPANY_TODAY=2026-11-30.
 
 tests:

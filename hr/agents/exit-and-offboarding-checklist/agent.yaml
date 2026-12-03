@@ -23,10 +23,10 @@ meets_people_through: application
 application: Employee relations desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # leaver's id and reads the reply. One read gives the whole case: the leaver
 # record with the employee from the register, each record of the resignation's
 # receipt, the notice, the last day, the leave record, the base salary, each

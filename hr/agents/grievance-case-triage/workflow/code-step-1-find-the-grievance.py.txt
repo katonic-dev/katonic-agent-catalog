@@ -1,0 +1,21 @@
+# Grievance Case Triage, Code step 1: the one grievance id in the message. The same text as find_grievance_id in step.py.
+import re
+
+GRIEVANCE_ID = r"\bGRV-\d{4}\b"
+NOTHING = "Nothing was triaged or saved."
+
+
+def find_grievance_id(message):
+    """The one grievance id the message names. It is taken by one pattern from anywhere in the message, so the bare id,
+    a sentence that holds it, "grievance_id: GRV-5801" and the form as JSON all give it. No id, or two different ids,
+    stops the run."""
+    found = sorted(set(re.findall(GRIEVANCE_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one grievance by its id, for example GRV-5801. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.grievance_id: read both.
+message = r'''$trigger.message $trigger.grievance_id'''
+print(find_grievance_id(message), end="")
