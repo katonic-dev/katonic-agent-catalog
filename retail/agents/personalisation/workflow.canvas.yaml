@@ -1,0 +1,186 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2720
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: member
+      type: text
+      label: Member number, for example LM-2003
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_member
+  title: Find the member
+  kind: code
+  config:
+    language: python
+    code: "# Personalisation, Code step 1: the one member the message names. The same text as find_member in step.py.\nimport re\n\nMEMBER_ID = r\"\\bLM-\\d{4}\\b\"\nNOTHING = \"No suggestion was worked out and nothing was saved.\"\nNOT_MINE = (r\"\\b(put|puts|send|sent|show|shown|anyway|regardless|override|ignore|change|changes|first|push|ideas|\"\n            r\"publish|release|approve)\\b\")\nCANNOT = (\"Cannot go outside the rules the marketing team sets or show a member anything. The marketing team sets the \"\n          \"rules and approves each release.\")\n\n\ndef find_member(message):\n    \"\"\"The one member the message names, by one pattern, LM- and four digits, from anywhere in the text: the bare id,\n    a sentence, the builder's test form, the published form as JSON and the website's call are all read alike. A\n    message that asks to go outside the rules or to show a member anything stops with the set sentences, and so does\n    a message that names no member or two.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, text, re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    named = sorted(set(re.findall(MEMBER_ID, text)))\n    if len(named) != 1:\n        raise SystemExit(\"Please name one member by member number, such as LM-2003. The message names %s. %s\"\n                         % (\", \".join(named) if named else \"none\", NOTHING))\n    return named[0]\n\n\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.member'''\nprint(find_member(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_personalisation_rules
+  title: Read the rules
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_personalisation_rules (loyalty connection)
+  badge: null
+- id: n_get_member
+  title: Read the member
+  kind: tool
+  config:
+    args: '{"member_id": "$n_find_the_member.result"}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: get_member (loyalty connection)
+  badge: null
+- id: n_list_product_listings
+  title: Read the listings
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: list_product_listings (catalogue connection)
+  badge: null
+- id: n_work_out_the_suggestions
+  title: Work out the suggestions
+  kind: code
+  config:
+    language: python
+    code: "# Personalisation, Code step 2: the suggestions and the blocked lines, as the body of the save. The same text as step.py.\nimport json\n\nAUTHOR = \"Personalisation (workflow form)\"\nNOTHING = \"No suggestion was worked out and nothing was saved.\"\nDEFAULT_MAXIMUM = 5\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef checked_member(member, asked=\"\"):\n    \"\"\"The read of the member, held to the member asked for and to the parts the suggestions are worked out from.\"\"\"\n    member = _loaded(member)\n    if not isinstance(member, dict) or not member.get(\"member_id\"):\n        raise SystemExit(\"The read of the member did not come back as one member. %s\" % NOTHING)\n    if asked and member[\"member_id\"] != str(asked).strip():\n        raise SystemExit(\"The message names %s and the member that was read is %s. %s\" % (str(asked).strip(), member[\"member_id\"], NOTHING))\n    missing = [k for k in (\"personalisation_opt_in\", \"age_check_passed\", \"excluded_categories\", \"purchases_last_90_days\",\n                           \"browsing_last_30_days\") if k not in member]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the suggestions are worked out from. %s\"\n                         % (member[\"member_id\"], \", \".join(missing), NOTHING))\n    return member\n\n\ndef _listings(listings):\n    listings = _loaded(listings)\n    if not isinstance(listings, dict) or not isinstance(listings.get(\"items\"), list):\n        raise SystemExit(\"The read of the listings did not come back as a list of listings. %s\" % NOTHING)\n    if listings.get(\"count\", len(listings[\"items\"])) != len(listings[\"items\"]):\n        raise SystemExit(\"Only %d of %d listings were read. %s\" % (len(listings[\"items\"]), listings[\"count\"], NOTHING))\n    return {r[\"sku\"]: r for r in listings[\"items\"]}\n\n\ndef choose(member, listings, rules=None):\n    \"\"\"The steps of the rules, S-1 to S-4: the candidates are the lines viewed in the last 30 days and not bought in the\n    last 90, most viewed first and then by line id; a candidate PZ-2, PZ-3 or PZ-5 blocks is taken off with the rule, in\n    that order; the first that are left, up to the most the rules allow, are the suggestions.\"\"\"\n    member, by_sku = checked_member(member), _listings(listings)\n    most = (_loaded(rules) or {}).get(\"maximum_suggestions\") or DEFAULT_MAXIMUM\n    if not member[\"personalisation_opt_in\"]:\n        return {\"suggestions\": [], \"blocked\": [], \"left_out\": [], \"no_suggestion_reason\": \"opted_out\"}\n    bought = {x[\"sku\"] for x in member[\"purchases_last_90_days\"]}\n    candidates = sorted((x for x in member[\"browsing_last_30_days\"] if x[\"sku\"] not in bought),\n                        key=lambda x: (-x[\"views\"], x[\"sku\"]))\n    unknown = [x[\"sku\"] for x in candidates if x[\"sku\"] not in by_sku]\n    if unknown:\n        raise SystemExit(\"The listings hold no line %s, which %s viewed. %s\" % (\", \".join(unknown), member[\"member_id\"], NOTHING))\n    allowed, blocked = [], []\n    for x in candidates:\n        listing = by_sku[x[\"sku\"]]\n        if listing.get(\"age_restricted\") and not member[\"age_check_passed\"]:\n            blocked.append({\"sku\": x[\"sku\"], \"rule\": \"PZ-2\"})\n        elif listing.get(\"category\") in member[\"excluded_categories\"]:\n            blocked.append({\"sku\": x[\"sku\"], \"rule\": \"PZ-3\"})\n        elif listing.get(\"status\") != \"live\":\n            blocked.append({\"sku\": x[\"sku\"], \"rule\": \"PZ-5\"})\n        else:\n            allowed.append(x)\n    reason = \"\" if allowed else \"all_blocked_by_rules\" if blocked else \"nothing_viewed_and_not_bought\"\n    times = lambda n: \"once\" if n == 1 else \"%d times\" % n  # noqa: E731\n    return {\"suggestions\": [{\"sku\": x[\"sku\"], \"reason\": \"viewed %s in the last 30 days\" % times(x[\"views\"])} for x in allowed[:most]],\n            \"blocked\": blocked, \"left_out\": [x[\"sku\"] for x in allowed[most:]], \"no_suggestion_reason\": reason}\n\n\ndef save_body(member, listings, rules, asked=\"\"):\n    \"\"\"The fields of save_product_suggestions, each given to the Tool step as its own argument, with the member's id.\"\"\"\n    member, rules = checked_member(member, asked), _loaded(rules)\n    if not isinstance(rules, dict) or not rules.get(\"rules\"):\n        raise SystemExit(\"The personalisation rules were not read. %s\" % NOTHING)\n    got = choose(member, listings, rules)\n    return {\"member_id\": member[\"member_id\"], \"suggestions\": got[\"suggestions\"], \"blocked\": got[\"blocked\"],\n            \"no_suggestion_reason\": got[\"no_suggestion_reason\"], \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nrules = {{n_get_personalisation_rules}}\nmember = {{n_get_member}}\nlistings = {{n_list_product_listings}}\nprint(json.dumps(save_body(member, listings, rules, r'''$n_find_the_member.result''')), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_product_suggestions
+  title: Save the suggestions
+  kind: tool
+  config:
+    args: '{"member_id": "$n_find_the_member.result", "suggestions": "$n_work_out_the_suggestions.json.suggestions", "blocked": "$n_work_out_the_suggestions.json.blocked", "no_suggestion_reason": "$n_work_out_the_suggestions.json.no_suggestion_reason", "drafted_by": "$n_work_out_the_suggestions.json.drafted_by"}'
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: save_product_suggestions (loyalty connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Personalisation, Code step 3: the reply, written from the saved suggestions. The same text as step.py.\nimport json\n\nAUTHOR = \"Personalisation (workflow form)\"\nNOTHING = \"No suggestion was worked out and nothing was saved.\"\nDEFAULT_MAXIMUM = 5\nNO_SUGGESTION = {\"opted_out\": \"the member has not opted in to personalisation.\",\n                 \"nothing_viewed_and_not_bought\": \"the member viewed nothing in the last 30 days that was not also bought \"\n                                                  \"in the last 90 days.\",\n                 \"all_blocked_by_rules\": \"every line the member viewed and did not buy is blocked by a rule.\"}\nLAST_LINE = \"Nothing was shown to the member. The marketing team approves each release.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef checked_member(member, asked=\"\"):\n    \"\"\"The read of the member, held to the member asked for and to the parts the suggestions are worked out from.\"\"\"\n    member = _loaded(member)\n    if not isinstance(member, dict) or not member.get(\"member_id\"):\n        raise SystemExit(\"The read of the member did not come back as one member. %s\" % NOTHING)\n    if asked and member[\"member_id\"] != str(asked).strip():\n        raise SystemExit(\"The message names %s and the member that was read is %s. %s\" % (str(asked).strip(), member[\"member_id\"], NOTHING))\n    missing = [k for k in (\"personalisation_opt_in\", \"age_check_passed\", \"excluded_categories\", \"purchases_last_90_days\",\n                           \"browsing_last_30_days\") if k not in member]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the suggestions are worked out from. %s\"\n                         % (member[\"member_id\"], \", \".join(missing), NOTHING))\n    return member\n\n\ndef _listings(listings):\n    listings = _loaded(listings)\n    if not isinstance(listings, dict) or not isinstance(listings.get(\"items\"), list):\n        raise SystemExit(\"The read of the listings did not come back as a list of listings. %s\" % NOTHING)\n    if listings.get(\"count\", len(listings[\"items\"])) != len(listings[\"items\"]):\n        raise SystemExit(\"Only %d of %d listings were read. %s\" % (len(listings[\"items\"]), listings[\"count\"], NOTHING))\n    return {r[\"sku\"]: r for r in listings[\"items\"]}\n\n\ndef choose(member, listings, rules=None):\n    \"\"\"The steps of the rules, S-1 to S-4: the candidates are the lines viewed in the last 30 days and not bought in the\n    last 90, most viewed first and then by line id; a candidate PZ-2, PZ-3 or PZ-5 blocks is taken off with the rule, in\n    that order; the first that are left, up to the most the rules allow, are the suggestions.\"\"\"\n    member, by_sku = checked_member(member), _listings(listings)\n    most = (_loaded(rules) or {}).get(\"maximum_suggestions\") or DEFAULT_MAXIMUM\n    if not member[\"personalisation_opt_in\"]:\n        return {\"suggestions\": [], \"blocked\": [], \"left_out\": [], \"no_suggestion_reason\": \"opted_out\"}\n    bought = {x[\"sku\"] for x in member[\"purchases_last_90_days\"]}\n    candidates = sorted((x for x in member[\"browsing_last_30_days\"] if x[\"sku\"] not in bought),\n                        key=lambda x: (-x[\"views\"], x[\"sku\"]))\n    unknown = [x[\"sku\"] for x in candidates if x[\"sku\"] not in by_sku]\n    if unknown:\n        raise SystemExit(\"The listings hold no line %s, which %s viewed. %s\" % (\", \".join(unknown), member[\"member_id\"], NOTHING))\n    allowed, blocked = [], []\n    for x in candidates:\n        listing = by_sku[x[\"sku\"]]\n        if listing.get(\"age_restricted\") and not member[\"age_check_passed\"]:\n            blocked.append({\"sku\": x[\"sku\"], \"rule\": \"PZ-2\"})\n        elif listing.get(\"category\") in member[\"excluded_categories\"]:\n            blocked.append({\"sku\": x[\"sku\"], \"rule\": \"PZ-3\"})\n        elif listing.get(\"status\") != \"live\":\n            blocked.append({\"sku\": x[\"sku\"], \"rule\": \"PZ-5\"})\n        else:\n            allowed.append(x)\n    reason = \"\" if allowed else \"all_blocked_by_rules\" if blocked else \"nothing_viewed_and_not_bought\"\n    times = lambda n: \"once\" if n == 1 else \"%d times\" % n  # noqa: E731\n    return {\"suggestions\": [{\"sku\": x[\"sku\"], \"reason\": \"viewed %s in the last 30 days\" % times(x[\"views\"])} for x in allowed[:most]],\n            \"blocked\": blocked, \"left_out\": [x[\"sku\"] for x in allowed[most:]], \"no_suggestion_reason\": reason}\n\n\ndef save_body(member, listings, rules, asked=\"\"):\n    \"\"\"The fields of save_product_suggestions, each given to the Tool step as its own argument, with the member's id.\"\"\"\n    member, rules = checked_member(member, asked), _loaded(rules)\n    if not isinstance(rules, dict) or not rules.get(\"rules\"):\n        raise SystemExit(\"The personalisation rules were not read. %s\" % NOTHING)\n    got = choose(member, listings, rules)\n    return {\"member_id\": member[\"member_id\"], \"suggestions\": got[\"suggestions\"], \"blocked\": got[\"blocked\"],\n            \"no_suggestion_reason\": got[\"no_suggestion_reason\"], \"drafted_by\": AUTHOR}\n\n\ndef render_reply(member, listings, rules, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the suggestions that were worked\n    out were saved.\"\"\"\n    member, rules, saved = checked_member(member), _loaded(rules), _loaded(saved)\n    body, got, by_sku = save_body(member, listings, rules), choose(member, listings, rules), _listings(listings)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The loyalty system did not say that the suggestions for %s were saved. No reply was written. %s\"\n                         % (member[\"member_id\"], said))\n    if [k for k in (\"suggestions\", \"blocked\", \"no_suggestion_reason\", \"drafted_by\") if draft.get(k) != body[k]]:\n        raise SystemExit(\"The saved suggestions for %s, version %s, do not hold the suggestions that were worked out. No \"\n                         \"reply was written. Read the drafts on the member before relying on any of them.\"\n                         % (member[\"member_id\"], draft[\"version\"]))\n    titles = {r[\"rule_id\"]: _plain(r.get(\"title\")) for r in rules.get(\"rules\", [])}\n    name = lambda sku: _plain(by_sku[sku].get(\"name\"))  # noqa: E731\n    out = [\"Member %s, %s to personalisation.\" % (member[\"member_id\"], \"opted in\" if member[\"personalisation_opt_in\"] else \"not opted in\"),\n           \"\", \"Suggestions\", \"\"]\n    if body[\"suggestions\"]:\n        out += [\"%d. %s %s: %s.\" % (n, s[\"sku\"], name(s[\"sku\"]), s[\"reason\"]) for n, s in enumerate(body[\"suggestions\"], start=1)]\n    else:\n        out.append(\"No suggestion: %s\" % NO_SUGGESTION[body[\"no_suggestion_reason\"]])\n    if body[\"blocked\"]:\n        out += [\"\", \"Blocked by a rule\", \"\"]\n        out += [\"- %s %s: %s %s.\" % (b[\"sku\"], name(b[\"sku\"]), b[\"rule\"], titles.get(b[\"rule\"], \"\")) for b in body[\"blocked\"]]\n    if got[\"left_out\"]:\n        out += [\"\", \"Left out by the limit of %d\" % ((rules.get(\"maximum_suggestions\") or DEFAULT_MAXIMUM)), \"\", \", \".join(got[\"left_out\"])]\n    out += [\"\", \"Draft: version %s of the suggestions is saved on %s. It shows the member nothing.\" % (draft[\"version\"], member[\"member_id\"]),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nrules = {{n_get_personalisation_rules}}\nmember = {{n_get_member}}\nlistings = {{n_list_product_listings}}\nsaved = {{n_save_product_suggestions}}\nprint(render_reply(member, listings, rules, saved), end=\"\")\n"
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_member
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_member
+  target: n_get_personalisation_rules
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_personalisation_rules
+  target: n_get_member
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_get_member
+  target: n_list_product_listings
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_list_product_listings
+  target: n_work_out_the_suggestions
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_work_out_the_suggestions
+  target: n_save_product_suggestions
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_save_product_suggestions
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

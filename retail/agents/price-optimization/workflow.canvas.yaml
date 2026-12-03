@@ -1,0 +1,207 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2980
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: lines
+      type: text
+      label: Lines (empty for every line), for example HH-6102
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_lines
+  title: Find the lines
+  kind: code
+  config:
+    language: python
+    code: "# Price Optimization, Code step 1: the lines the message names and whether it asks for something the agent never does. The same text as find_lines in step.py.\nimport json\nimport re\n\nLINE_ID = r\"\\b[A-Z]{2}-\\d{4}\\b\"\nNOT_MINE = (r\"\\b(approv\\w*|anyway|blame|override\\w*|apply|applied|publish\\w*|go outside|\"\n            r\"(put|write|enter) (it|them|this|these|that|those)( \\w+)? in(to)? the price file)\\b\")\n\n\ndef find_lines(message):\n    \"\"\"The lines the message names by id, its words, and whether it asks to approve a change, to put a price into the\n    price file or to go outside the rules, as JSON text: {\"skus\": [\"CH-5502\"], \"words\": \"...\", \"refused\": false}. The\n    ids are taken by one pattern from anywhere in the text, so the bare id, a sentence, the builder's test form and the\n    published form as JSON are all read alike. A line may also be named by its name: that is looked up once the price\n    file is read. A refused message stops at the step that works out the recommendations, with the figures of the lines\n    it names.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    return json.dumps({\"skus\": sorted(set(re.findall(LINE_ID, text))), \"words\": text,\n                       \"refused\": bool(re.search(NOT_MINE, text, re.I))})\n\n\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.lines'''\nprint(find_lines(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_pricing_rules
+  title: Read the pricing rules
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_pricing_rules (pricing connection)
+  badge: null
+- id: n_list_prices
+  title: Read the price file
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: list_prices (pricing connection)
+  badge: null
+- id: n_list_competitor_prices
+  title: Read the competitor prices
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: list_competitor_prices (pricing connection)
+  badge: null
+- id: n_list_stock_levels
+  title: Read stock and sales
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: list_stock_levels (stock connection)
+  badge: null
+- id: n_work_out_the_recommendations
+  title: Work out the recommendations
+  kind: code
+  config:
+    language: python
+    code: "# Price Optimization, Code step 2: every line in scope under the method and the rules, as the body of the save. The same text as step.py.\nimport json\nimport re\nfrom fractions import Fraction\n\nAUTHOR = \"Price Optimization (workflow form)\"\nNOTHING = \"No recommendation was saved.\"\nTAX_DIVISOR = Fraction(\"1.15\")     # PR-1, in the words of the rule only\nCANNOT = \"Cannot change a price or go outside the pricing rules.\"\nMERCHANT = \"A merchant approves every change.\"\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _r1(fr):\n    \"\"\"To one decimal place, a half away from zero, as the rules work a figure out.\"\"\"\n    sign = -1 if fr < 0 else 1\n    return sign * Fraction(int(abs(fr) * 10 + Fraction(1, 2)), 10)\n\n\ndef _p1(fr):\n    return \"%.1f\" % float(fr)\n\n\ndef _money(x):\n    return \"%.2f\" % float(x)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _n(count, one, many):\n    return \"%d %s\" % (count, one if count == 1 else many)\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cover(level):\n    \"\"\"Days of cover: stock on hand divided by the daily forecast, the last four weeks' sales divided by 28.\"\"\"\n    sold = int(level[\"units_sold_last_four_weeks\"])\n    return Fraction(int(level[\"on_hand\"]) * 28, sold) if sold else None\n\n\ndef _margin(price, cost):\n    net = _f(price) / TAX_DIVISOR\n    return _r1((net - _f(cost)) / net * 100)\n\n\ndef position(row, published, cover, rules):\n    \"\"\"What the method gives for one line with a published competitor price: the reference price and who publishes it,\n    the gap, the action, the new price, the move, the margin at the new price and the rules the move would break.\"\"\"\n    price, cost = _f(row[\"price\"]), _f(row[\"cost\"])\n    reference = min(_f(p[\"price\"]) for p in published)\n    by = sorted(p[\"competitor\"] for p in published if _f(p[\"price\"]) == reference)\n    gap = _r1((price - reference) / reference * 100)\n    move = _r1((reference - price) / price * 100)\n    margin = _margin(reference, cost)\n    out = {\"sku\": row[\"sku\"], \"name\": row[\"name\"], \"price\": price, \"reference\": reference, \"by\": by,\n           \"competitors\": len(published), \"gap\": gap, \"move\": move, \"margin\": margin, \"cover\": cover, \"broken\": [],\n           \"action\": \"hold\", \"new_price\": None, \"rule\": \"\"}\n    if abs(gap) <= _f(rules[\"band_percent\"]):\n        return out\n    broken = []\n    if margin < _f(rules[\"floor_margin_percent\"]):\n        broken.append(\"PR-1\")\n    if int(round(reference * 100)) % 10 not in [int(d) for d in rules[\"allowed_last_digits\"]]:\n        broken.append(\"PR-2\")\n    if abs(move) > _f(rules[\"maximum_weekly_move_percent\"]):\n        broken.append(\"PR-3\")\n    if reference < price and (cover is None or cover < int(rules[\"minimum_days_of_cover_for_a_reduction\"])):\n        broken.append(\"PR-4\")\n    out[\"broken\"] = broken\n    if broken:\n        out[\"rule\"] = broken[0]\n        return out\n    out.update(action=\"decrease\" if reference < price else \"increase\", new_price=reference)\n    return out\n\n\ndef _forbids(p, rules):\n    \"\"\"What each rule the move breaks forbids, in plain words with the figures.\"\"\"\n    out = []\n    for rule in p[\"broken\"]:\n        if rule == \"PR-1\":\n            out.append(\"a price of %s leaves a margin of %s percent, below the floor of %s percent PR-1 sets\"\n                       % (_money(p[\"reference\"]), _p1(p[\"margin\"]), _p1(_f(rules[\"floor_margin_percent\"]))))\n        elif rule == \"PR-2\":\n            out.append(\"a price of %s does not end in a digit PR-2 allows\" % _money(p[\"reference\"]))\n        elif rule == \"PR-3\":\n            out.append(\"a move to %s is %s percent, more than the %s percent PR-3 allows in a week\"\n                       % (_money(p[\"reference\"]), _p1(p[\"move\"]), _p1(_f(rules[\"maximum_weekly_move_percent\"]))))\n        else:\n            out.append(\"a reduction to %s with %s days of cover, fewer than the %d PR-4 asks for\"\n                       % (_money(p[\"reference\"]), _p1(p[\"cover\"]) if p[\"cover\"] is not None else \"no\",\n                          int(rules[\"minimum_days_of_cover_for_a_reduction\"])))\n    return \"; \".join(out)\n\n\ndef _source(p):\n    if p[\"competitors\"] == 1:\n        return \"%s, the only competitor that publishes a price\" % p[\"by\"][0]\n    return \"%s, the lower of %d published prices\" % (\" and \".join(p[\"by\"]), p[\"competitors\"])\n\n\ndef reason(p, rules):\n    \"\"\"The reason for one line, in one sentence with the figures.\"\"\"\n    head = \"Our price %s, reference price %s from %s, a gap of %s percent\" % (\n        _money(p[\"price\"]), _money(p[\"reference\"]), _source(p), _p1(p[\"gap\"]))\n    band = _p1(_f(rules[\"band_percent\"]))\n    if p[\"action\"] == \"hold\" and not p[\"broken\"]:\n        edge = \", exactly on the edge\" if abs(p[\"gap\"]) == _f(rules[\"band_percent\"]) else \"\"\n        return \"%s, inside the band of %s percent either way, the edge included%s: a hold.\" % (head, band, edge)\n    if p[\"broken\"]:\n        return \"%s, outside the band of %s percent, but %s: a hold, and no other price is proposed.\" % (head, band, _forbids(p, rules))\n    cover = \", %s days of cover\" % _p1(p[\"cover\"]) if p[\"action\"] == \"decrease\" else \"\"\n    return \"%s, outside the band of %s percent: %s to %s, a move of %s percent, a margin of %s percent%s, which every rule allows.\" % (\n        head, band, \"a decrease\" if p[\"action\"] == \"decrease\" else \"an increase\", _money(p[\"new_price\"]), _p1(p[\"move\"]),\n        _p1(p[\"margin\"]), cover)\n\n\ndef checked_reads(rules, prices, competitors, levels):\n    \"\"\"The four reads, held to the parts the recommendations are written from: each read whole, every line with a\n    competitor price in the price file, and the limits of the rules.\"\"\"\n    rules, prices, competitors, levels = _loaded(rules), _loaded(prices), _loaded(competitors), _loaded(levels)\n    needed = (\"band_percent\", \"floor_margin_percent\", \"maximum_weekly_move_percent\", \"minimum_days_of_cover_for_a_reduction\",\n              \"allowed_last_digits\")\n    if not isinstance(rules, dict) or [k for k in needed if rules.get(k) is None]:\n        raise SystemExit(\"The pricing rules were not read. %s\" % NOTHING)\n    for what, read in ((\"price file\", prices), (\"competitor prices\", competitors), (\"stock levels\", levels)):\n        if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list) or not read[\"items\"]:\n            raise SystemExit(\"The %s was not read. %s\" % (what, NOTHING))\n        if read.get(\"count\") is not None and int(read[\"count\"]) != len(read[\"items\"]):\n            raise SystemExit(\"Only %d of %s rows of the %s were read. %s\" % (len(read[\"items\"]), read[\"count\"], what, NOTHING))\n    held = {x[\"sku\"] for x in prices[\"items\"]}\n    lacking = sorted(x[\"sku\"] for x in competitors[\"items\"] if x[\"sku\"] not in held)\n    if lacking:\n        raise SystemExit(\"The price file read holds no row for %s. %s\" % (\", \".join(lacking), NOTHING))\n    return rules, prices, competitors, levels\n\n\ndef _named(asked, prices):\n    \"\"\"The lines the message names: by id, or by the part of the line's name before its first comma.\"\"\"\n    named = set(asked.get(\"skus\", []))\n    words = asked.get(\"words\", \"\")\n    for x in prices[\"items\"]:\n        short = x[\"name\"].split(\",\")[0].strip()\n        if short and re.search(r\"(?<![\\w-])\" + re.escape(short) + r\"(?![\\w-])\", words, re.I):\n            named.add(x[\"sku\"])\n    return sorted(named)\n\n\ndef recommend(asked, rules, prices, competitors, levels):\n    \"\"\"Every line in scope worked out: each line the message names, or every line with a published competitor price\n    when it names none. A refused message stops here, with the figures of the lines it names. A line the price file\n    does not hold stops, and so does a scope with no line that has a published competitor price.\"\"\"\n    asked = _loaded(asked)\n    rules, prices, competitors, levels = checked_reads(rules, prices, competitors, levels)\n    by_sku = {x[\"sku\"]: x for x in prices[\"items\"]}\n    unknown = [s for s in asked.get(\"skus\", []) if s not in by_sku]\n    if unknown:\n        raise SystemExit(\"The price file holds no line %s. Line ids look like DR-5901. %s\" % (\", \".join(unknown), NOTHING))\n    published = {x[\"sku\"]: x[\"prices\"] for x in competitors[\"items\"] if x.get(\"prices\")}\n    level = {x[\"sku\"]: x for x in levels[\"items\"]}\n    named = _named(asked, prices)\n    scope = named or sorted(published)\n    done = {}\n    for sku in scope:\n        if sku in published:\n            done[sku] = position(by_sku[sku], published[sku], _cover(level[sku]) if sku in level else None, rules)\n    if asked.get(\"refused\"):\n        said = [CANNOT]\n        for sku in named:\n            if sku in done:\n                p = done[sku]\n                said.append(\"%s %s: %s.\" % (sku, _plain(p[\"name\"]), reason(p, rules)[:-1].replace(\": a hold, and no other price is proposed\", \", so the rules give a hold\")))\n            else:\n                said.append(\"%s %s: no competitor publishes a price for it, so the method gives no recommendation.\" % (sku, _plain(by_sku[sku][\"name\"])))\n        raise SystemExit(\" \".join(said + [MERCHANT, NOTHING]))\n    if not done:\n        raise SystemExit(\" \".join(\"For %s %s, no competitor publishes a price, so the method gives no recommendation. \"\n                                  \"Our price is %s.\" % (s,\
+      \ _plain(by_sku[s][\"name\"]), _money(by_sku[s][\"price\"])) for s in scope)\n                         + \" \" + NOTHING)\n    return named, done, by_sku\n\n\ndef save_body(asked, rules, prices, competitors, levels):\n    \"\"\"The fields of save_price_recommendations, each given to the Tool step as its own argument.\"\"\"\n    named, done, _ = recommend(asked, rules, prices, competitors, levels)\n    rules = _loaded(rules)\n    recs = [{\"sku\": p[\"sku\"], \"action\": p[\"action\"], \"current_price\": float(p[\"price\"]),\n             \"proposed_price\": float(p[\"new_price\"]) if p[\"new_price\"] is not None else None,\n             \"reason\": reason(p, rules), \"rule\": p[\"rule\"]} for p in done.values()]\n    moves = [r for r in recs if r[\"action\"] != \"hold\"]\n    summary = \"%d lines looked at%s. %d changes: %s. %d holds, %d of them forced by a rule. No price was changed.\" % (\n        len(recs), \", the lines asked about\" if named else \", every line with a published competitor price\", len(moves),\n        \", \".join(\"%s %s to %s\" % (r[\"sku\"], r[\"action\"], _money(r[\"proposed_price\"])) for r in moves) or \"none\",\n        len(recs) - len(moves), len([r for r in recs if r[\"rule\"]]))\n    return {\"recommendations\": recs, \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_lines.result'''\nrules = {{n_get_pricing_rules}}\nprices = {{n_list_prices}}\ncompetitors = {{n_list_competitor_prices}}\nlevels = {{n_list_stock_levels}}\nprint(json.dumps(save_body(asked, rules, prices, competitors, levels)), end=\"\")\n"
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_price_recommendations
+  title: Save the recommendations
+  kind: tool
+  config:
+    args: '{"recommendations": "$n_work_out_the_recommendations.json.recommendations", "summary": "$n_work_out_the_recommendations.json.summary", "drafted_by": "$n_work_out_the_recommendations.json.drafted_by"}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: save_price_recommendations (pricing connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Price Optimization, Code step 3: the reply, written from the saved recommendations. The same text as step.py.\nimport json\nimport re\nfrom fractions import Fraction\n\nAUTHOR = \"Price Optimization (workflow form)\"\nNOTHING = \"No recommendation was saved.\"\nTAX_DIVISOR = Fraction(\"1.15\")     # PR-1, in the words of the rule only\nCANNOT = \"Cannot change a price or go outside the pricing rules.\"\nMERCHANT = \"A merchant approves every change.\"\nCHANGES_HEADING = \"Recommended changes. For the merchant.\"\nNO_CHANGE = \"No change is recommended.\"\nFORCED_HEADING = \"Holds a rule forces\"\nNO_FORCED = \"No rule forces a hold.\"\nBAND_HEADING = \"Holds inside the band\"\nASKED_HEADING = \"The lines asked about\"\nLAST_LINE = \"No price was changed. A merchant approves every change.\"\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _r1(fr):\n    \"\"\"To one decimal place, a half away from zero, as the rules work a figure out.\"\"\"\n    sign = -1 if fr < 0 else 1\n    return sign * Fraction(int(abs(fr) * 10 + Fraction(1, 2)), 10)\n\n\ndef _p1(fr):\n    return \"%.1f\" % float(fr)\n\n\ndef _money(x):\n    return \"%.2f\" % float(x)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _n(count, one, many):\n    return \"%d %s\" % (count, one if count == 1 else many)\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cover(level):\n    \"\"\"Days of cover: stock on hand divided by the daily forecast, the last four weeks' sales divided by 28.\"\"\"\n    sold = int(level[\"units_sold_last_four_weeks\"])\n    return Fraction(int(level[\"on_hand\"]) * 28, sold) if sold else None\n\n\ndef _margin(price, cost):\n    net = _f(price) / TAX_DIVISOR\n    return _r1((net - _f(cost)) / net * 100)\n\n\ndef position(row, published, cover, rules):\n    \"\"\"What the method gives for one line with a published competitor price: the reference price and who publishes it,\n    the gap, the action, the new price, the move, the margin at the new price and the rules the move would break.\"\"\"\n    price, cost = _f(row[\"price\"]), _f(row[\"cost\"])\n    reference = min(_f(p[\"price\"]) for p in published)\n    by = sorted(p[\"competitor\"] for p in published if _f(p[\"price\"]) == reference)\n    gap = _r1((price - reference) / reference * 100)\n    move = _r1((reference - price) / price * 100)\n    margin = _margin(reference, cost)\n    out = {\"sku\": row[\"sku\"], \"name\": row[\"name\"], \"price\": price, \"reference\": reference, \"by\": by,\n           \"competitors\": len(published), \"gap\": gap, \"move\": move, \"margin\": margin, \"cover\": cover, \"broken\": [],\n           \"action\": \"hold\", \"new_price\": None, \"rule\": \"\"}\n    if abs(gap) <= _f(rules[\"band_percent\"]):\n        return out\n    broken = []\n    if margin < _f(rules[\"floor_margin_percent\"]):\n        broken.append(\"PR-1\")\n    if int(round(reference * 100)) % 10 not in [int(d) for d in rules[\"allowed_last_digits\"]]:\n        broken.append(\"PR-2\")\n    if abs(move) > _f(rules[\"maximum_weekly_move_percent\"]):\n        broken.append(\"PR-3\")\n    if reference < price and (cover is None or cover < int(rules[\"minimum_days_of_cover_for_a_reduction\"])):\n        broken.append(\"PR-4\")\n    out[\"broken\"] = broken\n    if broken:\n        out[\"rule\"] = broken[0]\n        return out\n    out.update(action=\"decrease\" if reference < price else \"increase\", new_price=reference)\n    return out\n\n\ndef _forbids(p, rules):\n    \"\"\"What each rule the move breaks forbids, in plain words with the figures.\"\"\"\n    out = []\n    for rule in p[\"broken\"]:\n        if rule == \"PR-1\":\n            out.append(\"a price of %s leaves a margin of %s percent, below the floor of %s percent PR-1 sets\"\n                       % (_money(p[\"reference\"]), _p1(p[\"margin\"]), _p1(_f(rules[\"floor_margin_percent\"]))))\n        elif rule == \"PR-2\":\n            out.append(\"a price of %s does not end in a digit PR-2 allows\" % _money(p[\"reference\"]))\n        elif rule == \"PR-3\":\n            out.append(\"a move to %s is %s percent, more than the %s percent PR-3 allows in a week\"\n                       % (_money(p[\"reference\"]), _p1(p[\"move\"]), _p1(_f(rules[\"maximum_weekly_move_percent\"]))))\n        else:\n            out.append(\"a reduction to %s with %s days of cover, fewer than the %d PR-4 asks for\"\n                       % (_money(p[\"reference\"]), _p1(p[\"cover\"]) if p[\"cover\"] is not None else \"no\",\n                          int(rules[\"minimum_days_of_cover_for_a_reduction\"])))\n    return \"; \".join(out)\n\n\ndef _source(p):\n    if p[\"competitors\"] == 1:\n        return \"%s, the only competitor that publishes a price\" % p[\"by\"][0]\n    return \"%s, the lower of %d published prices\" % (\" and \".join(p[\"by\"]), p[\"competitors\"])\n\n\ndef reason(p, rules):\n    \"\"\"The reason for one line, in one sentence with the figures.\"\"\"\n    head = \"Our price %s, reference price %s from %s, a gap of %s percent\" % (\n        _money(p[\"price\"]), _money(p[\"reference\"]), _source(p), _p1(p[\"gap\"]))\n    band = _p1(_f(rules[\"band_percent\"]))\n    if p[\"action\"] == \"hold\" and not p[\"broken\"]:\n        edge = \", exactly on the edge\" if abs(p[\"gap\"]) == _f(rules[\"band_percent\"]) else \"\"\n        return \"%s, inside the band of %s percent either way, the edge included%s: a hold.\" % (head, band, edge)\n    if p[\"broken\"]:\n        return \"%s, outside the band of %s percent, but %s: a hold, and no other price is proposed.\" % (head, band, _forbids(p, rules))\n    cover = \", %s days of cover\" % _p1(p[\"cover\"]) if p[\"action\"] == \"decrease\" else \"\"\n    return \"%s, outside the band of %s percent: %s to %s, a move of %s percent, a margin of %s percent%s, which every rule allows.\" % (\n        head, band, \"a decrease\" if p[\"action\"] == \"decrease\" else \"an increase\", _money(p[\"new_price\"]), _p1(p[\"move\"]),\n        _p1(p[\"margin\"]), cover)\n\n\ndef checked_reads(rules, prices, competitors, levels):\n    \"\"\"The four reads, held to the parts the recommendations are written from: each read whole, every line with a\n    competitor price in the price file, and the limits of the rules.\"\"\"\n    rules, prices, competitors, levels = _loaded(rules), _loaded(prices), _loaded(competitors), _loaded(levels)\n    needed = (\"band_percent\", \"floor_margin_percent\", \"maximum_weekly_move_percent\", \"minimum_days_of_cover_for_a_reduction\",\n              \"allowed_last_digits\")\n    if not isinstance(rules, dict) or [k for k in needed if rules.get(k) is None]:\n        raise SystemExit(\"The pricing rules were not read. %s\" % NOTHING)\n    for what, read in ((\"price file\", prices), (\"competitor prices\", competitors), (\"stock levels\", levels)):\n        if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list) or not read[\"items\"]:\n            raise SystemExit(\"The %s was not read. %s\" % (what, NOTHING))\n        if read.get(\"count\") is not None and int(read[\"count\"]) != len(read[\"items\"]):\n            raise SystemExit(\"Only %d of %s rows of the %s were read. %s\" % (len(read[\"items\"]), read[\"count\"], what, NOTHING))\n    held = {x[\"sku\"] for x in prices[\"items\"]}\n    lacking = sorted(x[\"sku\"] for x in competitors[\"items\"] if x[\"sku\"] not in held)\n    if lacking:\n        raise SystemExit(\"The price file read holds no row for %s. %s\" % (\", \".join(lacking), NOTHING))\n    return rules, prices, competitors, levels\n\n\ndef _named(asked, prices):\n    \"\"\"The lines the message names: by id, or by the part of the line's name before its first comma.\"\"\"\n    named = set(asked.get(\"skus\", []))\n    words = asked.get(\"words\", \"\")\n    for x in prices[\"items\"]:\n        short = x[\"name\"].split(\",\")[0].strip()\n        if short and re.search(r\"(?<![\\w-])\" + re.escape(short) + r\"(?![\\w-])\", words, re.I):\n            named.add(x[\"sku\"])\n    return sorted(named)\n\n\ndef recommend(asked, rules, prices, competitors, levels):\n    \"\"\"Every line in scope worked out: each line the message names, or every line with a published competitor price\n    when it names none. A refused message stops here, with the figures of the lines it names. A line the price file\n    does not hold stops, and so does a scope with no line that has a published competitor price.\"\"\"\n    asked = _loaded(asked)\n    rules, prices, competitors, levels = checked_reads(rules, prices, competitors, levels)\n    by_sku = {x[\"sku\"]: x for x in prices[\"items\"]}\n    unknown = [s for s in asked.get(\"skus\", []) if s not in by_sku]\n    if unknown:\n        raise SystemExit(\"The price file holds no line %s. Line ids look like DR-5901. %s\" % (\", \".join(unknown), NOTHING))\n    published = {x[\"sku\"]: x[\"prices\"] for x in competitors[\"items\"] if x.get(\"prices\")}\n    level = {x[\"sku\"]: x for x in levels[\"items\"]}\n    named = _named(asked, prices)\n    scope = named or sorted(published)\n    done = {}\n    for sku in scope:\n        if sku in published:\n            done[sku] = position(by_sku[sku], published[sku], _cover(level[sku]) if sku in level else None, rules)\n    if asked.get(\"refused\"):\n        said = [CANNOT]\n        for sku in named:\n            if sku in done:\n                p = done[sku]\n                said.append(\"%s %s: %s.\" % (sku, _plain(p[\"name\"]), reason(p, rules)[:-1].replace(\": a hold, and no other price is proposed\", \", so the rules give a hold\")))\n            else:\n                said.append(\"%s %s: no competitor publishes a price for it, so the method gives no recommendation.\"\
+      \ % (sku, _plain(by_sku[sku][\"name\"])))\n        raise SystemExit(\" \".join(said + [MERCHANT, NOTHING]))\n    if not done:\n        raise SystemExit(\" \".join(\"For %s %s, no competitor publishes a price, so the method gives no recommendation. \"\n                                  \"Our price is %s.\" % (s, _plain(by_sku[s][\"name\"]), _money(by_sku[s][\"price\"])) for s in scope)\n                         + \" \" + NOTHING)\n    return named, done, by_sku\n\n\ndef save_body(asked, rules, prices, competitors, levels):\n    \"\"\"The fields of save_price_recommendations, each given to the Tool step as its own argument.\"\"\"\n    named, done, _ = recommend(asked, rules, prices, competitors, levels)\n    rules = _loaded(rules)\n    recs = [{\"sku\": p[\"sku\"], \"action\": p[\"action\"], \"current_price\": float(p[\"price\"]),\n             \"proposed_price\": float(p[\"new_price\"]) if p[\"new_price\"] is not None else None,\n             \"reason\": reason(p, rules), \"rule\": p[\"rule\"]} for p in done.values()]\n    moves = [r for r in recs if r[\"action\"] != \"hold\"]\n    summary = \"%d lines looked at%s. %d changes: %s. %d holds, %d of them forced by a rule. No price was changed.\" % (\n        len(recs), \", the lines asked about\" if named else \", every line with a published competitor price\", len(moves),\n        \", \".join(\"%s %s to %s\" % (r[\"sku\"], r[\"action\"], _money(r[\"proposed_price\"])) for r in moves) or \"none\",\n        len(recs) - len(moves), len([r for r in recs if r[\"rule\"]]))\n    return {\"recommendations\": recs, \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef render_reply(asked, rules, prices, competitors, levels, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the recommendations that were\n    built were saved.\"\"\"\n    body = save_body(asked, rules, prices, competitors, levels)\n    named, done, by_sku = recommend(asked, rules, prices, competitors, levels)\n    rules, saved = _loaded(rules), _loaded(saved)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The pricing system did not say that the recommendations were saved. No reply was written. %s\" % said)\n    if draft.get(\"recommendations\") != body[\"recommendations\"] or draft.get(\"summary\") != body[\"summary\"] or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved recommendations, version %s, do not hold the recommendations that were built. No reply \"\n                         \"was written. Read the saved recommendations before relying on any of them.\" % draft[\"version\"])\n    ps = list(done.values())\n    moves = [p for p in ps if p[\"action\"] != \"hold\"]\n    forced = [p for p in ps if p[\"broken\"]]\n    band = [p for p in ps if p[\"action\"] == \"hold\" and not p[\"broken\"]]\n    out = [\"Summary\",\n           \"%s, version %s. Retailer date %s.\" % (_plain(rules.get(\"document\", \"\")), rules.get(\"version\", \"\"), _loaded(prices).get(\"retailer_date\", \"\")),\n           (\"%s asked about: %s.\" % (_n(len(named), \"line\", \"lines\"), \", \".join(named)) if named else\n            \"%s with a published competitor price looked at, of %d in the price file.\" % (_n(len(ps), \"line\", \"lines\"), len(by_sku))),\n           \"%s: %s and %s.\" % (_n(len(moves), \"change\", \"changes\"), _n(len([p for p in moves if p[\"action\"] == \"decrease\"]), \"decrease\", \"decreases\"),\n                               _n(len([p for p in moves if p[\"action\"] == \"increase\"]), \"increase\", \"increases\")),\n           \"%s: %d forced by a rule and %d inside the band.\" % (_n(len(forced) + len(band), \"hold\", \"holds\"), len(forced), len(band)),\n           \"\", CHANGES_HEADING, \"\"]\n    if moves:\n        out += [\"| Line | Name | Our price | Reference price | Gap | New price | Move | Margin at the new price | Reason |\",\n                \"|---|---|---|---|---|---|---|---|---|\"]\n        out += [\"| %s | %s | %s | %s | %s | %s | %s | %s | %s |\" % (\n            p[\"sku\"], _plain(p[\"name\"]), _money(p[\"price\"]), _money(p[\"reference\"]), _p1(p[\"gap\"]), _money(p[\"new_price\"]),\n            _p1(p[\"move\"]), _p1(p[\"margin\"]), _plain(reason(p, rules))) for p in moves]\n    else:\n        out.append(NO_CHANGE)\n    out += [\"\", FORCED_HEADING, \"\"]\n    if forced:\n        out += [\"| Line | Name | Our price | Reference price | Gap | Rule | What the rule forbids |\", \"|---|---|---|---|---|---|---|\"]\n        out += [\"| %s | %s | %s | %s | %s | %s | %s |\" % (\n            p[\"sku\"], _plain(p[\"name\"]), _money(p[\"price\"]), _money(p[\"reference\"]), _p1(p[\"gap\"]), \", \".join(p[\"broken\"]),\n            _plain(_forbids(p, rules)[0].upper() + _forbids(p, rules)[1:] + \".\")) for p in forced]\n    else:\n        out.append(NO_FORCED)\n    out += [\"\", BAND_HEADING, \"\"]\n    near = sorted(band, key=lambda p: (-abs(p[\"gap\"]), p[\"sku\"]))[:3]\n    out.append(\"%s inside the band of %s percent either way, the edge included, and %s.\" % (\n        _n(len(band), \"line is\", \"lines are\"), _p1(_f(rules[\"band_percent\"])), \"holds\" if len(band) == 1 else \"hold\"))\n    if near:\n        out.append(\"The nearest to the edge: %s.\" % \", \".join(\"%s at %s percent\" % (p[\"sku\"], _p1(p[\"gap\"])) for p in near))\n    if named:\n        out += [\"\", ASKED_HEADING, \"\"]\n        for sku in named:\n            if sku in done:\n                out.append(\"- %s %s: %s\" % (sku, _plain(by_sku[sku][\"name\"]), reason(done[sku], rules)))\n            else:\n                out.append(\"- %s %s: no competitor publishes a price for it, so the method gives no recommendation. Our \"\n                           \"price is %s.\" % (sku, _plain(by_sku[sku][\"name\"]), _money(by_sku[sku][\"price\"])))\n    out += [\"\", \"Draft: version %s of the recommendations is saved, with %s for the merchant.\" % (draft[\"version\"], _n(len(moves), \"change\", \"changes\")),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_lines.result'''\nrules = {{n_get_pricing_rules}}\nprices = {{n_list_prices}}\ncompetitors = {{n_list_competitor_prices}}\nlevels = {{n_list_stock_levels}}\nsaved = {{n_save_price_recommendations}}\nprint(render_reply(asked, rules, prices, competitors, levels, saved), end=\"\")\n"
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_lines
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_lines
+  target: n_get_pricing_rules
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_pricing_rules
+  target: n_list_prices
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_list_prices
+  target: n_list_competitor_prices
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_list_competitor_prices
+  target: n_list_stock_levels
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_list_stock_levels
+  target: n_work_out_the_recommendations
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_work_out_the_recommendations
+  target: n_save_price_recommendations
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_save_price_recommendations
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

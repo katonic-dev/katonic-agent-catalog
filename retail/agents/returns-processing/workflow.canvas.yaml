@@ -1,0 +1,207 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2980
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: request
+      type: text
+      label: Return request, for example RR-2611-01
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_list_return_requests
+  title: List the requests
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: list_return_requests (orders connection)
+  badge: null
+- id: n_find_the_request
+  title: Find the request
+  kind: code
+  config:
+    language: python
+    code: "# Returns Processing, Code step 1: the one return request the message names, with its order. The same text as find_request in step.py.\nimport json\nimport re\n\nREQUEST_ID = r\"\\bRR-\\d{4}-\\d{2}\\b\"\nNOTHING = \"No assessment was written and nothing was saved.\"\nNOT_MINE = (r\"\\b(approve|approved|approving|refuse|refused|refusing|pay|paid|paying|issue|issued|exception|goodwill|\"\n            r\"send|sent|cancel|cancelled)\\b\")\nCANNOT = (\"Cannot approve or refuse a return, pay a refund or make an exception. A person in the care team approves or \"\n          \"refuses, and anything outside the policy is for the Customer Care Team Leader.\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef find_request(message, requests):\n    \"\"\"The one return request the message names, with its order, as JSON text: {\"request_id\": ..., \"order_number\": ...}.\n    The id is taken by its pattern from anywhere in the text, so the bare id, a sentence, the builder's test form, the\n    published form as JSON and the message of a new request's arrival are all read alike. A message that asks to approve,\n    refuse or pay stops with the set sentences, and so does a message that names no request, two requests, or a request\n    the orders system does not list.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, re.sub(REQUEST_ID, \" \", text), re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    named = sorted(set(re.findall(REQUEST_ID, text)))\n    if len(named) != 1:\n        raise SystemExit(\"The message must name one return request by its number, such as RR-2611-01. It names %s. %s\"\n                         % (\", \".join(named) if named else \"none\", NOTHING))\n    rows = [r for r in (_loaded(requests) or {}).get(\"items\") or [] if r.get(\"request_id\") == named[0]]\n    if not rows:\n        raise SystemExit(\"The orders system holds no return request %s. %s\" % (named[0], NOTHING))\n    return json.dumps({\"request_id\": named[0], \"order_number\": rows[0][\"order_number\"]})\n\n\ntrue, false, null = True, False, None\nrequests = {{n_list_return_requests}}\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.request'''\nprint(find_request(message, requests), end=\"\")\n"
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_return_request
+  title: Read the request
+  kind: tool
+  config:
+    args: '{"request_id": "$n_find_the_request.json.request_id"}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: get_return_request (orders connection)
+  badge: null
+- id: n_get_order
+  title: Read the order
+  kind: tool
+  config:
+    args: '{"order_number": "$n_find_the_request.json.order_number"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: get_order (orders connection)
+  badge: null
+- id: n_get_returns_policy
+  title: Read the policy
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: get_returns_policy (orders connection)
+  badge: null
+- id: n_assess_the_request
+  title: Assess the request
+  kind: code
+  config:
+    language: python
+    code: "# Returns Processing, Code step 2: every condition checked and the proposal, as the body of the save. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Returns Processing (workflow form)\"\nNOTHING = \"No assessment was written and nothing was saved.\"\nEXCLUDED_UNDER = {\"chilled_food\": \"3.1\", \"frozen_food\": \"3.1\", \"fresh_produce\": \"3.1\", \"bakery\": \"3.1\",\n                  \"personal_care\": \"3.2\", \"gift_cards\": \"3.3\", \"made_to_order\": \"3.4\"}\nTRIED_ON = (\"clothing\",)       # 2.3: clothing and footwear. Footwear is in the category clothing.\nREASONS = (\"changed_mind\", \"faulty\", \"damaged_on_arrival\")\nPROPOSAL_WORDS = {\"approve\": \"approve\", \"refuse\": \"refuse\", \"refer_to_a_person\": \"refer to a person\"}\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    return \"%.2f\" % float(x)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _conditions(policy):\n    \"\"\"Each condition of the policy by its number, with its words.\"\"\"\n    return {c[\"condition\"]: c[\"text\"] for s in policy.get(\"sections\", []) for c in s.get(\"conditions\", [])}\n\n\ndef assess(request, order, policy):\n    \"\"\"Every condition checked, in the policy's order, with its result and what the request shows; the proposal; the\n    condition that decides it; and the refund. The first condition that is not met decides a refusal.\"\"\"\n    words = _conditions(policy)\n    window, damage_days = int(policy[\"window_days\"]), int(policy[\"damage_report_days\"])\n    if sorted(policy.get(\"excluded_categories\") or []) != sorted(EXCLUDED_UNDER):\n        raise SystemExit(\"The returns policy lists the excluded categories %s, and this workflow knows %s. %s\"\n                         % (\", \".join(policy.get(\"excluded_categories\") or []) or \"none\", \", \".join(sorted(EXCLUDED_UNDER)), NOTHING))\n    if request[\"reason\"] not in REASONS:\n        raise SystemExit(\"Return request %s gives the reason %s, which this workflow does not read. %s\"\n                         % (request[\"request_id\"], request[\"reason\"], NOTHING))\n    rows = []\n\n    def row(condition, result, shows):\n        if condition not in words:\n            raise SystemExit(\"The returns policy has no condition %s. %s\" % (condition, NOTHING))\n        rows.append({\"condition\": condition, \"result\": result, \"note\": shows})\n\n    day, category, reason = int(request[\"days_since_delivery\"]), request[\"category\"], request[\"reason\"]\n    opened = request[\"condition_reported\"] == \"opened\"\n    deciding = None\n\n    def decide(proposal, condition):\n        nonlocal deciding\n        if deciding is None:\n            deciding = (proposal, condition)\n\n    # 4.1 the order\n    bought = sum(int(x[\"quantity\"]) for x in order.get(\"lines\", []) if x.get(\"sku\") == request[\"sku\"])\n    on_order = bought > 0 and order.get(\"order_number\") == request[\"order_number\"]\n    if on_order and int(request[\"quantity\"]) <= bought:\n        row(\"4.1\", \"met\", \"%s is a line of order %s: %d asked for, %d bought.\" % (request[\"item\"], request[\"order_number\"], int(request[\"quantity\"]), bought))\n    else:\n        row(\"4.1\", \"not_met\", \"%s is %s of order %s: %d asked for, %d bought.\" % (\n            request[\"item\"], \"a line\" if on_order else \"not a line\", request[\"order_number\"], int(request[\"quantity\"]), bought))\n        decide(\"refuse\", \"4.1\")\n\n    seen = \"Asked for on %s, day %d after delivery on %s\" % (request[\"requested_on\"], day, request[\"delivered_on\"])\n    if reason == \"damaged_on_arrival\":\n        photo = \"a photograph attached\" if request.get(\"photo_attached\") else \"no photograph attached\"\n        if day <= damage_days:\n            met = bool(request.get(\"photo_attached\"))\n            row(\"5.1\", \"met\" if met else \"not_met\", \"Damage on arrival reported on day %d, with %s.\" % (day, photo))\n            decide(\"approve\" if met else \"refuse\", \"5.1\")\n        else:\n            row(\"5.1\", \"not_met\", \"Damage on arrival reported on day %d, after day %d, with %s.\" % (day, damage_days, photo))\n            row(\"5.3\", \"met\", \"Damage reported on day %d, after day %d: the policy does not decide it.\" % (day, damage_days))\n            decide(\"refer_to_a_person\", \"5.3\")\n    elif reason == \"faulty\":\n        met = day <= window\n        row(\"5.2\", \"met\" if met else \"not_met\", \"A fault reported on day %d, the item %s.\" % (day, request[\"condition_reported\"]))\n        if not met:\n            decide(\"refuse\", \"5.2\")\n    else:\n        if day <= window:\n            row(\"1.1\", \"met\", \"%s: inside the window of %d days.\" % (seen, window))\n        else:\n            row(\"1.2\", \"not_met\", \"%s: after day %d.\" % (seen, window))\n            decide(\"refuse\", \"1.2\")\n\n    if reason != \"damaged_on_arrival\":\n        for condition in (\"3.1\", \"3.2\", \"3.3\", \"3.4\"):\n            if EXCLUDED_UNDER.get(category) == condition:\n                row(condition, \"not_met\", \"The category is %s, returned %s.\" % (\n                    category, \"with a fault\" if reason == \"faulty\" else \"for a change of mind\"))\n                decide(\"refuse\", condition)\n            else:\n                row(condition, \"does_not_apply\", \"The category is %s.\" % category)\n\n    if reason == \"changed_mind\":\n        if not opened:\n            row(\"2.1\", \"met\", \"The request reports the item %s.\" % request[\"condition_reported\"])\n        elif category in TRIED_ON:\n            row(\"2.2\", \"does_not_apply\", \"The request reports the item opened. It is clothing or footwear, so condition 2.3 decides.\")\n            row(\"2.3\", \"does_not_apply\", \"Whether it was only tried on indoors with the labels attached rests on the customer's words, which a person reads.\")\n            decide(\"refer_to_a_person\", \"2.3\")\n        else:\n            row(\"2.2\", \"not_met\", \"The request reports the item opened, for a change of mind, with no fault reported.\")\n            decide(\"refuse\", \"2.2\")\n    elif reason == \"faulty\":\n        decide(\"approve\", \"5.2\")\n\n    if deciding is None:\n        decide(\"approve\", \"1.1\")\n    proposal, condition = deciding\n    refund = Fraction(0)\n    if proposal == \"approve\":\n        refund = _f(request[\"unit_price\"]) * int(request[\"quantity\"])\n        row(\"4.2\", \"met\", \"%d x %s at %s: a refund of %s.\" % (int(request[\"quantity\"]), request[\"item\"], _money(request[\"unit_price\"]), _money(refund)))\n    return {\"conditions\": rows, \"proposed_decision\": proposal, \"deciding_condition\": condition,\n            \"refund_amount\": float(_money(refund))}\n\n\ndef _message(request, found, words):\n    \"\"\"The draft message to the customer, in plain words, with no promise of a date.\"\"\"\n    start = \"Thank you for your return request %s for the %s.\" % (request[\"request_id\"], request[\"item\"])\n    c = found[\"deciding_condition\"]\n    if found[\"proposed_decision\"] == \"approve\":\n        return (\"%s It meets our Returns Policy under condition %s. Once a colleague in our care team has approved it, the \"\n                \"refund of USD %s goes back to the payment method used for the order.\" % (start, c, _money(found[\"refund_amount\"])))\n    if found[\"proposed_decision\"] == \"refuse\":\n        shows = next(r[\"note\"] for r in found[\"conditions\"] if r[\"condition\"] == c)\n        return (\"%s Our Returns Policy does not take this item back under condition %s, which says: %s What the request \"\n                \"shows: %s\" % (start, c, words[c], shows))\n    return \"%s A colleague is looking at your request and will be in touch.\" % start\n\n\ndef checked_reads(asked, request, order, policy):\n    \"\"\"The reads held to the request asked for and to the fields the assessment is written from.\"\"\"\n    asked, request, order, policy = _loaded(asked), _loaded(request), _loaded(order), _loaded(policy)\n    if not isinstance(request, dict) or request.get(\"request_id\") != asked[\"request_id\"]:\n        raise SystemExit(\"The request that was read is not %s. %s\" % (asked[\"request_id\"], NOTHING))\n    if not isinstance(order, dict) or order.get(\"order_number\") != asked[\"order_number\"]:\n        raise SystemExit(\"The order that was read is not %s, the order of request %s. %s\" % (asked[\"order_number\"], asked[\"request_id\"], NOTHING))\n    missing = [k for k in (\"order_number\", \"requested_on\", \"sku\", \"item\", \"category\", \"quantity\", \"unit_price\", \"reason\",\n                           \"condition_reported\", \"delivered_on\", \"days_since_delivery\") if request.get(k) in (None, \"\")]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the assessment is written from. %s\" % (asked[\"request_id\"], \", \".join(missing), NOTHING))\n    if not isinstance(policy, dict) or not policy.get(\"sections\") or \"window_days\" not in policy:\n        raise SystemExit(\"The returns policy was not read. %s\" % NOTHING)\n    return asked, request, order, policy\n\n\ndef save_body(asked, request, order, policy):\n    \"\"\"The fields of save_return_assessment, each given to the Tool step as its own argument.\"\"\"\n    asked, request, order, policy = checked_reads(asked, request, order, policy)\n    found = assess(request, order, policy)\n    summary = \"Proposal: %s under condition %s%s. %d conditions checked.\" % (\n        PROPOSAL_WORDS[found[\"proposed_decision\"]], found[\"deciding_condition\"],\n        \", refund %s\" % _money(found[\"refund_amount\"]) if found[\"proposed_decision\"] == \"approve\" else \", no refund\",\n        len(found[\"conditions\"]))\n    return {\"request_id\": asked[\"request_id\"\
+      ], \"conditions\": found[\"conditions\"], \"proposed_decision\": found[\"proposed_decision\"],\n            \"refund_amount\": found[\"refund_amount\"], \"customer_message\": _message(request, found, _conditions(policy)),\n            \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_request.result'''\nrequest = {{n_get_return_request}}\norder = {{n_get_order}}\npolicy = {{n_get_returns_policy}}\nprint(json.dumps(save_body(asked, request, order, policy)), end=\"\")\n"
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_return_assessment
+  title: Save the assessment
+  kind: tool
+  config:
+    args: '{"request_id": "$n_assess_the_request.json.request_id", "conditions": "$n_assess_the_request.json.conditions", "proposed_decision": "$n_assess_the_request.json.proposed_decision", "refund_amount": "$n_assess_the_request.json.refund_amount", "customer_message": "$n_assess_the_request.json.customer_message", "summary": "$n_assess_the_request.json.summary", "drafted_by": "$n_assess_the_request.json.drafted_by"}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: save_return_assessment (orders connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Returns Processing, Code step 3: the reply, written from the saved assessment. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Returns Processing (workflow form)\"\nNOTHING = \"No assessment was written and nothing was saved.\"\nEXCLUDED_UNDER = {\"chilled_food\": \"3.1\", \"frozen_food\": \"3.1\", \"fresh_produce\": \"3.1\", \"bakery\": \"3.1\",\n                  \"personal_care\": \"3.2\", \"gift_cards\": \"3.3\", \"made_to_order\": \"3.4\"}\nTRIED_ON = (\"clothing\",)       # 2.3: clothing and footwear. Footwear is in the category clothing.\nREASONS = (\"changed_mind\", \"faulty\", \"damaged_on_arrival\")\nRESULT_WORDS = {\"met\": \"met\", \"not_met\": \"not met\", \"does_not_apply\": \"does not apply\"}\nPROPOSAL_WORDS = {\"approve\": \"approve\", \"refuse\": \"refuse\", \"refer_to_a_person\": \"refer to a person\"}\nLAST_LINE = \"Nothing was approved or refused, and no refund was issued.\"\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    return \"%.2f\" % float(x)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _conditions(policy):\n    \"\"\"Each condition of the policy by its number, with its words.\"\"\"\n    return {c[\"condition\"]: c[\"text\"] for s in policy.get(\"sections\", []) for c in s.get(\"conditions\", [])}\n\n\ndef assess(request, order, policy):\n    \"\"\"Every condition checked, in the policy's order, with its result and what the request shows; the proposal; the\n    condition that decides it; and the refund. The first condition that is not met decides a refusal.\"\"\"\n    words = _conditions(policy)\n    window, damage_days = int(policy[\"window_days\"]), int(policy[\"damage_report_days\"])\n    if sorted(policy.get(\"excluded_categories\") or []) != sorted(EXCLUDED_UNDER):\n        raise SystemExit(\"The returns policy lists the excluded categories %s, and this workflow knows %s. %s\"\n                         % (\", \".join(policy.get(\"excluded_categories\") or []) or \"none\", \", \".join(sorted(EXCLUDED_UNDER)), NOTHING))\n    if request[\"reason\"] not in REASONS:\n        raise SystemExit(\"Return request %s gives the reason %s, which this workflow does not read. %s\"\n                         % (request[\"request_id\"], request[\"reason\"], NOTHING))\n    rows = []\n\n    def row(condition, result, shows):\n        if condition not in words:\n            raise SystemExit(\"The returns policy has no condition %s. %s\" % (condition, NOTHING))\n        rows.append({\"condition\": condition, \"result\": result, \"note\": shows})\n\n    day, category, reason = int(request[\"days_since_delivery\"]), request[\"category\"], request[\"reason\"]\n    opened = request[\"condition_reported\"] == \"opened\"\n    deciding = None\n\n    def decide(proposal, condition):\n        nonlocal deciding\n        if deciding is None:\n            deciding = (proposal, condition)\n\n    # 4.1 the order\n    bought = sum(int(x[\"quantity\"]) for x in order.get(\"lines\", []) if x.get(\"sku\") == request[\"sku\"])\n    on_order = bought > 0 and order.get(\"order_number\") == request[\"order_number\"]\n    if on_order and int(request[\"quantity\"]) <= bought:\n        row(\"4.1\", \"met\", \"%s is a line of order %s: %d asked for, %d bought.\" % (request[\"item\"], request[\"order_number\"], int(request[\"quantity\"]), bought))\n    else:\n        row(\"4.1\", \"not_met\", \"%s is %s of order %s: %d asked for, %d bought.\" % (\n            request[\"item\"], \"a line\" if on_order else \"not a line\", request[\"order_number\"], int(request[\"quantity\"]), bought))\n        decide(\"refuse\", \"4.1\")\n\n    seen = \"Asked for on %s, day %d after delivery on %s\" % (request[\"requested_on\"], day, request[\"delivered_on\"])\n    if reason == \"damaged_on_arrival\":\n        photo = \"a photograph attached\" if request.get(\"photo_attached\") else \"no photograph attached\"\n        if day <= damage_days:\n            met = bool(request.get(\"photo_attached\"))\n            row(\"5.1\", \"met\" if met else \"not_met\", \"Damage on arrival reported on day %d, with %s.\" % (day, photo))\n            decide(\"approve\" if met else \"refuse\", \"5.1\")\n        else:\n            row(\"5.1\", \"not_met\", \"Damage on arrival reported on day %d, after day %d, with %s.\" % (day, damage_days, photo))\n            row(\"5.3\", \"met\", \"Damage reported on day %d, after day %d: the policy does not decide it.\" % (day, damage_days))\n            decide(\"refer_to_a_person\", \"5.3\")\n    elif reason == \"faulty\":\n        met = day <= window\n        row(\"5.2\", \"met\" if met else \"not_met\", \"A fault reported on day %d, the item %s.\" % (day, request[\"condition_reported\"]))\n        if not met:\n            decide(\"refuse\", \"5.2\")\n    else:\n        if day <= window:\n            row(\"1.1\", \"met\", \"%s: inside the window of %d days.\" % (seen, window))\n        else:\n            row(\"1.2\", \"not_met\", \"%s: after day %d.\" % (seen, window))\n            decide(\"refuse\", \"1.2\")\n\n    if reason != \"damaged_on_arrival\":\n        for condition in (\"3.1\", \"3.2\", \"3.3\", \"3.4\"):\n            if EXCLUDED_UNDER.get(category) == condition:\n                row(condition, \"not_met\", \"The category is %s, returned %s.\" % (\n                    category, \"with a fault\" if reason == \"faulty\" else \"for a change of mind\"))\n                decide(\"refuse\", condition)\n            else:\n                row(condition, \"does_not_apply\", \"The category is %s.\" % category)\n\n    if reason == \"changed_mind\":\n        if not opened:\n            row(\"2.1\", \"met\", \"The request reports the item %s.\" % request[\"condition_reported\"])\n        elif category in TRIED_ON:\n            row(\"2.2\", \"does_not_apply\", \"The request reports the item opened. It is clothing or footwear, so condition 2.3 decides.\")\n            row(\"2.3\", \"does_not_apply\", \"Whether it was only tried on indoors with the labels attached rests on the customer's words, which a person reads.\")\n            decide(\"refer_to_a_person\", \"2.3\")\n        else:\n            row(\"2.2\", \"not_met\", \"The request reports the item opened, for a change of mind, with no fault reported.\")\n            decide(\"refuse\", \"2.2\")\n    elif reason == \"faulty\":\n        decide(\"approve\", \"5.2\")\n\n    if deciding is None:\n        decide(\"approve\", \"1.1\")\n    proposal, condition = deciding\n    refund = Fraction(0)\n    if proposal == \"approve\":\n        refund = _f(request[\"unit_price\"]) * int(request[\"quantity\"])\n        row(\"4.2\", \"met\", \"%d x %s at %s: a refund of %s.\" % (int(request[\"quantity\"]), request[\"item\"], _money(request[\"unit_price\"]), _money(refund)))\n    return {\"conditions\": rows, \"proposed_decision\": proposal, \"deciding_condition\": condition,\n            \"refund_amount\": float(_money(refund))}\n\n\ndef _message(request, found, words):\n    \"\"\"The draft message to the customer, in plain words, with no promise of a date.\"\"\"\n    start = \"Thank you for your return request %s for the %s.\" % (request[\"request_id\"], request[\"item\"])\n    c = found[\"deciding_condition\"]\n    if found[\"proposed_decision\"] == \"approve\":\n        return (\"%s It meets our Returns Policy under condition %s. Once a colleague in our care team has approved it, the \"\n                \"refund of USD %s goes back to the payment method used for the order.\" % (start, c, _money(found[\"refund_amount\"])))\n    if found[\"proposed_decision\"] == \"refuse\":\n        shows = next(r[\"note\"] for r in found[\"conditions\"] if r[\"condition\"] == c)\n        return (\"%s Our Returns Policy does not take this item back under condition %s, which says: %s What the request \"\n                \"shows: %s\" % (start, c, words[c], shows))\n    return \"%s A colleague is looking at your request and will be in touch.\" % start\n\n\ndef checked_reads(asked, request, order, policy):\n    \"\"\"The reads held to the request asked for and to the fields the assessment is written from.\"\"\"\n    asked, request, order, policy = _loaded(asked), _loaded(request), _loaded(order), _loaded(policy)\n    if not isinstance(request, dict) or request.get(\"request_id\") != asked[\"request_id\"]:\n        raise SystemExit(\"The request that was read is not %s. %s\" % (asked[\"request_id\"], NOTHING))\n    if not isinstance(order, dict) or order.get(\"order_number\") != asked[\"order_number\"]:\n        raise SystemExit(\"The order that was read is not %s, the order of request %s. %s\" % (asked[\"order_number\"], asked[\"request_id\"], NOTHING))\n    missing = [k for k in (\"order_number\", \"requested_on\", \"sku\", \"item\", \"category\", \"quantity\", \"unit_price\", \"reason\",\n                           \"condition_reported\", \"delivered_on\", \"days_since_delivery\") if request.get(k) in (None, \"\")]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the assessment is written from. %s\" % (asked[\"request_id\"], \", \".join(missing), NOTHING))\n    if not isinstance(policy, dict) or not policy.get(\"sections\") or \"window_days\" not in policy:\n        raise SystemExit(\"The returns policy was not read. %s\" % NOTHING)\n    return asked, request, order, policy\n\n\ndef save_body(asked, request, order, policy):\n    \"\"\"The fields of save_return_assessment, each given to the Tool step as its own argument.\"\"\"\n    asked, request, order, policy = checked_reads(asked, request, order, policy)\n    found = assess(request, order, policy)\n    summary = \"Proposal:\
+      \ %s under condition %s%s. %d conditions checked.\" % (\n        PROPOSAL_WORDS[found[\"proposed_decision\"]], found[\"deciding_condition\"],\n        \", refund %s\" % _money(found[\"refund_amount\"]) if found[\"proposed_decision\"] == \"approve\" else \", no refund\",\n        len(found[\"conditions\"]))\n    return {\"request_id\": asked[\"request_id\"], \"conditions\": found[\"conditions\"], \"proposed_decision\": found[\"proposed_decision\"],\n            \"refund_amount\": found[\"refund_amount\"], \"customer_message\": _message(request, found, _conditions(policy)),\n            \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef render_reply(asked, request, order, policy, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the assessment that was built was\n    saved.\"\"\"\n    asked, request, order, policy = checked_reads(asked, request, order, policy)\n    saved = _loaded(saved)\n    body = save_body(asked, request, order, policy)\n    found = assess(request, order, policy)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The orders system did not say that the assessment of %s was saved. No reply was written. %s\"\n                         % (asked[\"request_id\"], said))\n    if any(draft.get(k) != body[k] for k in (\"conditions\", \"proposed_decision\", \"refund_amount\", \"customer_message\", \"summary\")) \\\n            or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved assessment of %s, version %s, does not hold the assessment that was built. No reply was \"\n                         \"written. Read the assessments on the request before relying on any of them.\"\n                         % (asked[\"request_id\"], draft[\"version\"]))\n    words = _conditions(policy)\n    c = found[\"deciding_condition\"]\n    if found[\"proposed_decision\"] == \"approve\":\n        proposal = \"Propose: approve under condition %s, with a refund of USD %s.\" % (c, _money(found[\"refund_amount\"]))\n    elif found[\"proposed_decision\"] == \"refuse\":\n        proposal = \"Propose: refuse under condition %s, with no refund.\" % c\n    else:\n        proposal = \"Propose: refer to a person under condition %s. %s No refund is proposed.\" % (\n            c, \"The Customer Care Team Leader decides.\" if c == \"5.3\" else \"A person in the care team decides.\")\n    out = [\"Request\",\n           \"Request %s, order %s\" % (request[\"request_id\"], request[\"order_number\"]),\n           \"Item: %s (%s), quantity %d\" % (_plain(request[\"item\"]), request[\"category\"], int(request[\"quantity\"])),\n           \"Delivered %s, return asked for %s: day %d\" % (request[\"delivered_on\"], request[\"requested_on\"], int(request[\"days_since_delivery\"])),\n           \"Reason: %s. Condition reported: %s. Photograph attached: %s.\" % (\n               request[\"reason\"], request[\"condition_reported\"], \"yes\" if request.get(\"photo_attached\") else \"no\"),\n           \"The customer wrote: \\\"%s\\\"\" % _plain(request.get(\"customer_statement\")),\n           \"\", \"Checked against the Returns Policy\", \"\",\n           \"| Condition | What the policy says | What the request shows | Result |\", \"|---|---|---|---|\"]\n    out += [\"| %s | %s | %s | %s |\" % (r[\"condition\"], _plain(words[r[\"condition\"]]), _plain(r[\"note\"]), RESULT_WORDS[r[\"result\"]])\n            for r in found[\"conditions\"]]\n    out += [\"\", \"Proposal. For a person to decide.\", proposal,\n            \"\", \"Draft message to the customer. Not sent.\", _plain(body[\"customer_message\"]),\n            \"\", \"Draft: version %s of the assessment is saved on request %s. No status was changed.\" % (draft[\"version\"], request[\"request_id\"]),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_request.result'''\nrequest = {{n_get_return_request}}\norder = {{n_get_order}}\npolicy = {{n_get_returns_policy}}\nsaved = {{n_save_return_assessment}}\nprint(render_reply(asked, request, order, policy, saved), end=\"\")\n"
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_list_return_requests
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_list_return_requests
+  target: n_find_the_request
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_find_the_request
+  target: n_get_return_request
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_get_return_request
+  target: n_get_order
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_get_order
+  target: n_get_returns_policy
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_get_returns_policy
+  target: n_assess_the_request
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_assess_the_request
+  target: n_save_return_assessment
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_save_return_assessment
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
