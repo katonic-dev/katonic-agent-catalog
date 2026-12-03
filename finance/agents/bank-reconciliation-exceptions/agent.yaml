@@ -26,7 +26,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's form, sends one message with the
 # account and the statement date and reads the reply. One read gives the whole
 # case: the account with its entity, bank and last four digits; the statement
 # with its opening balance, its lines and its printed closing balance; the
