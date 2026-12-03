@@ -1,0 +1,47 @@
+id: goodwill-credit-check
+name: Goodwill Credit Check
+pack: customer-service
+area: Resolutions
+summary: >
+  For one goodwill credit proposed to a customer, reads it and sets out, as the
+  support system works them out, the proposer's limit by their role, the
+  customer's goodwill credits in the 365 days up to the day proposed with this
+  one, the reason against the reasons the rule allows, and the ticket it names.
+  It credits nothing: the team leader approves a credit within the limits and
+  the customer service lead decides one over a limit.
+
+type: workflow
+form: acting
+started_by: The team leader, with the goodwill credit to check
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the credit and reads the reply.
+# One read gives the whole case: under what the company worked out, one
+# measure for each check, each with a standing and a sentence, then the
+# proposal the rules give. So the agent holds no other operation.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a proposed goodwill credit with every goodwill rule worked out, and to save a draft check
+    operations:
+      - get_goodwill_credit_check
+      - save_goodwill_credit_check
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The team leader approves a goodwill credit within the limits and the customer service lead decides one over a limit. The agent approves, credits and refuses nothing.
+  - A credit that names no ticket, or gives a reason the rules hold nothing on, cannot be told. The agent says so and gives no ticket or reason of its own.
+  - Nothing is credited until a person approves it in the finance system.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It credits nothing and changes no credit.
+changes:
+  - {tool: save_goodwill_credit_check, waits_for_approval: false}
