@@ -21,10 +21,10 @@ meets_people_through: application
 application: Hiring and onboarding desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # offer's id and reads the reply. One read gives the whole case: the offer with
 # the candidate's name for the letter, its requisition, the grade table's row,
 # the approver's limit, the candidate's notice by each record that gives one,
@@ -33,9 +33,9 @@ platform:
 # position in band, the notice end and earliest start by each record, the
 # accept by date, the figures of the covering note, and the proposal the rules
 # give. So the agent holds no other read.
-# The agent never holds the operation that records the letter as sent. In the
-# workflow that wraps the agent, that step comes after the HR business
-# partner's approval.
+# The agent's own operations never include the one that records the letter as
+# sent. In the workflow, that step comes after the HR business partner's
+# approval.
 needs:
   - id: people-system
     kind: api

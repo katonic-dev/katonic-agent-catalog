@@ -16,7 +16,7 @@ trigger:
     in_words: On the first day of each month at 07:00, for the month just ended. A schedule carries fixed values and cannot name last month, so the schedule carries the words last month in the form's field, and the support system reads them as the month just ended and names it, so on 1 Dec 2026 a run lists the gaps of November 2026. Staff starting it by hand give the month's name and year, for example October 2026.
     cron: "0 7 1 * *"
 form:
-  - {id: month, label: Month (its name and year, such as October 2026; or last month), kind: text, required: true, example: October 2026}
+  - {id: month, label: "Month (its name and year, such as October 2026; or last month)", kind: text, required: true, example: October 2026}
 message: "List the knowledge gaps for {{month}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft
 result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7

@@ -1,0 +1,62 @@
+# Supplier Query, Code step 2: the records the question names and the delivery note to read. The same text as step.py.
+import json
+import re
+
+NOTHING = "No reply was drafted and nothing was saved."
+RECORD_ID = r"\b(?:INV|PO|DN|GR|PAY)-\d+\b"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_question(question, asked=""):
+    """The read of the question, held to the question asked for and to the parts the reply is written from."""
+    question = _loaded(question)
+    if not isinstance(question, dict) or not question.get("question_id"):
+        raise SystemExit("The read of the question did not come back as one question. %s" % NOTHING)
+    if asked and question["question_id"] != asked:
+        raise SystemExit("The message names %s and the question that was read is %s. %s" % (asked, question["question_id"], NOTHING))
+    missing = [k for k in ("supplier_id", "supplier_name", "from_name", "received_on", "message") if not question.get(k)]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the reply is written from. %s"
+                         % (question["question_id"], ", ".join(missing), NOTHING))
+    return question
+
+
+def _items(read, what):
+    read = _loaded(read)
+    if not isinstance(read, dict) or not isinstance(read.get("items"), list):
+        raise SystemExit("The %s were not read. %s" % (what, NOTHING))
+    if read.get("count") is not None and int(read["count"]) != len(read["items"]):
+        raise SystemExit("Only %d of %s %s were read. %s" % (len(read["items"]), read["count"], what, NOTHING))
+    return read["items"]
+
+
+def find_records(question, payments, invoices, receipts, asked=""):
+    """The record numbers the question names, and the delivery note to read, as JSON text. The note is the one the
+    question names, or else the note of a receipt of an order it names, or else the note of the supplier's latest
+    receipt, or else of the latest receipt the system holds: a Tool step cannot be left out, and the later steps use a
+    note only when the question names it or its order."""
+    question = checked_question(question, asked)
+    _items(payments, "supplier payments")
+    _items(invoices, "supplier invoices")
+    rows = _items(receipts, "goods receipts")
+    if not rows:
+        raise SystemExit("The system holds no goods receipt, so no delivery note can be read. %s" % NOTHING)
+    named = sorted(set(re.findall(RECORD_ID, "%s %s" % (question.get("subject", ""), question["message"]))))
+    notes = [n for n in named if n.startswith("DN-")]
+    by_order = [r["delivery_note"] for r in rows if r["po_number"] in named and r.get("delivery_note")]
+    own = sorted((r for r in rows if r["supplier_id"] == question["supplier_id"]), key=lambda r: (r["received_on"], r["receipt_id"]))
+    latest = sorted(rows, key=lambda r: (r["received_on"], r["receipt_id"]))
+    note = (notes or by_order or [(own or latest)[-1]["delivery_note"]])[0]
+    return json.dumps({"question_id": question["question_id"], "named": named, "note_number": note})
+
+
+true, false, null = True, False, None
+question = {{n_get_supplier_question}}
+payments = {{n_list_supplier_payments}}
+invoices = {{n_list_supplier_invoices}}
+receipts = {{n_list_goods_receipts}}
+print(find_records(question, payments, invoices, receipts, "$n_find_the_question.result"), end="")

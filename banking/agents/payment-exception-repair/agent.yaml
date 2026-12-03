@@ -16,21 +16,26 @@ meets_people_through: application
 application: Payments desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the repair item's id and reads the reply.
-# The agent reads the held payment, the rule that stopped it and the bank's
-# reference data from the payments system.
+# Built as the fixed steps of workflow/ (see workflow/README.md). The desk, or
+# the workflow's trigger, sends one message with the repair item's id. The read
+# of the repair item holds the rule that stopped the payment with its text and
+# the whole payment, so no step reads the rule by itself: get_payment_rule is
+# not listed, as a developer would look for the step that calls it. The other
+# reads search the payments by the beneficiary's name and by the account, read
+# the payment the value comes from in full, check the IBAN and look the bank up
+# in the directory. One model step chooses a purpose code from the payment
+# reference, where the rule asks for one.
 needs:
   - id: payments-system
     kind: api
     required: true
-    label: The bank's payments system, to read a held payment, the rule that stopped it, earlier payments found by beneficiary name or account, and the bank directory, and to save a draft repair proposal
+    label: The bank's payments system, to read a held payment with the rule that stopped it, earlier payments found by beneficiary name or account, the check of an IBAN and the bank directory, and to save a draft repair proposal
     operations:
       - get_repair_item
       - get_payment
-      - get_payment_rule
       - search_payments
       - validate_iban
       - lookup_bank
@@ -41,10 +46,12 @@ demo_bank_systems: [payments]
 stops_for_a_person:
   - The payments operator approves every repair. The agent proposes the correction and releases nothing.
   - Releasing a repaired payment is a change that needs the name of the person who approves it. The agent does not make it.
-  - Where no record gives the corrected value, the agent proposes no value and refers the repair to a person. It never guesses.
+  - Where no record gives the corrected value, or the records disagree, the agent proposes no value, saves nothing and stops with a sentence that refers the repair to a person. It never guesses.
 
 # Saving a proposal is a draft kept with its author, a time and a version
-# number. The payment stays held until a person releases it.
+# number. The payment stays held until a person releases it. The agent never
+# holds release_repaired_payment: it is a change that needs the name of the
+# person who approves, and no step of the workflow reaches it.
 changes:
   - {tool: propose_repair, waits_for_approval: false}
 

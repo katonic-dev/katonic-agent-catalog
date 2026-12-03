@@ -1,0 +1,31 @@
+# Coding Query Review, Code step 1: the one coding query id the message names. The same text as find_query in step.py.
+import re
+
+QUERY = r"(?i)\bCQ-\d+\b"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_query(message):
+    """The one coding query id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (query_id: CQ-8401 or query_id CQ-8401), in the form as JSON ({"query_id": "CQ-8401"}), or with the field again
+    after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for query in re.findall(QUERY, str(message or "")):
+        query = query.upper()
+        if query not in found:
+            found.append(query)
+    if not found:
+        raise SystemExit("The message names no coding query. Give the query's id, for example CQ-8401. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one coding query, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_query(message), end="")

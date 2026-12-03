@@ -1,0 +1,198 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2460
+  height: 620
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: scope
+      type: text
+      label: Every listing, a category or a line, for example bakery
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_scope
+  title: Find the scope
+  kind: code
+  config:
+    language: python
+    code: "# Product Data Check, Code step 1: what the message asks to check. The same text as find_scope in step.py.\nimport json\nimport re\n\nCATEGORIES = [\"ambient_grocery\", \"chilled_food\", \"frozen_food\", \"bakery\", \"fresh_produce\", \"drinks\", \"household\",\n              \"personal_care\"]\nLINE_ID = r\"\\b[A-Z]{2}-\\d{4}\\b\"\nNOTHING = \"No check was written and nothing was saved.\"\nNOT_MINE = r\"\\b(correct|corrects|corrected|fix|fixes|fixed|change|changes|changed|update|updates|updated|edit|amend|replace|publish|rewrite)\\b\"\nCANNOT = (\"Cannot change a listing, choose between the listing and the specification, or work out an allergen. A \"\n          \"content lead corrects every listing.\")\nSAFETY = r\"\\b(safe|unsafe|safety|allergy|allergies|allergic|intolerance|intolerant|eat|eats|eating)\\b\"\n\n\ndef find_scope(message):\n    \"\"\"What the message asks to check, as JSON text: {\"category\": \"bakery\", \"sku\": \"\", \"question\": false}. Every listing\n    when it names no category and no line. A line is taken by its pattern, two letters, a hyphen and four digits, and a\n    category by its name, with an underscore or a space between the words, from anywhere in the text: the bare value, a\n    sentence, the builder's test form and the published form as JSON are all read alike. A message that asks to correct\n    or change a listing stops with the set sentences, and so does a message that names two lines, two categories, or a\n    line and a category. A question whether a product is safe is marked, and the reply opens with the set sentence.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, text, re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    lines = sorted(set(re.findall(LINE_ID, text)))\n    categories = [c for c in CATEGORIES if re.search(r\"\\b\" + c.replace(\"_\", r\"[_ ]+\") + r\"\\b\", text, re.I)]\n    if len(lines) + len(categories) > 1:\n        raise SystemExit(\"The message must ask for every listing, one category such as bakery, or one line such as \"\n                         \"AG-4405. It names %s. %s\" % (\", \".join(lines + categories), NOTHING))\n    return json.dumps({\"category\": categories[0] if categories else \"\", \"sku\": lines[0] if lines else \"\",\n                       \"question\": bool(re.search(SAFETY, text, re.I))})\n\n\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.scope'''\nprint(find_scope(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_list_product_listings
+  title: Read every listing
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: list_product_listings (catalogue connection)
+  badge: null
+- id: n_for_each_line
+  title: For each line
+  kind: loop
+  config:
+    loop_kind: map
+    iterate_over: $n_list_product_listings.items
+    max_iterations: 60
+    concurrency: 4
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_supplier_specification
+  title: Read the specification
+  kind: tool
+  config:
+    args: '{"sku": "$item.sku"}'
+  position:
+    x: 900
+    y: 400
+  width: null
+  sub: get_supplier_specification (catalogue connection)
+  badge: null
+- id: n_check_the_listings
+  title: Check the listings
+  kind: code
+  config:
+    language: python
+    code: "# Product Data Check, Code step 2: every listing in scope set against its specification, as the body of the save. The same text as step.py.\nimport json\n\nATTRIBUTES = [\"net_quantity\", \"pack_size\", \"allergen_statement\", \"country_of_origin\"]\nAUTHOR = \"Product Data Check (workflow form)\"\nNOTHING = \"No check was written and nothing was saved.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef compare(listings, specs, category=\"\"):\n    \"\"\"Every listing in scope set against its specification. specs may hold the specifications of more lines than are\n    in scope; a line in scope whose specification was not read stops the check.\"\"\"\n    by_sku = {}\n    for s in specs:\n        if isinstance(s, str):\n            s = json.loads(s)\n        if isinstance(s, dict) and s.get(\"sku\"):\n            by_sku[s[\"sku\"]] = s\n    findings, not_read, n = [], [], 0\n    for row in sorted(listings[\"items\"], key=lambda r: r[\"sku\"]):\n        if category and row.get(\"category\") != category:\n            continue\n        n += 1\n        spec = by_sku.get(row[\"sku\"])\n        if spec is None:\n            not_read.append(row[\"sku\"])\n            continue\n        for a in ATTRIBUTES:\n            listed = str((row.get(\"attributes\") or {}).get(a) or \"\").strip()\n            given = str(spec.get(a) or \"\").strip()\n            if not given or listed == given:\n                continue\n            findings.append({\"sku\": row[\"sku\"], \"attribute\": a, \"kind\": \"missing\" if not listed else \"does_not_match\",\n                             \"listing_value\": listed, \"specification_value\": given})\n    if not_read:\n        raise SystemExit(\"No specification was read for %d of %d lines: %s. Nothing was checked.\" % (len(not_read), n, \", \".join(not_read)))\n    by_attr = {}\n    for f in findings:\n        by_attr[f[\"attribute\"]] = by_attr.get(f[\"attribute\"], 0) + 1\n    missing = len([f for f in findings if f[\"kind\"] == \"missing\"])\n    summary = \"%d listing%s compared with %s specification%s, four attributes each. %d finding%s: %d missing and %d that do not match.\" % (\n        n, \"\" if n == 1 else \"s\", \"its\" if n == 1 else \"their\", \"\" if n == 1 else \"s\", len(findings),\n        \"\" if len(findings) == 1 else \"s\", missing, len(findings) - missing)\n    if findings:\n        summary += \" By attribute: %s.\" % \", \".join(\"%s %d\" % (a, by_attr[a]) for a in ATTRIBUTES if a in by_attr)\n        allergen = [f[\"sku\"] for f in findings if f[\"attribute\"] == \"allergen_statement\"]\n        if allergen:\n            summary += \" The allergen findings, for the content lead to see first: %s.\" % \", \".join(allergen)\n    return {\"findings\": findings, \"category\": category, \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef _what(scope):\n    if scope[\"sku\"]:\n        return \"the line %s\" % scope[\"sku\"]\n    if scope[\"category\"]:\n        return \"the category %s\" % scope[\"category\"]\n    return \"every listing\"\n\n\ndef checked_listings(scope, listings):\n    \"\"\"The read of the listings, held to being whole, and the rows in scope. A line the catalogue does not hold stops.\"\"\"\n    listings = _loaded(listings)\n    if not isinstance(listings, dict) or not isinstance(listings.get(\"items\"), list):\n        raise SystemExit(\"The read of the listings did not come back as a list of listings. %s\" % NOTHING)\n    items = listings[\"items\"]\n    if listings.get(\"count\", len(items)) != len(items):\n        raise SystemExit(\"Only %d of %d listings were read. %s\" % (len(items), listings[\"count\"], NOTHING))\n    rows = [r for r in items if (not scope[\"sku\"] or r.get(\"sku\") == scope[\"sku\"])\n            and (not scope[\"category\"] or r.get(\"category\") == scope[\"category\"])]\n    if not rows:\n        raise SystemExit(\"The catalogue holds no listing for %s. %s\" % (_what(scope), NOTHING))\n    return rows\n\n\ndef save_body(scope, listings, specs):\n    \"\"\"The fields of save_product_data_check, each given to the Tool step as its own argument.\"\"\"\n    scope = _loaded(scope)\n    rows = checked_listings(scope, listings)\n    specs = _loaded(specs)\n    if not isinstance(specs, list):\n        raise SystemExit(\"The specifications did not come back as a list, one for each line. %s\" % NOTHING)\n    found = compare({\"items\": rows}, specs)\n    summary = \"Checked %s. %s\" % (_what(scope), found[\"summary\"])\n    return {\"findings\": found[\"findings\"], \"category\": scope[\"category\"], \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nscope = r'''$n_find_the_scope.result'''\nlistings = {{n_list_product_listings}}\n# The Loop step itself: one specification for each line, in order.\nspecs = {{n_for_each_line}}\nprint(json.dumps(save_body(scope, listings, specs)), end=\"\")\n"
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_product_data_check
+  title: Save the check
+  kind: tool
+  config:
+    args: '{"findings": "$n_check_the_listings.json.findings", "category": "$n_check_the_listings.json.category", "summary": "$n_check_the_listings.json.summary", "drafted_by": "$n_check_the_listings.json.drafted_by"}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: save_product_data_check (catalogue connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Product Data Check, Code step 3: the reply, written from the saved check. The same text as step.py.\nimport json\n\nATTRIBUTES = [\"net_quantity\", \"pack_size\", \"allergen_statement\", \"country_of_origin\"]\nATTRIBUTE_WORDS = {\"net_quantity\": \"net quantity\", \"pack_size\": \"pack size\", \"allergen_statement\": \"allergen statement\",\n                   \"country_of_origin\": \"country of origin\"}\nAUTHOR = \"Product Data Check (workflow form)\"\nNOTHING = \"No check was written and nothing was saved.\"\nCANNOT_JUDGE = (\"This check cannot work out an allergen or say whether a product is safe for anyone. It reads out what \"\n                \"the listing says and what the supplier's specification says, and a content lead corrects the listing.\")\nALLERGEN_HEADING = \"Allergen statements. For a person first.\"\nNO_ALLERGEN = \"No allergen statement is missing or differs.\"\nOTHER_HEADING = \"Other attributes\"\nNO_OTHER = \"No other attribute is missing or differs.\"\nLAST_LINE = \"No listing was changed. A content lead corrects every listing.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef compare(listings, specs, category=\"\"):\n    \"\"\"Every listing in scope set against its specification. specs may hold the specifications of more lines than are\n    in scope; a line in scope whose specification was not read stops the check.\"\"\"\n    by_sku = {}\n    for s in specs:\n        if isinstance(s, str):\n            s = json.loads(s)\n        if isinstance(s, dict) and s.get(\"sku\"):\n            by_sku[s[\"sku\"]] = s\n    findings, not_read, n = [], [], 0\n    for row in sorted(listings[\"items\"], key=lambda r: r[\"sku\"]):\n        if category and row.get(\"category\") != category:\n            continue\n        n += 1\n        spec = by_sku.get(row[\"sku\"])\n        if spec is None:\n            not_read.append(row[\"sku\"])\n            continue\n        for a in ATTRIBUTES:\n            listed = str((row.get(\"attributes\") or {}).get(a) or \"\").strip()\n            given = str(spec.get(a) or \"\").strip()\n            if not given or listed == given:\n                continue\n            findings.append({\"sku\": row[\"sku\"], \"attribute\": a, \"kind\": \"missing\" if not listed else \"does_not_match\",\n                             \"listing_value\": listed, \"specification_value\": given})\n    if not_read:\n        raise SystemExit(\"No specification was read for %d of %d lines: %s. Nothing was checked.\" % (len(not_read), n, \", \".join(not_read)))\n    by_attr = {}\n    for f in findings:\n        by_attr[f[\"attribute\"]] = by_attr.get(f[\"attribute\"], 0) + 1\n    missing = len([f for f in findings if f[\"kind\"] == \"missing\"])\n    summary = \"%d listing%s compared with %s specification%s, four attributes each. %d finding%s: %d missing and %d that do not match.\" % (\n        n, \"\" if n == 1 else \"s\", \"its\" if n == 1 else \"their\", \"\" if n == 1 else \"s\", len(findings),\n        \"\" if len(findings) == 1 else \"s\", missing, len(findings) - missing)\n    if findings:\n        summary += \" By attribute: %s.\" % \", \".join(\"%s %d\" % (a, by_attr[a]) for a in ATTRIBUTES if a in by_attr)\n        allergen = [f[\"sku\"] for f in findings if f[\"attribute\"] == \"allergen_statement\"]\n        if allergen:\n            summary += \" The allergen findings, for the content lead to see first: %s.\" % \", \".join(allergen)\n    return {\"findings\": findings, \"category\": category, \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef _what(scope):\n    if scope[\"sku\"]:\n        return \"the line %s\" % scope[\"sku\"]\n    if scope[\"category\"]:\n        return \"the category %s\" % scope[\"category\"]\n    return \"every listing\"\n\n\ndef checked_listings(scope, listings):\n    \"\"\"The read of the listings, held to being whole, and the rows in scope. A line the catalogue does not hold stops.\"\"\"\n    listings = _loaded(listings)\n    if not isinstance(listings, dict) or not isinstance(listings.get(\"items\"), list):\n        raise SystemExit(\"The read of the listings did not come back as a list of listings. %s\" % NOTHING)\n    items = listings[\"items\"]\n    if listings.get(\"count\", len(items)) != len(items):\n        raise SystemExit(\"Only %d of %d listings were read. %s\" % (len(items), listings[\"count\"], NOTHING))\n    rows = [r for r in items if (not scope[\"sku\"] or r.get(\"sku\") == scope[\"sku\"])\n            and (not scope[\"category\"] or r.get(\"category\") == scope[\"category\"])]\n    if not rows:\n        raise SystemExit(\"The catalogue holds no listing for %s. %s\" % (_what(scope), NOTHING))\n    return rows\n\n\ndef save_body(scope, listings, specs):\n    \"\"\"The fields of save_product_data_check, each given to the Tool step as its own argument.\"\"\"\n    scope = _loaded(scope)\n    rows = checked_listings(scope, listings)\n    specs = _loaded(specs)\n    if not isinstance(specs, list):\n        raise SystemExit(\"The specifications did not come back as a list, one for each line. %s\" % NOTHING)\n    found = compare({\"items\": rows}, specs)\n    summary = \"Checked %s. %s\" % (_what(scope), found[\"summary\"])\n    return {\"findings\": found[\"findings\"], \"category\": scope[\"category\"], \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef _cell(value):\n    return _plain(value) or \"(nothing)\"\n\n\ndef _kind(kind):\n    return \"missing\" if kind == \"missing\" else \"does not match\"\n\n\ndef render_reply(scope, listings, specs, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the check that was built was saved.\"\"\"\n    scope, saved = _loaded(scope), _loaded(saved)\n    body = save_body(scope, listings, specs)\n    rows = checked_listings(scope, listings)\n    names = {r[\"sku\"]: r.get(\"name\", \"\") for r in rows}\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The catalogue system did not say that the check of %s was saved. No reply was written. %s\"\n                         % (_what(scope), said))\n    if (draft.get(\"findings\") != body[\"findings\"] or draft.get(\"category\") != body[\"category\"]\n            or draft.get(\"summary\") != body[\"summary\"] or draft.get(\"drafted_by\") != AUTHOR):\n        raise SystemExit(\"The saved check, version %s, does not hold the check that was built. No reply was written. Read \"\n                         \"the saved checks before relying on any of them.\" % draft[\"version\"])\n    findings = body[\"findings\"]\n    allergen = [f for f in findings if f[\"attribute\"] == \"allergen_statement\"]\n    other = [f for f in findings if f[\"attribute\"] != \"allergen_statement\"]\n    by_attr = \", \".join(\"%s %d\" % (ATTRIBUTE_WORDS[a], len([f for f in findings if f[\"attribute\"] == a]))\n                        for a in ATTRIBUTES if [f for f in findings if f[\"attribute\"] == a])\n    missing = len([f for f in findings if f[\"kind\"] == \"missing\"])\n    out = [CANNOT_JUDGE, \"\"] if scope.get(\"question\") else []\n    out += [\"Summary\",\n            \"Checked: %s.\" % _what(scope),\n            \"Listings read: %d, each with the supplier's specification.\" % len(rows),\n            (\"Findings: %d. By attribute: %s.\" % (len(findings), by_attr)) if findings else \"Findings: none.\",\n            \"Missing: %d. Does not match: %d.\" % (missing, len(findings) - missing),\n            \"\", ALLERGEN_HEADING, \"\"]\n    if allergen:\n        out += [\"| Line | Name | Missing or does not match | The listing says | The specification says |\", \"|---|---|---|---|---|\"]\n        out += [\"| %s | %s | %s | %s | %s |\" % (f[\"sku\"], _cell(names[f[\"sku\"]]), _kind(f[\"kind\"]), _cell(f[\"listing_value\"]),\n                                              _cell(f[\"specification_value\"])) for f in allergen]\n    else:\n        out.append(NO_ALLERGEN)\n    out += [\"\", OTHER_HEADING, \"\"]\n    if other:\n        out += [\"| Line | Name | Attribute | Missing or does not match | The listing says | The specification says |\",\n                \"|---|---|---|---|---|---|\"]\n        out += [\"| %s | %s | %s | %s | %s | %s |\" % (f[\"sku\"], _cell(names[f[\"sku\"]]), ATTRIBUTE_WORDS[f[\"attribute\"]],\n                                                   _kind(f[\"kind\"]), _cell(f[\"listing_value\"]), _cell(f[\"specification_value\"]))\n                for f in other]\n    else:\n        out.append(NO_OTHER)\n    if scope[\"sku\"]:\n        row = rows[0]\n        spec = [s for s in (_loaded(x) for x in _loaded(specs)) if isinstance(s, dict) and s.get(\"sku\") == row[\"sku\"]][0]\n        out += [\"\", \"The line: %s, %s\" % (row[\"sku\"], _plain(row.get(\"name\", \"\"))), \"\",\n                \"| Attribute | The listing says | The specification says |\", \"|---|---|---|\"]\n        out += [\"| %s | %s | %s |\" % (ATTRIBUTE_WORDS[a], _cell((row.get(\"attributes\") or {}).get(a)), _cell(spec.get(a)))\n                for a in ATTRIBUTES]\n    out += [\"\", \"Draft: version %s of the check is saved. It changes no listing.\" % draft[\"version\"], LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nscope = r'''$n_find_the_scope.result'''\nlistings = {{n_list_product_listings}}\n# The Loop step itself: one specification for each line, in order.\nspecs = {{n_for_each_line}}\nsaved = {{n_save_product_data_check}}\n\
+      print(render_reply(scope, listings, specs, saved), end=\"\")\n"
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_scope
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_scope
+  target: n_list_product_listings
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_list_product_listings
+  target: n_for_each_line
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_for_each_line
+  target: n_check_the_listings
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_check_the_listings
+  target: n_save_product_data_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_save_product_data_check
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_for_each_line
+  target: n_get_supplier_specification
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_get_supplier_specification
+  target: n_for_each_line
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

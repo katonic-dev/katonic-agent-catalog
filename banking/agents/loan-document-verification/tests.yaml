@@ -5,11 +5,13 @@
 # them with POST /admin/reset/lending on the bank.
 # Test 6 uses loan LN-9006, whose funds were released on 25 Oct 2026 (30 days before the bank date): the lending
 # system refuses to save differences on it with 409, so nothing is saved and no reset is needed.
+# The bank has no read that gives the drafts of differences back, so these tests hold no record_holds check: the test
+# of the workflow's steps reads the saved draft in the bank's own store.
 
 states:
   nothing_connected: The agent as built, with no lending tools attached.
   bank_connected: >
-    The lending system of the invented bank connected and its tools attached.
+    The lending system of the simulated bank connected and its tools attached.
     The bank at its starting data.
   bank_with_released_loan: >
     As bank_connected. The bank holds loan LN-9006, whose funds were released

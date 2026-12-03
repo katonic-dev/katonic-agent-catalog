@@ -19,10 +19,10 @@ meets_people_through: application
 application: Port and terminal desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # case's id and reads the reply. One read gives the whole case: the case with
 # the customer, the charge disputed, the containers, the invoice, the
 # customer's claim in its words and the replies already sent; and under what
@@ -35,8 +35,7 @@ platform:
 # and the claim, each with a standing and a sentence. So the agent does not
 # read the charge rules, the contract or the register apart.
 # The agent never holds the operation that records a reply as sent. In the
-# workflow that wraps the agent, that step comes after the commercial
-# manager's approval.
+# workflow, that step comes after the commercial manager's approval.
 needs:
   - id: terminal-system
     kind: api

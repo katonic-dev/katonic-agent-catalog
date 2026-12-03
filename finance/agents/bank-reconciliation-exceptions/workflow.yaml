@@ -1,8 +1,11 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it each working day for each bank account
-# and the treasury accountant can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Bank Reconciliation Exceptions (automation)
-wraps: bank-reconciliation-exceptions
+# The workflow of this agent, so that a clock starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the account and the statement date from the message and the
+# form, a Tool step reads the reconciliation, Code steps write every row from the ledger's fields and sentences and save the
+# draft. The system already gives every finding, so there is no model step. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Bank Reconciliation Exceptions
+agent: bank-reconciliation-exceptions
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run sets out the exceptions of one bank account on one statement date against the bank rules BR-1 to BR-9, saves the review as a draft and returns it for the treasury accountant at the close and controls desk.
 trigger:
   kind: clock
@@ -16,27 +19,16 @@ form:
   # Not required. Left empty, it means the latest statement held before the company date: the clock leaves it empty.
   # The treasury accountant fills it in, as day, short month and year such as 26 Nov 2026, to have another day reviewed.
   - {id: statement_date, label: Statement date (leave empty for the latest), kind: text, required: false, example: 15 Jan 2027}
-steps:
-  - id: work
-    kind: agent
-    agent: bank-reconciliation-exceptions
-    tier: reasoning
-    # With the date filled in, the message is, for example, "Review bank reconciliation exceptions for account 1010
-    # on 27 Nov 2026." With the date left empty, nothing stands in its place and the message is exactly "Review bank
-    # reconciliation exceptions for account 1010 on ." The agent then reads the statement with the date left empty.
-    message: "Review bank reconciliation exceptions for account {{account_id}} on {{statement_date}}."
-  # No approval step and no tool step. Nothing in a run matches, enters or posts an item: the treasury accountant does
-  # each, and no operation of the company does it.
-result: work                 # the workflow's result is the work step's text
+message: "Review bank reconciliation exceptions for account {{account_id}} on {{statement_date}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (1010 on 27 Nov 2026 and on 30 Oct 2026, 1030 on 26 Nov 2026, 1035, 1015, 1040 and 1030 on 27 Nov 2026, and 1010 with the date left empty). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (1010 on 27 Nov and 30 Oct 2026, 1030 on 26 and 27 Nov, 1035, 1015 and 1040 on 27 Nov, and 1010 with the date left empty). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on an account, and no line is matched and no item entered. The draft of 1030 on 26 Nov 2026 holds one row marked one side only.
-  - Started once with 1099 and once with 1010 on 28 Nov 2026. Each result is the two sentences of its test, and nothing is saved.
+  - Started once with 1099 and once with 1010 on 28 Nov 2026. Each run ends at the step that reads the reconciliation, with the system's own words, and nothing is saved.
   - Started once for 1010 with the date left empty, on the company date 30 Nov 2026. The ledger reads an empty date as the latest statement held before the company date, so the run reviews 27 Nov 2026 and passes the checks of the empty-date test, and its draft is saved on the statement of 27 Nov 2026.
-  - Record what the work step's message looks like when the date is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Record what reaches the Request step when the field is left empty. Step 2 reads an empty field, or the word today, as the company's date: the latest statement held before it, and the system names what it read.
   - One real start by the clock, the five schedules together. Record when each started, the account and date each result names and the run each made. Then pause the schedules.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the close and controls desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, the unexplained difference row among them, and whether a row marked one side only shows as a mark of its own.
+  - The workflow's result is the last Code step's text, word for word.

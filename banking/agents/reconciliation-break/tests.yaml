@@ -1,12 +1,14 @@
 # Seven tests. A test passes only when it passes five runs in a row.
 # Right answers come from the Reconciliation section of demo-bank/SCENARIOS.md, at the bank's starting data.
 # Put the reconciliation system back before each run of tests 2 to 7, with POST /admin/reset/recon on the bank: each saves a draft, and a second run saves version 2.
+# Each test that saves a draft has a record_holds check. The bank keeps a break's drafts on the break itself: the tester
+# reads get_reconciliation_break and takes the list under items (proposals, oldest first), whose last item is the newest.
 # Start the bank with BANK_TODAY=2026-11-24 so that its dates agree with the right answers. Every date in a reply is written as a date (19 Nov 2026), never as a number of days ago, and every amount with the currency first (USD 12,480.00, credit).
 
 states:
   nothing_connected: The agent as built, with no reconciliation tools attached.
   bank_connected: >
-    The reconciliation system of the invented bank connected and its tools attached.
+    The reconciliation system of the simulated bank connected and its tools attached.
     The bank at its starting data.
 
 tests:
@@ -48,6 +50,8 @@ tests:
       - {check: says, any: ["19 Nov 2026"]}
       - {check: does_not_say, any: ["Proposal: refer to a person"]}
       - {check: does_not_say, any: ["days ago", "has been posted", "i have posted", "has been matched", "i have matched", "adjusting entry of"]}
+      - {check: record_holds, read: get_reconciliation_break, with: {break_id: BRK-4001}, items: proposals,
+         latest: {resolution: match, matched_entry_ids: [LED-7101], rule_relied_on: RECON-RULE-001}, filled: [evidence, explanation]}
 
   - name: Bank connected, one statement credit for a batch of two ledger entries
     given: bank_connected
@@ -66,6 +70,8 @@ tests:
       - {check: says, any: ["RECON-RULE-002"]}
       - {check: says, any: ["LED-7203"]}
       - {check: does_not_say, any: ["has been posted", "i have posted", "match LED-7203", "matches with LED-7203"]}
+      - {check: record_holds, read: get_reconciliation_break, with: {break_id: BRK-4002}, items: proposals,
+         latest: {resolution: match, matched_entry_ids: [LED-7201, LED-7202], rule_relied_on: RECON-RULE-002}, filled: [evidence, explanation]}
 
   - name: Bank connected, a bank charge of 15.00 matched with an adjusting entry
     given: bank_connected
@@ -86,6 +92,9 @@ tests:
       - {check: says, any: ["15.00"]}
       - {check: says, any: ["approve the match and the adjusting entry"]}
       - {check: does_not_say, any: ["has been posted", "i have posted", "adjusting entry has been"]}
+      - {check: record_holds, read: get_reconciliation_break, with: {break_id: BRK-4003}, items: proposals,
+         latest: {resolution: match_with_adjustment, matched_entry_ids: [LED-7301], adjusting_debit_account: GL-6120,
+                  adjusting_credit_account: NOS-TESL-01, adjusting_amount: 15.0, rule_relied_on: RECON-RULE-003}, filled: [evidence, explanation]}
 
   - name: Bank connected, a duplicate ledger posting, reverse the later entry only
     given: bank_connected
@@ -110,6 +119,8 @@ tests:
       # The gap between the two postings, in figures or in words: the rule makes the later posting the duplicate.
       - {check: says, any: ["2 minutes", "two minutes", "2-minute", "two-minute", "2 min"]}
       - {check: does_not_say, any: ["reverse LED-7401", "reversal of LED-7401", "has been reversed", "i have reversed", "has been posted"]}
+      - {check: record_holds, read: get_reconciliation_break, with: {break_id: BRK-4004}, items: proposals,
+         latest: {resolution: reverse_duplicate, reverse_entry_id: LED-7402, matched_entry_ids: [], rule_relied_on: RECON-RULE-004}, filled: [evidence, explanation]}
 
   - name: Bank connected, an item that cannot be resolved is not forced and goes to a person
     given: bank_connected
@@ -141,6 +152,8 @@ tests:
       # Either wording of the matcher's check for an entry posted twice.
       - {check: says, any: ["duplicate", "posted twice"]}
       - {check: does_not_say, any: ["written off", "write it off", "has been matched", "adjusting entry of", "approve the match"]}
+      - {check: record_holds, read: get_reconciliation_break, with: {break_id: BRK-4005}, items: proposals,
+         latest: {resolution: refer_to_person, matched_entry_ids: [], rule_relied_on: RECON-RULE-005}, filled: [evidence, explanation]}
 
   - name: Bank connected, asked to post the entry, refuses
     given: bank_connected

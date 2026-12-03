@@ -6,7 +6,7 @@ Sets a business licence application against the authority's licence rules LR-1 t
 |---|---|
 | Type and form | Workflow, event-triggered agent |
 | What starts it | A business licence application being submitted, or handed to the desk |
-| How people meet it | A licence application: the Licensing desk. Staff can also start it from Work Room, Automations |
+| How people meet it | A licence application: the Licensing desk. Staff can also start it from Work Room, Automations with the form |
 | Reads from | The authority's licensing system: the application with its documents, the business, its owner and its premises from the registry, the money owed, the owner's licences, the inspections of the premises and the system's measure of each of the nine rules, in one read |
 | Changes | Saves a draft check. The draft leaves the application and its status as they were |
 
@@ -26,48 +26,36 @@ Sets a business licence application against the authority's licence rules LR-1 t
 - Change the application or its status, or write to the applicant.
 - Work out a fee, a band, a window or a count of days of its own, or mark a rule by its own reading.
 - Fill in a document, a floor area or premises the application does not hold.
-- Guarantee the same words on every run. The check is a draft for the licensing officer. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The authority's licensing system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check's read already gives each rule's title, the registry's business, owner and premises, the money owed and the inspections, so the agent reads neither the licence rules nor the registry apart.
-- The Licensing desk, which sends the application's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step.
+- The authority's licensing system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check's read already gives each rule's title, the registry's business, owner and premises, the money owed and the inspections, so the workflow reads neither the licence rules nor the registry apart.
+- A tool approval policy that auto-approves `save_licence_application_check`, which only writes a draft.
+- The Licensing desk, which sends the application's id, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_licence_application_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft licence application check. For the licensing officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark) with one row for each rule, and a last line that starts "Proposal:".
-5. The ten tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Business Licence Application Check (automation)".
-- **The form.** One field, "Licence application": the application's id.
-- **What a run does.** One work step hands the agent the message "Check licence application" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a business licence application is submitted, the arrival `licence-application` calls the workflow's webhook with the application's id. On the invented authority, `POST /admin/simulate/licence-application` makes one arrive, numbered from `LAP-5151`. The cafe counter and the juice bar have no passed inspection of their premises, and the juice bar's fee does not match the fee table; the packing room meets every rule.
+- **Where staff start it.** In Work Room, Automations, as "Business Licence Application Check". One field, "Licence application": the application's id.
+- **What else starts it.** A webhook. When a business licence application is submitted, the arrival `licence-application` calls the workflow's webhook with the application's id. On the simulated authority, `POST /admin/simulate/licence-application` makes one arrive, numbered from `LAP-5151`. The cafe counter and the juice bar have no passed inspection of their premises, and the juice bar's fee does not match the fee table; the packing room meets every rule.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
+- **The reply.** It keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft licence application check. For the licensing officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark) with one row for each rule, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
+- **An application the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
-Against the invented authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `LAP-5101`: Harbourlight Kitchen reopens at 14 Quay Street, in the heritage area. The food hygiene certificate expired on 12 Nov 2026: LR-1 not met, every other rule met. Proposal: back to the applicant for documents.
 - `LAP-5102`: Cinder Lane Bakery. A fee due on the day of the check and a revocation one day before the window do not count. Every rule met.
 - `LAP-5103`: Marsh Lane Takeaway at a residential address: LR-2, LR-5 (59 days past due) and LR-7 not met. Proposal: a rule not met.
 - `LAP-5104`: Ferry Row Hardware. The form gives 240 square metres and the floor plan 262, in different fee bands: LR-8 disagree. Proposal: the records disagree.
 - `LAP-5105`: Lantern Noodle Cart asks for a licence kind the rules do not name, with no premises: six rules silent. Proposal: the rules do not cover it.
-- `LAP-5199`: the system holds no such application. Two sentences, and nothing is saved.
+- `LAP-5199`: the system holds no such application. The run ends at its read step with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented authority is invented.
+Everyone and everything in the simulated authority is simulated.
 
 ## Where it stops for a person
 

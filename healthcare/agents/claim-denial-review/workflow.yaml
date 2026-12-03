@@ -1,8 +1,13 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a call can
-# start it when a claim response with a denied line arrives. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Claim Denial Review (automation)
-wraps: claim-denial-review
+# The workflow of this agent, so that a call starts it when a claim response with a denied line arrives and the billing
+# officer starts it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Code step finds the claim, a Tool step reads the claim's denial review case, Code steps write
+# every row from the revenue system's fields and sentences and the reply, and a Tool step saves the draft. The system
+# already gives every amount, standing and sentence, so there is no model step. It is not a chat agent with a workflow
+# that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Claim Denial Review
+agent: claim-denial-review
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run reviews the denial on one claim against the denial rules DN-1 to DN-7, saves the review as a draft and returns it for the billing officer at the revenue cycle desk.
 trigger:
   kind: call                     # a call when a claim response with at least one denied line arrives
@@ -10,26 +15,23 @@ trigger:
   called_by: The organisation's revenue system, when a claim response with at least one denied line arrives
   event: claim-response-denial   # the organisation's arrival that makes that call for the demo: POST /admin/simulate/claim-response-denial
   schedule: null
-  # The call carries the claim's id as its item id, and its message ends with the message the tests send. That id
-  # fills the form's field. The arrival adds a claim from CLM-8270 with its response from CRS-8370 upward.
+  # The call carries the claim's id as its item id, and its message ends with the message the tests send, so it names
+  # the claim twice; the first Code step counts it once. The arrival adds a claim from CLM-8270 with its response from
+  # CRS-8370 upward.
 form:
   - {id: claim_id, label: Claim, kind: text, required: true, example: CLM-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: claim-denial-review
-    tier: reasoning
-    message: "Review the denial on claim {{claim_id}}."
-  # No approval step and no tool step. Nothing in a run appeals, resubmits or writes off a claim: the billing
-  # officer does, and no operation of the organisation does it.
-result: work                     # the workflow's result is the work step's text
+message: "Review the denial on claim {{claim_id}}."   # what the Request step receives: the message the tests send
+steps: []                        # no change waits for a person: the only save is a draft. Nothing in a run appeals, resubmits or writes off a claim
+result: workflow                 # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The revenue cycle desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (CLM-8201 to CLM-8205). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CLM-8201 to CLM-8205). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the denial reviews saved on a claim, and the claim is as it was. The draft of CLM-8204 holds the row of its own that names PAT-1159, marked recorded.
-  - Started once with CLM-8299. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
-  - The start by a call. With the workflow's call address given to the organisation as a subscription, POST /admin/simulate/claim-response-denial makes one call for the claim that arrived (CLM-8270 and up). Record how the call reached the workflow, the id that filled the form, when it started and the run it made. If the platform can start this workflow only by hand, record that.
+  - Started once with CLM-8299. The run ends at the step that reads the claim, with the system's own words, and nothing is saved.
+  - Started once with no claim id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no claim and that nothing was saved.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the call. The first Code step reads the claim in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
+  - The start by a call. With the workflow's call address given to the organisation as a subscription, POST /admin/simulate/claim-response-denial makes one call for the claim that arrived (CLM-8270 and up). Record how the call reached the workflow, the id the first Code step found, when it started and the run it made. If the platform can start this workflow only by hand, record that.
   - Claims arrive from three templates in turn, each with its response received on the organisation date. The first (PAT-1156, a duplicate denial with no paid claim beside it) ends with the proposal to appeal. The second (PAT-1157, an authorisation reference on the line whose window ended before the date of service) and the third (PAT-1160, an amount above the agreed fee) end with accept the adjustment. Those are the right answers for those claims, not faults of the run.
   - Record how the result reached the revenue cycle desk, or that it did not. The table has seven columns, with What the records show third. Record whether the desk shows every cell of every row, and which cell it drops if it drops one.

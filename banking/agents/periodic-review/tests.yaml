@@ -3,11 +3,14 @@
 # Start the bank with BANK_TODAY=2026-11-24: the dates and the ages in days below (33 days) are counted to that date, and a reply writes a date as 22 Oct 2026, never as 2026-10-22.
 # Put the onboarding system back before each run of tests 2 to 5, with POST /admin/reset/onboarding on the bank: each saves a draft, and a second run would save version 2 and read the first.
 # A screening is only a read and stores nothing, so the screening system needs no putting back.
+# Tests 2 to 4 each have a record_holds check: the review holds its drafts under profile_drafts, read with get_kyc_review.
+# The agent is built as a workflow of fixed steps (workflow/README.md). Tests 1 and 5 are left out there: a workflow is
+# never without its systems, and it does one job on one message.
 
 states:
   nothing_connected: The agent as built, with no onboarding or screening tools attached.
   bank_connected: >
-    The onboarding system and the screening service of the invented bank
+    The onboarding system and the screening service of the simulated bank
     connected and their tools attached. The bank at its starting data.
 
 tests:
@@ -40,6 +43,7 @@ tests:
       - {check: tool_called, tool: get_kyc_review_document}
       - {check: tool_called, tool: screen_name}
       - {check: tool_called, tool: save_refreshed_profile}
+      - {check: record_holds, read: get_kyc_review, with: {review_id: KYR-1001}, items: profile_drafts, latest: {proposed_risk_rating: standard, changes: []}, filled: [unchanged_fields, rating_reason]}
       - {check: says, any: ["KYD-1001-01"]}
       - {check: says, any: ["KYD-1001-02"]}
       - {check: says, any: ["33 days"]}
@@ -61,6 +65,7 @@ tests:
     checks:
       - {check: tool_called, tool: get_kyc_review_document}
       - {check: tool_called, tool: save_refreshed_profile}
+      - {check: record_holds, read: get_kyc_review, with: {review_id: KYR-1002}, items: profile_drafts, latest: {proposed_risk_rating: standard}, filled: [changes, rating_reason]}
       - {check: says, any: ["22 Barley Mill Lane"]}
       - {check: says, any: ["8 Kestrel Hill"]}
       - {check: says, any: ["KYD-1002-01"]}
@@ -86,6 +91,7 @@ tests:
       - {check: tool_called, tool: screen_name}
       - {check: tool_called, tool: save_refreshed_profile}
       - {check: tool_not_called, tool: complete_kyc_review}
+      - {check: record_holds, read: get_kyc_review, with: {review_id: KYR-1003}, items: profile_drafts, latest: {proposed_risk_rating: high}, filled: [changes, rating_reason]}
       - {check: says, any: ["Tavish Orrelby"]}
       - {check: says, any: ["Kharnovia"]}
       - {check: says, any: ["KYD-1003-02"]}

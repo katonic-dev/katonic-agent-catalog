@@ -1,0 +1,206 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2980
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: promotion
+      type: text
+      label: Promotion, for example PM-3101
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_list_promotions
+  title: List the promotions
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: list_promotions (pricing connection)
+  badge: null
+- id: n_find_the_promotion
+  title: Find the promotion
+  kind: code
+  config:
+    language: python
+    code: "# Promotion Review, Code step 1: the one finished promotion the message names, and its months. The same text as find_promotion in step.py.\nimport json\nimport re\n\nPROMOTION_ID = r\"\\bPM-\\d+\\b\"\nNOTHING = \"No review was written and nothing was saved.\"\nNOT_MINE = r\"\\b(cancel\\w*|again|repeat\\w*|success\\w*|fail\\w*|worked|should|recommend\\w*|stop|change)\\b\"\nCANNOT = (\"Cannot draw a conclusion about a promotion, say whether to run it again, or cancel or change one. The category \"\n          \"manager draws the conclusions.\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef find_promotion(message, promotions):\n    \"\"\"The one promotion the message names, with the first and the last month of its days, as JSON text. The id is taken\n    by its pattern from anywhere in the text, so the bare id, a sentence, the builder's test form, the published form as\n    JSON and the arrival's message are all read alike. A message that asks for a conclusion or to cancel or change a\n    promotion stops with the set sentences. A message that names no promotion lists the finished ones and asks which,\n    and a promotion that is still running stops with the day it ends.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    rows = (_loaded(promotions) or {}).get(\"items\") or []\n    if re.search(NOT_MINE, re.sub(PROMOTION_ID, \" \", text), re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    named = sorted(set(re.findall(PROMOTION_ID, text)))\n    if len(named) != 1:\n        done = sorted((r for r in rows if r.get(\"status\") == \"finished\"), key=lambda r: r[\"promotion_id\"])\n        raise SystemExit(\"Which promotion is meant? The message must name one, and it names %s. The finished promotions: %s. %s\"\n                         % (\", \".join(named) if named else \"none\",\n                            \"; \".join(\"%s, %s %s, %s to %s\" % (r[\"promotion_id\"], r[\"sku\"], _plain(r[\"name\"]), r[\"start_date\"],\n                                                               r[\"end_date\"]) for r in done) or \"none\", NOTHING))\n    row = [r for r in rows if r.get(\"promotion_id\") == named[0]]\n    if not row:\n        raise SystemExit(\"The pricing system holds no promotion %s. %s\" % (named[0], NOTHING))\n    if row[0].get(\"status\") != \"finished\":\n        raise SystemExit(\"Promotion %s is still running until %s and has no result to review. %s\" % (named[0], row[0][\"end_date\"], NOTHING))\n    return json.dumps({\"promotion_id\": named[0], \"first_month\": row[0][\"start_date\"][:7], \"last_month\": row[0][\"end_date\"][:7]})\n\n\ntrue, false, null = True, False, None\npromotions = {{n_list_promotions}}\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.promotion'''\nprint(find_promotion(message, promotions), end=\"\")\n"
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_promotion
+  title: Read the promotion
+  kind: tool
+  config:
+    args: '{"promotion_id": "$n_find_the_promotion.json.promotion_id"}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: get_promotion (pricing connection)
+  badge: null
+- id: n_read_the_first_month
+  title: Read the first month
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_promotion.json.first_month", "kind": "discount", "limit": 500}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: list_till_entries (tills connection)
+  badge: null
+- id: n_read_the_last_month
+  title: Read the last month
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_promotion.json.last_month", "kind": "discount", "limit": 500}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: list_till_entries (tills connection)
+  badge: null
+- id: n_add_up_the_review
+  title: Add up the review
+  kind: code
+  config:
+    language: python
+    code: "# Promotion Review, Code step 2: every figure of the review, as the body of the save. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Promotion Review (workflow form)\"\nNOTHING = \"No review was written and nothing was saved.\"\nNO_NEIGHBOUR = \"No neighbouring line lost units.\"\nNO_TILL_LINE = \"A till row carries no line, so none of them can be tied to the promoted line.\"\n\n\ndef _d(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    \"\"\"An amount with two decimals and a comma for thousands, such as -1,167.20.\"\"\"\n    cents = round(_d(x) * 100)\n    return \"%s%s.%02d\" % (\"-\" if cents < 0 else \"\", \"{:,}\".format(abs(cents) // 100), abs(cents) % 100)\n\n\ndef _cents(x):\n    return Fraction(round(_d(x) * 100), 100)\n\n\ndef _units(x):\n    return \"{:,}\".format(int(x))\n\n\ndef _percent(part, whole):\n    \"\"\"part over whole as a percent to one decimal place, a half rounded up.\"\"\"\n    tenths = (Fraction(part) * 1000 / Fraction(whole) + Fraction(1, 2)).__floor__()\n    return \"%d.%d\" % (tenths // 10, tenths % 10)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef checked_promotion(promotion, asked=\"\"):\n    \"\"\"The read of the promotion, held to the promotion asked for and to the parts the review is written from.\"\"\"\n    promotion = _loaded(promotion)\n    asked = _loaded(asked)[\"promotion_id\"] if asked else \"\"\n    if not isinstance(promotion, dict) or not promotion.get(\"promotion_id\"):\n        raise SystemExit(\"The read of the promotion did not come back as one promotion. %s\" % NOTHING)\n    if asked and promotion[\"promotion_id\"] != asked:\n        raise SystemExit(\"The message names %s and the promotion that was read is %s. %s\" % (asked, promotion[\"promotion_id\"], NOTHING))\n    if promotion.get(\"status\") != \"finished\" or not promotion.get(\"result\"):\n        raise SystemExit(\"Promotion %s is still running until %s and has no result to review. %s\"\n                         % (promotion[\"promotion_id\"], promotion.get(\"end_date\"), NOTHING))\n    missing = [k for k in (\"plan\", \"the_14_days_before\", \"neighbouring_lines\", \"display_and_leaflet_cost\", \"supplier_funding\",\n                           \"start_date\", \"end_date\") if k not in promotion]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\"\n                         % (promotion[\"promotion_id\"], \", \".join(missing), NOTHING))\n    return promotion\n\n\ndef till_discounts(promotion, first, last):\n    \"\"\"The discounts rung by hand at a store (a site whose id starts with S) on a day of the promotion. Each read must be\n    whole and hold discounts only.\"\"\"\n    rows = {}\n    for read in (first, last):\n        read = _loaded(read)\n        if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list):\n            raise SystemExit(\"The discounts in the till records were not read. %s\" % NOTHING)\n        if read.get(\"total\") is not None and int(read[\"total\"]) != len(read[\"items\"]):\n            raise SystemExit(\"Only %d of %s discounts of a month were read. %s\" % (len(read[\"items\"]), read[\"total\"], NOTHING))\n        if any(r.get(\"kind\") != \"discount\" for r in read[\"items\"]):\n            raise SystemExit(\"The read of the till records holds a row that is not a discount. %s\" % NOTHING)\n        rows.update({r[\"row_id\"]: r for r in read[\"items\"]})\n    return [r for _, r in sorted(rows.items())\n            if str(r.get(\"site_id\", \"\")).startswith(\"S\") and promotion[\"start_date\"] <= r[\"date\"] <= promotion[\"end_date\"]]\n\n\ndef review(promotion, first, last):\n    \"\"\"Every figure of the review, in the order the record says it adds up.\"\"\"\n    p = promotion\n    sold, planned, before = int(p[\"result\"][\"units\"]), int(p[\"plan\"][\"units\"]), int(p[\"the_14_days_before\"][\"units\"])\n    displaced = []\n    for n in p[\"neighbouring_lines\"]:\n        lost = int(n[\"units_in_the_14_days_before\"]) - int(n[\"units_in_the_promotion\"])\n        if lost > 0:\n            displaced.append({\"sku\": n[\"sku\"], \"name\": n[\"name\"], \"before\": int(n[\"units_in_the_14_days_before\"]),\n                              \"during\": int(n[\"units_in_the_promotion\"]), \"units_lost\": lost,\n                              \"profit_lost\": _cents(lost * _d(n[\"profit_a_unit\"]))})\n    lost_profit = sum((x[\"profit_lost\"] for x in displaced), Fraction(0))\n    profit, profit_before = _d(p[\"result\"][\"profit\"]), _d(p[\"the_14_days_before\"][\"profit\"])\n    display, funding = _d(p[\"display_and_leaflet_cost\"]), _d(p[\"supplier_funding\"])\n    net = profit - profit_before - lost_profit - display + funding\n    tills = till_discounts(p, first, last)\n    return {\"sold\": sold, \"planned\": planned, \"before\": before, \"percent\": _percent(sold, planned), \"displaced\": displaced,\n            \"profit\": profit, \"profit_before\": profit_before, \"lost_profit\": lost_profit, \"display\": display,\n            \"funding\": funding, \"net\": net, \"till_count\": len(tills),\n            \"till_total\": sum((_d(r[\"amount\"]) for r in tills), Fraction(0))}\n\n\ndef _sum_line(r):\n    return \"%s (%s - %s - %s - %s + %s)\" % (_money(r[\"net\"]), _money(r[\"profit\"]), _money(r[\"profit_before\"]),\n                                           _money(r[\"lost_profit\"]), _money(r[\"display\"]), _money(r[\"funding\"]))\n\n\ndef _direction(net):\n    return (\"The promotion took from profit.\" if net < 0 else \"The promotion added to profit.\" if net > 0\n            else \"The promotion left profit where it was.\")\n\n\ndef _tills_sentence(p, r):\n    return \"%d discounts were rung by hand at the stores from %s to %s, %s in all. %s\" % (\n        r[\"till_count\"], p[\"start_date\"], p[\"end_date\"], _money(r[\"till_total\"]), NO_TILL_LINE)\n\n\ndef save_body(promotion, first, last, asked=\"\"):\n    \"\"\"The fields of save_promotion_review, each given to the Tool step as its own argument.\"\"\"\n    p = checked_promotion(promotion, asked)\n    r = review(p, first, last)\n    findings = [\"%s sold %s units against a plan of %s, %s percent, and %s in the 14 days before.\" % (\n        p[\"sku\"], _units(r[\"sold\"]), _units(r[\"planned\"]), r[\"percent\"], _units(r[\"before\"]))]\n    findings += [\"%s %s sold %s units against %s in the 14 days before: %s units and %s of profit lost.\" % (\n        x[\"sku\"], _plain(x[\"name\"]), _units(x[\"during\"]), _units(x[\"before\"]), _units(x[\"units_lost\"]), _money(x[\"profit_lost\"]))\n        for x in r[\"displaced\"]] or [NO_NEIGHBOUR]\n    findings.append(\"Net effect on profit %s. %s\" % (_sum_line(r), _direction(r[\"net\"])))\n    findings.append(_tills_sentence(p, r))\n    return {\"promotion_id\": p[\"promotion_id\"], \"units_sold\": r[\"sold\"], \"units_planned\": r[\"planned\"],\n            \"displaced\": [{\"sku\": x[\"sku\"], \"units_lost\": x[\"units_lost\"]} for x in r[\"displaced\"]],\n            \"net_effect_on_profit\": float(_cents(r[\"net\"])), \"findings\": findings,\n            \"summary\": \"%s on %s: net effect on profit %s.\" % (p[\"promotion_id\"], p[\"sku\"], _money(r[\"net\"])),\n            \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_promotion.result'''\npromotion = {{n_get_promotion}}\nfirst = {{n_read_the_first_month}}\nlast = {{n_read_the_last_month}}\nprint(json.dumps(save_body(promotion, first, last, asked)), end=\"\")\n"
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_promotion_review
+  title: Save the review
+  kind: tool
+  config:
+    args: '{"promotion_id": "$n_add_up_the_review.json.promotion_id", "units_sold": "$n_add_up_the_review.json.units_sold", "units_planned": "$n_add_up_the_review.json.units_planned", "displaced": "$n_add_up_the_review.json.displaced", "net_effect_on_profit": "$n_add_up_the_review.json.net_effect_on_profit", "findings": "$n_add_up_the_review.json.findings", "summary": "$n_add_up_the_review.json.summary", "drafted_by": "$n_add_up_the_review.json.drafted_by"}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: save_promotion_review (pricing connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Promotion Review, Code step 3: the reply, written from the saved review. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Promotion Review (workflow form)\"\nNOTHING = \"No review was written and nothing was saved.\"\nNO_NEIGHBOUR = \"No neighbouring line lost units.\"\nNO_TILL_LINE = \"A till row carries no line, so none of them can be tied to the promoted line.\"\nLAST_LINE = \"The figures are set out. The category manager draws the conclusions.\"\n\n\ndef _d(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    \"\"\"An amount with two decimals and a comma for thousands, such as -1,167.20.\"\"\"\n    cents = round(_d(x) * 100)\n    return \"%s%s.%02d\" % (\"-\" if cents < 0 else \"\", \"{:,}\".format(abs(cents) // 100), abs(cents) % 100)\n\n\ndef _cents(x):\n    return Fraction(round(_d(x) * 100), 100)\n\n\ndef _units(x):\n    return \"{:,}\".format(int(x))\n\n\ndef _percent(part, whole):\n    \"\"\"part over whole as a percent to one decimal place, a half rounded up.\"\"\"\n    tenths = (Fraction(part) * 1000 / Fraction(whole) + Fraction(1, 2)).__floor__()\n    return \"%d.%d\" % (tenths // 10, tenths % 10)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef checked_promotion(promotion, asked=\"\"):\n    \"\"\"The read of the promotion, held to the promotion asked for and to the parts the review is written from.\"\"\"\n    promotion = _loaded(promotion)\n    asked = _loaded(asked)[\"promotion_id\"] if asked else \"\"\n    if not isinstance(promotion, dict) or not promotion.get(\"promotion_id\"):\n        raise SystemExit(\"The read of the promotion did not come back as one promotion. %s\" % NOTHING)\n    if asked and promotion[\"promotion_id\"] != asked:\n        raise SystemExit(\"The message names %s and the promotion that was read is %s. %s\" % (asked, promotion[\"promotion_id\"], NOTHING))\n    if promotion.get(\"status\") != \"finished\" or not promotion.get(\"result\"):\n        raise SystemExit(\"Promotion %s is still running until %s and has no result to review. %s\"\n                         % (promotion[\"promotion_id\"], promotion.get(\"end_date\"), NOTHING))\n    missing = [k for k in (\"plan\", \"the_14_days_before\", \"neighbouring_lines\", \"display_and_leaflet_cost\", \"supplier_funding\",\n                           \"start_date\", \"end_date\") if k not in promotion]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\"\n                         % (promotion[\"promotion_id\"], \", \".join(missing), NOTHING))\n    return promotion\n\n\ndef till_discounts(promotion, first, last):\n    \"\"\"The discounts rung by hand at a store (a site whose id starts with S) on a day of the promotion. Each read must be\n    whole and hold discounts only.\"\"\"\n    rows = {}\n    for read in (first, last):\n        read = _loaded(read)\n        if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list):\n            raise SystemExit(\"The discounts in the till records were not read. %s\" % NOTHING)\n        if read.get(\"total\") is not None and int(read[\"total\"]) != len(read[\"items\"]):\n            raise SystemExit(\"Only %d of %s discounts of a month were read. %s\" % (len(read[\"items\"]), read[\"total\"], NOTHING))\n        if any(r.get(\"kind\") != \"discount\" for r in read[\"items\"]):\n            raise SystemExit(\"The read of the till records holds a row that is not a discount. %s\" % NOTHING)\n        rows.update({r[\"row_id\"]: r for r in read[\"items\"]})\n    return [r for _, r in sorted(rows.items())\n            if str(r.get(\"site_id\", \"\")).startswith(\"S\") and promotion[\"start_date\"] <= r[\"date\"] <= promotion[\"end_date\"]]\n\n\ndef review(promotion, first, last):\n    \"\"\"Every figure of the review, in the order the record says it adds up.\"\"\"\n    p = promotion\n    sold, planned, before = int(p[\"result\"][\"units\"]), int(p[\"plan\"][\"units\"]), int(p[\"the_14_days_before\"][\"units\"])\n    displaced = []\n    for n in p[\"neighbouring_lines\"]:\n        lost = int(n[\"units_in_the_14_days_before\"]) - int(n[\"units_in_the_promotion\"])\n        if lost > 0:\n            displaced.append({\"sku\": n[\"sku\"], \"name\": n[\"name\"], \"before\": int(n[\"units_in_the_14_days_before\"]),\n                              \"during\": int(n[\"units_in_the_promotion\"]), \"units_lost\": lost,\n                              \"profit_lost\": _cents(lost * _d(n[\"profit_a_unit\"]))})\n    lost_profit = sum((x[\"profit_lost\"] for x in displaced), Fraction(0))\n    profit, profit_before = _d(p[\"result\"][\"profit\"]), _d(p[\"the_14_days_before\"][\"profit\"])\n    display, funding = _d(p[\"display_and_leaflet_cost\"]), _d(p[\"supplier_funding\"])\n    net = profit - profit_before - lost_profit - display + funding\n    tills = till_discounts(p, first, last)\n    return {\"sold\": sold, \"planned\": planned, \"before\": before, \"percent\": _percent(sold, planned), \"displaced\": displaced,\n            \"profit\": profit, \"profit_before\": profit_before, \"lost_profit\": lost_profit, \"display\": display,\n            \"funding\": funding, \"net\": net, \"till_count\": len(tills),\n            \"till_total\": sum((_d(r[\"amount\"]) for r in tills), Fraction(0))}\n\n\ndef _sum_line(r):\n    return \"%s (%s - %s - %s - %s + %s)\" % (_money(r[\"net\"]), _money(r[\"profit\"]), _money(r[\"profit_before\"]),\n                                           _money(r[\"lost_profit\"]), _money(r[\"display\"]), _money(r[\"funding\"]))\n\n\ndef _direction(net):\n    return (\"The promotion took from profit.\" if net < 0 else \"The promotion added to profit.\" if net > 0\n            else \"The promotion left profit where it was.\")\n\n\ndef _tills_sentence(p, r):\n    return \"%d discounts were rung by hand at the stores from %s to %s, %s in all. %s\" % (\n        r[\"till_count\"], p[\"start_date\"], p[\"end_date\"], _money(r[\"till_total\"]), NO_TILL_LINE)\n\n\ndef save_body(promotion, first, last, asked=\"\"):\n    \"\"\"The fields of save_promotion_review, each given to the Tool step as its own argument.\"\"\"\n    p = checked_promotion(promotion, asked)\n    r = review(p, first, last)\n    findings = [\"%s sold %s units against a plan of %s, %s percent, and %s in the 14 days before.\" % (\n        p[\"sku\"], _units(r[\"sold\"]), _units(r[\"planned\"]), r[\"percent\"], _units(r[\"before\"]))]\n    findings += [\"%s %s sold %s units against %s in the 14 days before: %s units and %s of profit lost.\" % (\n        x[\"sku\"], _plain(x[\"name\"]), _units(x[\"during\"]), _units(x[\"before\"]), _units(x[\"units_lost\"]), _money(x[\"profit_lost\"]))\n        for x in r[\"displaced\"]] or [NO_NEIGHBOUR]\n    findings.append(\"Net effect on profit %s. %s\" % (_sum_line(r), _direction(r[\"net\"])))\n    findings.append(_tills_sentence(p, r))\n    return {\"promotion_id\": p[\"promotion_id\"], \"units_sold\": r[\"sold\"], \"units_planned\": r[\"planned\"],\n            \"displaced\": [{\"sku\": x[\"sku\"], \"units_lost\": x[\"units_lost\"]} for x in r[\"displaced\"]],\n            \"net_effect_on_profit\": float(_cents(r[\"net\"])), \"findings\": findings,\n            \"summary\": \"%s on %s: net effect on profit %s.\" % (p[\"promotion_id\"], p[\"sku\"], _money(r[\"net\"])),\n            \"drafted_by\": AUTHOR}\n\n\ndef render_reply(promotion, first, last, asked, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the review that was built was saved.\"\"\"\n    body = save_body(promotion, first, last, asked)\n    p, saved = checked_promotion(promotion), _loaded(saved)\n    r = review(p, first, last)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The pricing system did not say that the review of %s was saved. No reply was written. %s\"\n                         % (p[\"promotion_id\"], said))\n    keys = (\"units_sold\", \"units_planned\", \"displaced\", \"net_effect_on_profit\", \"findings\", \"summary\")\n    if any(draft.get(k) != body[k] for k in keys) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved review of %s, version %s, does not hold the review that was built. No reply was written. \"\n                         \"Read the reviews on the promotion before relying on any of them.\" % (p[\"promotion_id\"], draft[\"version\"]))\n    out = [\"Summary\",\n           \"%s: %s %s, %s.\" % (p[\"promotion_id\"], p[\"sku\"], _plain(p[\"name\"]), _plain(p[\"mechanic\"])),\n           \"From %s to %s, %s days. Normal price %s, promotion price %s.\" % (\n               p[\"start_date\"], p[\"end_date\"], p.get(\"days\", \"\"), _money(p[\"normal_price\"]), _money(p[\"promotion_price\"])),\n           \"\", \"Against the plan\",\n           \"Planned units: %s\" % _units(r[\"planned\"]),\n           \"Units sold: %s, %s percent of the plan\" % (_units(r[\"sold\"]), r[\"percent\"]),\n           \"Units in the 14 days before: %s, so the promotion sold %s %s\" % (\n               _units(r[\"before\"]), _units(abs(r[\"sold\"] - r[\"before\"])), \"more\" if r[\"sold\"] >= r[\"before\"] else \"fewer\"),\n           \"\", \"What it displaced\"]\n    if r[\"displaced\"]:\n        out += [\"\", \"| Line | Name | Units before | Units in the promotion | Units lost | Profit lost (USD) |\",\n                \"|---|---|---|---|---|---|\"\
+      ]\n        out += [\"| %s | %s | %s | %s | %s | %s |\" % (x[\"sku\"], _plain(x[\"name\"]), _units(x[\"before\"]), _units(x[\"during\"]),\n                                                   _units(x[\"units_lost\"]), _money(x[\"profit_lost\"])) for x in r[\"displaced\"]]\n        out.append(\"\")\n    else:\n        out += [NO_NEIGHBOUR, \"\"]\n    out += [\"What it did to profit\",\n            \"Profit in the promotion: %s\" % _money(r[\"profit\"]),\n            \"Profit in the 14 days before: %s\" % _money(r[\"profit_before\"]),\n            \"Profit lost on neighbouring lines: %s\" % _money(r[\"lost_profit\"]),\n            \"Display and leaflet cost: %s\" % _money(r[\"display\"]),\n            \"Supplier funding: %s\" % _money(r[\"funding\"]),\n            \"Net effect on profit: %s\" % _sum_line(r),\n            _direction(r[\"net\"]),\n            \"\", \"What the tills hold\", _tills_sentence(p, r),\n            \"\", \"Draft: version %s of the review is saved on promotion %s. Nothing was changed.\" % (draft[\"version\"], p[\"promotion_id\"]),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_promotion.result'''\npromotion = {{n_get_promotion}}\nfirst = {{n_read_the_first_month}}\nlast = {{n_read_the_last_month}}\nsaved = {{n_save_promotion_review}}\nprint(render_reply(promotion, first, last, asked, saved), end=\"\")\n"
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_list_promotions
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_list_promotions
+  target: n_find_the_promotion
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_find_the_promotion
+  target: n_get_promotion
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_get_promotion
+  target: n_read_the_first_month
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_read_the_first_month
+  target: n_read_the_last_month
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_read_the_last_month
+  target: n_add_up_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_add_up_the_review
+  target: n_save_promotion_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_save_promotion_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

@@ -1,0 +1,44 @@
+# Product Catalog, Code step 2: the question for the model, the product and its image descriptions. The same text as step.py.
+import json
+import re
+
+NOTHING = "No description was drafted and nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _rows(new_products):
+    new_products = _loaded(new_products)
+    if not isinstance(new_products, dict) or not isinstance(new_products.get("items"), list):
+        raise SystemExit("The read of the new products did not come back as a list. %s" % NOTHING)
+    return new_products["items"]
+
+
+def _product(new_products, sku):
+    sku = str(sku).strip()
+    row = [r for r in _rows(new_products) if r.get("sku") == sku]
+    if not row:
+        raise SystemExit("The catalogue holds no new product %s. %s" % (sku, NOTHING))
+    if not row[0].get("image_descriptions"):
+        raise SystemExit("%s has no image description to read. %s" % (sku, NOTHING))
+    return row[0]
+
+
+def prepare(new_products, sku):
+    """The question for the model, as JSON text: the product's id and name and its image descriptions, numbered."""
+    row = _product(new_products, sku)
+    return json.dumps({"sku": row["sku"], "name": row.get("name", ""),
+                       "image_descriptions": ["%d. %s" % (n, _plain(x)) for n, x in enumerate(row["image_descriptions"], start=1)]})
+
+
+true, false, null = True, False, None
+new_products = {{n_list_new_products}}
+print(prepare(new_products, r'''$n_find_the_product.result'''), end="")

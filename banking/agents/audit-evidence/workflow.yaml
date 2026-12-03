@@ -1,0 +1,35 @@
+# The workflow of this agent, so that a clock starts it for each control test of an audit cycle and staff start it from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes
+# the test's id from the message, Tool steps read the control test and the access reviews, change records, recovery
+# tests and tickets of the systems it covers, a Code step marks each plan item found or missing and writes every row
+# and exception from the audit system's fields, a Tool step saves the evidence pack as a draft, and a Code step writes
+# the reply. There is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain
+# form of docs/agent-folder-format.md.
+name: Audit Evidence
+agent: audit-evidence
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run collects the evidence one control test's plan names, lists each item found or missing with its records and the exceptions, saves the evidence pack as a draft, and returns it for the auditor, with no conclusion.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the bank has no event for control tests
+  schedule:
+    in_words: Each audit cycle, one run for each open control test. A schedule carries fixed values, so the clock is set once for each test of the cycle, with its id in the form's field (CTL-1001 to CTL-1004 at the bank's starting data). The time below is an example, at 07:00 on the first day of each quarter; set it to the bank's own audit cycle.
+    cron: "0 7 1 1,4,7,10 *"
+form:
+  - {id: test_id, label: Control test, kind: text, required: true, example: CTL-0000}
+message: "Collect the evidence for control test {{test_id}} and save the pack."   # what the Request step receives: the plain message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. No operation of the audit system concludes or changes a test status
+result: workflow             # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
+# The pack reaches the auditor through the audit system, where it is saved on the control test. How a run's result
+# reaches the auditor as well is set when you build the workflow.
+result_goes_to: The auditor, through the bank's audit system
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CTL-1001 to CTL-1004), with POST /admin/reset/audit on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the bank holds the pack the result says was saved, read with get_control_test under evidence_packs, as version 1, with the items, the exceptions and the record ids of the result's table, and the test is still open.
+  - Started once with CTL-9999. The run ends at the step that reads the control test, with the system's own words, and nothing is saved.
+  - Started once with the batch message of tests.yaml, which names no test. The run ends at the first Code step with the sentence that a run collects the evidence for one control test, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that the lists (evidence_found, evidence_missing, exceptions) arrive as lists.
+  - Record how the list reads were given the systems in scope, as one text separated by commas, and that each returned only those systems.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock, set for one test. Record what started, when, and the run it made.

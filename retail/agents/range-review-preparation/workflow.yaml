@@ -1,0 +1,29 @@
+# The workflow of this agent, so that a clock starts it before each category's range review and staff start it from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read
+# the thresholds, the range review data and the stock of the category and the stock rules, Code steps set every line
+# against the thresholds, save the pack as a draft and write the reply. Nothing in the reads is free text written by a
+# person, so there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Range Review Preparation
+agent: range-review-preparation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets every line of one category against the range review thresholds, adds the days of cover of the lines below one, saves the pack as a draft and returns it for the buying team.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: {words: "Two weeks before each category's range review, at 06:00, with that category in the message", cron: null}
+  # The review calendar is the company's own: set one clock for each category, each sending the message below.
+form:
+  - {id: category, label: Category, kind: text, required: true, example: household}
+message: "Prepare the range review pack for {{category}}."   # what the Request step receives: the message the tests send
+clock_message: "Prepare the range review pack for {{category}}."
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (household, frozen food, fresh produce). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the pricing system holds the pack the result says was saved, with the same lines, read with the operation that gets the range review data of the category. Nothing in the range changes.
+  - Started with drinks. The pack lists DR-5904 and DR-5907, and the reply says DR-5903 is exactly on RT-2.
+  - Started with a message that names no category and with the message of the refusal test. Each run ends at the step that finds the category, with its sentence, and nothing is read or saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the category as it does from a typed message.
+  - One start by a clock. Record when it started, the category it sent and the run it made.
+  - The workflow's result is the last Code step's text, word for word.

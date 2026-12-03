@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: refund_id
+      type: text
+      label: Refund request, for example RFD-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_request
+  title: Find the request
+  kind: code
+  config:
+    language: python
+    code: "# Refund Eligibility Check, Code step 1: the one refund request id in the message. The same text as step.py, cut to what this step needs.\nimport re\n\nREFUND_ID = r\"\\bRFD-\\d{4}\\b\"\nNOTHING = \"Nothing was checked or saved.\"\n\n\ndef find_refund_id(message):\n    \"\"\"The one refund request id the message names. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(re.findall(REFUND_ID, message or \"\")))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one refund request by its id, for example RFD-0000. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\nmessage = r'''$trigger.message'''\nprint(find_refund_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_refund_eligibility
+  title: Read the request
+  kind: tool
+  config:
+    args: '{"refund_id": "$n_find_the_request.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_refund_eligibility (support connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Refund Eligibility Check, Code step 2: hold the system's rows to the request and to the rules' order, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Refund Eligibility Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"met\", \"not met\", \"within\", \"above the limit\", \"does not apply\", \"control point\", \"disagree\", \"rules silent\")\nCHECKS = ((\"Order and payment\",), (\"Window\", \"Warranty\", \"Window or warranty\"), (\"Made to order\",), (\"Quantity\",),\n          (\"Amount\",), (\"Account\",), (\"Who decides\",))   # the rows, in the order of RF-9; Account only where paid\nMAY_BE_LEFT_OUT = (\"Account\",)\nORDER = (((\"rules silent\",), \"for the refunds officer, the rules do not cover it\"),\n         ((\"disagree\",), \"for the refunds officer, the records disagree\"),\n         ((\"control point\",), \"for the refunds officer, a control point first\"),\n         ((\"not met\",), \"not eligible as asked: back to the adviser\"),\n         ((\"above the limit\",), \"for the customer service lead: above the officer's limit\"))\nOTHERWISE = \"for the refunds officer: eligible as asked\"\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef money(currency, amount):\n    return \"%s {:,.2f}\".format(amount) % currency\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef in_the_rules_order(names):\n    \"\"\"Whether the rows are the checks of CHECKS in that order, each once. Only an order the system does not hold gives the\n    one row Order and payment; only an unpaid invoice leaves out the account.\"\"\"\n    if names == [\"Order and payment\"]:\n        return True\n    at = 0\n    for slot in CHECKS:\n        if at < len(names) and names[at] in slot:\n            at += 1\n        elif slot[0] not in MAY_BE_LEFT_OUT:\n            return False\n    return at == len(names)\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the refund request that was read. Returns the rows in the system's order. Any fault\n    stops the run before anything is saved. No figure is worked out here and no row is judged again: the code only\n    checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The refund request was not read. %s\" % NOTHING)\n    rid, added = read[\"id\"], read[\"added_by_the_company\"]\n    if asked_for and rid != asked_for:\n        raise SystemExit(\"The message names %s and the refund request that was read is %s. %s\" % (asked_for, rid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows:\n        raise SystemExit(\"The system gave no rows for refund request %s. %s\" % (rid, NOTHING))\n    faults = []\n    names = [r.get(\"item\") if isinstance(r, dict) else None for r in rows]\n    if not in_the_rules_order(names):\n        faults.append(\"the rows are not the order and payment, the window or warranty, made to order, the quantity, the \"\n                      \"amount, the account and who decides, each once and in that order\")\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")):\n            faults.append(\"the row %s has no sentence or no rule\" % name)\n        if row.get(\"standing\") == \"control point\" and \"names the record\" not in str(row.get(\"sentence\")):\n            faults.append(\"the control point row %s does not say that it names the records only\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    proposal = added.get(\"proposal_the_rules_give\")\n    if proposal != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (proposal, proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's refund check of %s does not hang together: %s. %s\" % (rid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the request, the rows by mark, the control points, who decides.\"\"\"\n    added = read[\"added_by_the_company\"]\n    out = [\"Refund request %s on %s; customer %s; %s; asked %s to the account ending %s.\"\n           % (read[\"id\"], read.get(\"order_id\"), read.get(\"customer_id\"), _plain(read.get(\"reason\")),\n              money(read.get(\"currency_asked\") or \"USD\", read.get(\"amount_asked\") or 0), read.get(\"refund_to_account_ending\")),\n           \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    control = [r[\"item\"] for r in rows if r[\"standing\"] == \"control point\"]\n    if control:\n        out.append(\"Control point: %s. Each row names the records that hold it, and no person is accused.\" % \"; \".join(control))\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The person the row Who decides names approves or refuses the refund in the finance system%s.\"\n               % ((\", after settling first: \" + \"; \".join(settle)) if settle else \"\"))\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_refund_eligibility: one row for each row the system gives, with its check, sentence, rule and\n    mark as given, the system's proposal, and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"rows\": [{\"check\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_refund_eligibility}}\nprint(json.dumps(save_body(read, \"$n_find_the_request.result\")), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_refund_eligibility
+  title: Save the check
+  kind: tool
+  config:
+    args: '{"refund_id": "$n_find_the_request.result", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_refund_eligibility (support connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Refund Eligibility Check, Code step 3: the reply, written only when the system said the draft that was checked is saved. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Refund Eligibility Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"met\", \"not met\", \"within\", \"above the limit\", \"does not apply\", \"control point\", \"disagree\", \"rules silent\")\nCHECKS = ((\"Order and payment\",), (\"Window\", \"Warranty\", \"Window or warranty\"), (\"Made to order\",), (\"Quantity\",),\n          (\"Amount\",), (\"Account\",), (\"Who decides\",))   # the rows, in the order of RF-9; Account only where paid\nMAY_BE_LEFT_OUT = (\"Account\",)\nORDER = (((\"rules silent\",), \"for the refunds officer, the rules do not cover it\"),\n         ((\"disagree\",), \"for the refunds officer, the records disagree\"),\n         ((\"control point\",), \"for the refunds officer, a control point first\"),\n         ((\"not met\",), \"not eligible as asked: back to the adviser\"),\n         ((\"above the limit\",), \"for the customer service lead: above the officer's limit\"))\nOTHERWISE = \"for the refunds officer: eligible as asked\"\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\nHEADING = \"Draft refund check. For the refunds and credits officer. Not refunded.\"\nCOLUMNS = \"| # | Check | What the records show | Rule | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef money(currency, amount):\n    return \"%s {:,.2f}\".format(amount) % currency\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef in_the_rules_order(names):\n    \"\"\"Whether the rows are the checks of CHECKS in that order, each once. Only an order the system does not hold gives the\n    one row Order and payment; only an unpaid invoice leaves out the account.\"\"\"\n    if names == [\"Order and payment\"]:\n        return True\n    at = 0\n    for slot in CHECKS:\n        if at < len(names) and names[at] in slot:\n            at += 1\n        elif slot[0] not in MAY_BE_LEFT_OUT:\n            return False\n    return at == len(names)\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the refund request that was read. Returns the rows in the system's order. Any fault\n    stops the run before anything is saved. No figure is worked out here and no row is judged again: the code only\n    checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The refund request was not read. %s\" % NOTHING)\n    rid, added = read[\"id\"], read[\"added_by_the_company\"]\n    if asked_for and rid != asked_for:\n        raise SystemExit(\"The message names %s and the refund request that was read is %s. %s\" % (asked_for, rid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows:\n        raise SystemExit(\"The system gave no rows for refund request %s. %s\" % (rid, NOTHING))\n    faults = []\n    names = [r.get(\"item\") if isinstance(r, dict) else None for r in rows]\n    if not in_the_rules_order(names):\n        faults.append(\"the rows are not the order and payment, the window or warranty, made to order, the quantity, the \"\n                      \"amount, the account and who decides, each once and in that order\")\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")):\n            faults.append(\"the row %s has no sentence or no rule\" % name)\n        if row.get(\"standing\") == \"control point\" and \"names the record\" not in str(row.get(\"sentence\")):\n            faults.append(\"the control point row %s does not say that it names the records only\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    proposal = added.get(\"proposal_the_rules_give\")\n    if proposal != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (proposal, proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's refund check of %s does not hang together: %s. %s\" % (rid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the request, the rows by mark, the control points, who decides.\"\"\"\n    added = read[\"added_by_the_company\"]\n    out = [\"Refund request %s on %s; customer %s; %s; asked %s to the account ending %s.\"\n           % (read[\"id\"], read.get(\"order_id\"), read.get(\"customer_id\"), _plain(read.get(\"reason\")),\n              money(read.get(\"currency_asked\") or \"USD\", read.get(\"amount_asked\") or 0), read.get(\"refund_to_account_ending\")),\n           \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    control = [r[\"item\"] for r in rows if r[\"standing\"] == \"control point\"]\n    if control:\n        out.append(\"Control point: %s. Each row names the records that hold it, and no person is accused.\" % \"; \".join(control))\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The person the row Who decides names approves or refuses the refund in the finance system%s.\"\n               % ((\", after settling first: \" + \"; \".join(settle)) if settle else \"\"))\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_refund_eligibility: one row for each row the system gives, with its check, sentence, rule and\n    mark as given, the system's proposal, and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"rows\": [{\"check\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_draft(read, saved, body):\n    \"\"\"The draft the system says it saved, held to the body that was sent; None where the save waits for an approval.\"\"\"\n    rid = read[\"id\"]\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if [draft.get(k) for k in (\"rows\", \"proposal\")] != [body[k] for k in (\"rows\", \"proposal\")]:\n            raise SystemExit(\"The saved draft for refund request %s, version %s, does not hold the rows and the proposal that \"\n                             \"were checked. No reply was written. Read the refund checks saved on the request before \"\n                             \"relying on any of them.\" % (rid, draft[\"version\"]))\n        return draft\n    if \"approval\" in json.dumps(saved).lower():\n        return None\n    raise SystemExit(\"The support system did not say that the refund check of %s was saved. No reply was written.\" % rid)\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the chat form's shape. Every figure and sentence is the system's, from the read of the request.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    draft = saved_draft(read, saved, body)\n    line = WAITS if draft is None else (\"Saved: version %s of the refund check is saved as a draft. Nothing was refunded \"\n                                        \"or credited.\" % draft[\"version\"])\n    out = [\"Summary\"] + summary_lines(read, rows) + [line, \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, _plain(r[\"item\"]), _plain(r[\"sentence\"]), _plain(r[\"rule\"]), r[\"standing\"])\n            for n, r in enumerate(rows, start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_refund_eligibility}}\nsaved = {{n_save_refund_eligibility}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_request
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_request
+  target: n_get_refund_eligibility
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_refund_eligibility
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_refund_eligibility
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_refund_eligibility
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: run_date
+      type: text
+      label: Run date (leave empty for today), for example 15 Jan 2027
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_run_date
+  title: Find the run date
+  kind: code
+  config:
+    language: python
+    code: "# Payment Run Review, Code step 1: the one run date in the message, or today. The same text as find_run_date in step.py.\nimport datetime\nimport re\n\nNOTHING = \"Nothing was reviewed or saved.\"\nMONTH_NAMES = (\"january\", \"february\", \"march\", \"april\", \"may\", \"june\", \"july\", \"august\", \"september\", \"october\",\n               \"november\", \"december\")\nDAY_WRITTEN = r\"\\b(\\d{1,2})\\s+([A-Za-z]{3,9})\\.?,?\\s+(\\d{4})\\b\"\nDAY_ISO = r\"\\b(\\d{4})-(\\d{2})-(\\d{2})\\b\"\nTODAY = \"today\"\n\n\ndef _month_number(name):\n    \"\"\"The number of a month written in full or by its first three letters, or None.\"\"\"\n    name = name.lower().rstrip(\".\")\n    for n, full in enumerate(MONTH_NAMES, start=1):\n        if name == full or (len(name) >= 3 and full.startswith(name)):\n            return n\n    return None\n\n\ndef find_run_date(message):\n    \"\"\"The one run date the message names, as 2026-12-01, or today where it names none. A date is read wherever it\n    stands: the bare date, a sentence that holds it, \"run_date: 1 Dec 2026\", \"run_date 1 Dec 2026\" and the form as JSON\n    text all give it, written as 1 Dec 2026, 1 December 2026 or 2026-12-01. The word today, or nothing, is the\n    company's day. Two different dates, or a date that does not exist, stop the run.\"\"\"\n    text = str(message or \"\")\n    found, wrong = [], []\n    for day, month, year in re.findall(DAY_WRITTEN, text):\n        number = _month_number(month)\n        if number is None:\n            continue\n        try:\n            found.append(datetime.date(int(year), number, int(day)).isoformat())\n        except ValueError:\n            wrong.append(\"%s %s %s\" % (day, month, year))\n    for year, month, day in re.findall(DAY_ISO, text):\n        try:\n            found.append(datetime.date(int(year), int(month), int(day)).isoformat())\n        except ValueError:\n            wrong.append(\"%s-%s-%s\" % (year, month, day))\n    if re.search(r\"\\btoday\\b\", text, re.I):\n        found.append(TODAY)\n    found = sorted(set(found))\n    if wrong:\n        raise SystemExit(\"The message names %s, which is not a date. %s\" % (\", \".join(wrong), NOTHING))\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one run date, and it names %s. %s\" % (\", \".join(found), NOTHING))\n    return found[0] if found else TODAY\n\n\n# The message reaches the step as $trigger.message, the form's fields as $trigger.run_date: read them all.\nmessage = r'''$trigger.message $trigger.run_date'''\nprint(find_run_date(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_payment_run_review
+  title: Read the run
+  kind: tool
+  config:
+    args: '{"run_date": "$n_find_the_run_date.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_payment_run_review (payables connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Payment Run Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Payment Run Review (workflow form)\"\nNOTHING = \"Nothing was reviewed or saved.\"\nTODAY = \"today\"\nMARKS = (\"clear\", \"discount taken\", \"discount missed\", \"over the limit\", \"control point\", \"short\", \"disagree\", \"rules silent\")\nPROPOSALS = (((\"rules silent\",), \"for the finance controller, the rules do not cover it\"),\n             ((\"disagree\",), \"for the finance controller, the records disagree\"),\n             ((\"control point\",), \"for the finance controller, a control point first\"),\n             ((\"over the limit\", \"discount missed\", \"short\"), \"for the finance controller, findings to clear first\"),\n             ((), \"for the finance controller, ready to release\"))\nSHOWN = (\"over the limit\", \"discount missed\", \"short\", \"disagree\", \"rules silent\")\nTOTAL_ITEM = \"Run total\"\nREAD_KEYS = (\"id\", \"run_date\", \"added_by_the_company\")\nWORKED_KEYS = (\"date_read\", \"run_date_written_out\", \"state_in_words\", \"rule_measures\", \"proposal_the_rules_give\")\nDECIDES = \"The finance controller releases the run and changes its payments.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standing a row holds, in the order the instructions set.\"\"\"\n    standings = [m[\"standing\"] for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n    return next(words for marks, words in PROPOSALS if not marks or set(marks) & set(standings))\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the payment run, held to the date asked for and to the parts the review is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the payment run did not come back as one run. %s\" % NOTHING)\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get(\"added_by_the_company\") or {})]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    if asked_for and asked_for != TODAY and case[\"run_date\"] != asked_for:\n        raise SystemExit(\"The message names the run of %s and the run that was read is %s of %s. %s\"\n                         % (asked_for, case[\"id\"], case[\"run_date\"], NOTHING))\n    measures = case[\"added_by_the_company\"][\"rule_measures\"]\n    if not measures or measures[-1].get(\"item\") != TOTAL_ITEM:\n        raise SystemExit(\"The read of %s gives the rows %s, with no run total last. %s\"\n                         % (case[\"id\"], \", \".join(str(m.get(\"item\")) for m in measures) or \"none\", NOTHING))\n    for m in measures:\n        if m.get(\"standing\") not in MARKS or not _plain(m.get(\"sentence\")) or not _plain(m.get(\"item\")):\n            raise SystemExit(\"The read of %s gives the row %s without a standing in the system's words and a sentence. %s\"\n                             % (case[\"id\"], m.get(\"item\"), NOTHING))\n    if case[\"added_by_the_company\"][\"proposal_the_rules_give\"] != proposal(case):\n        raise SystemExit(\"The read of %s gives the proposal %r, and its rows give %r. %s\"\n                         % (case[\"id\"], case[\"added_by_the_company\"][\"proposal_the_rules_give\"], proposal(case), NOTHING))\n    return case\n\n\ndef review_rows(case):\n    \"\"\"One row for each measure, in the system's order: the payment or check, the system's sentence whole, the rule and\n    the standing.\"\"\"\n    return [{\"payment_or_check\": _cell(m[\"item\"]), \"what_the_run_shows\": _cell(m[\"sentence\"]), \"rule\": _cell(m.get(\"rule\")),\n             \"mark\": m[\"standing\"]} for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    measures = worked[\"rule_measures\"]\n    total = measures[-1]\n    lines = [\"%s, the run of %s: %s\" % (case[\"id\"], worked[\"run_date_written_out\"], worked[\"state_in_words\"]), total[\"sentence\"]]\n    shown = [m for m in measures if m[\"standing\"] in SHOWN]\n    points = [m for m in measures if m[\"standing\"] == \"control point\"]\n    if shown:\n        # The run total's sentence is the second line already: its row is named, and its sentence is not given twice.\n        lines.append(\" \".join(\"%s, %s%s\" % (m[\"item\"], m[\"standing\"], \".\" if m is total else \": \" + m[\"sentence\"]) for m in shown))\n    else:\n        lines.append(\"Every %spayment is clear or takes its discount.\" % (\"other \" if points else \"\"))\n    if points:\n        lines.append(\"Control point: \" + \" \".join(\"%s: %s\" % (m[\"item\"], m[\"sentence\"]) for m in points))\n    settle = [\"%s, %s\" % (m[\"item\"], \"where the records disagree and neither is chosen\" if m[\"standing\"] == \"disagree\"\n                          else \"which the rules do not cover\") for m in measures if m[\"standing\"] in (\"disagree\", \"rules silent\")]\n    lines.append(DECIDES + (\" To settle first, for the finance controller: \" + \"; \".join(settle) + \".\" if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_payment_run_review, each given to the Tool step as its own argument: the run's date as the\n    system read it, which the save takes in its path.\"\"\"\n    case = _loaded(case)\n    return {\"run_date\": case[\"run_date\"], \"rows\": review_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_payment_run_review}}\nprint(json.dumps(save_body(checked_read(case, r'''$n_find_the_run_date.result'''))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_payment_run_review
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"run_date": "$n_check_the_read.json.run_date", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_payment_run_review (payables connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Payment Run Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Payment Run Review (workflow form)\"\nPROPOSALS = (((\"rules silent\",), \"for the finance controller, the rules do not cover it\"),\n             ((\"disagree\",), \"for the finance controller, the records disagree\"),\n             ((\"control point\",), \"for the finance controller, a control point first\"),\n             ((\"over the limit\", \"discount missed\", \"short\"), \"for the finance controller, findings to clear first\"),\n             ((), \"for the finance controller, ready to release\"))\nSHOWN = (\"over the limit\", \"discount missed\", \"short\", \"disagree\", \"rules silent\")\nDECIDES = \"The finance controller releases the run and changes its payments.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standing a row holds, in the order the instructions set.\"\"\"\n    standings = [m[\"standing\"] for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n    return next(words for marks, words in PROPOSALS if not marks or set(marks) & set(standings))\n\n\ndef review_rows(case):\n    \"\"\"One row for each measure, in the system's order: the payment or check, the system's sentence whole, the rule and\n    the standing.\"\"\"\n    return [{\"payment_or_check\": _cell(m[\"item\"]), \"what_the_run_shows\": _cell(m[\"sentence\"]), \"rule\": _cell(m.get(\"rule\")),\n             \"mark\": m[\"standing\"]} for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    measures = worked[\"rule_measures\"]\n    total = measures[-1]\n    lines = [\"%s, the run of %s: %s\" % (case[\"id\"], worked[\"run_date_written_out\"], worked[\"state_in_words\"]), total[\"sentence\"]]\n    shown = [m for m in measures if m[\"standing\"] in SHOWN]\n    points = [m for m in measures if m[\"standing\"] == \"control point\"]\n    if shown:\n        # The run total's sentence is the second line already: its row is named, and its sentence is not given twice.\n        lines.append(\" \".join(\"%s, %s%s\" % (m[\"item\"], m[\"standing\"], \".\" if m is total else \": \" + m[\"sentence\"]) for m in shown))\n    else:\n        lines.append(\"Every %spayment is clear or takes its discount.\" % (\"other \" if points else \"\"))\n    if points:\n        lines.append(\"Control point: \" + \" \".join(\"%s: %s\" % (m[\"item\"], m[\"sentence\"]) for m in points))\n    settle = [\"%s, %s\" % (m[\"item\"], \"where the records disagree and neither is chosen\" if m[\"standing\"] == \"disagree\"\n                          else \"which the rules do not cover\") for m in measures if m[\"standing\"] in (\"disagree\", \"rules silent\")]\n    lines.append(DECIDES + (\" To settle first, for the finance controller: \" + \"; \".join(settle) + \".\" if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_payment_run_review, each given to the Tool step as its own argument: the run's date as the\n    system read it, which the save takes in its path.\"\"\"\n    case = _loaded(case)\n    return {\"run_date\": case[\"run_date\"], \"rows\": review_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the review that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The payables system did not say that the review of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], _plain((saved or {}).get(\"message\", \"\")) if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"run_date\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved review of %s, version %s, does not hold the review that was built. No reply was written. \"\n                         \"Read the reviews saved on the run before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the payment run review is saved as a draft. Nothing was released and no money moved.\" % draft[\"version\"],\n        \"\", \"Draft payment run review. For the finance controller. Not issued.\", \"\",\n        \"| # | Payment or check | What the run shows | Rule | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"payment_or_check\"], r[\"what_the_run_shows\"], r[\"rule\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_payment_run_review}}\nsaved = {{n_save_payment_run_review}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_run_date
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_run_date
+  target: n_get_payment_run_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_payment_run_review
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_payment_run_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_payment_run_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

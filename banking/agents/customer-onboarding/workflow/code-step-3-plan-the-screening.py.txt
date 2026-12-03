@@ -1,0 +1,118 @@
+# Customer Onboarding, Code step 3: hold the documents to the application and print what each screening is given. The same text as planned_screening in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+NOTHING = "Nothing was checked or saved."
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "read_on", "documents_received", "required_documents", "bank_rules")
+DOCUMENT_KEYS = ("document_id", "application_id", "doc_type", "text", "document_date", "age_days_at_bank_date")
+IDENTITY = "identity_document"
+ADDRESS = "proof_of_address"
+DOCUMENT_NAMES = {IDENTITY: "Identity document", ADDRESS: "Proof of address"}
+LABELS = {IDENTITY: {"full_name": "Surname and given names", "date_of_birth": "Date of birth", "nationality": "Nationality", "id_number": "Identity number"}, ADDRESS: {"full_name": "Account holder", "address": "Supply address"}}
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def printed(document, label):
+    """The value of one printed field of a document's text ("Date of birth: 1990-04-18"), or "" when the text has none."""
+    for line in str((document or {}).get("text") or "").splitlines():
+        if line.strip().lower().startswith(label.lower() + ":"):
+            return line.split(":", 1)[1].strip()
+    return ""
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application, held to the application asked for, to the parts the file is written from and to an
+    application from an individual."""
+    application = _loaded(application)
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "individual":
+        raise SystemExit("%s is an application from a %s. This workflow prepares the file of an application from an individual. %s"
+                         % (aid, application["kind"], NOTHING))
+    types = [r.get("type") for r in application["required_documents"]]
+    if sorted(types) != sorted(DOCUMENT_NAMES):
+        raise SystemExit("The bank's checklist for %s asks for %s, and this workflow is written for an identity document and a proof of address. %s"
+                         % (aid, ", ".join(str(t) for t in types), NOTHING))
+    max_age(application)
+    return application
+
+
+def max_age(application):
+    """The most days old a proof of address may be, from the bank's own rule in the read."""
+    rule = str((application.get("bank_rules") or {}).get("proof_of_address_max_age") or "")
+    found = re.search(r"(\d+) days", rule)
+    if not found:
+        raise SystemExit("The read of %s gives no age in days for a proof of address in the bank's rules. %s" % (application["application_id"], NOTHING))
+    return int(found.group(1))
+
+
+def on_file(application):
+    """The id of each required document received, by its type: "" for one not received."""
+    return {r["type"]: (r.get("document_id") or "") if r.get("received") else "" for r in application["required_documents"]}
+
+
+def planned_reads(application, asked_for=""):
+    """The two documents to read. A Tool step cannot run only sometimes: where one required document is not received,
+    its step reads the other one again, and the file marks it missing."""
+    application = checked_application(application, asked_for)
+    got = on_file(application)
+    if not got[IDENTITY] and not got[ADDRESS]:
+        raise SystemExit("%s holds neither an identity document nor a proof of address, so there is no document to check. "
+                         "Ask the applicant for both. %s" % (application["application_id"], NOTHING))
+    return {"identity_document_id": got[IDENTITY] or got[ADDRESS], "proof_of_address_id": got[ADDRESS] or got[IDENTITY]}
+
+
+def checked_documents(application, identity, address):
+    """The two document reads, held to the application: each is the document the checklist names for its type, or,
+    where that type is not received, the other document read again. Gives the reads by type, None where not received."""
+    application = checked_application(application)
+    identity, address = _loaded(identity), _loaded(address)
+    plan, got, aid = planned_reads(application), on_file(application), application["application_id"]
+    out = {}
+    for kind, read, wanted in ((IDENTITY, identity, plan["identity_document_id"]), (ADDRESS, address, plan["proof_of_address_id"])):
+        if not isinstance(read, dict) or read.get("document_id") != wanted or read.get("application_id") != aid:
+            raise SystemExit("The read of document %s of %s did not come back as that document. %s" % (wanted, aid, NOTHING))
+        lacking = [k for k in DOCUMENT_KEYS if k not in read]
+        if lacking:
+            raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (wanted, ", ".join(lacking), NOTHING))
+        if got[kind] and read["doc_type"] != kind:
+            raise SystemExit("The checklist of %s gives %s as its %s, and the read of it is a %s. %s"
+                             % (aid, wanted, kind.replace("_", " "), str(read["doc_type"]).replace("_", " "), NOTHING))
+        out[kind] = read if got[kind] else None
+    return application, out
+
+
+def applicant_values(application, documents):
+    """Name, date of birth and nationality as the identity document gives them, each one it does not give from the form."""
+    form, card = application["form"], documents[IDENTITY]
+    labels = LABELS[IDENTITY]
+    return {f: (printed(card, labels[f]) if card else "") or str(form.get(f) or "") for f in ("full_name", "date_of_birth", "nationality")}
+
+
+def planned_screening(application, identity, address):
+    """What the two screenings are given: the name, date of birth and nationality on the form, and those on the identity
+    document. Where the two are the same, the second screening is the same read again."""
+    application, documents = checked_documents(application, identity, address)
+    form, card = application["form"], applicant_values(application, documents)
+    return {"form_name": str(form.get("full_name") or ""), "form_date_of_birth": str(form.get("date_of_birth") or ""),
+            "form_country": str(form.get("nationality") or ""), "document_name": card["full_name"],
+            "document_date_of_birth": card["date_of_birth"], "document_country": card["nationality"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_get_onboarding_application}}
+identity = {{n_read_the_identity_document}}
+address = {{n_read_the_proof_of_address}}
+print(json.dumps(planned_screening(application, identity, address)), end="")

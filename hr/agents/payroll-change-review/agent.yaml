@@ -22,10 +22,10 @@ meets_people_through: application
 application: Pay and time desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # change's id and reads the reply. One read gives the whole case: the change
 # with the employee from the register, the current pay from the latest
 # payslip, the pay element's row, the grade band on the effective date, the

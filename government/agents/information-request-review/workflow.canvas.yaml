@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: request_id
+      type: text
+      label: Information request, for example FOI-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_request
+  title: Find the request
+  kind: code
+  config:
+    language: python
+    code: "# Information Request Review, Code step 1: the one information request id in the message. The same text as find_request_id in step.py.\nimport re\n\nREQUEST_ID = r\"\\bFOI-\\d{4}\\b\"\nNOTHING = \"Nothing was prepared or saved.\"\n\n\ndef find_request_id(message):\n    \"\"\"The one information request id the message names, by one pattern from anywhere in it: a typed sentence, the bare\n    id, the builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run.\"\"\"\n    found = sorted({x.upper() for x in re.findall(REQUEST_ID, str(message or \"\"), re.I)})\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one information request by its id, for example FOI-6301. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.request_id: read both.\nmessage = r'''$trigger.message $trigger.request_id'''\nprint(find_request_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_information_request_review
+  title: Read the request
+  kind: tool
+  config:
+    args: '{"request_id": "$n_find_the_request.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_information_request_review (case system connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Information Request Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Information Request Review (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nRELEASE = \"for the information officer, release\"\nPARTIAL = \"for the information officer, partial release\"\nREFUSE = \"for the information officer, refuse\"\nNOT_HELD = \"for the information officer, not held\"\nDISAGREE = \"for the information officer, the records disagree\"\nSILENT = \"for the information governance manager, the exemptions do not cover it\"\nMARKS = (\"release\", \"may be exempt\", \"disagree\", \"rules silent\")\nREAD_KEYS = (\"id\", \"requester\", \"channel\", \"status\", \"records_found\", \"added_by_the_authority\")\nWORKED_KEYS = (\"received_written_out\", \"due_written_out\", \"working_days_left\", \"deadline_sentence\", \"extended_due_written_out\",\n               \"extension_sentence\", \"hours_sentence\", \"cost_limit\", \"records_measured\", \"not_held_sentence\",\n               \"vulnerable_residents\", \"vulnerability_sentence\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the information request for review, held to the request asked for and to the parts the review is\n    written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the information request did not come back as one request. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the request that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_authority\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    odd = [r.get(\"record_id\") for r in worked[\"records_measured\"] if r.get(\"mark_worked_out\") not in MARKS]\n    if odd or (not worked[\"records_measured\"] and not worked[\"not_held_sentence\"]):\n        raise SystemExit(\"The read of %s gives a record with a mark the review does not know, or no record and no sentence \"\n                         \"that none is held: %s. %s\" % (case[\"id\"], \", \".join(map(str, odd)) or \"none\", NOTHING))\n    return case\n\n\ndef _row(point, shows, rule, source, mark):\n    return {\"record_or_point\": _plain(point), \"what_the_records_show\": _cell(shows), \"exemption_or_rule\": _cell(rule),\n            \"source\": _cell(source), \"mark\": mark}\n\n\ndef _turns_on(record):\n    return [e for e in record[\"exemptions_pointed_to\"] if e[\"standing\"] != \"does not apply\"]\n\n\ndef review_rows(case):\n    \"\"\"The deadline, the hours, a row for each vulnerable resident, then each record held (or one row that none is held).\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    extended = bool(worked.get(\"extended_due_written_out\"))\n    rows = [_row(\"Deadline\", \" \".join(_sentence(x) for x in [worked[\"deadline_sentence\"]] + ([worked[\"extension_sentence\"]] if extended else [])),\n                 \"IR-1 to IR-3\" + (\"; IR-2\" if extended else \"\"), case[\"id\"], \"recorded\"),\n            _row(\"Hours\", _sentence(worked[\"hours_sentence\"]), \"EX-6\", case[\"id\"], worked[\"cost_limit\"])]\n    for person in worked[\"vulnerable_residents\"]:\n        rows.append(_row(\"Vulnerable resident\", \"The registry flags %s %s as vulnerable: %s.\" % (\n            person[\"resident_id\"], person[\"name\"], person[\"reason\"]), \"-\", person[\"resident_id\"], \"vulnerable resident\"))\n    for record in worked[\"records_measured\"]:\n        rows.append(_row(\"%s, %s\" % (record[\"title\"], record[\"dated_written_out\"]),\n                         \"; \".join(\"%s %s: %s\" % (e[\"exemption\"], e[\"standing\"], _plain(e[\"fact\"]).rstrip(\".\"))\n                                   for e in record[\"exemptions_pointed_to\"]) + \".\",\n                         \"; \".join(e[\"exemption\"] for e in record[\"exemptions_pointed_to\"]), record[\"record_id\"], record[\"mark_worked_out\"]))\n    if not worked[\"records_measured\"]:\n        rows.append(_row(\"Records held\", _sentence(worked[\"not_held_sentence\"]), \"IR-4\", case[\"id\"], \"not held\"))\n    return rows\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' six proposals that holds. A vulnerable resident's row and the deadline change none.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    marks = [r[\"mark_worked_out\"] for r in worked[\"records_measured\"]]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    if not marks:\n        return NOT_HELD\n    if worked[\"cost_limit\"] == \"may be exempt\" or all(m == \"may be exempt\" for m in marks):\n        return REFUSE\n    return PARTIAL if \"may be exempt\" in marks else RELEASE\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved. The\n    requester is named by resident id or the system's description, and the request's own words are not restated.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    requester = case[\"requester\"].get(\"resident_id\") or case[\"requester\"].get(\"description\") or \"a requester\"\n    lines = [\"%s from %s, by %s, received %s; %s.\" % (case[\"id\"], requester, case[\"channel\"], worked[\"received_written_out\"], case[\"status\"])]\n    due = \"Due %s, %s working day%s left.\" % (worked[\"due_written_out\"], worked[\"working_days_left\"], \"\" if worked[\"working_days_left\"] == 1 else \"s\")\n    if worked.get(\"extended_due_written_out\"):\n        due += \" The information officer may extend it once, to %s.\" % worked[\"extended_due_written_out\"]\n    lines.append(due)\n    records = worked[\"records_measured\"]\n    if records:\n        lines.append(\"Records held: %s.\" % \"; \".join(\"%s %s, %s%s\" % (\n            r[\"record_id\"], _plain(r[\"title\"]), r[\"mark_worked_out\"],\n            \" (%s)\" % \", \".join(e[\"exemption\"] for e in _turns_on(r)) if _turns_on(r) else \"\") for r in records))\n    else:\n        lines.append(_sentence(worked[\"not_held_sentence\"]))\n    if worked[\"vulnerable_residents\"]:\n        lines.append(_sentence(worked[\"vulnerability_sentence\"]))\n    decides = {RELEASE: \"The information officer decides what is released.\",\n               PARTIAL: \"The information officer decides which records are released and whether an exemption applies.\",\n               REFUSE: \"The information officer decides whether the exemptions apply and the request is refused.\",\n               NOT_HELD: \"The information officer answers that the information is not held; not held is not a refusal.\",\n               DISAGREE: \"The information officer settles which record is right; neither is chosen.\",\n               SILENT: \"The information governance manager decides how records the exemptions do not cover are handled.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_information_request_review: the request's id, which the tool puts in the path, then each\n    field of the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"information_request_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_information_request_review}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_request.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_information_request_review
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"request_id": "$n_find_the_request.result", "rows": "$n_build_the_review.json.rows", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "drafted_by": "$n_build_the_review.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_information_request_review (case system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Information Request Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Information Request Review (workflow form)\"\nHEADING = \"Draft information request review. For the information officer. Not issued.\"\nRELEASE = \"for the information officer, release\"\nPARTIAL = \"for the information officer, partial release\"\nREFUSE = \"for the information officer, refuse\"\nNOT_HELD = \"for the information officer, not held\"\nDISAGREE = \"for the information officer, the records disagree\"\nSILENT = \"for the information governance manager, the exemptions do not cover it\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef _row(point, shows, rule, source, mark):\n    return {\"record_or_point\": _plain(point), \"what_the_records_show\": _cell(shows), \"exemption_or_rule\": _cell(rule),\n            \"source\": _cell(source), \"mark\": mark}\n\n\ndef _turns_on(record):\n    return [e for e in record[\"exemptions_pointed_to\"] if e[\"standing\"] != \"does not apply\"]\n\n\ndef review_rows(case):\n    \"\"\"The deadline, the hours, a row for each vulnerable resident, then each record held (or one row that none is held).\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    extended = bool(worked.get(\"extended_due_written_out\"))\n    rows = [_row(\"Deadline\", \" \".join(_sentence(x) for x in [worked[\"deadline_sentence\"]] + ([worked[\"extension_sentence\"]] if extended else [])),\n                 \"IR-1 to IR-3\" + (\"; IR-2\" if extended else \"\"), case[\"id\"], \"recorded\"),\n            _row(\"Hours\", _sentence(worked[\"hours_sentence\"]), \"EX-6\", case[\"id\"], worked[\"cost_limit\"])]\n    for person in worked[\"vulnerable_residents\"]:\n        rows.append(_row(\"Vulnerable resident\", \"The registry flags %s %s as vulnerable: %s.\" % (\n            person[\"resident_id\"], person[\"name\"], person[\"reason\"]), \"-\", person[\"resident_id\"], \"vulnerable resident\"))\n    for record in worked[\"records_measured\"]:\n        rows.append(_row(\"%s, %s\" % (record[\"title\"], record[\"dated_written_out\"]),\n                         \"; \".join(\"%s %s: %s\" % (e[\"exemption\"], e[\"standing\"], _plain(e[\"fact\"]).rstrip(\".\"))\n                                   for e in record[\"exemptions_pointed_to\"]) + \".\",\n                         \"; \".join(e[\"exemption\"] for e in record[\"exemptions_pointed_to\"]), record[\"record_id\"], record[\"mark_worked_out\"]))\n    if not worked[\"records_measured\"]:\n        rows.append(_row(\"Records held\", _sentence(worked[\"not_held_sentence\"]), \"IR-4\", case[\"id\"], \"not held\"))\n    return rows\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' six proposals that holds. A vulnerable resident's row and the deadline change none.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    marks = [r[\"mark_worked_out\"] for r in worked[\"records_measured\"]]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    if not marks:\n        return NOT_HELD\n    if worked[\"cost_limit\"] == \"may be exempt\" or all(m == \"may be exempt\" for m in marks):\n        return REFUSE\n    return PARTIAL if \"may be exempt\" in marks else RELEASE\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved. The\n    requester is named by resident id or the system's description, and the request's own words are not restated.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    requester = case[\"requester\"].get(\"resident_id\") or case[\"requester\"].get(\"description\") or \"a requester\"\n    lines = [\"%s from %s, by %s, received %s; %s.\" % (case[\"id\"], requester, case[\"channel\"], worked[\"received_written_out\"], case[\"status\"])]\n    due = \"Due %s, %s working day%s left.\" % (worked[\"due_written_out\"], worked[\"working_days_left\"], \"\" if worked[\"working_days_left\"] == 1 else \"s\")\n    if worked.get(\"extended_due_written_out\"):\n        due += \" The information officer may extend it once, to %s.\" % worked[\"extended_due_written_out\"]\n    lines.append(due)\n    records = worked[\"records_measured\"]\n    if records:\n        lines.append(\"Records held: %s.\" % \"; \".join(\"%s %s, %s%s\" % (\n            r[\"record_id\"], _plain(r[\"title\"]), r[\"mark_worked_out\"],\n            \" (%s)\" % \", \".join(e[\"exemption\"] for e in _turns_on(r)) if _turns_on(r) else \"\") for r in records))\n    else:\n        lines.append(_sentence(worked[\"not_held_sentence\"]))\n    if worked[\"vulnerable_residents\"]:\n        lines.append(_sentence(worked[\"vulnerability_sentence\"]))\n    decides = {RELEASE: \"The information officer decides what is released.\",\n               PARTIAL: \"The information officer decides which records are released and whether an exemption applies.\",\n               REFUSE: \"The information officer decides whether the exemptions apply and the request is refused.\",\n               NOT_HELD: \"The information officer answers that the information is not held; not held is not a refusal.\",\n               DISAGREE: \"The information officer settles which record is right; neither is chosen.\",\n               SILENT: \"The information governance manager decides how records the exemptions do not cover are handled.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_information_request_review: the request's id, which the tool puts in the path, then each\n    field of the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"information_request_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The case system did not say that the review of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"information_request_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved review of %s, version %s, does not hold the review that was built. No reply was written. \"\n                         \"Read the reviews on the request before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the review is saved as a draft. The request is unchanged and nothing was released or refused.\" % draft[\"version\"],\n        \"\", HEADING, \"\", \"| # | Record or point | What the records show | Exemption or rule | Source | Mark |\", \"|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s |\" % (n, r[\"record_or_point\"], r[\"what_the_records_show\"], r[\"exemption_or_rule\"], r[\"source\"],\n                                                r[\"mark\"]) for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_information_request_review}}\nsaved = {{n_save_information_request_review}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_request
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_request
+  target: n_get_information_request_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_information_request_review
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_information_request_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_information_request_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

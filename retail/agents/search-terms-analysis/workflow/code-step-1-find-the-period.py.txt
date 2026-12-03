@@ -1,0 +1,38 @@
+# Search Terms Analysis, Code step 1: the period the message names. The same text as find_period in step.py.
+import json
+import re
+from datetime import date
+
+NOTHING = "No analysis was written and nothing was saved."
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+LAST_MONTH = r"\b(last|previous)\s+(complete\s+|full\s+)?month\b"
+NOT_MINE = (r"\b(add|adds|added|change|changes|changed|point|points|redirect|synonym|synonyms|stock|range|who|which "
+            r"customers|customer|customers|shopper's|tell me who)\b")
+CANNOT = ("Cannot change the shop or say who searched. The log holds terms and counts and no shopper, and the e-commerce "
+          "team decides what to change.")
+
+
+def find_period(message, today=""):
+    """The one period the message names, as text such as 2026-10. A period is read as 2026-10, as October 2026, or as
+    the words last month (the month before today), from anywhere in the text: the bare value, a sentence, the builder's
+    test form and the published form as JSON are all read alike. A message that asks to change the shop or to say who
+    searched stops with the set sentences, and so do no period and two periods."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    found = set("%s-%s" % (y, m) for y, m in re.findall(r"\b(20\d\d)-(0[1-9]|1[0-2])\b", text))
+    for name, year in re.findall(r"\b(" + "|".join(MONTH_NAMES) + r")\s+(20\d\d)\b", text, re.I):
+        found.add("%s-%02d" % (year, MONTH_NAMES.index(name.lower()) + 1))
+    if re.search(LAST_MONTH, text, re.I) and today:
+        day = date.fromisoformat(str(today)[:10])
+        found.add("%d-%02d" % (day.year - 1, 12) if day.month == 1 else "%d-%02d" % (day.year, day.month - 1))
+    if len(found) != 1:
+        raise SystemExit("Please name the period, as year and month, for example 2026-10. The message names %s. %s"
+                         % (", ".join(sorted(found)) if found else "none", NOTHING))
+    return found.pop()
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.period'''
+print(find_period(message, date.today().isoformat()), end="")

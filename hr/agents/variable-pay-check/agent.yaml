@@ -22,10 +22,10 @@ meets_people_through: application
 application: Pay and time desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # quarter and reads the reply. One read gives the whole quarter: the plan with
 # its terms, the quarter's days and payment date, the participants listed,
 # each result with the participant from the register and the positions held,

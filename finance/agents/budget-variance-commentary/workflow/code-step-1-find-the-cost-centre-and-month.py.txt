@@ -1,0 +1,56 @@
+# Budget Variance Commentary, Code step 1: the cost centre and the month in the message. The same text as find_cost_centre_and_month in step.py.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+MONTH_WRITTEN = r"\b([A-Za-z]{3,9})\.?,?\s+(\d{4})\b"
+MONTH_ISO = r"\b(\d{4})-(\d{2})\b(?!-\d)"
+COST_CENTRE = r"\bCC-\d{3}\b"
+TODAY = "today"
+
+
+def _month_number(name):
+    """The number of a month written in full or by its first three letters, or None."""
+    name = name.lower().rstrip(".")
+    for n, full in enumerate(MONTH_NAMES, start=1):
+        if name == full or (len(name) >= 3 and full.startswith(name)):
+            return n
+    return None
+
+
+def find_cost_centre_and_month(message):
+    """The cost centre and the month the message names, as {"cost_centre_id": "CC-115", "month": "2026-10"}. Both are
+    read wherever they stand: the bare values, a sentence that holds them, "cost_centre_id: CC-115", "month October
+    2026" and the form as JSON text all give them. A month is written as October 2026, Oct 2026 or 2026-10; the word
+    today, or no month, is the last month ended. No cost centre, two cost centres, two months or a month numbered past
+    12 stop the run."""
+    text = str(message or "")
+    months, wrong = [], []
+    for name, year in re.findall(MONTH_WRITTEN, text):
+        number = _month_number(name)
+        if number is not None:
+            months.append("%s-%02d" % (year, number))
+    for year, month in re.findall(MONTH_ISO, text):
+        if 1 <= int(month) <= 12:
+            months.append("%s-%s" % (year, month))
+        else:
+            wrong.append("%s-%s" % (year, month))
+    if re.search(r"\btoday\b", text, re.I):
+        months.append(TODAY)
+    months = sorted(set(months))
+    centres = sorted(set(re.findall(COST_CENTRE, text)))
+    if wrong:
+        raise SystemExit("The message names %s, which is not a month. %s" % (", ".join(wrong), NOTHING))
+    if len(centres) != 1:
+        raise SystemExit("The message must name one cost centre by its id, for example CC-115. It names %s. %s"
+                         % (", ".join(centres) if centres else "none", NOTHING))
+    if len(months) > 1:
+        raise SystemExit("The message must name one month, and it names %s. %s" % (", ".join(months), NOTHING))
+    return {"cost_centre_id": centres[0], "month": months[0] if months else TODAY}
+
+
+# The message reaches the step as $trigger.message, the form's fields as $trigger.cost_centre_id, $trigger.month: read them all.
+message = r'''$trigger.message $trigger.cost_centre_id $trigger.month'''
+print(json.dumps(find_cost_centre_and_month(message)), end="")

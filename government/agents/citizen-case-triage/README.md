@@ -6,7 +6,7 @@ Sets out a new service request or complaint for the case officer, so that the of
 |---|---|
 | Type and form | Workflow, event-triggered agent |
 | What starts it | A new service request or complaint arriving, or handed to the desk |
-| How people meet it | An application: the Citizen service desk. Staff can also start it from Work Room, Automations |
+| How people meet it | An application: the Citizen service desk. Staff can also start it from Work Room, Automations with the form |
 | Reads from | The authority's case system: the request with its service definition, the routing rules that match with their teams, service levels and due dates, the clock, the other open requests from the same resident or at the same premises and the resident's vulnerability flag, in one read |
 | Changes | Saves a draft triage. The draft routes nothing and leaves the request, its status, team and due date as they were |
 
@@ -27,39 +27,27 @@ Sets out a new service request or complaint for the case officer, so that the of
 - Choose between two rules that match, or name a team where no rule matches.
 - Count working days or work out a due date of its own.
 - Judge a resident, or say more about a vulnerability than the registry's reason.
-- Guarantee the same words on every run. The triage is a draft for the case officer. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The authority's case system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The triage's read already gives the routing rules that match, the clock and the resident's vulnerability flag, so the agent reads neither the routing rules nor the registry apart.
-- The Citizen service desk, which sends the request's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step.
+- The authority's case system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The triage's read already gives the routing rules that match, the clock and the resident's vulnerability flag, so the workflow reads neither the routing rules nor the registry apart.
+- A tool approval policy that auto-approves `save_request_triage`, which only writes a draft.
+- The Citizen service desk, which sends the request's id, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_request_triage` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft case triage. For the case officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark), and a last line that starts "Proposal:".
-5. The ten tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Citizen Case Triage (automation)".
-- **The form.** One field, "Service request": the request's id.
-- **What a run does.** One work step hands the agent the message "Triage service request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a resident's request arrives, the arrival `service-request` calls the workflow's webhook with the request's id. On the invented authority, `POST /admin/simulate/service-request` makes one arrive, numbered from `REQ-6170`: a missed recycling bin, a pothole of 55 mm that the urgent rule takes, or a noise report, in turn.
+- **Where staff start it.** In Work Room, Automations, as "Citizen Case Triage", with one field, "Service request": the request's id.
+- **What else starts it.** A webhook. When a resident's request arrives, the arrival `service-request` calls the workflow's webhook with the request's id. On the simulated authority, `POST /admin/simulate/service-request` makes one arrive, numbered from `REQ-6170`: a missed recycling bin, a pothole of 55 mm that the urgent rule takes, or a noise report, in turn.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
+- **The reply** keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft case triage. For the case officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark), and a last line that starts "Proposal:". Code writes it from the case system's fields and sentences; no model writes it.
+- **A request the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
-Against the invented authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `REQ-6101`: a missed bin from `RES-3197`, whom the registry flags as living alone, aged over 80. RR-9 takes the place of RR-1: assisted collections, due 1 Dec 2026. His street light request `REQ-6113` is open, another service, worth a look. Proposal: one route.
 - `REQ-6102`: fly-tipping with building rubble and sheeting that may contain asbestos. RR-2 and RR-8 both match, due 3 Dec 2026 and 1 Dec 2026; neither is chosen. Proposal: two rules match.
@@ -69,7 +57,7 @@ Against the invented authority at its starting data, started with `MUNICIPALITY_
 - `REQ-6106`: a noise report received on a Sunday evening, without the times heard. The clock counts from Monday 30 Nov 2026. Proposal: back to the resident.
 - `REQ-6199`: the system holds no such request. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented authority is invented.
+Everyone and everything in the simulated authority is simulated.
 
 ## Where it stops for a person
 

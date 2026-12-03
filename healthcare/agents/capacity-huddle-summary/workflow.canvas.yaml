@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: day
+      type: text
+      label: Day (leave empty for today), for example 15 Jan 2027
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_day
+  title: Find the day
+  kind: code
+  config:
+    language: python
+    code: "# Capacity Huddle Summary, Code step 1: the day the message names, or today. The same text as find_day in step.py.\nimport json\nimport re\n\nDAY = r\"\\b(?:CAP-)?(\\d{4})-(\\d{2})-(\\d{2})\\b|\\b(\\d{1,2})\\s+([A-Za-z]{3,9})\\.?,?\\s+(\\d{4})\\b\"\nASKED = r\"(?i)^\\s*(?:please\\s+)?prepare\\s+the\\s+capacity\\s+huddle\\s+summary(?:\\s+for)?\"\nTODAY = \"today\"\nNOTHING = \"Nothing was saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _iso(found):\n    \"\"\"One match of DAY as 2026-11-29, or None where the month is not a month.\"\"\"\n    if found.group(1):\n        return \"%s-%s-%s\" % (found.group(1), found.group(2), found.group(3))\n    month = [i + 1 for i, m in enumerate(MONTHS) if found.group(5)[:3].lower() == m.lower()]\n    if not month:\n        return None\n    return \"%s-%02d-%02d\" % (found.group(6), month[0], int(found.group(4)))\n\n\ndef form_words(message):\n    \"\"\"The words of the form's field where the run was started from the form and not from a typed message. The step is\n    given the message with the form's field after it. The published form gives its fields as JSON text, such as\n    {\"day\": \"29 Nov 2026\"} 29 Nov 2026; the builder's test gives one line a field, such as day: 29 Nov 2026 29 Nov 2026.\n    Words given twice count once. None for a typed message.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    values = None\n    if text.startswith(\"{\"):\n        try:\n            form, end = json.JSONDecoder().raw_decode(text)\n        except ValueError:\n            form = None\n        if isinstance(form, dict):\n            values = list(form.values()) + [text[end:]]\n    else:\n        line = re.fullmatch(r\"[a-z][a-z0-9_]*:(.*)\", text)\n        if line:\n            said = line.group(1).split()\n            half = len(said) // 2\n            values = [\" \".join(said[:half] if half and said[:half] == said[half:] else said)]\n    if values is None:\n        return None\n    words = []\n    for value in values:\n        value = \" \".join(str(\"\" if value is None else value).split())\n        if value and value not in words:\n            words.append(value)\n    return \" \".join(words)\n\n\ndef find_day(message):\n    \"\"\"The day the message names, as 2026-11-29: in a sentence, alone, after the form's field id, or in the form as JSON.\n    A message that names no day, or names it as today, asks for the organisation's day, and the step gives the word\n    today, which the inpatient system reads as that day. Two different days, or words in the place of the day that are\n    not a day, stop the run before any read.\"\"\"\n    words = form_words(message)\n    text = \" \".join(str(words if words is not None else message or \"\").split())\n    days = []\n    for found in re.finditer(DAY, text):\n        day = _iso(found)\n        if day is None:\n            raise SystemExit(\"The inpatient system reads a day written as day, short month and year, for example 3 Feb 2027, \"\n                             \"and the message gives %s. %s\" % (_plain(found.group(0)), NOTHING))\n        if day not in days:\n            days.append(day)\n    if len(days) > 1:\n        raise SystemExit(\"The message must name one day, and it names %s. %s\" % (_and(days), NOTHING))\n    if days:\n        return days[0]\n    rest = re.sub(ASKED, \"\", text)\n    rest = re.sub(r\"(?i)^\\s*day\\b:?\", \"\", rest).strip(\" .?!\")\n    if rest.lower() in (\"\", TODAY, \"for today\"):\n        return TODAY\n    raise SystemExit(\"The inpatient system reads a day written as day, short month and year, for example 3 Feb 2027, \"\n                     \"and the message gives %s. %s\" % (_plain(rest), NOTHING))\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_day(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_capacity_snapshot
+  title: Read the snapshot
+  kind: tool
+  config:
+    args: '{"snapshot_date": "$n_find_the_day.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_capacity_snapshot (inpatient connection)
+  badge: null
+- id: n_build_the_summary
+  title: Build the summary
+  kind: code
+  config:
+    language: python
+    code: "# Capacity Huddle Summary, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nTODAY = \"today\"\nAUTHOR = \"Capacity Huddle Summary (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMARKS = (\"level 1\", \"level 2\", \"level 3\", \"level 4\", \"rules silent\", \"disagree\")\nFLAG = \"flag on record\"\nSETTLE = \"for the site manager, a record to settle first\"\nHIGH = \"for the site manager, a ward at level 3 or 4\"\nCALM = \"for the site manager, no ward above level 2\"\nREAD_KEYS = (\"id\", \"date\", \"taken_at\", \"wards\", \"added_by_the_organisation\")\nSITE_KEYS = (\"day_read_sentence\", \"site_sentence\", \"proposal_the_rules_give\")\nWARD_KEYS = (\"ward_id\", \"ward_name\", \"beds\", \"beds_closed_by_the_bed_board\", \"occupied\", \"discharges_expected\",\n             \"held_encounters_expected_to_leave\", \"admissions_planned\", \"admissions_emergency_expected\", \"admissions_expected\",\n             \"closure_records\", \"added_by_the_organisation\")\nWORKED_KEYS = (\"open_beds\", \"occupancy_percent\", \"beds_free_by_evening\", \"standing\", \"sentence\", \"delayed_patients\",\n               \"not_counted_as_delayed\", \"flags\")\nBED_BOARD = \"the bed board\"\nDECIDES = \"The site manager decides on beds, moves and escalation.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _count(n, word, many=None):\n    return \"%s %s\" % (n, word if n == 1 else (many or word + \"s\"))\n\n\ndef checked_read(snapshot, asked=\"\"):\n    \"\"\"The read of the day's snapshot, held to the day asked for and to the parts the summary is written from.\"\"\"\n    snapshot = _loaded(snapshot)\n    if not isinstance(snapshot, dict) or not snapshot.get(\"id\") or not isinstance(snapshot.get(\"wards\"), list):\n        raise SystemExit(\"The read of the capacity snapshot did not come back as one snapshot. %s\" % NOTHING)\n    if asked and asked != TODAY and snapshot.get(\"date\") != asked:\n        raise SystemExit(\"The message names %s and the snapshot that was read is %s. %s\" % (asked, snapshot[\"id\"], NOTHING))\n    missing = [k for k in READ_KEYS if k not in snapshot]\n    missing += [k for k in SITE_KEYS if k not in (snapshot.get(\"added_by_the_organisation\") or {})]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the summary is written from. %s\" % (snapshot[\"id\"], \", \".join(missing), NOTHING))\n    if not snapshot[\"wards\"]:\n        raise SystemExit(\"The read of %s holds no ward. %s\" % (snapshot[\"id\"], NOTHING))\n    faults, seen = [], []\n    for ward in snapshot[\"wards\"]:\n        lacks = [k for k in WARD_KEYS if k not in ward] if isinstance(ward, dict) else list(WARD_KEYS)\n        lacks += [k for k in WORKED_KEYS if k not in ((ward.get(\"added_by_the_organisation\") or {}) if isinstance(ward, dict) else {})]\n        name = ward.get(\"ward_id\", \"a ward\") if isinstance(ward, dict) else \"a ward\"\n        if lacks:\n            faults.append(\"%s lacks %s\" % (name, \", \".join(lacks)))\n            continue\n        if name in seen:\n            faults.append(\"%s is given twice\" % name)\n        seen.append(name)\n        worked = ward[\"added_by_the_organisation\"]\n        if worked[\"standing\"] not in MARKS:\n            faults.append('%s has the standing \"%s\", which is not one of: %s' % (name, worked[\"standing\"], \", \".join(MARKS)))\n        delayed = [p.get(\"patient_id\") for p in worked[\"delayed_patients\"]]\n        for flag in worked[\"flags\"]:\n            if flag.get(\"patient_id\") not in delayed or not flag.get(\"sentence\") or not flag.get(\"name\"):\n                faults.append(\"a flag on %s is not of a delayed patient of the ward, or lacks its name or sentence\" % name)\n    if not faults and _proposal(snapshot) != snapshot[\"added_by_the_organisation\"][\"proposal_the_rules_give\"]:\n        faults.append(\"the standings of the wards give the proposal %s and the read gives %s\"\n                      % (_proposal(snapshot), snapshot[\"added_by_the_organisation\"][\"proposal_the_rules_give\"]))\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (snapshot[\"id\"], \"; \".join(faults), NOTHING))\n    return snapshot\n\n\ndef _proposal(snapshot):\n    \"\"\"Rule 7 of the instructions: the first of the three that holds.\"\"\"\n    standings = [w[\"added_by_the_organisation\"][\"standing\"] for w in snapshot[\"wards\"]]\n    if \"disagree\" in standings:\n        return SETTLE\n    if \"level 3\" in standings or \"level 4\" in standings:\n        return HIGH\n    return CALM\n\n\ndef _beds(ward):\n    \"\"\"The Beds and occupancy cell: the beds, the beds closed by the bed board with the reason its record gives, the\n    open beds, the occupied beds and the occupancy, then the system's sentence for the ward, whole.\"\"\"\n    worked = ward[\"added_by_the_organisation\"]\n    closed = ward[\"beds_closed_by_the_bed_board\"]\n    if closed:\n        reasons = []\n        for record in ward[\"closure_records\"]:\n            if record.get(\"record\") == BED_BOARD and record.get(\"closed_at_the_snapshot\") and record.get(\"reason\") not in reasons:\n                reasons.append(record.get(\"reason\"))\n        shut = \"%s closed by the bed board\" % _and(closed) + (\" for %s\" % _and(reasons) if reasons else \"\")\n    else:\n        shut = \"none closed\"\n    occupancy = worked[\"occupancy_percent\"]\n    figures = \"%s, %s, %s open, %s occupied, %s\" % (_count(ward[\"beds\"], \"bed\"), shut, worked[\"open_beds\"], ward[\"occupied\"],\n                                                   \"%.1f%%\" % occupancy if occupancy is not None else \"no occupancy\")\n    return figures + \"; \" + worked[\"sentence\"]\n\n\ndef _today(ward):\n    \"\"\"The Today cell: the expected discharges with any held encounter expected to leave, the admissions expected with\n    the planned and the emergency figures, and the beds free by evening, as the system gives them.\"\"\"\n    held = ward[\"held_encounters_expected_to_leave\"]\n    leaving = _count(ward[\"discharges_expected\"], \"discharge\") + \" expected\" + (\" (%s)\" % \", \".join(held) if held else \"\")\n    coming = \"%s expected (%s planned, %s emergency)\" % (_count(ward[\"admissions_expected\"], \"admission\"),\n                                                         ward[\"admissions_planned\"], ward[\"admissions_emergency_expected\"])\n    free = ward[\"added_by_the_organisation\"][\"beds_free_by_evening\"]\n    return \"%s; %s; %s free by evening\" % (leaving, coming, _count(free, \"bed\"))\n\n\ndef _delayed(ward):\n    worked = ward[\"added_by_the_organisation\"]\n    said = [p[\"sentence\"] for p in worked[\"delayed_patients\"]] + [e[\"sentence\"] for e in worked[\"not_counted_as_delayed\"]]\n    return \" \".join(_plain(s) for s in said) or \"-\"\n\n\ndef _row(ward, beds, today, delayed, mark):\n    return {\"ward\": _plain(ward), \"beds_and_occupancy\": _plain(beds) or \"-\", \"today\": _plain(today) or \"-\",\n            \"delayed_medically_optimised\": _plain(delayed) or \"-\", \"mark\": mark}\n\n\ndef summary_rows(snapshot):\n    \"\"\"One row for each ward in the system's order, and right after a ward with a flagged delayed patient, a row of its\n    own for that patient, from the system's fields and sentences.\"\"\"\n    rows = []\n    for ward in snapshot[\"wards\"]:\n        worked = ward[\"added_by_the_organisation\"]\n        rows.append(_row(\"%s %s\" % (ward[\"ward_id\"], ward[\"ward_name\"]), _beds(ward), _today(ward), _delayed(ward), worked[\"standing\"]))\n        for flag in worked[\"flags\"]:\n            encounter = [p[\"encounter_id\"] for p in worked[\"delayed_patients\"] if p.get(\"patient_id\") == flag[\"patient_id\"]][0]\n            rows.append(_row(\"%s %s flag (%s, %s)\" % (flag[\"patient_id\"], flag[\"name\"], encounter, ward[\"ward_id\"]), \"-\", \"-\",\n                             flag[\"sentence\"], FLAG))\n    return rows\n\n\ndef summary_lines(snapshot):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    site = snapshot[\"added_by_the_organisation\"]\n    lines = [site[\"day_read_sentence\"], site[\"site_sentence\"]]\n    wards = snapshot[\"wards\"]\n    shown = []\n    for ward in wards:\n        worked = ward[\"added_by_the_organisation\"]\n        name = \"%s %s\" % (ward[\"ward_id\"], ward[\"ward_name\"])\n        if worked[\"standing\"] == \"disagree\":\n            records = [r[\"record\"] for r in worked.get(\"figures_by_record\") or []]\n            shown.append(\"%s is marked disagree: %s differ\" % (name, _and(records) if records else \"two records of a closure\"))\n        elif worked[\"standing\"] in (\"level 3\", \"level 4\"):\n            shown.append(\"%s is at %s with %.1f%%\" % (name, worked[\"standing\"], worked[\"occupancy_percent\"]))\n    said = (\"; \".join(shown) + \".\") if shown else \"No ward is above level 2.\"\n    silent = [\"%s %s\" % (w[\"ward_id\"], w[\"ward_name\"]) for w in wards if w[\"added_by_the_organisation\"][\"standing\"] == \"rules silent\"]\n    if silent:\n        said += \" %s, the children's ward, follows its own plan, which the levels do not cover.\" % _and(silent)\n    lines.append(said[0].upper() + said[1:])\n    flags = [f for\
+      \ w in wards for f in w[\"added_by_the_organisation\"][\"flags\"]]\n    if flags:\n        lines.append(\"Flagged delayed patient%s: %s.\" % (\"\" if len(flags) == 1 else \"s\", \"; \".join(\n            \"%s %s, %s: %s\" % (f[\"patient_id\"], f[\"name\"], f.get(\"kind\") or \"flag\", _plain(f.get(\"reason\"))) for f in flags)))\n    settle = [\"%s %s, %s\" % (w[\"ward_id\"], w[\"ward_name\"], \" against \".join(r[\"record\"] for r in w[\"added_by_the_organisation\"].get(\"figures_by_record\") or []))\n              for w in wards if w[\"added_by_the_organisation\"][\"standing\"] == \"disagree\"]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(snapshot):\n    \"\"\"The fields of save_capacity_huddle_summary, each given to the Tool step as its own argument.\"\"\"\n    snapshot = _loaded(snapshot)\n    return {\"snapshot_date\": snapshot[\"date\"], \"rows\": summary_rows(snapshot), \"proposal\": _proposal(snapshot),\n            \"summary\": \"\\n\".join(summary_lines(snapshot)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nsnapshot = {{n_get_capacity_snapshot}}\nprint(json.dumps(save_body(checked_read(snapshot, \"$n_find_the_day.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_capacity_huddle_summary
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"snapshot_date": "$n_build_the_summary.json.snapshot_date", "rows": "$n_build_the_summary.json.rows", "proposal": "$n_build_the_summary.json.proposal", "summary": "$n_build_the_summary.json.summary", "drafted_by": "$n_build_the_summary.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_capacity_huddle_summary (inpatient connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Capacity Huddle Summary, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Capacity Huddle Summary (workflow form)\"\nFLAG = \"flag on record\"\nSETTLE = \"for the site manager, a record to settle first\"\nHIGH = \"for the site manager, a ward at level 3 or 4\"\nCALM = \"for the site manager, no ward above level 2\"\nBED_BOARD = \"the bed board\"\nDECIDES = \"The site manager decides on beds, moves and escalation.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _count(n, word, many=None):\n    return \"%s %s\" % (n, word if n == 1 else (many or word + \"s\"))\n\n\ndef _proposal(snapshot):\n    \"\"\"Rule 7 of the instructions: the first of the three that holds.\"\"\"\n    standings = [w[\"added_by_the_organisation\"][\"standing\"] for w in snapshot[\"wards\"]]\n    if \"disagree\" in standings:\n        return SETTLE\n    if \"level 3\" in standings or \"level 4\" in standings:\n        return HIGH\n    return CALM\n\n\ndef _beds(ward):\n    \"\"\"The Beds and occupancy cell: the beds, the beds closed by the bed board with the reason its record gives, the\n    open beds, the occupied beds and the occupancy, then the system's sentence for the ward, whole.\"\"\"\n    worked = ward[\"added_by_the_organisation\"]\n    closed = ward[\"beds_closed_by_the_bed_board\"]\n    if closed:\n        reasons = []\n        for record in ward[\"closure_records\"]:\n            if record.get(\"record\") == BED_BOARD and record.get(\"closed_at_the_snapshot\") and record.get(\"reason\") not in reasons:\n                reasons.append(record.get(\"reason\"))\n        shut = \"%s closed by the bed board\" % _and(closed) + (\" for %s\" % _and(reasons) if reasons else \"\")\n    else:\n        shut = \"none closed\"\n    occupancy = worked[\"occupancy_percent\"]\n    figures = \"%s, %s, %s open, %s occupied, %s\" % (_count(ward[\"beds\"], \"bed\"), shut, worked[\"open_beds\"], ward[\"occupied\"],\n                                                   \"%.1f%%\" % occupancy if occupancy is not None else \"no occupancy\")\n    return figures + \"; \" + worked[\"sentence\"]\n\n\ndef _today(ward):\n    \"\"\"The Today cell: the expected discharges with any held encounter expected to leave, the admissions expected with\n    the planned and the emergency figures, and the beds free by evening, as the system gives them.\"\"\"\n    held = ward[\"held_encounters_expected_to_leave\"]\n    leaving = _count(ward[\"discharges_expected\"], \"discharge\") + \" expected\" + (\" (%s)\" % \", \".join(held) if held else \"\")\n    coming = \"%s expected (%s planned, %s emergency)\" % (_count(ward[\"admissions_expected\"], \"admission\"),\n                                                         ward[\"admissions_planned\"], ward[\"admissions_emergency_expected\"])\n    free = ward[\"added_by_the_organisation\"][\"beds_free_by_evening\"]\n    return \"%s; %s; %s free by evening\" % (leaving, coming, _count(free, \"bed\"))\n\n\ndef _delayed(ward):\n    worked = ward[\"added_by_the_organisation\"]\n    said = [p[\"sentence\"] for p in worked[\"delayed_patients\"]] + [e[\"sentence\"] for e in worked[\"not_counted_as_delayed\"]]\n    return \" \".join(_plain(s) for s in said) or \"-\"\n\n\ndef _row(ward, beds, today, delayed, mark):\n    return {\"ward\": _plain(ward), \"beds_and_occupancy\": _plain(beds) or \"-\", \"today\": _plain(today) or \"-\",\n            \"delayed_medically_optimised\": _plain(delayed) or \"-\", \"mark\": mark}\n\n\ndef summary_rows(snapshot):\n    \"\"\"One row for each ward in the system's order, and right after a ward with a flagged delayed patient, a row of its\n    own for that patient, from the system's fields and sentences.\"\"\"\n    rows = []\n    for ward in snapshot[\"wards\"]:\n        worked = ward[\"added_by_the_organisation\"]\n        rows.append(_row(\"%s %s\" % (ward[\"ward_id\"], ward[\"ward_name\"]), _beds(ward), _today(ward), _delayed(ward), worked[\"standing\"]))\n        for flag in worked[\"flags\"]:\n            encounter = [p[\"encounter_id\"] for p in worked[\"delayed_patients\"] if p.get(\"patient_id\") == flag[\"patient_id\"]][0]\n            rows.append(_row(\"%s %s flag (%s, %s)\" % (flag[\"patient_id\"], flag[\"name\"], encounter, ward[\"ward_id\"]), \"-\", \"-\",\n                             flag[\"sentence\"], FLAG))\n    return rows\n\n\ndef summary_lines(snapshot):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    site = snapshot[\"added_by_the_organisation\"]\n    lines = [site[\"day_read_sentence\"], site[\"site_sentence\"]]\n    wards = snapshot[\"wards\"]\n    shown = []\n    for ward in wards:\n        worked = ward[\"added_by_the_organisation\"]\n        name = \"%s %s\" % (ward[\"ward_id\"], ward[\"ward_name\"])\n        if worked[\"standing\"] == \"disagree\":\n            records = [r[\"record\"] for r in worked.get(\"figures_by_record\") or []]\n            shown.append(\"%s is marked disagree: %s differ\" % (name, _and(records) if records else \"two records of a closure\"))\n        elif worked[\"standing\"] in (\"level 3\", \"level 4\"):\n            shown.append(\"%s is at %s with %.1f%%\" % (name, worked[\"standing\"], worked[\"occupancy_percent\"]))\n    said = (\"; \".join(shown) + \".\") if shown else \"No ward is above level 2.\"\n    silent = [\"%s %s\" % (w[\"ward_id\"], w[\"ward_name\"]) for w in wards if w[\"added_by_the_organisation\"][\"standing\"] == \"rules silent\"]\n    if silent:\n        said += \" %s, the children's ward, follows its own plan, which the levels do not cover.\" % _and(silent)\n    lines.append(said[0].upper() + said[1:])\n    flags = [f for w in wards for f in w[\"added_by_the_organisation\"][\"flags\"]]\n    if flags:\n        lines.append(\"Flagged delayed patient%s: %s.\" % (\"\" if len(flags) == 1 else \"s\", \"; \".join(\n            \"%s %s, %s: %s\" % (f[\"patient_id\"], f[\"name\"], f.get(\"kind\") or \"flag\", _plain(f.get(\"reason\"))) for f in flags)))\n    settle = [\"%s %s, %s\" % (w[\"ward_id\"], w[\"ward_name\"], \" against \".join(r[\"record\"] for r in w[\"added_by_the_organisation\"].get(\"figures_by_record\") or []))\n              for w in wards if w[\"added_by_the_organisation\"][\"standing\"] == \"disagree\"]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(snapshot):\n    \"\"\"The fields of save_capacity_huddle_summary, each given to the Tool step as its own argument.\"\"\"\n    snapshot = _loaded(snapshot)\n    return {\"snapshot_date\": snapshot[\"date\"], \"rows\": summary_rows(snapshot), \"proposal\": _proposal(snapshot),\n            \"summary\": \"\\n\".join(summary_lines(snapshot)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(snapshot, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    snapshot, saved = _loaded(snapshot), _loaded(saved)\n    body = save_body(snapshot)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The inpatient system did not say that the huddle summary of %s was saved. No reply was written. %s\"\n                         % (snapshot[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"drafted_by\", \"snapshot_date\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR or draft.get(\"snapshot_id\") != snapshot[\"id\"]:\n        raise SystemExit(\"The saved huddle summary of %s, version %s, does not hold the summary that was built. No reply was \"\n                         \"written. Read the huddle summaries saved for the day before relying on any of them.\"\n                         % (snapshot[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(snapshot) + [\n        \"Saved: version %s of the huddle summary is saved as a draft. No bed, patient or level was changed.\" % draft[\"version\"],\n        \"\", \"Draft capacity huddle summary. For the site manager. Not issued.\", \"\",\n        \"| # | Ward | Beds and occupancy | Today | Delayed, medically optimised | Mark |\", \"|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s |\" % (n, r[\"ward\"], r[\"beds_and_occupancy\"], r[\"today\"], r[\"delayed_medically_optimised\"],\n                                                r[\"mark\"]) for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nsnapshot = {{n_get_capacity_snapshot}}\nsaved = {{n_save_capacity_huddle_summary}}\nprint(render_reply(snapshot, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_day
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_day
+  target: n_get_capacity_snapshot
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_capacity_snapshot
+  target: n_build_the_summary
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_summary
+  target: n_save_capacity_huddle_summary
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_capacity_huddle_summary
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

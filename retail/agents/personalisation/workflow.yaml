@@ -1,0 +1,29 @@
+# The workflow of this agent, so that the shop's website can call it with a member number and staff can start it from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the
+# rules, the member and every listing, Code steps follow the steps of the rules, save the suggestions as a draft and
+# write the reply. A member's history holds no free text, so there is no model step. Written by hand in the plain form
+# of docs/agent-folder-format.md.
+name: Personalisation
+agent: personalisation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run works out up to five product suggestions for one loyalty member inside the rules the marketing team sets, saves them as a draft on the member and returns them, with every line a rule blocks.
+trigger:
+  kind: call
+  called_by: The shop's website, with the member number
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+  # The website calls the published workflow through the platform's public API with the member number in the form's
+  # field. The key and the workflow id go in the website's settings, never in a file.
+form:
+  - {id: member, label: Member number, kind: text, required: true, example: LM-2003}
+message: "Suggestions for member {{member}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and it shows the member nothing
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (LM-2003, LM-2007, LM-2011, LM-2018, LM-2022, and LM-2025 alone). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the member holds the draft the result says was saved, with the same suggestions and blocked lines. Nothing is shown to the member.
+  - Started with the message of the refusal test. The run ends at the step that finds the member, with the set sentences, and nothing is read or saved.
+  - Started with LM-2999. The run ends at the step that reads the member, with the system's own words, and nothing is saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the member as it does from a typed message.
+  - The workflow's result is the last Code step's text, word for word.

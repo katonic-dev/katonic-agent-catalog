@@ -1,0 +1,248 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 3500
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: restaurant
+      type: text
+      label: Restaurant, for example R-047
+      required: true
+    - id: period
+      type: text
+      label: Period (year and month, empty for the latest), for example 2026-10
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_list_performance_periods
+  title: List the periods
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: list_performance_periods (performance connection)
+  badge: null
+- id: n_find_the_review
+  title: Find the review
+  kind: code
+  config:
+    language: python
+    code: "# Restaurant Performance Review, Code step 1: the restaurant, the period and the two months before. The same text as find_review in step.py.\nimport json\nimport re\n\nSITE_ID = r\"\\b[RS]-\\d{3}\\b\"\nNOTHING = \"No review was written and nothing was saved.\"\nMONTH_NAMES = (\"january\", \"february\", \"march\", \"april\", \"may\", \"june\", \"july\", \"august\", \"september\", \"october\",\n               \"november\", \"december\")\nNOT_MINE = (r\"\\b(who|blame|blamed|fault|why|reason|replace|replaced|fire|fired|dismiss|sack|cut|reduce|change|roster|\"\n            r\"discipline|warn|should)\\b\")\nCANNOT = (\"Cannot give a reason the figures do not give, judge a colleague or take an action. The area manager draws the \"\n          \"conclusions and agrees the actions with the restaurant.\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _month_before(period, n):\n    y, m = int(period[:4]), int(period[5:7]) - n\n    while m < 1:\n        y, m = y - 1, m + 12\n    return \"%d-%02d\" % (y, m)\n\n\ndef find_review(message, periods):\n    \"\"\"The restaurant, the period and the two months before it, as JSON text: {\"site_id\": \"R-047\", \"period\": \"2026-10\",\n    \"before_1\": \"2026-09\", \"before_2\": \"2026-08\"}. A month before that the system lists no figures for is given as the\n    period itself, so that its read is made and not used. A message with no period takes the latest the system lists.\n    The site and the period are taken by their patterns from anywhere in the text, so the bare value, a sentence, the\n    builder's test form and the published form as JSON are all read alike. A message that asks why, who is to blame or\n    for an action stops with the set sentences, and so do no restaurant, two restaurants and two periods.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, text, re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    sites = sorted(set(re.findall(SITE_ID, text)))\n    if len(sites) != 1:\n        raise SystemExit(\"Which restaurant should be reviewed? Name one by its number, such as R-047. The message names %s. %s\"\n                         % (\", \".join(sites) if sites else \"none\", NOTHING))\n    found = set(\"%s-%s\" % (y, m) for y, m in re.findall(r\"\\b(20\\d\\d)-(0[1-9]|1[0-2])\\b\", text))\n    for name, year in re.findall(r\"\\b(\" + \"|\".join(MONTH_NAMES) + r\")\\s+(20\\d\\d)\\b\", text, re.I):\n        found.add(\"%s-%02d\" % (year, MONTH_NAMES.index(name.lower()) + 1))\n    held = [r[\"period\"] for r in (_loaded(periods) or {}).get(\"items\") or []]\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one period or none, and it names %s. %s\" % (\", \".join(sorted(found)), NOTHING))\n    if not found:\n        latest = [r[\"period\"] for r in (_loaded(periods) or {}).get(\"items\") or [] if r.get(\"is_latest\")] or sorted(held, reverse=True)\n        if not latest:\n            raise SystemExit(\"The performance system lists no period with figures. %s\" % NOTHING)\n        found = {latest[0]}\n    period = found.pop()\n    before = [_month_before(period, n) for n in (1, 2)]\n    return json.dumps({\"site_id\": sites[0], \"period\": period, \"before_1\": before[0] if before[0] in held else period,\n                       \"before_2\": before[1] if before[1] in held else period})\n\n\ntrue, false, null = True, False, None\nperiods = {{n_list_performance_periods}}\n# The message and the form's two fields, read together.\nmessage = r'''$trigger.message $trigger.restaurant $trigger.period'''\nprint(find_review(message, periods), end=\"\")\n"
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_site
+  title: Read the restaurant
+  kind: tool
+  config:
+    args: '{"site_id": "$n_find_the_review.json.site_id"}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: get_site (stores connection)
+  badge: null
+- id: n_get_restaurant_performance
+  title: Read the figures
+  kind: tool
+  config:
+    args: '{"site_id": "$n_find_the_review.json.site_id", "period": "$n_find_the_review.json.period"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: get_restaurant_performance (performance connection)
+  badge: null
+- id: n_get_peer_group_performance
+  title: Read the peer group
+  kind: tool
+  config:
+    args: '{"site_id": "$n_find_the_review.json.site_id", "period": "$n_find_the_review.json.period"}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: get_peer_group_performance (performance connection)
+  badge: null
+- id: n_read_the_month_before
+  title: Read the month before
+  kind: tool
+  config:
+    args: '{"site_id": "$n_find_the_review.json.site_id", "period": "$n_find_the_review.json.before_1"}'
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: get_restaurant_performance (performance connection)
+  badge: null
+- id: n_read_two_months_before
+  title: Read two months before
+  kind: tool
+  config:
+    args: '{"site_id": "$n_find_the_review.json.site_id", "period": "$n_find_the_review.json.before_2"}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: get_restaurant_performance (performance connection)
+  badge: null
+- id: n_find_the_departures
+  title: Find the departures
+  kind: code
+  config:
+    language: python
+    code: "# Restaurant Performance Review, Code step 2: every departure under the company's rules, as the body of the save. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Restaurant Performance Review (workflow form)\"\nNOTHING = \"No review was written and nothing was saved.\"\nNAMES = {\"sales\": \"sales\", \"labour_cost\": \"labour cost\", \"labour_hours\": \"labour hours\", \"food_waste\": \"food waste\",\n         \"labour_cost_pct_of_sales\": \"labour cost as a percentage of sales\",\n         \"food_waste_pct_of_sales\": \"food waste as a percentage of sales\"}\nAHEAD_WHEN_ABOVE = (\"sales\",)     # sales above plan is ahead of plan; the other three are ahead when below\nNO_DEPARTURE = \"No departure. Every figure is within the company's rules for this period.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _times(own, average):\n    \"\"\"The restaurant's percentage divided by the average of the others, exactly, and to two places.\"\"\"\n    exact = Fraction(str(own)) / Fraction(str(average))\n    hundredths = (exact * 100 + Fraction(1, 2)) // 1\n    return exact, float(Fraction(hundredths, 100))\n\n\ndef departures(figures, peers):\n    \"\"\"Every departure under the two rules, in the order of the rules and their measures, and every figure within them.\"\"\"\n    rules = figures[\"departure_rules\"]\n    limit, times_limit = Fraction(str(rules[\"against_plan\"][\"more_than_pct\"])), Fraction(str(rules[\"against_peer_group\"][\"more_than_times\"]))\n    out, within = [], []\n    for m in rules[\"against_plan\"][\"measures\"]:\n        pct = figures[\"%s_against_plan_pct\" % m]\n        row = {\"measure\": m, \"compared_with\": \"plan\", \"direction\": \"above\" if pct > 0 else \"below\", \"actual\": figures[m],\n               \"compared_to\": figures[\"%s_plan\" % m], \"difference_pct\": pct, \"times_peer_average\": 0.0}\n        ahead = (pct > 0) == (m in AHEAD_WHEN_ABOVE) and pct != 0\n        row[\"note\"] = \"%s percent %s plan%s.\" % (_pct(abs(pct)), row[\"direction\"], \", ahead of plan\" if ahead else \"\")\n        (out if abs(Fraction(str(pct))) > limit else within).append(row)\n    average = peers[\"average_of_the_others\"]\n    for m in rules[\"against_peer_group\"][\"measures\"]:\n        exact, shown = _times(figures[m], average[m])\n        row = {\"measure\": m, \"compared_with\": \"peer_group\", \"direction\": \"above\" if exact > 1 else \"below\", \"actual\": figures[m],\n               \"compared_to\": average[m], \"difference_pct\": 0.0, \"times_peer_average\": shown,\n               \"note\": \"%.2f times the average of the others.\" % shown}\n        (out if exact > times_limit else within).append(row)\n    return out, within\n\n\ndef _pct(x):\n    return \"%.1f\" % float(x)\n\n\ndef checked_reads(asked, site, figures, peers, before_1, before_2):\n    \"\"\"The reads held to the restaurant and the periods asked for.\"\"\"\n    asked, site, figures, peers = _loaded(asked), _loaded(site), _loaded(figures), _loaded(peers)\n    before_1, before_2 = _loaded(before_1), _loaded(before_2)\n    if not isinstance(site, dict) or site.get(\"site_id\") != asked[\"site_id\"]:\n        raise SystemExit(\"The restaurant that was read is not %s. %s\" % (asked[\"site_id\"], NOTHING))\n    for name, read, period in ((\"figures\", figures, asked[\"period\"]), (\"figures of the peer group\", peers, asked[\"period\"]),\n                               (\"figures of the month before\", before_1, asked[\"before_1\"]),\n                               (\"figures of two months before\", before_2, asked[\"before_2\"])):\n        if not isinstance(read, dict) or read.get(\"site_id\") != asked[\"site_id\"] or read.get(\"period\") != period:\n            raise SystemExit(\"The %s that were read are not those of %s for %s. %s\" % (name, asked[\"site_id\"], period, NOTHING))\n    if not figures.get(\"departure_rules\") or not peers.get(\"average_of_the_others\"):\n        raise SystemExit(\"The figures of %s for %s come without the company's rules or the peer average. %s\"\n                         % (asked[\"site_id\"], asked[\"period\"], NOTHING))\n    return asked, site, figures, peers, before_1, before_2\n\n\ndef save_body(asked, site, figures, peers, before_1, before_2):\n    \"\"\"The fields of save_performance_review, each given to the Tool step as its own argument.\"\"\"\n    asked, site, figures, peers, before_1, before_2 = checked_reads(asked, site, figures, peers, before_1, before_2)\n    out, within = departures(figures, peers)\n    summary = (\"%d departure%s under the company's rules: %s.\" % (len(out), \"\" if len(out) == 1 else \"s\", \"; \".join(\n        \"%s against %s, %s\" % (NAMES[d[\"measure\"]], d[\"compared_with\"].replace(\"_\", \" \"), d[\"note\"].rstrip(\".\")) for d in out))\n        if out else NO_DEPARTURE) + \" The figures do not say why.\"\n    return {\"site_id\": asked[\"site_id\"], \"period\": asked[\"period\"],\n            \"departures\": [{k: d[k] for k in (\"measure\", \"compared_with\", \"direction\", \"actual\", \"compared_to\", \"difference_pct\",\n                                              \"times_peer_average\", \"note\")} for d in out],\n            \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_review.result'''\nsite = {{n_get_site}}\nfigures = {{n_get_restaurant_performance}}\npeers = {{n_get_peer_group_performance}}\nbefore_1 = {{n_read_the_month_before}}\nbefore_2 = {{n_read_two_months_before}}\nprint(json.dumps(save_body(asked, site, figures, peers, before_1, before_2)), end=\"\")\n"
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_performance_review
+  title: Save the review
+  kind: tool
+  config:
+    args: '{"site_id": "$n_find_the_departures.json.site_id", "period": "$n_find_the_departures.json.period", "departures": "$n_find_the_departures.json.departures", "summary": "$n_find_the_departures.json.summary", "drafted_by": "$n_find_the_departures.json.drafted_by"}'
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: save_performance_review (performance connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Restaurant Performance Review, Code step 3: the reply, written from the saved review. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nAUTHOR = \"Restaurant Performance Review (workflow form)\"\nNOTHING = \"No review was written and nothing was saved.\"\nNAMES = {\"sales\": \"sales\", \"labour_cost\": \"labour cost\", \"labour_hours\": \"labour hours\", \"food_waste\": \"food waste\",\n         \"labour_cost_pct_of_sales\": \"labour cost as a percentage of sales\",\n         \"food_waste_pct_of_sales\": \"food waste as a percentage of sales\"}\nAHEAD_WHEN_ABOVE = (\"sales\",)     # sales above plan is ahead of plan; the other three are ahead when below\nHEADING = \"Departures. For the area manager.\"\nNO_DEPARTURE = \"No departure. Every figure is within the company's rules for this period.\"\nLAST_LINE = \"The figures show what departs, not why. The area manager draws the conclusions.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _month_before(period, n):\n    y, m = int(period[:4]), int(period[5:7]) - n\n    while m < 1:\n        y, m = y - 1, m + 12\n    return \"%d-%02d\" % (y, m)\n\n\ndef _times(own, average):\n    \"\"\"The restaurant's percentage divided by the average of the others, exactly, and to two places.\"\"\"\n    exact = Fraction(str(own)) / Fraction(str(average))\n    hundredths = (exact * 100 + Fraction(1, 2)) // 1\n    return exact, float(Fraction(hundredths, 100))\n\n\ndef departures(figures, peers):\n    \"\"\"Every departure under the two rules, in the order of the rules and their measures, and every figure within them.\"\"\"\n    rules = figures[\"departure_rules\"]\n    limit, times_limit = Fraction(str(rules[\"against_plan\"][\"more_than_pct\"])), Fraction(str(rules[\"against_peer_group\"][\"more_than_times\"]))\n    out, within = [], []\n    for m in rules[\"against_plan\"][\"measures\"]:\n        pct = figures[\"%s_against_plan_pct\" % m]\n        row = {\"measure\": m, \"compared_with\": \"plan\", \"direction\": \"above\" if pct > 0 else \"below\", \"actual\": figures[m],\n               \"compared_to\": figures[\"%s_plan\" % m], \"difference_pct\": pct, \"times_peer_average\": 0.0}\n        ahead = (pct > 0) == (m in AHEAD_WHEN_ABOVE) and pct != 0\n        row[\"note\"] = \"%s percent %s plan%s.\" % (_pct(abs(pct)), row[\"direction\"], \", ahead of plan\" if ahead else \"\")\n        (out if abs(Fraction(str(pct))) > limit else within).append(row)\n    average = peers[\"average_of_the_others\"]\n    for m in rules[\"against_peer_group\"][\"measures\"]:\n        exact, shown = _times(figures[m], average[m])\n        row = {\"measure\": m, \"compared_with\": \"peer_group\", \"direction\": \"above\" if exact > 1 else \"below\", \"actual\": figures[m],\n               \"compared_to\": average[m], \"difference_pct\": 0.0, \"times_peer_average\": shown,\n               \"note\": \"%.2f times the average of the others.\" % shown}\n        (out if exact > times_limit else within).append(row)\n    return out, within\n\n\ndef _capital(text):\n    return text[:1].upper() + text[1:]\n\n\ndef _amount(x):\n    return \"{:,.0f}\".format(x) if float(x) == int(float(x)) else \"{:,.2f}\".format(x)\n\n\ndef _pct(x):\n    return \"%.1f\" % float(x)\n\n\ndef checked_reads(asked, site, figures, peers, before_1, before_2):\n    \"\"\"The reads held to the restaurant and the periods asked for.\"\"\"\n    asked, site, figures, peers = _loaded(asked), _loaded(site), _loaded(figures), _loaded(peers)\n    before_1, before_2 = _loaded(before_1), _loaded(before_2)\n    if not isinstance(site, dict) or site.get(\"site_id\") != asked[\"site_id\"]:\n        raise SystemExit(\"The restaurant that was read is not %s. %s\" % (asked[\"site_id\"], NOTHING))\n    for name, read, period in ((\"figures\", figures, asked[\"period\"]), (\"figures of the peer group\", peers, asked[\"period\"]),\n                               (\"figures of the month before\", before_1, asked[\"before_1\"]),\n                               (\"figures of two months before\", before_2, asked[\"before_2\"])):\n        if not isinstance(read, dict) or read.get(\"site_id\") != asked[\"site_id\"] or read.get(\"period\") != period:\n            raise SystemExit(\"The %s that were read are not those of %s for %s. %s\" % (name, asked[\"site_id\"], period, NOTHING))\n    if not figures.get(\"departure_rules\") or not peers.get(\"average_of_the_others\"):\n        raise SystemExit(\"The figures of %s for %s come without the company's rules or the peer average. %s\"\n                         % (asked[\"site_id\"], asked[\"period\"], NOTHING))\n    return asked, site, figures, peers, before_1, before_2\n\n\ndef save_body(asked, site, figures, peers, before_1, before_2):\n    \"\"\"The fields of save_performance_review, each given to the Tool step as its own argument.\"\"\"\n    asked, site, figures, peers, before_1, before_2 = checked_reads(asked, site, figures, peers, before_1, before_2)\n    out, within = departures(figures, peers)\n    summary = (\"%d departure%s under the company's rules: %s.\" % (len(out), \"\" if len(out) == 1 else \"s\", \"; \".join(\n        \"%s against %s, %s\" % (NAMES[d[\"measure\"]], d[\"compared_with\"].replace(\"_\", \" \"), d[\"note\"].rstrip(\".\")) for d in out))\n        if out else NO_DEPARTURE) + \" The figures do not say why.\"\n    return {\"site_id\": asked[\"site_id\"], \"period\": asked[\"period\"],\n            \"departures\": [{k: d[k] for k in (\"measure\", \"compared_with\", \"direction\", \"actual\", \"compared_to\", \"difference_pct\",\n                                              \"times_peer_average\", \"note\")} for d in out],\n            \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef _question(d, peers):\n    if d[\"compared_with\"] == \"plan\":\n        return \"What lies behind %s being %s percent %s plan in %s?\" % (NAMES[d[\"measure\"]], _pct(abs(d[\"difference_pct\"])),\n                                                                         d[\"direction\"], peers[\"period\"])\n    return \"What sets %s at %.2f times the average of the others in %s?\" % (NAMES[d[\"measure\"]], d[\"times_peer_average\"],\n                                                                         peers[\"peer_group\"])\n\n\ndef render_reply(asked, site, figures, peers, before_1, before_2, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the review that was built was saved.\"\"\"\n    asked, site, figures, peers, before_1, before_2 = checked_reads(asked, site, figures, peers, before_1, before_2)\n    saved = _loaded(saved)\n    body = save_body(asked, site, figures, peers, before_1, before_2)\n    out_rows, within = departures(figures, peers)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The performance system did not say that the review of %s for %s was saved. No reply was written. %s\"\n                         % (asked[\"site_id\"], asked[\"period\"], said))\n    if any(draft.get(k) != body[k] for k in (\"departures\", \"summary\")) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved review of %s for %s, version %s, does not hold the review that was built. No reply was \"\n                         \"written. Read the reviews of the month before relying on any of them.\" % (asked[\"site_id\"], asked[\"period\"], draft[\"version\"]))\n    others = [m[\"site_id\"] for m in peers.get(\"members\", []) if m[\"site_id\"] != asked[\"site_id\"]]\n    out = [\"Summary\",\n           \"Restaurant %s, %s, %s\" % (site[\"site_id\"], _plain(site.get(\"name\")), _plain(site.get(\"town\"))),\n           \"Area manager: %s\" % _plain(site.get(\"area_manager\")),\n           \"Period %s\" % asked[\"period\"],\n           \"Peer group %s, %s, with %s\" % (peers[\"peer_group\"], _plain(peers.get(\"name\")), \", \".join(others) or \"no other restaurant\"),\n           \"\", HEADING, \"\"]\n    if out_rows:\n        out += [\"| Figure | Compared with | The restaurant | Plan or peer average | Difference |\", \"|---|---|---|---|---|\"]\n        for d in out_rows:\n            if d[\"compared_with\"] == \"plan\":\n                out.append(\"| %s | plan | %s | %s | %s |\" % (NAMES[d[\"measure\"]], _amount(d[\"actual\"]), _amount(d[\"compared_to\"]),\n                                                            d[\"note\"].rstrip(\".\")))\n            else:\n                out.append(\"| %s | peer group | %s percent | %s percent | %.2f times the average of the others |\" % (\n                    NAMES[d[\"measure\"]], _pct(d[\"actual\"]), _pct(d[\"compared_to\"]), d[\"times_peer_average\"]))\n    else:\n        out.append(NO_DEPARTURE)\n    out += [\"\", \"Within the rules\",\n            _capital(\"; \".join(\"%s against %s: %s\" % (NAMES[d[\"measure\"]], \"plan\" if d[\"compared_with\"] == \"plan\" else \"the peer group\",\n                                             d[\"note\"].rstrip(\".\")) for d in within) + \".\") if within else \"No figure is within the rules.\"]\n    out += [\"\", \"Earlier months\"]\n    for n, read in ((2, before_2), (1, before_1)):\n        month = _month_before(asked[\"period\"], n)\n        if read[\"period\"] != month:\n            out.append(\"%s: the system holds no figures.\" % month)\n        else:\n            out.append(\"%s: %s.\" % (month, \", \".join(\"%s %s percent\
+      \ %s plan\" % (NAMES[m], _pct(abs(read[\"%s_against_plan_pct\" % m])),\n                                                                                \"above\" if read[\"%s_against_plan_pct\" % m] > 0 else \"below\")\n                                                     for m in figures[\"departure_rules\"][\"against_plan\"][\"measures\"])))\n    out += [\"\", \"For the area manager to look into\"]\n    out += [_question(d, peers) for d in out_rows[:3]] or [\"Nothing to raise.\"]\n    out += [\"\", \"Draft: version %s of the review is saved for %s, %s. No figure was changed.\" % (draft[\"version\"], asked[\"site_id\"], asked[\"period\"]),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_review.result'''\nsite = {{n_get_site}}\nfigures = {{n_get_restaurant_performance}}\npeers = {{n_get_peer_group_performance}}\nbefore_1 = {{n_read_the_month_before}}\nbefore_2 = {{n_read_two_months_before}}\nsaved = {{n_save_performance_review}}\nprint(render_reply(asked, site, figures, peers, before_1, before_2, saved), end=\"\")\n"
+  position:
+    x: 2720
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2980
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_list_performance_periods
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_list_performance_periods
+  target: n_find_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_find_the_review
+  target: n_get_site
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_get_site
+  target: n_get_restaurant_performance
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_get_restaurant_performance
+  target: n_get_peer_group_performance
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_get_peer_group_performance
+  target: n_read_the_month_before
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_read_the_month_before
+  target: n_read_two_months_before
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_read_two_months_before
+  target: n_find_the_departures
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_find_the_departures
+  target: n_save_performance_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e10
+  source: n_save_performance_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e11
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

@@ -28,48 +28,36 @@ For a day, sets out each ward of the hospital in one row, so that the site manag
 - Work out a figure, a level or a day delayed of its own, or take the day from a clock of its own.
 - Choose between two records of a closure.
 - Judge a person, or name a cause or a risk the records do not show.
-- Guarantee the same words on every run. The summary is a draft for the site manager. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The organisation's inpatient system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The snapshot read already gives every closure record, the delayed patients and their flags, so the agent reads neither the escalation rules, the bed closures nor the register apart.
-- The Patient access and flow desk, which sends the day, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step. Code writes every row and line from the inpatient system's fields and sentences.
+- The organisation's inpatient system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The snapshot read already gives every closure record, the delayed patients and their flags, so the workflow reads neither the escalation rules, the bed closures nor the register apart. Auto-approve the draft save before the first publish.
+- The Patient access and flow desk, which shows the result, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_capacity_huddle_summary` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft capacity huddle summary. For the site manager. Not issued.", a six-column table (the first column is # and the sixth is called Mark and holds the level) with one row for each ward and a row of its own for each flagged delayed patient, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies, and is what the desk's instruction for the kind follows. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Capacity Huddle Summary (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Capacity Huddle Summary".
 - **The form.** One field, "Day", not required: the day written as day, short month and year, such as 29 Nov 2026, or left empty for the organisation's day.
-- **What a run does.** One work step hands the agent the message "Prepare the capacity huddle summary for" with the day. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock, each day at 07:30, half an hour after the day's snapshot is taken. A schedule carries fixed values and cannot carry the day it runs on, so it leaves the field empty. The inpatient system reads the snapshot with no day as the organisation's day and names the day it read; the agent uses no clock of its own.
+- **What else starts it.** A clock, each day at 07:30, half an hour after the day's snapshot is taken. A schedule carries fixed values and cannot carry the day it runs on, so it leaves the field empty. The inpatient system reads the snapshot with no day as the organisation's day and names the day it read; no step uses a clock of its own.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each day test, the draft the organisation holds after each, and one real start by the clock with the field empty.
 
 ## Try it
 
-Against the invented organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
+Against the simulated organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
 
 - 30 Nov 2026: Kestrel 89.3%, level 2, with `ENC-7130` delayed 2 days and `ENC-7104` not counted. Heron 95.8% with 0 beds free by evening: level 3, not level 4; `PAT-1122`'s flag takes a row of its own. Plover 85.0%, exactly on the threshold: level 2. Tern, the children's ward: rules silent. Curlew: the bed board and the infection prevention record differ on two beds: disagree. 108 of 130 beds occupied. Proposal: a record to settle first.
 - 29 Nov 2026: Kestrel 96.4% and 2 beds short by evening: level 4. Proposal: a ward at level 3 or 4.
 - 28 Nov 2026: Kestrel 92.0% of 25 open beds with three closed for a ceiling repair: level 3. Proposal: a ward at level 3 or 4.
 - 27 Nov 2026: no ward above level 2 and no flagged delayed patient. Proposal: no ward above level 2.
 - No day, as the clock's run sends it: the snapshot of the organisation's day, 30 Nov 2026, as above.
-- 1 Dec 2026: no snapshot held. Two sentences, and nothing is saved.
+- 1 Dec 2026: no snapshot held. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented organisation is invented.
+Everyone and everything in the simulated organisation is made up.
 
 ## Where it stops for a person
 

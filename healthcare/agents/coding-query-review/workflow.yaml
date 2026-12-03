@@ -1,8 +1,13 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and the coding
-# system can start it with a call when a coder raises a query. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Coding Query Review (automation)
-wraps: coding-query-review
+# The workflow of this agent, so that the coding system starts it with a call when a coder raises a query and the coding
+# manager starts it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Code step finds the query, a Tool step reads the coding query's case, Code steps write every row
+# from the revenue system's fields and sentences and the reply, and a Tool step saves the draft. The system already gives
+# every standing and sentence, and the coder's question and the clinician's answers are quoted word for word, never
+# judged, so there is no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Coding Query Review
+agent: coding-query-review
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run reviews one coding query against the coding rules CO-1 to CO-6, saves the review as a draft and returns it for the coding manager at the revenue cycle desk.
 trigger:
   kind: call                   # a call from the coding system when a coder raises a query
@@ -10,26 +15,22 @@ trigger:
   called_by: The organisation's coding system, when a coder raises a query with a clinician
   event: coding-query-raised   # the organisation's arrival that makes that call for the demo: POST /admin/simulate/coding-query-raised
   schedule: null
-  # The call carries the query's id as its item id, and its message ends with the message the tests send. That id
-  # fills the form's field. The arrival adds a query from CQ-8470 upward.
+  # The call carries the query's id as its item id, and its message ends with the message the tests send, so it names
+  # the query twice; the first Code step counts it once. The arrival adds a query from CQ-8470 upward.
 form:
   - {id: query_id, label: Coding query, kind: text, required: true, example: CQ-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: coding-query-review
-    tier: reasoning
-    message: "Review coding query {{query_id}}."
-  # No approval step and no tool step. Nothing in a run assigns a code, closes a query or replaces an answer: the
-  # coder and the coding manager do, and no operation of the organisation does it.
-result: work                   # the workflow's result is the work step's text
+message: "Review coding query {{query_id}}."   # what the Request step receives: the message the tests send
+steps: []                      # no change waits for a person: the only save is a draft. Nothing in a run assigns a code, closes a query or replaces an answer
+result: workflow               # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The revenue cycle desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (CQ-8401 to CQ-8405 and CQ-8411). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CQ-8401 to CQ-8405 and CQ-8411). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the reviews saved on a coding query, and the query and the encounter's codes are as they were.
-  - Started once with CQ-8499. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
-  - The start by a call. With the workflow's call address given to the organisation as a subscription, POST /admin/simulate/coding-query-raised makes one call for the query that was raised (CQ-8470 and up). Record how the call reached the workflow, the id that filled the form, when it started and the run it made. If the platform can start this workflow only by hand, record that.
+  - Started once with CQ-8499. The run ends at the step that reads the query, with the system's own words, and nothing is saved.
+  - Started once with no query id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no coding query and that nothing was saved.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the call. The first Code step reads the query in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
+  - The start by a call. With the workflow's call address given to the organisation as a subscription, POST /admin/simulate/coding-query-raised makes one call for the query that was raised (CQ-8470 and up). Record how the call reached the workflow, the id the first Code step found, when it started and the run it made. If the platform can start this workflow only by hand, record that.
   - Queries arrive from three templates in turn, each raised on the organisation date with no answer, on the encounters of PAT-1161, PAT-1163 and PAT-1152. The right answer for each is the proposal the organisation's read of that query gives, not a fault of the run.
   - Record how the result reached the revenue cycle desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.

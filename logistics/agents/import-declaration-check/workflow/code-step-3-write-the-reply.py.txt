@@ -1,0 +1,127 @@
+# Import Declaration Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Import Declaration Check (workflow form)"
+HEADING = "Draft import declaration check. For the customs broker supervisor. Not issued."
+SILENT = "for the customs broker supervisor, the rules are silent"
+ERRORS = "back to the broker team, errors to correct"
+DISAGREE = "for the customs broker supervisor, the records disagree"
+WARNINGS = "for the customs broker supervisor, warnings to weigh"
+READY = "for the customs broker supervisor, ready to file"
+TOLD = ("error", "disagree", "warning", "rules silent")
+DUTY = "duty and import tax"
+DECIDES = "The customs broker supervisor files the declaration or sends it back."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+
+
+def _loaded(value, key):
+    """A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text
+    holds the JSON: that is unwrapped until a dict that has key is found."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return value
+    if isinstance(value, dict) and key not in value:
+        for name in TEXT_KEYS:
+            if isinstance(value.get(name), str):
+                inner = _loaded(value[name], key)
+                if isinstance(inner, dict) and key in inner:
+                    return inner
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell."""
+    text = _plain(value).lstrip("-").strip()
+    return text or "-"
+
+
+def when(iso):
+    """2026-11-30 as 30 Nov 2026, the way the customs system's sentences write a date."""
+    iso = str(iso or "")
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def _measures(case):
+    return case["added_by_the_operator"]["rule_measures"]
+
+
+def proposal_of(case):
+    """The first that holds: rules silent; an error; disagree; a warning; otherwise ready to file. The row of the
+    dangerous goods and the rows marked does not apply or worked out change nothing here."""
+    marks = [m["standing"] for m in _measures(case)]
+    for mark, proposal in (("rules silent", SILENT), ("error", ERRORS), ("disagree", DISAGREE), ("warning", WARNINGS)):
+        if mark in marks:
+            return proposal
+    return READY
+
+
+def check_rows(case):
+    """One row for each check the system gives, in its order: the check, the system's sentence, the rule, the mark."""
+    return [{"check": _cell(m["item"]), "what_the_records_show": _cell(m["sentence"]), "rule": _cell(m["rule"]),
+             "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_operator"]
+    importer, consignor = worked["importer"], worked["consignor"]
+    heading = ("under %s" % case["tariff_heading"]) if _plain(case["tariff_heading"]) else "with the heading blank"
+    lines = ["%s: importer %s %s; consignor %s %s; %s %s; drafted %s." % (
+        case["id"], importer["id"], importer["name"], consignor["id"], consignor["name"], case["description"], heading,
+        worked.get("drafted_on_written_out") or when(case["drafted_on"]))]
+    shown = [m for m in _measures(case) if m["standing"] in TOLD]
+    if shown:
+        lines.append(" ".join("%s, %s: %s" % (m["rule"], m["standing"], m["sentence"]) for m in shown))
+    else:
+        duty = [m["sentence"] for m in _measures(case) if m["item"] == DUTY]
+        lines.append(" ".join(["Every rule is met or does not apply."] + duty))
+    goods = case["dangerous_goods"]
+    if goods:
+        lines.append("Dangerous goods: %s, class %s, %s." % (goods.get("goods"), goods.get("class"), goods.get("container")))
+    settle = [m for m in _measures(case) if m["standing"] in ("disagree", "rules silent", "warning")]
+    lines.append(DECIDES + (" To settle or weigh first: %s." % "; ".join("%s %s, %s" % (m["rule"], m["item"], m["standing"])
+                                                                          for m in settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_declaration_check, each given to the Tool step as its own argument."""
+    case = _loaded(case, "id")
+    return {"declaration_id": case["id"], "rows": check_rows(case), "proposal": proposal_of(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case, "id"), _loaded(saved, "applied")
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        said = (saved.get("detail") or saved.get("message")) if isinstance(saved, dict) else saved
+        raise SystemExit("The customs system did not say that the check of %s was saved: %s. No reply was written."
+                         % (case["id"], _plain(said)))
+    kept = {k: v for k, v in body.items() if k not in ("declaration_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
+                         "Read the checks saved on the declaration before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the declaration check is saved as a draft. The declaration is unchanged and nothing was filed."
+        % draft["version"], "", HEADING, "", "| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["check"], r["what_the_records_show"], r["rule"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_declaration_check}}
+saved = {{n_save_declaration_check}}
+print(render_reply(case, saved), end="")

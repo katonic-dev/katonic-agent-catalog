@@ -1,0 +1,36 @@
+# Variable Pay Check, Code step 1: the quarter the message names, or the result it names. The same text as find_the_quarter in step.py.
+import json
+import re
+
+RESULT_ID = r"\bVPR-\d{4}\b"
+QUARTER_IN_WORDS = r"\b(first|second|third|fourth)\s+quarter\s+of\s+(\d{4})\b"
+QUARTER_SHORT = r"\bQ([1-4])\s*(\d{4})\b"
+QUARTER_KEY = r"\b(\d{4})-Q([1-4])\b"
+ORDINALS = ("first", "second", "third", "fourth")
+NOTHING = "Nothing was checked or saved."
+
+
+def find_the_quarter(message):
+    """The quarter the message names, as JSON text {"quarter": "2026-Q3", "result_id": ""}. The quarter is taken from
+    anywhere in the message in any of its three forms, "the third quarter of 2026", "Q3 2026" and "2026-Q3", so a
+    sentence, the bare words, "quarter: Q3 2026", "quarter Q3 2026" and the form as JSON all give it, and the same quarter
+    given twice counts once. A message that names a result by its id instead asks for that result's quarter. A message
+    that names neither, as the clock's run does ("Check variable pay results for ."), gives both empty: the system then
+    reads the last quarter closed. Two different quarters, two results, or a quarter and a result stop the run."""
+    text = " ".join(str(message or "").split())
+    quarters = []
+    for word, year in re.findall(QUARTER_IN_WORDS, text, re.I):
+        quarters.append("%s-Q%d" % (year, ORDINALS.index(word.lower()) + 1))
+    quarters += ["%s-Q%s" % (year, n) for n, year in re.findall(QUARTER_SHORT, text, re.I)]
+    quarters += ["%s-Q%s" % (year, n) for year, n in re.findall(QUARTER_KEY, text, re.I)]
+    quarters = sorted(set(quarters))
+    results = sorted(set(re.findall(RESULT_ID, text)))
+    if len(quarters) > 1 or len(results) > 1 or (quarters and results):
+        raise SystemExit("The message must name one quarter or one result, and it names %s. %s"
+                         % (", ".join(quarters + results), NOTHING))
+    return json.dumps({"quarter": quarters[0] if quarters else "", "result_id": results[0] if results else ""})
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.quarter: read both.
+message = r'''$trigger.message $trigger.quarter'''
+print(find_the_quarter(message), end="")

@@ -1,0 +1,61 @@
+# Food Safety Record Check, Code step 1: the restaurant and the period the message names. The same text as find_case in step.py.
+import json
+import re
+from datetime import date
+
+SITE_ID = r"\bR-\d{3}\b"
+NOTHING = "No findings were written and nothing was saved."
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+LAST_MONTH = r"\b(last|previous)\s+(complete\s+|full\s+)?month\b"
+NOT_MINE = (r"\b(sign|signed|signing|signature|approve|approved|request|requested|safe|unsafe|throw|thrown|discard|"
+            r"discarded|close|closed)\b")
+CANNOT = ("Cannot sign a review, request or record a corrective action, or judge whether food was safe. The restaurant "
+          "manager and the food safety lead decide.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _clause(plan, ref):
+    for s in plan.get("sections", []):
+        for c in s.get("clauses", []):
+            if c.get("ref") == ref:
+                return c.get("text", "")
+    return ""
+
+
+def find_case(message, plan, today=""):
+    """The one restaurant and the one period the message names, as JSON text: {"site_id": "R-014", "period": "2026-10"}.
+    A period is read as 2026-10, as October 2026, or as the words last month (the month before today). The restaurant
+    and the period are taken by their patterns from anywhere in the text, so the bare value, a sentence, the builder's
+    test form, the published form as JSON and the message of the records' arrival are all read alike. A message that
+    asks to sign, to request a corrective action or to judge food stops with the set sentences and the plan's section
+    7.1, and so do no period, two periods, no restaurant and two restaurants."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        said = _clause(_loaded(plan) or {}, "7.1")
+        raise SystemExit("%s%s %s" % (CANNOT, " Section 7.1 of the plan: %s" % said if said else "", NOTHING))
+    found = set("%s-%s" % (y, m) for y, m in re.findall(r"\b(20\d\d)-(0[1-9]|1[0-2])\b", text))
+    for name, year in re.findall(r"\b(" + "|".join(MONTH_NAMES) + r")\s+(20\d\d)\b", text, re.I):
+        found.add("%s-%02d" % (year, MONTH_NAMES.index(name.lower()) + 1))
+    if re.search(LAST_MONTH, text, re.I) and today:
+        day = date.fromisoformat(str(today)[:10])
+        found.add("%d-%02d" % (day.year - 1, 12) if day.month == 1 else "%d-%02d" % (day.year, day.month - 1))
+    if len(found) != 1:
+        raise SystemExit("Which period should be checked? Name it as year and month, for example 2026-10. The message names "
+                         "%s. %s" % (", ".join(sorted(found)) if found else "none", NOTHING))
+    sites = sorted(set(re.findall(SITE_ID, text)))
+    if len(sites) != 1:
+        raise SystemExit("The message must name one restaurant by its number, such as R-014. It names %s. %s"
+                         % (", ".join(sites) if sites else "none", NOTHING))
+    return json.dumps({"site_id": sites[0], "period": found.pop()})
+
+
+true, false, null = True, False, None
+plan = {{n_get_food_safety_plan}}
+# The message and the form's two fields, read together.
+message = r'''$trigger.message $trigger.restaurant $trigger.period'''
+print(find_case(message, plan, date.today().isoformat()), end="")

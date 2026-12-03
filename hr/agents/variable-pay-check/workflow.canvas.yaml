@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: quarter
+      type: text
+      label: Quarter, in words (leave empty for the last quarter closed), for example the first quarter of 2027
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_quarter
+  title: Find the quarter
+  kind: code
+  config:
+    language: python
+    code: "# Variable Pay Check, Code step 1: the quarter the message names, or the result it names. The same text as find_the_quarter in step.py.\nimport json\nimport re\n\nRESULT_ID = r\"\\bVPR-\\d{4}\\b\"\nQUARTER_IN_WORDS = r\"\\b(first|second|third|fourth)\\s+quarter\\s+of\\s+(\\d{4})\\b\"\nQUARTER_SHORT = r\"\\bQ([1-4])\\s*(\\d{4})\\b\"\nQUARTER_KEY = r\"\\b(\\d{4})-Q([1-4])\\b\"\nORDINALS = (\"first\", \"second\", \"third\", \"fourth\")\nNOTHING = \"Nothing was checked or saved.\"\n\n\ndef find_the_quarter(message):\n    \"\"\"The quarter the message names, as JSON text {\"quarter\": \"2026-Q3\", \"result_id\": \"\"}. The quarter is taken from\n    anywhere in the message in any of its three forms, \"the third quarter of 2026\", \"Q3 2026\" and \"2026-Q3\", so a\n    sentence, the bare words, \"quarter: Q3 2026\", \"quarter Q3 2026\" and the form as JSON all give it, and the same quarter\n    given twice counts once. A message that names a result by its id instead asks for that result's quarter. A message\n    that names neither, as the clock's run does (\"Check variable pay results for .\"), gives both empty: the system then\n    reads the last quarter closed. Two different quarters, two results, or a quarter and a result stop the run.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    quarters = []\n    for word, year in re.findall(QUARTER_IN_WORDS, text, re.I):\n        quarters.append(\"%s-Q%d\" % (year, ORDINALS.index(word.lower()) + 1))\n    quarters += [\"%s-Q%s\" % (year, n) for n, year in re.findall(QUARTER_SHORT, text, re.I)]\n    quarters += [\"%s-Q%s\" % (year, n) for year, n in re.findall(QUARTER_KEY, text, re.I)]\n    quarters = sorted(set(quarters))\n    results = sorted(set(re.findall(RESULT_ID, text)))\n    if len(quarters) > 1 or len(results) > 1 or (quarters and results):\n        raise SystemExit(\"The message must name one quarter or one result, and it names %s. %s\"\n                         % (\", \".join(quarters + results), NOTHING))\n    return json.dumps({\"quarter\": quarters[0] if quarters else \"\", \"result_id\": results[0] if results else \"\"})\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.quarter: read both.\nmessage = r'''$trigger.message $trigger.quarter'''\nprint(find_the_quarter(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_variable_pay_check
+  title: Read the quarter
+  kind: tool
+  config:
+    args: '{"quarter": "$n_find_the_quarter.json.quarter", "result_id": "$n_find_the_quarter.json.result_id"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_variable_pay_check (payroll connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Variable Pay Check, Code step 2: hold the system's rows to the quarter that was read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nRESULT_ID = r\"\\bVPR-\\d{4}\\b\"\nAUTHOR = \"Variable Pay Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"agrees\", \"difference\", \"not eligible\", \"approval missing\", \"disagree\", \"rules silent\", \"personal data point\")\nTO_CORRECT = (\"difference\", \"not eligible\", \"approval missing\")   # a mark that puts the result back before payment\nPROPOSALS = (\"for the reward manager, every result agrees with the plan\",\n             \"for the reward manager, results to correct before payment\", \"for the reward manager, the records disagree\",\n             \"for the reward manager, the rules do not cover it\")\nNAMED_IN_THE_SUMMARY = (\"difference\", \"not eligible\", \"approval missing\", \"disagree\", \"rules silent\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef written_date(value):\n    \"\"\"2026-10-16 as 16 Oct 2026, and 2026-10-16T10:00 as 16 Oct 2026 at 10:00. Any other text is given as it is.\"\"\"\n    found = re.fullmatch(r\"(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}:\\d{2}).*)?\", str(value or \"\"))\n    if not found:\n        return _plain(value)\n    day = \"%d %s %s\" % (int(found.group(3)), MONTHS[int(found.group(2)) - 1], found.group(1))\n    return day + (\" at \" + found.group(4) if found.group(4) else \"\")\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the plan's rules give for these rows: a result to correct (a difference, not eligible, an approval\n    missing), then disagree, then rules silent, otherwise every result agrees with the plan.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    if any(m in TO_CORRECT for m in marks):\n        return PROPOSALS[1]\n    if \"disagree\" in marks:\n        return PROPOSALS[2]\n    if \"rules silent\" in marks:\n        return PROPOSALS[3]\n    return PROPOSALS[0]\n\n\ndef result_of(row):\n    \"\"\"The result id a row names first.\"\"\"\n    found = re.findall(RESULT_ID, str(row.get(\"item\") or \"\"))\n    return found[0] if found else \"\"\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the quarter that was read. Returns the rows. A quarter that has not closed, or that\n    holds no result, stops the run with the system's sentence. Any fault stops the run before anything is saved. No\n    figure is worked out here and no row is judged again: the code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"quarter\"):\n        raise SystemExit(\"The quarter was not read. %s\" % NOTHING)\n    asked = _loaded(asked_for) if asked_for else {}\n    if asked.get(\"quarter\") and read[\"quarter\"] != asked[\"quarter\"]:\n        raise SystemExit(\"The message names %s and the quarter that was read is %s. %s\" % (asked[\"quarter\"], read[\"quarter\"], NOTHING))\n    if not read.get(\"results\"):\n        said = _plain(read.get(\"sentence\")) or \"The payroll system gave no result for the quarter.\"\n        raise SystemExit(said if \"Nothing was saved\" in said else \"%s %s\" % (said, NOTHING))\n    added = read.get(\"added_by_the_company\")\n    rows = added.get(\"check_rows\") if isinstance(added, dict) else None\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (_plain(read.get(\"quarter_written\")), NOTHING))\n    faults = []\n    held = [r.get(\"id\") for r in read[\"results\"] if isinstance(r, dict)]\n    if asked.get(\"result_id\") and asked[\"result_id\"] not in held:\n        faults.append(\"the result %s is not among the results of the quarter read\" % asked[\"result_id\"])\n    quiet = added.get(\"results_taking_no_row\") or []\n    looked = [result_of(r) for r in rows if r.get(\"standing\") != \"personal data point\"]\n    everyone = len(looked) == 1 and rows[0].get(\"standing\") == \"agrees\" and re.findall(RESULT_ID, str(rows[0].get(\"item\"))) == held\n    if not everyone and (len(set(looked)) != len(looked) or set(looked) & set(quiet) or set(looked) | set(quiet) != set(held)):\n        faults.append(\"the rows and the results taking no row are not each result of the quarter once\")\n    withheld = sorted(r.get(\"id\") for r in read[\"results\"] if isinstance(r, dict) and r.get(\"notes_withheld\"))\n    if sorted(result_of(r) for r in rows if r.get(\"standing\") == \"personal data point\") != withheld:\n        faults.append(\"the personal data point rows do not match the results whose notes are withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not result_of(row) or name.startswith(\"-\"):\n            faults.append(\"a row names no result\")\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's check of %s does not hang together: %s. %s\"\n                         % (_plain(read.get(\"quarter_written\")), \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the quarter, the system's summary sentence, what the records show,\n    the personal data points, and who decides.\"\"\"\n    quarter = _plain(read.get(\"quarter_written\"))\n    plan, terms = read.get(\"plan\") or {}, read.get(\"quarter_terms\") or {}\n    out = [\"%s, %s, payment date %s.\" % (quarter[:1].upper() + quarter[1:], _plain(plan.get(\"name\")), written_date(terms.get(\"payment_date\"))),\n           _plain(read[\"added_by_the_company\"].get(\"summary\"))]\n    found = []\n    for mark in NAMED_IN_THE_SUMMARY:\n        items = [result_of(r) for r in rows if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"every result agrees with the plan\"))\n    points = [result_of(r) for r in rows if r[\"standing\"] == \"personal data point\"]\n    if points:\n        out.append(\"Personal data point: %s, a note withheld by the system and not used.\" % \"; \".join(points))\n    out.append(\"The reward manager approves a discretionary change and corrects or releases the results before payment; \"\n               \"the plan's owner corrects a result.\")\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_variable_pay_check: the quarter, one row for each row the system gives, with its result,\n    sentence, rule and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    asked = _loaded(asked_for) if asked_for else {}\n    return {\"quarter\": read[\"quarter_written\"], \"result_id\": asked.get(\"result_id\") or \"\",\n            \"rows\": [{\"result\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]),\n                      \"rule\": _plain(r.get(\"rule\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_variable_pay_check}}\nprint(json.dumps(save_body(read, r'''$n_find_the_quarter.result''')), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_variable_pay_check
+  title: Save the check
+  kind: tool
+  config:
+    args: '{"quarter": "$n_check_the_read.json.quarter", "result_id": "$n_check_the_read.json.result_id", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_variable_pay_check (payroll connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Variable Pay Check, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nRESULT_ID = r\"\\bVPR-\\d{4}\\b\"\nAUTHOR = \"Variable Pay Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"agrees\", \"difference\", \"not eligible\", \"approval missing\", \"disagree\", \"rules silent\", \"personal data point\")\nTO_CORRECT = (\"difference\", \"not eligible\", \"approval missing\")   # a mark that puts the result back before payment\nPROPOSALS = (\"for the reward manager, every result agrees with the plan\",\n             \"for the reward manager, results to correct before payment\", \"for the reward manager, the records disagree\",\n             \"for the reward manager, the rules do not cover it\")\nNAMED_IN_THE_SUMMARY = (\"difference\", \"not eligible\", \"approval missing\", \"disagree\", \"rules silent\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nHEADING = \"Draft variable pay check. For the reward manager. Not issued.\"\nCOLUMNS = \"| # | Result | What the records show | Rule | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef written_date(value):\n    \"\"\"2026-10-16 as 16 Oct 2026, and 2026-10-16T10:00 as 16 Oct 2026 at 10:00. Any other text is given as it is.\"\"\"\n    found = re.fullmatch(r\"(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}:\\d{2}).*)?\", str(value or \"\"))\n    if not found:\n        return _plain(value)\n    day = \"%d %s %s\" % (int(found.group(3)), MONTHS[int(found.group(2)) - 1], found.group(1))\n    return day + (\" at \" + found.group(4) if found.group(4) else \"\")\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the plan's rules give for these rows: a result to correct (a difference, not eligible, an approval\n    missing), then disagree, then rules silent, otherwise every result agrees with the plan.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    if any(m in TO_CORRECT for m in marks):\n        return PROPOSALS[1]\n    if \"disagree\" in marks:\n        return PROPOSALS[2]\n    if \"rules silent\" in marks:\n        return PROPOSALS[3]\n    return PROPOSALS[0]\n\n\ndef result_of(row):\n    \"\"\"The result id a row names first.\"\"\"\n    found = re.findall(RESULT_ID, str(row.get(\"item\") or \"\"))\n    return found[0] if found else \"\"\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the quarter that was read. Returns the rows. A quarter that has not closed, or that\n    holds no result, stops the run with the system's sentence. Any fault stops the run before anything is saved. No\n    figure is worked out here and no row is judged again: the code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"quarter\"):\n        raise SystemExit(\"The quarter was not read. %s\" % NOTHING)\n    asked = _loaded(asked_for) if asked_for else {}\n    if asked.get(\"quarter\") and read[\"quarter\"] != asked[\"quarter\"]:\n        raise SystemExit(\"The message names %s and the quarter that was read is %s. %s\" % (asked[\"quarter\"], read[\"quarter\"], NOTHING))\n    if not read.get(\"results\"):\n        said = _plain(read.get(\"sentence\")) or \"The payroll system gave no result for the quarter.\"\n        raise SystemExit(said if \"Nothing was saved\" in said else \"%s %s\" % (said, NOTHING))\n    added = read.get(\"added_by_the_company\")\n    rows = added.get(\"check_rows\") if isinstance(added, dict) else None\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (_plain(read.get(\"quarter_written\")), NOTHING))\n    faults = []\n    held = [r.get(\"id\") for r in read[\"results\"] if isinstance(r, dict)]\n    if asked.get(\"result_id\") and asked[\"result_id\"] not in held:\n        faults.append(\"the result %s is not among the results of the quarter read\" % asked[\"result_id\"])\n    quiet = added.get(\"results_taking_no_row\") or []\n    looked = [result_of(r) for r in rows if r.get(\"standing\") != \"personal data point\"]\n    everyone = len(looked) == 1 and rows[0].get(\"standing\") == \"agrees\" and re.findall(RESULT_ID, str(rows[0].get(\"item\"))) == held\n    if not everyone and (len(set(looked)) != len(looked) or set(looked) & set(quiet) or set(looked) | set(quiet) != set(held)):\n        faults.append(\"the rows and the results taking no row are not each result of the quarter once\")\n    withheld = sorted(r.get(\"id\") for r in read[\"results\"] if isinstance(r, dict) and r.get(\"notes_withheld\"))\n    if sorted(result_of(r) for r in rows if r.get(\"standing\") == \"personal data point\") != withheld:\n        faults.append(\"the personal data point rows do not match the results whose notes are withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not result_of(row) or name.startswith(\"-\"):\n            faults.append(\"a row names no result\")\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's check of %s does not hang together: %s. %s\"\n                         % (_plain(read.get(\"quarter_written\")), \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the quarter, the system's summary sentence, what the records show,\n    the personal data points, and who decides.\"\"\"\n    quarter = _plain(read.get(\"quarter_written\"))\n    plan, terms = read.get(\"plan\") or {}, read.get(\"quarter_terms\") or {}\n    out = [\"%s, %s, payment date %s.\" % (quarter[:1].upper() + quarter[1:], _plain(plan.get(\"name\")), written_date(terms.get(\"payment_date\"))),\n           _plain(read[\"added_by_the_company\"].get(\"summary\"))]\n    found = []\n    for mark in NAMED_IN_THE_SUMMARY:\n        items = [result_of(r) for r in rows if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"every result agrees with the plan\"))\n    points = [result_of(r) for r in rows if r[\"standing\"] == \"personal data point\"]\n    if points:\n        out.append(\"Personal data point: %s, a note withheld by the system and not used.\" % \"; \".join(points))\n    out.append(\"The reward manager approves a discretionary change and corrects or releases the results before payment; \"\n               \"the plan's owner corrects a result.\")\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_variable_pay_check: the quarter, one row for each row the system gives, with its result,\n    sentence, rule and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    asked = _loaded(asked_for) if asked_for else {}\n    return {\"quarter\": read[\"quarter_written\"], \"result_id\": asked.get(\"result_id\") or \"\",\n            \"rows\": [{\"result\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]),\n                      \"rule\": _plain(r.get(\"rule\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied\n    must hold the rows and the proposal that were sent, or no reply is written.\"\"\"\n    quarter = _plain(read.get(\"quarter_written\"))\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"]:\n            raise SystemExit(\"The saved draft\
+      \ for %s, version %s, does not hold the rows and the proposal that were checked. \"\n                             \"No reply was written. Read the checks saved for the quarter before relying on any of them.\"\n                             % (quarter, draft[\"version\"]))\n        return (\"Saved: version %s of the variable pay check is saved as a draft. No result was changed and nothing was paid.\"\n                % draft[\"version\"])\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The payroll system did not say that the check of %s was saved. No reply was written.\" % quarter)\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the shape ../instructions.md sets. Every figure and sentence is the system's, from the read.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, row[\"result\"], row[\"what_the_records_show\"], row[\"rule\"], row[\"mark\"])\n            for n, row in enumerate(body[\"rows\"], start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_variable_pay_check}}\nsaved = {{n_save_variable_pay_check}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_quarter
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_quarter
+  target: n_get_variable_pay_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_variable_pay_check
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_variable_pay_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_variable_pay_check
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

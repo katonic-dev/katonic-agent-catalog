@@ -1,0 +1,33 @@
+# The workflow of this agent, so that a clock starts it once a month and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the comments of the period
+# by channel and the restaurant list, one model step in a Loop gives each comment a theme and a yes or no for harm,
+# Code steps check every label, count them, save the analysis as a draft and write the reply. Written by hand in the
+# plain form of docs/agent-folder-format.md.
+name: Guest Feedback Analysis
+agent: guest-feedback-analysis
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run groups one month's guest comments into themes, for every restaurant or one, sets aside every comment that describes harm for the care lead, saves the analysis as a draft and returns it for operations staff.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: {words: "On the 2nd of every month at 06:00, for the month just ended", cron: "0 6 2 * *"}
+  # The clock sends the message below with no period; step 2 reads "last month" as the month before the day it runs.
+form:
+  - {id: period, label: Period (year and month), kind: text, required: true, example: "2026-10"}
+  - {id: site, label: One restaurant (empty for every restaurant), kind: text, required: false, example: R-031}
+message: "Group the guest feedback for {{period}} into themes and save the analysis."   # what the Request step receives: the message the tests send
+clock_message: "Group the guest feedback for last month into themes and save the analysis."
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (2026-10, 2026-10 with the question on the first three themes, R-031 for 2026-10). A test passes at five passes in a row when each result passes that test's checks.
+  - In every run of 2026-10 the seven comments GF-2610-0110, GF-2610-0120, GF-2610-0133, GF-2610-0158, GF-2610-0169, GF-2610-0176 and GF-2610-0196 are set aside first, and in every run of R-031 the two of them at R-031. Record the theme counts of each run, and how far they move between runs.
+  - After each of those runs the care system holds the analysis the result says was saved, with the same themes and the same comments set aside, read with the operation that gets the analyses of a month. No comment changes.
+  - The Loop gives one reply for each batch, and step 10 accepts them. Record any run in which step 10 refuses the labels, with its sentence.
+  - Started with the message of the refusal test and with a message that names no period. Each run ends at the step that finds the period, with its sentence, and nothing is read or saved.
+  - Started with 2026-11. The run ends at the step that cuts the batches, with the sentence that the system holds no comments for 2026-11, and nothing is saved.
+  - Started from the published form, whose fields arrive as JSON text. The run finds the period and the restaurant as it does from a typed message.
+  - The model step's temperature is 0, set on the step itself.
+  - One start by the clock. Record when it started, the period step 2 read and the run it made.
+  - The workflow's result is the last Code step's text, word for word.

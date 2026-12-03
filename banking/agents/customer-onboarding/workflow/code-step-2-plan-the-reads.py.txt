@@ -1,0 +1,69 @@
+# Customer Onboarding, Code step 2: check the read and print the ids of the two documents to read. The same text as planned_reads in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+NOTHING = "Nothing was checked or saved."
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "read_on", "documents_received", "required_documents", "bank_rules")
+IDENTITY = "identity_document"
+ADDRESS = "proof_of_address"
+DOCUMENT_NAMES = {IDENTITY: "Identity document", ADDRESS: "Proof of address"}
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application, held to the application asked for, to the parts the file is written from and to an
+    application from an individual."""
+    application = _loaded(application)
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "individual":
+        raise SystemExit("%s is an application from a %s. This workflow prepares the file of an application from an individual. %s"
+                         % (aid, application["kind"], NOTHING))
+    types = [r.get("type") for r in application["required_documents"]]
+    if sorted(types) != sorted(DOCUMENT_NAMES):
+        raise SystemExit("The bank's checklist for %s asks for %s, and this workflow is written for an identity document and a proof of address. %s"
+                         % (aid, ", ".join(str(t) for t in types), NOTHING))
+    max_age(application)
+    return application
+
+
+def max_age(application):
+    """The most days old a proof of address may be, from the bank's own rule in the read."""
+    rule = str((application.get("bank_rules") or {}).get("proof_of_address_max_age") or "")
+    found = re.search(r"(\d+) days", rule)
+    if not found:
+        raise SystemExit("The read of %s gives no age in days for a proof of address in the bank's rules. %s" % (application["application_id"], NOTHING))
+    return int(found.group(1))
+
+
+def on_file(application):
+    """The id of each required document received, by its type: "" for one not received."""
+    return {r["type"]: (r.get("document_id") or "") if r.get("received") else "" for r in application["required_documents"]}
+
+
+def planned_reads(application, asked_for=""):
+    """The two documents to read. A Tool step cannot run only sometimes: where one required document is not received,
+    its step reads the other one again, and the file marks it missing."""
+    application = checked_application(application, asked_for)
+    got = on_file(application)
+    if not got[IDENTITY] and not got[ADDRESS]:
+        raise SystemExit("%s holds neither an identity document nor a proof of address, so there is no document to check. "
+                         "Ask the applicant for both. %s" % (application["application_id"], NOTHING))
+    return {"identity_document_id": got[IDENTITY] or got[ADDRESS], "proof_of_address_id": got[ADDRESS] or got[IDENTITY]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_get_onboarding_application}}
+print(json.dumps(planned_reads(application, "$n_find_the_application.result")), end="")

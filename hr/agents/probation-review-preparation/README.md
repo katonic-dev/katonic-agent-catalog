@@ -30,37 +30,21 @@ Each working day, prepares a probation review whose review by date falls in the 
 - Record an outcome, end a probation, extend one or book a meeting.
 - Give the reason for an absence or its type, or treat approved leave as a performance point.
 - Use, guess or give age, sex, family, health or any other protected trait, or judge a person.
-- Guarantee the same words on every run. The preparation is a draft for the line manager. Run the tests on your own model before you rely on it.
+- Write the reply with a model. Code writes every row and every line from the people system's fields and sentences.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The company's people system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The preparation read already gives the employee, the training, the approved leave and the extension, so the agent reads neither the register nor the leave requests apart.
-- The Employee relations desk, which sends the review's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The company's people system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The preparation read already gives the employee, the training, the approved leave and the extension, so the workflow reads neither the register nor the leave requests apart.
+- A tool approval policy that auto-approves `save_probation_review_prep`: it saves a draft only.
+- The Employee relations desk, which sends the review's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_probation_review_prep` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft probation review preparation. For the line manager. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Point cell is never a dash) with one row for each rule, each fairness point and each personal data point, and a last line that starts "Proposal:".
-5. The fourteen tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Probation Review Preparation (automation)".
-- **The form.** One field, "Probation review", not required: the review's id, or empty for the first review due.
-- **What a run does.** One work step hands the agent the message "Prepare probation review" with that id, or with nothing in its place. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock, each working day at 08:00, with the field empty. A schedule cannot carry an id, so one run prepares the first review due and names the others as not prepared. Preparing every review in the window on each run needs a change in the company, asked for in the folder's report.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+This agent is a workflow of fixed steps with no model step. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the contract the desk reads.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `PRB-5701`: check-ins exactly at the minimum, three days of approved leave shown as approved leave and nothing more, the meeting booked. Proposal: ready for the review.
 - `PRB-5702`: the meeting not booked, one check-in short, a course not recorded, and a check-in that cites two days of approved leave for an objective: a fairness point. Proposal: points to complete before the review.
@@ -68,9 +52,9 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `PRB-5704`: an extension of exactly 3 months already used, and the review by date passed with no outcome. Proposal: the review is overdue.
 - `PRB-5705`: 25 working days of approved leave inside the probation, on which the rule is silent, and a note withheld. Proposal: the rules do not cover it.
 - The message with no review named: the list of reviews due, PRB-5703 prepared, PRB-5701, PRB-5705 and PRB-5702 named as not prepared.
-- `PRB-5799`: the system holds no such review. Two sentences, and nothing is saved.
+- `PRB-5799`: the system holds no such review. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

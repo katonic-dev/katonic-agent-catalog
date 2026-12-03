@@ -1,0 +1,21 @@
+# Reconciliation Break, Code step 1: the one break id in the message. The same text as find_break_id in step.py.
+import re
+from datetime import date, datetime, timedelta
+
+BREAK_ID = r"\bBRK-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_break_id(message):
+    """The one break id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(BREAK_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one reconciliation break by its id, for example BRK-4001. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field break_id reach the step in the two placeholders below: read both. A desk's
+# message runs over many lines, so no placeholder is written in a comment.
+message = r'''$trigger.message $trigger.break_id'''
+print(find_break_id(message), end="")

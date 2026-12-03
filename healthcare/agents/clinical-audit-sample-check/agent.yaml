@@ -19,11 +19,11 @@ meets_people_through: application
 application: Quality and compliance desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
-# sample's id and reads the reply. One read gives the whole sample: the sample
+# The desk, or the workflow's clock, sends one message with the sample's id
+# and reads the reply. One read gives the whole sample: the sample
 # as held with its sampled records and their documents, each preliminary,
 # final or amended; and under what the organisation worked out the place by
 # name, the patients with any flag, the words of the standards, the result of
@@ -31,8 +31,9 @@ platform:
 # standard's percentage against its target, the rows of the table in order,
 # the flags, the sentences where two records disagree or the standards are
 # silent, and the proposal the rules give. So the agent holds no operation of
-# the register and does not read the standards apart. The clock's list of the
-# samples ready for checking belongs to the workflow, not to the agent.
+# the register and does not read the standards apart, and code writes every
+# row. The clock's list of the samples ready for checking belongs to the
+# schedule, not to the steps.
 needs:
   - id: quality-system
     kind: api

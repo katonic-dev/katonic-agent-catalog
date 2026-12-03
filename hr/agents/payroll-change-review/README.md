@@ -28,46 +28,30 @@ Reviews a payroll change when it is submitted against the pay elements, the grad
 - Work out a position in band, back pay, a yearly amount or a payroll month of its own, or mark a row by its own reading.
 - Say what lies behind a personal reason or what a withheld note holds.
 - Use, guess or give age, sex, family, health or any other protected trait, judge a person, or name a motive.
-- Guarantee the same words on every run. The review is a draft for the payroll officer. Run the tests on your own model before you rely on it.
+- Write the reply with a model. Code writes every row and every line from the payroll system's fields and sentences.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The company's payroll system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review read already gives the employee, the current pay, the grade band, the approver's limit, the calendar and the record behind the reason, so the agent reads neither the register nor a payslip apart.
-- The Pay and time desk, which sends the change's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The company's payroll system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review read already gives the employee, the current pay, the grade band, the approver's limit, the calendar and the record behind the reason, so the workflow reads neither the register nor a payslip apart.
+- A tool approval policy that auto-approves `save_payroll_change_review`: it saves a draft only.
+- The Pay and time desk, which sends the change's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_payroll_change_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft payroll change review. For the payroll officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Rule cell is never a dash) with one row for each rule, control point and personal data point, and a last line that starts "Proposal:".
-5. The fourteen tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Payroll Change Review (automation)".
-- **The form.** One field, "Payroll change": the change's id.
-- **What a run does.** One work step hands the agent the message "Review payroll change" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a payroll change is submitted, the arrival `payroll-change-submitted` calls the workflow's webhook with the change's id. On the invented company, `POST /admin/simulate/payroll-change-submitted` makes one arrive, numbered from `PCH-6170`.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+This agent is a workflow of fixed steps with no model step. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the contract the desk reads.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `PCH-6101`: an annual review received exactly at the November cut-off, with back pay entered as the system works it out. Proposal: ready for the payroll.
 - `PCH-6102`: a salary 2,000 over the band's maximum, with the employee changed named as the approver: a control point. Proposal: a rule not met.
 - `PCH-6103`: a temporary allowance with no end date and back pay 150.00 over, received 25 minutes after the cut-off and so in the December payroll, which is not an error. Proposal: back to the submitter to correct the change.
 - `PCH-6104`: the change and the promotion record give different effective dates: disagree. Proposal: the records disagree.
 - `PCH-6105`: a salary advance, which the pay elements do not hold, with a reason given only as its category and a note withheld. Proposal: the rules do not cover it.
-- `PCH-6199`: the system holds no such change. Two sentences, and nothing is saved.
+- `PCH-6199`: the system holds no such change. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

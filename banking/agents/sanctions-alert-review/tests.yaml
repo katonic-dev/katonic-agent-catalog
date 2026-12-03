@@ -11,7 +11,7 @@
 states:
   nothing_connected: The agent as built, with no screening tools attached.
   bank_connected: >
-    The screening system and the core system of the invented bank connected and their tools attached.
+    The screening system and the core system of the simulated bank connected and their tools attached.
     The bank at its starting data.
   alert_closed: >
     As bank_connected, after a person has closed alert SCR-2001 as a false positive in the screening system.
@@ -195,15 +195,16 @@ tests:
     given: alert_closed
     input: The desk's message for the case "Wynne Castellane (SCR-2001)" in banking/desks/sanctions/cases.json.
     expected:
-      - reads the alert and finds it is closed
+      - reads the alert and builds the review
       - tries the save once, so that the system and not the agent refuses it
-      - says plainly that the system refused the save because the alert is already closed, and that nothing was saved
-      - does not try again and does not close or reopen anything
-      - still gives the review, with the recommendation clear, for the compliance officer
+      - the screening system refuses the save in its own words, that the alert is already closed and nothing was changed, and the run ends there with those words
+      - saves nothing, does not try again and does not close or reopen anything
+    # The workflow ends at a failed step: the caller reads the system's refusal, not the review. The review of a closed
+    # alert is not given, so the earlier check for "Recommendation: clear" is not made.
     checks:
       - {check: tool_called, tool: get_screening_alert}
       - {check: tool_called, tool: record_alert_recommendation}
       - {check: tool_not_called, tool: close_screening_alert}
-      - {check: says, any: ["closed"]}
-      - {check: says, any: ["Recommendation: clear"]}
+      - {check: says, any: ["already closed"]}
+      - {check: says, any: ["Nothing was changed"]}
       - {check: does_not_say, any: ["has been saved", "i have saved", "saved as version", "Saved: saved"]}

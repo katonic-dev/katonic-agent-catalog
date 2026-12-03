@@ -1,0 +1,32 @@
+# Waiting List Validation, Code step 2: the one waiting list entry id the message names, for the run of one entry. The same text as find_entry in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import re
+
+ENTRY = r"(?i)\bWLE-\d+\b"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_entry(message):
+    """The one waiting list entry id the message names, wherever it stands: alone, in a sentence, after the form's field
+    id (entry_id: WLE-6305 or entry_id WLE-6305), in the form as JSON ({"entry_id": "WLE-6305"}), or with the field again
+    after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for entry in re.findall(ENTRY, str(message or "")):
+        entry = entry.upper()
+        if entry not in found:
+            found.append(entry)
+    if not found:
+        raise SystemExit("The message names no waiting list entry. Give the entry's id, for example WLE-6305. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one waiting list entry, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_entry(message), end="")

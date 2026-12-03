@@ -9,8 +9,8 @@
 # The tester reads what was saved with the operation that lists the reviews saved on a case (list_dispute_reviews):
 # the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows,
 # reply text and summary filled in. No reply is recorded as sent, and no charge changes.
-# These tests try the chat agent. The hold before the send is in the workflow that wraps the agent (workflow.yaml)
-# and is checked there, by a person, when the workflow is started from Automations. The agent holds no operation
+# The hold before the send is a step of the workflow (workflow.yaml), after the commercial manager's approval, and
+# is checked there, by a person, when the workflow is started from Automations. The agent holds no operation
 # that sends: every right-answer test checks that send_dispute_reply was not called. A send already recorded on a
 # case is the operator's change for a named person, so put back the terminal (POST /admin/reset/terminal) only if a
 # workflow run has recorded a send on a case these tests use.
@@ -20,7 +20,7 @@
 states:
   nothing_connected: The agent as built, with no terminal system tools attached.
   operator_connected: >
-    The terminal system of the invented operator connected and the agent's two
+    The terminal system of the simulated operator connected and the agent's two
     tools attached. The operator started with PORT_TODAY=2026-11-30.
 
 tests:

@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: month
+      type: text
+      label: Month (its name and year, such as October 2026; or last month), for example October 2026
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_month
+  title: Find the month
+  kind: code
+  config:
+    language: python
+    code: "# Feedback Theme, Code step 1: the one month in the message. The same text as step.py, cut to what this step needs.\nimport re\n\nMONTH_NAMES = (\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\",\n               \"November\", \"December\")\nMONTH = (r\"\\b(January|February|March|April|May|June|July|August|September|October|November|December|\"\n         r\"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec) (\\d{4})\\b|\\b(\\d{4})-(\\d{2})\\b(?!-)\")\nLAST_MONTH = r\"\\blast month\\b\"\nNOTHING = \"Nothing was grouped or saved.\"\n\n\ndef find_month(message):\n    \"\"\"The one month the message names, as 2026-10, or \"-\" for the words last month, which the system reads as the month\n    just ended. None, or two different months, stops the run.\"\"\"\n    found = set()\n    for hit in re.finditer(MONTH, message or \"\"):\n        if hit.group(1):\n            number = [m[:3] for m in MONTH_NAMES].index(hit.group(1)[:3]) + 1\n            found.add(\"%s-%02d\" % (hit.group(2), number))\n        else:\n            found.add(\"%s-%s\" % (hit.group(3), hit.group(4)))\n    if re.search(LAST_MONTH, message or \"\", re.I):\n        found.add(\"-\")\n    if len(found) == 1:\n        return found.pop()\n    raise SystemExit(\"The message must name one month, for example October 2026, or say last month. It names %s. %s\"\n                     % (\", \".join(sorted(found)) or \"none\", NOTHING))\n\n\nmessage = r'''$trigger.message'''\nprint(find_month(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_feedback_themes
+  title: Read the themes
+  kind: tool
+  config:
+    args: '{"month": "$n_find_the_month.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_feedback_themes (support connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Feedback Theme, Code step 2: hold the system's rows to the month that was read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nMONTH_NAMES = (\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\",\n               \"November\", \"December\")\nAUTHOR = \"Feedback Theme (workflow form)\"\nNOTHING = \"Nothing was grouped or saved.\"\nMARKS = (\"reported\", \"moved\", \"below the threshold\", \"listed\", \"for complaints\", \"rules silent\")\nTHEMES = (\"FT-1\", \"FT-2\", \"FT-3\", \"FT-4\", \"FT-5\", \"FT-6\")\nTHEME_MARKS = (\"reported\", \"moved\", \"below the threshold\")\nREPORTED = 5   # FB-2: a theme with 5 or more comments in the month (5 included) is reported\nAFTER = ((\"No theme\", \"listed\"), (\"Names removed\", \"listed\"), (\"For complaints\", \"for complaints\"),\n         (\"Not in English\", \"rules silent\"))   # FB-9: the rows after the themes, in this order\nLEFT_IN = re.compile(r\"\\b[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+\\b|\\+?\\b\\d[\\d ]{7,}\\d\\b\")   # an email address or a phone number\nORDER = (((\"rules silent\",), \"for the customer service lead, the rules do not cover it\"),\n         ((\"for complaints\",), \"for the customer service lead: a comment for the complaints handler first\"))\nOTHERWISE = \"for the customer service lead: themes ready\"\nSETTLE = (\"rules silent\",)   # marks a person settles before deciding\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef month_label(period):\n    \"\"\"2026-10 written as October 2026, the way the system names a month.\"\"\"\n    year, number = period.split(\"-\")\n    return \"%s %s\" % (MONTH_NAMES[int(number) - 1], year)\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef _kind(row):\n    \"\"\"What a row is: a theme id (FT-1), or the name of a row after the themes (No theme, For complaints, ...).\"\"\"\n    name = _plain(row.get(\"item\"))\n    hit = re.match(r\"(FT-\\d+)\\b\", name)\n    if hit:\n        return hit.group(1)\n    return next((n for n, _ in AFTER if name == n or name.startswith(n + \", \")), name)\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the themes and the rules' order. Returns the rows: FT-1 to FT-6, then the rows after\n    them in the order of FB-9. A set reply (a month that has not ended) or any fault stops the run before anything is\n    saved. No count, share or average is worked out here and no row is judged again: the code only checks that the read\n    hangs together and that no email address or phone number is left in it.\"\"\"\n    read = _loaded(read)\n    if isinstance(read, dict) and read.get(\"set_reply\"):\n        raise SystemExit(\"%s %s\" % (_plain(read.get(\"sentence\")), NOTHING))\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The feedback themes were not read. %s\" % NOTHING)\n    added = read[\"added_by_the_company\"]\n    if asked_for and asked_for != \"-\" and read.get(\"read\") != month_label(asked_for):\n        raise SystemExit(\"The message asks for the feedback themes of %s and what was read is of %s. %s\"\n                         % (month_label(asked_for), read.get(\"read\"), NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (read[\"id\"], NOTHING))\n    faults = []\n    kinds = [_kind(r) for r in rows]\n    after = [n for n, _ in AFTER]\n    if kinds[:len(THEMES)] != list(THEMES) or [k for k in kinds[len(THEMES):] if k not in after] \\\n            or kinds[len(THEMES):] != sorted(kinds[len(THEMES):], key=lambda k: after.index(k) if k in after else 9):\n        faults.append(\"the rows are not the themes FT-1 to FT-6 in order, then the other rows in the order of the rules\")\n    shown = {c.get(\"id\"): c for c in added.get(\"comments_shown\") or [] if isinstance(c, dict)}\n    for row, kind in zip(rows, kinds):\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        standing = row.get(\"standing\")\n        want = THEME_MARKS if kind in THEMES else tuple(m for n, m in AFTER if n == kind)\n        if standing not in MARKS or standing not in want:\n            faults.append('the row %s has the standing \"%s\", which is not a mark for it' % (name, standing))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")) or name.startswith(\"-\"):\n            faults.append(\"the row %s has no sentence, no rule or no name\" % name)\n        count = (row.get(\"facts\") or {}).get(\"count\")\n        if kind in THEMES and isinstance(count, int) and (standing in (\"reported\", \"moved\")) != (count >= REPORTED):\n            faults.append(\"the row %s is marked %s with %d comments, against %d\" % (name, standing, count, REPORTED))\n        if standing == \"moved\" and \"1.00 or more\" not in str(row.get(\"sentence\")):\n            faults.append(\"the row %s is marked moved and does not say the average moved by 1.00 or more\" % name)\n        if kind == \"For complaints\" and (name.split(\", \")[-1] not in shown or \"complaints handler\" not in str(row.get(\"sentence\"))):\n            faults.append(\"the row %s is not a comment read in the month named for the complaints handler\" % name)\n        if standing == \"rules silent\" and \"hold nothing\" not in str(row.get(\"sentence\")):\n            faults.append(\"the row %s is marked rules silent and does not say that the rules hold nothing on it\" % name)\n    left = sorted(set(LEFT_IN.findall(\" \".join([str(r.get(\"sentence\")) for r in rows] +\n                                                [str(c.get(\"text_without_names\")) for c in shown.values()]))))\n    if left:\n        faults.append(\"an email address or a phone number is left in the comments (%d found), and every one is removed\" % len(left))\n    marks = [r.get(\"standing\") for r in rows]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's feedback themes %s do not hang together: %s. %s\" % (read[\"id\"], \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the list, the rows by mark, the comments for the complaints handler,\n    the names removed, who decides.\"\"\"\n    added = read[\"added_by_the_company\"]\n    out = [\"Feedback themes %s for %s: %s survey comments, %s of them in English, grouped by the company's themes.\"\n           % (read[\"id\"], _plain(read.get(\"read\")), added.get(\"comments\"), added.get(\"comments_in_english\")),\n           \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    complaints = [_plain(r[\"item\"]).split(\", \")[-1] for r in rows if r[\"standing\"] == \"for complaints\"]\n    if complaints:\n        out.append(\"For the complaints handler: %s. Each still counts in its themes, and no complaint was logged.\" % \"; \".join(complaints))\n    out.append(\"Every name, email address and phone number is removed from the comments.\")\n    settle = [_plain(r[\"item\"]) for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The customer service lead decides what is shared with the team%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_feedback_themes: the month, one row for each row the system gives, with its name, sentence, rule\n    and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"month\": read[\"read\"],\n            \"rows\": [{\"theme\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_feedback_themes}}\nprint(json.dumps(save_body(read, \"$n_find_the_month.result\")), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_feedback_themes
+  title: Save the themes
+  kind: tool
+  config:
+    args: '{"month": "$n_check_the_read.json.month", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_feedback_themes (support connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Feedback Theme, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nMONTH_NAMES = (\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\",\n               \"November\", \"December\")\nAUTHOR = \"Feedback Theme (workflow form)\"\nNOTHING = \"Nothing was grouped or saved.\"\nMARKS = (\"reported\", \"moved\", \"below the threshold\", \"listed\", \"for complaints\", \"rules silent\")\nTHEMES = (\"FT-1\", \"FT-2\", \"FT-3\", \"FT-4\", \"FT-5\", \"FT-6\")\nTHEME_MARKS = (\"reported\", \"moved\", \"below the threshold\")\nREPORTED = 5   # FB-2: a theme with 5 or more comments in the month (5 included) is reported\nAFTER = ((\"No theme\", \"listed\"), (\"Names removed\", \"listed\"), (\"For complaints\", \"for complaints\"),\n         (\"Not in English\", \"rules silent\"))   # FB-9: the rows after the themes, in this order\nLEFT_IN = re.compile(r\"\\b[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+\\b|\\+?\\b\\d[\\d ]{7,}\\d\\b\")   # an email address or a phone number\nORDER = (((\"rules silent\",), \"for the customer service lead, the rules do not cover it\"),\n         ((\"for complaints\",), \"for the customer service lead: a comment for the complaints handler first\"))\nOTHERWISE = \"for the customer service lead: themes ready\"\nSETTLE = (\"rules silent\",)   # marks a person settles before deciding\nHEADING = \"Draft feedback themes. For the customer service lead. Not shared.\"\nCOLUMNS = \"| # | Theme | What the records show | Rule | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef month_label(period):\n    \"\"\"2026-10 written as October 2026, the way the system names a month.\"\"\"\n    year, number = period.split(\"-\")\n    return \"%s %s\" % (MONTH_NAMES[int(number) - 1], year)\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef _kind(row):\n    \"\"\"What a row is: a theme id (FT-1), or the name of a row after the themes (No theme, For complaints, ...).\"\"\"\n    name = _plain(row.get(\"item\"))\n    hit = re.match(r\"(FT-\\d+)\\b\", name)\n    if hit:\n        return hit.group(1)\n    return next((n for n, _ in AFTER if name == n or name.startswith(n + \", \")), name)\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the themes and the rules' order. Returns the rows: FT-1 to FT-6, then the rows after\n    them in the order of FB-9. A set reply (a month that has not ended) or any fault stops the run before anything is\n    saved. No count, share or average is worked out here and no row is judged again: the code only checks that the read\n    hangs together and that no email address or phone number is left in it.\"\"\"\n    read = _loaded(read)\n    if isinstance(read, dict) and read.get(\"set_reply\"):\n        raise SystemExit(\"%s %s\" % (_plain(read.get(\"sentence\")), NOTHING))\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The feedback themes were not read. %s\" % NOTHING)\n    added = read[\"added_by_the_company\"]\n    if asked_for and asked_for != \"-\" and read.get(\"read\") != month_label(asked_for):\n        raise SystemExit(\"The message asks for the feedback themes of %s and what was read is of %s. %s\"\n                         % (month_label(asked_for), read.get(\"read\"), NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (read[\"id\"], NOTHING))\n    faults = []\n    kinds = [_kind(r) for r in rows]\n    after = [n for n, _ in AFTER]\n    if kinds[:len(THEMES)] != list(THEMES) or [k for k in kinds[len(THEMES):] if k not in after] \\\n            or kinds[len(THEMES):] != sorted(kinds[len(THEMES):], key=lambda k: after.index(k) if k in after else 9):\n        faults.append(\"the rows are not the themes FT-1 to FT-6 in order, then the other rows in the order of the rules\")\n    shown = {c.get(\"id\"): c for c in added.get(\"comments_shown\") or [] if isinstance(c, dict)}\n    for row, kind in zip(rows, kinds):\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        standing = row.get(\"standing\")\n        want = THEME_MARKS if kind in THEMES else tuple(m for n, m in AFTER if n == kind)\n        if standing not in MARKS or standing not in want:\n            faults.append('the row %s has the standing \"%s\", which is not a mark for it' % (name, standing))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")) or name.startswith(\"-\"):\n            faults.append(\"the row %s has no sentence, no rule or no name\" % name)\n        count = (row.get(\"facts\") or {}).get(\"count\")\n        if kind in THEMES and isinstance(count, int) and (standing in (\"reported\", \"moved\")) != (count >= REPORTED):\n            faults.append(\"the row %s is marked %s with %d comments, against %d\" % (name, standing, count, REPORTED))\n        if standing == \"moved\" and \"1.00 or more\" not in str(row.get(\"sentence\")):\n            faults.append(\"the row %s is marked moved and does not say the average moved by 1.00 or more\" % name)\n        if kind == \"For complaints\" and (name.split(\", \")[-1] not in shown or \"complaints handler\" not in str(row.get(\"sentence\"))):\n            faults.append(\"the row %s is not a comment read in the month named for the complaints handler\" % name)\n        if standing == \"rules silent\" and \"hold nothing\" not in str(row.get(\"sentence\")):\n            faults.append(\"the row %s is marked rules silent and does not say that the rules hold nothing on it\" % name)\n    left = sorted(set(LEFT_IN.findall(\" \".join([str(r.get(\"sentence\")) for r in rows] +\n                                                [str(c.get(\"text_without_names\")) for c in shown.values()]))))\n    if left:\n        faults.append(\"an email address or a phone number is left in the comments (%d found), and every one is removed\" % len(left))\n    marks = [r.get(\"standing\") for r in rows]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's feedback themes %s do not hang together: %s. %s\" % (read[\"id\"], \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the list, the rows by mark, the comments for the complaints handler,\n    the names removed, who decides.\"\"\"\n    added = read[\"added_by_the_company\"]\n    out = [\"Feedback themes %s for %s: %s survey comments, %s of them in English, grouped by the company's themes.\"\n           % (read[\"id\"], _plain(read.get(\"read\")), added.get(\"comments\"), added.get(\"comments_in_english\")),\n           \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    complaints = [_plain(r[\"item\"]).split(\", \")[-1] for r in rows if r[\"standing\"] == \"for complaints\"]\n    if complaints:\n        out.append(\"For the complaints handler: %s. Each still counts in its themes, and no complaint was logged.\" % \"; \".join(complaints))\n    out.append(\"Every name, email address and phone number is removed from the comments.\")\n    settle = [_plain(r[\"item\"]) for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The customer service lead decides what is shared with the team%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_feedback_themes: the month, one row for each row the system gives, with its name, sentence, rule\n    and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"month\": read[\"read\"],\n            \"rows\": [{\"theme\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved\
+      \ line. A save the platform holds for an administrator's approval is said to wait. A save that was applied\n    must hold the rows and the proposal that were sent, or no reply is written.\"\"\"\n    lid = read[\"id\"]\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"]:\n            raise SystemExit(\"The saved draft %s, version %s, does not hold the rows and the proposal that were checked. \"\n                             \"No reply was written. Read the feedback theme lists saved before relying on any of them.\" % (lid, draft[\"version\"]))\n        return \"Saved: version %s of the feedback themes %s is saved as a draft. No customer was contacted and no complaint was logged.\" % (draft[\"version\"], lid)\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The support system did not say that the feedback themes %s were saved. No reply was written.\" % lid)\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the chat form's shape. Every count, share, average and sentence is the system's, from the read.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, _plain(r[\"item\"]), _plain(r[\"sentence\"]), _plain(r[\"rule\"]), r[\"standing\"])\n            for n, r in enumerate(rows, start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_feedback_themes}}\nsaved = {{n_save_feedback_themes}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_month
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_month
+  target: n_get_feedback_themes
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_feedback_themes
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_feedback_themes
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_feedback_themes
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

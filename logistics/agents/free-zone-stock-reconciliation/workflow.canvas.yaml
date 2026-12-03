@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: month
+      type: text
+      label: Month, for example March 2027
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_month
+  title: Find the month
+  kind: code
+  config:
+    language: python
+    code: "# Free Zone Stock Reconciliation, Code step 1: the one month in the message. The same text as find_month in step.py.\nimport re\n\nNOTHING = \"Nothing was reconciled or saved.\"\nMONTHS = (\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\", \"November\",\n          \"December\")\nISO_MONTH = r\"\\b(\\d{4})-(\\d{1,2})\\b(?!-\\d)\"\nWORDS_MONTH = r\"\\b([A-Za-z]{3,9})\\.?,?\\s+(\\d{4})\\b\"\nMOVEMENT_ID = r\"\\bFZM-\\d{4}\\b\"\n\n\ndef find_month(message):\n    \"\"\"The one month the message names, as 2026-11. A month is read from anywhere in the message, written as November\n    2026, Nov 2026 or 2026-11, so a bare month, a sentence, \"month: November 2026\", \"month November 2026\" and the form as\n    JSON all give it, and the same month given twice is one. No month, two different months, or a month that is not one\n    of the twelve stops the run. A message that names a stock movement and no month is not this workflow's job.\"\"\"\n    text = \" \".join(str(message or \"\").replace('\\\\\"', '\"').split())\n    found, rest = [], text\n    for match in re.finditer(ISO_MONTH, text):\n        number = int(match.group(2))\n        found.append(\"%s-%02d\" % (match.group(1), number) if 1 <= number <= 12 else None)\n        rest = rest.replace(match.group(0), \" \")\n    for match in re.finditer(WORDS_MONTH, rest):\n        name = [m for m in MONTHS if m.lower().startswith(match.group(1).lower()) and len(match.group(1)) >= 3]\n        if name and match.group(1).lower() in (name[0].lower(), name[0][:3].lower()):\n            found.append(\"%s-%02d\" % (match.group(2), MONTHS.index(name[0]) + 1))\n    months = []\n    for month in found:\n        if month not in months:\n            months.append(month)\n    if None in months:\n        raise SystemExit(\"The message names a month that is not one of the twelve. Name the month by its name and year, for \"\n                         \"example November 2026. %s\" % NOTHING)\n    if len(months) > 1:\n        raise SystemExit(\"The message must name one month, and it names %s. %s\" % (\" and \".join(months), NOTHING))\n    if not months:\n        movements = sorted(set(m.upper() for m in re.findall(MOVEMENT_ID, text, re.I)))\n        if movements:\n            raise SystemExit(\"The message names the stock movement %s and no month. This workflow reconciles one month of the \"\n                             \"free zone stock; a question on one movement is not its job. %s\" % (\", \".join(movements), NOTHING))\n        raise SystemExit(\"The message must name the month to reconcile by its name and year, for example November 2026. %s\"\n                         % NOTHING)\n    return months[0]\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.month: read both.\nmessage = r'''$trigger.message $trigger.month'''\nprint(find_month(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_stock_reconciliation
+  title: Read the month
+  kind: tool
+  config:
+    args: '{"month": "$n_find_the_month.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_stock_reconciliation (customs connection)
+  badge: null
+- id: n_build_the_reconciliation
+  title: Build the reconciliation
+  kind: code
+  config:
+    language: python
+    code: "# Free Zone Stock Reconciliation, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Free Zone Stock Reconciliation (workflow form)\"\nNOTHING = \"Nothing was reconciled or saved.\"\nMARKS = (\"rules silent\", \"not supported\", \"not proved\", \"difference\", \"within tolerance\", \"reconciles\")\nSILENT = \"for the free zone compliance officer, the rules do not cover a movement\"\nEXPLAIN = \"for the free zone compliance officer, differences to explain\"\nRECONCILES = \"for the free zone compliance officer, the stock reconciles\"\nREAD_KEYS = (\"id\", \"month\", \"added_by_the_operator\")\nWORKED_KEYS = (\"warehouse\", \"month_written_out\", \"starts_on_written_out\", \"count_date_written_out\", \"count_taken\",\n               \"opening_balances_from\", \"rule_measures\", \"proposal_the_rules_give\")\nMEASURE_KEYS = (\"item\", \"rule\", \"standing\", \"sentence\")\nTOLD = (\"rules silent\", \"not supported\", \"not proved\", \"difference\", \"within tolerance\")\nTO_SETTLE = (\"rules silent\", \"not supported\", \"not proved\", \"difference\")\nALL_RECONCILE = \"Every line reconciles.\"\nDECIDES = \"The free zone compliance officer explains or reports the differences.\"\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef _measures(case):\n    return case[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef proposal_of(case):\n    \"\"\"The first that holds: rules silent; not supported, not proved or a difference; otherwise the stock reconciles. A\n    line within tolerance changes nothing here.\"\"\"\n    marks = [m[\"standing\"] for m in _measures(case)]\n    if \"rules silent\" in marks:\n        return SILENT\n    if [m for m in marks if m in (\"not supported\", \"not proved\", \"difference\")]:\n        return EXPLAIN\n    return RECONCILES\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the month, held to the month asked for and to the parts the reconciliation is written from. A month\n    the count calendar does not hold, and a month whose count is not taken, stop with the system's own sentence.\"\"\"\n    case = _loaded(case, \"id\")\n    if isinstance(case, dict) and not case.get(\"id\") and case.get(\"detail\"):\n        raise SystemExit(\"%s %s\" % (_plain(case[\"detail\"]), NOTHING))\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the month did not come back as one month of the count calendar. %s\" % NOTHING)\n    if asked_for and case.get(\"month\") != asked_for:\n        raise SystemExit(\"The message names %s and the month that was read is %s. %s\" % (asked_for, case.get(\"month\"), NOTHING))\n    worked = case.get(\"added_by_the_operator\") or {}\n    if worked.get(\"count_taken\") is False:\n        raise SystemExit(\"%s %s\" % (_plain(worked.get(\"count_not_taken_sentence\")), NOTHING))\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the reconciliation is written from. %s\"\n                         % (case[\"id\"], \", \".join(missing), NOTHING))\n    measures = worked[\"rule_measures\"]\n    if not measures:\n        raise SystemExit(\"The read of %s gives no stock line worked out. %s\" % (case[\"id\"], NOTHING))\n    for m in measures:\n        if [k for k in MEASURE_KEYS if not m.get(k)] or m[\"standing\"] not in MARKS or not (m.get(\"facts\") or {}).get(\"difference\"):\n            raise SystemExit(\"The read of %s gives a measure the reconciliation cannot be written from: %s. %s\"\n                             % (case[\"id\"], _plain(json.dumps(m)), NOTHING))\n    given = worked[\"proposal_the_rules_give\"]\n    if proposal_of(case) != given:\n        raise SystemExit(\"The read of %s gives the proposal %s, and its marks give %s. %s\"\n                         % (case[\"id\"], given, proposal_of(case), NOTHING))\n    return case\n\n\ndef stock_rows(case):\n    \"\"\"One row for each stock line, in the system's order: the line, the system's sentence with its rule in brackets, the\n    difference as the system writes it out, the mark.\"\"\"\n    return [{\"stock_line\": _cell(m[\"item\"]), \"movements_and_balances\": _cell(\"%s (%s)\" % (_plain(m[\"sentence\"]), m[\"rule\"])),\n             \"difference\": _cell(m[\"facts\"][\"difference\"]), \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the fifth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_operator\"]\n    lines = [\"%s: %s; %s to the count on %s; the openings from %s.\" % (\n        worked[\"month_written_out\"], worked[\"warehouse\"], worked[\"starts_on_written_out\"], worked[\"count_date_written_out\"],\n        worked[\"opening_balances_from\"])]\n    shown = [m for m in _measures(case) if m[\"standing\"] in TOLD]\n    lines.append(\" \".join(\"%s (%s), %s: %s\" % (m[\"item\"], m[\"rule\"], m[\"standing\"], m[\"sentence\"]) for m in shown)\n                 if shown else ALL_RECONCILE)\n    settle = [m for m in _measures(case) if m[\"standing\"] in TO_SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"item\"], m[\"standing\"]) for m in settle)\n                            if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_stock_reconciliation, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case, \"id\")\n    return {\"month\": case[\"month\"], \"rows\": stock_rows(case), \"proposal\": proposal_of(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_stock_reconciliation}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_month.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_stock_reconciliation
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"month": "$n_find_the_month.result", "rows": "$n_build_the_reconciliation.json.rows", "proposal": "$n_build_the_reconciliation.json.proposal", "summary": "$n_build_the_reconciliation.json.summary", "drafted_by": "$n_build_the_reconciliation.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_stock_reconciliation (customs connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Free Zone Stock Reconciliation, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Free Zone Stock Reconciliation (workflow form)\"\nHEADING = \"Draft free zone stock reconciliation. For the free zone compliance officer. Not issued.\"\nSILENT = \"for the free zone compliance officer, the rules do not cover a movement\"\nEXPLAIN = \"for the free zone compliance officer, differences to explain\"\nRECONCILES = \"for the free zone compliance officer, the stock reconciles\"\nTOLD = (\"rules silent\", \"not supported\", \"not proved\", \"difference\", \"within tolerance\")\nTO_SETTLE = (\"rules silent\", \"not supported\", \"not proved\", \"difference\")\nALL_RECONCILE = \"Every line reconciles.\"\nDECIDES = \"The free zone compliance officer explains or reports the differences.\"\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef _measures(case):\n    return case[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef proposal_of(case):\n    \"\"\"The first that holds: rules silent; not supported, not proved or a difference; otherwise the stock reconciles. A\n    line within tolerance changes nothing here.\"\"\"\n    marks = [m[\"standing\"] for m in _measures(case)]\n    if \"rules silent\" in marks:\n        return SILENT\n    if [m for m in marks if m in (\"not supported\", \"not proved\", \"difference\")]:\n        return EXPLAIN\n    return RECONCILES\n\n\ndef stock_rows(case):\n    \"\"\"One row for each stock line, in the system's order: the line, the system's sentence with its rule in brackets, the\n    difference as the system writes it out, the mark.\"\"\"\n    return [{\"stock_line\": _cell(m[\"item\"]), \"movements_and_balances\": _cell(\"%s (%s)\" % (_plain(m[\"sentence\"]), m[\"rule\"])),\n             \"difference\": _cell(m[\"facts\"][\"difference\"]), \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the fifth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_operator\"]\n    lines = [\"%s: %s; %s to the count on %s; the openings from %s.\" % (\n        worked[\"month_written_out\"], worked[\"warehouse\"], worked[\"starts_on_written_out\"], worked[\"count_date_written_out\"],\n        worked[\"opening_balances_from\"])]\n    shown = [m for m in _measures(case) if m[\"standing\"] in TOLD]\n    lines.append(\" \".join(\"%s (%s), %s: %s\" % (m[\"item\"], m[\"rule\"], m[\"standing\"], m[\"sentence\"]) for m in shown)\n                 if shown else ALL_RECONCILE)\n    settle = [m for m in _measures(case) if m[\"standing\"] in TO_SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"item\"], m[\"standing\"]) for m in settle)\n                            if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_stock_reconciliation, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case, \"id\")\n    return {\"month\": case[\"month\"], \"rows\": stock_rows(case), \"proposal\": proposal_of(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case, \"id\"), _loaded(saved, \"applied\")\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = (saved.get(\"detail\") or saved.get(\"message\")) if isinstance(saved, dict) else saved\n        raise SystemExit(\"The customs system did not say that the reconciliation of %s was saved: %s. No reply was written.\"\n                         % (case[\"month\"], _plain(said)))\n    kept = {k: v for k, v in body.items() if k != \"drafted_by\"}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved reconciliation of %s, version %s, does not hold the reconciliation that was built. No reply \"\n                         \"was written. Read the reconciliations saved for the month before relying on any of them.\"\n                         % (case[\"month\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the stock reconciliation is saved as a draft. No stock was changed and no loss approved.\"\n        % draft[\"version\"], \"\", HEADING, \"\", \"| # | Stock line | Movements and balances | Difference | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"stock_line\"], r[\"movements_and_balances\"], r[\"difference\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_stock_reconciliation}}\nsaved = {{n_save_stock_reconciliation}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_month
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_month
+  target: n_get_stock_reconciliation
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_stock_reconciliation
+  target: n_build_the_reconciliation
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_reconciliation
+  target: n_save_stock_reconciliation
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_stock_reconciliation
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

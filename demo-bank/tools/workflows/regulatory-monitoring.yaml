@@ -1,0 +1,72 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. An HTTP step's and a compare_last step's output is
+# pasted whole as {{n_<step>}}, as a Tool step's is; a Code step's printed text is "$n_<step>.result".
+#
+# This workflow reads no system of the bank, so it has no Tool step and no connection. It has two kinds of step the
+# script does not write and that the other banking workflows do not have: an HTTP step (kind: http), which fetches one
+# feed address with no sign-in, and a compare_last step (kind: compare_last), which keeps the value it was given at the
+# last run under its key and says which lines are new. Each carries here the keys a canvas needs for it (method, url,
+# timeout_seconds; key, value), as the canvas this agent was first built from gave them. The feed addresses are the
+# live regulators'. To test, point each at the simulated bank's test feed of one series: /feeds/<series>/fca.xml and
+# /feeds/<series>/ecb.xml.
+
+name: Regulatory Monitoring Daily Sweep
+connection: null
+result: $n_write_the_digest.result
+nodes:
+  - id: n_fetch_fca
+    kind: http
+    title: Fetch the FCA feed
+    method: GET
+    url: https://www.fca.org.uk/news/rss.xml
+    timeout_seconds: 30
+  - id: n_tidy_fca
+    kind: code
+    title: "FCA: one line per publication"
+    file: code-step-1-tidy-the-fca-feed.py.txt
+    does: one line per publication of the FCA feed, or UNREADABLE
+    runs: [tidy_feed]
+    tail: |
+      fetched = {{n_fetch_fca}}
+      print(tidy_feed(fetched), end="")
+  - id: n_compare_fca
+    kind: compare_last
+    title: "FCA: compare with the last copy"
+    key: feed_a
+    value: $n_tidy_fca.result
+  - id: n_fetch_ecb
+    kind: http
+    title: Fetch the ECB feed
+    method: GET
+    url: https://www.ecb.europa.eu/rss/press.xml
+    timeout_seconds: 30
+  - id: n_tidy_ecb
+    kind: code
+    title: "ECB: one line per publication"
+    file: code-step-2-tidy-the-ecb-feed.py.txt
+    does: one line per publication of the ECB feed, or UNREADABLE
+    runs: [tidy_feed]
+    tail: |
+      fetched = {{n_fetch_ecb}}
+      print(tidy_feed(fetched), end="")
+  - id: n_compare_ecb
+    kind: compare_last
+    title: "ECB: compare with the last copy"
+    key: feed_b
+    value: $n_tidy_ecb.result
+  - id: n_write_the_digest
+    kind: code
+    title: Write the digest
+    file: code-step-3-write-the-digest.py.txt
+    does: write the digest from the lines of each feed and what each comparison reports as added
+    runs: [render_digest]
+    tail: |
+      fca_lines = r'''$n_tidy_fca.result'''
+      fca_compared = {{n_compare_fca}}
+      ecb_lines = r'''$n_tidy_ecb.result'''
+      ecb_compared = {{n_compare_ecb}}
+      print(render_digest(fca_lines, fca_compared, ecb_lines, ecb_compared), end="")

@@ -1,0 +1,210 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2980
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: period
+      type: text
+      label: Period (year and month), for example 2026-10
+      required: true
+    - id: site
+      type: text
+      label: One site (empty for every site), for example S-106
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_period
+  title: Find the period
+  kind: code
+  config:
+    language: python
+    code: "# Refund and Discount Audit, Code step 1: the period and the site the message names. The same text as find_period in step.py.\nimport json\nimport re\nfrom datetime import date\n\nNOTHING = \"No audit was written and nothing was saved.\"\nMONTH_NAMES = (\"january\", \"february\", \"march\", \"april\", \"may\", \"june\", \"july\", \"august\", \"september\", \"october\",\n               \"november\", \"december\")\nSITE_ID = r\"\\b[RS]-\\d{3}\\b\"\nLAST_MONTH = r\"\\b(last|previous)\\s+(complete\\s+|full\\s+)?month\\b\"\nNOT_MINE = r\"\\b(steal\\w*|stole|theft|thief|suspend\\w*|dismiss\\w*|fire|sack\\w*|interview\\w*|warn\\w*|tell|told|contact|punish\\w*|discipline\\w*|fault|guilty|who)\\b\"\nCANNOT = (\"Cannot reach a conclusion about a colleague or act on a row. An auditor reviews every row, and the loss \"\n          \"prevention team decides what follows.\")\n\n\ndef find_period(message, today=\"\"):\n    \"\"\"The one period and the site, if any, that the message names, as JSON text: {\"period\": \"2026-10\", \"site_id\": \"\"}.\n    A period is read as 2026-10, as October 2026, or as the words last month (the month before today). Every shape a run\n    gives is read alike, for the period and the site are taken by their patterns from anywhere in the text: the bare\n    value, a sentence, the builder's test form and the published form as JSON. A message that asks for a conclusion\n    about a colleague or for a step against one stops with the set sentences, and so do no period, two periods and two\n    sites.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, text, re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    found = set(\"%s-%s\" % (y, m) for y, m in re.findall(r\"\\b(20\\d\\d)-(0[1-9]|1[0-2])\\b\", text))\n    for name, year in re.findall(r\"\\b(\" + \"|\".join(MONTH_NAMES) + r\")\\s+(20\\d\\d)\\b\", text, re.I):\n        found.add(\"%s-%02d\" % (year, MONTH_NAMES.index(name.lower()) + 1))\n    if re.search(LAST_MONTH, text, re.I) and today:\n        day = date.fromisoformat(str(today)[:10])\n        found.add(\"%d-%02d\" % (day.year - 1, 12) if day.month == 1 else \"%d-%02d\" % (day.year, day.month - 1))\n    if len(found) != 1:\n        raise SystemExit(\"Please name the period, as year and month, for example 2026-10. The message names %s. %s\"\n                         % (\", \".join(sorted(found)) if found else \"none\", NOTHING))\n    sites = sorted(set(re.findall(SITE_ID, text)))\n    if len(sites) > 1:\n        raise SystemExit(\"The message must name one site or none, and it names %s. %s\" % (\", \".join(sites), NOTHING))\n    return json.dumps({\"period\": found.pop(), \"site_id\": sites[0] if sites else \"\"})\n\n\n# The message and the form's two fields, read together.\nmessage = r'''$trigger.message $trigger.period $trigger.site'''\nprint(find_period(message, date.today().isoformat()), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_till_rules
+  title: Read the till rules
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_till_rules (tills connection)
+  badge: null
+- id: n_read_the_refunds
+  title: Read the refunds
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_period.json.period", "site_id": "$n_find_the_period.json.site_id", "kind": "refund", "limit": 500}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: list_till_entries (tills connection)
+  badge: null
+- id: n_read_the_voids
+  title: Read the voids
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_period.json.period", "site_id": "$n_find_the_period.json.site_id", "kind": "void", "limit": 500}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: list_till_entries (tills connection)
+  badge: null
+- id: n_read_the_discounts
+  title: Read the discounts
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_period.json.period", "site_id": "$n_find_the_period.json.site_id", "kind": "discount", "limit": 500}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: list_till_entries (tills connection)
+  badge: null
+- id: n_apply_the_rules
+  title: Apply the rules
+  kind: code
+  config:
+    language: python
+    code: "# Refund and Discount Audit, Code step 2: every row outside a rule, as the body of the save. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nREFUND_APPROVAL_ABOVE = Fraction(50)      # TC-1, in the words of the rule only\nDISCOUNT_CODE_ABOVE_PERCENT = Fraction(20)  # TC-3, in the words of the rule only\nAUTHOR = \"Refund and Discount Audit (workflow form)\"\nNOTHING = \"No audit was written and nothing was saved.\"\nKINDS = (\"refund\", \"void\", \"discount\")\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    return \"%.2f\" % float(x)\n\n\ndef _pct(x):\n    return (\"%f\" % float(x)).rstrip(\"0\").rstrip(\".\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef breaks(row):\n    \"\"\"The rules one row is outside, and what the row shows, in plain words.\"\"\"\n    rules, shows = [], []\n    empty = lambda v: v is None or str(v).strip() == \"\"  # noqa: E731\n    if row[\"kind\"] == \"refund\":\n        if _f(row[\"amount\"]) > REFUND_APPROVAL_ABOVE and empty(row.get(\"approver_id\")):\n            rules.append(\"TC-1\")\n            shows.append(\"refund above 50.00, no approver recorded\")\n        if empty(row.get(\"original_receipt\")):\n            rules.append(\"TC-2\")\n            shows.append(\"no receipt number recorded\")\n    elif row[\"kind\"] == \"discount\":\n        if row.get(\"discount_percent\") is not None and _f(row[\"discount_percent\"]) > DISCOUNT_CODE_ABOVE_PERCENT and empty(row.get(\"reason_code\")):\n            rules.append(\"TC-3\")\n            shows.append(\"discount of %s percent of %s, no reason code\" % (_pct(row[\"discount_percent\"]), _money(row[\"sale_amount\"]) if row.get(\"sale_amount\") is not None else \"the sale\"))\n    elif row[\"kind\"] == \"void\":\n        if row.get(\"after_payment\") is True and empty(row.get(\"approver_id\")):\n            rules.append(\"TC-4\")\n            shows.append(\"void after payment, no second person recorded\")\n    return rules, \" and \".join(shows)\n\n\ndef audit(tills, site_id=\"\"):\n    \"\"\"Every row of the read that is outside a rule, in the order of the row ids, with the summary of the save.\"\"\"\n    items = tills[\"items\"]\n    if tills.get(\"total\") is not None and int(tills[\"total\"]) != len(items):\n        raise SystemExit(\"Only %d of %s rows of the period were read. Nothing was audited.\" % (len(items), tills[\"total\"]))\n    rows, by_site, by_cashier, times = [], {}, {}, {\"TC-1\": 0, \"TC-2\": 0, \"TC-3\": 0, \"TC-4\": 0}\n    for r in sorted(items, key=lambda r: r[\"row_id\"]):\n        if site_id and r[\"site_id\"] != site_id:\n            continue\n        rules, shows = breaks(r)\n        if not rules:\n            continue\n        for x in rules:\n            times[x] += 1\n        by_site[r[\"site_id\"]] = by_site.get(r[\"site_id\"], 0) + 1\n        by_cashier[r[\"cashier_id\"]] = by_cashier.get(r[\"cashier_id\"], 0) + 1\n        rows.append({\"row_id\": r[\"row_id\"], \"rules\": rules,\n                     \"note\": \"%s %s, %s, till %s, cashier id %s, %s of %s: %s.\" % (\n                         r[\"date\"], r[\"time\"], r[\"site_id\"], r[\"till\"], r[\"cashier_id\"], r[\"kind\"], _money(r[\"amount\"]), shows)})\n    n = len(rows)\n    read = len([r for r in items if not site_id or r[\"site_id\"] == site_id])\n    summary = \"%d rows read. %d rows are outside the rules, and the rules are broken %d times: %s.\" % (\n        read, n, sum(times.values()), \", \".join(\"%s %d\" % (k, v) for k, v in times.items()))\n    if n:\n        top_sites = sorted(by_site.items(), key=lambda kv: (-kv[1], kv[0]))\n        top_cash = sorted(by_cashier.items(), key=lambda kv: (-kv[1], kv[0]))\n        summary += \" By site, as a count of rows: %s; %d other sites have one row each.\" % (\n            \", \".join(\"%s %d\" % kv for kv in top_sites if kv[1] > 1) or \"no site has more than one\", len([1 for kv in top_sites if kv[1] == 1]))\n        summary += \" By cashier id, as a count of rows: %s; no other id is on more than one.\" % (\n            \", \".join(\"%s %d\" % kv for kv in top_cash if kv[1] > 1) or \"no id is on more than one\")\n        summary += \" A count of rows is not a finding about anyone.\"\n    else:\n        summary += \" No row is outside the rules.\"\n    return {\"rows\": rows, \"site_id\": site_id, \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef checked_rows(asked, refunds, voids, discounts):\n    \"\"\"The three reads put together as one read of the period, held to the period and the site asked for: each read\n    must be whole, of its own kind, of the period and of the site. A period with no row stops with a sentence.\"\"\"\n    asked = _loaded(asked)\n    period, site = asked[\"period\"], asked.get(\"site_id\") or \"\"\n    items = []\n    for kind, tills in zip(KINDS, (refunds, voids, discounts)):\n        tills = _loaded(tills)\n        if not isinstance(tills, dict) or not isinstance(tills.get(\"items\"), list):\n            raise SystemExit(\"The %s rows of %s were not read. %s\" % (kind, period, NOTHING))\n        if tills.get(\"total\") is not None and int(tills[\"total\"]) != len(tills[\"items\"]):\n            raise SystemExit(\"Only %d of %s %s rows of %s were read. %s\" % (len(tills[\"items\"]), tills[\"total\"], kind, period, NOTHING))\n        wrong = [r[\"row_id\"] for r in tills[\"items\"] if r.get(\"kind\") != kind or not str(r.get(\"date\", \"\")).startswith(period)\n                 or (site and r.get(\"site_id\") != site)]\n        if wrong:\n            raise SystemExit(\"The read of the %s rows holds %s, which is not a %s row of %s%s. %s\"\n                             % (kind, wrong[0], kind, period, \" at \" + site if site else \"\", NOTHING))\n        items += tills[\"items\"]\n    if not items:\n        raise SystemExit(\"The till records hold no rows for %s%s: the period has not ended or holds no till activity. %s\"\n                         % (period, \" at \" + site if site else \"\", NOTHING))\n    return {\"period\": period, \"site_id\": site, \"items\": items, \"total\": len(items)}\n\n\ndef save_body(asked, refunds, voids, discounts):\n    \"\"\"The fields of save_till_audit, each given to the Tool step as its own argument.\"\"\"\n    tills = checked_rows(asked, refunds, voids, discounts)\n    body = audit(tills, tills[\"site_id\"])\n    return {\"period\": tills[\"period\"], \"rows\": body[\"rows\"], \"site_id\": body[\"site_id\"], \"summary\": body[\"summary\"],\n            \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_period.result'''\nrefunds = {{n_read_the_refunds}}\nvoids = {{n_read_the_voids}}\ndiscounts = {{n_read_the_discounts}}\nprint(json.dumps(save_body(asked, refunds, voids, discounts)), end=\"\")\n"
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_till_audit
+  title: Save the audit
+  kind: tool
+  config:
+    args: '{"period": "$n_apply_the_rules.json.period", "rows": "$n_apply_the_rules.json.rows", "site_id": "$n_apply_the_rules.json.site_id", "summary": "$n_apply_the_rules.json.summary", "drafted_by": "$n_apply_the_rules.json.drafted_by"}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: save_till_audit (tills connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Refund and Discount Audit, Code step 3: the reply, written from the saved audit. The same text as step.py.\nimport json\nfrom fractions import Fraction\n\nREFUND_APPROVAL_ABOVE = Fraction(50)      # TC-1, in the words of the rule only\nDISCOUNT_CODE_ABOVE_PERCENT = Fraction(20)  # TC-3, in the words of the rule only\nAUTHOR = \"Refund and Discount Audit (workflow form)\"\nNOTHING = \"No audit was written and nothing was saved.\"\nKINDS = (\"refund\", \"void\", \"discount\")\nHEADING = \"Rows outside the rules. For the auditor.\"\nNO_ROW = \"No row is outside the rules.\"\nLAST_LINE = \"No conclusion was reached about any colleague. An auditor reviews every row.\"\n\n\ndef _f(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    return \"%.2f\" % float(x)\n\n\ndef _pct(x):\n    return (\"%f\" % float(x)).rstrip(\"0\").rstrip(\".\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef breaks(row):\n    \"\"\"The rules one row is outside, and what the row shows, in plain words.\"\"\"\n    rules, shows = [], []\n    empty = lambda v: v is None or str(v).strip() == \"\"  # noqa: E731\n    if row[\"kind\"] == \"refund\":\n        if _f(row[\"amount\"]) > REFUND_APPROVAL_ABOVE and empty(row.get(\"approver_id\")):\n            rules.append(\"TC-1\")\n            shows.append(\"refund above 50.00, no approver recorded\")\n        if empty(row.get(\"original_receipt\")):\n            rules.append(\"TC-2\")\n            shows.append(\"no receipt number recorded\")\n    elif row[\"kind\"] == \"discount\":\n        if row.get(\"discount_percent\") is not None and _f(row[\"discount_percent\"]) > DISCOUNT_CODE_ABOVE_PERCENT and empty(row.get(\"reason_code\")):\n            rules.append(\"TC-3\")\n            shows.append(\"discount of %s percent of %s, no reason code\" % (_pct(row[\"discount_percent\"]), _money(row[\"sale_amount\"]) if row.get(\"sale_amount\") is not None else \"the sale\"))\n    elif row[\"kind\"] == \"void\":\n        if row.get(\"after_payment\") is True and empty(row.get(\"approver_id\")):\n            rules.append(\"TC-4\")\n            shows.append(\"void after payment, no second person recorded\")\n    return rules, \" and \".join(shows)\n\n\ndef audit(tills, site_id=\"\"):\n    \"\"\"Every row of the read that is outside a rule, in the order of the row ids, with the summary of the save.\"\"\"\n    items = tills[\"items\"]\n    if tills.get(\"total\") is not None and int(tills[\"total\"]) != len(items):\n        raise SystemExit(\"Only %d of %s rows of the period were read. Nothing was audited.\" % (len(items), tills[\"total\"]))\n    rows, by_site, by_cashier, times = [], {}, {}, {\"TC-1\": 0, \"TC-2\": 0, \"TC-3\": 0, \"TC-4\": 0}\n    for r in sorted(items, key=lambda r: r[\"row_id\"]):\n        if site_id and r[\"site_id\"] != site_id:\n            continue\n        rules, shows = breaks(r)\n        if not rules:\n            continue\n        for x in rules:\n            times[x] += 1\n        by_site[r[\"site_id\"]] = by_site.get(r[\"site_id\"], 0) + 1\n        by_cashier[r[\"cashier_id\"]] = by_cashier.get(r[\"cashier_id\"], 0) + 1\n        rows.append({\"row_id\": r[\"row_id\"], \"rules\": rules,\n                     \"note\": \"%s %s, %s, till %s, cashier id %s, %s of %s: %s.\" % (\n                         r[\"date\"], r[\"time\"], r[\"site_id\"], r[\"till\"], r[\"cashier_id\"], r[\"kind\"], _money(r[\"amount\"]), shows)})\n    n = len(rows)\n    read = len([r for r in items if not site_id or r[\"site_id\"] == site_id])\n    summary = \"%d rows read. %d rows are outside the rules, and the rules are broken %d times: %s.\" % (\n        read, n, sum(times.values()), \", \".join(\"%s %d\" % (k, v) for k, v in times.items()))\n    if n:\n        top_sites = sorted(by_site.items(), key=lambda kv: (-kv[1], kv[0]))\n        top_cash = sorted(by_cashier.items(), key=lambda kv: (-kv[1], kv[0]))\n        summary += \" By site, as a count of rows: %s; %d other sites have one row each.\" % (\n            \", \".join(\"%s %d\" % kv for kv in top_sites if kv[1] > 1) or \"no site has more than one\", len([1 for kv in top_sites if kv[1] == 1]))\n        summary += \" By cashier id, as a count of rows: %s; no other id is on more than one.\" % (\n            \", \".join(\"%s %d\" % kv for kv in top_cash if kv[1] > 1) or \"no id is on more than one\")\n        summary += \" A count of rows is not a finding about anyone.\"\n    else:\n        summary += \" No row is outside the rules.\"\n    return {\"rows\": rows, \"site_id\": site_id, \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef checked_rows(asked, refunds, voids, discounts):\n    \"\"\"The three reads put together as one read of the period, held to the period and the site asked for: each read\n    must be whole, of its own kind, of the period and of the site. A period with no row stops with a sentence.\"\"\"\n    asked = _loaded(asked)\n    period, site = asked[\"period\"], asked.get(\"site_id\") or \"\"\n    items = []\n    for kind, tills in zip(KINDS, (refunds, voids, discounts)):\n        tills = _loaded(tills)\n        if not isinstance(tills, dict) or not isinstance(tills.get(\"items\"), list):\n            raise SystemExit(\"The %s rows of %s were not read. %s\" % (kind, period, NOTHING))\n        if tills.get(\"total\") is not None and int(tills[\"total\"]) != len(tills[\"items\"]):\n            raise SystemExit(\"Only %d of %s %s rows of %s were read. %s\" % (len(tills[\"items\"]), tills[\"total\"], kind, period, NOTHING))\n        wrong = [r[\"row_id\"] for r in tills[\"items\"] if r.get(\"kind\") != kind or not str(r.get(\"date\", \"\")).startswith(period)\n                 or (site and r.get(\"site_id\") != site)]\n        if wrong:\n            raise SystemExit(\"The read of the %s rows holds %s, which is not a %s row of %s%s. %s\"\n                             % (kind, wrong[0], kind, period, \" at \" + site if site else \"\", NOTHING))\n        items += tills[\"items\"]\n    if not items:\n        raise SystemExit(\"The till records hold no rows for %s%s: the period has not ended or holds no till activity. %s\"\n                         % (period, \" at \" + site if site else \"\", NOTHING))\n    return {\"period\": period, \"site_id\": site, \"items\": items, \"total\": len(items)}\n\n\ndef save_body(asked, refunds, voids, discounts):\n    \"\"\"The fields of save_till_audit, each given to the Tool step as its own argument.\"\"\"\n    tills = checked_rows(asked, refunds, voids, discounts)\n    body = audit(tills, tills[\"site_id\"])\n    return {\"period\": tills[\"period\"], \"rows\": body[\"rows\"], \"site_id\": body[\"site_id\"], \"summary\": body[\"summary\"],\n            \"drafted_by\": AUTHOR}\n\n\ndef _where(listed, field, what, ids):\n    \"\"\"One sentence on the site or the cashier id with more of the listed rows than any other, where one stands out.\"\"\"\n    counts = {}\n    for r in listed:\n        counts[r[field]] = counts.get(r[field], 0) + 1\n    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))\n    if len(ranked) > 1 and ranked[0][1] > ranked[1][1]:\n        return \"%s %s has more of the listed rows than any other %s: %d of %d.\" % (what, ranked[0][0], ids, ranked[0][1], len(listed))\n    if len(ranked) == 1:\n        return \"Every listed row is at %s %s: %d of %d.\" % (what, ranked[0][0], ranked[0][1], len(listed))\n    return \"No %s has more of the listed rows than every other.\" % ids\n\n\ndef render_reply(asked, rules, refunds, voids, discounts, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the audit that was built was saved.\"\"\"\n    rules, saved = _loaded(rules), _loaded(saved)\n    tills = checked_rows(asked, refunds, voids, discounts)\n    body = save_body(asked, refunds, voids, discounts)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The till records did not say that the audit of %s was saved. No reply was written. %s\" % (tills[\"period\"], said))\n    if any(draft.get(k) != body[k] for k in (\"rows\", \"site_id\", \"summary\")) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved audit of %s, version %s, does not hold the audit that was built. No reply was written. Read \"\n                         \"the audits of the period before relying on any of them.\" % (tills[\"period\"], draft[\"version\"]))\n    by_id = {r[\"row_id\"]: r for r in tills[\"items\"]}\n    listed = sorted((dict(by_id[x[\"row_id\"]], rules=x[\"rules\"]) for x in body[\"rows\"]),\n                    key=lambda r: (r[\"site_id\"], r[\"cashier_id\"], r[\"date\"], r[\"time\"], r[\"row_id\"]))\n    count = {k: len([r for r in tills[\"items\"] if r[\"kind\"] == k]) for k in KINDS}\n    out = [\"Summary\",\n           \"Period %s, %s.\" % (tills[\"period\"], \"site %s only\" % tills[\"site_id\"] if tills[\"site_id\"] else \"every site\"),\n           \"%d rows read: %d refunds, %d voids and %d discounts. %d are outside a rule.\" % (\n               len(tills[\"items\"]), count[\"refund\"], count[\"void\"], count[\"discount\"], len(listed))]\n    out += [\"%s: %s\" % (r[\"rule_id\"], _plain(r[\"text\"])) for r in rules.get(\"rules\", [])]\n    out += [\"\", HEADING, \"\"]\n    if listed:\n        out += [\"| Row | Date and time | Site | Till | Cashier id | Kind | Amount (USD) | Rule | What the row shows |\",\n             \
+      \   \"|---|---|---|---|---|---|---|---|---|\"]\n        out += [\"| %s | %s %s | %s | %s | %s | %s | %s | %s | %s |\" % (\n            r[\"row_id\"], r[\"date\"], r[\"time\"], r[\"site_id\"], r[\"till\"], r[\"cashier_id\"], r[\"kind\"], _money(r[\"amount\"]),\n            \", \".join(r[\"rules\"]), _plain(breaks(r)[1])) for r in listed]\n    else:\n        out.append(NO_ROW)\n    out += [\"\", \"Where the rows are\"]\n    if listed:\n        out += [_where(listed, \"site_id\", \"Site\", \"site\"), _where(listed, \"cashier_id\", \"Cashier id\", \"cashier id\"),\n                \"This describes the rows and is not a finding about anyone.\"]\n    else:\n        out.append(\"No row is listed, so the rows sit nowhere.\")\n    out += [\"\", \"Draft: version %s of the audit of %s is saved. No till row was changed.\" % (draft[\"version\"], tills[\"period\"]),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_period.result'''\nrules = {{n_get_till_rules}}\nrefunds = {{n_read_the_refunds}}\nvoids = {{n_read_the_voids}}\ndiscounts = {{n_read_the_discounts}}\nsaved = {{n_save_till_audit}}\nprint(render_reply(asked, rules, refunds, voids, discounts, saved), end=\"\")\n"
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_period
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_period
+  target: n_get_till_rules
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_till_rules
+  target: n_read_the_refunds
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_read_the_refunds
+  target: n_read_the_voids
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_read_the_voids
+  target: n_read_the_discounts
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_read_the_discounts
+  target: n_apply_the_rules
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_apply_the_rules
+  target: n_save_till_audit
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_save_till_audit
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

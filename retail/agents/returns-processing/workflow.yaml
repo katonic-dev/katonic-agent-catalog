@@ -1,0 +1,28 @@
+# The workflow of this agent, so that a new return request starts it and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the request, its order
+# and the returns policy, Code steps check the request against the policy's conditions, save the assessment as a
+# draft and write the reply. The policy decides on the request's own fields, so there is no model step. Written by
+# hand in the plain form of docs/agent-folder-format.md.
+name: Returns Processing
+agent: returns-processing
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one return request against the returns policy, saves the assessment and the draft message to the customer as a draft, and returns the proposal for a person at the customer care desk to decide.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: return-request      # the retailer's arrival: POST /admin/simulate/return-request adds a delivered order and a request on it, RR-2611-51 onward
+  schedule: null
+  # The arrival's message names the new request. Step 3 takes the request's id from it as it does from the form.
+form:
+  - {id: request, label: Return request, kind: text, required: true, example: RR-2611-01}
+message: "Assess return request {{request}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. Approving and refusing belong to a person in the care team, and no step calls them
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (RR-2611-01, RR-2611-02, RR-2611-03, RR-2611-04, RR-2611-05, RR-2611-07, RR-2611-10). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the orders system holds the assessment the result says was saved, with the same conditions, proposal and refund, and the request's status is still requested.
+  - Started with the message of the refusal test. The run ends at the step that finds the request, with the set sentences, and nothing is read or saved.
+  - Started with RR-2611-99. The run ends at the step that finds the request, with the sentence that the orders system holds no such request, and nothing is saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the request as it does from a typed message.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/return-request on the retailer starts one run for the request that arrived (RR-2611-51 is the first, approve with 38.00). Record what started, when, and the run it made.

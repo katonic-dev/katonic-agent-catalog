@@ -22,10 +22,10 @@ meets_people_through: application
 application: Pay and time desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # week and reads the reply. One read gives the whole week: each closed time
 # sheet with the employee from the register, the roster and its conditions,
 # each day's times as entered and any second record of a day's times, the

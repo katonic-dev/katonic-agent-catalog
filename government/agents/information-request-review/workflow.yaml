@@ -1,8 +1,10 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and an
-# information request that is received can start it. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Information Request Review (automation)
-wraps: information-request-review
+# The workflow of this agent, so that staff start it from Work Room, Automations, and an information request that is
+# received can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The system
+# already measures every record and works out the deadline, so there is no model step. It is not a chat agent with a
+# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Information Request Review
+agent: information-request-review
+built_from: workflow/         # the steps and the code: workflow/README.md
 summary: A run reviews one information request against the deadline rules and the exemptions, saves the review as a draft and returns it for the information officer at the grants and procurement desk.
 trigger:
   kind: webhook
@@ -12,22 +14,15 @@ trigger:
   # The arrival's message carries the new request's id as its item id. That id fills the form's field.
 form:
   - {id: request_id, label: Information request, kind: text, required: true, example: FOI-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: information-request-review
-    tier: reasoning
-    message: "Review information request {{request_id}}."
-  # No approval step and no tool step. Nothing in a run releases, sends or refuses a record: the information
-  # officer decides, and no operation of the authority does it.
-result: work                         # the workflow's result is the work step's text
+message: "Review information request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (FOI-6301 to FOI-6306). A run passes when its result passes that test's checks.
+  - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same case.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (FOI-6301 to FOI-6306). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the reviews saved on an information request, and the request is still open. The draft of FOI-6302 holds the row of its own that names RES-3172, marked vulnerable resident.
-  - Started once with FOI-6399. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started with FOI-6399. The run ends at the step that reads the request, with the system's own words, and nothing is saved.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/information-request on the authority starts one run for the request that arrived (FOI-6370 and up). Record what started, when, and the run it made.
   - Requests arrive from three templates in turn, each received on the authority's date at 09:40, so each is due 28 Dec 2026 with 20 working days left. The first (the repair records of the street lights on Beacon Road, from RES-3179, one record of 14 items at 5 minutes) has no exemption the records point to, and ends with the proposal release. The second (the grants of round GRD-82, from a member of the public, one record) ends with the proposal release. The third (the cleaning contract and the bids for TND-9102, from a local councillor's researcher, one record whose note says the bids are under evaluation) may be exempt under EX-2, so the proposal is refuse and the extended date of IR-2 is given. Those are the right answers for those requests, not faults of the run.
   - Record how the result reached the grants and procurement desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row.

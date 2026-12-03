@@ -28,45 +28,33 @@ For a customer's dispute of a demurrage or detention charge, sets out under the 
 - Work out a day, a free day, a charge or a difference of its own.
 - Choose between two gate records, or between the two ways where the contract is silent.
 - Judge a person, or name a cause, a fault or a risk the records do not show.
-- Guarantee the same words on every run. The review and the reply are a draft for the commercial manager. Run the tests on your own model before you rely on it.
+- Answer a question after the review. A workflow does one job on one message.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The operator's terminal system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review read already gives the contract, the holds, the closures and the customer from the register, so the agent reads neither the charge rules nor the register apart. The agent does not hold `send_dispute_reply`.
-- The Port and terminal desk, which sends the case's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Port and terminal desk, which sends the case's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_dispute_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft dispute review. For the commercial manager. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Item cell is never a dash) with one row for each measure the system gives, the heading "The reply" with the reply to the customer, and a last line that starts "Proposal:".
-5. The ten tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the terminal system's read gives every day, figure, standing and sentence the reply needs, and code writes the reply and the reply to the customer. After the draft is saved the run waits at an Approve step for the commercial manager, and only on approval does a Tool step record the reply as sent, with the version this run saved and the approver's name; on a decline nothing is sent. A case the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Demurrage and Detention Review (automation)".
-- **The form.** One field, "Demurrage and detention case": the case's id.
-- **What a run does.** Three steps. The work step hands the agent the message "Review demurrage and detention case" with that id, the same message the tests send, and the agent saves its draft. The approval step stops for the commercial manager and shows the whole table and reply. Only on approval does the send step call `send_dispute_reply` with the draft's version and the commercial manager's name as `sent_by`. On a decline nothing is sent. The workflow's result is the agent's reply, word for word, either way.
-- **What else starts it.** A webhook. When a customer disputes a charge, the arrival `dd-dispute` calls the workflow's webhook with the case's id. On the invented operator, `POST /admin/simulate/dd-dispute` makes one arrive, numbered from `DND-5370`.
-- **The hold.** The agent itself never sends. The send is a change for the commercial manager, and it runs only after the approval step.
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `PORT_TODAY=2026-11-30`:
+Against the simulated operator at its starting data, started with `PORT_TODAY=2026-11-30`:
 
 - `DND-5301`: a seal check hold of 10 days not counted, the closure inside it taken out once; 3 chargeable days, USD 240.00, against USD 1,870.00 invoiced; the claim matches. Proposal: the charge is lower than invoiced.
 - `DND-5302`: discharge at 22:10 does not start free time that day, and the end of the week counts; USD 700.00 as invoiced; the claim of USD 400.00 does not match. Proposal: the charge stands as invoiced.
 - `DND-5303`: the gate transaction record and the gate camera record put the gate-out either side of midnight, 23:52 and 00:07: USD 340.00 by one, USD 370.00 by the other. Proposal: the records disagree.
 - `DND-5304`: the contract says nothing about public holidays and Charter Day falls in the days: USD 200.00 one way, USD 160.00 the other. Proposal: the rules do not cover it.
-- `DND-5399`: the system holds no such case. Two sentences, and nothing is saved.
+- `DND-5399`: the system holds no such case. The run stops at the read with the system's own words, and nothing is saved or sent.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is made up.
 
 ## Where it stops for a person
 

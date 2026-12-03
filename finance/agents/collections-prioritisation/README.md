@@ -30,37 +30,25 @@ Each Monday, or for a day and an entity the credit controller names, sets out th
 - Work out days past due, a bucket, a score, a stage, a fee or a total of its own, or mark a row by its own reading.
 - Draft a letter for an account further down the list.
 - Judge a person, or name a motive the records do not show.
-- Guarantee the same words on every run. The list and the letter are a draft for the credit controller. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The company's receivables system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The list read already gives every account, its invoices, receipts, credit notes and letters, and the figures of the letter, so the agent reads nothing apart.
 - In the workflow only, the send of a dunning letter (`send_dunning_letter`), as a step after the approval. The agent itself does not hold it.
-- The Receivables and planning desk, which sends the entity and the day, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Receivables and planning desk, which sends the entity and the day, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_collections_list` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft collections list. For the credit controller. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Account cell is never a dash) with one row for each account and finding, the heading "The letter" with the letter where one is drafted, and a last line that starts "Proposal:".
-5. The fourteen tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the company's read gives every finding, figure and sentence the reply needs, and code writes the reply in the shape [`instructions.md`](instructions.md) sets. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Collections Prioritisation (automation)".
-- **The form.** Two fields: "Entity", a choice of all three entities or one of the three by name and id; and "Day", the word today or a day such as 23 Nov 2026.
-- **What a run does.** The work step hands the agent the message "Prepare the collections list for" the entity "for" the day. It is the same message the tests send, so what was tested is what runs. Where the saved draft holds a letter, the run stops at an approval step for the credit controller, who sees the table and the whole letter. Only on approval does the send step record the letter as sent, in the credit controller's name. On a decline nothing is sent. The workflow's result is the agent's reply, word for word, either way.
-- **What else starts it.** A clock, each Monday at 08:00, with the entity field set to all three entities and the day field set to today.
+- **The approval step.** A run whose saved list holds a letter waits at an Approve step for the credit controller, who reads the whole reply with the letter. Only after that approval does the workflow record the letter as sent, in the credit controller's name, through the company's operation that records a dunning letter; the agent itself never holds that operation. A list with no letter ends before the approval, with the reply as its result.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - Tarnwell Distribution (ENT-2), 30 Nov 2026: CUS-602 first with a final notice due, CUS-615's letter 13 days old and not yet due, CUS-609 held back by a receipt matched to no invoice. The final notice to CUS-602 is drafted, total now due USD 36,550.00. Proposal: for the credit controller to approve, a letter is drafted.
 - All three entities, today: fourteen rows, a credit note no one approved on CUS-616, and the same final notice. Proposal: a control point first.
@@ -69,7 +57,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - Tarnwell Distribution (ENT-2), 23 Nov 2026: CUS-602 first with no stage due, so no letter, although CUS-609 has one. Proposal: no letter is due.
 - 7 Dec 2026, or ENT-4: two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is made up.
 
 ## Where it stops for a person
 

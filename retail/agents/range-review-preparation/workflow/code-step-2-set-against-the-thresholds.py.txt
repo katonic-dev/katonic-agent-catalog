@@ -1,0 +1,104 @@
+# Range Review Preparation, Code step 2: every line of the category set against the thresholds, as the body of the save. The same text as step.py.
+import json
+from fractions import Fraction
+
+AUTHOR = "Range Review Preparation (workflow form)"
+NOTHING = "No pack was written and nothing was saved."
+
+
+def _f(x):
+    return Fraction(str(x))
+
+
+def _p1(x):
+    return "%.1f" % float(x)
+
+
+def _money(x):
+    return "{:,.2f}".format(float(x))
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _figure(threshold, value):
+    return _money(value) if threshold["measure"] == "sales_per_facing_per_week" else _p1(value) + " percent"
+
+
+def _measure(threshold):
+    return threshold["measure"].replace("_", " ").replace(" percent", "").capitalize()
+
+
+def below(line, thresholds):
+    """The thresholds one line is below, in their order, and the figure and the limit of each, in plain words."""
+    ids, said = [], []
+    for t in thresholds["thresholds"]:
+        if _f(line[t["measure"]]) < _f(t["below"]):
+            ids.append(t["threshold_id"])
+            said.append("%s %s, below %s" % (_measure(t), _figure(t, line[t["measure"]]),
+                                            _money(t["below"]) if t["measure"] == "sales_per_facing_per_week" else _p1(t["below"])))
+    return ids, "; ".join(said)
+
+
+def _cover(level):
+    sold = int(level["units_sold_last_four_weeks"])
+    return Fraction(int(level["on_hand"]) * 28, sold) if sold else None
+
+
+def checked_reads(category, thresholds, data, levels, stock_rules):
+    """The four reads, held to the category asked for and to the parts the pack is written from."""
+    category = str(category).strip()
+    thresholds, data, levels, stock_rules = _loaded(thresholds), _loaded(data), _loaded(levels), _loaded(stock_rules)
+    if not isinstance(thresholds, dict) or not thresholds.get("thresholds"):
+        raise SystemExit("The thresholds were not read. %s" % NOTHING)
+    if not isinstance(stock_rules, dict) or stock_rules.get("overstock_days") is None:
+        raise SystemExit("The stock rules were not read. %s" % NOTHING)
+    if not isinstance(data, dict) or data.get("category") != category or not isinstance(data.get("lines"), list) or not data["lines"]:
+        raise SystemExit("The range review data of %s were not read. %s" % (category, NOTHING))
+    if data.get("count") is not None and int(data["count"]) != len(data["lines"]):
+        raise SystemExit("Only %d of %s lines of %s were read. %s" % (len(data["lines"]), data["count"], category, NOTHING))
+    wrong = [x["sku"] for x in data["lines"] if x.get("category") != category]
+    if wrong:
+        raise SystemExit("The read of %s holds %s, which is not a line of the category. %s" % (category, wrong[0], NOTHING))
+    if not isinstance(levels, dict) or not isinstance(levels.get("items"), list):
+        raise SystemExit("The stock of %s was not read. %s" % (category, NOTHING))
+    held = {x["sku"] for x in levels["items"]}
+    lacking = [x["sku"] for x in data["lines"] if x["sku"] not in held]
+    if lacking:
+        raise SystemExit("The stock of %s was not read. %s" % (", ".join(lacking), NOTHING))
+    return category, thresholds, data, levels, stock_rules
+
+
+def _cover_text(level, over):
+    cover = _cover(level)
+    if cover is None:
+        return "no sales in the last four weeks"
+    return _p1(cover) + (", overstocked (more than %d)" % over if cover > over else "")
+
+
+def save_body(category, thresholds, data, levels, stock_rules):
+    """The fields of save_range_review_pack, each given to the Tool step as its own argument."""
+    category, thresholds, data, levels, stock_rules = checked_reads(category, thresholds, data, levels, stock_rules)
+    level = {x["sku"]: x for x in levels["items"]}
+    over = int(stock_rules["overstock_days"])
+    rows = []
+    for x in sorted(data["lines"], key=lambda r: r["sku"]):
+        ids, said = below(x, thresholds)
+        if ids:
+            rows.append({"sku": x["sku"], "thresholds": ids,
+                         "note": "%s. Days of cover %s." % (said[0].upper() + said[1:], _cover_text(level[x["sku"]], over))})
+    summary = "%d of %d lines of %s are below a threshold%s. Nothing was listed or delisted." % (
+        len(rows), len(data["lines"]), category,
+        ": " + ", ".join("%s (%s)" % (r["sku"], ", ".join(r["thresholds"])) for r in rows) if rows else "")
+    return {"category": category, "lines_below_thresholds": rows, "summary": summary, "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None
+category = r'''$n_find_the_category.result'''
+thresholds = {{n_get_range_review_thresholds}}
+data = {{n_get_range_review_data}}
+levels = {{n_list_stock_levels}}
+stock_rules = {{n_get_replenishment_rules}}
+print(json.dumps(save_body(category, thresholds, data, levels, stock_rules)), end="")

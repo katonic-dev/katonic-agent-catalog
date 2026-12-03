@@ -16,8 +16,8 @@ started_by: A new supplier invoice arriving in the purchasing system. A person c
 meets_people_through: application
 application: Accounts payable desk
 
-# Built as a chat agent from instructions.md, which is what the tests run. workflow.yaml
-# holds the same job as four steps. Use either.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps set every line against the order and
+# the goods received, save the match and write the reply in the shape instructions.md sets. There is no model step.
 platform:
   kind: chat
   tier: reasoning
@@ -28,7 +28,6 @@ needs:
     required: true
     label: The company's purchasing system, to read supplier invoices, purchase orders and goods received, and to save a match as a draft
     operations:
-      - list_supplier_invoices
       - get_supplier_invoice
       - get_purchase_order
       - list_goods_receipts

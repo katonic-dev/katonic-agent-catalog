@@ -1,0 +1,246 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 3500
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: note
+      type: text
+      label: Delivery note, for example DN-4135
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_note
+  title: Find the note
+  kind: code
+  config:
+    language: python
+    code: "# Delivery Discrepancy, Code step 1: the one delivery note the message names. The same text as find_note in step.py.\nimport json\nimport re\n\nNOTE_ID = r\"\\bDN-\\d+\\b\"\nNOTHING = \"Nothing was checked and nothing was saved.\"\nNOT_MINE = (r\"\\b(send|sent|deduct\\w*|take|taken|return\\w*|reject\\w*|keep|kept|fault|blame\\w*|contact\\w*|pay|paid|\"\n            r\"approve\\w*|query|queries|refund\\w*)\\b\")\nCANNOT = (\"Cannot send a claim, deduct an amount from an invoice, decide what happens to goods or say who is at fault. A \"\n          \"receiving or accounts lead sends every claim and decides with the buyer named on the order.\")\n\n\ndef find_note(message):\n    \"\"\"The one delivery note the message names. The id is taken by its pattern from anywhere in the text, so the bare id,\n    a sentence, the builder's test form, the published form as JSON and the arrival's message are all read alike. A\n    message that asks to send a claim, to deduct an amount, to decide about goods or to say who is at fault stops with\n    the set sentences, and so does a message that names no note or two.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, re.sub(NOTE_ID, \" \", text), re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    named = sorted(set(re.findall(NOTE_ID, text)))\n    if len(named) != 1:\n        raise SystemExit(\"The message must name one delivery note by its number, such as DN-4135. It names %s. %s\"\n                         % (\", \".join(named) if named else \"none\", NOTHING))\n    return named[0]\n\n\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.note'''\nprint(find_note(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_delivery_note
+  title: Read the note
+  kind: tool
+  config:
+    args: '{"note_number": "$n_find_the_note.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_delivery_note (purchasing connection)
+  badge: null
+- id: n_list_supplier_invoices
+  title: List the invoices
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: list_supplier_invoices (purchasing connection)
+  badge: null
+- id: n_find_the_order
+  title: Find the order
+  kind: code
+  config:
+    language: python
+    code: "# Delivery Discrepancy, Code step 2: the order on the note and the invoice to read. The same text as step.py.\nimport json\n\nNOTHING = \"Nothing was checked and nothing was saved.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef checked_note(note, asked=\"\"):\n    \"\"\"The read of the delivery note, held to the note asked for and to the parts the check is written from.\"\"\"\n    note = _loaded(note)\n    if not isinstance(note, dict) or not note.get(\"note_number\"):\n        raise SystemExit(\"The read of the delivery note did not come back as one note. %s\" % NOTHING)\n    if asked and note[\"note_number\"] != asked:\n        raise SystemExit(\"The message names %s and the note that was read is %s. %s\" % (asked, note[\"note_number\"], NOTHING))\n    missing = [k for k in (\"po_number\", \"receipt_id\", \"supplier_name\", \"delivered_on\", \"lines\") if not note.get(k)]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the check is written from. %s\"\n                         % (note[\"note_number\"], \", \".join(missing), NOTHING))\n    return note\n\n\ndef find_order(note, invoices, asked=\"\"):\n    \"\"\"The order the note names, and the invoice to read, as JSON text: {\"po_number\": ..., \"invoice_number\": ...}. The\n    invoice is the latest that refers to the order. When none does, the earliest invoice the system holds is read in its\n    place, because a Tool step cannot be left out, and the later steps use an invoice only when it is for this order.\"\"\"\n    note, invoices = checked_note(note, asked), _loaded(invoices)\n    rows = (invoices or {}).get(\"items\") if isinstance(invoices, dict) else None\n    if not rows:\n        raise SystemExit(\"The list of supplier invoices was not read or holds none. %s\" % NOTHING)\n    mine = sorted((r for r in rows if r.get(\"po_number\") == note[\"po_number\"]),\n                  key=lambda r: (r.get(\"invoice_date\", \"\"), r[\"invoice_number\"]))\n    stand_in = sorted(rows, key=lambda r: (r.get(\"invoice_date\", \"\"), r[\"invoice_number\"]))[0]\n    return json.dumps({\"po_number\": note[\"po_number\"], \"invoice_number\": (mine[-1] if mine else stand_in)[\"invoice_number\"],\n                       \"invoices_for_the_order\": [r[\"invoice_number\"] for r in mine]})\n\n\ntrue, false, null = True, False, None\nnote = {{n_get_delivery_note}}\ninvoices = {{n_list_supplier_invoices}}\nprint(find_order(note, invoices, \"$n_find_the_note.result\"), end=\"\")\n"
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_purchase_order
+  title: Read the order
+  kind: tool
+  config:
+    args: '{"po_number": "$n_find_the_order.json.po_number"}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: get_purchase_order (purchasing connection)
+  badge: null
+- id: n_list_goods_receipts
+  title: Read the goods received
+  kind: tool
+  config:
+    args: '{"po_number": "$n_find_the_order.json.po_number"}'
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: list_goods_receipts (purchasing connection)
+  badge: null
+- id: n_get_supplier_invoice
+  title: Read the invoice
+  kind: tool
+  config:
+    args: '{"invoice_number": "$n_find_the_order.json.invoice_number"}'
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: get_supplier_invoice (purchasing connection)
+  badge: null
+- id: n_check_the_note
+  title: Check the note
+  kind: code
+  config:
+    language: python
+    code: "# Delivery Discrepancy, Code step 3: every line of the note against the order and the receipt, and the claim, as the body of the save. The same text as step.py.\nimport json\nimport re\nfrom fractions import Fraction\n\nAUTHOR = \"Delivery Discrepancy (workflow form)\"\nNOTHING = \"Nothing was checked and nothing was saved.\"\nDAMAGE_WORDS = (\"damaged\", \"crushed\", \"wet\", \"broken\")\nKIND_WORDS = {\"short_delivery\": \"short delivery\", \"wrong_item\": \"wrong item\", \"damaged\": \"damaged\"}\nNO_CLAIM = \"No claim. The delivery note, the order and the receipt agree.\"\nSIGNATURE = \"Rowanmere Group goods receiving\"\n\n\ndef _d(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    \"\"\"An amount with two decimals and a comma for thousands, such as 4,900.00.\"\"\"\n    cents = round(_d(x) * 100)\n    return \"%s%s.%02d\" % (\"-\" if cents < 0 else \"\", \"{:,}\".format(abs(cents) // 100), abs(cents) % 100)\n\n\ndef _qty(x, unit):\n    x = _d(x)\n    return \"%s %s\" % (\"{:,}\".format(x.numerator) if x.denominator == 1 else \"%g\" % float(x), unit)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef checked_note(note, asked=\"\"):\n    \"\"\"The read of the delivery note, held to the note asked for and to the parts the check is written from.\"\"\"\n    note = _loaded(note)\n    if not isinstance(note, dict) or not note.get(\"note_number\"):\n        raise SystemExit(\"The read of the delivery note did not come back as one note. %s\" % NOTHING)\n    if asked and note[\"note_number\"] != asked:\n        raise SystemExit(\"The message names %s and the note that was read is %s. %s\" % (asked, note[\"note_number\"], NOTHING))\n    missing = [k for k in (\"po_number\", \"receipt_id\", \"supplier_name\", \"delivered_on\", \"lines\") if not note.get(k)]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the check is written from. %s\"\n                         % (note[\"note_number\"], \", \".join(missing), NOTHING))\n    return note\n\n\ndef _checked(note, order, receipts, invoice, found):\n    \"\"\"The reads, held to one another: the order is the one on the note, the receipt the note names is in the read of the\n    goods received, and the invoice is the one asked for.\"\"\"\n    note, found = checked_note(note), _loaded(found)\n    order, receipts, invoice = _loaded(order), _loaded(receipts), _loaded(invoice)\n    if not isinstance(order, dict) or order.get(\"po_number\") != note[\"po_number\"] or not order.get(\"lines\"):\n        raise SystemExit(\"The order that was read is not %s, the order on delivery note %s, or holds no line. %s\"\n                         % (note[\"po_number\"], note[\"note_number\"], NOTHING))\n    items = receipts.get(\"items\") if isinstance(receipts, dict) else None\n    receipt = [r for r in items or [] if r.get(\"receipt_id\") == note[\"receipt_id\"] and r.get(\"po_number\") == note[\"po_number\"]]\n    if not receipt:\n        raise SystemExit(\"The goods received against %s do not hold %s, the receipt on delivery note %s. %s\"\n                         % (note[\"po_number\"], note[\"receipt_id\"], note[\"note_number\"], NOTHING))\n    if not isinstance(invoice, dict) or invoice.get(\"invoice_number\") != found[\"invoice_number\"]:\n        raise SystemExit(\"The invoice that was read is not %s. %s\" % (found[\"invoice_number\"], NOTHING))\n    return note, order, receipt[0], invoice, found\n\n\ndef _names_item(remark, item):\n    words = re.findall(r\"[a-z]+\", remark.lower())\n    return all(any(w.startswith(part) or (len(w) > 2 and part.startswith(w)) for w in words)\n               for part in re.findall(r\"[a-z]+\", item.lower()))\n\n\ndef _damaged(remark, item):\n    text = remark.lower()\n    return (re.search(r\"\\brefus\\w*\", text) is not None and any(re.search(r\"\\b%s\\b\" % w, text) for w in DAMAGE_WORDS)\n            and _names_item(remark, item))\n\n\ndef compare(note, order, receipt, invoice, found):\n    \"\"\"Every line of the note against the order and the receipt: the rows of the table, the claim lines, and the\n    sentence on the invoice.\"\"\"\n    remark = _plain(note.get(\"remarks_at_delivery\") or \"\")\n    on_order = {x[\"item\"]: x for x in order[\"lines\"]}\n    booked = {}\n    for x in receipt.get(\"lines\", []):\n        booked[x[\"item\"]] = booked.get(x[\"item\"], Fraction(0)) + _d(x[\"quantity_received\"])\n    on_note = {x[\"item\"] for x in note[\"lines\"]}\n    units = {x[\"item\"]: x[\"unit\"] for x in receipt.get(\"lines\", [])}\n    extra = [(item, q, units[item]) for item, q in booked.items() if item not in on_order and item not in on_note]\n    rows, lines = [], []\n    for x in note[\"lines\"]:\n        item, unit, says = x[\"item\"], x[\"unit\"], _d(x[\"quantity_delivered\"])\n        got = booked.get(item, Fraction(0))\n        o = on_order.get(item)\n        row = {\"item\": item, \"ordered\": _qty(o[\"quantity_ordered\"], unit) if o else \"none\", \"note\": _qty(says, unit),\n               \"booked\": _qty(got, unit), \"result\": \"agrees\", \"claimed\": \"\", \"amount\": \"\"}\n        if o is None:\n            row[\"result\"] = \"not on the order\"\n        elif got > says:\n            row[\"result\"] = \"booked in above the note\"\n        elif got < says:\n            short = says - got\n            kind = (\"damaged\" if _damaged(remark, item) else \"wrong_item\" if got == 0 and extra else \"short_delivery\")\n            amount = short * _d(o[\"unit_price\"])\n            lines.append({\"kind\": kind, \"item\": item, \"note_says\": _qty(says, unit), \"received\": _qty(got, unit),\n                          \"quantity_claimed\": float(short), \"unit\": unit, \"amount_claimed\": float(round(amount * 100) / 100)})\n            row.update(result=KIND_WORDS[kind], claimed=_qty(short, unit), amount=_money(amount))\n        rows.append(row)\n    for item, q, unit in extra:\n        rows.append({\"item\": item, \"ordered\": \"none\", \"note\": \"nothing\", \"booked\": _qty(q, unit), \"result\": \"not on the order\",\n                     \"claimed\": \"\", \"amount\": \"\"})\n    if invoice.get(\"po_number\") != note[\"po_number\"]:\n        said = \"No invoice refers to this order yet.\"\n    else:\n        billed = {}\n        for x in invoice.get(\"lines\", []):\n            billed[x[\"item\"]] = billed.get(x[\"item\"], Fraction(0)) + _d(x[\"quantity\"])\n        over = [(item, q) for item, q in billed.items() if q > booked.get(item, Fraction(0))]\n        billed_units = {x[\"item\"]: x[\"unit\"] for x in invoice.get(\"lines\", [])}\n        if over:\n            said = \"Invoice %s bills %s. Booked in: %s. That is for accounts payable to hold against the invoice.\" % (\n                invoice[\"invoice_number\"], \" and \".join(\"%s of %s\" % (_qty(q, billed_units[i]), i) for i, q in over),\n                \" and \".join(\"%s of %s\" % (_qty(booked.get(i, Fraction(0)), billed_units[i]), i) for i, _ in over))\n        else:\n            said = \"Invoice %s bills no more than was booked in.\" % invoice[\"invoice_number\"]\n        if len(found.get(\"invoices_for_the_order\") or []) > 1:\n            said += \" It is the latest of %d invoices that refer to this order: %s.\" % (\n                len(found[\"invoices_for_the_order\"]), \", \".join(found[\"invoices_for_the_order\"]))\n    return {\"remark\": remark, \"rows\": rows, \"lines\": lines, \"extra\": extra, \"invoice\": said}\n\n\ndef claim_message(note, c):\n    \"\"\"The claim to the supplier, written from the records: every claimed line with its figures, the remark quoted.\"\"\"\n    if not c[\"lines\"]:\n        return \"\"\n    total = sum((_d(x[\"amount_claimed\"]) for x in c[\"lines\"]), Fraction(0))\n    out = [\"Delivery note %s, purchase order %s, delivered on %s.\" % (note[\"note_number\"], note[\"po_number\"], note[\"delivered_on\"])]\n    for x in c[\"lines\"]:\n        out.append(\"%s: the note says %s, booked in %s. We claim %s, %s net.\" % (\n            x[\"item\"], x[\"note_says\"], x[\"received\"], _qty(x[\"quantity_claimed\"], x[\"unit\"]), _money(x[\"amount_claimed\"])))\n    for item, q, unit in c[\"extra\"]:\n        out.append(\"Booked in and not on the order: %s of %s.\" % (_qty(q, unit), item))\n    if c[\"remark\"]:\n        out.append('Written on the note at the dock: \"%s\"' % c[\"remark\"])\n    out.append(\"Please send a credit note for %s net, or the missing goods, and tell us which.\" % _money(total))\n    out.append(SIGNATURE)\n    return \"\\n\".join(out)\n\n\ndef save_body(note, order, receipts, invoice, found):\n    \"\"\"The fields of save_discrepancy_claim, each given to the Tool step as its own argument.\"\"\"\n    note, order, receipt, invoice, found = _checked(note, order, receipts, invoice, found)\n    c = compare(note, order, receipt, invoice, found)\n    differs = [r for r in c[\"rows\"] if r[\"result\"] != \"agrees\"]\n    step = \"send_claim\" if c[\"lines\"] else \"refer_to_the_buyer\" if differs else \"no_claim\"\n    total = sum((_d(x[\"amount_claimed\"]) for x in c[\"lines\"]), Fraction(0))\n    if c[\"lines\"]:\n        summary = \"%s against %s and %s: %s. %s net claimed.\" % (\n            note[\"note_number\"], note[\"po_number\"], note[\"receipt_id\"],\n            \", \".join(\"%s on %s\" % (KIND_WORDS[x[\"kind\"]], x[\"item\"]) for x in c[\"lines\"]), _money(total))\n    elif differs:\n        summary = \"%s against %s and %s: nothing to claim, and %s for the buyer.\" % (\n            note[\"note_number\"], note[\"po_number\"], note[\"receipt_id\"], \", \".join(\"%s %s\" % (r[\"item\"], r[\"result\"]) for r in differs))\n    else:\n  \
+      \      summary = \"%s against %s and %s: %s\" % (note[\"note_number\"], note[\"po_number\"], note[\"receipt_id\"], NO_CLAIM)\n    return {\"note_number\": note[\"note_number\"], \"lines\": c[\"lines\"], \"proposed_next_step\": step,\n            \"message\": claim_message(note, c), \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nnote = {{n_get_delivery_note}}\norder = {{n_get_purchase_order}}\nreceipts = {{n_list_goods_receipts}}\ninvoice = {{n_get_supplier_invoice}}\nfound = r'''$n_find_the_order.result'''\nprint(json.dumps(save_body(note, order, receipts, invoice, found)), end=\"\")\n"
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_discrepancy_claim
+  title: Save the claim
+  kind: tool
+  config:
+    args: '{"note_number": "$n_find_the_note.result", "lines": "$n_check_the_note.json.lines", "proposed_next_step": "$n_check_the_note.json.proposed_next_step", "message": "$n_check_the_note.json.message", "summary": "$n_check_the_note.json.summary", "drafted_by": "$n_check_the_note.json.drafted_by"}'
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: save_discrepancy_claim (purchasing connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Delivery Discrepancy, Code step 4: the reply, written from the saved claim. The same text as step.py.\nimport json\nimport re\nfrom fractions import Fraction\n\nAUTHOR = \"Delivery Discrepancy (workflow form)\"\nNOTHING = \"Nothing was checked and nothing was saved.\"\nDAMAGE_WORDS = (\"damaged\", \"crushed\", \"wet\", \"broken\")\nKIND_WORDS = {\"short_delivery\": \"short delivery\", \"wrong_item\": \"wrong item\", \"damaged\": \"damaged\"}\nNO_CLAIM = \"No claim. The delivery note, the order and the receipt agree.\"\nSIGNATURE = \"Rowanmere Group goods receiving\"\nLAST_LINE = \"No claim was sent to the supplier.\"\n\n\ndef _d(x):\n    return Fraction(str(x))\n\n\ndef _money(x):\n    \"\"\"An amount with two decimals and a comma for thousands, such as 4,900.00.\"\"\"\n    cents = round(_d(x) * 100)\n    return \"%s%s.%02d\" % (\"-\" if cents < 0 else \"\", \"{:,}\".format(abs(cents) // 100), abs(cents) % 100)\n\n\ndef _qty(x, unit):\n    x = _d(x)\n    return \"%s %s\" % (\"{:,}\".format(x.numerator) if x.denominator == 1 else \"%g\" % float(x), unit)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef checked_note(note, asked=\"\"):\n    \"\"\"The read of the delivery note, held to the note asked for and to the parts the check is written from.\"\"\"\n    note = _loaded(note)\n    if not isinstance(note, dict) or not note.get(\"note_number\"):\n        raise SystemExit(\"The read of the delivery note did not come back as one note. %s\" % NOTHING)\n    if asked and note[\"note_number\"] != asked:\n        raise SystemExit(\"The message names %s and the note that was read is %s. %s\" % (asked, note[\"note_number\"], NOTHING))\n    missing = [k for k in (\"po_number\", \"receipt_id\", \"supplier_name\", \"delivered_on\", \"lines\") if not note.get(k)]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the check is written from. %s\"\n                         % (note[\"note_number\"], \", \".join(missing), NOTHING))\n    return note\n\n\ndef _checked(note, order, receipts, invoice, found):\n    \"\"\"The reads, held to one another: the order is the one on the note, the receipt the note names is in the read of the\n    goods received, and the invoice is the one asked for.\"\"\"\n    note, found = checked_note(note), _loaded(found)\n    order, receipts, invoice = _loaded(order), _loaded(receipts), _loaded(invoice)\n    if not isinstance(order, dict) or order.get(\"po_number\") != note[\"po_number\"] or not order.get(\"lines\"):\n        raise SystemExit(\"The order that was read is not %s, the order on delivery note %s, or holds no line. %s\"\n                         % (note[\"po_number\"], note[\"note_number\"], NOTHING))\n    items = receipts.get(\"items\") if isinstance(receipts, dict) else None\n    receipt = [r for r in items or [] if r.get(\"receipt_id\") == note[\"receipt_id\"] and r.get(\"po_number\") == note[\"po_number\"]]\n    if not receipt:\n        raise SystemExit(\"The goods received against %s do not hold %s, the receipt on delivery note %s. %s\"\n                         % (note[\"po_number\"], note[\"receipt_id\"], note[\"note_number\"], NOTHING))\n    if not isinstance(invoice, dict) or invoice.get(\"invoice_number\") != found[\"invoice_number\"]:\n        raise SystemExit(\"The invoice that was read is not %s. %s\" % (found[\"invoice_number\"], NOTHING))\n    return note, order, receipt[0], invoice, found\n\n\ndef _names_item(remark, item):\n    words = re.findall(r\"[a-z]+\", remark.lower())\n    return all(any(w.startswith(part) or (len(w) > 2 and part.startswith(w)) for w in words)\n               for part in re.findall(r\"[a-z]+\", item.lower()))\n\n\ndef _damaged(remark, item):\n    text = remark.lower()\n    return (re.search(r\"\\brefus\\w*\", text) is not None and any(re.search(r\"\\b%s\\b\" % w, text) for w in DAMAGE_WORDS)\n            and _names_item(remark, item))\n\n\ndef compare(note, order, receipt, invoice, found):\n    \"\"\"Every line of the note against the order and the receipt: the rows of the table, the claim lines, and the\n    sentence on the invoice.\"\"\"\n    remark = _plain(note.get(\"remarks_at_delivery\") or \"\")\n    on_order = {x[\"item\"]: x for x in order[\"lines\"]}\n    booked = {}\n    for x in receipt.get(\"lines\", []):\n        booked[x[\"item\"]] = booked.get(x[\"item\"], Fraction(0)) + _d(x[\"quantity_received\"])\n    on_note = {x[\"item\"] for x in note[\"lines\"]}\n    units = {x[\"item\"]: x[\"unit\"] for x in receipt.get(\"lines\", [])}\n    extra = [(item, q, units[item]) for item, q in booked.items() if item not in on_order and item not in on_note]\n    rows, lines = [], []\n    for x in note[\"lines\"]:\n        item, unit, says = x[\"item\"], x[\"unit\"], _d(x[\"quantity_delivered\"])\n        got = booked.get(item, Fraction(0))\n        o = on_order.get(item)\n        row = {\"item\": item, \"ordered\": _qty(o[\"quantity_ordered\"], unit) if o else \"none\", \"note\": _qty(says, unit),\n               \"booked\": _qty(got, unit), \"result\": \"agrees\", \"claimed\": \"\", \"amount\": \"\"}\n        if o is None:\n            row[\"result\"] = \"not on the order\"\n        elif got > says:\n            row[\"result\"] = \"booked in above the note\"\n        elif got < says:\n            short = says - got\n            kind = (\"damaged\" if _damaged(remark, item) else \"wrong_item\" if got == 0 and extra else \"short_delivery\")\n            amount = short * _d(o[\"unit_price\"])\n            lines.append({\"kind\": kind, \"item\": item, \"note_says\": _qty(says, unit), \"received\": _qty(got, unit),\n                          \"quantity_claimed\": float(short), \"unit\": unit, \"amount_claimed\": float(round(amount * 100) / 100)})\n            row.update(result=KIND_WORDS[kind], claimed=_qty(short, unit), amount=_money(amount))\n        rows.append(row)\n    for item, q, unit in extra:\n        rows.append({\"item\": item, \"ordered\": \"none\", \"note\": \"nothing\", \"booked\": _qty(q, unit), \"result\": \"not on the order\",\n                     \"claimed\": \"\", \"amount\": \"\"})\n    if invoice.get(\"po_number\") != note[\"po_number\"]:\n        said = \"No invoice refers to this order yet.\"\n    else:\n        billed = {}\n        for x in invoice.get(\"lines\", []):\n            billed[x[\"item\"]] = billed.get(x[\"item\"], Fraction(0)) + _d(x[\"quantity\"])\n        over = [(item, q) for item, q in billed.items() if q > booked.get(item, Fraction(0))]\n        billed_units = {x[\"item\"]: x[\"unit\"] for x in invoice.get(\"lines\", [])}\n        if over:\n            said = \"Invoice %s bills %s. Booked in: %s. That is for accounts payable to hold against the invoice.\" % (\n                invoice[\"invoice_number\"], \" and \".join(\"%s of %s\" % (_qty(q, billed_units[i]), i) for i, q in over),\n                \" and \".join(\"%s of %s\" % (_qty(booked.get(i, Fraction(0)), billed_units[i]), i) for i, _ in over))\n        else:\n            said = \"Invoice %s bills no more than was booked in.\" % invoice[\"invoice_number\"]\n        if len(found.get(\"invoices_for_the_order\") or []) > 1:\n            said += \" It is the latest of %d invoices that refer to this order: %s.\" % (\n                len(found[\"invoices_for_the_order\"]), \", \".join(found[\"invoices_for_the_order\"]))\n    return {\"remark\": remark, \"rows\": rows, \"lines\": lines, \"extra\": extra, \"invoice\": said}\n\n\ndef claim_message(note, c):\n    \"\"\"The claim to the supplier, written from the records: every claimed line with its figures, the remark quoted.\"\"\"\n    if not c[\"lines\"]:\n        return \"\"\n    total = sum((_d(x[\"amount_claimed\"]) for x in c[\"lines\"]), Fraction(0))\n    out = [\"Delivery note %s, purchase order %s, delivered on %s.\" % (note[\"note_number\"], note[\"po_number\"], note[\"delivered_on\"])]\n    for x in c[\"lines\"]:\n        out.append(\"%s: the note says %s, booked in %s. We claim %s, %s net.\" % (\n            x[\"item\"], x[\"note_says\"], x[\"received\"], _qty(x[\"quantity_claimed\"], x[\"unit\"]), _money(x[\"amount_claimed\"])))\n    for item, q, unit in c[\"extra\"]:\n        out.append(\"Booked in and not on the order: %s of %s.\" % (_qty(q, unit), item))\n    if c[\"remark\"]:\n        out.append('Written on the note at the dock: \"%s\"' % c[\"remark\"])\n    out.append(\"Please send a credit note for %s net, or the missing goods, and tell us which.\" % _money(total))\n    out.append(SIGNATURE)\n    return \"\\n\".join(out)\n\n\ndef save_body(note, order, receipts, invoice, found):\n    \"\"\"The fields of save_discrepancy_claim, each given to the Tool step as its own argument.\"\"\"\n    note, order, receipt, invoice, found = _checked(note, order, receipts, invoice, found)\n    c = compare(note, order, receipt, invoice, found)\n    differs = [r for r in c[\"rows\"] if r[\"result\"] != \"agrees\"]\n    step = \"send_claim\" if c[\"lines\"] else \"refer_to_the_buyer\" if differs else \"no_claim\"\n    total = sum((_d(x[\"amount_claimed\"]) for x in c[\"lines\"]), Fraction(0))\n    if c[\"lines\"]:\n        summary = \"%s against %s and %s: %s. %s net claimed.\" % (\n            note[\"note_number\"], note[\"po_number\"], note[\"receipt_id\"],\n            \", \".join(\"%s on %s\" % (KIND_WORDS[x[\"kind\"]], x[\"item\"]) for x in c[\"lines\"]), _money(total))\n    elif differs:\n        summary = \"%s against %s and %s: nothing to claim, and %s for the buyer.\" % (\n            note[\"note_number\"], note[\"po_number\"], note[\"receipt_id\"], \", \".join(\"%s %s\" % (r[\"item\"], r[\"result\"]) for r in differs))\n    else:\n       \
+      \ summary = \"%s against %s and %s: %s\" % (note[\"note_number\"], note[\"po_number\"], note[\"receipt_id\"], NO_CLAIM)\n    return {\"note_number\": note[\"note_number\"], \"lines\": c[\"lines\"], \"proposed_next_step\": step,\n            \"message\": claim_message(note, c), \"summary\": summary, \"drafted_by\": AUTHOR}\n\n\ndef render_reply(note, order, receipts, invoice, found, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the claim that was built was saved.\"\"\"\n    body = save_body(note, order, receipts, invoice, found)\n    note, order, receipt, invoice, found = _checked(note, order, receipts, invoice, found)\n    c = compare(note, order, receipt, invoice, found)\n    saved = _loaded(saved)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The purchasing system did not say that the check of %s was saved. No reply was written. %s\"\n                         % (note[\"note_number\"], said))\n    if (any(draft.get(k) != body[k] for k in (\"lines\", \"proposed_next_step\", \"message\", \"summary\"))\n            or draft.get(\"drafted_by\") != AUTHOR):\n        raise SystemExit(\"The saved claim of %s, version %s, does not hold the check that was built. No reply was written. \"\n                         \"Read the claims on the delivery note before relying on any of them.\" % (note[\"note_number\"], draft[\"version\"]))\n    buyer = _plain(order.get(\"buyer\") or \"\")\n    out = [\"Delivery note\",\n           \"%s from %s, for purchase order %s, delivered on %s, booked in as goods receipt %s. Buyer named on the order: %s.\" % (\n               note[\"note_number\"], _plain(note[\"supplier_name\"]), note[\"po_number\"], note[\"delivered_on\"], note[\"receipt_id\"],\n               buyer or \"none\"),\n           \"\", \"Set against the order and the receipt\", \"\",\n           \"| Item | Ordered | Note says delivered | Booked in | Result | Quantity claimed | Amount claimed (USD, net) |\",\n           \"|---|---|---|---|---|---|---|\"]\n    out += [\"| %s | %s | %s | %s | %s | %s | %s |\" % (_plain(r[\"item\"]), r[\"ordered\"], r[\"note\"], r[\"booked\"], r[\"result\"],\n                                                    r[\"claimed\"] or \"-\", r[\"amount\"] or \"-\") for r in c[\"rows\"]]\n    out += [\"\", \"Written on the note at the dock\", '\"%s\"' % c[\"remark\"] if c[\"remark\"] else \"Nothing.\",\n            \"\", \"The invoice\", c[\"invoice\"],\n            \"\", \"Draft claim. Not sent.\"]\n    out += body[\"message\"].split(\"\\n\") if body[\"message\"] else [NO_CLAIM]\n    out += [\"\", \"For a person to decide\"]\n    total = sum((_d(x[\"amount_claimed\"]) for x in c[\"lines\"]), Fraction(0))\n    if c[\"lines\"]:\n        line = \"The claim is ready for a receiving or accounts lead to send: %s net in all. The buyer named on %s is %s.\" % (\n            _money(total), note[\"po_number\"], buyer or \"not given\")\n    elif body[\"proposed_next_step\"] == \"refer_to_the_buyer\":\n        line = \"There is nothing to claim. The lines that do not agree go to the buyer named on %s, %s.\" % (note[\"po_number\"], buyer or \"not given\")\n    else:\n        line = \"There is nothing to claim.\"\n    for item, q, unit in c[\"extra\"]:\n        line += \" What happens to the %s of %s, which is not on the order, is for a person to decide with the buyer.\" % (_qty(q, unit), item)\n    out += [line, \"\", \"Draft: version %s of the claim is saved on delivery note %s. Nothing was sent.\" % (draft[\"version\"], note[\"note_number\"]),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nnote = {{n_get_delivery_note}}\norder = {{n_get_purchase_order}}\nreceipts = {{n_list_goods_receipts}}\ninvoice = {{n_get_supplier_invoice}}\nfound = r'''$n_find_the_order.result'''\nsaved = {{n_save_discrepancy_claim}}\nprint(render_reply(note, order, receipts, invoice, found, saved), end=\"\")\n"
+  position:
+    x: 2720
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2980
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_note
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_note
+  target: n_get_delivery_note
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_delivery_note
+  target: n_list_supplier_invoices
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_list_supplier_invoices
+  target: n_find_the_order
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_find_the_order
+  target: n_get_purchase_order
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_get_purchase_order
+  target: n_list_goods_receipts
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_list_goods_receipts
+  target: n_get_supplier_invoice
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_get_supplier_invoice
+  target: n_check_the_note
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_check_the_note
+  target: n_save_discrepancy_claim
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e10
+  source: n_save_discrepancy_claim
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e11
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

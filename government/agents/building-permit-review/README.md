@@ -6,7 +6,7 @@ Sets the figures of a building permit application's drawings against the authori
 |---|---|
 | Type and form | Workflow, event-triggered agent |
 | What starts it | A building permit application being submitted, or handed to the desk |
-| How people meet it | A building permit: the Licensing desk. Staff can also start it from Work Room, Automations |
+| How people meet it | A building permit: the Licensing desk. Staff can also start it from Work Room, Automations with the form |
 | Reads from | The authority's licensing system: the application with the drawings' figures, the neighbour notice and the objections, the premises from the registry with its zone and heritage flag, each objector's vulnerability flag and the system's measure of each rule, in one read |
 | Changes | Saves a draft review. The draft issues no permit and leaves the application and its status as they were |
 
@@ -27,48 +27,36 @@ Sets the figures of a building permit application's drawings against the authori
 - Change the application or its status, or write to the applicant or an objector.
 - Work out a coverage, a margin, a parking figure or a date of its own, or mark a rule by its own reading.
 - Take a zone, a plot or a limit for a site the registry does not hold.
-- Guarantee the same words on every run. The review is a draft for the building control officer. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The authority's licensing system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review's read already gives the zone limits, the premises from the registry and each objector's vulnerability flag, so the agent reads neither the building rules nor the registry apart.
-- The Licensing desk, which sends the application's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step.
+- The authority's licensing system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review's read already gives the zone limits, the premises from the registry and each objector's vulnerability flag, so the workflow reads neither the building rules nor the registry apart.
+- A tool approval policy that auto-approves `save_building_permit_review`, which only writes a draft.
+- The Licensing desk, which sends the application's id, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_building_permit_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft building permit review. For the building control officer. Not issued.", a six-column table (the first column is # and the sixth is called Mark; the Rule cell gives the rule's id and title) with one row for each rule the system measures and a row of its own for each vulnerable objector, and a last line that starts "Proposal:".
-5. The ten tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Building Permit Review (automation)".
-- **The form.** One field, "Building permit application": the application's id.
-- **What a run does.** One work step hands the agent the message "Review building permit application" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a building permit application is submitted, the arrival `building-permit-application` calls the workflow's webhook with the application's id. On the invented authority, `POST /admin/simulate/building-permit-application` makes one arrive, numbered from `BPA-5351`. Its neighbour notice is sent 28 days before it arrives, so its comment period has ended. The garden room and the loft conversion meet every rule; the rear extension fails BR-1 and BR-4.
+- **Where staff start it.** In Work Room, Automations, as "Building Permit Review". One field, "Building permit application": the application's id.
+- **What else starts it.** A webhook. When a building permit application is submitted, the arrival `building-permit-application` calls the workflow's webhook with the application's id. On the simulated authority, `POST /admin/simulate/building-permit-application` makes one arrive, numbered from `BPA-5351`. Its neighbour notice is sent 28 days before it arrives, so its comment period has ended. The garden room and the loft conversion meet every rule; the rear extension fails BR-1 and BR-4.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
+- **The reply.** It keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft building permit review. For the building control officer. Not issued.", a six-column table (the first column is # and the sixth is called Mark; the Rule cell gives the rule's id and title) with one row for each rule the system measures and a row of its own for each vulnerable objector, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
+- **An application the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
-Against the invented authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `BPA-5301`: a new three-storey building at 5 Tannery Yard. Coverage 63.0% against 60%, the east side 0.2 m short and one parking space short: three rules not met. The front setback is exactly on the limit and met. The objector `RES-3131` has the registry's vulnerability flag, a registered disability, and takes a row of her own. Proposal: back to the applicant.
 - `BPA-5302`: a two-storey rear extension at 11 Heron Close. A side exactly on the limit; the fire escape rule does not apply at two storeys. Every rule met.
 - `BPA-5303`: a roof extension at 14 Quay Street, in the heritage area. The drawings give 13.1 m and the form 11.8 m, either side of the heritage limit of 12.0 m: disagree. Zinc cladding is not in the heritage palette. Proposal: the records disagree.
 - `BPA-5304`: a floating pontoon at Berth 4, Old Harbour quay, which the registry holds no premises for: six rules silent. Proposal: the rules do not cover it.
 - `BPA-5305`: a workshop extension with a coverage of 75.0%, exactly on the industrial limit. Every rule met.
-- `BPA-5399`: the system holds no such application. Two sentences, and nothing is saved.
+- `BPA-5399`: the system holds no such application. The run ends at its read step with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented authority is invented.
+Everyone and everything in the simulated authority is simulated.
 
 ## Where it stops for a person
 

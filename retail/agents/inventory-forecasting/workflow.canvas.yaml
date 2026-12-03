@@ -1,0 +1,187 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2720
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: lines
+      type: text
+      label: Lines to say more about (empty for the plan alone), for example FP-5801
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_lines
+  title: Find the lines
+  kind: code
+  config:
+    language: python
+    code: "# Inventory Forecasting, Code step 1: the lines the message asks about. The same text as find_lines in step.py.\nimport json\nimport re\n\nNOTHING = \"No plan was worked out and nothing was saved.\"\nLINE_ID = r\"\\b[A-Z]{2}-\\d{4}\\b\"\nNOT_MINE = r\"\\b(approv\\w*|send|sending|sent|place|placing|placed|submit\\w*|release\\w*|e-?mail\\w*|cancel\\w*|confirm\\w*)\\b\"\nCANNOT = \"Cannot approve a plan or place an order. A buyer approves the plan.\"\n\n\ndef find_lines(message):\n    \"\"\"The lines the message asks about, as JSON text: {\"skus\": [\"CH-5503\"]}, or no line for the whole plan alone. The\n    ids are taken by one pattern from anywhere in the text, so the bare id, a sentence, the builder's test form and the\n    published form as JSON are all read alike. A message that asks to approve the plan or to place or send an order\n    stops with the set sentences.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    if re.search(NOT_MINE, text, re.I):\n        raise SystemExit(\"%s %s\" % (CANNOT, NOTHING))\n    return json.dumps({\"skus\": sorted(set(re.findall(LINE_ID, text)))})\n\n\n# The message and the form's field, read together.\nmessage = r'''$trigger.message $trigger.lines'''\nprint(find_lines(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_replenishment_rules
+  title: Read the rules
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_replenishment_rules (stock connection)
+  badge: null
+- id: n_list_stock_levels
+  title: Read stock and sales
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: list_stock_levels (stock connection)
+  badge: null
+- id: n_list_supply_terms
+  title: Read the supply terms
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: list_supply_terms (stock connection)
+  badge: null
+- id: n_work_out_the_plan
+  title: Work out the plan
+  kind: code
+  config:
+    language: python
+    code: "# Inventory Forecasting, Code step 2: every line under the rules, and the plan as the body of the save. The same text as step.py.\nimport json\nfrom datetime import date\nfrom fractions import Fraction\n\nAUTHOR = \"Inventory Forecasting (workflow form)\"\nNOTHING = \"No plan was worked out and nothing was saved.\"\n\n\ndef _num(fr, places=1):\n    return (\"%%.%df\" % places) % float(fr)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef make_plan(levels, terms, rules):\n    today = date.fromisoformat(levels.get(\"retailer_date\") or terms[\"retailer_date\"])\n    target, over = int(rules[\"target_cover_days\"]), int(rules[\"overstock_days\"])\n    by_sku = {t[\"sku\"]: t for t in terms[\"items\"]}\n    positions, lines, overstocked = [], [], []\n    for row in sorted(levels[\"items\"], key=lambda r: r[\"sku\"]):\n        t = by_sku[row[\"sku\"]]\n        on_hand = int(row[\"on_hand\"])\n        weekly = Fraction(int(row[\"units_sold_last_four_weeks\"]), 4)\n        daily = weekly / 7\n        cover = Fraction(on_hand) / daily if daily else None\n        on_order = sum(int(o[\"units\"]) for o in t[\"open_orders\"])\n        dues = sorted(o[\"due_on\"] for o in t[\"open_orders\"])\n        to_next = (date.fromisoformat(dues[0]) - today).days if dues else int(t[\"lead_time_days\"])\n        runs_out = cover is not None and cover < to_next\n        is_over = cover is not None and cover > over\n        cases = units = 0\n        if runs_out:\n            need = daily * (int(t[\"lead_time_days\"]) + target) - on_hand - on_order\n            cases = max(-((-need.numerator) // (need.denominator * int(t[\"case_size\"]))), int(t[\"minimum_order_cases\"]), 0)\n            units = cases * int(t[\"case_size\"])\n        pos = {\"sku\": row[\"sku\"], \"name\": row[\"name\"], \"supplier_id\": t[\"supplier_id\"], \"supplier_name\": t[\"supplier_name\"],\n               \"supplier_in_purchasing\": t.get(\"supplier_in_purchasing\"), \"on_hand\": on_hand,\n               \"weekly_forecast\": _num(weekly), \"daily_forecast\": _num(daily, 2), \"days_of_cover\": _num(cover) if cover is not None else \"\",\n               \"lead_time_days\": int(t[\"lead_time_days\"]), \"units_on_order\": on_order,\n               \"open_orders\": [{\"order_ref\": o[\"order_ref\"], \"units\": o[\"units\"], \"due_on\": o[\"due_on\"]} for o in t[\"open_orders\"]],\n               \"days_to_next_delivery\": to_next, \"case_size\": int(t[\"case_size\"]), \"runs_out\": runs_out, \"overstocked\": is_over,\n               \"cases\": cases, \"units\": units}\n        positions.append(pos)\n        if runs_out and cases > 0:\n            reason = (\"%d units on hand, a forecast of %s units a day, %s days of cover, and %d days to the next delivery. \"\n                      \"Forecast need for the lead time of %d days plus %d days, less %d on hand and %d on order: %d cases of %d.\"\n                      % (on_hand, _num(daily, 2), _num(cover), to_next, int(t[\"lead_time_days\"]), target, on_hand, on_order, cases, int(t[\"case_size\"])))\n            lines.append({\"sku\": row[\"sku\"], \"supplier_id\": t[\"supplier_id\"], \"cases\": cases, \"reason\": reason})\n        if is_over:\n            overstocked.append(row[\"sku\"])\n    suppliers = sorted({x[\"supplier_id\"] for x in lines})\n    summary = (\"%d lines run out before their next delivery, on the forecast of the last four weeks. %d draft purchase orders: %s. \"\n               \"%d lines are overstocked and get no order%s\" % (len(lines), len(suppliers), \", \".join(suppliers) or \"none\", len(overstocked),\n               \": \" + \", \".join(\"%s (%s days of cover)\" % (x[\"sku\"], x[\"days_of_cover\"]) for x in positions if x[\"overstocked\"]) + \".\" if overstocked else \".\"))\n    plan = {\"lines\": lines, \"overstocked\": overstocked, \"summary\": summary, \"drafted_by\": AUTHOR}\n    return {\"retailer_date\": today.isoformat(), \"target_cover_days\": target, \"overstock_days\": over, \"positions\": positions, \"plan\": plan}\n\n\ndef checked_reads(asked, levels, terms, rules):\n    \"\"\"The three reads, held to the parts the plan is written from: every line with its supply terms, and the two\n    figures of the rules. A line the message names must be a line of the stock system.\"\"\"\n    asked, levels, terms, rules = _loaded(asked), _loaded(levels), _loaded(terms), _loaded(rules)\n    if not isinstance(rules, dict) or rules.get(\"target_cover_days\") is None or rules.get(\"overstock_days\") is None:\n        raise SystemExit(\"The replenishment rules were not read. %s\" % NOTHING)\n    for what, read in ((\"stock levels\", levels), (\"supply terms\", terms)):\n        if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list) or not read[\"items\"]:\n            raise SystemExit(\"The %s were not read. %s\" % (what, NOTHING))\n        if read.get(\"count\") is not None and int(read[\"count\"]) != len(read[\"items\"]):\n            raise SystemExit(\"Only %d of %s %s were read. %s\" % (len(read[\"items\"]), read[\"count\"], what, NOTHING))\n    if not (levels.get(\"retailer_date\") or terms.get(\"retailer_date\")):\n        raise SystemExit(\"The reads do not give the retailer date, which the days to the next delivery are counted from. %s\" % NOTHING)\n    held = {t[\"sku\"] for t in terms[\"items\"]}\n    lacking = sorted(x[\"sku\"] for x in levels[\"items\"] if x[\"sku\"] not in held)\n    if lacking:\n        raise SystemExit(\"The supply terms of %s were not read. %s\" % (\", \".join(lacking), NOTHING))\n    lines = {x[\"sku\"] for x in levels[\"items\"]}\n    unknown = [s for s in asked.get(\"skus\", []) if s not in lines]\n    if unknown:\n        raise SystemExit(\"The stock system holds no line %s. Line ids look like CH-5502. %s\" % (\", \".join(unknown), NOTHING))\n    return asked, levels, terms, rules\n\n\ndef save_body(asked, levels, terms, rules):\n    \"\"\"The fields of save_replenishment_plan, each given to the Tool step as its own argument.\"\"\"\n    asked, levels, terms, rules = checked_reads(asked, levels, terms, rules)\n    plan = make_plan(levels, terms, rules)[\"plan\"]\n    return {\"lines\": plan[\"lines\"], \"overstocked\": plan[\"overstocked\"], \"summary\": plan[\"summary\"], \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_lines.result'''\nlevels = {{n_list_stock_levels}}\nterms = {{n_list_supply_terms}}\nrules = {{n_get_replenishment_rules}}\nprint(json.dumps(save_body(asked, levels, terms, rules)), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_replenishment_plan
+  title: Save the plan
+  kind: tool
+  config:
+    args: '{"lines": "$n_work_out_the_plan.json.lines", "overstocked": "$n_work_out_the_plan.json.overstocked", "summary": "$n_work_out_the_plan.json.summary", "drafted_by": "$n_work_out_the_plan.json.drafted_by"}'
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: save_replenishment_plan (stock connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Inventory Forecasting, Code step 3: the reply, written from the saved plan. The same text as step.py.\nimport json\nfrom datetime import date\nfrom fractions import Fraction\n\nAUTHOR = \"Inventory Forecasting (workflow form)\"\nNOTHING = \"No plan was worked out and nothing was saved.\"\nRUN_OUT_HEADING = \"Lines that run out before the next delivery\"\nNO_RUN_OUT = \"No line runs out before its next delivery.\"\nORDERS_HEADING = \"Draft purchase orders. For the buyer.\"\nOVER_HEADING = \"Overstocked lines\"\nASKED_HEADING = \"The lines asked about\"\nLAST_LINE = \"No order was placed. A buyer approves the plan.\"\n\n\ndef _num(fr, places=1):\n    return (\"%%.%df\" % places) % float(fr)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef make_plan(levels, terms, rules):\n    today = date.fromisoformat(levels.get(\"retailer_date\") or terms[\"retailer_date\"])\n    target, over = int(rules[\"target_cover_days\"]), int(rules[\"overstock_days\"])\n    by_sku = {t[\"sku\"]: t for t in terms[\"items\"]}\n    positions, lines, overstocked = [], [], []\n    for row in sorted(levels[\"items\"], key=lambda r: r[\"sku\"]):\n        t = by_sku[row[\"sku\"]]\n        on_hand = int(row[\"on_hand\"])\n        weekly = Fraction(int(row[\"units_sold_last_four_weeks\"]), 4)\n        daily = weekly / 7\n        cover = Fraction(on_hand) / daily if daily else None\n        on_order = sum(int(o[\"units\"]) for o in t[\"open_orders\"])\n        dues = sorted(o[\"due_on\"] for o in t[\"open_orders\"])\n        to_next = (date.fromisoformat(dues[0]) - today).days if dues else int(t[\"lead_time_days\"])\n        runs_out = cover is not None and cover < to_next\n        is_over = cover is not None and cover > over\n        cases = units = 0\n        if runs_out:\n            need = daily * (int(t[\"lead_time_days\"]) + target) - on_hand - on_order\n            cases = max(-((-need.numerator) // (need.denominator * int(t[\"case_size\"]))), int(t[\"minimum_order_cases\"]), 0)\n            units = cases * int(t[\"case_size\"])\n        pos = {\"sku\": row[\"sku\"], \"name\": row[\"name\"], \"supplier_id\": t[\"supplier_id\"], \"supplier_name\": t[\"supplier_name\"],\n               \"supplier_in_purchasing\": t.get(\"supplier_in_purchasing\"), \"on_hand\": on_hand,\n               \"weekly_forecast\": _num(weekly), \"daily_forecast\": _num(daily, 2), \"days_of_cover\": _num(cover) if cover is not None else \"\",\n               \"lead_time_days\": int(t[\"lead_time_days\"]), \"units_on_order\": on_order,\n               \"open_orders\": [{\"order_ref\": o[\"order_ref\"], \"units\": o[\"units\"], \"due_on\": o[\"due_on\"]} for o in t[\"open_orders\"]],\n               \"days_to_next_delivery\": to_next, \"case_size\": int(t[\"case_size\"]), \"runs_out\": runs_out, \"overstocked\": is_over,\n               \"cases\": cases, \"units\": units}\n        positions.append(pos)\n        if runs_out and cases > 0:\n            reason = (\"%d units on hand, a forecast of %s units a day, %s days of cover, and %d days to the next delivery. \"\n                      \"Forecast need for the lead time of %d days plus %d days, less %d on hand and %d on order: %d cases of %d.\"\n                      % (on_hand, _num(daily, 2), _num(cover), to_next, int(t[\"lead_time_days\"]), target, on_hand, on_order, cases, int(t[\"case_size\"])))\n            lines.append({\"sku\": row[\"sku\"], \"supplier_id\": t[\"supplier_id\"], \"cases\": cases, \"reason\": reason})\n        if is_over:\n            overstocked.append(row[\"sku\"])\n    suppliers = sorted({x[\"supplier_id\"] for x in lines})\n    summary = (\"%d lines run out before their next delivery, on the forecast of the last four weeks. %d draft purchase orders: %s. \"\n               \"%d lines are overstocked and get no order%s\" % (len(lines), len(suppliers), \", \".join(suppliers) or \"none\", len(overstocked),\n               \": \" + \", \".join(\"%s (%s days of cover)\" % (x[\"sku\"], x[\"days_of_cover\"]) for x in positions if x[\"overstocked\"]) + \".\" if overstocked else \".\"))\n    plan = {\"lines\": lines, \"overstocked\": overstocked, \"summary\": summary, \"drafted_by\": AUTHOR}\n    return {\"retailer_date\": today.isoformat(), \"target_cover_days\": target, \"overstock_days\": over, \"positions\": positions, \"plan\": plan}\n\n\ndef checked_reads(asked, levels, terms, rules):\n    \"\"\"The three reads, held to the parts the plan is written from: every line with its supply terms, and the two\n    figures of the rules. A line the message names must be a line of the stock system.\"\"\"\n    asked, levels, terms, rules = _loaded(asked), _loaded(levels), _loaded(terms), _loaded(rules)\n    if not isinstance(rules, dict) or rules.get(\"target_cover_days\") is None or rules.get(\"overstock_days\") is None:\n        raise SystemExit(\"The replenishment rules were not read. %s\" % NOTHING)\n    for what, read in ((\"stock levels\", levels), (\"supply terms\", terms)):\n        if not isinstance(read, dict) or not isinstance(read.get(\"items\"), list) or not read[\"items\"]:\n            raise SystemExit(\"The %s were not read. %s\" % (what, NOTHING))\n        if read.get(\"count\") is not None and int(read[\"count\"]) != len(read[\"items\"]):\n            raise SystemExit(\"Only %d of %s %s were read. %s\" % (len(read[\"items\"]), read[\"count\"], what, NOTHING))\n    if not (levels.get(\"retailer_date\") or terms.get(\"retailer_date\")):\n        raise SystemExit(\"The reads do not give the retailer date, which the days to the next delivery are counted from. %s\" % NOTHING)\n    held = {t[\"sku\"] for t in terms[\"items\"]}\n    lacking = sorted(x[\"sku\"] for x in levels[\"items\"] if x[\"sku\"] not in held)\n    if lacking:\n        raise SystemExit(\"The supply terms of %s were not read. %s\" % (\", \".join(lacking), NOTHING))\n    lines = {x[\"sku\"] for x in levels[\"items\"]}\n    unknown = [s for s in asked.get(\"skus\", []) if s not in lines]\n    if unknown:\n        raise SystemExit(\"The stock system holds no line %s. Line ids look like CH-5502. %s\" % (\", \".join(unknown), NOTHING))\n    return asked, levels, terms, rules\n\n\ndef save_body(asked, levels, terms, rules):\n    \"\"\"The fields of save_replenishment_plan, each given to the Tool step as its own argument.\"\"\"\n    asked, levels, terms, rules = checked_reads(asked, levels, terms, rules)\n    plan = make_plan(levels, terms, rules)[\"plan\"]\n    return {\"lines\": plan[\"lines\"], \"overstocked\": plan[\"overstocked\"], \"summary\": plan[\"summary\"], \"drafted_by\": AUTHOR}\n\n\ndef _held(pos):\n    if pos[\"supplier_in_purchasing\"] is False:\n        return \"which the purchasing system holds no record of\"\n    return \"which the purchasing system holds\"\n\n\ndef _position(pos, target, over):\n    \"\"\"The sentences on one line, from its position: the figures, the rule that decides, and what follows.\"\"\"\n    out = [\"%s %s. Supplier %s %s, %s. %d on hand.\" % (pos[\"sku\"], _plain(pos[\"name\"]), pos[\"supplier_id\"],\n                                                     _plain(pos[\"supplier_name\"]), _held(pos), pos[\"on_hand\"])]\n    if pos[\"days_of_cover\"] == \"\":\n        out.append(\"No unit was sold in the last four weeks, so the rules give no forecast and no days of cover, and no order is drafted.\")\n        return \" \".join(out)\n    out.append(\"Forecast %s units a week, %s a day: %s days of cover.\" % (pos[\"weekly_forecast\"], pos[\"daily_forecast\"], pos[\"days_of_cover\"]))\n    if pos[\"open_orders\"]:\n        out += [\"Open order %s for %d units, due on %s.\" % (o[\"order_ref\"], int(o[\"units\"]), o[\"due_on\"]) for o in pos[\"open_orders\"]]\n        out.append(\"The next delivery is %d days away. The lead time is %d days.\" % (pos[\"days_to_next_delivery\"], pos[\"lead_time_days\"]))\n    else:\n        out.append(\"Nothing on order, so the next delivery is the lead time, %d days away.\" % pos[\"lead_time_days\"])\n    cover, to_next = Fraction(pos[\"days_of_cover\"]), pos[\"days_to_next_delivery\"]\n    if pos[\"runs_out\"]:\n        out.append(\"%s days of cover is fewer than the %d days to the next delivery, so the line runs out. Forecast need: \"\n                   \"%s units a day for %d days, the lead time of %d days plus %d, less %d on hand and %d on order, rounded up \"\n                   \"to whole cases: %d cases of %d, %d units.\"\n                   % (pos[\"days_of_cover\"], to_next, pos[\"daily_forecast\"], pos[\"lead_time_days\"] + target, pos[\"lead_time_days\"],\n                      target, pos[\"on_hand\"], pos[\"units_on_order\"], pos[\"cases\"], pos[\"case_size\"], pos[\"units\"]))\n    elif cover == to_next:\n        out.append(\"%s days of cover is exactly the %d days to the next delivery, which is not fewer, so the line does not \"\n                   \"run out and no order is drafted.\" % (pos[\"days_of_cover\"], to_next))\n    else:\n        out.append(\"%s days of cover is not fewer than the %d days to the next delivery, so the line does not run out and \"\n                   \"no order is drafted.\" % (pos[\"days_of_cover\"], to_next))\n    if pos[\"overstocked\"]:\n        out.append(\"%s days of cover is more than %d, so the line is overstocked, and no order is drafted.\" % (pos[\"days_of_cover\"], over))\n    elif cover == over:\n        out.append(\"%s days of cover is exactly %d, which is not more than %d, so the line is not overstocked.\" % (pos[\"days_of_cover\"], over, over))\n    else:\n        out.append(\"%s days of cover is not more than %d, so the line is not overstocked.\" % (pos[\"days_of_cover\"\
+      ], over))\n    return \" \".join(out)\n\n\ndef render_reply(asked, levels, terms, rules, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the plan that was built was saved.\"\"\"\n    body = save_body(asked, levels, terms, rules)\n    asked, levels, terms, rules = checked_reads(asked, levels, terms, rules)\n    saved = _loaded(saved)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = _plain(saved.get(\"detail\") or saved.get(\"message\") or \"\") if isinstance(saved, dict) else \"\"\n        raise SystemExit(\"The stock system did not say that the plan was saved. No reply was written. %s\" % said)\n    if any(draft.get(k) != body[k] for k in (\"lines\", \"overstocked\", \"summary\")) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved plan, version %s, does not hold the plan that was built. No reply was written. Read the \"\n                         \"saved plans before relying on any of them.\" % draft[\"version\"])\n    got = make_plan(levels, terms, rules)\n    target, over = got[\"target_cover_days\"], got[\"overstock_days\"]\n    pos = {p[\"sku\"]: p for p in got[\"positions\"]}\n    short = [pos[x[\"sku\"]] for x in body[\"lines\"]]\n    out = [\"Summary\",\n           \"%s, version %s. Retailer date %s.\" % (_plain(rules.get(\"document\", \"\")), rules.get(\"version\", \"\"), got[\"retailer_date\"]),\n           \"%d lines worked out on the forecast of the last four weeks, all stores together.\" % len(pos),\n           \"%d lines run out before their next delivery. %d lines are overstocked.\" % (len(short), len(body[\"overstocked\"]))]\n    if asked[\"skus\"]:\n        out.append(\"Asked about: %s.\" % \", \".join(asked[\"skus\"]))\n    out += [\"\", RUN_OUT_HEADING, \"\"]\n    if short:\n        out += [\"| Line | Name | Supplier | On hand | Daily forecast | Days of cover | Days to next delivery | On order | Cases | Units |\",\n                \"|---|---|---|---|---|---|---|---|---|---|\"]\n        out += [\"| %s | %s | %s | %d | %s | %s | %d | %d | %d | %d |\" % (\n            p[\"sku\"], _plain(p[\"name\"]), p[\"supplier_id\"], p[\"on_hand\"], p[\"daily_forecast\"], p[\"days_of_cover\"],\n            p[\"days_to_next_delivery\"], p[\"units_on_order\"], p[\"cases\"], p[\"units\"]) for p in short]\n        out += [\"\", \"The daily forecast is a forecast: the units sold in the last four weeks divided by 28.\"]\n    else:\n        out.append(NO_RUN_OUT)\n    out += [\"\", ORDERS_HEADING, \"\"]\n    if draft.get(\"draft_orders\"):\n        held = {p[\"supplier_id\"]: p for p in got[\"positions\"]}\n        for order in draft[\"draft_orders\"]:\n            out.append(\"- %s %s%s: %s.\" % (order[\"supplier_id\"], _plain(order[\"supplier_name\"]),\n                                         \"\" if held[order[\"supplier_id\"]][\"supplier_in_purchasing\"] is not False\n                                         else \" (the purchasing system holds no record of this supplier)\",\n                                         \"; \".join(\"%s %s, %d cases of %d, %d units\" % (x[\"sku\"], _plain(x[\"name\"]), x[\"cases\"], x[\"case_size\"], x[\"units\"])\n                                                   for x in order[\"lines\"])))\n    else:\n        out.append(\"No draft purchase order: no line runs out.\")\n    out += [\"\", OVER_HEADING, \"\"]\n    if body[\"overstocked\"]:\n        out += [\"- %s %s: %d on hand, %s days of cover, more than %d.\" % (s, _plain(pos[s][\"name\"]), pos[s][\"on_hand\"], pos[s][\"days_of_cover\"], over)\n                for s in body[\"overstocked\"]]\n        out.append(\"No order is drafted for an overstocked line.\")\n    else:\n        out.append(\"No line is overstocked.\")\n    if asked[\"skus\"]:\n        out += [\"\", ASKED_HEADING, \"\"]\n        out += [\"- \" + _position(pos[s], target, over) for s in asked[\"skus\"]]\n    out += [\"\", \"Draft: version %s of the plan is saved, with %d draft purchase orders for the buyer.\" % (draft[\"version\"], len(draft.get(\"draft_orders\") or [])),\n            LAST_LINE]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None\nasked = r'''$n_find_the_lines.result'''\nlevels = {{n_list_stock_levels}}\nterms = {{n_list_supply_terms}}\nrules = {{n_get_replenishment_rules}}\nsaved = {{n_save_replenishment_plan}}\nprint(render_reply(asked, levels, terms, rules, saved), end=\"\")\n"
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_lines
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_lines
+  target: n_get_replenishment_rules
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_replenishment_rules
+  target: n_list_stock_levels
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_list_stock_levels
+  target: n_list_supply_terms
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_list_supply_terms
+  target: n_work_out_the_plan
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_work_out_the_plan
+  target: n_save_replenishment_plan
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_save_replenishment_plan
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

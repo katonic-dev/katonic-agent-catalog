@@ -1,0 +1,52 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files. The README of each workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments.
+
+name: Business Licence Application Check
+connection: licensing system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_application
+    kind: code
+    title: Find the application
+    file: code-step-1-find-the-application.py.txt
+    does: the one licence application id in the message
+    runs: [find_application_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.application_id: read both.
+      message = r'''$trigger.message $trigger.application_id'''
+      print(find_application_id(message), end="")
+  - id: n_get_licence_application_check
+    kind: tool
+    title: Read the application
+    args: {application_id: $n_find_the_application.result}
+  - id: n_build_the_check
+    kind: code
+    title: Build the check
+    file: code-step-2-build-the-check.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_licence_application_check}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_application.result"))), end="")
+  - id: n_save_licence_application_check
+    kind: tool
+    title: Save the draft
+    args: {application_id: $n_find_the_application.result, rows: $n_build_the_check.json.rows,
+           proposal: $n_build_the_check.json.proposal, summary: $n_build_the_check.json.summary,
+           drafted_by: $n_build_the_check.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_licence_application_check}}
+      saved = {{n_save_licence_application_check}}
+      print(render_reply(case, saved), end="")
