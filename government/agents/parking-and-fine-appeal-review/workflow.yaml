@@ -1,0 +1,25 @@
+# The workflow of this agent, so that an appeals officer starts it from Work Room, Automations with the appeal's id. It is
+# built once, as the fixed steps of workflow/ (see workflow/README.md). The system measures every ground against the
+# records; one model step reads the appellant's statement, and code holds that reading to the statement. Written by hand
+# in the plain form of docs/agent-folder-format.md.
+name: Parking and Fine Appeal Review
+agent: parking-and-fine-appeal-review
+built_from: workflow/         # the steps, the code and the prompt: workflow/README.md
+summary: A run reads one appeal against a penalty charge notice, names the grounds its statement raises with what the records show for each, saves the recommendation as a draft and returns it for the appeals officer.
+trigger:
+  kind: by_hand
+  also_by_hand: true                 # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: appeal_id, label: Parking appeal, kind: text, required: true, example: PAP-0000}
+message: "Review parking appeal {{appeal_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 8 of workflow/README.md
+checks_on_a_cluster:
+  - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same appeal.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (PAP-4201 to PAP-4205). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the recommendations saved on an appeal, and the notice is still under appeal.
+  - Started with PAP-4299. The run ends at the step that reads the appeal, with the system's own words, and nothing is saved.
+  - A model answer that quotes words not in the statement, or names a ground that is not GR-1 to GR-6, ends the run at the step that checks the answer, and nothing is saved.

@@ -21,6 +21,7 @@ The agents of [the government pack](../government/README.md) are built against t
 | grants | `/grants` | The Port Ilvane Community and Environment Fund (PICEF) and its rounds GRD-81 to GRD-85, grant applications (GAP-) with their budgets and planned dates, the fund criteria GC-1 to GC-9, and the grant reports owed by earlier recipients (GRP-) | 9 |
 | procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, and the due diligence rules SD-1 to SD-7 | 14 |
 | council | `/council` | Agenda items (AGI-) with the council paper rules CP-1 to CP-7 and the committees with what each may decide | 6 |
+| parking | `/parking` | Penalty charge notices (PCN-), the appeals against them (PAP-), the grounds GR-1 to GR-6 and the time rule AP-1, with the restrictions, permits (PMT-), sign surveys, police reports and keepers the grounds are checked against | 8 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -109,6 +110,13 @@ Where a public standard has words for the records, the systems use them: Open311
 - On a limit: a key decision spends USD 500,000.00 or more; exactly 28 days on the forward plan is met; a paper is published at least 5 clear working days before the meeting, the day it is published and the day of the meeting not counted, with the holidays of Meridia passed over.
 - Setting a fee or charge, adopting the budget and adopting a plan of the policy framework are reserved to Full Council: CP-1 is not met when another committee is asked to take one.
 - An item with no meeting date stands as cannot tell under CP-7. The save is a draft; nothing publishes a paper.
+
+### Parking: notices and appeals
+
+- `get_appeal_review` gives one whole appeal in one call: the appeal with the statement as written, and under `added_by_the_authority` the notice, AP-1 and every ground GR-1 to GR-6 measured against the records. `get_parking_appeal` gives the appeal as received.
+- The system never reads the statement: it measures every ground whether or not the statement raises it. Which grounds a statement raises is the reader's judgement.
+- On a limit: an appeal received on the 28th day after the notice is in time.
+- A vehicle said to be stolen with no police report held stands as cannot tell under GR-4. The save is a draft; nothing cancels or upholds a notice.
 
 ## Quick start
 

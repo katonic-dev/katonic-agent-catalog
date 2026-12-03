@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_benefits, seed_cases, seed_council, seed_grants, seed_licensing, seed_procurement, seed_registry
+from . import seed_benefits, seed_cases, seed_council, seed_grants, seed_licensing, seed_parking, seed_procurement, seed_registry
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
 SEEDS = {
@@ -15,6 +15,7 @@ SEEDS = {
     "grants": (seed_grants, seed_grants.build_grants),
     "procurement": (seed_procurement, seed_procurement.build_procurement),
     "council": (seed_council, seed_council.build_council),
+    "parking": (seed_parking, seed_parking.build_parking),
 }
 
 def build_all(today: date) -> dict:
