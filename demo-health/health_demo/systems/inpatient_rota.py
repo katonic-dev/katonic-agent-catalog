@@ -14,7 +14,7 @@ from datetime import date, timedelta
 from ..common import Ctx, listing, reg
 from ..seed_common import long_date
 from ..seed_registry import name_of
-from ..seed_rota import GRADES, SHIFTS, WARD_IDS
+from ..seed_rota import GRADES, SHIFTS, WARD_IDS, establishment_key
 from .check_shared import as_date, check_models, register_check, week_key
 from .flow_shared import join, plural, received_only
 
@@ -38,7 +38,7 @@ def register(app, ctx: Ctx):
         return st.data
 
     def needs(ward_id, grade) -> str:
-        n = d()["ip_staffing_establishment"][ward_id][grade]
+        n = d()["ip_staffing_establishment"][establishment_key(ward_id)][grade]
         return f"The establishment: {n['early']} on each early, {n['late']} on each late and {n['night']} on each night shift."
 
     def row(w: dict, ward_id: str, grade: str) -> dict:
@@ -49,7 +49,7 @@ def register(app, ctx: Ctx):
             return {"item": item, "standing": "cannot tell", "source": "the rota", "facts": facts,
                     "sentence": f"The rota of {name_of(d(), ward_id)} for the week is not published, so its shifts cannot be "
                                 "checked (RS-4)."}
-        est = d()["ip_staffing_establishment"][ward_id][grade]
+        est = d()["ip_staffing_establishment"][establishment_key(ward_id)][grade]
         notes = []
         for s in [x for x in w["shifts_not_as_establishment"] if x["ward_id"] == ward_id and x["grade"] == grade]:
             required, own = est[s["shift"]], s["own_grade_on_it"]

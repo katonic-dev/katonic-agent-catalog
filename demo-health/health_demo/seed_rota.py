@@ -45,6 +45,11 @@ def _shift(ward, day, shift, grade, own, *, bank_or_agency=0, lower_grade=0) -> 
             "bank_or_agency": bank_or_agency, "lower_grade_on_it": lower_grade}
 
 
+def establishment_key(ward_id: str) -> str:
+    """A ward's establishment is kept under its own id, so that it never shares an id with the ward in the register."""
+    return "EST-" + ward_id
+
+
 def rota_week_records(today: date) -> list[dict]:
     def week(n, published, shifts):
         monday = d_ahead(today, 7 * n)
@@ -71,7 +76,7 @@ def rota_week_records(today: date) -> list[dict]:
 def build_rota(today: date) -> dict:
     return {
         "ip_rota_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in ROTA_RULES},
-        "ip_staffing_establishment": {w: {"ward_id": w, **{g: dict(zip(SHIFTS, n)) for g, n in grades.items()}}
+        "ip_staffing_establishment": {establishment_key(w): {"ward_id": w, **{g: dict(zip(SHIFTS, n)) for g, n in grades.items()}}
                                       for w, grades in ESTABLISHMENT.items()},
         "ip_rota_weeks": {r["id"]: r for r in rota_week_records(today)},
     }
