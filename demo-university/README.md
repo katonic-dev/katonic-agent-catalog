@@ -14,7 +14,7 @@ The agents of [the education pack](../education/README.md) are built against the
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| records | `/records` | The register every system reads: four schools, seven programmes, twelve courses, the staff with their role and the twenty students; attendance by month with the attendance rules; extension requests with the extension rules; academic integrity cases with the procedure; course evaluations with their comments and the evaluation themes | 5 |
+| records | `/records` | The register every system reads: four schools, seven programmes, twelve courses, the staff with their role and the twenty students; attendance by month with the attendance rules AR-1 to AR-5; extension requests with the extension rules; academic integrity cases with the procedure; course evaluations with their comments and the evaluation themes | 9 |
 | admissions | `/admissions` | The entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's closing and start dates, and the applications with their results, documents and English test scores; the scholarship awards AWD-61 to AWD-63 with the criteria SC-1 to SC-7 and the scholarship applications | 9 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -33,6 +33,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - The register (schools, programmes, courses, staff, students) is fixed: every other system reads it and none changes it. An age is in whole years on the university date, and a birthday on that date gives the new age.
 - `get_student` gives one student with the age, the programme and the personal tutor by name; `list_students`, `list_staff`, `get_staff_member` and `list_programmes` read the rest of the register.
+- `get_attendance_review` gives one month (YYYY-MM) whole with each student measured. 80.0% is not below 80% (clear) and 60.0% is not below 60% (the first threshold only); exactly a quarter of the registers missing can still be told. A part-time student is not monitored.
 
 ### Admissions
 

@@ -1,0 +1,31 @@
+# Student Attendance Exception Review, Code step 1: the one month id the message names. The same text as find_month in step.py.
+import re
+
+ID_PATTERN = '\\b20\\d\\d-(?:0[1-9]|1[0-2])\\b'
+NOTHING = 'Nothing was saved.'
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_month(message):
+    """The one month id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (month: 2026-10 or month 2026-10), in the form as JSON ({"month": "2026-10"}), or
+    with the field again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(ID_PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no month. Give the month as year and month, for example 2026-10. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one month, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_month(message), end="")

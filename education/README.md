@@ -20,6 +20,8 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | | **Admissions and awards** | | |
 | 1 | [Admission Application Check](agents/admission-application-check/) | Checks an application against the programme's entry requirements; lists what is met, not met and missing | Workflow, event-triggered |
 | 2 | [Scholarship Eligibility Assessment](agents/scholarship-eligibility-assessment/) | Assesses a scholarship application against the award's criteria and drafts the assessment | Workflow, api |
+| | **Registry and academic** | | |
+| 3 | [Student Attendance Exception Review](agents/attendance-exception-review/) | For a month, every monitored student's attendance against the attendance rules, with the thresholds the system works out | Workflow, api |
 
 ## How an agent reaches the university's systems
 
