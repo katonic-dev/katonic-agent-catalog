@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import d_ago, long_date
 
 TOPICS = ("care and treatment", "communication", "waiting and appointments", "staff attitude", "property and facilities",
           "billing")
@@ -44,19 +44,19 @@ def complaint_records(today: date) -> list[dict]:
     return [
         # 26 Nov 2026: made by the patient, acknowledgement due 1 Dec 2026; nothing stands in its way
         _cmp("CMP-9401", d_ago(today, 4), "letter", "Hester Quinlan", "the patient", "PAT-1101", None,
-             "I am writing about my appointment at the eye clinic on 12 Nov 2026. I waited three hours past my appointment "
+             f"I am writing about my appointment at the eye clinic on {long_date(d_ago(today, 18))}. I waited three hours past my appointment "
              "time and nobody told me why. When I asked at the desk, the receptionist said I should be grateful to be seen "
              "at all. I would like an apology and an explanation of why the clinic ran so late."),
         # 27 Nov 2026: made by a daughter on her mother's behalf, with no consent on file
         _cmp("CMP-9402", d_ago(today, 3), "email", "Moira Galloway", "daughter", "PAT-1122", False,
-             "My mother, Winifred Galloway, was on Heron Ward from 16 Nov 2026 to 24 Nov 2026. Her hearing aids went "
+             f"My mother, Winifred Galloway, was on Heron Ward from {long_date(d_ago(today, 14))} to {long_date(d_ago(today, 6))}. Her hearing aids went "
              "missing on the ward and nobody has been able to find them. We were only told she was going home an hour "
              "before she left, and had to rearrange the whole day to collect her. I want to know what happened to the "
              "hearing aids and why the family was not told sooner."),
         # 30 Nov 2026: tells of harm to the patient
         _cmp("CMP-9403", d_ago(today, 0), "phone", "Ambrose Kettle", "the patient",
              "PAT-1124", None,
-             "On the evening of 24 Nov 2026 on Plover Ward, a nurse gave me tablets that were meant for the man in the next "
+             f"On the evening of {long_date(d_ago(today, 6))} on Plover Ward, a nurse gave me tablets that were meant for the man in the next "
              "bed. I felt dizzy and sick for the rest of the night. Nobody explained to me what had happened. I want to "
              "know how this happened and to be sure it will not happen to anyone else."),
         # 19 Nov 2026: acknowledgement due 24 Nov 2026 and not sent
