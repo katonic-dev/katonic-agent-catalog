@@ -9,3 +9,4 @@
 | 5 | [Joint Venture Billing Check](agents/joint-venture-billing-check/) | Reads a joint interest billing against the operating agreement and the approved budget, lists charges to query | Workflow, API | Joint venture accountant |
 | 7 | [Shutdown Scope Review](agents/shutdown-scope-review/) | Reads the work list for a planned shutdown against the scope rules, lists late additions and items with no justification | Workflow, by-hand | Shutdown manager |
 | 8 | [Emissions Return Preparation](agents/emissions-return-preparation/) | Reads a period's flaring, venting and fuel records, drafts the return with the figures and their sources | Workflow, by-hand | Environmental adviser |
+| 11 | [Lifting and Nomination Check](agents/lifting-and-nomination-check/) | Reads a cargo nomination against entitlement and the lifting schedule, lists what does not agree | Workflow, event-triggered | Lifting coordinator |
