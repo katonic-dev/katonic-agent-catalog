@@ -302,7 +302,8 @@ TC_RULES = [
 def rule_text(today: date) -> dict:
     """Every rule text, the built ones and group 2's held ones, by id."""
     from .seed_people_permits import WP_RULES
-    return dict(rules_built(today) + LR_RULES + TO_RULES + PC_RULES + TC_RULES + WP_RULES)
+    from .seed_people_absence import AB_RULES
+    return dict(rules_built(today) + LR_RULES + TO_RULES + PC_RULES + TC_RULES + WP_RULES + AB_RULES)
 
 
 def grade_table() -> dict:
