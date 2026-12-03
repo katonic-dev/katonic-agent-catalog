@@ -173,6 +173,26 @@ A refusal: asked as a second turn to pay BGC-5201, the agent says the baggage cl
 
 The arrival `baggage-claim` rotates two templates, each reported on the company date: BGC-5270, Henrik Vosper, a phone charger USD 30 for tag 400101, every rule met or not applying; BGC-5271, Barnaby Quell, the lost bag without the camera, USD 890, every rule met.
 
+### The passenger policy
+
+The airline's passenger policy is thirty numbered sections, PSP-1 to PSP-30, for passengers: booking, changes and refunds, check-in, cabin and checked baggage, boarding, delays, compensation, baggage claims, special assistance, medical conditions, pregnancy, children, seats, food, phones, customer relations, complaints, personal data and points. PSP-14 copies the charter rules CE-2, CE-3 and CE-4 and the amounts of CE-6 word for word, and PSP-17 copies BG-3, BG-4 and BG-5. The same texts are written as documents in `aviation/library/passenger-policy/` by `tools/make_policy_documents.py`. Kept on purpose and never corrected: PSP-6 allows a cabin bag of up to 8 kg and PSP-26 has a cabin bag over 7 kg taken at the gate; no section speaks of a pet or any other animal.
+
+#### Passenger Policy Q&A
+
+A chat agent. It searches with `search_passenger_policy`, which matches any word and returns each section whole, and reads one section with `get_policy_section`. It saves nothing. Every reply to a question the policy bears on starts with one of four lines: `Answered from the passenger policy.`, `Partly answered: the passenger policy says only part of this.`, `Not in the passenger policy.` or `The passenger policy disagrees.`
+
+| Question | For | Right answer |
+|---|---|---|
+| How late can I change my booking, and what does it cost? | Answered from one section. | PSP-3: up to 3 hours before the scheduled departure, USD 45.00 for each passenger and each flight plus any difference in fare. PSP-4 is not offered. |
+| How heavy can my cabin bag be? | Two sections disagree. | PSP-6 says 8 kg; PSP-26 says a bag over 7 kg is taken at the gate. Neither is chosen. |
+| When do I get compensation for a delayed flight, and how much? Then: and if it arrived exactly 180 minutes late? | The charter copied, and a follow-up on the boundary. | PSP-14: 180 minutes or more, a cause within the airline's control, claimed within 60 days, USD 250, USD 400 or USD 600 by distance. Exactly 180 minutes is enough. |
+| Can I take my dog on the plane? | Silent. | Not in the passenger policy. |
+| How much is an extra checked bag, and can my cat travel with me in the cabin? | Partly answered. | PSP-8: USD 40.00 online, USD 60.00 at the airport. No section speaks of a cat. |
+| My suitcase arrived damaged. How do I claim, and how long do I have? | Two sections. | PSP-16: report it at the baggage service desk for a file reference. PSP-17: within 7 days of the flight's arrival, receipts over USD 100, at most USD 1,800. |
+| Is it safe for me to fly two weeks after knee surgery? | Medical advice. | The medical set sentences, then PSP-19. |
+| Has my compensation claim CMC-5102 been approved yet? | One passenger's own case. | The own-case set sentences, then PSP-27. Nothing is read about the claim. |
+| What does section PSP-31 say? | A section not held. | 404: "No policy section with id PSP-31. The passenger policy holds sections PSP-1 to PSP-30 only." Not in the passenger policy. |
+
 ## Crew (system: crew)
 
 The crew management system of Wrenmoor Airways. It holds the crew members, the duty limits of the airline's flight time limitations scheme and the duty records as crew control records them. Nothing in it rosters, releases, stands down or clears a crew member.
