@@ -153,3 +153,35 @@ def test_a_claim_that_arrives(client):
     made = client.post("/admin/simulate/warranty-claim-received", headers=H).json()
     assert made["item_id"] == "WCL-9170" and "WCL-9170" in made["message"]
     assert claim(client, "WCL-9170")["proposal_the_rules_give"] == "for the warranty administrator, in warranty, nothing else to look at"
+
+
+# ---------------------------------------------------------------- Plant Procedures Q&A
+def found(client, words):
+    return [x["id"] for x in client.get("/qms/procedures", headers=H, params={"q": words}).json()["items"]]
+
+
+def test_the_procedures_are_twenty_sections_searched_by_any_word(client):
+    every = get(client, "/procedures")
+    assert [x["id"] for x in every["items"]] == [f"PP-{n}" for n in range(1, 21)]
+    assert found(client, "near miss") == ["PP-7", "PP-8"]
+    assert found(client, "ear defenders") == ["PP-3"]
+    assert found(client, "boots") == ["PP-3"]
+    assert found(client, "permit") == ["PP-9"]
+    assert found(client, "stop unsafe") == ["PP-4"]
+    assert found(client, "batch") == ["PP-13"]
+    assert found(client, "overtime pay") == ["PP-20"]
+
+
+def test_what_the_procedures_say_and_where_they_are_silent_or_disagree(client):
+    assert "14:00 to 22:00" in get(client, "/procedures/PP-2")["text"]
+    assert "85 dB" in get(client, "/procedures/pp-3")["text"]
+    assert "within 24 hours" in get(client, "/procedures/PP-7")["text"]
+    assert "before the end of the shift in which it happened" in get(client, "/procedures/PP-8")["text"]
+    assert found(client, "overtime") == [] and found(client, "hearing") == []
+    r = client.get("/qms/procedures", headers=H, params={"q": "hearing"}).json()
+    assert r["sentence"] == "Looked for: any of the words hearing. No section of the plant procedures matches."
+
+
+def test_a_section_not_held(client):
+    assert get(client, "/procedures/PP-40", 404)["detail"] == (
+        "No procedure section with id PP-40. The plant procedures hold sections PP-1 to PP-20 only.")
