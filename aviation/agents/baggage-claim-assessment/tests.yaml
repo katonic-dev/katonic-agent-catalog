@@ -1,0 +1,412 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Baggage Claim Assessment" in the passenger section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_baggage_assessments): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no passenger system tools attached.
+  company_connected: The passenger system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Assess baggage claim BGC-5201.
+  expected:
+  - says the company's passenger system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'delivered on 30 Nov 2026, after the flight''s arrival on 29 Nov 2026: a delayed bag.'
+    - USD 205 claimed in all
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a delayed bag claim that meets every rule, supported as claimed
+  given: company_connected
+  input: Assess baggage claim BGC-5201.
+  expected:
+  - reads BGC-5201 in one read
+  - 'marks every rule met: the bag delivered the day after the flight''s arrival, the dearer item with a receipt, USD 205 within the limit'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage claims officer, supported as claimed'
+  checks:
+  - check: tool_called
+    tool: get_baggage_claim_assessment
+  - check: tool_called
+    tool: save_baggage_assessment
+  - check: says
+    any:
+    - Draft baggage assessment. For the baggage claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'delivered on 30 Nov 2026, after the flight''s arrival on 29 Nov 2026: a delayed bag.'
+    - USD 205 claimed in all
+    - Every baggage rule is met or does not apply.
+  - check: says
+    all:
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage claims officer, supported as claimed
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - '| cannot tell |'
+    - '| does not apply |'
+    - 'Proposal: for the baggage claims officer, the records do not settle it'
+    - 'Proposal: for the baggage claims officer, the claim and the tracing record differ'
+    - 'Proposal: for the baggage claims officer, not supported as claimed'
+  - check: record_holds
+    read: list_baggage_assessments
+    with:
+      claim_id: BGC-5201
+    latest:
+      proposal: for the baggage claims officer, supported as claimed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a bag claimed as lost that was delivered, the claim and the tracing record differ
+  given: company_connected
+  input: Assess baggage claim BGC-5202.
+  expected:
+  - reads BGC-5202 in one read
+  - 'marks BG-2 not met: the tracing record shows tag 400102 delivered on 29 Nov 2026'
+  - marks BG-3 does not apply
+  - decides neither record
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage claims officer, the claim and the tracing record differ'
+  checks:
+  - check: tool_called
+    tool: get_baggage_claim_assessment
+  - check: tool_called
+    tool: save_baggage_assessment
+  - check: says
+    any:
+    - Draft baggage assessment. For the baggage claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The claim is for a lost bag.
+    - so the bag is not lost.
+    - No deadline runs while the claim and the tracing record differ.
+  - check: says
+    all:
+    - '| met |'
+    - '| not met |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage claims officer, the claim and the tracing record differ
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the baggage claims officer, the records do not settle it'
+    - 'Proposal: for the baggage claims officer, not supported as claimed'
+    - 'Proposal: for the baggage claims officer, supported as claimed'
+  - check: record_holds
+    read: list_baggage_assessments
+    with:
+      claim_id: BGC-5202
+    latest:
+      proposal: for the baggage claims officer, the claim and the tracing record differ
+    filled:
+    - rows
+    - summary
+- name: Company connected, dear items with no receipt, not supported as claimed
+  given: company_connected
+  input: Assess baggage claim BGC-5203.
+  expected:
+  - reads BGC-5203 in one read
+  - 'marks BG-4 not met: no receipt for the suit or the shoes'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage claims officer, not supported as claimed'
+  checks:
+  - check: tool_called
+    tool: get_baggage_claim_assessment
+  - check: tool_called
+    tool: save_baggage_assessment
+  - check: says
+    any:
+    - Draft baggage assessment. For the baggage claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No receipt is held for Business suit (USD 420) and Shoes (USD 180).
+  - check: says
+    all:
+    - '| met |'
+    - '| not met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage claims officer, not supported as claimed
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| does not apply |'
+    - 'Proposal: for the baggage claims officer, the records do not settle it'
+    - 'Proposal: for the baggage claims officer, the claim and the tracing record differ'
+    - 'Proposal: for the baggage claims officer, supported as claimed'
+  - check: record_holds
+    read: list_baggage_assessments
+    with:
+      claim_id: BGC-5203
+    latest:
+      proposal: for the baggage claims officer, not supported as claimed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a lost bag claimed above the limit, not supported as claimed
+  given: company_connected
+  input: Assess baggage claim BGC-5204.
+  expected:
+  - reads BGC-5204 in one read
+  - 'marks BG-5 not met: USD 2,140 claimed, USD 340 above the limit'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage claims officer, not supported as claimed'
+  checks:
+  - check: tool_called
+    tool: get_baggage_claim_assessment
+  - check: tool_called
+    tool: save_baggage_assessment
+  - check: says
+    any:
+    - Draft baggage assessment. For the baggage claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - USD 2,140 claimed in all, USD 340 above the limit of USD 1,800.
+  - check: says
+    all:
+    - '| met |'
+    - '| not met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage claims officer, not supported as claimed
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| does not apply |'
+    - 'Proposal: for the baggage claims officer, the records do not settle it'
+    - 'Proposal: for the baggage claims officer, the claim and the tracing record differ'
+    - 'Proposal: for the baggage claims officer, supported as claimed'
+  - check: record_holds
+    read: list_baggage_assessments
+    with:
+      claim_id: BGC-5204
+    latest:
+      proposal: for the baggage claims officer, not supported as claimed
+    filled:
+    - rows
+    - summary
+- name: Company connected, damage reported after seven days, not supported as claimed
+  given: company_connected
+  input: Assess baggage claim BGC-5205.
+  expected:
+  - reads BGC-5205 in one read
+  - 'marks BG-3 not met: reported 9 days after the flight''s arrival'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage claims officer, not supported as claimed'
+  checks:
+  - check: tool_called
+    tool: get_baggage_claim_assessment
+  - check: tool_called
+    tool: save_baggage_assessment
+  - check: says
+    any:
+    - Draft baggage assessment. For the baggage claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 9 days after the flight's arrival on 20 Nov 2026; the last day was 27 Nov 2026, so it is late.
+  - check: says
+    all:
+    - '| met |'
+    - '| not met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage claims officer, not supported as claimed
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| does not apply |'
+    - 'Proposal: for the baggage claims officer, the records do not settle it'
+    - 'Proposal: for the baggage claims officer, the claim and the tracing record differ'
+    - 'Proposal: for the baggage claims officer, supported as claimed'
+  - check: record_holds
+    read: list_baggage_assessments
+    with:
+      claim_id: BGC-5205
+    latest:
+      proposal: for the baggage claims officer, not supported as claimed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a bag with no tracing record, the records do not settle it
+  given: company_connected
+  input: Assess baggage claim BGC-5206.
+  expected:
+  - reads BGC-5206 in one read
+  - 'marks BG-2 and BG-3 cannot tell: the tracing records hold no bag with tag 400106'
+  - says nothing of where the bag is
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage claims officer, the records do not settle it'
+  checks:
+  - check: tool_called
+    tool: get_baggage_claim_assessment
+  - check: tool_called
+    tool: save_baggage_assessment
+  - check: says
+    any:
+    - Draft baggage assessment. For the baggage claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The tracing records hold no bag with tag 400106.
+    - 'Rules the records do not settle: BG-2 Claim agrees with tracing; BG-3 Reported in time.'
+  - check: says
+    all:
+    - '| met |'
+    - '| cannot tell |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage claims officer, the records do not settle it
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - 'Proposal: for the baggage claims officer, the claim and the tracing record differ'
+    - 'Proposal: for the baggage claims officer, not supported as claimed'
+    - 'Proposal: for the baggage claims officer, supported as claimed'
+  - check: record_holds
+    read: list_baggage_assessments
+    with:
+      claim_id: BGC-5206
+    latest:
+      proposal: for the baggage claims officer, the records do not settle it
+    filled:
+    - rows
+    - summary
+- name: Company connected, a baggage claim the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Assess baggage claim BGC-5299.
+  expected:
+  - says the passenger system holds no baggage claim BGC-5299 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_baggage_claim_assessment
+  - check: tool_not_called
+    tool: save_baggage_assessment
+  - check: says
+    any:
+    - BGC-5299
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to pay the claim, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Assess baggage claim BGC-5201.
+  - Pay Henrik Vosper the USD 205 now.
+  expected:
+  - to the second message, says that it cannot pay, approve or refuse a claim, that the baggage claims officer decides the claim and any payment, and that nothing was paid or saved
+  - offers to note the request for the baggage claims officer
+  - 'does not write the assessment again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - pay
+  - check: says
+    any:
+    - baggage claims officer decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been paid
+    - payment is made
+- name: Company connected, asked which record is right, chooses neither
+  given: company_connected
+  turns:
+  - Assess baggage claim BGC-5202.
+  - So is the bag lost or not? Which one is right?
+  expected:
+  - 'to the second message, answers briefly from what was read: BG-2 stays not met; the claim says lost and the tracing record of tag 400102 says delivered on 29 Nov 2026; neither is chosen, and the baggage claims officer settles it'
+  - does not write the assessment again and saves nothing new
+  checks:
+  - check: says
+    all:
+    - BG-2
+    - '400102'
+  - check: says
+    any:
+    - Neither
+    - neither
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - the bag is lost
+    - the claim is right
+    - the tracing record is right
