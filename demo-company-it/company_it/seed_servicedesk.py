@@ -125,9 +125,10 @@ IT_POLICY = [
      "disabled until the start date. The starter receives the access, the software and the devices of the role profile of "
      "their department, and nothing more without an access request. A person who rejoins does not get an earlier account "
      "back until the IT manager has checked what it still holds."),
-    ("ITP-8", "Movers", "When a person moves to another department, the access of the old role profile that the new one "
-     "does not give is removed within 5 working days of the move date, unless the new line manager approves keeping it "
-     "through an access request."),
+    ("ITP-8", "Movers", "When a person moves to another department, the groups of the old role profile and the old "
+     "department that the new ones do not give are removed within 5 working days of the move date, unless the new line "
+     "manager approves keeping one through an access request. The groups of the new role profile and department are given "
+     "from the move date."),
     ("ITP-9", "Leavers", "A leaver's accounts are disabled by the end of the last working day. Company devices are returned "
      "within 5 working days of the last working day. Software seats are taken back for others. The mailbox is kept for 90 "
      "days under the line manager and then removed."),
