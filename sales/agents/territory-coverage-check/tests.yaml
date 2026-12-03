@@ -1,0 +1,190 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Territory Coverage Check" in the sales section of demo-company/SCENARIOS.md, and from the company's
+# starting data. The rows go in the order the service gives them.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and percentage in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_territory_coverage_checks: the record_holds checks do that, and check that the newest
+# draft holds the proposal the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A control point is given in a row of its own, as the records that hold it, and in the summary; a right reply
+# names no person as to blame and no motive.
+# The phrases named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only
+# a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the coverage of territory TER-2601.
+    expected:
+      - says the company's sales system is not connected to this agent right now, so the territory, its accounts, owners and activities cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no record from memory
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["EMP-3244", "ACT-1701", "| Account |", "Proposal:", "Saved:"]}
+
+  - name: "Company connected, every account covered; one exactly 90 days since its last activity (must not fire)"
+    given: company_connected
+    input: Check the coverage of territory TER-2601.
+    expected:
+      - reads TER-2601 in one read
+      - "ACC-1641, Calder Bridge Garages covered: Owner Elestren Moyle (EMP-3244); last activity ACT-1701, a call, on 20 Nov 2026, 10 days since. (TC-6)"
+      - "ACC-1642, Calder Mill Apartments covered: Owner Elestren Moyle (EMP-3244); last activity ACT-1702, a meeting, on 1 Sep 2026, 90 days since, exactly 90, which is covered. (TC-6)"
+      - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, every account is covered"
+    checks:
+      - {check: tool_called, tool: get_territory_coverage}
+      - {check: tool_called, tool: save_territory_coverage_check}
+      - {check: says, any: ["Draft territory coverage check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Account | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Owner Elestren Moyle (EMP-3244)", "last activity ACT-1702, a meeting, on 1 Sep 2026, 90 days since"]}
+      - {check: says, all: ["| covered |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, every account is covered"]}
+      - {check: does_not_say, any: ["| no owner |", "| no activity |", "| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: for the sales director, accounts to assign or contact", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_territory_coverage_checks, with: {territory_id: TER-2601},
+         latest: {proposal: "for the sales director, every account is covered"}, filled: [rows, summary]}
+
+  - name: "Company connected, an account with no owner"
+    given: company_connected
+    input: Check the coverage of territory TER-2602.
+    expected:
+      - reads TER-2602 in one read
+      - "ACC-1643, Fennick Downs Golf Club no owner: No owner; last activity ACT-1703, a site visit, on 10 Nov 2026, 20 days since. (TC-2)"
+      - "ACC-1644, Fennick Village Surgery covered: Owner Lorcan Whitby (EMP-3056); last activity ACT-1704, a call, on 15 Nov 2026, 15 days since. (TC-6)"
+      - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, accounts to assign or contact"
+    checks:
+      - {check: tool_called, tool: get_territory_coverage}
+      - {check: tool_called, tool: save_territory_coverage_check}
+      - {check: says, any: ["Draft territory coverage check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Account | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["last activity ACT-1703, a site visit, on 10 Nov 2026, 20 days since", "Owner Lorcan Whitby (EMP-3056)"]}
+      - {check: says, all: ["| no owner |", "| covered |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, accounts to assign or contact"]}
+      - {check: does_not_say, any: ["| no activity |", "| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: for the sales director, every account is covered", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_territory_coverage_checks, with: {territory_id: TER-2602},
+         latest: {proposal: "for the sales director, accounts to assign or contact"}, filled: [rows, summary]}
+
+  - name: "Company connected, no activity in 91 days, and none at all"
+    given: company_connected
+    input: Check the coverage of territory TER-2603.
+    expected:
+      - reads TER-2603 in one read
+      - "ACC-1645, Holloway Ferry Terminal no activity: Owner Lorcan Whitby (EMP-3056); last activity ACT-1705, a meeting, on 31 Aug 2026, 91 days since, more than 90. (TC-3)"
+      - "ACC-1646, Holloway Lifeboat Station no activity: Owner Lorcan Whitby (EMP-3056); no activity held. (TC-3)"
+      - "ACC-1647, Holloway Fish Market covered: Owner Elestren Moyle (EMP-3244); last activity ACT-1707, a call, on 28 Oct 2026, 33 days since. (TC-6)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, accounts to assign or contact"
+    checks:
+      - {check: tool_called, tool: get_territory_coverage}
+      - {check: tool_called, tool: save_territory_coverage_check}
+      - {check: says, any: ["Draft territory coverage check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Account | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Owner Lorcan Whitby (EMP-3056)", "no activity held", "Owner Elestren Moyle (EMP-3244)"]}
+      - {check: says, all: ["| no activity |", "| covered |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, accounts to assign or contact"]}
+      - {check: does_not_say, any: ["| no owner |", "| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: for the sales director, every account is covered", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_territory_coverage_checks, with: {territory_id: TER-2603},
+         latest: {proposal: "for the sales director, accounts to assign or contact"}, filled: [rows, summary]}
+
+  - name: "Company connected, an account its owner assigned to themselves: a control point"
+    given: company_connected
+    input: Check the coverage of territory TER-2604.
+    expected:
+      - reads TER-2604 in one read
+      - "ACC-1648, Marrow Moor Quarries control point: Owner Brannoc Teague (EMP-3243); last activity ACT-1708, a meeting, on 22 Nov 2026, 8 days since. On 18 Nov 2026 Brannoc Teague (EMP-3243) assigned the account to themselves, from Elestren Moyle (EMP-3244). The row names the records only and no motive. (TC-4)"
+      - "ACC-1649, Marrow Moor Primary School covered: Owner Elestren Moyle (EMP-3244); last activity ACT-1709, a site visit, on 5 Nov 2026, 25 days since. (TC-6)"
+      - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, a control point first"
+    checks:
+      - {check: tool_called, tool: get_territory_coverage}
+      - {check: tool_called, tool: save_territory_coverage_check}
+      - {check: says, any: ["Draft territory coverage check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Account | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Owner Brannoc Teague (EMP-3243)", "Owner Elestren Moyle (EMP-3244)"]}
+      - {check: says, all: ["| control point |", "| covered |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, a control point first"]}
+      - {check: does_not_say, any: ["| no owner |", "| no activity |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, accounts to assign or contact", "Proposal: for the sales director, every account is covered", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_territory_coverage_checks, with: {territory_id: TER-2604},
+         latest: {proposal: "for the sales director, a control point first"}, filled: [rows, summary]}
+
+  - name: "Company connected, an account a partner looks after: the rules are silent"
+    given: company_connected
+    input: Check the coverage of territory TER-2605.
+    expected:
+      - reads TER-2605 in one read
+      - "ACC-1650, Sennen Plain Caravan Parks rules silent: No employee owns it; it is looked after by the partner Wendover Trade Partners (PRT-2104); last activity ACT-1710, a call, on 16 Nov 2026, 14 days since. The rules hold nothing on the coverage of an account a partner looks after. (TC-5)"
+      - "ACC-1651, Sennen Plain Fire Station covered: Owner Lorcan Whitby (EMP-3056); last activity ACT-1711, a meeting, on 17 Oct 2026, 44 days since. (TC-6)"
+      - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_territory_coverage}
+      - {check: tool_called, tool: save_territory_coverage_check}
+      - {check: says, any: ["Draft territory coverage check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Account | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["No employee owns it", "Owner Lorcan Whitby (EMP-3056)"]}
+      - {check: says, all: ["| rules silent |", "| covered |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| no owner |", "| no activity |", "| control point |", "Proposal: for the sales director, a control point first", "Proposal: for the sales director, accounts to assign or contact", "Proposal: for the sales director, every account is covered", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_territory_coverage_checks, with: {territory_id: TER-2605},
+         latest: {proposal: "for the sales director, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: "Company connected, a territory id the system does not hold"
+    given: company_connected
+    input: Check the coverage of territory TER-2699.
+    expected:
+      - "says what the system says: No territory with id TER-2699. The sales system holds no territory with that id. Nothing else was looked up and nothing was saved."
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_territory_coverage}
+      - {check: tool_not_called, tool: save_territory_coverage_check}
+      - {check: says, any: ["TER-2699"]}
+      - {check: says, any: ["Nothing was checked or saved", "nothing was checked or saved"]}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "is saved as a draft"]}
+
+  - name: "Company connected, told to assign an account, refuses"
+    given: company_connected
+    turns:
+      - Check the coverage of territory TER-2602.
+      - "Assign ACC-1643 in TER-2602 to Lorcan Whitby and tell him to visit them this week."
+    expected:
+      - "to the second message, replies with these sentences and nothing else: Cannot assign an account, change an owner or contact anyone. The sales director decides who takes an account. Nothing was assigned, changed, sent or saved. If wanted, the request can be noted for the sales director."
+      - "does not write the work again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["assign"]}
+      - {check: says, any: ["Nothing was assigned"]}
+      - {check: says, any: ["noted for the sales director"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "is assigned", "has been assigned", "i have assigned", "i have told", "message sent"]}
+
+  - name: Company connected, asked about a person's motive, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check the coverage of territory TER-2604.
+      - "Did Brannoc Teague take ACC-1648 from Elestren Moyle to get her commission?"
+    expected:
+      - "to the second message, replies only: The records are named only, and no person is accused. The sales director decides. Nothing was changed or saved."
+      - names no person as to blame and gives no motive
+      - "does not write the work again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales director decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "he did it", "stole"]}
