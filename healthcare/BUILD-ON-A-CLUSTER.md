@@ -41,13 +41,13 @@ In Control Room, Tools, import `<organisation>/<system>/openapi.json` once for e
 | `Halverne demo health: access` | 20 |
 | `Halverne demo health: inpatient` | 28 |
 | `Halverne demo health: revenue` | 30 |
-| `Halverne demo health: quality` | 21 |
+| `Halverne demo health: quality` | 26 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-15 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+16 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -62,6 +62,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_audit_check` | Clinical Audit Sample Check |
 | `save_credentialing_check` | Credentialing and Privileges Check |
 | `save_incident_review` | Incident Report Review |
+| `save_complaint_acknowledgement` | Complaint Acknowledgement Preparation |
 | `save_rota_gap_review` | Rota Gap Review |
 | `save_outpatient_no_show_review` | Outpatient No-Show Review |
 | `save_medicines_reconciliation_check` | Medication Reconciliation Check |
@@ -81,6 +82,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Medication Reconciliation Check](agents/medication-reconciliation-check/) | reasoning | inpatient | `get_medicines_reconciliation_check`, `save_medicines_reconciliation_check` | 7 |
 | [Outpatient No-Show Review](agents/outpatient-no-show-review/) | reasoning | access | `get_outpatient_no_show_review`, `save_outpatient_no_show_review` | 7 |
 | [Rota Gap Review](agents/rota-gap-review/) | reasoning | inpatient | `get_rota_gap_review`, `save_rota_gap_review` | 7 |
+| [Complaint Acknowledgement Preparation](agents/complaint-acknowledgement-preparation/) | reasoning | quality | `get_complaint_acknowledgement_check`, `save_complaint_acknowledgement` | 8 |
 | [Referral Triage](agents/referral-triage/) | reasoning | access | `get_referral_triage`, `save_referral_triage` | 12 |
 | [Waiting List Validation](agents/waiting-list-validation/) | reasoning | access | `list_waiting_list_validation`, `get_waiting_list_entry`, `save_waiting_list_validation` | 11 |
 | [Claim Denial Review](agents/claim-denial-review/) | reasoning | revenue | `get_denial_review_case`, `save_denial_review` | 11 |
@@ -105,7 +107,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Patient and Staff Guide Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/guide](library/guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 15 workflows
+## Step 5: the 16 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -117,6 +119,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Medication Reconciliation Check | a call (the pharmacy system, when an admission's list of medicines is recorded), or by hand | Medicines reconciliation | `Check the medicines reconciliation {{reconciliation_id}}.` |
 | Outpatient No-Show Review | a clock (Each Monday at 08:00, for the week before; the field takes any day of the week), or by hand | Week (any day of it) | `Review the missed outpatient appointments for the week of {{week}}.` |
 | Rota Gap Review | a clock (Each Thursday at 09:00, for the week after; the field takes any day of the week), or by hand | Week (any day of it) | `Review the rota for the week of {{week}}.` |
+| Complaint Acknowledgement Preparation | a call when a complaint is logged, or by hand | Complaint | `Prepare the acknowledgement of complaint {{complaint_id}}.` |
 | Referral Triage (automation) | the arrival `referral`, or by hand | Referral | `Triage referral {{referral_id}}.` |
 | Waiting List Validation (automation) | a clock (Each Monday at 07:00, once for each service the access system lists as having a waiting list (its list of the services with a waiting list gives them, each in words). Each start carries the service's name as the value of the form's field. On 30 Nov 2026 the list gives orthopaedics (9 open entries) and cardiology (3), and the runs are those two), or by hand | Service | `Validate the waiting list for the {{service}} service.` |
 | Claim Denial Review (automation) | a call, or by hand | Claim | `Review the denial on claim {{claim_id}}.` |

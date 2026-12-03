@@ -1,0 +1,104 @@
+# Complaint Acknowledgement Preparation, Code step 2: check the read and print the question for the model. The same text as checked_read and question_text in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+SYSTEM_ROWS = ("CH-1 Acknowledgement", "CH-2 Consent", "CH-5 Full response")
+STANDINGS = {"CH-1 Acknowledgement": ("due", "late", "cannot tell"), "CH-2 Consent": ("not needed", "held", "missing"),
+             "CH-5 Full response": ("due", "cannot tell")}
+READ_KEYS = ("id", "received_on", "received_by", "complainant", "relationship_to_patient", "patient_id", "consent_on_file",
+             "text", "added_by_the_organisation")
+WORKED_KEYS = ("heading", "complainant_name", "patient_name", "received_written_out", "full_response_due", "topics",
+               "sentences", "rows", "standing_by_item")
+ROW_KEYS = ("item", "standing", "sentence", "source", "facts")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _worked(case):
+    return case["added_by_the_organisation"]
+
+
+def _rows(case):
+    return _worked(case)["rows"]
+
+
+def _row_faults(case):
+    """Each standing of CH-1, CH-2 and CH-5 is the one the complaint as received gives."""
+    faults = []
+    contact = case["complainant"] is not None
+    on_behalf = bool(case["patient_id"]) and case["relationship_to_patient"] != "the patient"
+    for r in _rows(case):
+        allowed = STANDINGS[r["item"]]
+        if r["standing"] not in allowed:
+            faults.append('%s has the standing "%s", which is not one of: %s' % (r["item"], r["standing"], ", ".join(allowed)))
+            continue
+        if r["item"] == "CH-1 Acknowledgement":
+            late = r["facts"].get("working_days_late") or 0
+            wanted = "cannot tell" if not contact else "late" if late > 0 else "due"
+        elif r["item"] == "CH-2 Consent":
+            wanted = "not needed" if not on_behalf else "held" if case["consent_on_file"] else "missing"
+        else:
+            wanted = "due" if contact else "cannot tell"
+        if r["standing"] != wanted:
+            faults.append("%s is %s and the complaint gives %s" % (r["item"], r["standing"], wanted))
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The read of the complaint, held to the complaint asked for and to the parts the acknowledgement is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_organisation"), dict):
+        raise SystemExit("The read of the complaint did not come back as one complaint read. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("The message names %s and the complaint that was read is %s. %s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the acknowledgement is written from. %s"
+                         % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    for row in worked["rows"]:
+        lacks = [k for k in ROW_KEYS if k not in row] if isinstance(row, dict) else list(ROW_KEYS)
+        if lacks:
+            faults.append("a row lacks %s" % ", ".join(lacks))
+        elif not _plain(row["sentence"]) or not _plain(row["source"]):
+            faults.append("%s has no sentence or source" % row["item"])
+    if not faults and [r["item"] for r in worked["rows"]] != list(SYSTEM_ROWS):
+        faults.append("the rows are not %s" % _and(SYSTEM_ROWS))
+    if not faults and worked["standing_by_item"] != {r["item"]: r["standing"] for r in worked["rows"]}:
+        faults.append("the standing of each rule is not the standing of its row")
+    if not faults:
+        faults += _row_faults(case)
+    if not worked["topics"] or not all(isinstance(t, str) and t for t in worked["topics"]):
+        faults.append("the topic list is empty")
+    if not worked["sentences"] or " ".join(_plain(s) for s in worked["sentences"]) != _plain(case["text"]):
+        faults.append("the sentences are not the complaint's text whole")
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    return case
+
+
+def question_text(case):
+    """The question for the model, as JSON text: only what it reads, the id, the topic list and the sentences."""
+    case = _loaded(case)
+    worked = _worked(case)
+    return json.dumps({"complaint_id": case["id"], "topics": worked["topics"], "sentences": worked["sentences"]})
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_complaint_acknowledgement_check}}
+print(question_text(checked_read(case, "$n_find_the_complaint.result")), end="")
