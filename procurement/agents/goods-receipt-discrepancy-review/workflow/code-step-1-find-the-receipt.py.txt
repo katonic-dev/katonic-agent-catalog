@@ -1,0 +1,21 @@
+# Goods Receipt Discrepancy Review, Code step 1: the one goods receipt note id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+RECEIPT_ID = r"\bGRN-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_receipt_id(message):
+    """The one goods receipt note id the message names. The id is taken by one pattern from anywhere in the message, so
+    the bare id, a sentence that holds it, "receipt_id: GRN-8901", "receipt_id GRN-8901" and the form as JSON text all
+    give it. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(RECEIPT_ID, str(message or ""))))
+    if len(found) != 1:
+        raise SystemExit("The message must name one goods receipt note by its id, for example GRN-8901. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.receipt_id: read both.
+message = r'''$trigger.message $trigger.receipt_id'''
+print(find_receipt_id(message), end="")

@@ -1,0 +1,46 @@
+id: savings-tracker-check
+name: Savings Tracker Check
+pack: procurement
+area: Requisitions and sourcing
+summary: >
+  For one month that has ended, reads each savings claim the buyers recorded
+  against the purchase order it names, one row for each claim: supported by
+  its order, overstated, with no order behind it, or with no baseline price so
+  that it cannot be told, as the system works them out. It prepares the check
+  for the procurement lead. It corrects no claim and reports no saving.
+
+type: workflow
+form: scheduled
+started_by: A clock on the fifth working day of each month at 08:00, for the month before, or the procurement lead for one closed month
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the month and reads the reply. One read
+# gives each claim of the month with the purchase order it names, and under what the
+# company worked out one row for each claim with a standing and a sentence, the
+# month's figures, then the proposal the rules give. So the agent holds no operation
+# of payables.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a closed month's savings claims against their purchase orders with every savings rule worked out, and to save a draft check
+    operations:
+      - get_savings_check
+      - save_savings_check
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The procurement lead decides what is reported as saved. The agent corrects, approves and deletes no claim and reports no saving.
+  - A claim with no order behind it, or with no baseline price, is named in a row of its own with the system's sentence. The agent accuses no buyer.
+
+# Saving a check is a draft kept as SVC-<month> with its author, a time and a version
+# number. It corrects no claim.
+changes:
+  - {tool: save_savings_check, waits_for_approval: false}

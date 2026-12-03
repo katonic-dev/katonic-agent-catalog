@@ -1,0 +1,21 @@
+# Contract Award Recommendation, Code step 1: the one tender evaluation id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+EVALUATION_ID = r"\bTEV-\d{4}\b"
+NOTHING = "Nothing was drafted or saved."
+
+
+def find_evaluation_id(message):
+    """The one tender evaluation id the message names. The id is taken by one pattern from anywhere in the message, so
+    the bare id, a sentence that holds it, "evaluation_id: TEV-9201", "evaluation_id TEV-9201" and the form as JSON text
+    all give it. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(EVALUATION_ID, str(message or ""))))
+    if len(found) != 1:
+        raise SystemExit("The message must name one tender evaluation by its id, for example TEV-9201. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.evaluation_id: read both.
+message = r'''$trigger.message $trigger.evaluation_id'''
+print(find_evaluation_id(message), end="")

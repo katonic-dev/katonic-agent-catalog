@@ -1,0 +1,49 @@
+id: goods-receipt-discrepancy-review
+name: Goods Receipt Discrepancy Review
+pack: procurement
+area: Requisitions and sourcing
+summary: >
+  When a goods receipt note is posted, reads it against the purchase order it
+  names, one row for each order line: matched, within, short, over, a wrong
+  item, or a line with no count that cannot be told, each with the value of
+  the difference at the order's price as the system works it out. It prepares
+  the review for the buyer. It returns no goods, changes no order and writes
+  to no supplier.
+
+type: workflow
+form: event-triggered
+started_by: A goods receipt note being posted at a site, or a buyer for one goods receipt note
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the goods receipt note's id and reads
+# the reply. One read gives the whole case: the receipt with its lines counted, the
+# order line each is booked against and the item as delivered, the purchase order
+# with its supplier and lines; and under what the company worked out one row for
+# each order line with a standing and a sentence, then the proposal the rules give.
+# So the agent holds no operation of the register or of payables.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a goods receipt note against its purchase order with every receiving rule worked out, and to save a draft review
+    operations:
+      - get_receipt_discrepancy_review
+      - save_receipt_discrepancy_review
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The buyer named on the receipt decides what is settled with the supplier. The agent returns no goods, raises no debit note, changes no order and writes to no supplier.
+  - A line with no count recorded is marked cannot tell, with the receipt's note in the receiver's words. The agent guesses no count; the buyer has the line counted.
+  - A wrong item is named in the receiver's words. The agent does not say which item the company wanted or who is at fault.
+
+# Saving a review is a draft kept on the receipt with its author, a time and a version
+# number. It returns nothing and changes no order.
+changes:
+  - {tool: save_receipt_discrepancy_review, waits_for_approval: false}

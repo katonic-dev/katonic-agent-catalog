@@ -593,8 +593,10 @@ def test_the_records_of_the_desk(client):
         "CPL-8550": (24.0, "CTR-8607"), "CPL-8551": (58.0, "CTR-8607"), "CPL-8552": (42.0, "CTR-8601")}
     assert sorted(k for k in data["pc_catalogue_items"] if k >= "CAT-8450") == ["CAT-8450", "CAT-8451", "CAT-8452"]
     spend = sorted(data["pc_spend_lines"])
-    assert spend == [f"SPL-{n}" for n in range(8801, 8820)] + [f"SPL-{n}" for n in range(8831, 8846)]
-    assert {x["date"][:7] for x in data["pc_spend_lines"].values()} == {"2026-10"}
+    assert spend == [f"SPL-{n}" for n in range(8801, 8820)] + [f"SPL-{n}" for n in range(8831, 8846)] + \
+        [f"SPL-{n}" for b in (8851, 8861, 8871) for n in range(b, b + 5)]
+    # the maverick buyer report's lines (SPL-8851 on) fall in June to August; this desk's lines are October's
+    assert {x["date"][:7] for k, x in data["pc_spend_lines"].items() if k < "SPL-8851"} == {"2026-10"}
     totals = {}
     for x in data["pc_category_spend"].values():
         totals[x["vendor_id"]] = round(totals.get(x["vendor_id"], 0) + x["paid_net"], 2)

@@ -1,0 +1,49 @@
+id: contract-award-recommendation
+name: Contract Award Recommendation
+pack: procurement
+area: Requisitions and sourcing
+summary: >
+  For one tender evaluation, reads the bidders' weighted scores and their
+  due-diligence results and drafts the award paper for the approver: each
+  bidder in rank order with its checks, the bidder the rules recommend or
+  none, each evaluator who declared an interest in a row of its own, and the
+  approver the contract's value calls for. It awards nothing and writes to no
+  bidder.
+
+type: workflow
+form: event-triggered
+started_by: A tender evaluation being signed off by its panel, or the category manager for one evaluation
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the evaluation's id and reads the reply.
+# One read gives the evaluation with its bidders, scores, due-diligence checks and
+# declarations, and under what the company worked out the weighted scores, the rank,
+# the recommendation, the approver, one row for each bidder and control point with a
+# standing and a sentence, then the proposal the rules give. So the agent holds no
+# operation of the register.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a tender evaluation with every award rule worked out, and to save a draft award paper
+    operations:
+      - get_award_recommendation
+      - save_award_paper
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The approver the contract's value calls for decides the award. The agent awards nothing and writes to no bidder.
+  - A bidder with a due-diligence check pending, ranked above any recommendation, is marked cannot tell and no bidder is recommended until it is settled.
+  - An evaluator who declared an interest in a bidder and scored the tender is a control point in a row of its own. The agent names the records only and accuses no one.
+
+# Saving a paper is a draft kept on the evaluation with its author, a time and a version
+# number. It awards nothing.
+changes:
+  - {tool: save_award_paper, waits_for_approval: false}

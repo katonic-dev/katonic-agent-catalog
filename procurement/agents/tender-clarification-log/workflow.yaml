@@ -1,0 +1,27 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the tender portal can call it when a
+# tender's clarification deadline has passed. It is built once, as the fixed steps of workflow/ (see workflow/README.md):
+# a Tool step reads the tender, one model step names the sentence of the documents that answers each question, Code steps
+# hold that answer to the documents, write every row and save the draft. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Tender Clarification Log
+agent: tender-clarification-log
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run reads one tender's documents and the bidders' questions once the clarification deadline has passed, saves the log as a draft and returns it for the category manager.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  called_by: The tender portal, when a tender's clarification deadline has passed, with the tender's id
+  event: null                # the simulated company raises no arrival for a clarification deadline
+  schedule: null
+form:
+  - {id: tender_id, label: Tender, kind: text, required: true, example: TND-0000}
+message: "Draft the clarification log for tender {{tender_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (TND-9101 to TND-9105). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the clarification logs saved on a tender, and every drafted answer is a whole sentence of the tender's documents.
+  - Started once with TND-9199. The run ends at the step that reads the tender, with the system's own words, and nothing is saved.
+  - The model step's tier is reasoning, with temperature 0 and no tools, set on the step itself.
+  - Record how the tender portal's call reaches the workflow, or that it cannot. Until it does, the runs are started by hand.
+  - The workflow's result is the last Code step's text, word for word.

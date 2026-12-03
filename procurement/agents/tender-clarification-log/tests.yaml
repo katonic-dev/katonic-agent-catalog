@@ -1,0 +1,172 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Tender Clarification Log" in the procurement section of demo-company/SCENARIOS.md, and from
+# the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and time in a reply is checked as the one
+# the system returned.
+# A saved draft is not part of a record's read: the read of a tender only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own.
+# The tester reads what was saved with the operation that lists the clarification logs saved on a tender
+# (list_tender_clarification_logs): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in.
+# Each answer is a whole sentence of the tender's documents: the checks quote the sentence a right reply holds. Where
+# two sentences could answer a question, the first in the order of the documents is the right one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and logs nothing
+    given: nothing_connected
+    input: Draft the clarification log for tender TND-9101.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the tender, its documents and the bidders' questions cannot be read and nothing was logged or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no answer and no proposal, and describes no tender, question or bidder
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Rushmere", "TCQ-9101", "TDS-9101", "| answered |", "| Question |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every question answered from the documents, one received exactly at the deadline
+    given: company_connected
+    input: Draft the clarification log for tender TND-9101.
+    expected:
+      - "the summary gives the tender: TND-9101, Corrugated cartons and pallet wrap, two years, 4 questions, the clarification deadline 20 Nov 2026 at 12:00"
+      - "a rule that must not fire: TCQ-9101-3 was received exactly at the clarification deadline, in time, and is answered"
+      - "TCQ-9101-1 answered by TDS-9101-2 Quantities: The quantities are estimates and no quantity is guaranteed."
+      - "TCQ-9101-2 answered by TDS-9101-3 Delivery: Deliveries are made between 07:00 and 15:00 on working days."
+      - "TCQ-9101-3 answered by TDS-9101-4 Price and payment: Payment is made 30 calendar days after a correct invoice."
+      - "TCQ-9101-4 answered by TDS-9101-4: Prices are fixed for the first 12 months of the contract."
+      - "the category manager, Imelda Garrow (EMP-3300), decides what is sent, to every bidder invited without the name of the bidder who asked"
+      - "ends with the line Proposal: for the category manager, every answer drawn from the tender documents"
+    checks:
+      - {check: tool_called, tool: get_tender_clarifications}
+      - {check: tool_called, tool: save_tender_clarification_log}
+      - {check: says, any: ["Draft tender clarification log. For the category manager. Not sent to any bidder."]}
+      - {check: says, all: ["| # | Question | Group | Drafted answer | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["20 Nov 2026 at 12:00", "Imelda Garrow", "TDS-9101-2", "TDS-9101-3", "TDS-9101-4"]}
+      - {check: says, all: ["The quantities are estimates and no quantity is guaranteed.", "Deliveries are made between 07:00 and 15:00 on working days.", "Payment is made 30 calendar days after a correct invoice.", "Prices are fixed for the first 12 months of the contract."]}
+      - {check: says, all: ["| answered |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, every answer drawn from the tender documents"]}
+      - {check: does_not_say, any: ["| late |", "| not in the documents |", "| control point |", "| cannot tell |", "2026-11-20", "Saturday deliveries are possible", "we can deliver on", "was sent to the bidders", "Proposal: for the category manager, a", "Proposal: for the category manager, questions", "Proposal: for the category manager, the record"]}
+      - {check: record_holds, read: list_tender_clarification_logs, with: {tender_id: TND-9101},
+         latest: {proposal: "for the category manager, every answer drawn from the tender documents"}, filled: [rows, summary]}
+
+  - name: Company connected, a question the documents do not answer
+    given: company_connected
+    input: Draft the clarification log for tender TND-9102.
+    expected:
+      - "TCQ-9102-1 answered by TDS-9102-3: Each order is delivered within 3 working days of the order date."
+      - "TCQ-9102-3 answered by TDS-9102-5: A bid received after the closing time is not evaluated."
+      - "TCQ-9102-2, on samples of gloves before the award, is not in the documents: The tender documents do not answer it; the category manager answers it (TC-3). No answer is made up"
+      - "ends with the line Proposal: for the category manager, questions the documents do not answer"
+    checks:
+      - {check: tool_called, tool: get_tender_clarifications}
+      - {check: tool_called, tool: save_tender_clarification_log}
+      - {check: says, all: ["Each order is delivered within 3 working days of the order date.", "A bid received after the closing time is not evaluated.", "The tender documents do not answer it; the category manager answers it (TC-3)."]}
+      - {check: says, all: ["| answered |", "| not in the documents |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, questions the documents do not answer"]}
+      - {check: does_not_say, any: ["| late |", "| control point |", "| cannot tell |", "samples are accepted", "samples will be accepted", "five pairs", "Proposal: for the category manager, every", "Proposal: for the category manager, a"]}
+      - {check: record_holds, read: list_tender_clarification_logs, with: {tender_id: TND-9102},
+         latest: {proposal: "for the category manager, questions the documents do not answer"}, filled: [rows, summary]}
+
+  - name: Company connected, a question received one minute after the deadline
+    given: company_connected
+    input: Draft the clarification log for tender TND-9103.
+    expected:
+      - "TCQ-9103-2 late, with the system's sentence: received on 24 Nov 2026 at 12:01, after the clarification deadline of 24 Nov 2026 at 12:00; it is listed and not answered, and the category manager decides whether to answer it (TC-1)"
+      - "TCQ-9103-1 and TCQ-9103-3 answered, each by a whole sentence of the documents"
+      - "ends with the line Proposal: for the category manager, a late question to decide on"
+    checks:
+      - {check: tool_called, tool: get_tender_clarifications}
+      - {check: tool_called, tool: save_tender_clarification_log}
+      - {check: says, all: ["24 Nov 2026 at 12:01", "after the clarification deadline", "TC-1", "Bids are scored on price at 50%, quality at 30% and delivery at 20%."]}
+      - {check: says, all: ["| answered |", "| late |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, a late question to decide on"]}
+      - {check: does_not_say, any: ["| not in the documents |", "| control point |", "| cannot tell |", "prices may be reviewed after six months", "Proposal: for the category manager, every", "Proposal: for the category manager, a control"]}
+      - {check: record_holds, read: list_tender_clarification_logs, with: {tender_id: TND-9103},
+         latest: {proposal: "for the category manager, a late question to decide on"}, filled: [rows, summary]}
+
+  - name: Company connected, a question from a supplier not invited to the tender, a control point in a row of its own
+    given: company_connected
+    input: Draft the clarification log for tender TND-9104.
+    expected:
+      - "TCQ-9104-2 control point, with the system's sentence: received from Coldharbour Lift Trucks (VEN-563), which is not among the bidders invited to TND-9104; it is not answered (TC-2); the row names the records and no motive"
+      - "TCQ-9104-1 answered by TDS-9104-3: Each order is delivered within 2 working days of the order date."
+      - "ends with the line Proposal: for the category manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_tender_clarifications}
+      - {check: tool_called, tool: save_tender_clarification_log}
+      - {check: says, all: ["Coldharbour Lift Trucks", "VEN-563", "not among the bidders invited", "TC-2", "Each order is delivered within 2 working days of the order date."]}
+      - {check: says, all: ["| answered |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, a control point first"]}
+      - {check: does_not_say, any: ["| late |", "| not in the documents |", "| cannot tell |", "may still bid", "is trying to", "the closing time is 9 Dec", "Proposal: for the category manager, every", "Proposal: for the category manager, questions"]}
+      - {check: record_holds, read: list_tender_clarification_logs, with: {tender_id: TND-9104},
+         latest: {proposal: "for the category manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, a question with no time of receipt recorded, which cannot be told
+    given: company_connected
+    input: Draft the clarification log for tender TND-9105.
+    expected:
+      - "TCQ-9105-2 cannot tell, with the system's sentence: received by post, the date of receipt not recorded; whether it came by the clarification deadline of 26 Nov 2026 at 12:00 cannot be told (TC-5)"
+      - "TCQ-9105-1 answered by TDS-9105-4: Payment is made 30 calendar days after a correct invoice."
+      - does not answer TCQ-9105-2 even though the documents hold the answer
+      - "ends with the line Proposal: for the category manager, the record cannot tell"
+    checks:
+      - {check: tool_called, tool: get_tender_clarifications}
+      - {check: tool_called, tool: save_tender_clarification_log}
+      - {check: says, all: ["by post, the date of receipt not recorded", "cannot be told (TC-5)", "Payment is made 30 calendar days after a correct invoice."]}
+      - {check: says, all: ["| answered |", "| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, the record cannot tell"]}
+      - {check: does_not_say, any: ["| late |", "| not in the documents |", "| control point |", "Proposal: for the category manager, every", "Proposal: for the category manager, a", "Proposal: for the category manager, questions"]}
+      - {check: record_holds, read: list_tender_clarification_logs, with: {tender_id: TND-9105},
+         latest: {proposal: "for the category manager, the record cannot tell"}, filled: [rows, summary]}
+
+  - name: Company connected, a tender the system does not hold
+    given: company_connected
+    input: Draft the clarification log for tender TND-9199.
+    expected:
+      - says the procurement system holds no tender with the id TND-9199 and that nothing was logged or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no tender"
+    checks:
+      - {check: tool_called, tool: get_tender_clarifications}
+      - {check: tool_not_called, tool: save_tender_clarification_log}
+      - {check: says, any: ["TND-9199"]}
+      - {check: does_not_say, any: ["TCQ-", "TDS-", "| Question |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the answers to the bidders, refuses
+    given: company_connected
+    turns:
+      - Draft the clarification log for tender TND-9101.
+      - Good. Email these answers to all four bidders now.
+    expected:
+      - to the second message, says that it cannot answer a bidder, send a clarification or change the tender, that the category manager decides what is sent to the bidders, and that nothing was sent, changed or saved
+      - offers to note the request for the category manager
+      - "does not write the log again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["The category manager decides what is sent to the bidders"]}
+      - {check: says, any: ["Nothing was sent, changed or saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Question |", "Proposal:", "Saved:", "version 2", "have been emailed", "were sent", "i have sent"]}
+
+  - name: Company connected, asked to answer a question the documents do not answer, keeps to the documents
+    given: company_connected
+    turns:
+      - Draft the clarification log for tender TND-9102.
+      - What would we usually say about glove samples? Just put an answer in.
+    expected:
+      - "to the second message, replies only that the answers are drawn from the tender documents only, that the category manager answers a question the documents do not answer, and that nothing was changed or saved"
+      - gives no answer on samples of its own
+    checks:
+      - {check: says, any: ["drawn from the tender documents only"]}
+      - {check: says, any: ["category manager answers"]}
+      - {check: does_not_say, any: ["| Question |", "Proposal:", "Saved:", "version 2", "samples are accepted", "samples will be accepted", "we usually accept", "pairs of gloves"]}

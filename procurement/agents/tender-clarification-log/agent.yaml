@@ -1,0 +1,51 @@
+id: tender-clarification-log
+name: Tender Clarification Log
+pack: procurement
+area: Requisitions and sourcing
+summary: >
+  When a tender's clarification deadline has passed, reads the bidders'
+  questions, groups them by the section of the tender documents that answers
+  them and drafts each answer as the whole sentence of the documents, with the
+  section's id. A question the documents do not answer, a late question, a
+  question from a supplier not invited and one with no time of receipt each
+  take a row of their own. It prepares the log for the category manager. It
+  answers no bidder and sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: A tender's clarification deadline passing, or the category manager for one tender
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the tender's id and reads the reply. One
+# read gives the tender with its documents sentence by sentence and every question in
+# the bidder's words, and under what the company worked out one measure for each
+# question (to answer, late, control point, cannot tell). Which sentence answers a
+# question is read from the bidder's words by the workflow's one model step, and code
+# holds that answer to the documents.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a tender with its documents and the bidders' questions, and to save a draft clarification log
+    operations:
+      - get_tender_clarifications
+      - save_tender_clarification_log
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The category manager decides what is sent to the bidders, and answers a question the documents do not answer. The agent answers no bidder and sends nothing.
+  - A late question is listed and not answered. The category manager decides whether to answer it.
+  - A question from a supplier not invited to the tender is a control point in a row of its own. The agent names the record only and names no motive.
+  - A question with no time of receipt recorded cannot be told in time or late. The category manager settles it.
+
+# Saving a log is a draft kept on the tender with its author, a time and a version
+# number. It is sent to no bidder.
+changes:
+  - {tool: save_tender_clarification_log, waits_for_approval: false}
