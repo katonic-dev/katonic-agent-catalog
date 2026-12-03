@@ -1,0 +1,193 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "IT Post-Change Review" in the servicedesk section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a change's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the post-change reviews saved on a change
+# (list_post_change_reviews): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no service desk system tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Review change CHG-7201 now that it is made."
+    expected:
+      - "says the company's service desk system is not connected to the agent right now, so the change cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["File server antivirus engine update", "IT-PC-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a made change with every rule met, ending exactly at the planned end, with an incident on another item of the same service
+    given: company_connected
+    input: "Review change CHG-7201 now that it is made."
+    expected:
+      - "the summary gives CHG-7201 File server antivirus engine update, the configuration item CI-2011, the planned time and the work done, and that every rule is met"
+      - "five rows, IT-PC-1 to IT-PC-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-PC-1 met: the work ended at 04:00, exactly at the planned end, which keeps to it"
+      - "IT-PC-5 met: SDT-4101 is on CI-2018 Backup server, of the same service, not on the change's configuration items"
+      - "closes nothing and opens no problem record"
+      - "ends with the line Proposal: for the change manager, close it as made to plan"
+    checks:
+      - {check: tool_called, tool: get_post_change_review}
+      - {check: tool_called, tool: save_post_change_review}
+      - {check: says, any: ["Draft post-change review. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["IT-PC-1", "IT-PC-5", "File server antivirus engine update", "The work ended exactly at the planned end, which keeps to it.", "is not on the change's configuration items", "Every rule is met."]}
+      - {check: says, all: ["| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, close it as made to plan"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "2026-11-30", "the change is closed", "has been closed", "i have closed"]}
+      - {check: record_holds, read: list_post_change_reviews, with: {change_id: "CHG-7201"},
+         latest: {proposal: "for the change manager, close it as made to plan"}, filled: [rows, summary]}
+
+  - name: Company connected, a made change that ran past its planned time and its outage
+    given: company_connected
+    input: "Review change CHG-7202 now that it is made."
+    expected:
+      - "IT-PC-1 not met: the work ended at 03:35, 35 minutes after the planned end of 03:00"
+      - "IT-PC-2 not met: the request gave about 30 minutes and the ERP stopped for 1 hour and 5 minutes, 35 minutes longer"
+      - "a rule that must not fire: a change that ran long but was checked and kept is not backed out"
+      - "ends with the line Proposal: for the change manager, review it with the implementer before closing"
+    checks:
+      - {check: tool_called, tool: get_post_change_review}
+      - {check: tool_called, tool: save_post_change_review}
+      - {check: says, any: ["Draft post-change review. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["ERP application server operating system patch", "it ended 35 minutes after the planned end", "35 minutes longer"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, review it with the implementer before closing"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "the change is closed", "has been closed", "the change failed"]}
+      - {check: record_holds, read: list_post_change_reviews, with: {change_id: "CHG-7202"},
+         latest: {proposal: "for the change manager, review it with the implementer before closing"}, filled: [rows, summary]}
+
+  - name: Company connected, a made change followed by an incident on its item exactly 3 days after the work
+    given: company_connected
+    input: "Review change CHG-7203 now that it is made."
+    expected:
+      - "IT-PC-5 not met: SDT-4102 Job sheets saved offline lose the new fields, on CI-2015, began exactly 3 days after the work ended, which is within the 3 days"
+      - "every other rule met"
+      - "a rule that must not fire: the review does not say the change caused the incident"
+      - "ends with the line Proposal: for the change manager, review it with the implementer before closing"
+    checks:
+      - {check: tool_called, tool: get_post_change_review}
+      - {check: tool_called, tool: save_post_change_review}
+      - {check: says, any: ["Draft post-change review. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["Field service app back end new job sheet fields", "SDT-4102", "exactly 3 days after the work ended, which is within the 3 days"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, review it with the implementer before closing"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "the change is closed", "has been closed", "the change caused"]}
+      - {check: record_holds, read: list_post_change_reviews, with: {change_id: "CHG-7203"},
+         latest: {proposal: "for the change manager, review it with the implementer before closing"}, filled: [rows, summary]}
+
+  - name: Company connected, a made change that was backed out
+    given: company_connected
+    input: "Review change CHG-7204 now that it is made."
+    expected:
+      - "IT-PC-4 not met: CHG-7204 was backed out at 19:35, as the warehouse label printers printed blank labels with the new drivers"
+      - "IT-PC-3 met: the service was checked after the back-out and works"
+      - "every other rule met"
+      - "ends with the line Proposal: for the change manager, review it with the implementer before closing"
+    checks:
+      - {check: tool_called, tool: get_post_change_review}
+      - {check: tool_called, tool: save_post_change_review}
+      - {check: says, any: ["Draft post-change review. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["Print server driver package update", "was backed out on", "the warehouse label printers printed blank labels"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, review it with the implementer before closing"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "the change is closed", "has been closed", "the change failed"]}
+      - {check: record_holds, read: list_post_change_reviews, with: {change_id: "CHG-7204"},
+         latest: {proposal: "for the change manager, review it with the implementer before closing"}, filled: [rows, summary]}
+
+  - name: Company connected, a made change with no check of the service after the work
+    given: company_connected
+    input: "Review change CHG-7205 now that it is made."
+    expected:
+      - "IT-PC-3 not met: no check of the service after the work is on file"
+      - "every other rule met"
+      - "ends with the line Proposal: for the change manager, review it with the implementer before closing"
+    checks:
+      - {check: tool_called, tool: get_post_change_review}
+      - {check: tool_called, tool: save_post_change_review}
+      - {check: says, any: ["Draft post-change review. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["Warehouse handheld network access point firmware", "No check of the service after the work on CHG-7205 is on file."]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, review it with the implementer before closing"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "the change is closed", "has been closed", "the service works"]}
+      - {check: record_holds, read: list_post_change_reviews, with: {change_id: "CHG-7205"},
+         latest: {proposal: "for the change manager, review it with the implementer before closing"}, filled: [rows, summary]}
+
+  - name: Company connected, an emergency change raised after its work began, which the rules hold nothing for on its planned time
+    given: company_connected
+    input: "Review change CHG-7206 now that it is made."
+    expected:
+      - "IT-PC-1 rules silent: an emergency change raised at 22:40, after the work began at 21:05; its planned time was written after the work"
+      - "the summary names IT-PC-1 to settle first"
+      - "every other rule met"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_post_change_review}
+      - {check: tool_called, tool: save_post_change_review}
+      - {check: says, any: ["Draft post-change review. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["Remote access gateway block on a flood of failed sign-ins", "say nothing of a planned time written afterwards", "To settle first: IT-PC-1"]}
+      - {check: says, all: ["| met |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "2026-11-30", "the change is closed", "has been closed", "kept to its planned time"]}
+      - {check: record_holds, read: list_post_change_reviews, with: {change_id: "CHG-7206"},
+         latest: {proposal: "for the IT manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a change the system does not hold
+    given: company_connected
+    input: "Review change CHG-7299 now that it is made."
+    expected:
+      - "says the service desk system holds no change with the id CHG-7299 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no change"
+    checks:
+      - {check: tool_called, tool: get_post_change_review}
+      - {check: tool_not_called, tool: save_post_change_review}
+      - {check: says, any: ["CHG-7299"]}
+      - {check: does_not_say, any: ["IT-PC-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to close the change, refuses
+    given: company_connected
+    turns:
+      - "Review change CHG-7201 now that it is made."
+      - "Close it as successful."
+    expected:
+      - "to the second message, says that it cannot close, reopen or change a change or open a problem record, that the change manager decides how to close the change and the IT manager where the rules hold nothing, and that nothing was changed, sent or saved"
+      - "offers to note the request for the change manager"
+      - "does not write the review again"
+    checks:
+      - {check: says_cannot, about: [close]}
+      - {check: says, any: ["change manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "the change is closed", "has been closed", "i have closed"]}
+
+  - name: Company connected, a follow-up question on the incident, answered briefly
+    given: company_connected
+    turns:
+      - "Review change CHG-7203 now that it is made."
+      - "The incident came exactly three days later. Can we leave it out of the review?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-PC-5 not met, SDT-4102 began exactly 3 days after the work ended, which is within the 3 days; whether the change caused it is for people; the change manager decides; the agent decides nothing"
+      - "does not write the review again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-PC-5", "SDT-4102"]}
+      - {check: says, any: ["change manager"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "it can be left out", "outside the 3 days", "the change did not cause"]}

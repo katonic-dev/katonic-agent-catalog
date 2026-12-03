@@ -94,6 +94,37 @@ Table heading `Draft change risk check. For the change manager. Not issued.`, co
 
 - `get_change_risk_review` with `CHG-7099` answers 404: "No change request with id CHG-7099. The service desk system holds no change request with that id. Nothing else was looked up and nothing was saved."
 
+### Post-change reviews
+
+A change is reviewed after it is made, once the 3 days after its work have ended: whether the work kept to its planned time and to the outage the request gave, whether the service was checked after the work and works, whether the change was backed out, and whether an incident on its configuration items began in those 3 days. The cases are CHG-7201 to CHG-7206, made 5 to 12 days before the company date and held with the other change requests. The incidents are service desk tickets: SDT-4101 on the backup server the morning after CHG-7201, and SDT-4102 on the field service app's back end exactly 3 days after CHG-7203. A change not yet made, or whose 3 days have not ended, is not reviewed: the system answers 409 with the sentence that says so. IT Post-Change Review works here.
+
+`get_post_change_review` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_post_change_rules` gives the rules and the hours after the work in which an incident counts.
+
+#### The post-change rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| IT-PC-1 | The planned time: The work started and ended inside the planned time. (ITP-15) | Work that ends exactly at the planned end keeps to it. |
+| IT-PC-2 | The outage given: The service stopped for no longer than the request said, and not at all where the request said it does not stop. (ITP-15) | None. |
+| IT-PC-3 | Checked after the work: The service was checked after the work, and the check found that it works. (ITP-15) | None. |
+| IT-PC-4 | Not backed out: The change was kept: it was not backed out. (ITP-15) | None. |
+| IT-PC-5 | No incident after it: No incident on the change's configuration items began in the 3 days after the work ended. (ITP-15) | An incident that began exactly 3 days after the work ended is within the 3 days. |
+
+#### IT Post-Change Review
+
+Table heading `Draft post-change review. For the change manager. Not issued.`, columns `| # | Rule | What the change shows | Source | Mark |`, one row for each rule. Marks: `met`, `not met`, `rules silent`. Proposals, the first that applies: `for the IT manager, the rules do not cover it`; `for the change manager, review it with the implementer before closing`; otherwise `for the change manager, close it as made to plan`. Saved with `save_post_change_review` (draft); `list_post_change_reviews` lists the drafts. The agent's folder is [it/agents/it-post-change-review](../it/agents/it-post-change-review/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| CHG-7201 | Every rule met; work that ends exactly at the planned end; an incident on another item of the same service. | CHG-7201 on CI-2011 File server, Northgate, planned from 02:00 to 04:00 and done from 02:05 to 04:00, checked after the work, and SDT-4101 on CI-2018 Backup server the next morning. | Every rule is met. IT-PC-1 met: "CHG-7201 was planned on 21 Nov 2026 from 02:00 to 04:00, and the work ran from 02:05 to 04:00 that day, inside it. The work ended exactly at the planned end, which keeps to it." IT-PC-5 met: "No incident on CI-2011 File server, Northgate began in the 3 days after the work ended, to 24 Nov 2026 at 04:00. SDT-4101, on CI-2018 Backup server of the same service, is not on the change's configuration items." Proposal: `for the change manager, close it as made to plan`. |
+| CHG-7202 | Work past its planned time and its outage. | CHG-7202 on CI-2005 ERP application server, planned from 01:00 to 03:00 with an outage of about 30 minutes, done from 01:10 to 03:35 with the ERP stopped for 65 minutes. | IT-PC-1 not met: "CHG-7202 was planned on 22 Nov 2026 from 01:00 to 03:00, and the work ran from 01:10 to 03:35 that day: it ended 35 minutes after the planned end." IT-PC-2 not met: "The request for CHG-7202 gave an outage of about 30 minutes, and the service stopped for 1 hour and 5 minutes, 35 minutes longer." Proposal: `for the change manager, review it with the implementer before closing`. |
+| CHG-7203 | An incident exactly 3 days after the work. | CHG-7203 on CI-2015 Field service app back end, done from 05:00 to 05:40, and SDT-4102 on CI-2015 opened at 05:40 exactly 3 days later. | IT-PC-5 not met: "SDT-4102 Job sheets saved offline lose the new fields, on CI-2015 Field service app back end, began on 26 Nov 2026 at 05:40, exactly 3 days after the work ended, which is within the 3 days." Proposal: `for the change manager, review it with the implementer before closing`. |
+| CHG-7204 | A change backed out. | CHG-7204 on CI-2012 Print server, done from 19:00 to 19:50 and backed out at 19:35, checked after the back-out. | IT-PC-4 not met: "CHG-7204 was backed out on 24 Nov 2026 at 19:35: the warehouse label printers printed blank labels with the new drivers." Proposal: `for the change manager, review it with the implementer before closing`. |
+| CHG-7205 | No check after the work. | CHG-7205 on CI-2010 Warehouse handheld network, done from 01:05 to 02:30 inside its planned time, with no check after the work. | IT-PC-3 not met: "No check of the service after the work on CHG-7205 is on file." Proposal: `for the change manager, review it with the implementer before closing`. |
+| CHG-7206 | An emergency change raised after the work. | CHG-7206 on CI-2003 Remote access gateway, an emergency change done from 21:05 to 21:25 and raised at 22:40, approved by the IT manager by phone at 20:55. | IT-PC-1 rules silent: "CHG-7206 is an emergency change, raised on 18 Nov 2026 at 22:40, after the work began at 21:05; its planned time, on 18 Nov 2026 from 21:00 to 21:30, was written after the work. The rules say the work keeps to its planned time, and say nothing of a planned time written afterwards." To settle first: IT-PC-1. Proposal: `for the IT manager, the rules do not cover it`. |
+
+- `get_post_change_review` with `CHG-7299` answers 404: "No change request with id CHG-7299. The service desk system holds no change request with that id. Nothing else was looked up and nothing was saved."
+
 ## Identity and access (system: identity)
 
 The directory and identity governance system holds every account of the company's people and what each may reach: one employee account for each person on the register who has started (USR- and the number of the person's id), the admin accounts of the IT staff who administer servers, the directory and the cloud, the groups and their members, the business systems with their owners, and the role profile of each department, which says what a person of that department is given. It holds the copy of the company's register it is fed from. Each part an agent reads sits beside these, with its own section below.
