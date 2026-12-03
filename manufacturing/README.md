@@ -2,7 +2,7 @@
 
 A starter pack: agents a discrete manufacturer can build on the Katonic platform. They are specified against one simulated company, Tessmoor Components: a maker of centrifugal pumps and gate valves with two plants in the simulated country Meridia, Ostler Lane Works in Tallowby (housing machining, pump assembly, test and paint) and Fenmarch Works in Marlow Reach (seal compound mixing and moulding, valve assembly). It plans and releases production orders, inspects what it makes, raises non-conformances and corrective actions with its suppliers, maintains its machines, runs batches against master records, records downtime, scrap and safety incidents, and answers warranty claims.
 
-The simulated company's systems run with their tests in [demo-manufacturer](../demo-manufacturer/README.md). [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
+The simulated company's systems run with their tests in [demo-manufacturer](../demo-manufacturer/README.md), and the plant procedures are in [library/procedures](library/procedures/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
 Every agent follows one rule: it prepares the work, and a named planner, engineer, supervisor or manager decides. No agent releases or reschedules an order, dispositions a non-conformance, accepts or rejects a supplier's answer, approves an engineering change, schedules maintenance or issues a permit, releases a batch, classifies an incident for the record or reports it, accepts or rejects a warranty claim, or signs a handover.
 
@@ -28,6 +28,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 9 | [Safety Incident Report Review](agents/safety-incident-report-review/) | Reviews a safety incident report for timeliness, whether it is reportable and by when, statements and actions, and drafts the review | Workflow, event-triggered | Work Room, Automations |
 | 10 | [Warranty Claim Assessment](agents/warranty-claim-assessment/) | Assesses a warranty claim against the warranty, the claim period, commissioning and non-conformances on the build, and drafts the assessment | Workflow, event-triggered | Work Room, Automations |
 | 11 | [Production Shift Handover](agents/production-shift-handover/) | Writes a shift's handover: each line against plan, lines stopped and open quality holds, as a draft for the next shift | Workflow, scheduled | Work Room, Automations |
+| 12 | [Plant Procedures Q&A](agents/plant-procedures-qa/) | Answers a question from the numbered sections of the plant procedures, with the section cited; never judges a case | Conversational, answering | Chat |
 
 ## How an agent reaches the company's systems
 

@@ -6,10 +6,11 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_qms_ncr import build_ncr, non_conformance_raised
+from .seed_qms_procedures import build_procedures
 from .seed_qms_scar import build_scar
 from .seed_qms_warranty import build_warranty, warranty_claim_received
 
-PARTS: list = [build_ncr, build_scar, build_warranty]
+PARTS: list = [build_ncr, build_scar, build_warranty, build_procedures]
 EVENTS: dict = {"non-conformance-raised": non_conformance_raised, "warranty-claim-received": warranty_claim_received}
 
 
