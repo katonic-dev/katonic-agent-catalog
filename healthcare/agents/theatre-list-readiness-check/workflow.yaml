@@ -1,0 +1,32 @@
+# The workflow of this agent, so that a clock starts it for each theatre list of the next day and staff start it from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the
+# list, a Tool step reads its readiness, Code steps write every row from the inpatient system's fields and sentences and
+# the reply, and a Tool step saves the draft. The system already gives every standing and sentence, so there is no model
+# step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Theatre List Readiness Check
+agent: theatre-list-readiness-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one theatre list against the theatre readiness rules TR-1 to TR-3, saves the check as a draft and returns it for the theatre manager.
+trigger:
+  kind: clock
+  also_by_hand: true          # the theatre coordinator starts it from Work Room, Automations with the form
+  event: null                 # the organisation has no arrival for a theatre list
+  schedule:
+    in_words: "Each day at 14:00, one run for each theatre list of the next day. A schedule carries fixed values, so the clock reads the inpatient system's list of the theatre lists of the next day (list_theatre_lists with that day) and starts one run for each, carrying the list's id as the value of the form's field. On 30 Nov 2026 the lists of 1 Dec 2026 are THL-4101 to THL-4105."
+    cron: "0 14 * * *"        # each day at 14:00
+form:
+  - {id: list_id, label: Theatre list, kind: text, required: true, example: THL-0000}
+message: "Check the readiness of theatre list {{list_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run moves, cancels or books a case
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The theatre manager
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (THL-4101 to THL-4105). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the readiness checks saved on a theatre list, and the list is unchanged.
+  - Started once with THL-4199. The run ends at the step that reads the list, with the system's own words, and nothing is saved.
+  - Started once with no list id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no theatre list and that nothing was saved.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads the list in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock. Record what started and when, then pause the schedule, and check after every publish that it is still paused.
