@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, plus_minutes
+from .seed_ops_cargo import cargo_bookings
 from .seed_ops_schedule import schedule_changes
 
 HOME = "STN-11"
@@ -161,8 +162,22 @@ def baggage_flights(today: date) -> list[dict]:
     return [operated(flight(today, "LEG-4131", 304, "STN-14", "STN-11", 10, "11:40", 150, "ACF-304"))]
 
 
+def cargo_flights(today: date) -> list[dict]:
+    """Cargo Booking Exception Review: the flights LEG-4141 to LEG-4145 of the day after the company date, which the cargo
+    bookings name."""
+    t = today
+    return [
+        flight(t, "LEG-4141", 303, "STN-11", "STN-14", -1, "08:20", 150, "ACF-301", "scheduled"),
+        flight(t, "LEG-4142", 305, "STN-11", "STN-14", -1, "14:10", 150, "ACF-302", "scheduled"),
+        flight(t, "LEG-4143", 151, "STN-11", "STN-13", -1, "11:15", 60, "ACF-306", "scheduled"),
+        flight(t, "LEG-4144", 153, "STN-11", "STN-12", -1, "13:30", 55, "ACF-305", "scheduled"),
+        flight(t, "LEG-4145", 155, "STN-11", "STN-12", -1, "17:40", 55, "ACF-306", "scheduled"),
+    ]
+
+
 def flight_records(today: date) -> list[dict]:
-    return base_flights(today) + disruption_flights(today) + compensation_flights(today) + baggage_flights(today)
+    return (base_flights(today) + disruption_flights(today) + compensation_flights(today) + baggage_flights(today)
+            + cargo_flights(today))
 
 
 # ------------------------------------------------------------------ build
@@ -176,6 +191,7 @@ def build_operations(today: date) -> dict:
         "op_aircraft": _keyed(aircraft_records(today)),
         "op_flights": _keyed(flight_records(today)),
         "op_schedule_changes": _keyed(schedule_changes(today)),
+        "op_cargo_bookings": _keyed(cargo_bookings(today)),
     }
 
 
