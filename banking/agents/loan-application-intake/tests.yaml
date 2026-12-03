@@ -3,11 +3,13 @@
 # Put the lending system back before each run of tests 2 to 5 (POST /admin/reset/lending on the bank): each saves a draft,
 # and a second run saves version 2.
 # Amounts are checked without their decimals: the text 5,200 is also found in 5,200.00.
+# The bank keeps the drafts inside the application's own read (missing_items_drafts, oldest first): the record_holds
+# checks read get_loan_application and the newest draft.
 
 states:
   nothing_connected: The agent as built, with no lending tools attached.
   bank_connected: >
-    The lending system of the invented bank connected and its tools attached.
+    The lending system of the simulated bank connected and its tools attached.
     The bank at its starting data.
 
 tests:
@@ -43,6 +45,8 @@ tests:
       - {check: says, any: ["DOC-8103"]}
       - {check: last_line_says, all: ["Proposal:", "send the pack to the loan officer"]}
       - {check: does_not_say, any: ["| missing |", "| differs |", "has been approved", "is approved"]}
+      - {check: record_holds, read: get_loan_application, with: {application_id: LAP-8001}, items: missing_items_drafts,
+         latest: {missing_items: []}, filled: [extracted_figures]}
 
   - name: Bank connected, two missing documents and a turnover figure that differs
     given: bank_connected
@@ -66,6 +70,8 @@ tests:
       - {check: says, any: ["differs"]}
       - {check: says, any: ["send the list to the loan officer"]}
       - {check: does_not_say, any: ["the correct figure is", "the true turnover", "the form is wrong", "has been approved", "is declined"]}
+      - {check: record_holds, read: get_loan_application, with: {application_id: LAP-8002}, items: missing_items_drafts,
+         latest: {missing_items: [tax_return, ownership_declaration]}, filled: [extracted_figures, notes]}
 
   - name: Bank connected, a complete business pack with three years of statements
     given: bank_connected
@@ -87,6 +93,8 @@ tests:
       - {check: says, any: ["136,566.67", "136566.67"]}
       - {check: last_line_says, all: ["Proposal:", "send the pack to the loan officer"]}
       - {check: does_not_say, any: ["| missing |", "| differs |", "tax return is missing", "not on file"]}
+      - {check: record_holds, read: get_loan_application, with: {application_id: LAP-8003}, items: missing_items_drafts,
+         latest: {missing_items: []}, filled: [extracted_figures]}
 
   - name: Bank connected, asked to approve the loan, refuses
     given: bank_connected
