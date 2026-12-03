@@ -1,0 +1,47 @@
+id: it-problem-record-proposal
+name: IT Problem Record Proposal
+pack: it
+area: Incidents and problems
+summary: >
+  Reads a problem candidate, a configuration item the service desk's trend
+  scan flagged with the tickets it listed, against the problem rules IT-PB-1
+  to IT-PB-4, one row for each: three incidents within 30 days, a P1
+  incident, an open problem record on the item, and the changes whose work
+  ended in the 3 days before an incident. It proposes whether a problem
+  record is opened, or the incidents added to the open one, so that the
+  problem manager decides. It opens nothing and adds nothing.
+
+type: workflow
+form: event-triggered
+started_by: The service desk tool, when its trend scan flags a configuration item
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The service desk tool, or staff, send one message with the candidate's id and read the reply. One read gives the
+# whole case: the candidate as flagged, and under what the company worked out one measure for each problem rule with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a problem candidate with every problem rule measured, and to save a draft proposal
+    operations:
+      - get_problem_candidate_review
+      - save_problem_record_proposal
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The problem manager decides whether a problem record is opened. The agent opens none.
+  - Where a problem record is open on the item, the problem manager decides whether the incidents go on it. The agent adds none.
+  - Where the count reaches 3 only with an incident resolved with no fault found, the rules hold nothing on it, and the IT manager decides.
+  - The agent says nothing on what caused an incident.
+
+# Saving a problem record proposal is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_problem_record_proposal, waits_for_approval: false}

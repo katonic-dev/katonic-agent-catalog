@@ -171,6 +171,11 @@ IT_POLICY = [
      "working days. The clock stops while a ticket waits on the person who raised it. A ticket with a quarter of a "
      "target's time or less left is at risk, and the service desk lead decides what is done about a ticket at risk or "
      "past its target."),
+    ("ITP-19", "Problems", "Three or more incidents on one configuration item that began within 30 days, the first to the "
+     "last, or one P1 incident, call for a problem record, which the problem manager opens. A ticket closed as a "
+     "duplicate of another is counted once. Incidents on a configuration item that has an open problem record are added "
+     "to it, not to a new one. A problem record names each change on the configuration item whose work ended in the 3 "
+     "days before one of its incidents began."),
 ]
 
 

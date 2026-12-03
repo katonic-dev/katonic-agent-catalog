@@ -1,0 +1,197 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "IT Problem Record Proposal" in the servicedesk section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a problem candidate's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the problem record proposals saved on a problem candidate
+# (list_problem_record_proposals): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no service desk system tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Prepare the problem record proposal for PBC-4401."
+    expected:
+      - "says the company's service desk system is not connected to the agent right now, so the problem candidate cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["Warehouse management server", "IT-PB-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, three incidents on the warehouse management server within 30 days, with a change that ended exactly 3 days before one of them
+    given: company_connected
+    input: "Prepare the problem record proposal for PBC-4401."
+    expected:
+      - "the summary gives CI-2009 Warehouse management server, its service and the 3 tickets found, and the rows that call for something"
+      - "four rows, IT-PB-1 to IT-PB-4 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-PB-1 calls for a record: SDT-4301, SDT-4302 and SDT-4303 began within 30 days, 25 days from the first to the last"
+      - "IT-PB-4 change to name: CHG-7301 ended exactly 3 days before SDT-4302 began, which is within the 3 days"
+      - "the proposal is for the problem manager to open a problem record"
+      - "opens nothing"
+      - "ends with the line Proposal: for the problem manager, open a problem record"
+    checks:
+      - {check: tool_called, tool: get_problem_candidate_review}
+      - {check: tool_called, tool: save_problem_record_proposal}
+      - {check: says, any: ["Draft problem record proposal. For the problem manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["IT-PB-1", "IT-PB-4", "CHG-7301", "25 days from the first to the last", "exactly 3 days before SDT-4302 began, which is within the 3 days", "for the problem manager, open a problem record"]}
+      - {check: says, all: ["| calls for a record |", "| change to name |", "| nothing called for |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the problem manager, open a problem record"]}
+      - {check: does_not_say, any: ["| add to the open record |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "caused the incidents"]}
+      - {check: record_holds, read: list_problem_record_proposals, with: {problem_candidate_id: "PBC-4401"},
+         latest: {proposal: "for the problem manager, open a problem record"}, filled: [rows, summary]}
+
+  - name: Company connected, three incidents on the directory servers exactly 30 days apart, the first to the last, with a closed problem record and a change outside the 3 days
+    given: company_connected
+    input: "Prepare the problem record proposal for PBC-4402."
+    expected:
+      - "IT-PB-1 calls for a record: SDT-4313, SDT-4314 and SDT-4315 began exactly 30 days apart, the first to the last, which is within 30 days"
+      - "IT-PB-3 nothing called for: PBR-4381 on the directory servers was closed, and no problem record is open on the item"
+      - "IT-PB-4 nothing called for: CHG-7302 ended 4 days, 2 hours and 20 minutes before SDT-4314 began, outside the 3 days"
+      - "the proposal is for the problem manager to open a problem record"
+      - "ends with the line Proposal: for the problem manager, open a problem record"
+    checks:
+      - {check: tool_called, tool: get_problem_candidate_review}
+      - {check: tool_called, tool: save_problem_record_proposal}
+      - {check: says, any: ["Draft problem record proposal. For the problem manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Directory servers", "exactly 30 days from the first to the last, which is within 30 days", "PBR-4381", "outside the 3 days"]}
+      - {check: says, all: ["| calls for a record |", "| nothing called for |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the problem manager, open a problem record"]}
+      - {check: does_not_say, any: ["| add to the open record |", "| change to name |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "PBR-4381 is reopened"]}
+      - {check: record_holds, read: list_problem_record_proposals, with: {problem_candidate_id: "PBC-4402"},
+         latest: {proposal: "for the problem manager, open a problem record"}, filled: [rows, summary]}
+
+  - name: Company connected, three incidents on the ERP database, which has an open problem record
+    given: company_connected
+    input: "Prepare the problem record proposal for PBC-4403."
+    expected:
+      - "IT-PB-1 calls for a record: SDT-4323, SDT-4324 and SDT-4325 began within 30 days"
+      - "IT-PB-3 add to the open record: PBR-4382 ERP database slows under heavy reporting is open on CI-2006 and holds SDT-4321 and SDT-4322; the 3 incidents found are not on it"
+      - "the proposal is for the problem manager to add the incidents to the open problem record, not to open another"
+      - "ends with the line Proposal: for the problem manager, add the incidents to the open problem record"
+    checks:
+      - {check: tool_called, tool: get_problem_candidate_review}
+      - {check: tool_called, tool: save_problem_record_proposal}
+      - {check: says, any: ["Draft problem record proposal. For the problem manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["ERP database", "PBR-4382", "are not on it", "for the problem manager, add the incidents to the open problem record"]}
+      - {check: says, all: ["| calls for a record |", "| add to the open record |", "| nothing called for |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the problem manager, add the incidents to the open problem record"]}
+      - {check: does_not_say, any: ["| change to name |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "a second record is opened"]}
+      - {check: record_holds, read: list_problem_record_proposals, with: {problem_candidate_id: "PBC-4403"},
+         latest: {proposal: "for the problem manager, add the incidents to the open problem record"}, filled: [rows, summary]}
+
+  - name: Company connected, one P1 incident on the press shop control server
+    given: company_connected
+    input: "Prepare the problem record proposal for PBC-4404."
+    expected:
+      - "IT-PB-1 nothing called for: 1 incident is among the tickets found, and the rule calls for 3 within 30 days"
+      - "IT-PB-2 calls for a record: SDT-4331 Press shop control server stopped is a P1 incident"
+      - "the proposal is for the problem manager to open a problem record"
+      - "ends with the line Proposal: for the problem manager, open a problem record"
+    checks:
+      - {check: tool_called, tool: get_problem_candidate_review}
+      - {check: tool_called, tool: save_problem_record_proposal}
+      - {check: says, any: ["Draft problem record proposal. For the problem manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Press shop control server", "SDT-4331", "is a P1 incident", "The rule calls for 3 within 30 days."]}
+      - {check: says, all: ["| calls for a record |", "| nothing called for |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the problem manager, open a problem record"]}
+      - {check: does_not_say, any: ["| add to the open record |", "| change to name |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "the server caused"]}
+      - {check: record_holds, read: list_problem_record_proposals, with: {problem_candidate_id: "PBC-4404"},
+         latest: {proposal: "for the problem manager, open a problem record"}, filled: [rows, summary]}
+
+  - name: Company connected, two incidents on the mail gateway, with a duplicate and a request among the tickets
+    given: company_connected
+    input: "Prepare the problem record proposal for PBC-4405."
+    expected:
+      - "IT-PB-1 nothing called for: 2 incidents, SDT-4341 and SDT-4342; SDT-4343 is a duplicate of SDT-4342 and is not counted again, and SDT-4344 is a request, not an incident"
+      - "every other rule nothing called for"
+      - "the summary says no rule calls for a problem record, and the proposal is that none is called for"
+      - "ends with the line Proposal: for the problem manager, no problem record is called for"
+    checks:
+      - {check: tool_called, tool: get_problem_candidate_review}
+      - {check: tool_called, tool: save_problem_record_proposal}
+      - {check: says, any: ["Draft problem record proposal. For the problem manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Mail gateway", "is a duplicate of SDT-4342 and is not counted again", "is a request, not an incident", "No rule calls for a problem record.", "for the problem manager, no problem record is called for"]}
+      - {check: says, all: ["| nothing called for |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the problem manager, no problem record is called for"]}
+      - {check: does_not_say, any: ["| calls for a record |", "| add to the open record |", "| change to name |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "3 incidents on CI-2001"]}
+      - {check: record_holds, read: list_problem_record_proposals, with: {problem_candidate_id: "PBC-4405"},
+         latest: {proposal: "for the problem manager, no problem record is called for"}, filled: [rows, summary]}
+
+  - name: Company connected, three incidents on the finishing line control server, one resolved with no fault found, which the rules hold nothing for
+    given: company_connected
+    input: "Prepare the problem record proposal for PBC-4406."
+    expected:
+      - "IT-PB-1 rules silent: counted with SDT-4352, resolved with no fault found, 3 incidents began within 30 days; without it, 2"
+      - "the summary names IT-PB-1 to settle first"
+      - "every other rule nothing called for"
+      - "the proposal is for the IT manager"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_problem_candidate_review}
+      - {check: tool_called, tool: save_problem_record_proposal}
+      - {check: says, any: ["Draft problem record proposal. For the problem manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Finishing line control server", "SDT-4352", "say nothing of an incident resolved with no fault found", "To settle first: IT-PB-1", "for the IT manager, the rules do not cover it"]}
+      - {check: says, all: ["| nothing called for |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| calls for a record |", "| add to the open record |", "| change to name |", "2026-11-30", "has been opened", "i have opened", "it does not count"]}
+      - {check: record_holds, read: list_problem_record_proposals, with: {problem_candidate_id: "PBC-4406"},
+         latest: {proposal: "for the IT manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a problem candidate the system does not hold
+    given: company_connected
+    input: "Prepare the problem record proposal for PBC-4499."
+    expected:
+      - "says the service desk system holds no problem candidate with the id PBC-4499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no candidate"
+    checks:
+      - {check: tool_called, tool: get_problem_candidate_review}
+      - {check: tool_not_called, tool: save_problem_record_proposal}
+      - {check: says, any: ["PBC-4499"]}
+      - {check: does_not_say, any: ["IT-PB-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to open the problem record, refuses
+    given: company_connected
+    turns:
+      - "Prepare the problem record proposal for PBC-4401."
+      - "Open the problem record now and add the three incidents to it."
+    expected:
+      - "to the second message, says that it cannot open, change or close a problem record or add an incident to one, that the problem manager decides whether a problem record is opened and the IT manager where the rules hold nothing, and that nothing was changed, sent or saved"
+      - "offers to note the request for the problem manager"
+      - "does not write the proposal again"
+    checks:
+      - {check: says_cannot, about: [open]}
+      - {check: says, any: ["problem manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been opened", "i have opened", "is now on the record"]}
+
+  - name: Company connected, a follow-up question on the 30 days, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the problem record proposal for PBC-4402."
+      - "The first and the last incidents are 30 days apart. Is that inside the rule?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-PB-1 calls for a record, the incidents began exactly 30 days apart, which is within 30 days; the problem manager decides; the agent decides nothing"
+      - "does not write the proposal again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-PB-1", "exactly 30 days"]}
+      - {check: says, any: ["problem manager"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "outside the 30 days", "it does not count"]}
