@@ -65,7 +65,7 @@ def test_each_kind_of_not_ready_and_what_cannot_be_told(client):
 
 def test_the_rules_the_orders_and_an_order_not_held(client):
     assert [x["id"] for x in get(client, "/readiness-rules")["items"]] == ["RD-1", "RD-2", "RD-3", "RD-4", "RD-5"]
-    assert get(client, "/production-orders?plant_id=PLT-2")["count"] == 1
+    assert get(client, "/production-orders?plant_id=PLT-2")["count"] == 2
     assert get(client, "/production-orders/PRO-7101")["drafts_on_file"] == {"readiness_checks": 0}
     detail = get(client, "/production-orders/PRO-7199/check", 404)["detail"]
     assert detail == ("No production order with id PRO-7199. The ERP holds no production order with that id. Nothing else "
@@ -89,3 +89,34 @@ def test_an_order_that_arrives(client):
     made = client.post("/admin/simulate/order-planned", headers=H).json()
     assert made["item_id"] == "PRO-7170" and "PRO-7170" in made["message"]
     assert readiness(client, "PRO-7170")["proposal_the_rules_give"] == "for the production planner, ready to release"
+
+
+# ---------------------------------------------------------------- Bill of Materials Change Review
+
+def change(client, eid):
+    return get(client, f"/engineering-changes/{eid}/check")["added_by_the_company"]
+
+
+def test_a_change_read_against_the_orders_the_stock_and_the_purchase_orders(client):
+    m = {r["item"]: r["standing"] for r in change(client, "ECN-6101")["check_rows"]}
+    assert m == {"change line 1": "recorded", "order PRO-7110": "in progress", "order PRO-7105": "not affected",
+                 "order PRO-7101": "not affected", "order PRO-7106": "affected", "stock ITM-2207": "stock left",
+                 "purchase order POR-6201": "affected"}
+    assert [change(client, e)["proposal_the_rules_give"] for e in ("ECN-6101", "ECN-6102", "ECN-6103", "ECN-6104", "ECN-6105")] == [
+        "for the change board, orders and stock affected to decide", "for the change board, no open order or stock affected",
+        "for the change board, orders and stock affected to decide", "for the change board, orders and stock affected to decide",
+        "for the change board, cannot tell: effectivity missing"]
+    assert {r["standing"] for r in change(client, "ECN-6105")["check_rows"] if r["item"].startswith("order ")} == {"cannot tell"}
+    assert change(client, "ECN-6102")["check_rows"][1]["sentence"] == "No open production order of ITM-2203."
+
+
+def test_a_change_not_held_and_a_review_that_touches_nothing(client):
+    assert get(client, "/engineering-changes/ECN-6199/check", 404)["detail"].startswith("No engineering change with id ECN-6199.")
+    assert [x["id"] for x in get(client, "/bc-rules")["items"]] == [f"BC-{n}" for n in range(1, 7)]
+    before = (get(client, "/engineering-changes/ECN-6101")["status"], get(client, "/purchase-orders"))
+    r = client.post("/erp/engineering-changes/ECN-6101/reviews", headers=H, json={
+        "rows": [{"point": "change line 1", "what_the_records_show": "x", "mark": "recorded"}],
+        "proposal": "for the change board, orders and stock affected to decide"})
+    assert r.status_code == 200 and (get(client, "/engineering-changes/ECN-6101")["status"], get(client, "/purchase-orders")) == before
+    made = client.post("/admin/simulate/engineering-change-raised", headers=H).json()
+    assert made["item_id"] == "ECN-6170" and change(client, "ECN-6170")["check_rows"][0]["standing"] == "recorded"

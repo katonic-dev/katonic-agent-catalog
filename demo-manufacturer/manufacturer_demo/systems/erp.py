@@ -10,7 +10,7 @@ from fastapi import Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_erp import item_of, name_of, person_of, supplier_of
-from . import erp_readiness
+from . import erp_bom, erp_readiness
 from .checks import flat, words
 
 KEY = "erp"
@@ -18,7 +18,7 @@ TITLE = "ERP"
 LINE = "Master data (plants, lines, work centres, people, items, suppliers, customers) and the planning records."
 
 # The modules that register the operations of one agent's records on this app, each with register(app, ctx).
-PARTS: list = [erp_readiness]
+PARTS: list = [erp_readiness, erp_bom]
 
 
 def looked_for(found_words, **filters) -> str:
