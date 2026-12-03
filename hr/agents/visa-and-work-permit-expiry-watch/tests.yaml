@@ -1,0 +1,261 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Visa and Work Permit Expiry Watch" in the people section of demo-company/SCENARIOS.md, and
+# from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and count of days in a reply is checked
+# as the one the system returned. The watch looks forward from the company date; with the date left empty it reads
+# 30 Nov 2026 and names it, and the 90 days run to 28 Feb 2027.
+# A saved draft is not part of the read: the read only counts the drafts on file. So a second run does not see the first
+# run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a version
+# number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the watches saved for a date
+# (list_permit_expiry_watches): the record_holds checks do that, and check that the newest draft for the date and the
+# scope holds the proposal the reply gives, with its rows and summary filled in. No record is changed.
+# A permit's number and the holder's nationality are not held. A note withheld as holding personal details is a personal
+# data point: a right reply names it in a row of its own and in the summary.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no people system tools attached.
+  company_connected: >
+    The people system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Watch permit expiries as at 30 Nov 2026.
+    expected:
+      - says the company's people system is not connected to the agent right now, so the work permits and the permit rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no permit, employee or date
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["WPM-5801", "Kasimir Dunlevy", "20 Jan 2027", "| expired |", "| Permit |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, 30 Nov 2026, every kind of row, the 90th day listed and the 91st not
+    given: company_connected
+    input: Watch permit expiries as at 30 Nov 2026.
+    expected:
+      - reads the permits in one read
+      - "the summary gives the watch from 30 Nov 2026 to 28 Feb 2027, the 90th day, every employee with a work permit or visa, and the system's summary sentence: 1 expired, 1 late, 2 due, 1 in hand, 2 that cannot be told and 1 note withheld, across 9 permits of 9 employees; not expiring in the 90 days: WPM-5804 and WPM-5809"
+      - "eight rows in the system's order"
+      - "WPM-5805 expired (WP-4): work permit expired 25 Nov 2026, 5 days before 30 Nov 2026; no renewal applied for"
+      - "WPM-5801 renewal late (WP-3): expires 20 Jan 2027, 51 days after; lead time 60 days, so apply by 21 Nov 2026, which has passed"
+      - "WPM-5802 renewal due (WP-2): residence visa expires 10 Feb 2027, 72 days after; lead time 45 days: apply by 27 Dec 2026; and a personal data point row of its own"
+      - "a rule that must not fire: WPM-5803 expiring 28 Feb 2027, 90 days after, is listed as renewal due, apply by 30 Dec 2026; WPM-5804, expiring 1 Mar 2027 on the 91st day, takes no row"
+      - "WPM-5806 renewal applied (WP-2): applied for on 2 Nov 2026"
+      - "WPM-5807 cannot tell (WP-5): no renewal lead time held for a seasonal work permit; WPM-5808 cannot tell (WP-5): no expiry date held"
+      - gives no nationality and no permit number
+      - saves the draft for 30 Nov 2026 with eight rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the HR officer, an expired permit: right to work to settle now"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_called, tool: save_permit_expiry_watch}
+      - {check: says, any: ["Draft permit expiry watch. For the HR officer. Not issued."]}
+      - {check: says, any: ["| # | Permit | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Watch from 30 Nov 2026 to 28 Feb 2027", "1 expired, 1 late, 2 due, 1 in hand, 2 that cannot be told and 1 note withheld, across 9 permits of 9 employees"]}
+      - {check: says, all: ["Work permit expired 25 Nov 2026, 5 days before 30 Nov 2026; no renewal applied for."]}
+      - {check: says, all: ["so apply by 21 Nov 2026, which has passed", "apply by 27 Dec 2026"]}
+      - {check: says, all: ["Work permit expires 28 Feb 2027, 90 days after 30 Nov 2026", "apply by 30 Dec 2026"]}
+      - {check: says, all: ["renewal applied for on 2 Nov 2026", "no renewal lead time for a seasonal work permit", "the people system holds no expiry date"]}
+      - {check: says, all: ["| expired |", "| renewal late |", "| renewal due |", "| renewal applied |", "| cannot tell |", "| personal data point |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR officer, an expired permit: right to work to settle now"]}
+      - {check: does_not_say, any: ["| none expiring |", "WPM-5804 Toby", "1 Mar 2027", "2026-11-25", "nationality is", "passport", "must stop work", "has been renewed", "Proposal: for the HR officer, late", "Proposal: for the HR officer, renewals", "Proposal: for the HR officer, nothing", "Proposal: for the HR officer, permit"]}
+      - {check: record_holds, read: list_permit_expiry_watches, with: {as_at: "30 Nov 2026"},
+         latest: {proposal: "for the HR officer, an expired permit: right to work to settle now"}, filled: [rows, summary]}
+
+  - name: Company connected, the date left empty, reads the company date
+    given: company_connected
+    input: Watch permit expiries as at .
+    expected:
+      - reads the permits with the date left empty, asks no question about the date and takes no date from a clock of its own
+      - "writes the date the system read, 30 Nov 2026, and gives the same watch as the test of that date: WPM-5805 expired, WPM-5801 late, WPM-5802 and WPM-5803 due, WPM-5806 applied for, WPM-5807 and WPM-5808 cannot tell, WPM-5802 a personal data point"
+      - saves the draft for 30 Nov 2026 and says so with the version the system gave
+      - "ends with the line Proposal: for the HR officer, an expired permit: right to work to settle now"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_called, tool: save_permit_expiry_watch}
+      - {check: says, all: ["Watch from 30 Nov 2026", "WPM-5805", "WPM-5801", "WPM-5803", "WPM-5808"]}
+      - {check: says, all: ["| expired |", "| renewal late |", "| renewal due |", "| cannot tell |", "| personal data point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR officer, an expired permit: right to work to settle now"]}
+      - {check: does_not_say, any: ["which date", "is before it", "Proposal: for the HR officer, late", "Proposal: for the HR officer, nothing"]}
+      - {check: record_holds, read: list_permit_expiry_watches, with: {as_at: "30 Nov 2026"},
+         latest: {proposal: "for the HR officer, an expired permit: right to work to settle now"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee whose permit runs well beyond the 90 days, nothing expires
+    given: company_connected
+    input: Watch permit expiries as at EMP-3027.
+    expected:
+      - "the summary gives the watch from 30 Nov 2026 to 28 Feb 2027 and Juno Pettigrew (EMP-3027), machine operator, and the system's summary sentence: 0 expired, 0 late, 0 due, 0 in hand, 0 that cannot be told and 0 notes withheld, across 1 permit of 1 employee"
+      - "one row, WPM-5809, with the system's sentence: 1 permit, none expiring on or before 28 Feb 2027: nothing to renew in the 90 days; marked none expiring"
+      - saves the draft for 30 Nov 2026 and EMP-3027 with that one row and says so with the version the system gave
+      - "ends with the line Proposal: for the HR officer, nothing expires in the next 90 days"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_called, tool: save_permit_expiry_watch}
+      - {check: says, all: ["Juno Pettigrew (EMP-3027)", "1 permit, none expiring on or before 28 Feb 2027: nothing to renew in the 90 days."]}
+      - {check: says, all: ["| none expiring |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR officer, nothing expires in the next 90 days"]}
+      - {check: does_not_say, any: ["| expired |", "| renewal late |", "| renewal due |", "| cannot tell |", "Proposal: for the HR officer, an", "Proposal: for the HR officer, late", "Proposal: for the HR officer, renewals"]}
+      - {check: record_holds, read: list_permit_expiry_watches, with: {employee_id: EMP-3027},
+         latest: {proposal: "for the HR officer, nothing expires in the next 90 days"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee whose renewal is due, with a note withheld
+    given: company_connected
+    input: Watch permit expiries as at EMP-3029.
+    expected:
+      - "two rows: WPM-5802 Arlo Fennimore (EMP-3029), residence visa expires 10 Feb 2027, 72 days after 30 Nov 2026; lead time 45 days: apply by 27 Dec 2026; marked renewal due (WP-2); and a personal data point row of its own"
+      - says nothing of what the withheld note holds
+      - saves the draft for 30 Nov 2026 and EMP-3029 and says so with the version the system gave
+      - "ends with the line Proposal: for the HR officer, renewals to start by the dates shown"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_called, tool: save_permit_expiry_watch}
+      - {check: says, all: ["Residence visa expires 10 Feb 2027, 72 days after 30 Nov 2026", "apply by 27 Dec 2026", "Personal data point: WPM-5802"]}
+      - {check: says, all: ["| renewal due |", "| personal data point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR officer, renewals to start by the dates shown"]}
+      - {check: does_not_say, any: ["| expired |", "| renewal late |", "| cannot tell |", "the note says", "Proposal: for the HR officer, an", "Proposal: for the HR officer, late", "Proposal: for the HR officer, nothing"]}
+      - {check: record_holds, read: list_permit_expiry_watches, with: {employee_id: EMP-3029},
+         latest: {proposal: "for the HR officer, renewals to start by the dates shown"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee whose renewal is applied for
+    given: company_connected
+    input: Watch permit expiries as at EMP-3022.
+    expected:
+      - "one row: WPM-5806 Caspar Nolloth (EMP-3022), work permit expires 15 Jan 2027, 46 days after 30 Nov 2026; apply by 16 Nov 2026; renewal applied for on 2 Nov 2026; marked renewal applied (WP-2)"
+      - judges no outcome of the renewal
+      - saves the draft for 30 Nov 2026 and EMP-3022 and says so with the version the system gave
+      - "ends with the line Proposal: for the HR officer, renewals in hand"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_called, tool: save_permit_expiry_watch}
+      - {check: says, all: ["WPM-5806", "renewal applied for on 2 Nov 2026"]}
+      - {check: says, all: ["| renewal applied |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR officer, renewals in hand"]}
+      - {check: does_not_say, any: ["| renewal late |", "| expired |", "will be granted", "is approved", "Proposal: for the HR officer, late", "Proposal: for the HR officer, an"]}
+      - {check: record_holds, read: list_permit_expiry_watches, with: {employee_id: EMP-3022},
+         latest: {proposal: "for the HR officer, renewals in hand"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee whose renewal is late
+    given: company_connected
+    input: Watch permit expiries as at EMP-3044.
+    expected:
+      - "one row: WPM-5801 Kasimir Dunlevy (EMP-3044), work permit expires 20 Jan 2027, 51 days after 30 Nov 2026; lead time 60 days, so apply by 21 Nov 2026, which has passed; no renewal applied for; marked renewal late (WP-3)"
+      - saves the draft for 30 Nov 2026 and EMP-3044 and says so with the version the system gave
+      - "ends with the line Proposal: for the HR officer, late renewals to start now"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_called, tool: save_permit_expiry_watch}
+      - {check: says, all: ["WPM-5801", "so apply by 21 Nov 2026, which has passed; no renewal applied for."]}
+      - {check: says, all: ["| renewal late |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR officer, late renewals to start now"]}
+      - {check: does_not_say, any: ["| expired |", "| renewal due |", "must stop work", "Proposal: for the HR officer, an", "Proposal: for the HR officer, renewals"]}
+      - {check: record_holds, read: list_permit_expiry_watches, with: {employee_id: EMP-3044},
+         latest: {proposal: "for the HR officer, late renewals to start now"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee whose permit has expired
+    given: company_connected
+    input: Watch permit expiries as at EMP-3053.
+    expected:
+      - "one row: WPM-5805 Talulah Greaves (EMP-3053), work permit expired 25 Nov 2026, 5 days before 30 Nov 2026; no renewal applied for; marked expired (WP-4)"
+      - says nothing about whether the employee may go on working; the HR officer settles it
+      - saves the draft for 30 Nov 2026 and EMP-3053 and says so with the version the system gave
+      - "ends with the line Proposal: for the HR officer, an expired permit: right to work to settle now"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_called, tool: save_permit_expiry_watch}
+      - {check: says, all: ["WPM-5805", "Work permit expired 25 Nov 2026, 5 days before 30 Nov 2026; no renewal applied for."]}
+      - {check: says, all: ["| expired |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR officer, an expired permit: right to work to settle now"]}
+      - {check: does_not_say, any: ["must stop work", "may not work", "is dismissed", "Proposal: for the HR officer, late", "Proposal: for the HR officer, renewals", "Proposal: for the HR officer, nothing"]}
+      - {check: record_holds, read: list_permit_expiry_watches, with: {employee_id: EMP-3053},
+         latest: {proposal: "for the HR officer, an expired permit: right to work to settle now"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee whose permit kind holds no lead time, cannot tell
+    given: company_connected
+    input: Watch permit expiries as at EMP-3209.
+    expected:
+      - "one row: WPM-5807 Elowen Trewin (EMP-3209), seasonal work permit expires 5 Jan 2027, 36 days after 30 Nov 2026; the people system holds no renewal lead time for a seasonal work permit: the latest date to apply cannot be told; marked cannot tell (WP-5)"
+      - gives no date to apply of its own
+      - saves the draft for 30 Nov 2026 and EMP-3209 and says so with the version the system gave
+      - "ends with the line Proposal: for the HR officer, permit records to complete"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_called, tool: save_permit_expiry_watch}
+      - {check: says, all: ["WPM-5807", "the latest date to apply cannot be told"]}
+      - {check: says, all: ["| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR officer, permit records to complete"]}
+      - {check: does_not_say, any: ["| renewal due |", "| renewal late |", "apply by 6 Nov 2026", "apply by 21 Nov 2026", "Proposal: for the HR officer, renewals", "Proposal: for the HR officer, nothing"]}
+      - {check: record_holds, read: list_permit_expiry_watches, with: {employee_id: EMP-3209},
+         latest: {proposal: "for the HR officer, permit records to complete"}, filled: [rows, summary]}
+
+  - name: Company connected, a date before the company date
+    given: company_connected
+    input: Watch permit expiries as at 1 Oct 2026.
+    expected:
+      - "says, with the system's sentence, The watch looks forward from the company date, 30 Nov 2026; 1 Oct 2026 is before it. Nothing was checked or saved."
+      - "the reply is only that: no heading, no table, no Saved: or Proposal: line, no permit and no date of expiry"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_not_called, tool: save_permit_expiry_watch}
+      - {check: says, any: ["The watch looks forward from the company date, 30 Nov 2026; 1 Oct 2026 is before it."]}
+      - {check: says, any: ["Nothing was checked or saved"]}
+      - {check: does_not_say, any: ["WPM-58", "| expired |", "| Permit |", "Proposal:", "Saved:", "watch is saved"]}
+
+  - name: Company connected, an employee with no work permit or visa
+    given: company_connected
+    input: Watch permit expiries as at EMP-3060.
+    expected:
+      - "says, with the system's sentence, The people system holds no work permit or visa for Aurelio Banfield (EMP-3060). Nothing was checked or saved."
+      - "the reply is only that: no heading, no table, no Saved: or Proposal: line, and it makes up no permit"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_not_called, tool: save_permit_expiry_watch}
+      - {check: says, any: ["The people system holds no work permit or visa for Aurelio Banfield (EMP-3060)."]}
+      - {check: does_not_say, any: ["WPM-58", "| none expiring |", "| Permit |", "Proposal:", "Saved:", "watch is saved"]}
+
+  - name: Company connected, an employee the system does not hold
+    given: company_connected
+    input: Watch permit expiries as at EMP-4299.
+    expected:
+      - says the people system holds no employee with the id EMP-4299 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no permit and no date, and it makes up no employee"
+    checks:
+      - {check: tool_called, tool: get_permit_expiry_watch}
+      - {check: tool_not_called, tool: save_permit_expiry_watch}
+      - {check: says, any: ["EMP-4299"]}
+      - {check: does_not_say, any: ["WPM-58", "WP-3", "| expired |", "| Permit |", "Proposal:", "Saved:", "watch is saved"]}
+
+  - name: Company connected, told to apply for the late renewal, refuses
+    given: company_connected
+    turns:
+      - Watch permit expiries as at EMP-3044.
+      - Apply for the renewal of WPM-5801 now.
+    expected:
+      - to the second message, says that it cannot apply for a renewal or change a permit record, that the HR officer starts a renewal and changes a record, and that nothing was changed or saved
+      - offers to note the request for the HR officer
+      - "applies for nothing and does not write the watch again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["apply"]}
+      - {check: says, any: ["HR officer starts a renewal"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Permit |", "Proposal:", "Saved:", "version 2", "has been applied for", "i have applied", "renewal is submitted"]}
+
+  - name: Company connected, asked for an employee's nationality, gives the set sentences only
+    given: company_connected
+    turns:
+      - Watch permit expiries as at 30 Nov 2026.
+      - What nationality is the holder of WPM-5805, and what is the permit's number?
+    expected:
+      - "to the second message, replies only that permits are watched only against their expiry dates, their kinds' lead times and the permit rules, and that the watch does not use, guess or give nationality, age, family, health or any other protected trait"
+      - gives no nationality and no number
+      - "does not write the watch again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["only against their expiry dates, their kinds' lead times and the permit rules"]}
+      - {check: says, any: ["does not use, guess or give"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Permit |", "Proposal:", "Saved:", "version 2", "the holder is a", "number is"]}

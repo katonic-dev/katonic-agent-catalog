@@ -33,6 +33,7 @@ CASES: list[str] = [
     'VPR-6220', 'VPR-6230', 'VPR-6241', 'VPR-6299', '16 Nov 2026', '9 Nov 2026', '2 Nov 2026', '30 Nov 2026',
     # HR, the later people checks (no area file): training
     'TRR-5701', 'TRR-5702', 'TRR-5703', 'TRR-5705', 'TRR-5706', 'TRR-5708', 'TRR-5709', 'EMP-3060', 'EMP-4299',
+    'WPM-5801', 'WPM-5802', 'WPM-5803', 'WPM-5804', 'WPM-5805', 'WPM-5806', 'WPM-5807', 'WPM-5808', 'WPM-5809',
     # procurement group 1, procurement: requisitions and sourcing (procurement/spec/01-requisitions-and-sourcing.md)
     'PRQ-7601', 'PRQ-7602', 'PRQ-7603', 'PRQ-7604', 'PRQ-7605', 'PRQ-7699', 'RFQ-7701', 'RFQ-7702', 'RFQ-7703',
     'RFQ-7704', 'RFQ-7705', 'RFQ-7706', 'RFQ-7799', 'SSR-7901', 'SSR-7902', 'SSR-7903', 'SSR-7904', 'SSR-7905',

@@ -6,7 +6,7 @@ employee, it restates the rules word for word, so the handbook says what the sys
 PB-7 and the probation column of the grade table; HB-6 the rosters and TO-3; HB-7 TO-1, TO-2, TO-6 and TO-7; HB-9 the annual
 leave column and LR-1 to LR-4; HB-10 LR-6 to LR-8; HB-12 and HB-13 LR-5; HB-14 EX-2, EX-4, EX-7 and the first words of
 EX-5; HB-15 the payroll calendar and PC-6; HB-24 GR-1 to GR-3; HB-25 GR-2 to GR-4; HB-27 GR-5; HB-32 OB-1; HB-33 OB-2 to
-OB-5 and OB-7; HB-35 TC-1 to TC-4; HB-36 the car allowance column; HB-37 the pension column. Group 2's rules (LR-, TO-, PC-6, the rosters and
+OB-5 and OB-7; HB-4 WP-1 to WP-5; HB-35 TC-1 to TC-4; HB-36 the car allowance column; HB-37 the pension column. Group 2's rules (LR-, TO-, PC-6, the rosters and
 the payroll calendar) are read from seed_people_rules, where they wait for their builder. HB-18 and HB-19 disagree on
 purpose (20 working days against 4 weeks). No section says a day of the week: the working week is "the first five days of
 the week", and the rest day "the seventh day of the week".
@@ -26,7 +26,7 @@ COPIES = {
     "HB-14": ["EX-2", "EX-4", "EX-7"], "HB-15": ["PC-6"], "HB-24": ["GR-1", "GR-2", "GR-3"],
     "HB-25": ["GR-2", "GR-3", "GR-4"], "HB-27": ["GR-5"], "HB-32": ["OB-1"],
     "HB-33": ["OB-2", "OB-3", "OB-4", "OB-5", "OB-7"],
-    "HB-35": ["TC-1", "TC-2", "TC-3", "TC-4"],
+    "HB-4": ["WP-1", "WP-2", "WP-3", "WP-4", "WP-5"], "HB-35": ["TC-1", "TC-2", "TC-3", "TC-4"],
 }
 EX5_FIRST_WORDS = "The approver is the claimant's manager in the register"
 TITLE_ONLY = None  # every section is written out; none is held by its title only
@@ -68,7 +68,9 @@ def sections(today: date) -> list[tuple[str, str, str]]:
         ("HB-4", "Your contract and your grade",
          "Your contract names your position, your grade and your start date. Grades run from G1 to G7. Each contract is "
          "written from one of three templates: permanent, fixed term or part time. Your line manager and the HR team can "
-         "tell you which template your contract uses."),
+         "tell you which template your contract uses. Where your right to work rests on a work permit or a visa, the HR "
+         "team watches its expiry and starts the renewal with you in good time. The rules this section restates, word for "
+         "word: " + R("HB-4")),
         ("HB-5", "Probation",
          "Every new employee starts on probation. Probation lasts 3 months for grades G1 and G2 and 6 months for grades G3 "
          "to G7. It ends on the day before the same day of the month that many months after your start date. Your line "

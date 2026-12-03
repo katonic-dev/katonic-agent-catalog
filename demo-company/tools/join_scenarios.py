@@ -18,7 +18,7 @@ ORDER = ["registry", "payables", "ledger", "receivables", "people", "payroll", "
 PART_FILES: dict = {"payables": ["payables", "payables-bank", "payables-expenses", "payables-runs"],
                     "ledger": ["ledger", "ledger-bank", "ledger-intercompany", "ledger-close", "ledger-policy"],
                     "receivables": ["receivables", "receivables-collections", "receivables-budgets"],
-                    "people": ["people", "people-onboarding", "people-relations", "people-handbook", "people-time", "people-training"],
+                    "people": ["people", "people-onboarding", "people-relations", "people-handbook", "people-time", "people-training", "people-permits"],
                     "procurement": ["procurement-sourcing", "procurement-suppliers", "procurement-contracts"],
                     "sales": ["sales-leads", "sales-deals", "sales-pipeline"],
                     "support": ["support-contacts", "support-resolutions", "support-quality"],
