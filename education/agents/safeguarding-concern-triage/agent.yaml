@@ -1,0 +1,47 @@
+id: safeguarding-concern-triage
+name: Safeguarding Concern Triage
+pack: education
+area: Student support
+summary: >
+  Sets out one safeguarding concern as it was recorded against the
+  safeguarding procedure SP-1 to SP-6: whether it was recorded and passed to
+  the safeguarding lead in time, whether the account, the reporter and the
+  answer on immediate danger are on the record, and whether the procedure
+  covers the person it is about. It hands the note to the safeguarding lead.
+  It never assesses risk, reads the account for meaning or contacts anyone.
+
+type: workflow
+form: api
+started_by: The student support office, when a safeguarding concern is recorded, or the safeguarding lead
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The student support office, or the safeguarding lead, sends one message with the concern's id and reads the reply.
+# One read gives the concern as recorded and one measure for each step of the procedure, worked out from the times and
+# the parts of the form. The account itself is not given out, and nothing in the run reads it. So code writes every
+# row, and no model reads anything.
+needs:
+  - id: welfare-system
+    kind: api
+    required: true
+    label: The university's student support system, to read a safeguarding concern with every step measured, and to save a draft note
+    operations:
+      - get_safeguarding_concern_review
+      - save_safeguarding_note
+
+demo_university_systems: [welfare]
+
+stops_for_a_person:
+  - The safeguarding lead assesses every concern and decides every action. The agent assesses no risk.
+  - The agent contacts no one: not the student, not the reporter, not the emergency services and not any other service.
+  - Where the procedure says nothing of the person a concern is about, the safeguarding lead decides how it is handled.
+  - The agent never reads, repeats or sums up the account in the reporter's words.
+
+# Saving a safeguarding note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_safeguarding_note, waits_for_approval: false}

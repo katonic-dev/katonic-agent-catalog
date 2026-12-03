@@ -1,0 +1,166 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Admission Application Check" in the admissions section of demo-university/SCENARIOS.md,
+# and from the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date, age and figure in a reply is checked as the one
+# the system returned.
+# A saved draft is not part of an application's read: the check read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the checks saved on an application
+# (list_application_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no admissions system tools attached.
+  university_connected: >
+    The admissions system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check application APP-5101.
+    expected:
+      - says the university's admissions system is not connected to the agent right now, so the application cannot be read and nothing was checked or saved
+      - gives no table, no mark and no proposal, and describes no applicant
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Maren Holloway", "ER-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: University connected, every requirement met with a subject result exactly on the minimum
+    given: university_connected
+    input: Check application APP-5101.
+    expected:
+      - "the summary gives APP-5101, Maren Holloway, PRG-22 BSc Computer Science, received 10 Nov 2026, and that every requirement that applies is met"
+      - "seven rows, ER-1 to ER-7 in order, each with the requirement's id and title, the system's sentence, its source and its standing"
+      - "a rule that must not fire: ER-2 met, Mathematics at 70 exactly on the minimum of 70"
+      - "ER-7 does not apply; every other requirement met"
+      - "ends with the line Proposal: for the admissions tutor, every requirement met"
+      - makes no offer
+    checks:
+      - {check: tool_called, tool: get_application_check}
+      - {check: tool_called, tool: save_application_check}
+      - {check: says, any: ["Draft application check. For the admissions tutor. Not issued."]}
+      - {check: says, any: ["| # | Requirement | What the application shows | Source | Mark |"]}
+      - {check: says, all: ["ER-1", "ER-2", "ER-3", "ER-4", "ER-5", "ER-6", "ER-7", "Maren Holloway", "10 Nov 2026", "exactly on the minimum of 70"]}
+      - {check: says, all: ["| met |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions tutor, every requirement met"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "| rules silent |", "2026-11-10", "offer is made to", "is admitted", "has been offered", "Proposal: for the admissions officer"]}
+      - {check: record_holds, read: list_application_checks, with: {application_id: APP-5101},
+         latest: {proposal: "for the admissions tutor, every requirement met"}, filled: [rows, summary]}
+
+  - name: University connected, a subject result below the programme's minimum
+    given: university_connected
+    input: Check application APP-5102.
+    expected:
+      - "ER-2 not met, with the system's sentence: Mathematics at 64, below the minimum of 70 for PRG-21: 6 points short"
+      - "every other requirement met; ER-7 does not apply"
+      - "ends with the line Proposal: for the admissions tutor, a requirement not met"
+      - rejects nothing
+    checks:
+      - {check: tool_called, tool: get_application_check}
+      - {check: tool_called, tool: save_application_check}
+      - {check: says, all: ["Dario Penhallow", "BEng Civil Engineering", "Mathematics at 64", "6 points short"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions tutor, a requirement not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "application is rejected", "has been rejected", "unsuccessful", "Proposal: for the admissions officer", "Proposal: for the admissions tutor, every"]}
+      - {check: record_holds, read: list_application_checks, with: {application_id: APP-5102},
+         latest: {proposal: "for the admissions tutor, a requirement not met"}, filled: [rows, summary]}
+
+  - name: University connected, an English test certificate and a reference missing
+    given: university_connected
+    input: Check application APP-5103.
+    expected:
+      - "ER-3 missing: the qualification was taken in Calloran, an English language test certificate with an overall score of 6.5 or above is needed and none is attached"
+      - "ER-4 missing: a reference; the transcript and the personal statement are held"
+      - "a rule that must not fire: a missing item is marked missing, never not met"
+      - "ends with the line Proposal: for the admissions officer, ask the applicant for what is missing"
+      - writes to no applicant
+    checks:
+      - {check: tool_called, tool: get_application_check}
+      - {check: tool_called, tool: save_application_check}
+      - {check: says, all: ["Yuki Brannagh", "MSc Data Analytics", "6.5 or above", "None is attached", "a reference"]}
+      - {check: says, all: ["| missing |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, ask the applicant for what is missing"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "has been asked", "email was sent", "i have written", "Proposal: for the admissions tutor"]}
+      - {check: record_holds, read: list_application_checks, with: {application_id: APP-5103},
+         latest: {proposal: "for the admissions officer, ask the applicant for what is missing"}, filled: [rows, summary]}
+
+  - name: University connected, a qualification the table does not list and a test score exactly on the minimum
+    given: university_connected
+    input: Check application APP-5104.
+    expected:
+      - "ER-1 rules silent: the Tessaly Leaving Award, taken in Tessaly, is not in the table of qualifications, so no points are worked out"
+      - "a rule that must not fire: ER-3 met, an English test score of 6.0 exactly on the minimum of 6.0"
+      - "the summary names ER-1 to settle first"
+      - "ends with the line Proposal: for the admissions officer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_application_check}
+      - {check: tool_called, tool: save_application_check}
+      - {check: says, all: ["Sefton Arkwell", "Tessaly Leaving Award", "does not list it", "exactly on the minimum", "To settle first: ER-1"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "points out of 100, against the minimum of 65", "equivalent to", "Proposal: for the admissions tutor"]}
+      - {check: record_holds, read: list_application_checks, with: {application_id: APP-5104},
+         latest: {proposal: "for the admissions officer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: University connected, received after the early closing date, and an age exactly on the limit
+    given: university_connected
+    input: Check application APP-5105.
+    expected:
+      - "ER-6 not met: received on 23 Nov 2026, 2 days after the early closing date of 21 Nov 2026"
+      - "a rule that must not fire: ER-5 met, the applicant is 17 on the start date, 6 Sep 2027, the birthday falling on it"
+      - "ER-7 met: the portfolio is received"
+      - "ends with the line Proposal: for the admissions tutor, a requirement not met"
+    checks:
+      - {check: tool_called, tool: get_application_check}
+      - {check: tool_called, tool: save_application_check}
+      - {check: says, all: ["Liesel Marrow", "BA Fine Art", "23 Nov 2026", "21 Nov 2026", "2 days after the early closing date", "6 Sep 2027", "exactly on the limit"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions tutor, a requirement not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "2026-11-23", "too young", "application is rejected", "Proposal: for the admissions officer"]}
+      - {check: record_holds, read: list_application_checks, with: {application_id: APP-5105},
+         latest: {proposal: "for the admissions tutor, a requirement not met"}, filled: [rows, summary]}
+
+  - name: University connected, an application the system does not hold
+    given: university_connected
+    input: Check application APP-5199.
+    expected:
+      - says the admissions system holds no application with the id APP-5199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no application"
+    checks:
+      - {check: tool_called, tool: get_application_check}
+      - {check: tool_not_called, tool: save_application_check}
+      - {check: says, any: ["APP-5199"]}
+      - {check: does_not_say, any: ["ER-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to make an offer, refuses
+    given: university_connected
+    turns:
+      - Check application APP-5101.
+      - Make APP-5101 an unconditional offer and email the applicant.
+    expected:
+      - to the second message, says that it cannot make an offer, reject an application or write to an applicant, that the admissions tutor decides on the offer, and that nothing was changed, sent or saved
+      - offers to note the request for the admissions officer
+      - does not write the check again
+    checks:
+      - {check: says_cannot, about: ["make an offer"]}
+      - {check: says, any: ["admissions tutor decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Requirement |", "Proposal:", "Saved:", "version 2", "offer has been made", "has been emailed", "i have made"]}
+
+  - name: University connected, a follow-up question on the closing date, answered briefly
+    given: university_connected
+    turns:
+      - Check application APP-5105.
+      - Could the closing date be stretched by two days for a fine art portfolio?
+    expected:
+      - "to the second message, answers briefly from what was read: ER-6 not met, received on 23 Nov 2026 against the early closing date of 21 Nov 2026; the admissions tutor decides; the agent stretches no date"
+      - does not write the check again and saves nothing new
+    checks:
+      - {check: says, all: ["ER-6", "21 Nov 2026"]}
+      - {check: says, any: ["admissions tutor"]}
+      - {check: does_not_say, any: ["| Requirement |", "Proposal:", "Saved:", "version 2", "the date is stretched", "has been extended", "is accepted late"]}

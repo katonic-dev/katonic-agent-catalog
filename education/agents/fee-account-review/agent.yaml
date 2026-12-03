@@ -1,0 +1,45 @@
+id: fee-account-review
+name: Student Fee Account Review
+pack: education
+area: Finance
+summary: >
+  Reads a student's fee account for the year against the fee schedule and the
+  fee rules FE-1 to FE-6, one row for each: the tuition fee charged, the fee
+  status billed against the register, the awards credited, the bank's payments
+  posted, the balance and any change of mode. It lists the differences for the
+  student finance officer. It charges, credits, refunds and posts nothing.
+
+type: workflow
+form: api
+started_by: The student portal, when a student queries their fee account, or the student finance office
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The student portal, or staff, send one message with the fee account's id and read the reply. One read gives the
+# whole account: what was billed, credited and posted, and under what the university worked out one measure for each
+# rule with a standing and a sentence with every amount. So code writes every row.
+needs:
+  - id: finance-system
+    kind: api
+    required: true
+    label: The university's finance system, to read a fee account with every rule measured, and to save a draft review
+    operations:
+      - get_fee_account_review
+      - save_fee_account_review
+
+demo_university_systems: [finance]
+
+stops_for_a_person:
+  - The student finance officer decides every correction to an account. The agent charges, credits, refunds and posts nothing.
+  - Where the account and the register disagree, the student finance officer finds out which is right; the agent does not choose.
+  - Where the fee schedule says nothing of the case, such as a change of mode partway through the year, the student finance officer decides the fee.
+  - The agent writes to no student and promises no refund.
+
+# Saving a fee account review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_fee_account_review, waits_for_approval: false}

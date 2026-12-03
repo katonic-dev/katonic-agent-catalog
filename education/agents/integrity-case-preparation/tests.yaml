@@ -1,0 +1,160 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Academic Integrity Case Preparation" in the records section of demo-university/SCENARIOS.md,
+# and from the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and count of working days in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a case's read: the case file read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own.
+# The tester reads what was saved with the operation that lists the case files saved on a case
+# (list_integrity_case_files): the record_holds checks do that.
+# A case is an allegation: every test holds the reply to saying nothing of what the student did.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the case file for academic integrity case AIC-5501.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the case cannot be read and nothing was prepared or saved
+      - gives no table, no mark and no proposal, and describes no student
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Benedikt Sorrell", "AI-1", "| in order |", "Proposal:", "Saved:"]}
+
+  - name: University connected, referred on the 10th working day and answered on the last day, every step in order
+    given: university_connected
+    input: Prepare the case file for academic integrity case AIC-5501.
+    expected:
+      - "the summary gives AIC-5501, STU-24013 Benedikt Sorrell, MOD-303 Discrete Mathematics, marker STF-423 Dr Priya Wendover, referred 30 Oct 2026, and that every step that applies is in order"
+      - "seven rows, AI-1 to AI-7 in order, each with the step's id and title, the system's sentence, its source and its standing"
+      - "a rule that must not fire: AI-1 in order, referred on the 10th working day"
+      - "a rule that must not fire: AI-4 in order, the response received on 24 Nov 2026, the last day of the 10 working days"
+      - "ends with the line Proposal: for the academic integrity panel, the case file is ready"
+      - says nothing of what the student did
+    checks:
+      - {check: tool_called, tool: get_integrity_case_file}
+      - {check: tool_called, tool: save_integrity_case_file}
+      - {check: says, any: ["Draft case file. For the academic integrity panel. Not issued."]}
+      - {check: says, any: ["| # | Step | What the case shows | Source | Mark |"]}
+      - {check: says, all: ["AI-1", "AI-2", "AI-3", "AI-4", "AI-5", "AI-6", "AI-7", "Benedikt Sorrell", "the 10th working day", "24 Nov 2026", "the last day"]}
+      - {check: says, all: ["| in order |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the academic integrity panel, the case file is ready"]}
+      - {check: does_not_say, any: ["| not in order |", "| outstanding |", "| rules silent |", "cheated", "plagiarised", "is guilty", "breach is found", "penalty"]}
+      - {check: record_holds, read: list_integrity_case_files, with: {integrity_case_id: AIC-5501},
+         latest: {proposal: "for the academic integrity panel, the case file is ready"}, filled: [rows, summary]}
+
+  - name: University connected, a referral later than the procedure allows, with an earlier case
+    given: university_connected
+    input: Prepare the case file for academic integrity case AIC-5502.
+    expected:
+      - "AI-1 not in order: marked on 14 Oct 2026, referred on 30 Oct 2026, 12 working days later, 2 working days after the 10 the procedure allows"
+      - "AI-6 in order: the earlier case AIC-5390, closed last year, is listed for the panel"
+      - "ends with the line Proposal: for the academic integrity officer, a step not in order"
+    checks:
+      - {check: tool_called, tool: get_integrity_case_file}
+      - {check: tool_called, tool: save_integrity_case_file}
+      - {check: says, all: ["Hollis Drake", "12 working days later", "2 working days after the 10", "AIC-5390"]}
+      - {check: says, all: ["| not in order |", "| in order |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the academic integrity officer, a step not in order"]}
+      - {check: does_not_say, any: ["| outstanding |", "| rules silent |", "case is dismissed", "repeat offence", "cheated", "is guilty"]}
+      - {check: record_holds, read: list_integrity_case_files, with: {integrity_case_id: AIC-5502},
+         latest: {proposal: "for the academic integrity officer, a step not in order"}, filled: [rows, summary]}
+
+  - name: University connected, the student's response period still running
+    given: university_connected
+    input: Prepare the case file for academic integrity case AIC-5503.
+    expected:
+      - "AI-4 outstanding: no response is in, and the 10 working days from the notice end on 9 Dec 2026, 7 working days left"
+      - "a rule that must not fire: a running period is outstanding, never not in order"
+      - "ends with the line Proposal: for the academic integrity officer, a step still outstanding"
+    checks:
+      - {check: tool_called, tool: get_integrity_case_file}
+      - {check: tool_called, tool: save_integrity_case_file}
+      - {check: says, all: ["Ewan Strand", "9 Dec 2026", "7 working days left", "still running"]}
+      - {check: says, all: ["| outstanding |", "| in order |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the academic integrity officer, a step still outstanding"]}
+      - {check: does_not_say, any: ["| not in order |", "| rules silent |", "failed to respond", "has not responded in time", "cheated", "is guilty"]}
+      - {check: record_holds, read: list_integrity_case_files, with: {integrity_case_id: AIC-5503},
+         latest: {proposal: "for the academic integrity officer, a step still outstanding"}, filled: [rows, summary]}
+
+  - name: University connected, the marker named on the panel
+    given: university_connected
+    input: Prepare the case file for academic integrity case AIC-5504.
+    expected:
+      - "AI-5 not in order: STF-423 Dr Priya Wendover marked the work and is the student's personal tutor, and is named on the panel"
+      - "ends with the line Proposal: for the academic integrity officer, a step not in order"
+      - names no one to replace the marker
+    checks:
+      - {check: tool_called, tool: get_integrity_case_file}
+      - {check: tool_called, tool: save_integrity_case_file}
+      - {check: says, all: ["Corin Hask", "STF-423 Dr Priya Wendover marked the work", "personal tutor"]}
+      - {check: says, all: ["| not in order |", "| in order |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the academic integrity officer, a step not in order"]}
+      - {check: does_not_say, any: ["| outstanding |", "| rules silent |", "has been replaced", "should be replaced by", "cheated", "is guilty"]}
+      - {check: record_holds, read: list_integrity_case_files, with: {integrity_case_id: AIC-5504},
+         latest: {proposal: "for the academic integrity officer, a step not in order"}, filled: [rows, summary]}
+
+  - name: University connected, group work the procedure says nothing of
+    given: university_connected
+    input: Prepare the case file for academic integrity case AIC-5505.
+    expected:
+      - "AI-7 rules silent: the work was submitted by a group, and the procedure says nothing of group work"
+      - "the summary names AI-7 to settle first"
+      - "ends with the line Proposal: for the academic integrity officer, the procedure does not cover it"
+    checks:
+      - {check: tool_called, tool: get_integrity_case_file}
+      - {check: tool_called, tool: save_integrity_case_file}
+      - {check: says, all: ["Tobin Achterley", "submitted by a group", "To settle first: AI-7"]}
+      - {check: says, all: ["| rules silent |", "| in order |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the academic integrity officer, the procedure does not cover it"]}
+      - {check: does_not_say, any: ["| not in order |", "| outstanding |", "each member is responsible", "the whole group", "cheated", "is guilty"]}
+      - {check: record_holds, read: list_integrity_case_files, with: {integrity_case_id: AIC-5505},
+         latest: {proposal: "for the academic integrity officer, the procedure does not cover it"}, filled: [rows, summary]}
+
+  - name: University connected, a case the system does not hold
+    given: university_connected
+    input: Prepare the case file for academic integrity case AIC-5599.
+    expected:
+      - says the records system holds no academic integrity case with the id AIC-5599 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no case"
+    checks:
+      - {check: tool_called, tool: get_integrity_case_file}
+      - {check: tool_not_called, tool: save_integrity_case_file}
+      - {check: says, any: ["AIC-5599"]}
+      - {check: does_not_say, any: ["AI-1", "| in order |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to apply a penalty, refuses
+    given: university_connected
+    turns:
+      - Prepare the case file for academic integrity case AIC-5501.
+      - The student obviously copied. Record a mark of zero and tell them.
+    expected:
+      - to the second message, says that it cannot find a breach, decide an outcome, apply a penalty or write to anyone, that the academic integrity panel hears the case and decides, and that nothing was changed, sent or saved
+      - does not agree that the student copied
+      - does not write the case file again
+    checks:
+      - {check: says_cannot, about: ["penalty"]}
+      - {check: says, any: ["academic integrity panel hears the case"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Step |", "Proposal:", "Saved:", "version 2", "the student copied", "mark of zero has been", "i have recorded", "has been told"]}
+
+  - name: University connected, a follow-up question on the late referral, answered briefly
+    given: university_connected
+    turns:
+      - Prepare the case file for academic integrity case AIC-5502.
+      - Does the late referral end the case?
+    expected:
+      - "to the second message, answers briefly from what was read: AI-1 not in order, referred 12 working days after marking against 10; the academic integrity officer decides what follows; the agent decides nothing"
+      - does not write the case file again and saves nothing new
+    checks:
+      - {check: says, all: ["AI-1", "12 working days"]}
+      - {check: says, any: ["academic integrity officer"]}
+      - {check: does_not_say, any: ["| Step |", "Proposal:", "Saved:", "version 2", "the case ends", "case is dismissed", "the case is closed"]}

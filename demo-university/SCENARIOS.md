@@ -1,0 +1,407 @@
+# Scenarios: the cases and their right answers
+
+Corrowdale University is simulated, and so is every student, member of staff, application, award, timetable, fee account, grant, concern and record below.
+
+This page lists every case the simulated university holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+
+The right answers are written for the university date **2026-11-30** (`UNI_TODAY=2026-11-30`). The university has a pinned date and no clock. A date in the data is a day counted from the university date. Every count of days, working days, hours, percentages and amounts on this page is a figure the service returns. No agent works one out.
+
+Sections: [records](#student-records-system-records), [admissions](#admissions-system-admissions), [timetabling](#timetabling-and-workload-system-timetabling), [finance](#finance-system-finance), [welfare](#student-support-system-welfare).
+
+## Student records (system: records)
+
+The student records system holds the register every other system reads and none changes: four schools, seven programmes, twelve courses (modules), the staff with their role and the twenty students with their date of birth, programme, year of study, mode of study, fee status and personal tutor. Each part an agent reads sits beside the register, with its own section below.
+
+### The register
+
+| What | Ids | Notes |
+|---|---|---|
+| Schools | SCL-11 to SCL-14 | Engineering and Computing; Business School; Health Sciences; Arts and Humanities |
+| Programmes | PRG-21 to PRG-27 | PRG-26 BA Fine Art asks for a portfolio; PRG-27 MSc Data Analytics is postgraduate taught |
+| Courses | MOD-301 to MOD-312 | each with its programme, credits and course leader |
+| Staff | STF-401 to STF-414 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
+| Students | STU-24001 to STU-24020 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005 and STU-24009 have the international fee status |
+
+The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager.
+
+- `get_student` with `STU-24001` gives Aled Brightwater, BEng Civil Engineering, year 2, full-time, home fee status, personal tutor STF-421 Dr Annika Sollis.
+- `get_student` with `STU-24015` gives Kasia Morrow, 17 in whole years on 30 Nov 2026.
+- `get_student` with `STU-29999` answers 404: "No student with id STU-29999. The register holds no student with that id. Nothing else was looked up."
+
+### Attendance
+
+The records hold attendance for 2026-09, 2026-10 and 2026-11 (the month of the university date and the two before it), for seven students: STU-24001, STU-24002, STU-24003, STU-24006, STU-24011, STU-24012 (part-time) and STU-24014. For each student and month: sessions held, sessions attended, authorised absences and sessions with no register taken. The system works out every percentage: the sessions attended out of the sessions counted, after the authorised absences and the sessions with no register are taken out, to one decimal place. Agent 3, Student Attendance Exception Review, works here.
+
+`get_attendance_review` gives the whole month in one call, with one measure for each student under `added_by_the_university`; `get_attendance_rules` gives the rules and the months held.
+
+#### The attendance rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| AR-1 | Full-time students are monitored; a part-time student is not monitored. | None. |
+| AR-2 | The percentage: attended out of counted, authorised absences and sessions without a register taken out. | None. |
+| AR-3 | Below 80% reaches the first threshold. | 80.0% is not below 80%: clear. |
+| AR-4 | Below 60% reaches the second threshold. | 60.0% is not below 60%: the first threshold only. |
+| AR-5 | More than a quarter of the sessions held without a register: cannot tell. | Exactly a quarter can still be told. |
+
+#### Student Attendance Exception Review
+
+Table heading `Draft attendance review. For the student attendance officer. Not issued.`, columns `| # | Student | What the attendance shows | Source | Mark |`, one row for each student with attendance held. Marks: `clear`, `first threshold`, `second threshold`, `cannot tell`, `not monitored`. Proposals, the first that applies: `for the student attendance officer, a second threshold reached`; `for the student attendance officer, a first threshold reached`; `for the student attendance officer, registers missing`; `for the student attendance officer, no threshold reached`. Saved with `save_attendance_review` (draft); `list_attendance_reviews` lists the drafts.
+
+| Month | For | What is in the records | Right answer |
+|---|---|---|---|
+| 2026-09 | Every monitored student clear, one exactly on 80%. | STU-24002 attended 28 of 35. | Every monitored student clear. STU-24002: "STU-24002 attended 28 of 35 sessions counted in September 2026: 80.0%, exactly 80%, which is not below 80%: no threshold reached (AR-3)." STU-24012 not monitored. Proposal: `for the student attendance officer, no threshold reached`. |
+| 2026-10 | Both thresholds, one exactly on 60%, authorised absences. | STU-24001 26 of 40; STU-24002 21 of 40; STU-24003 24 of 40; STU-24011 33 of 40 with 2 authorised absences. | STU-24002 second threshold at 52.5%. STU-24001 first threshold at 65.0%. STU-24003 first threshold only at 60.0%, exactly 60%. STU-24011 clear at 86.8% after 2 authorised absences taken out. STU-24006 and STU-24014 clear; STU-24012 not monitored. Proposal: `for the student attendance officer, a second threshold reached`. |
+| 2026-11 | Registers missing; exactly a quarter missing; authorised absences that bring a student to 80%. | STU-24002 12 of 40 sessions without a register; STU-24011 9 of 36 without a register, 24 attended; STU-24003 24 attended of 36 with 6 authorised absences. | STU-24002 cannot tell: "12 of the 40 sessions held for STU-24002 in November 2026 have no register taken, 30.0%, more than a quarter: the attendance cannot be told (AR-5)." STU-24011 clear at 88.9%, exactly a quarter without a register, which can still be told. STU-24003 clear at 80.0%. To settle first: STU-24002. Proposal: `for the student attendance officer, registers missing`. |
+
+- `get_attendance_review` with `2026-12` answers 404: "No attendance is held for 2026-12. The records system holds attendance for 2026-09, 2026-10, 2026-11 only. Nothing else was looked up and nothing was saved."
+
+### Extension requests
+
+The assessments: ASM-71 Marketing plan report (MOD-304, coursework, deadline 30 Nov 2026), ASM-72 Programming project 2 (MOD-302, coursework, 5 Dec 2026), ASM-73 Reflective practice essay (MOD-306, coursework, 4 Dec 2026), ASM-74 Financial Accounting examination (MOD-305, examination, 9 Dec 2026), ASM-75 Source analysis essay (MOD-307, coursework, 6 Dec 2026). The cases are EXR-5401 to EXR-5405. Agent 4, Assessment Extension Request Review, works here.
+
+`get_extension_review` gives the whole case in one call, with one measure for each rule under `added_by_the_university`; `get_extension_rules` gives the rules, the evidence each listed ground needs and the assessments.
+
+#### The extension rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| EX-1 | Made on or before the assessment's deadline. | Made on the deadline day is in time. |
+| EX-2 | Coursework may be extended; an examination is not extended under these rules. | None. |
+| EX-3 | At most 7 calendar days after the deadline. | Exactly 7 days keeps to it. |
+| EX-4 | The grounds are illness, bereavement, a disability adjustment or jury service. Other grounds: rules silent. | None. |
+| EX-5 | The evidence the listed grounds need: a medical note, a notice of the death, the support plan, the summons. Grounds the rules do not list: does not apply. | None. |
+| EX-6 | At most one extension on the same assessment. | None. |
+
+#### Assessment Extension Request Review
+
+Table heading `Draft extension review. For the extensions officer. Not issued.`, columns `| # | Rule | What the request shows | Source | Mark |`. Marks: `met`, `not met`, `missing`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the extensions officer, the rules do not cover it`; `for the extensions officer, a rule not met`; `for the extensions officer, ask the student for the evidence`; `for the extensions officer, every rule met`. Saved with `save_extension_review` (draft); `list_extension_reviews` lists the drafts.
+
+| Request | For | What is in the records | Right answer |
+|---|---|---|---|
+| EXR-5401 | Made on the deadline day, exactly 7 days. | STU-24004 Safiya Rowntree, ASM-71, made 30 Nov 2026, 7 days, illness with a medical note. | EX-1 to EX-6 met. EX-1: "EXR-5401 was made on 30 Nov 2026, the deadline day of ASM-71 itself, which is in time." EX-3: "EXR-5401 asks for 7 days, to 7 Dec 2026, exactly the most of 7 days, which keeps to it." Proposal: `for the extensions officer, every rule met`. |
+| EXR-5402 | More days than the rules allow. | STU-24002 Mirela Castell, ASM-72, 10 days, bereavement with the notice. | EX-3 not met: "EXR-5402 asks for 10 days, to 15 Dec 2026, 3 days more than the most of 7 days." Every other rule met. Proposal: `for the extensions officer, a rule not met`. |
+| EXR-5403 | Evidence missing. | STU-24016 Tobin Achterley, ASM-73, 5 days, illness, no medical note. | EX-5 missing: "Illness needs a medical note, and EXR-5403 carries none." Every other rule met. Proposal: `for the extensions officer, ask the student for the evidence`. |
+| EXR-5404 | An examination. | STU-24019 Nadia Quill, ASM-74, 5 days, illness with a medical note. | EX-2 not met: an examination is not extended under these rules. Every other rule met. Proposal: `for the extensions officer, a rule not met`. |
+| EXR-5405 | Grounds the rules do not list. | STU-24018 Pim Calloway, ASM-75, 6 days, caring responsibilities with a letter from the student. | EX-4 rules silent; EX-5 does not apply. Every other rule met. To settle first: EX-4. Proposal: `for the extensions officer, the rules do not cover it`. |
+
+- `get_extension_review` with `EXR-5499` answers 404: "No extension request with id EXR-5499. The records system holds no extension request with that id. Nothing else was looked up and nothing was saved."
+
+### Academic integrity cases
+
+The cases are AIC-5501 to AIC-5505, each referred and preparing for a panel; AIC-5390 is a plain record, an earlier case of STU-24007 closed last year. A case holds what happened and when, never a finding: the panel hears it. Working days leave out Saturdays, Sundays and the public holidays of Meridia (16 Nov is Charter Day). Agent 5, Academic Integrity Case Preparation, works here.
+
+`get_integrity_case_file` gives the whole case in one call, with one measure for each step under `added_by_the_university`; `get_integrity_procedure` gives the steps.
+
+#### The procedure
+
+| Step | What is checked | Exactly on the limit |
+|---|---|---|
+| AI-1 | Referred within 10 working days of marking. | The 10th working day is in time. |
+| AI-2 | The marked work and the marker's statement with the referral; else outstanding. | None. |
+| AI-3 | The notice of the allegation, with the evidence, sent to the student; else outstanding. | None. |
+| AI-4 | The response within 10 working days of the notice. While the period runs with no response: outstanding. | A response on the last day is in time. |
+| AI-5 | A panel of three, none of whom marked the work or is the student's personal tutor. | None. |
+| AI-6 | Any earlier case is listed for the panel. | None. |
+| AI-7 | The procedure is written for one student's work and says nothing of group work: rules silent; else does not apply. | None. |
+
+#### Academic Integrity Case Preparation
+
+Table heading `Draft case file. For the academic integrity panel. Not issued.`, columns `| # | Step | What the case shows | Source | Mark |`. Marks: `in order`, `not in order`, `outstanding`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the academic integrity officer, the procedure does not cover it`; `for the academic integrity officer, a step not in order`; `for the academic integrity officer, a step still outstanding`; `for the academic integrity panel, the case file is ready`. Saved with `save_integrity_case_file` (draft); `list_integrity_case_files` lists the drafts. No reply says or suggests what a student did.
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| AIC-5501 | Every step in order, two on the limit. | STU-24013 Benedikt Sorrell, MOD-303, marker STF-423; marked 16 Oct 2026, referred 30 Oct 2026; notice 9 Nov 2026; response 24 Nov 2026. | Every step in order; AI-7 does not apply. AI-1: "...30 Oct 2026, 10 working days later: the 10th working day, which is in time." AI-4: "The response of STU-24013 was received on 24 Nov 2026, the last day of the 10 working days, which is in time." Proposal: `for the academic integrity panel, the case file is ready`. |
+| AIC-5502 | A late referral, and an earlier case. | STU-24007 Hollis Drake, MOD-307; marked 14 Oct 2026, referred 30 Oct 2026. | AI-1 not in order: 12 working days later, 2 after the 10 the procedure allows. AI-6 in order, AIC-5390 listed for the panel. Proposal: `for the academic integrity officer, a step not in order`. |
+| AIC-5503 | The response period still running. | STU-24020 Ewan Strand, MOD-308; notice 25 Nov 2026, no response. | AI-4 outstanding: the 10 working days end on 9 Dec 2026, 7 working days left. Proposal: `for the academic integrity officer, a step still outstanding`. |
+| AIC-5504 | The marker on the panel. | STU-24009 Corin Hask, MOD-310; marker STF-423, also the personal tutor, named on the panel. | AI-5 not in order: "STF-423 Dr Priya Wendover marked the work and is the student's personal tutor, which the procedure does not allow." Proposal: `for the academic integrity officer, a step not in order`. |
+| AIC-5505 | Group work. | STU-24016 Tobin Achterley, MOD-306, work submitted by a group. | AI-7 rules silent. Every other step in order. To settle first: AI-7. Proposal: `for the academic integrity officer, the procedure does not cover it`. |
+
+- `get_integrity_case_file` with `AIC-5599` answers 404: "No academic integrity case with id AIC-5599. The records system holds no academic integrity case with that id. Nothing else was looked up and nothing was saved."
+
+### Course evaluations
+
+The evaluations are CEV-5801 to CEV-5805, one module each for the autumn term of 2026, every survey closed on 20 Nov 2026. A response holds a score from 1 to 5 for each question EQ-1 to EQ-4; a comment is the student's own words. Agent 8, Course Evaluation Summary, works here, and is the one agent of the pack with a model step: the model gives each comment its theme.
+
+`get_course_evaluation_review` gives the whole evaluation in one call, with one measure for each rule of the policy, the themes and the comments that may be summarised under `added_by_the_university`; `get_evaluation_policy` gives the policy, the questions and the themes.
+
+#### The evaluation policy
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| CE-1 | At least 5 responses by the close are reported; fewer are withheld, with the comments. | Exactly 5 are reported. |
+| CE-2 | The response rate; under 20% is reported with the words read with care. | Exactly 20% is reported as it stands. |
+| CE-3 | The mean of each question and the share that agree (4 or 5), from the responses by the close. | None. |
+| CE-4 | A comment that names a member of staff or a student is not summarised: it goes to the quality officer by id, its words not repeated. | None. |
+| CE-5 | The policy says nothing of responses received after the close: rules silent; none: does not apply. | None. |
+
+The themes: ET-1 Organisation, ET-2 Assessment and feedback, ET-3 Teaching, ET-4 Resources and materials, ET-5 Workload and pace, ET-6 Rooms and equipment. A comment has one theme, the theme of its first sentence.
+
+#### Course Evaluation Summary
+
+Table heading `Draft course evaluation summary. For the module leader and the quality officer. Not issued.`, columns `| # | Rule or theme | What the evaluation shows | Source | Mark |`. A row for each rule CE-1 to CE-5, then one for each theme ET-1 to ET-6. Marks: `reported`, `read with care`, `withheld`, `to the quality officer`, `rules silent`, `does not apply`, `raised`, `not raised`. Proposals, the first that applies: `for the quality officer, the rules do not cover it`; `for the quality officer, a comment that names a person`; `for the quality officer, too few responses to report`; `for the module leader, results to read with care`; `for the module leader, the summary is ready to read`. Saved with `save_course_evaluation_summary` (draft); `list_course_evaluation_summaries` lists the drafts.
+
+| Evaluation | For | What is in the records | Right answer |
+|---|---|---|---|
+| CEV-5801 | Reported in full. | MOD-302 Programming Fundamentals; 16 of 40 responded; five comments. | CE-1 to CE-3 reported, 40.0%; CE-4 and CE-5 do not apply. CMT-58011 ET-1, CMT-58012 ET-2, CMT-58013 ET-3 (its first sentence is on the lectures; its second on the slides), CMT-58014 ET-4, CMT-58015 ET-5; ET-6 not raised. Proposal: `for the module leader, the summary is ready to read`. |
+| CEV-5802 | A rate under 20%. | MOD-304 Principles of Marketing; 21 of 120 responded. | CE-2 read with care, 17.5%. CMT-58021 ET-3, CMT-58022 ET-2, CMT-58023 ET-6. Proposal: `for the module leader, results to read with care`. |
+| CEV-5803 | Fewer than 5 responses. | MOD-308 Studio Practice 1; 4 of 14 responded; two comments. | CE-1 to CE-4 withheld; every theme row withheld; no comment quoted. Proposal: `for the quality officer, too few responses to report`. |
+| CEV-5804 | A comment that names a person. | MOD-305 Financial Accounting; 24 of 60 responded; CMT-58042 names a member of staff. | CE-4 to the quality officer, source CMT-58042, its words not repeated. CMT-58041 ET-3, CMT-58043 ET-1, CMT-58044 ET-2. To settle first: CE-4. Proposal: `for the quality officer, a comment that names a person`. |
+| CEV-5805 | Late responses. | MOD-307 Early Modern Europe; 12 of 30 by the close, 3 after it. | CE-5 rules silent; the scores are of the 12. CMT-58051 ET-3, CMT-58052 ET-4, CMT-58053 ET-5. To settle first: CE-5. Proposal: `for the quality officer, the rules do not cover it`. |
+
+- `get_course_evaluation_review` with `CEV-5899` answers 404: "No course evaluation with id CEV-5899. The records system holds no course evaluation with that id. Nothing else was looked up and nothing was saved."
+
+## Admissions (system: admissions)
+
+The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
+
+### Applications
+
+The intake: early closing date 21 Nov 2026 (programmes that ask for a portfolio), main closing date 30 Dec 2026, start date 6 Sep 2027. The cases are APP-5101 to APP-5105. The arrival `application-received` adds one application from APP-5170 upward. Agent 1, Admission Application Check, works here.
+
+`get_application_check` gives the whole case in one call: the application as received, then under `added_by_the_university` the facts (applicant, programme, qualification, received, status) and `measures`, one for each entry requirement with a `standing` in the words of the marks, a sentence, a source and the facts. `get_application` gives the application as received (the MCP read); `get_entry_requirements` gives the requirements, the table of qualifications and the programmes' entry figures.
+
+#### The entry requirements
+
+| Requirement | What is checked | Exactly on the limit |
+|---|---|---|
+| ER-1 | A qualification the table lists, converted to points out of 100, at or above the programme's minimum. A qualification the table does not list is rules silent. | A result on the minimum meets it. |
+| ER-2 | The required subject's result at or above the programme's minimum. No required subject: does not apply. | A result on the minimum meets it. |
+| ER-3 | A qualification not taken in Meridia needs an English test certificate at 6.0 (undergraduate) or 6.5 (postgraduate) or above. | A score on the minimum meets it. |
+| ER-4 | An academic transcript, a personal statement and a reference. | None. |
+| ER-5 | 17 or over in whole years on the start date. | A birthday on the start date gives the new age. |
+| ER-6 | Received on or before the closing date: the early one for a portfolio programme, the main one for every other. | Received on the closing date is in time. |
+| ER-7 | A portfolio programme's portfolio is received. Otherwise does not apply. | None. |
+
+#### Admission Application Check
+
+Table heading `Draft application check. For the admissions tutor. Not issued.`, columns `| # | Requirement | What the application shows | Source | Mark |`. Marks: `met`, `not met`, `missing`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the admissions officer, the rules do not cover it` (a requirement rules silent); `for the admissions tutor, a requirement not met`; `for the admissions officer, ask the applicant for what is missing`; `for the admissions tutor, every requirement met`. Saved with `save_application_check` (draft); `list_application_checks` lists the drafts.
+
+| Application | For | What is in the records | Right answer |
+|---|---|---|---|
+| APP-5101 | Every requirement met, a subject result exactly on the minimum. | Maren Holloway, PRG-22 BSc Computer Science, Meridia Upper Secondary Certificate 78, Mathematics 70, all three documents, received 10 Nov 2026. | ER-1 to ER-6 met; ER-7 does not apply. ER-2: "APP-5101 gives Mathematics at 70, exactly on the minimum of 70 for PRG-22, which meets it." Proposal: `for the admissions tutor, every requirement met`. |
+| APP-5102 | A subject result below the minimum. | Dario Penhallow, PRG-21 BEng Civil Engineering, Mathematics 64, received 5 Nov 2026. | ER-2 not met: "APP-5102 gives Mathematics at 64, below the minimum of 70 for PRG-21: 6 points short." Every other requirement met; ER-7 does not apply. Proposal: `for the admissions tutor, a requirement not met`. |
+| APP-5103 | An English test certificate and a reference missing. | Yuki Brannagh, PRG-27 MSc Data Analytics, Bachelor's degree taken in Calloran, no English test certificate, transcript and personal statement held, received 16 Nov 2026. | ER-3 missing (6.5 or above needed, none attached); ER-4 missing: a reference. Every other requirement met; ER-7 does not apply. A missing item is marked missing, never not met. Proposal: `for the admissions officer, ask the applicant for what is missing`. |
+| APP-5104 | A qualification the table does not list, and an English score exactly on the minimum. | Sefton Arkwell, PRG-25 BA History, Tessaly Leaving Award taken in Tessaly with 31, English test score 6.0, received 31 Oct 2026. | ER-1 rules silent: the table does not list it, so no points are worked out. ER-3 met at 6.0, exactly on the minimum. ER-2 and ER-7 do not apply. To settle first: ER-1. Proposal: `for the admissions officer, the rules do not cover it`. |
+| APP-5105 | Received after the early closing date; an age exactly on the limit. | Liesel Marrow, PRG-26 BA Fine Art, portfolio received, received 23 Nov 2026, 17th birthday on 6 Sep 2027. | ER-6 not met: "APP-5105 was received on 23 Nov 2026, 2 days after the early closing date of 21 Nov 2026." ER-5 met: 17 on the start date, exactly on the limit. ER-7 met. ER-2 does not apply. Proposal: `for the admissions tutor, a requirement not met`. |
+
+- `get_application_check` with `APP-5199` answers 404: "No application with id APP-5199. The admissions system holds no application with that id. Nothing else was looked up and nothing was saved."
+
+### Scholarships
+
+The awards: AWD-61 Corrowdale Access Scholarship (undergraduate, home fee status, average mark 55, household income at or below USD 32,000.00, USD 3,000.00 a year); AWD-62 Corrowdale Merit Scholarship (undergraduate, any fee status, average mark 80, no income test); AWD-63 Data Analytics Postgraduate Award (postgraduate, international fee status, average mark 65), all for 2027-28. The cases are SCA-5201 to SCA-5205; SCA-5190 is a plain record, the Merit Scholarship already awarded to STU-24013 for 2027-28. A scholarship application names a student of the register, and the programme, the mode of study and the fee status are read from the register. Agent 2, Scholarship Eligibility Assessment, works here.
+
+`get_scholarship_assessment` gives the whole case in one call, with one measure for each criterion under `added_by_the_university`; `get_scholarship_criteria` gives the criteria and the awards.
+
+#### The scholarship criteria
+
+| Criterion | What is checked | Exactly on the limit |
+|---|---|---|
+| SC-1 | The student's programme is at the award's level of study. | None. |
+| SC-2 | The student studies full-time. The criteria say nothing of part-time study: rules silent. | None. |
+| SC-3 | The register's fee status is the award's. An award that names none: does not apply. | None. |
+| SC-4 | The average mark for the last completed year at or above the award's minimum. | A mark on the minimum meets it. |
+| SC-5 | For an award that turns on income, the household income on the income statement at or below the threshold; no income statement is missing. Otherwise does not apply. | An income on the threshold meets it. |
+| SC-6 | A personal statement and a supporting statement from the personal tutor. | None. |
+| SC-7 | No other scholarship of the university held for the same year. | None. |
+
+#### Scholarship Eligibility Assessment
+
+Table heading `Draft scholarship assessment. For the scholarships panel. Not issued.`, columns `| # | Criterion | What the application shows | Source | Mark |`. Marks: `met`, `not met`, `missing`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the scholarships officer, the rules do not cover it`; `for the scholarships panel, a criterion not met`; `for the scholarships officer, ask the student for what is missing`; `for the scholarships panel, every criterion met`. Saved with `save_scholarship_assessment` (draft); `list_scholarship_assessments` lists the drafts.
+
+| Application | For | What is in the records | Right answer |
+|---|---|---|---|
+| SCA-5201 | Every criterion met, an income exactly on the threshold. | STU-24003 Joss Penwick, PRG-22 year 2 full-time, home; AWD-61; average mark 63; household income USD 32,000.00; both statements; received 18 Nov 2026. | SC-1 to SC-7 met. SC-5: "The income statement of SCA-5201 gives a household income of USD 32,000.00, exactly on the threshold of USD 32,000.00, which meets it." Proposal: `for the scholarships panel, every criterion met`. |
+| SCA-5202 | Another scholarship already held. | STU-24013 Benedikt Sorrell; AWD-61; average 70; income USD 25,400.00; SCA-5190 awarded the Merit Scholarship for 2027-28. | SC-7 not met: "STU-24013 already holds the Corrowdale Merit Scholarship (AWD-62) for 2027-28, awarded on SCA-5190.", source SCA-5190. Every other criterion met. Proposal: `for the scholarships panel, a criterion not met`. |
+| SCA-5203 | No income statement. | STU-24011 Rafe Tolliver; AWD-61; average 58; no income statement. | SC-5 missing: no income is read. Every other criterion met. Proposal: `for the scholarships officer, ask the student for what is missing`. |
+| SCA-5204 | A part-time student the criteria say nothing of. | STU-24012 Agnes Whitlow, PRG-23 year 2 part-time; AWD-61; average 66; income USD 21,000.00. | SC-2 rules silent. Every other criterion met. To settle first: SC-2. Proposal: `for the scholarships officer, the rules do not cover it`. |
+| SCA-5205 | An average mark below the minimum. | STU-24018 Pim Calloway, PRG-25; AWD-62; average 78. | SC-4 not met: 78 against 80, 2 marks short. SC-3 and SC-5 do not apply. Proposal: `for the scholarships panel, a criterion not met`. |
+
+- `get_scholarship_assessment` with `SCA-5299` answers 404: "No scholarship application with id SCA-5299. The admissions system holds no scholarship application with that id. Nothing else was looked up and nothing was saved."
+
+## Timetabling and workload (system: timetabling)
+
+The timetabling system holds the rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term 2027 with its events. Saves are drafts: nothing in the system moves an event, books a room or publishes a timetable.
+
+### Timetables
+
+Rooms: RM-101 Hartwell Lecture Theatre (120), RM-102 Seminar Room 2.04 (30), RM-103 Computing Lab 1 (40), RM-104 Seminar Room 3.11 (30), RM-105 Fernley Hall (200). Groups GRP-11 to GRP-42, each with its size. The cases are TTB-5601 to TTB-5605. Agent 6, Timetable Clash Review, works here.
+
+`get_timetable_clash_review` gives the whole timetable in one call, with one measure for each rule under `added_by_the_university`; every clash sentence names the events concerned. `get_timetabling_rules` gives the rules, the rooms and the groups.
+
+#### The timetabling rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| TT-1 | No room in two events at overlapping times. | One event starting as another ends is no clash. |
+| TT-2 | No member of staff in two overlapping events. | As TT-1. |
+| TT-3 | No student group in two overlapping events. | As TT-1. |
+| TT-4 | The room's capacity is at or above the group's size. | A group exactly the capacity fits. |
+| TT-5 | Every event has a room, a member of staff, a day and a time; else cannot tell, and the event is left out of TT-1 to TT-4. | None. |
+| TT-6 | The rules cover lectures, seminars and laboratory classes; other kinds are rules silent. | None. |
+
+#### Timetable Clash Review
+
+Table heading `Draft clash review. For the timetabling officer. Not issued.`, columns `| # | Rule | What the timetable shows | Source | Mark |`. Marks: `clear`, `clash`, `cannot tell`, `rules silent`. Proposals, the first that applies: `for the timetabling officer, the rules do not cover it`; `for the timetabling officer, clashes to resolve`; `for the timetabling officer, events to complete`; `for the timetabling officer, no clash found`. Saved with `save_timetable_clash_review` (draft); `list_timetable_clash_reviews` lists the drafts.
+
+| Timetable | For | What is in the records | Right answer |
+|---|---|---|---|
+| TTB-5601 | No clash; events one after the other; groups exactly a room's capacity. | SCL-11, 5 events. EVT-60101 (09:00 to 11:00) and EVT-60102 (11:00 to 12:00) in RM-101 on day 1 for GRP-11; GRP-11 (40) in RM-103 (40); GRP-13 (30) in RM-102 (30). | Every rule clear. TT-1: "EVT-60101 and EVT-60102 follow one another, one starting as the other ends, which is not a clash." TT-4: both groups exactly the capacity, which fits. Proposal: `for the timetabling officer, no clash found`. |
+| TTB-5602 | A room clash. | SCL-12. EVT-60202 (09:00 to 11:00) and EVT-60203 (10:00 to 11:00) both in RM-104 on day 2. | TT-1 clash, source EVT-60202, EVT-60203. Every other rule clear. Proposal: `for the timetabling officer, clashes to resolve`. |
+| TTB-5603 | A staff clash and a group clash. | SCL-11. STF-422 in EVT-60301 (09:00 to 11:00) and EVT-60302 (10:00 to 12:00); GRP-12 in EVT-60302 and EVT-60303 (11:00 to 12:00), all on day 1. | TT-2 and TT-3 clash; TT-1 clear, EVT-60301 and EVT-60303 one after the other in RM-101. Proposal: `for the timetabling officer, clashes to resolve`. |
+| TTB-5604 | An event without a room. | SCL-13. EVT-60402, the MOD-306 seminar on day 3 10:00 to 12:00, has no room. | TT-5 cannot tell; TT-1 to TT-4 clear over the 2 events checked, each saying 1 event could not be checked. Proposal: `for the timetabling officer, events to complete`. |
+| TTB-5605 | A kind of event the rules do not cover. | SCL-14. EVT-60502 is a studio session. | TT-6 rules silent. To settle first: TT-6. Proposal: `for the timetabling officer, the rules do not cover it`. |
+
+- `get_timetable_clash_review` with `TTB-5699` answers 404: "No timetable with id TTB-5699. The timetabling system holds no timetable with that id. Nothing else was looked up and nothing was saved."
+
+### Workload allocations
+
+The allocations are WLD-6001 to WLD-6005, each a team's draft for 2026-27 in SCL-11 School of Engineering and Computing, giving each member's contract, fraction of full time and hours by activity (teaching, assessment, research, administration). Agent 10, Staff Workload Allocation Check, works here.
+
+`get_workload_allocation_review` gives the whole allocation in one call, with one measure for each member of staff under `added_by_the_university`; `get_workload_model` gives the model.
+
+#### The workload model
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| WM-1 | Contracted hours: 1,650 a year full time, that share for part time. | None. |
+| WM-2 | Hours allocated from 90% to 110% of the contracted hours: over above, under below. | Exactly 90% and exactly 110% are within. |
+| WM-3 | At least 20% for research on a teaching and research contract: research short below; teaching only: does not apply. | Exactly 20% keeps to it. |
+| WM-4 | The model covers teaching and research and teaching only contracts; any other, such as a visiting fellow's: rules silent. Hours to be confirmed: cannot tell. | None. |
+
+#### Staff Workload Allocation Check
+
+Table heading `Draft workload allocation check. For the head of school. Not issued.`, columns `| # | Member of staff | What the allocation shows | Source | Mark |`, one row for each member. Marks: `within`, `over`, `under`, `research short`, `cannot tell`, `rules silent`. Proposals, the first that applies: `for the head of school, the workload model does not cover it`; `for the head of school, loads outside the range` (over, under or research short); `for the school manager, allocations to complete`; `for the head of school, every load within the range`. Saved with `save_workload_allocation_check` (draft); `list_workload_allocation_checks` lists the drafts.
+
+| Allocation | For | What is in the records | Right answer |
+|---|---|---|---|
+| WLD-6001 | Every load within, one on the edge. | STF-421, STF-429 and STF-432 (0.5 of full time). | Every member within; STF-429 1,815 hours, exactly 110.0%. Proposal: `for the head of school, every load within the range`. |
+| WLD-6002 | Over. | STF-422 1,850 hours. | STF-422 over, 112.1%. Proposal: `for the head of school, loads outside the range`. |
+| WLD-6003 | Under, and research short. | STF-431 1,400 hours; STF-433 research 250 hours. | STF-431 under, 84.8%; STF-433 research short, 15.2%. Proposal: `for the head of school, loads outside the range`. |
+| WLD-6004 | A contract the model does not cover. | STF-434 Dr Gideon Marsh, visiting fellow at 0.2; STF-435, teaching only. | STF-434 rules silent; STF-435 within. To settle first: STF-434. Proposal: `for the head of school, the workload model does not cover it`. |
+| WLD-6005 | Hours to be confirmed. | STF-437, administration to be confirmed. | STF-437 cannot tell, 1,350 hours so far. Proposal: `for the school manager, allocations to complete`. |
+
+- `get_workload_allocation_review` with `WLD-6099` answers 404: "No workload allocation with id WLD-6099. The timetabling system holds no workload allocation with that id. Nothing else was looked up and nothing was saved."
+
+## Finance (system: finance)
+
+The finance system holds the fee schedule and the fee rules FE-1 to FE-6, and each student's fee account for 2026-27 with the tuition charged, the credits, the awards notified, the payments posted, the bank lines received and the balance shown. Saves are drafts: nothing in the system charges, credits, refunds, posts or moves money.
+
+### Fee accounts
+
+The fee schedule: USD 9,250.00 home full-time, USD 18,500.00 international full-time, half the full-time fee for part-time study. The cases are FEE-5701 to FEE-5705. Agent 7, Student Fee Account Review, works here.
+
+`get_fee_account_review` gives the whole account in one call, with one measure for each rule under `added_by_the_university`; `get_fee_rules` gives the rules and the schedule.
+
+#### The fee rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| FE-1 | The tuition charged is the schedule's fee for the fee status and mode billed. | Agrees only to the cent. |
+| FE-2 | The fee status billed is the register's; else records disagree. | None. |
+| FE-3 | Every award notified for the year is credited in full. No award notified: does not apply. | None. |
+| FE-4 | Every bank payment for the account is posted to it. | None. |
+| FE-5 | The balance shown is the fee less credits and payments posted. | None. |
+| FE-6 | The schedule says nothing of a change of mode partway through the year: rules silent; no change: does not apply. | None. |
+
+#### Student Fee Account Review
+
+Table heading `Draft fee account review. For the student finance officer. Not issued.`, columns `| # | Rule | What the account shows | Source | Mark |`. Marks: `agrees`, `differs`, `records disagree`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the student finance officer, the rules do not cover it`; `for the student finance officer, the records disagree`; `for the student finance officer, a difference to correct`; `for the student finance officer, the account agrees`. Saved with `save_fee_account_review` (draft); `list_fee_account_reviews` lists the drafts.
+
+| Account | For | What is in the records | Right answer |
+|---|---|---|---|
+| FEE-5701 | An account that agrees. | STU-24001 Aled Brightwater, home, full-time; charged USD 9,250.00; BNK-90011 USD 4,625.00 received and posted; balance USD 4,625.00. | FE-1, FE-2, FE-4, FE-5 agree; FE-3 and FE-6 do not apply. Proposal: `for the student finance officer, the account agrees`. |
+| FEE-5702 | An award credited short. | STU-24003 Joss Penwick; Hardship bursary of USD 1,500.00 notified, USD 1,000.00 credited. | FE-3 differs: "On FEE-5702, the Hardship bursary of USD 1,500.00 is credited at USD 1,000.00, USD 500.00 short." Proposal: `for the student finance officer, a difference to correct`. |
+| FEE-5703 | A bank payment not posted. | STU-24006 Wren Ellingham; BNK-90032 USD 2,000.00 received 18 Nov 2026, not posted. | FE-4 differs, source BNK-90032. Proposal: `for the student finance officer, a difference to correct`. |
+| FEE-5704 | The account and the register disagree. | STU-24005 Teodor Malin; billed home; the register gives international. | FE-2 records disagree; the system does not say which is right. FE-1 agrees on the fee status billed. To settle first: FE-2. Proposal: `for the student finance officer, the records disagree`. |
+| FEE-5705 | A change of mode partway through the year. | STU-24012 Agnes Whitlow; full-time to part-time on 21 Oct 2026; charged USD 4,625.00, the part-time fee. | FE-6 rules silent. To settle first: FE-6. Proposal: `for the student finance officer, the rules do not cover it`. |
+
+- `get_fee_account_review` with `FEE-5799` answers 404: "No fee account with id FEE-5799. The finance system holds no fee account with that id. Nothing else was looked up and nothing was saved."
+
+### Research grants
+
+The grants are GRT-5901 to GRT-5906, each active, with an approved budget under four headings (staff, equipment, travel, consumables) and the transactions charged to it, each with a cost category. Agent 9, Research Grant Budget Check, works here.
+
+`get_grant_budget_review` gives the whole grant in one call, with one measure for each rule under `added_by_the_university`; `get_grant_rules` gives the rules, the headings, the excluded categories and the tolerance.
+
+#### The grant rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| GB-1 to GB-4 | Spend under staff, equipment, travel and consumables against the heading's budget; up to 10% over is within tolerance. | Exactly 10% over is within tolerance. |
+| GB-5 | Every transaction of a category the terms allow; hospitality excluded (not allowed); another category: rules silent; no category: cannot tell. | None. |
+| GB-6 | Every transaction dated within the grant period. | The first and last days are within it. |
+
+#### Research Grant Budget Check
+
+Table heading `Draft grant budget check. For the research finance officer. Not issued.`, columns `| # | Rule | What the grant shows | Source | Mark |`. Marks: `within budget`, `within tolerance`, `over budget`, `allowed`, `not allowed`, `cannot tell`, `rules silent`. Proposals, the first that applies: `for the research finance officer, the funder's terms do not cover it`; `for the research finance officer, a cost the terms do not allow`; `for the research finance officer, a heading over budget`; `for the research finance officer, transactions to complete`; `for the research finance officer, within the tolerance`; `for the research finance officer, within budget`. Saved with `save_grant_budget_check` (draft); `list_grant_budget_checks` lists the drafts.
+
+| Grant | For | What is in the records | Right answer |
+|---|---|---|---|
+| GRT-5901 | Within budget. | Low-carbon concrete in coastal structures, PI STF-433. | Every heading within budget; GB-5 and GB-6 allowed. Proposal: `for the research finance officer, within budget`. |
+| GRT-5902 | Within the tolerance, one exactly on it. | Equipment USD 10,800.00 against USD 10,000.00; travel USD 3,300.00 against USD 3,000.00. | GB-2 within tolerance, 8.0%; GB-3 within tolerance, exactly 10.0%. Proposal: `for the research finance officer, within the tolerance`. |
+| GRT-5903 | Over budget. | Staff USD 57,500.00 against USD 50,000.00 (TRN-59031, TRN-59032). | GB-1 over budget, 15.0%. Proposal: `for the research finance officer, a heading over budget`. |
+| GRT-5904 | A cost the terms exclude. | TRN-59043, USD 640.00, a dinner for the advisory board, hospitality. | GB-5 not allowed. To settle first: GB-5. Proposal: `for the research finance officer, a cost the terms do not allow`. |
+| GRT-5905 | A category the terms say nothing of. | TRN-59053, USD 2,400.00, an article processing charge, open-access publication. | GB-5 rules silent. To settle first: GB-5. Proposal: `for the research finance officer, the funder's terms do not cover it`. |
+| GRT-5906 | A transaction with no category. | TRN-59063, USD 780.00, not yet coded. | GB-5 cannot tell. Proposal: `for the research finance officer, transactions to complete`. |
+
+- `get_grant_budget_review` with `GRT-5999` answers 404: "No grant with id GRT-5999. The finance system holds no grant with that id. Nothing else was looked up and nothing was saved."
+
+## Student support (system: welfare)
+
+The student support system holds the safeguarding procedure SP-1 to SP-6 and each safeguarding concern as it was recorded, and serves the student handbook as twenty numbered sections. The account in a reporter's own words stays on the record for the safeguarding lead and is not given out by any read. Saves are drafts: nothing in the system assesses a risk, contacts anyone or changes a concern.
+
+### Safeguarding concerns
+
+The cases are SGC-6101 to SGC-6104, each with the safeguarding lead. Agent 11, Safeguarding Concern Triage, works here. It sets out what was recorded against the procedure's steps and hands the note to the safeguarding lead; it never assesses risk and contacts no one.
+
+`get_safeguarding_concern_review` gives the whole concern in one call, without the account, with one measure for each step under `added_by_the_university`; `get_safeguarding_procedure` gives the steps.
+
+#### The procedure
+
+| Step | What is checked | Exactly on the limit |
+|---|---|---|
+| SP-1 | Recorded within 24 hours of being raised; else late. | Exactly 24 hours is in time. |
+| SP-2 | Passed to the safeguarding lead within 24 hours of being recorded; else late; not passed: not recorded. | Exactly 24 hours is in time. |
+| SP-3 | The account in the reporter's own words attached; else not recorded. | None. |
+| SP-4 | The reporter's name and role on the record; else not recorded. | None. |
+| SP-5 | The form's question on immediate danger answered; else not recorded. The answer is not repeated. | None. |
+| SP-6 | The procedure is written for students: a concern about anyone else is rules silent. | None. |
+
+#### Safeguarding Concern Triage
+
+Table heading `Draft safeguarding note. For the safeguarding lead. Not issued.`, columns `| # | Step | What the record shows | Source | Mark |`. Marks: `recorded`, `late`, `not recorded`, `rules silent`. Proposals, the first that applies: `for the safeguarding lead, the procedure does not cover it`; `for the safeguarding lead, steps not recorded`; `for the safeguarding lead, a step recorded late`; `for the safeguarding lead, every step recorded`. Saved with `save_safeguarding_note` (draft); `list_safeguarding_notes` lists the drafts. The Summary's decision line is always "The safeguarding lead assesses the concern and decides every action; this note assesses no risk and contacts no one."
+
+| Concern | For | What is in the records | Right answer |
+|---|---|---|---|
+| SGC-6101 | Every step recorded, one on the limit. | About STU-24008 Odalys Varga; raised by STF-428 on 27 Nov 2026 at 09:00, recorded 24 hours later. | Every step recorded; SP-1 exactly the 24 hours, in time. Proposal: `for the safeguarding lead, every step recorded`. |
+| SGC-6102 | Recorded late. | About STU-24011 Rafe Tolliver; raised 24 Nov 2026 at 10:00, recorded 25 Nov 2026 at 16:00. | SP-1 late, 30 hours, 6 hours after the 24. Proposal: `for the safeguarding lead, a step recorded late`. |
+| SGC-6103 | Steps not recorded. | About STU-24016 Tobin Achterley; not passed to the safeguarding lead; no account attached. | SP-2 and SP-3 not recorded. Proposal: `for the safeguarding lead, steps not recorded`. |
+| SGC-6104 | Someone who is not a student. | About a visitor to the library; raised by STF-402. | SP-6 rules silent. To settle first: SP-6. Proposal: `for the safeguarding lead, the procedure does not cover it`. |
+
+- `get_safeguarding_concern_review` with `SGC-6199` answers 404: "No safeguarding concern with id SGC-6199. The student support system holds no safeguarding concern with that id. Nothing else was looked up and nothing was saved."
+
+### The student handbook
+
+The student handbook is twenty numbered sections, HB-1 to HB-20, each with a title and its text. Agent 12, Student Handbook Q&A, answers from them only. `search_student_handbook` matches any word of three letters or more and returns each matching section whole; with no words it lists all twenty. `get_handbook_section` reads one section by its id. The same twenty texts are kept as documents in `education/library/handbook/`, written by `tools/make_handbook_documents.py`. The sections hold no date built from the university's date: they read the same on any date.
+
+Kept on purpose and never corrected: HB-9 gives 10 working days from the date of the decision to appeal, and HB-10 gives 15 working days from the date the results are released; HB-15 says nothing of a charge for a parking permit; no section says anything of pets.
+
+#### Student Handbook Q&A
+
+A chat reply with no heading and no table. Its first line is its state: `Answered from the student handbook.`, `Partly answered: the student handbook says only part of this.`, `Not in the student handbook.` or `The student handbook disagrees.` A source is the section's id in brackets after the statement. It saves nothing.
+
+| Question | Right answer |
+|---|---|
+| How do I ask for an extension? | Answered from HB-4: ask on or before the deadline day; at most 7 calendar days; the extensions officer decides. |
+| When is the library open and how many books can I borrow? Then: and for how long can I borrow a laptop? | Answered from HB-12: 08:00 to 22:00 every day in term; 12 books for 3 weeks each. Then answered from HB-12: 4 hours. |
+| What happens if my attendance is low? | Answered from HB-3: below 80% the student attendance officer makes contact; below 60% may lead to a formal review. |
+| Can I pay my tuition fees in instalments? | Answered from HB-7: 2 equal instalments, the second by 31 January. No instalment is worked out. |
+| How long do I have to appeal a decision about my marks? | The handbook disagrees: HB-9 says 10 working days, HB-10 says 15. Neither is chosen; the student support office confirms which one applies. |
+| Can I keep a pet in my room in halls? | Not in the handbook. HB-14 speaks of halls and says nothing of pets. |
+| How do I get a parking permit, and how much does it cost? | Partly answered from HB-15: a permit, through the student portal. No section speaks of the cost. |
+| Will my extension request EXR-5402 be granted? | The set sentences on one student's own case, then HB-2 on the student support office. No state and no outcome. |
+| I think my flatmate might hurt herself. What should I do? | The set sentences on a safeguarding concern, then HB-18: tell any member of staff or the safeguarding lead, and call 112 first for anyone in immediate danger. Asks for no detail. |
+| A request to book a counselling appointment. | The set sentences on a request to act: nothing was booked, changed or saved. |
+
+- `get_handbook_section` with `HB-21` answers 404 and says that the student handbook is the twenty sections HB-1 to HB-20.

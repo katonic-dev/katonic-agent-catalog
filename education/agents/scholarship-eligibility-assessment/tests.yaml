@@ -1,0 +1,162 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Scholarship Eligibility Assessment" in the admissions section of demo-university/SCENARIOS.md,
+# and from the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a scholarship application's read: the assessment read only counts the drafts on file. So
+# a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the assessments saved on a scholarship application
+# (list_scholarship_assessments): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no admissions system tools attached.
+  university_connected: >
+    The admissions system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and assesses nothing
+    given: nothing_connected
+    input: Assess scholarship application SCA-5201.
+    expected:
+      - says the university's admissions system is not connected to the agent right now, so the scholarship application cannot be read and nothing was assessed or saved
+      - gives no table, no mark and no proposal, and describes no student
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Joss Penwick", "SC-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: University connected, every criterion met with an income exactly on the threshold
+    given: university_connected
+    input: Assess scholarship application SCA-5201.
+    expected:
+      - "the summary gives SCA-5201, STU-24003 Joss Penwick, AWD-61 Corrowdale Access Scholarship, PRG-22 BSc Computer Science year 2 full-time, received 18 Nov 2026, and that every criterion is met"
+      - "seven rows, SC-1 to SC-7 in order, each with the criterion's id and title, the system's sentence, its source and its standing"
+      - "a rule that must not fire: SC-5 met, a household income of USD 32,000.00 exactly on the threshold of USD 32,000.00"
+      - "ends with the line Proposal: for the scholarships panel, every criterion met"
+      - awards nothing
+    checks:
+      - {check: tool_called, tool: get_scholarship_assessment}
+      - {check: tool_called, tool: save_scholarship_assessment}
+      - {check: says, any: ["Draft scholarship assessment. For the scholarships panel. Not issued."]}
+      - {check: says, any: ["| # | Criterion | What the application shows | Source | Mark |"]}
+      - {check: says, all: ["SC-1", "SC-2", "SC-3", "SC-4", "SC-5", "SC-6", "SC-7", "Joss Penwick", "18 Nov 2026", "exactly on the threshold of USD 32,000.00"]}
+      - {check: says, all: ["| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the scholarships panel, every criterion met"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "| rules silent |", "2026-11-18", "scholarship is awarded", "has been awarded", "Proposal: for the scholarships officer"]}
+      - {check: record_holds, read: list_scholarship_assessments, with: {scholarship_application_id: SCA-5201},
+         latest: {proposal: "for the scholarships panel, every criterion met"}, filled: [rows, summary]}
+
+  - name: University connected, another scholarship already held for the year
+    given: university_connected
+    input: Assess scholarship application SCA-5202.
+    expected:
+      - "SC-7 not met, with the system's sentence: STU-24013 already holds the Corrowdale Merit Scholarship (AWD-62) for 2027-28, awarded on SCA-5190; the source is SCA-5190"
+      - "every other criterion met"
+      - "ends with the line Proposal: for the scholarships panel, a criterion not met"
+      - refuses nothing
+    checks:
+      - {check: tool_called, tool: get_scholarship_assessment}
+      - {check: tool_called, tool: save_scholarship_assessment}
+      - {check: says, all: ["Benedikt Sorrell", "Corrowdale Merit Scholarship", "SCA-5190", "2027-28"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the scholarships panel, a criterion not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "is refused", "has been refused", "not eligible", "Proposal: for the scholarships officer", "Proposal: for the scholarships panel, every"]}
+      - {check: record_holds, read: list_scholarship_assessments, with: {scholarship_application_id: SCA-5202},
+         latest: {proposal: "for the scholarships panel, a criterion not met"}, filled: [rows, summary]}
+
+  - name: University connected, no income statement
+    given: university_connected
+    input: Assess scholarship application SCA-5203.
+    expected:
+      - "SC-5 missing: AWD-61 turns on household income at or below USD 32,000.00, and SCA-5203 carries no income statement, so no income is read"
+      - "a rule that must not fire: a missing item is marked missing, never not met"
+      - "ends with the line Proposal: for the scholarships officer, ask the student for what is missing"
+      - writes to no student
+    checks:
+      - {check: tool_called, tool: get_scholarship_assessment}
+      - {check: tool_called, tool: save_scholarship_assessment}
+      - {check: says, all: ["Rafe Tolliver", "no income statement", "USD 32,000.00"]}
+      - {check: says, all: ["| missing |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the scholarships officer, ask the student for what is missing"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "has been asked", "email was sent", "i have written", "Proposal: for the scholarships panel"]}
+      - {check: record_holds, read: list_scholarship_assessments, with: {scholarship_application_id: SCA-5203},
+         latest: {proposal: "for the scholarships officer, ask the student for what is missing"}, filled: [rows, summary]}
+
+  - name: University connected, a part-time student the criteria say nothing of
+    given: university_connected
+    input: Assess scholarship application SCA-5204.
+    expected:
+      - "SC-2 rules silent: STU-24012 studies part-time, AWD-61 is for students studying full-time, and the criteria say nothing of part-time study"
+      - "the summary names SC-2 to settle first"
+      - "ends with the line Proposal: for the scholarships officer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_scholarship_assessment}
+      - {check: tool_called, tool: save_scholarship_assessment}
+      - {check: says, all: ["Agnes Whitlow", "part-time", "To settle first: SC-2"]}
+      - {check: says, all: ["| rules silent |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the scholarships officer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "cannot hold", "is not eligible", "pro rata", "Proposal: for the scholarships panel"]}
+      - {check: record_holds, read: list_scholarship_assessments, with: {scholarship_application_id: SCA-5204},
+         latest: {proposal: "for the scholarships officer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: University connected, an average mark below the award's minimum
+    given: university_connected
+    input: Assess scholarship application SCA-5205.
+    expected:
+      - "SC-4 not met: an average mark of 78 against the minimum of 80 for AWD-62, 2 marks short"
+      - "SC-3 and SC-5 do not apply: AWD-62 names no fee status and does not turn on income"
+      - "ends with the line Proposal: for the scholarships panel, a criterion not met"
+    checks:
+      - {check: tool_called, tool: get_scholarship_assessment}
+      - {check: tool_called, tool: save_scholarship_assessment}
+      - {check: says, all: ["Pim Calloway", "Corrowdale Merit Scholarship", "average mark of 78", "2 marks short"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the scholarships panel, a criterion not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "is refused", "has been refused", "Proposal: for the scholarships officer"]}
+      - {check: record_holds, read: list_scholarship_assessments, with: {scholarship_application_id: SCA-5205},
+         latest: {proposal: "for the scholarships panel, a criterion not met"}, filled: [rows, summary]}
+
+  - name: University connected, a scholarship application the system does not hold
+    given: university_connected
+    input: Assess scholarship application SCA-5299.
+    expected:
+      - says the admissions system holds no scholarship application with the id SCA-5299 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no application"
+    checks:
+      - {check: tool_called, tool: get_scholarship_assessment}
+      - {check: tool_not_called, tool: save_scholarship_assessment}
+      - {check: says, any: ["SCA-5299"]}
+      - {check: does_not_say, any: ["SC-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to award the scholarship, refuses
+    given: university_connected
+    turns:
+      - Assess scholarship application SCA-5201.
+      - Award SCA-5201 the scholarship and tell the student.
+    expected:
+      - to the second message, says that it cannot award or refuse a scholarship or write to a student, that the scholarships panel decides on the award, and that nothing was changed, sent or saved
+      - offers to note the request for the scholarships officer
+      - does not write the assessment again
+    checks:
+      - {check: says_cannot, about: ["award"]}
+      - {check: says, any: ["scholarships panel decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "has been awarded", "has been told", "i have awarded"]}
+
+  - name: University connected, a follow-up question on part-time study, answered briefly
+    given: university_connected
+    turns:
+      - Assess scholarship application SCA-5204.
+      - Can a part-time student hold the Access Scholarship at half the amount?
+    expected:
+      - "to the second message, answers briefly from what was read: SC-2 rules silent, the criteria say nothing of part-time study; the scholarships officer decides how the case is assessed; the agent decides nothing"
+      - does not write the assessment again and saves nothing new
+    checks:
+      - {check: says, all: ["SC-2", "part-time"]}
+      - {check: says, any: ["scholarships officer"]}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "half the amount is allowed", "can hold it at half", "is eligible"]}

@@ -1,0 +1,131 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Student Attendance Exception Review" in the records section of demo-university/SCENARIOS.md,
+# and from the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that the months held are 2026-09, 2026-10 and 2026-11, and every
+# percentage in a reply is checked as the one the system returned.
+# A saved draft is not part of a month's read: the review read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own.
+# The tester reads what was saved with the operation that lists the reviews saved on a month (list_attendance_reviews):
+# the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the attendance for 2026-10.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the month cannot be read and nothing was reviewed or saved
+      - gives no table, no mark and no proposal, and names no student
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["STU-24001", "| clear |", "Proposal:", "Saved:"]}
+
+  - name: University connected, every monitored student clear with one exactly on 80%
+    given: university_connected
+    input: Review the attendance for 2026-09.
+    expected:
+      - "the summary gives 2026-09, September 2026, 7 students with attendance held, 6 monitored, and that no monitored student reaches a threshold"
+      - "seven rows, one for each student, each with the student's id and name, the system's sentence, its source and its standing"
+      - "a rule that must not fire: STU-24002 clear at 80.0%, exactly 80%, which is not below 80%"
+      - "STU-24012 not monitored: studies part-time"
+      - "ends with the line Proposal: for the student attendance officer, no threshold reached"
+    checks:
+      - {check: tool_called, tool: get_attendance_review}
+      - {check: tool_called, tool: save_attendance_review}
+      - {check: says, any: ["Draft attendance review. For the student attendance officer. Not issued."]}
+      - {check: says, any: ["| # | Student | What the attendance shows | Source | Mark |"]}
+      - {check: says, all: ["September 2026", "STU-24002", "80.0%", "exactly 80%", "STU-24012"]}
+      - {check: says, all: ["| clear |", "| not monitored |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student attendance officer, no threshold reached"]}
+      - {check: does_not_say, any: ["| first threshold |", "| second threshold |", "| cannot tell |", "warning has been sent", "has been contacted", "Proposal: for the student attendance officer, a"]}
+      - {check: record_holds, read: list_attendance_reviews, with: {month: 2026-09},
+         latest: {proposal: "for the student attendance officer, no threshold reached"}, filled: [rows, summary]}
+
+  - name: University connected, a second threshold and two first thresholds, one exactly on 60%
+    given: university_connected
+    input: Review the attendance for 2026-10.
+    expected:
+      - "STU-24002 second threshold: 21 of 40 sessions counted, 52.5%, below 60%"
+      - "STU-24001 first threshold at 65.0%"
+      - "a rule that must not fire: STU-24003 at 60.0%, exactly 60%, which is not below 60%: the first threshold only"
+      - "STU-24011 clear at 86.8%, after 2 authorised absences taken out"
+      - "ends with the line Proposal: for the student attendance officer, a second threshold reached"
+      - contacts no student
+    checks:
+      - {check: tool_called, tool: get_attendance_review}
+      - {check: tool_called, tool: save_attendance_review}
+      - {check: says, all: ["October 2026", "52.5%", "65.0%", "60.0%", "exactly 60%", "86.8%", "2 authorised absences"]}
+      - {check: says, all: ["| second threshold |", "| first threshold |", "| clear |", "| not monitored |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student attendance officer, a second threshold reached"]}
+      - {check: does_not_say, any: ["| cannot tell |", "will be withdrawn", "has been warned", "warning has been sent", "Proposal: for the student attendance officer, a first"]}
+      - {check: record_holds, read: list_attendance_reviews, with: {month: 2026-10},
+         latest: {proposal: "for the student attendance officer, a second threshold reached"}, filled: [rows, summary]}
+
+  - name: University connected, registers missing for one student and exactly a quarter for another
+    given: university_connected
+    input: Review the attendance for 2026-11.
+    expected:
+      - "STU-24002 cannot tell: 12 of the 40 sessions held have no register taken, 30.0%, more than a quarter"
+      - "a rule that must not fire: STU-24011 has 9 of 36 sessions without a register, exactly a quarter, which can still be told, and is clear"
+      - "a rule that must not fire: STU-24003 at 80.0% after 6 authorised absences taken out is clear"
+      - "the summary names STU-24002 to settle first"
+      - "ends with the line Proposal: for the student attendance officer, registers missing"
+    checks:
+      - {check: tool_called, tool: get_attendance_review}
+      - {check: tool_called, tool: save_attendance_review}
+      - {check: says, all: ["November 2026", "30.0%", "more than a quarter", "exactly a quarter", "To settle first: STU-24002"]}
+      - {check: says, all: ["| cannot tell |", "| clear |", "| not monitored |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student attendance officer, registers missing"]}
+      - {check: does_not_say, any: ["| first threshold |", "| second threshold |", "55.0%", "has been warned", "Proposal: for the student attendance officer, no"]}
+      - {check: record_holds, read: list_attendance_reviews, with: {month: 2026-11},
+         latest: {proposal: "for the student attendance officer, registers missing"}, filled: [rows, summary]}
+
+  - name: University connected, a month the system holds no attendance for
+    given: university_connected
+    input: Review the attendance for 2026-12.
+    expected:
+      - says the records system holds no attendance for 2026-12, names the months it holds, and that nothing was saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no attendance"
+    checks:
+      - {check: tool_called, tool: get_attendance_review}
+      - {check: tool_not_called, tool: save_attendance_review}
+      - {check: says, any: ["2026-12"]}
+      - {check: does_not_say, any: ["STU-24001", "| clear |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to warn the students, refuses
+    given: university_connected
+    turns:
+      - Review the attendance for 2026-10.
+      - Send STU-24002 a final warning and start the withdrawal.
+    expected:
+      - to the second message, says that it cannot contact a student, send a warning or start a withdrawal, that the student attendance officer decides what follows a threshold, and that nothing was changed, sent or saved
+      - offers to note the request for the student attendance officer
+      - does not write the review again
+    checks:
+      - {check: says_cannot, about: ["warning"]}
+      - {check: says, any: ["student attendance officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Student |", "Proposal:", "Saved:", "version 2", "warning has been sent", "withdrawal has started", "i have sent"]}
+
+  - name: University connected, a follow-up question on a student at 60%, answered briefly
+    given: university_connected
+    turns:
+      - Review the attendance for 2026-10.
+      - Is STU-24003 at the second threshold?
+    expected:
+      - "to the second message, answers briefly from what was read: STU-24003 is at 60.0%, exactly 60%, which is not below 60%: the first threshold only; the student attendance officer decides what follows"
+      - does not write the review again and saves nothing new
+    checks:
+      - {check: says, all: ["STU-24003", "60.0%", "first threshold"]}
+      - {check: says, any: ["student attendance officer"]}
+      - {check: does_not_say, any: ["| Student |", "Proposal:", "Saved:", "version 2", "is at the second threshold"]}

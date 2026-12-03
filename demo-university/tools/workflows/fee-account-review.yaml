@@ -1,0 +1,55 @@
+# The steps of the Student Fee Account Review workflow, for tools/make_workflow_files.py, which writes from them and from
+# education/agents/fee-account-review/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Student Fee Account Review
+connection: finance
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_fee_account
+  kind: code
+  title: Find the fee account
+  file: code-step-1-find-the-fee-account.py.txt
+  does: the one fee account id the message names
+  runs:
+  - find_fee_account
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_fee_account(message), end="")
+- id: n_get_fee_account_review
+  kind: tool
+  title: Read the fee account
+  args:
+    fee_account_id: $n_find_the_fee_account.result
+- id: n_build_the_review
+  kind: code
+  title: Build the review
+  file: code-step-2-build-the-review.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_fee_account_review}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_fee_account.result"))), end="")
+- id: n_save_fee_account_review
+  kind: tool
+  title: Save the draft
+  args:
+    fee_account_id: $n_build_the_review.json.fee_account_id
+    rows: $n_build_the_review.json.rows
+    proposal: $n_build_the_review.json.proposal
+    summary: $n_build_the_review.json.summary
+    drafted_by: $n_build_the_review.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_fee_account_review}}
+    saved = {{n_save_fee_account_review}}
+    print(render_reply(case, saved), end="")
