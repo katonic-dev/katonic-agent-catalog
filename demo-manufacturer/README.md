@@ -14,7 +14,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 7 |
+| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 13 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -76,7 +76,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
-
+- `POST /admin/simulate/order-planned` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "order-planned", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform

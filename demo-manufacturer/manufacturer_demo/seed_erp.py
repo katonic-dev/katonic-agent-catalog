@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_erp_readiness import build_readiness, order_planned
+
 PLANTS = [
     # id, name, town
     ("PLT-1", "Ostler Lane Works", "Tallowby"),
@@ -130,7 +132,7 @@ def master_records(today: date) -> dict:
 
 
 # Each agent's seed adds its own record sets to the ERP here: a function of the company date that gives a dict of sets.
-PARTS: list = []
+PARTS: list = [build_readiness]
 
 
 def build_erp(today: date) -> dict:
@@ -142,10 +144,11 @@ def build_erp(today: date) -> dict:
 
 def counts(d: dict) -> dict:
     return {"items in the item master": len(d.get("erp_items", {})),
-            "people in the register": len(d.get("erp_people", {}))}
+            "people in the register": len(d.get("erp_people", {})),
+            "production orders planned": sum(1 for o in d.get("erp_production_orders", {}).values() if o["status"] == "planned")}
 
 
-EVENTS: dict = {}
+EVENTS: dict = {"order-planned": order_planned}
 
 
 # ------------------------------------------------------------------ helpers other systems import
