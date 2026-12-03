@@ -10,6 +10,13 @@ CHECKS = {
         "PTW-4105": "for the area authority, items missing before review",
         "PTW-4106": "for the area authority, the rules are silent",
     }, "PTW-4199"),
+    "integrity_check": ("/integrity/assets/%s/integrity", {
+        "AST-2201": "for the integrity engineer, nothing overdue or failed",
+        "AST-2202": "for the integrity engineer, overdue or missing items to schedule",
+        "AST-2204": "for the integrity engineer, failed items to assess",
+        "AST-2207": "for the integrity engineer, nothing overdue or failed",
+        "AST-2206": "for the integrity engineer, the programme is silent",
+    }, "AST-2299"),
     "change_review": ("/operations/changes/%s/review", {
         "MOC-3101": "for the change authority, ready for decision",
         "MOC-3102": "for the change authority, items missing before decision",

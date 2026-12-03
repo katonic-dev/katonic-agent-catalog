@@ -14,6 +14,7 @@ from conftest import ALL_SYSTEMS, KEY
 # One read call for each system: the tool, its arguments, and a field of the answer with the value it must have.
 READ_CALLS = {
     "operations": ("get_permit", {"permit_id": "PTW-4101"}, "id", "PTW-4101"),
+    "integrity": ("get_asset", {"asset_id": "AST-2201"}, "id", "AST-2201"),
 }
 
 
