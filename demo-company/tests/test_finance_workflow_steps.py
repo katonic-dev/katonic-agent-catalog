@@ -61,8 +61,10 @@ def test_a_code_step_takes_a_tool_steps_output_whole(agent):
 def test_the_tools_of_the_steps_are_the_operations_the_agent_holds(agent):
     held = [op for need in yaml.safe_load((AGENTS / agent / "agent.yaml").read_text(encoding="utf-8"))["needs"]
             for op in need["operations"]]
-    tools = TOOL_ROW.findall((workflow(agent) / "README.md").read_text(encoding="utf-8"))
-    assert sorted(set(tools)) == sorted(held), (tools, held)
+    tools = set(TOOL_ROW.findall((workflow(agent) / "README.md").read_text(encoding="utf-8")))
+    held_changes = {s["tool"] for s in yaml.safe_load((AGENTS / agent / "workflow.yaml").read_text(encoding="utf-8"))["steps"] or []
+                    if s["kind"] == "tool"}
+    assert tools == set(held) | held_changes and not held_changes & set(held), (tools, held, held_changes)
 
 
 @pytest.mark.parametrize("agent", FORMS)

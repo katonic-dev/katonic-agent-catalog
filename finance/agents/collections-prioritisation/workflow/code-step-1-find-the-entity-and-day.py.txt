@@ -1,0 +1,60 @@
+# Collections Prioritisation, Code step 1: the entity and the day in the message. The same text as find_entity_and_day in step.py.
+import datetime
+import json
+import re
+
+NOTHING = "Nothing was saved."
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+DAY_WRITTEN = r"\b(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b"
+DAY_ISO = r"\b(\d{4})-(\d{2})-(\d{2})\b"
+ENTITY = r"\bENT-\d+\b"
+TODAY = "today"
+
+
+def _month_number(name):
+    """The number of a month written in full or by its first three letters, or None."""
+    name = name.lower().rstrip(".")
+    for n, full in enumerate(MONTH_NAMES, start=1):
+        if name == full or (len(name) >= 3 and full.startswith(name)):
+            return n
+    return None
+
+
+def find_entity_and_day(message):
+    """The entity and the day the message names, as {"entity_id": "ENT-2", "list_date": "2026-11-30"}. Both are read
+    wherever they stand: the bare values, a sentence that holds them, "entity: Tarnwell Distribution (ENT-2)", "list_date
+    30 Nov 2026" and the form as JSON text all give them. The entity is taken by its id; no id, or the words all three
+    entities, is all three, written as an empty entity. A day is written as 30 Nov 2026, 30 November 2026 or 2026-11-30;
+    the word today, or no day, is the company's day. Two entities, two days or a day that does not exist stop the run."""
+    text = str(message or "")
+    days, wrong = [], []
+    for day, month, year in re.findall(DAY_WRITTEN, text):
+        number = _month_number(month)
+        if number is None:
+            continue
+        try:
+            days.append(datetime.date(int(year), number, int(day)).isoformat())
+        except ValueError:
+            wrong.append("%s %s %s" % (day, month, year))
+    for year, month, day in re.findall(DAY_ISO, text):
+        try:
+            days.append(datetime.date(int(year), int(month), int(day)).isoformat())
+        except ValueError:
+            wrong.append("%s-%s-%s" % (year, month, day))
+    if re.search(r"\btoday\b", text, re.I):
+        days.append(TODAY)
+    days = sorted(set(days))
+    entities = sorted(set(re.findall(ENTITY, text)))
+    if wrong:
+        raise SystemExit("The message names %s, which is not a date. %s" % (", ".join(wrong), NOTHING))
+    if len(entities) > 1:
+        raise SystemExit("The message must name one entity, or all three, and it names %s. %s" % (", ".join(entities), NOTHING))
+    if len(days) > 1:
+        raise SystemExit("The message must name one day, and it names %s. %s" % (", ".join(days), NOTHING))
+    return {"entity_id": entities[0] if entities else "", "list_date": days[0] if days else TODAY}
+
+
+# The message reaches the step as $trigger.message, the form's fields as $trigger.entity, $trigger.list_date: read them all.
+message = r'''$trigger.message $trigger.entity $trigger.list_date'''
+print(json.dumps(find_entity_and_day(message)), end="")
