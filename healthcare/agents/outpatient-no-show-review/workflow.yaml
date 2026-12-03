@@ -1,0 +1,32 @@
+# The workflow of this agent, so that a clock starts it each Monday for the week before and staff start it from Work Room,
+# Automations for any week. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds
+# the week, a Tool step reads it, Code steps write every row from the access system's fields and sentences and the reply,
+# and a Tool step saves the draft. The system already gives every standing and sentence, so there is no model step. It is
+# not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Outpatient No-Show Review
+agent: outpatient-no-show-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews one week of outpatient clinics against the missed appointment rules NS-1 to NS-4, saves the review as a draft and returns it for the outpatient manager.
+trigger:
+  kind: clock
+  also_by_hand: true          # the outpatient manager starts it from Work Room, Automations with the form, for any week
+  event: null                 # the organisation has no arrival for a week
+  schedule:
+    in_words: "Each Monday at 08:00, for the week before. A schedule carries fixed values and cannot carry the day it runs on, so the schedule's run carries the Monday of the week before only where the platform can fill a date from the clock; where it cannot, the outpatient manager starts the run by hand with any day of the week before. On 30 Nov 2026 that week is 23 Nov 2026 to 29 Nov 2026."
+    cron: "0 8 * * 1"         # Monday at 08:00
+form:
+  - {id: week, label: Week (any day of it), kind: date, required: true, example: "2026-11-16"}
+message: "Review the missed outpatient appointments for the week of {{week}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run books, cancels or discharges
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The outpatient manager
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (the weeks of 2 Nov, 9 Nov, 16 Nov and 23 Nov 2026). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the reviews saved on an outpatient week, and no appointment has changed.
+  - Started once with 4 Jan 2027. The run ends at the step that reads the week, with the system's own words, and nothing is saved.
+  - Started once with no day in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no week and that nothing was saved.
+  - Record what the Request step receives when the date field is filled in, from the builder's Test tab and from the published form (a date field may arrive as 2026-11-16 or in words). The first Code step reads the week in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
+  - Record whether a clock's run can carry the Monday of the week before; if it cannot, record what the field held and run it by hand.

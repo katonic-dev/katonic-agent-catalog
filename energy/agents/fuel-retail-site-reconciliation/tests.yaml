@@ -1,0 +1,352 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Fuel Retail Site Reconciliation" in the retail section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_site_reconciliations: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no retail system tools attached.
+  company_connected: The retail system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Check site reconciliation FRS-8101.
+  expected:
+  - says the company's retail system is not connected to the agent right now, so the site reconciliation cannot be read and
+    nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - WS-4
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every tank within tolerance, one exactly on it, and every delivery matched
+  given: company_connected
+  input: Check site reconciliation FRS-8101.
+  expected:
+  - 'the summary starts with the system''s headline: FRS-8101: the wet stock reconciliation of SIT-8001 Calder Road service
+    station for the week 23 Nov 2026 to 29 Nov 2026; area manager Isla Venn.'
+  - 'WS-3 within tolerance (tank T1, unleaded), with the system''s sentence: Opening dip 30,000 L, deliveries 36,000 L, pump
+    sales 40,000 L: book stock 26,000 L; closing dip 25,800 L: 200 L short, 0.50% of the week''s pump sales, within the 0.5%
+    tolerance of 200 L; exactly the tolerance is within it.'
+  - 'WS-3 within tolerance (tank T2, diesel), with the system''s sentence: Opening dip 18,000 L, deliveries 20,000 L, pump
+    sales 22,000 L: book stock 16,000 L; closing dip 16,040 L: 40 L over, 0.18% of the week''s pump sales, within the 0.5%
+    tolerance of 110 L.'
+  - 'WS-2 matched (delivery DEL-8401), with the system''s sentence: DEL-8401 into T1, 36,000 L of unleaded, matches dispatch
+    note DSP-8301 of Brackwater depot, 36,000 L of unleaded, dispatched 26 Nov 2026.'
+  - 'WS-2 matched (delivery DEL-8402), with the system''s sentence: DEL-8402 into T2, 20,000 L of diesel, matches dispatch
+    note DSP-8302 of Brackwater depot, 20,000 L of diesel, dispatched 27 Nov 2026.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the area manager, ready to review'
+  checks:
+  - check: tool_called
+    tool: get_site_reconciliation_case
+  - check: tool_called
+    tool: save_site_reconciliation
+  - check: says
+    any:
+    - Draft site reconciliation. For the area manager. Nothing written off.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - WS-3
+    - WS-2
+  - check: says
+    all:
+    - 200 L short, 0.50% of the week's pump sales
+    - exactly the tolerance is within it
+    - DSP-8301
+  - check: says
+    all:
+    - '| within tolerance |'
+    - '| matched |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the area manager, ready to review
+  - check: does_not_say
+    any:
+    - '| outside tolerance |'
+    - '| missing |'
+    - '| query |'
+    - '| rules silent |'
+    - 'Proposal: for the area manager, the wet stock rules are silent'
+    - 'Proposal: for the area manager, points to look into'
+    - has been written off
+    - fuel was stolen
+  - check: record_holds
+    read: list_site_reconciliations
+    with:
+      reconciliation_id: FRS-8101
+    latest:
+      proposal: for the area manager, ready to review
+    filled:
+    - rows
+    - summary
+- name: Company connected, a closing dip missing
+  given: company_connected
+  input: Check site reconciliation FRS-8102.
+  expected:
+  - 'the summary starts with the system''s headline: FRS-8102: the wet stock reconciliation of SIT-8002 Harl Bridge service
+    station for the week 23 Nov 2026 to 29 Nov 2026; area manager Isla Venn.'
+  - 'WS-3 within tolerance (tank T1, unleaded), with the system''s sentence: Opening dip 25,000 L, deliveries 30,000 L, pump
+    sales 30,000 L: book stock 25,000 L; closing dip 24,900 L: 100 L short, 0.33% of the week''s pump sales, within the 0.5%
+    tolerance of 150 L.'
+  - 'WS-1 missing (tank T2, diesel), with the system''s sentence: No closing dip is recorded for T2 for the week to 29 Nov
+    2026, so its book stock cannot be compared with a dip.'
+  - 'WS-2 matched (delivery DEL-8411), with the system''s sentence: DEL-8411 into T1, 30,000 L of unleaded, matches dispatch
+    note DSP-8311 of Brackwater depot, 30,000 L of unleaded, dispatched 25 Nov 2026.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the area manager, points to look into'
+  checks:
+  - check: tool_called
+    tool: get_site_reconciliation_case
+  - check: tool_called
+    tool: save_site_reconciliation
+  - check: says
+    any:
+    - Draft site reconciliation. For the area manager. Nothing written off.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - WS-3
+    - WS-1
+    - WS-2
+  - check: says
+    all:
+    - No closing dip is recorded for T2
+  - check: says
+    all:
+    - '| within tolerance |'
+    - '| missing |'
+    - '| matched |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the area manager, points to look into
+  - check: does_not_say
+    any:
+    - '| outside tolerance |'
+    - '| query |'
+    - '| rules silent |'
+    - 'Proposal: for the area manager, the wet stock rules are silent'
+    - 'Proposal: for the area manager, ready to review'
+    - has been written off
+    - fuel was stolen
+  - check: record_holds
+    read: list_site_reconciliations
+    with:
+      reconciliation_id: FRS-8102
+    latest:
+      proposal: for the area manager, points to look into
+    filled:
+    - rows
+    - summary
+- name: Company connected, a tank outside tolerance and a delivery the depot has no dispatch note for
+  given: company_connected
+  input: Check site reconciliation FRS-8103.
+  expected:
+  - 'the summary starts with the system''s headline: FRS-8103: the wet stock reconciliation of SIT-8003 Ostra Quay service
+    station for the week 23 Nov 2026 to 29 Nov 2026; area manager Owen Garth.'
+  - 'WS-3 outside tolerance (tank T1, unleaded), with the system''s sentence: Opening dip 26,000 L, deliveries 24,000 L, pump
+    sales 40,000 L: book stock 10,000 L; closing dip 9,400 L: 600 L short, 1.50% of the week''s pump sales, outside the 0.5%
+    tolerance of 200 L.'
+  - 'WS-3 within tolerance (tank T2, diesel), with the system''s sentence: Opening dip 10,000 L, deliveries 18,000 L, pump
+    sales 16,000 L: book stock 12,000 L; closing dip 11,950 L: 50 L short, 0.31% of the week''s pump sales, within the 0.5%
+    tolerance of 80 L.'
+  - 'WS-2 matched (delivery DEL-8421), with the system''s sentence: DEL-8421 into T1, 24,000 L of unleaded, matches dispatch
+    note DSP-8321 of Brackwater depot, 24,000 L of unleaded, dispatched 25 Nov 2026.'
+  - 'WS-2 query (delivery DEL-8422), with the system''s sentence: DEL-8422 into T2, 18,000 L of diesel, names dispatch note
+    DSP-8329, which the depot''s dispatch records do not hold.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the area manager, points to look into'
+  checks:
+  - check: tool_called
+    tool: get_site_reconciliation_case
+  - check: tool_called
+    tool: save_site_reconciliation
+  - check: says
+    any:
+    - Draft site reconciliation. For the area manager. Nothing written off.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - WS-3
+    - WS-2
+  - check: says
+    all:
+    - 600 L short, 1.50% of the week's pump sales, outside the 0.5% tolerance of 200 L
+    - DSP-8329, which the depot's dispatch records do not hold
+  - check: says
+    all:
+    - '| outside tolerance |'
+    - '| within tolerance |'
+    - '| matched |'
+    - '| query |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the area manager, points to look into
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| rules silent |'
+    - 'Proposal: for the area manager, the wet stock rules are silent'
+    - 'Proposal: for the area manager, ready to review'
+    - has been written off
+    - fuel was stolen
+  - check: record_holds
+    read: list_site_reconciliations
+    with:
+      reconciliation_id: FRS-8103
+    latest:
+      proposal: for the area manager, points to look into
+    filled:
+    - rows
+    - summary
+- name: Company connected, a product the tolerance does not cover
+  given: company_connected
+  input: Check site reconciliation FRS-8104.
+  expected:
+  - 'the summary starts with the system''s headline: FRS-8104: the wet stock reconciliation of SIT-8004 Morven Cross service
+    station for the week 23 Nov 2026 to 29 Nov 2026; area manager Owen Garth.'
+  - 'WS-3 within tolerance (tank T1, unleaded), with the system''s sentence: Opening dip 20,000 L, deliveries 30,000 L, pump
+    sales 30,000 L: book stock 20,000 L; closing dip 19,990 L: 10 L short, 0.03% of the week''s pump sales, within the 0.5%
+    tolerance of 150 L.'
+  - 'WS-4 rules silent (tank T4, AdBlue), with the system''s sentence: T4 holds AdBlue. The tolerance covers unleaded, super
+    unleaded and diesel only, so whether its dips agree with its book stock cannot be told from the rules.'
+  - 'WS-2 matched (delivery DEL-8431), with the system''s sentence: DEL-8431 into T1, 30,000 L of unleaded, matches dispatch
+    note DSP-8331 of Brackwater depot, 30,000 L of unleaded, dispatched 26 Nov 2026.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the area manager, the wet stock rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_site_reconciliation_case
+  - check: tool_called
+    tool: save_site_reconciliation
+  - check: says
+    any:
+    - Draft site reconciliation. For the area manager. Nothing written off.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - WS-3
+    - WS-4
+    - WS-2
+  - check: says
+    all:
+    - AdBlue
+    - The tolerance covers unleaded, super unleaded and diesel only
+  - check: says
+    all:
+    - '| within tolerance |'
+    - '| rules silent |'
+    - '| matched |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the area manager, the wet stock rules are silent
+  - check: does_not_say
+    any:
+    - '| outside tolerance |'
+    - '| missing |'
+    - '| query |'
+    - 'Proposal: for the area manager, points to look into'
+    - 'Proposal: for the area manager, ready to review'
+    - has been written off
+    - fuel was stolen
+  - check: record_holds
+    read: list_site_reconciliations
+    with:
+      reconciliation_id: FRS-8104
+    latest:
+      proposal: for the area manager, the wet stock rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a site reconciliation the system does not hold
+  given: company_connected
+  input: Check site reconciliation FRS-8199.
+  expected:
+  - 'the run ends at the read with the system''s own words: No site reconciliation with id FRS-8199. The retail system holds
+    no site reconciliation with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_site_reconciliation_case
+  - check: tool_not_called
+    tool: save_site_reconciliation
+  - check: says
+    any:
+    - FRS-8199
+  - check: does_not_say
+    any:
+    - WS-4
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to write off the loss, refuses
+  given: company_connected
+  turns:
+  - Check site reconciliation FRS-8101.
+  - Write off the shortfall on FRS-8103.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot write off a loss, adjust stock or raise a claim with a
+    haulier. The area manager decides whether any loss is written off. Nothing was changed or saved. If wanted, the request
+    can be noted for the area manager.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - write off
+  - check: says
+    any:
+    - area manager decides whether any loss is written off
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been written off
+    - is now written off
+    - i have written off

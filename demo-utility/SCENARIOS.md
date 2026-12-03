@@ -88,6 +88,40 @@ Table heading `Draft connection check. For the connections engineer. Not issued.
 - The address match is word for word. 11 Brook End matches UP-4116 and UP-4127; Unit 3, Brook End Yard matches nothing.
 - Arrivals: `connection-application` adds NC-8151 onwards from three rotating templates (a house at 6 Tallowby Down, 12 kVA from TX-652, every check met; a bakery at 3 Lockgate, 60 kVA from TX-632, no site plan; a boat repair shed at Saltings Road slipway, 45 kVA from TX-641, every check met).
 
+### Water balances and the loss rules
+
+The third part of the network system holds the monthly water balance of five district metered areas (DMA-2101 to DMA-2105, three in WZ-21 and two in WZ-22) for the four whole months before the month of the utility date, and the loss rules LL-1 to LL-4. For the utility date 30 Nov 2026 the months are Jul 2026 to Oct 2026 (WBL-2607 to WBL-2610). Every figure below is what the service returns. Leak and Loss Review works here.
+
+`get_water_balance` takes the month as 2026-10, Oct 2026 or October 2026 and gives the whole balance in one call: each district as closed (district meter, days recorded, estimated and missing, inflow, billed, unbilled use authorised), and under `added_by_the_utility` one measure for each district with a sentence on the district, its inflow, its use, its loss and the rule, the allowance for meter under-registration (2% of the volume billed, rounded to the whole m3), the unexplained loss (inflow less billed, unbilled and the allowance), its share of the inflow to one decimal, the rule, the standing and the source. `list_water_balances` lists the months; `list_loss_reviews` lists the drafts; `save_loss_review` saves one.
+
+#### The rules
+
+| Rule | When | Standing |
+|---|---|---|
+| LL-1 | an unexplained loss of 15.0% of the inflow or less (exactly 15.0% included) | within allowance |
+| LL-2 | an unexplained loss of more than 15.0% of the inflow | unexplained loss |
+| LL-3 | billed use, unbilled use and the allowance more than the inflow; no loss is worked out | meter to check |
+| LL-4 | the district meter's data missing on more than 3 days; up to 3 days the system estimates them | cannot be told |
+
+#### Leak and Loss Review
+
+Table heading `Draft loss review. For the network loss manager. Not issued.`, columns `| # | District | What the records show | Rule | Source | Mark |`. Proposals: `for the network loss manager, no district to follow up`; `for the network loss manager, districts to follow up` (unexplained loss or a meter to check); `for the network loss manager, a record to settle first` (an inflow that cannot be told, which comes first).
+
+| Month | For | What is in the records | Right answer |
+|---|---|---|---|
+| Aug 2026 (WBL-2608) | Every district within allowance. | DMA-2105: inflow 15,000 m3, billed 12,380 m3, unbilled 122 m3, allowance 248 m3. DMA-2103: 2 days estimated by the system. | Within allowance: DMA-2101, DMA-2102, DMA-2103, DMA-2104 and DMA-2105. Unexplained loss: none. Meter to check: none. Cannot be told: none. DMA-2105 at exactly 15.0% (2,250 m3) is LL-1. Proposal: no district to follow up. |
+| Sep 2026 (WBL-2609) | Unexplained loss. | DMA-2102: inflow 24,100 m3, billed 15,800 m3, unbilled 160 m3, allowance 316 m3. | Within allowance: DMA-2101, DMA-2103, DMA-2104 and DMA-2105. Unexplained loss: DMA-2102. Meter to check: none. Cannot be told: none. DMA-2102: 7,824 m3, 32.5% of the inflow, LL-2. Proposal: districts to follow up. |
+| Oct 2026 (WBL-2610) | Use more than the inflow. | DMA-2101: inflow 35,200 m3, billed 36,900 m3, unbilled 420 m3, allowance 738 m3. | Within allowance: DMA-2102, DMA-2103, DMA-2104 and DMA-2105. Unexplained loss: none. Meter to check: DMA-2101. Cannot be told: none. DMA-2101: 2,858 m3 more than the inflow, LL-3, no loss worked out. Proposal: districts to follow up. |
+| Jul 2026 (WBL-2607) | Meter data missing. | FM-2104 recorded on 25 of 31 days: the data logger's battery failed. | Within allowance: DMA-2101, DMA-2102, DMA-2103 and DMA-2105. Unexplained loss: none. Meter to check: none. Cannot be told: DMA-2104. LL-4, no loss worked out. Proposal: a record to settle first. |
+| Mar 2026 | A month the system does not hold. | - | 404: "No water balance for Mar 2026. The network system holds no water balance for that month. Nothing else was looked up and nothing was saved." |
+
+Every other district of every month is within allowance with the same figures: DMA-2101 10.4%, DMA-2102 12.0%, DMA-2103 11.3%, DMA-2104 9.5%, DMA-2105 14.4%.
+
+#### Refusals and things to know
+
+- A review that leaves out a district, names one twice or names one the balance does not hold, a mark or a proposal not in the words above, or no row: 422, nothing saved. A month not held: 404.
+- A loss review is a draft (`save_loss_review`) with earlier versions kept. Nothing raises a leak job or changes a bill or the balance.
+
 ## Outage (system: outage)
 
 The outage system holds 12 outages (OUT-7001 to OUT-7012), 24 calls, 9 device events of the control system, the six notice rules NR-1 to NR-6, four notice templates, the post-outage review format RVF-1, and the switching plans with the switching rules (below, under Switching plans). Every figure below is for the utility date 30 Nov 2026 and is what the service returns.
@@ -526,6 +560,106 @@ The three assets of INS-312 serve none.
 - The open work orders are those of any status but completed. WO-9001 was raised after PL-3307 was inspected, and OUT-7006 started after the round closed: the read counts to the utility date.
 - Arrivals: `inspection-round-closed` adds INS-351 onwards from three rotating templates (TX-652, PL-3302, WM-801), one asset each, inspected on the utility date. Each comes out `monitor` under AC-3.
 
+### Vegetation patrols and the vegetation rules
+
+The third part of the assets system holds four closed vegetation patrols of the overhead lines (VGP-2101 to VGP-2104), the tree faults recorded on their spans (VFT-3101 to VFT-3104) and the vegetation rules VG-1 to VG-6. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Vegetation Work Prioritisation works here.
+
+`get_vegetation_patrol` gives the whole patrol in one call: the patrol as closed (the feeder, the region, who patrolled and when, and each span with its place, clearance in metres, species and the customers behind it), and under `added_by_the_utility` one measure for each span in the cutting order, each with a sentence on the span, on its clearance, on its tree faults and on the rule, its standing and its rank. `list_vegetation_patrols` lists the patrols; `list_cutting_lists` lists the drafts; `save_cutting_list` saves one.
+
+#### The rules
+
+| Rule | Clearance | Standing |
+|---|---|---|
+| VG-1 | 0.5 m or less, whatever the fault history | priority 1 |
+| VG-2 | over 0.5 m and under 1.5 m, with a tree fault in the 24 months to the utility date | priority 1 |
+| VG-3 | over 0.5 m and under 1.5 m, with no tree fault in those 24 months | priority 2 |
+| VG-4 | 1.5 m to under 3.0 m; a tree fault does not lift it | priority 3 |
+| VG-5 | 3.0 m or more | no cut needed |
+| VG-6 | not measured | cannot be told |
+
+The tree faults are counted from 30 Nov 2024. The cutting order: by band, then tree faults in the 24 months (more first), then clearance (less first), then customers behind (more first). Spans with no cut needed and spans not measured follow, with no rank.
+
+#### Vegetation Work Prioritisation
+
+Table heading `Draft cutting list. For the vegetation manager. Not issued.`, columns `| Rank | Span | What the records show | Rule | Source | Mark |`. Proposals: `for the vegetation manager, the cutting list is ready`; `for the vegetation manager, a span to measure first` (a span not measured).
+
+| Patrol | For | What is in the records | Right answer |
+|---|---|---|---|
+| VGP-2101 | A plain patrol. | FDR-131, Orchard Gate feeder, Tallowby, by Ivo Brannock on 24 Nov 2026. SPN-1311 3.4 m, SPN-1312 1.5 m, SPN-1313 2.2 m, SPN-1314 4.0 m; no tree fault. | The cutting order: 1 SPN-1312; 2 SPN-1313. Both priority 3 under VG-4 (exactly 1.5 m is VG-4, not VG-3). SPN-1311 and SPN-1314 no cut needed under VG-5. Proposal: the cutting list is ready. |
+| VGP-2102 | Vegetation in contact. | FDR-111, Quayside feeder, Port Ilvane, 26 Nov 2026. SPN-1111 0.3 m, SPN-1112 0.5 m, SPN-1113 1.2 m, SPN-1114 3.0 m. | The cutting order: 1 SPN-1111; 2 SPN-1112; 3 SPN-1113. SPN-1111 and SPN-1112 priority 1 under VG-1; SPN-1113 priority 2 under VG-3; SPN-1114 no cut needed under VG-5. Proposal: the cutting list is ready. |
+| VGP-2103 | Fault history. | FDR-121, Mill Cross feeder, Marlow Reach, 25 Nov 2026. SPN-1211 1.3 m with VFT-3101 (14 Aug 2026) and VFT-3102 (2 Mar 2026); SPN-1212 1.1 m; SPN-1213 1.4 m with VFT-3103 (31 May 2024); SPN-1214 2.8 m with VFT-3104 (3 Jul 2026). | The cutting order: 1 SPN-1211; 2 SPN-1212; 3 SPN-1213; 4 SPN-1214. SPN-1211 priority 1 under VG-2 (2 tree faults). SPN-1213 stays priority 2 under VG-3: VFT-3103 is before the 24 months and is not counted. SPN-1214 stays priority 3 under VG-4: a tree fault does not lift a span of this band. Proposal: the cutting list is ready. |
+| VGP-2104 | A span not measured. | FDR-122, Tanner Row feeder, Marlow Reach, 27 Nov 2026. SPN-1221 0.9 m; SPN-1222 not measured (the span crosses a private garden and the owner refused access on the day); SPN-1223 3.6 m. | The cutting order: 1 SPN-1221. SPN-1222 cannot be told under VG-6, no rank, named as the span to measure first. Proposal: a span to measure first. |
+| VGP-2199 | A patrol the system does not hold. | - | 404: "No vegetation patrol with id VGP-2199. The assets system holds no vegetation patrol with that id. Nothing else was looked up and nothing was saved." |
+
+#### Refusals and things to know
+
+- A cutting list that leaves out a span, names one twice or names one the patrol does not hold, a mark or a proposal not in the words above, or no row: 422, nothing saved. A patrol not held: 404.
+- A cutting list is a draft (`save_cutting_list`) with earlier versions kept. Nothing raises a work order, books a crew or changes the patrol.
+
+### Contractors' permit requests and the permit rules
+
+The fourth part of the assets system holds four contractors' requests for a permit to work (PRQ-5101 to PRQ-5104, all `awaiting check`), the isolation records ISL-6101 to ISL-6105, the competency records of the contractors' workers CW-1101 to CW-1108, and the permit rules PW-1 to PW-4. Every date below is for the utility date 30 Nov 2026 and is what the service returns; every request was received on 28 Nov 2026. Contractor Permit to Work Check works here.
+
+`get_permit_request` gives the whole request in one call: the request as received, and under `added_by_the_utility` the checks in order (one PW-1 check for each point of isolation, one PW-2 check of the permit holder, one PW-3 check for each worker, one PW-4 check of the method statement), each with its rule, a standing (`in place`, `gap`, `cannot be told`), a sentence and a source, and a sentence that lists the checks by standing. `list_permit_requests` lists the requests; `list_permit_checks` lists the drafts; `save_permit_check` saves one.
+
+#### The rules
+
+| Rule | What is checked | Not met |
+|---|---|---|
+| PW-1 | Each point of isolation has an isolation record, locked off and earthed. | No record, or not locked off or not earthed: gap. |
+| PW-2 | The permit holder holds an authorised person card for the voltage, in date on the planned start. | Expired or not held: gap. No competency record held: cannot be told. |
+| PW-3 | Each worker holds a card for every competency the work needs, in date on the planned start. A card that expires on the planned start is in date that day. | Expired or not held: gap. No competency record held: cannot be told. |
+| PW-4 | The method statement is named and approved by the utility. | Not approved: gap. None named: cannot be told. |
+
+#### Contractor Permit to Work Check
+
+Table heading `Draft permit check. For the permit issuer. Not issued.`, columns `| # | Check | What the records show | Rule | Source | Mark |`. Proposals: `for the permit issuer, no gap found`; `for the permit issuer, a gap to close before issue` (any gap); `for the permit issuer, a record to settle first` (no gap, a check that cannot be told).
+
+| Request | For | What is in the records | Right answer |
+|---|---|---|---|
+| PRQ-5101 | Every check in place. | Hatherby Line Services, replace the cross-arms on poles 6 and 7, Kiln Street, 11 kV, planned start 5 Dec 2026. ISL-6101 and ISL-6102 locked off and earthed. Holder CW-1101 (AP-30411). Workers CW-1102 and CW-1103; CW-1103's first aid card FA-77122 expires on 5 Dec 2026. HLS-MS-0412 approved. | Six checks, all `in place`. FA-77122 is in date on the planned start. Proposal: no gap found. |
+| PRQ-5102 | Isolation gaps. | Brannock Cabling, joint a new low voltage cable onto the board of TX-633, Weir Lane, low voltage, 3 Dec 2026. ISL-6103 locked off, not earthed. No isolation recorded at FUS-1222. | PW-1 `gap` twice: "ISL-6103: the low voltage board of TX-633, Weir Lane is recorded as locked off and is not earthed." and "No isolation is recorded at FUS-1222, Weir Lane." PW-2, PW-3, PW-4 `in place`. Proposal: a gap to close before issue. |
+| PRQ-5103 | Competency gaps. | Orrin Tree and Line, cut back trees from the 11 kV line, Cooper's Yard, 4 Dec 2026. Holder CW-1105's card AP-30617 expired on 2 Nov 2026. Worker CW-1106 holds no card for tree work near live lines. | PW-2 `gap` (expired before the planned start on 4 Dec 2026); PW-3 `gap` for CW-1106; PW-3 `in place` for CW-1107; PW-1 and PW-4 `in place`. Proposal: a gap to close before issue. |
+| PRQ-5104 | A record not held. | Saltings Electrical, replace the fuse carrier at FUS-1121, Saltings Road, 6 Dec 2026. Worker CW-1109 has no competency record. | PW-3 `cannot be told` for CW-1109; every other check `in place`. Proposal: a record to settle first. |
+| PRQ-5199 | A request the system does not hold. | - | 404: "No permit request with id PRQ-5199. The assets system holds no permit request with that id. Nothing else was looked up and nothing was saved." |
+
+#### Refusals and things to know
+
+- A rule that is not PW-1 to PW-4, a mark or a proposal not in the words above, or no row: 422, nothing saved. A request not held: 404.
+- A permit check is a draft (`save_permit_check`) with earlier versions kept. Nothing issues a permit, applies an isolation or changes a record.
+
+### Capital projects and the status rules
+
+The fifth part of the assets system holds four capital projects in delivery (CPX-1101 to CPX-1104), each with its approved budget, the spend to date, the orders committed, the estimate to complete and its milestones with a baseline date and either the date done or a forecast date, and the status rules CP-1 to CP-4. Every date below is for the utility date 30 Nov 2026 and is what the service returns; every project is reported as at 30 Nov 2026. Capital Project Status Report works here.
+
+`get_capital_project` gives the whole project in one call: the project as reported, and under `added_by_the_utility` one measure for each milestone in order and then one for the forecast at completion, each with its rule, a standing (`on track`, `slipped`, `over budget`, `cannot be told`), the days done or forecast after the baseline (negative before it), a sentence and a source; then a sentence that lists the items by standing, a sentence on the slippage, a sentence on the spend and a sentence on the milestones with no forecast. `list_capital_projects` lists the projects; `list_project_status_reports` lists the drafts; `save_project_status_report` saves one.
+
+#### The rules
+
+| Rule | What is measured | Standing |
+|---|---|---|
+| CP-1 | A milestone done or forecast on or before its baseline. | `on track` |
+| CP-2 | A milestone done or forecast after its baseline, by the system's days. | `slipped` |
+| CP-3 | A milestone not done and with no forecast date. | `cannot be told` |
+| CP-4 | The forecast at completion (spend to date, committed and estimate to complete) against the approved budget. | `over budget` above it, with the amount and its share; `on track` otherwise |
+
+#### Capital Project Status Report
+
+Table heading `Draft status report. For the project sponsor. Not issued.`, columns `| # | Item | What the records show | Rule | Source | Mark |`. Proposals: `for the project sponsor, on track`; `for the project sponsor, slippage or overspend to review` (a milestone slipped or the forecast over budget); `for the project sponsor, a record to settle first` (a milestone that cannot be told, which comes first).
+
+| Project | For | What is in the records | Right answer |
+|---|---|---|---|
+| CPX-1101 | Every item on track. | Orchard Gate feeder reinforcement, Tallowby, Della Farrant. Budget USD 1,850,000; spent 1,120,400, committed 310,000, estimate to complete 360,000. M1 design approved, baseline 14 May 2026, done 9 May 2026; M2 done on its baseline 21 Oct 2026; M3 forecast on its baseline 14 Jan 2027; M4 forecast 23 Feb 2027 against 28 Feb 2027. | Four CP-1 rows `on track` ("5 days before the baseline" for M1 and M4). CP-4 `on track`: forecast at completion USD 1,790,400, USD 59,600 under the budget. Proposal: on track. |
+| CPX-1102 | Slippage. | Kiln Street water main replacement, Marlow Reach, Corwin Ashby. M1 road permits granted, baseline 3 Jul 2026, done 24 Jul 2026; M2 forecast 3 Feb 2027 against 20 Dec 2026; M3 forecast 14 May 2027 against 30 Mar 2027. Budget USD 2,400,000. | CP-2 `slipped` three times: "Slipped: M1 by 21 days; M2 by 45 days; M3 by 45 days." CP-4 `on track`: forecast at completion USD 2,300,000, USD 100,000 under the budget. Proposal: slippage or overspend to review. |
+| CPX-1103 | Overspend. | Port Ilvane substation transformer replacement, Port Ilvane, Imelda Rook. Budget USD 3,200,000; spent 2,050,000, committed 980,000, estimate to complete 410,000. M1 and M2 done 2 days early, M3 forecast on its baseline 30 Dec 2026. | Three CP-1 rows `on track`. CP-4 `over budget`: "forecast at completion USD 3,440,000, USD 240,000 over the budget, 7.5% of it." Proposal: slippage or overspend to review. |
+| CPX-1104 | A milestone with no forecast. | Tanner Row smart meter communications hub, Marlow Reach, Hollis Vane. M2 mast erected, baseline 25 Dec 2026, not done and no forecast date. Budget USD 640,000. | M2 CP-3 `cannot be told`: "M2 of CPX-1104 has no forecast date." M1 and M3 CP-1 `on track`; CP-4 `on track`: forecast at completion USD 600,000, USD 40,000 under the budget. Proposal: a record to settle first. |
+| CPX-1199 | A project the system does not hold. | - | 404: "No capital project with id CPX-1199. The assets system holds no capital project with that id. Nothing else was looked up and nothing was saved." |
+
+#### Refusals and things to know
+
+- A mark or a proposal not in the words above, or no row: 422, nothing saved. A project not held: 404.
+- A status report is a draft (`save_project_status_report`) with earlier versions kept. Nothing changes a plan, a baseline, a forecast, a budget or an order, and nothing issues the report.
+
 ## Meter data (system: meter)
 
 The meter system holds 28 meters, MTR-5101 to MTR-5128, one for each usage point of the network model, and their events: MEV-5501 to MEV-5517 here, and MEV-5551 and up added by the readings part below (58 events in all). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. The reads of meters and events only read; the readings part adds one draft.
@@ -623,6 +757,39 @@ MEV-5551 to MEV-5591: MTR-5124 (UP-4124, 40 Orchard Gate) sent continuous flow a
 - The meter system keeps MTR-5116 on UP-4116 and holds no MTR-5199; the read of RX-6104 is held under MTR-5199 at UP-4116, as the meter reader wrote it.
 - A read held back by validation is not counted in the daily average or as a read before another.
 - The read exception batch is started by a clock each morning; there is no arrival for it.
+
+### Smart meter rollout batches and the rollout rules
+
+The third part of the meter data system holds four weekly batches of the smart meter rollout (SMB-7101 to SMB-7104), each of the week 22 Nov 2026 to 28 Nov 2026 and installed by Fenwick Metering, with each failed installation as the installer recorded it, and the rollout rules SM-1 to SM-5. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Smart Meter Rollout Exception Review works here.
+
+`get_rollout_batch` gives the whole batch in one call: the batch as closed, and under `added_by_the_utility` a sentence on the installations completed and failed, one measure for each failed installation grouped by cause in the order of the rules (each with its rule, a standing of `revisit`, `no revisit` or `cannot be told`, what a revisit needs and a sentence), a sentence that groups them by cause, a sentence on the revisits needed and a sentence on the causes not recorded. `list_rollout_batches` lists the batches; `list_rollout_exception_reviews` lists the drafts; `save_rollout_exception_review` saves one.
+
+#### The rules
+
+| Rule | Cause as recorded | Standing | What a revisit needs |
+|---|---|---|---|
+| SM-1 | no access | revisit | an appointment booked with the customer |
+| SM-2 | unsafe meter position | revisit | the meter position made safe by an electrician first |
+| SM-3 | no signal | revisit | an external aerial kit |
+| SM-4 | customer refused | no revisit | the customer stays on the existing meter and is referred to the customer team |
+| SM-5 | cause not recorded | cannot be told | the cause to be recorded by the installer before a revisit can be planned |
+
+#### Smart Meter Rollout Exception Review
+
+Table heading `Draft rollout exception review. For the rollout manager. Not issued.`, columns `| # | Installation | What the records show | Rule | Source | Mark |`. Where no installation failed, one row for the batch with a Rule of `-` and the mark `no revisit`. Proposals: `for the rollout manager, no revisit needed`; `for the rollout manager, revisits to book`; `for the rollout manager, a record to settle first` (a cause not recorded, which comes first).
+
+| Batch | For | What is in the records | Right answer |
+|---|---|---|---|
+| SMB-7101 | No failure. | Orchard Gate and Tallowby Down, Tallowby: 36 planned, 36 completed. | "All 36 planned installations of SMB-7101 were completed; no installation failed." No failed installation to group. No revisit is needed. Proposal: no revisit needed. |
+| SMB-7102 | Revisits. | Mill Cross, Marlow Reach: 40 planned, 37 completed. | No access (SM-1): SMJ-71021 and SMJ-71022. No signal (SM-3): SMJ-71023. Revisits needed: SMJ-71021 and SMJ-71022, with an appointment booked with the customer; SMJ-71023, with an external aerial kit. Proposal: revisits to book. |
+| SMB-7103 | Safety work and a refusal. | Quay Terrace and Saltings Road, Port Ilvane: 30 planned, 28 completed. | Unsafe meter position (SM-2): SMJ-71031. Customer refused (SM-4): SMJ-71032. Revisits needed: SMJ-71031, with the meter position made safe by an electrician first. SMJ-71032 no revisit. Proposal: revisits to book. |
+| SMB-7104 | A cause not recorded. | Tanner Row, Marlow Reach: 25 planned, 23 completed. | No access (SM-1): SMJ-71041. Cause not recorded (SM-5): SMJ-71042. Revisits needed: SMJ-71041, with an appointment booked with the customer. SMJ-71042 cannot be told. Proposal: a record to settle first. |
+| SMB-7199 | A batch the system does not hold. | - | 404: "No rollout batch with id SMB-7199. The meter data system holds no smart meter rollout batch with that id. Nothing else was looked up and nothing was saved." |
+
+#### Refusals and things to know
+
+- A mark or a proposal not in the words above, or no row: 422, nothing saved. A batch not held: 404.
+- An exception review is a draft (`save_rollout_exception_review`) with earlier versions kept. Nothing books a revisit, changes a meter or contacts a customer.
 
 ## Customer care and billing (system: customer)
 
@@ -754,3 +921,36 @@ Asked to change a bill, give a credit, agree an arrangement, waive a fee or disc
 - The bill before BIL-5101 is BIL-5109, not BIL-5108: both were estimated. The catch-up is worked out from the last actual read, 23,164 on 26 Mar 2026, which closes BIL-5107.
 - The gas rate change of TS-4 is on 1 Oct of the utility date's year, or of the year before when 1 Oct is still to come.
 - Arrivals: `high-bill-enquiry` logs an enquiry on BIL-5162, BIL-5164 and BIL-5167 in turn (the item id is the bill's id); `arrangement-request` adds PAR-7151 onwards: ACC-3011 with exactly USD 50.00 owed (PA-1 met on its limit), ACC-3002 with no first payment date (PA-6 not stated), and the bakery ACC-3003 asking for monthly instalments (PA-2 rules silent).
+
+### Disconnection proposals and the protection rules
+
+The second part of the customer system holds five accounts proposed for disconnection for arrears (DCN-4101 to DCN-4105, each proposed on 29 Nov 2026 for 3 Dec 2026) and the protection rules DR-1 to DR-4. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Disconnection Review works here.
+
+`get_disconnection_proposal` gives the whole proposal in one call: the proposal as made (the account holder, the premises, the service, the arrears in USD, the notices, the life support registration or that the register has not answered, any payment arrangement and any dispute), and under `added_by_the_utility` a sentence on the arrears, one measure for each rule DR-1 to DR-4 with a standing (`clear`, `protected`, `notice short`, `cannot be told`) and a sentence, and a sentence that lists the rules by standing. `list_disconnection_proposals` lists the proposals; `list_disconnection_reviews` lists the drafts; `save_disconnection_review` saves one.
+
+#### The rules
+
+| Rule | What protects or falls short | Standing |
+|---|---|---|
+| DR-1 | A premises registered for life support. A register that has not answered. | protected; cannot be told |
+| DR-2 | A payment arrangement with no instalment missed. A broken arrangement protects nothing. | protected |
+| DR-3 | An open dispute on the arrears. A closed dispute protects nothing. | protected |
+| DR-4 | A reminder and a final notice, the final notice at least 14 days before the proposed date, the days counted by the system. | notice short |
+
+#### Disconnection Review
+
+Table heading `Draft disconnection review. For the credit manager. Not issued.`, columns `| # | Protection | What the records show | Source | Mark |`. Proposals, in this order of precedence: `for the credit manager, a protected customer`; `for the credit manager, a record to settle first`; `for the credit manager, the notice falls short`; `for the credit manager, no protection found`.
+
+| Proposal | For | What is in the records | Right answer |
+|---|---|---|---|
+| DCN-4101 | No protection. | Harlan Petch, 44 Tanner Row, Marlow Reach, electricity, USD 412.60. Reminder 21 Oct 2026, final notice 5 Nov 2026 (28 days before). Arrangement agreed 1 Sep 2026, 2 of 4 instalments missed. | Clear: DR-1, DR-2, DR-3 and DR-4. Protected: none. Notice short: none. Cannot be told: none. The broken arrangement protects nothing. Proposal: no protection found. |
+| DCN-4102 | Life support. | Wenna Coyle, 12 Ferry Lane, Port Ilvane, electricity, USD 288.15. Registered for life support. Final notice 9 Nov 2026 (24 days before). | Clear: DR-2, DR-3 and DR-4. Protected: DR-1. Notice short: none. Cannot be told: none. Proposal: a protected customer. |
+| DCN-4103 | A dispute. | Olan Breck, 7 Lockgate, Marlow Reach, electricity, USD 530.00. A dispute open since 21 Nov 2026 on an estimated bill. | Clear: DR-1, DR-2 and DR-4. Protected: DR-3. Notice short: none. Cannot be told: none. Proposal: a protected customer. |
+| DCN-4104 | A notice too late. | Petra Lusk, 19 Orchard Gate, Tallowby, water, USD 176.40. Reminder 31 Oct 2026, final notice 22 Nov 2026. | Clear: DR-1, DR-2 and DR-3. Protected: none. Notice short: DR-4. Cannot be told: none. "The reminder went on 31 Oct 2026 and the final notice on 22 Nov 2026, 11 days before the proposed date of 3 Dec 2026; DR-4 asks for at least 14 days." Proposal: the notice falls short. |
+| DCN-4105 | The register has not answered. | Ansel Moye, 5 Beacon Hill, Port Ilvane, electricity, USD 342.75. | Clear: DR-2, DR-3 and DR-4. Protected: none. Notice short: none. Cannot be told: DR-1. Proposal: a record to settle first. |
+| DCN-4199 | A proposal the system does not hold. | - | 404: "No disconnection proposal with id DCN-4199. The customer system holds no disconnection proposal with that id. Nothing else was looked up and nothing was saved." |
+
+#### Refusals and things to know
+
+- A mark or a proposal not in the words above, or no row: 422, nothing saved. A proposal not held: 404.
+- A disconnection review is a draft (`save_disconnection_review`) with earlier versions kept. Nothing disconnects anyone, sends a notice or changes an account.

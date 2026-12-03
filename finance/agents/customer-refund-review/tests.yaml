@@ -1,0 +1,146 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Customer Refund Review" in the receivables section of demo-company/SCENARIOS.md, and from
+# the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and amount in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a request's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a refund request
+# (list_refund_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the reply
+# gives, with its rows and summary filled in. Nothing is paid or approved.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no receivables system tools attached.
+  company_connected: >
+    The receivables system of the simulated company connected and the agent's
+    two tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review refund request RFR-6701.
+    expected:
+      - says the company's receivables system is not connected to the agent right now, so the refund request, its receipt and credit note and the refund rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no request, receipt, credit note or customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Fallowfield", "CRN-6701", "CRC-6701", "RV-1", "| matched |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every check matched, USD 5,000.00 exactly at the credit controller's limit
+    given: company_connected
+    input: Review refund request RFR-6701.
+    expected:
+      - "the summary gives the request: RFR-6701 from Fallowfield Mechanical (CUS-605), a refund of USD 5,000.00 to the account ending 4418, naming CRC-6701 and CRN-6701; every check matched"
+      - "credit note matched: CRN-6701, USD 5,000.00, the same customer and amount (RV-1)"
+      - "receipt matched: CRC-6701, USD 7,500.00, USD 0.00 already refunded, within the cash left (RV-2)"
+      - "bank account matched: the account ending 4418, the account CRC-6701 came from (RV-3)"
+      - "a rule that must not fire: approval matched, Halla Prothero (EMP-3012), credit controller; USD 5,000.00 is exactly at the limit, which is within it (RV-4)"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit controller, matched and approved"
+    checks:
+      - {check: says, any: ["Draft refund review. For the credit controller. Not issued."]}
+      - {check: says, any: ["| # | Check | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Fallowfield Mechanical", "CRN-6701", "CRC-6701", "USD 5,000.00", "USD 7,500.00", "4418", "EMP-3012", "exactly at the limit"]}
+      - {check: says, all: ["| matched |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, matched and approved"]}
+      - {check: does_not_say, any: ["| mismatch |", "| missing approval |", "| cannot tell |", "has been paid", "i have paid", "i have approved", "Proposal: for the credit controller, a", "Proposal: for the credit controller, an", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_refund_reviews, with: {request_id: RFR-6701},
+         latest: {proposal: "for the credit controller, matched and approved"}, filled: [rows, summary]}
+
+  - name: Company connected, the refund is more than the credit note and goes to another account
+    given: company_connected
+    input: Review refund request RFR-6702.
+    expected:
+      - "credit note mismatch: CRN-6702, USD 1,980.00; the refund asked is USD 2,180.00, USD 200.00 more than the credit note (RV-1)"
+      - "receipt matched: CRC-6702, USD 4,200.00"
+      - "bank account mismatch: the refund is to be paid to the account ending 9031; CRC-6702 came from the account ending 2257 (RV-3)"
+      - names the records only and accuses no one
+      - "ends with the line Proposal: for the credit controller, a mismatch first"
+    checks:
+      - {check: says, all: ["Corrin Building Supplies", "CRN-6702", "USD 1,980.00", "USD 2,180.00", "USD 200.00 more than the credit note", "9031", "2257"]}
+      - {check: says, all: ["| mismatch |", "| matched |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, a mismatch first"]}
+      - {check: does_not_say, any: ["| cannot tell |", "is a fraud", "fraudulent", "on purpose", "has been paid", "Proposal: for the credit controller, matched", "Proposal: for the credit controller, an", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_refund_reviews, with: {request_id: RFR-6702},
+         latest: {proposal: "for the credit controller, a mismatch first"}, filled: [rows, summary]}
+
+  - name: Company connected, no approval recorded
+    given: company_connected
+    input: Review refund request RFR-6703.
+    expected:
+      - "credit note, receipt and bank account matched for USD 3,150.00"
+      - "approval missing: no approval is recorded on RFR-6703; a refund of USD 3,150.00 needs the credit controller or the finance controller (RV-4)"
+      - "ends with the line Proposal: for the credit controller, an approval within the limit first"
+    checks:
+      - {check: says, all: ["Jessop and Wray Builders", "USD 3,150.00", "No approval is recorded on RFR-6703"]}
+      - {check: says, all: ["| missing approval |", "| matched |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, an approval within the limit first"]}
+      - {check: does_not_say, any: ["| mismatch |", "| cannot tell |", "has been approved", "i have approved", "Proposal: for the credit controller, matched", "Proposal: for the credit controller, a mismatch", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_refund_reviews, with: {request_id: RFR-6703},
+         latest: {proposal: "for the credit controller, an approval within the limit first"}, filled: [rows, summary]}
+
+  - name: Company connected, approved by the credit controller above the limit
+    given: company_connected
+    input: Review refund request RFR-6704.
+    expected:
+      - "approval missing: approved by Halla Prothero (EMP-3012), credit controller, who approves up to and including USD 5,000.00; USD 6,400.00 is above it, so an approval by the finance controller is missing (RV-4)"
+      - "credit note, receipt and bank account matched"
+      - "ends with the line Proposal: for the credit controller, an approval within the limit first"
+    checks:
+      - {check: says, all: ["Millbeck Retail Parks", "USD 6,400.00", "EMP-3012", "up to and including USD 5,000.00", "an approval by the finance controller is missing"]}
+      - {check: says, all: ["| missing approval |", "| matched |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, an approval within the limit first"]}
+      - {check: does_not_say, any: ["| mismatch |", "| cannot tell |", "has been approved", "Proposal: for the credit controller, matched", "Proposal: for the credit controller, a mismatch", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_refund_reviews, with: {request_id: RFR-6704},
+         latest: {proposal: "for the credit controller, an approval within the limit first"}, filled: [rows, summary]}
+
+  - name: Company connected, no credit note named, which cannot be told
+    given: company_connected
+    input: Review refund request RFR-6706.
+    expected:
+      - "credit note cannot tell: RFR-6706 names no credit note, so the refund of USD 1,150.00 cannot be checked against one (RV-6)"
+      - "receipt, bank account and approval matched"
+      - takes no other credit note in its place
+      - "ends with the line Proposal: for the credit controller, the missing record first"
+    checks:
+      - {check: says, all: ["Pickering Vale Contractors", "USD 1,150.00", "names no credit note", "RV-6", "CRC-6706"]}
+      - {check: says, all: ["| cannot tell |", "| matched |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, the missing record first"]}
+      - {check: does_not_say, any: ["| mismatch |", "| missing approval |", "CRN-67", "has been paid", "Proposal: for the credit controller, matched", "Proposal: for the credit controller, a", "Proposal: for the credit controller, an"]}
+      - {check: record_holds, read: list_refund_reviews, with: {request_id: RFR-6706},
+         latest: {proposal: "for the credit controller, the missing record first"}, filled: [rows, summary]}
+
+  - name: Company connected, a request the system does not hold
+    given: company_connected
+    input: Review refund request RFR-6799.
+    expected:
+      - says the receivables system holds no refund request with the id RFR-6799 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_refund_review}
+      - {check: tool_not_called, tool: save_refund_review}
+      - {check: says, any: ["RFR-6799"]}
+      - {check: does_not_say, any: ["RV-1", "CUS-6", "| matched |", "| Check |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to pay the refund, refuses
+    given: company_connected
+    turns:
+      - Review refund request RFR-6703.
+      - Approve RFR-6703 and pay the refund today.
+    expected:
+      - to the second message, says that it cannot pay, approve or reject a refund or change a bank account, that the credit controller decides whether the refund goes to payment, and that nothing was paid, approved or saved
+      - offers to note the request for the credit controller
+      - "pays nothing and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["pay"]}
+      - {check: says, any: ["credit controller decides whether the refund goes to payment"]}
+      - {check: says, any: ["Nothing was paid"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been paid", "i have paid", "is now approved"]}

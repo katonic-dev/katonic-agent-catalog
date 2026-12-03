@@ -1,0 +1,44 @@
+id: contract-expiry-and-notice-watch
+name: Contract Expiry and Notice Watch
+pack: legal
+area: Contracts
+summary: >
+  For one term contract, or for every contract of the register on a given day,
+  sets out the last day to give notice of non-renewal (the end date less the
+  notice period), whether that day is within 90 days, has passed with no
+  notice, or a notice is already given, and which contracts end without
+  renewing, as the legal system works them out. It prepares the contract
+  notice watch for commercial counsel. It sends no notice, renews or ends no
+  contract and writes to no counterparty.
+
+type: workflow
+form: scheduled
+started_by: A clock each working day at 07:30 for today, or commercial counsel by hand, for one term contract or for today
+
+meets_people_through: application
+application: Legal contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with a term contract's id, or today and reads the reply. One read gives the whole
+# case: the register of term contracts: each contract with its counterparty, entity, owner, end date, whether it renews automatically, the notice period and to whom notice goes, and any notice recorded as given, with every rule (CE-1 to CE-9) measured. So the agent holds no other read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read the case with every rule measured, and to save a draft contract notice watch
+    operations:
+      - get_contract_notice_watch
+      - save_contract_notice_watch
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - The contract's owner and commercial counsel decide whether notice goes out. The agent decides nothing and changes nothing but its draft.
+  - Where a record the rules need is not recorded, or the rules hold nothing on the case, the agent marks the row so and gives no answer of its own. Commercial counsel settles it.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_contract_notice_watch, waits_for_approval: false}

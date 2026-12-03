@@ -1,0 +1,46 @@
+id: passenger-compensation-eligibility-check
+name: Passenger Compensation Eligibility Check
+pack: aviation
+area: Passenger services
+summary: >
+  Checks one passenger compensation claim against the rules CE-1 to CE-6 of
+  the airline's passenger charter: the flight on the booking, the claim in
+  time, the delay or cancellation, the cause recorded, no earlier payment and
+  the amount by distance. A value exactly on its limit meets the rule. It
+  prepares the assessment for the claims officer, who decides the claim. It
+  pays nothing and promises nothing.
+
+type: workflow
+form: event-triggered
+started_by: A compensation claim being received, or a claims officer asking for one claim
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the claim as received, the booking, the flight as operations control recorded it with
+# its cause category, the rules CE-1 to CE-6 and one row for each rule with a standing and a sentence. So the agent
+# holds no operation of the operations system and code writes every row.
+needs:
+  - id: passenger-system
+    kind: api
+    required: true
+    label: The airline's passenger system, to read a compensation claim with every rule of the charter measured, and to save a draft compensation assessment
+    operations:
+      - get_compensation_eligibility
+      - save_compensation_assessment
+
+demo_airline_systems: [passenger]
+
+stops_for_a_person:
+  - The claims officer decides the claim and any payment. The agent pays nothing, promises nothing and writes to no passenger.
+  - Where a rule cannot be applied, such as a flight with no cause recorded, the agent marks it cannot tell and works out no amount. The claims officer has the record completed.
+  - The claimant's own words are kept on the claim and the agent judges none of them.
+
+# Saving a compensation assessment is a draft kept with its author, a time and a version number. It pays nothing and
+# leaves the claim, the booking and the flight as they were.
+changes:
+  - {tool: save_compensation_assessment, waits_for_approval: false}

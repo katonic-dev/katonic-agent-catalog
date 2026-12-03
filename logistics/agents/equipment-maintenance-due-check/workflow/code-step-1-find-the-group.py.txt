@@ -1,0 +1,21 @@
+# Equipment Maintenance Due Check, Code step 1: the one equipment group in the message. The same text as find_group_id in step.py.
+import re
+
+RECORD_ID = r"\bEQG-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_group_id(message):
+    """The one equipment group id the message names. The id is taken by one pattern from anywhere in the message, so a bare id, a
+    sentence, "group_id: EQG-5501", "group_id EQG-5501" and the form as JSON all give it. The same id given twice is
+    one id. No id, or two different ids, stops the run."""
+    found = sorted(set(x.upper() for x in re.findall(RECORD_ID, str(message or ""), re.I)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one equipment group by its id, for example EQG-5501. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.group_id: read both.
+message = r'''$trigger.message $trigger.group_id'''
+print(find_group_id(message), end="")

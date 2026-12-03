@@ -1,0 +1,25 @@
+# The workflow of this agent, so that the recruiter or the HR business partner can start it for one reference check from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the
+# reference check with every condition measured, Code steps check that read, write every row from the system's fields and
+# sentences and save the draft. The system already gives every finding, so there is no model step. Written by hand in
+# the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Reference Check Summary
+agent: reference-check-summary
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets out the references received for one offer against the offer's conditions RK-1 to RK-5, saves the summary as a draft and returns it for the HR business partner.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # the recruiter or the HR business partner starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a reference
+  schedule: null
+form:
+  - {id: check_id, label: Reference check, kind: text, required: true, example: RFC-0000}
+message: "Summarise the references for reference check {{check_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RFC-5401 to RFC-5404). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the summaries saved on a check, and no record is changed.
+  - Started once with RFC-5499. The run ends at the read with the system's own words, and nothing is saved.
+  - Started once from the published form, whose field reaches the first Code step as JSON. The run reads the form as it reads a typed message.
+  - The workflow's result is the last Code step's text, word for word.

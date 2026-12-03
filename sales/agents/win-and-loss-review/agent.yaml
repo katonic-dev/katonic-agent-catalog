@@ -1,0 +1,47 @@
+id: win-and-loss-review
+name: Win and Loss Review
+pack: sales
+area: Accounts, commission and reviews
+summary: >
+  Each month, for the month just ended, or for one month by hand, reviews the
+  deals closed won and closed lost in the month: how many and for how much, one
+  row for each group of outcome and recorded reason with its deals, then the
+  deals with no reason, the reasons recorded late and the deals reopened since,
+  as the sales system works them out. A reason recorded more than 30 days after
+  the close is a control point, accusing no one. It prepares the review for the
+  sales director. It records no reason and changes no deal.
+
+type: workflow
+form: scheduled
+started_by: A clock on the first day of each month at 07:00, for the month just ended, or a member of the sales team by hand, for one month
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow, or a person, sends one message with the month, as the year and two digits, or the words last month and reads the reply. One read gives the
+# whole case: the record as held and, under what the company worked out, one measure for each row with a rule, a
+# standing and a sentence, a sentence that lists the rows by standing, and the proposal the rules give. So the agent
+# holds no other operation of the sales system.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read one month's closed deals with every win and loss rule worked out, and to save a draft review
+    operations:
+      - get_win_loss_review
+      - save_win_loss_review
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales director decides, and each owner records a missing reason. The agent does none of the work of a person: it does not record or change a reason, change a deal, close a review or write to an owner or a customer.
+  - Where the rules hold nothing on a case, the agent gives the system's sentence that says so, marks the row rules silent and chooses no way. A person decides.
+  - A control point is named in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_win_loss_review, waits_for_approval: false}

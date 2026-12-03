@@ -1,0 +1,48 @@
+id: warehouse-cycle-count-review
+name: Warehouse Cycle Count Review
+pack: logistics
+area: Freight and fleet
+summary: >
+  When a cycle count of the distribution centre is closed, sets out each
+  line's count against the book stock under the count rules WC-1 to WC-6:
+  the recount where there is one, the variance both ways with its value, and
+  the tolerance, and lists each line short or surplus over tolerance, each
+  item not on the book and each line that cannot be compared, with the
+  sentence of the operator's freight system. It prepares the review for the
+  warehouse manager. It adjusts no book stock and writes nothing off.
+
+type: workflow
+form: event-triggered
+started_by: A cycle count closed in the freight system, or the warehouse manager
+
+meets_people_through: application
+application: Freight and fleet desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the workflow's trigger, sends one message with the cycle count's id and reads the
+# reply. One read gives the whole case with every rule measured, so the agent holds no other read and does not read
+# the rules apart.
+needs:
+  - id: freight-system
+    kind: api
+    required: true
+    label: The operator's freight system, to read a cycle count with every rule measured, and to save a draft cycle count review
+    operations:
+      - get_cycle_count_review
+      - save_cycle_count_review
+
+demo_port_systems: [freight]
+
+stops_for_a_person:
+  - The warehouse manager decides what is investigated and whether the book stock is adjusted. The agent adjusts no book stock and writes nothing off.
+  - A line short or surplus over tolerance and an item not on the book are each named in a row of their own.
+  - Where the records give no answer, such as a line with no quantity counted, the agent says it cannot tell and the warehouse manager has the count completed.
+  - The agent judges no person and names no cause of a variance the records do not show.
+
+# Saving a cycle count review is a draft kept with its author, a time and a version
+# number. No book stock was adjusted and nothing was written off.
+changes:
+  - {tool: save_cycle_count_review, waits_for_approval: false}

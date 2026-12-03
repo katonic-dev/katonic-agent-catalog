@@ -1,0 +1,29 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the assets system can start it
+# with a call when a vegetation patrol is closed. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Tool step reads the patrol, Code steps write every row from the assets system's fields and
+# sentences and save the draft. The system already gives every finding and the cutting order, so there is no model
+# step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md; workflow.canvas.yaml beside it is the same workflow for the builder.
+name: Vegetation Work Prioritisation
+agent: vegetation-work-prioritisation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run ranks the spans of one closed vegetation patrol for cutting from the utility's records, saves the cutting list as a draft and returns it for the vegetation manager.
+trigger:
+  kind: call                 # a call from the assets system when a vegetation patrol is closed
+  also_by_hand: true         # the vegetation team starts it from Work Room, Automations with the form
+  called_by: The utility's assets system, when a vegetation patrol is closed
+  event: null                # webhook only. The utility has no arrival for a closed patrol
+  schedule: null
+  # The call carries the patrol's id. That id fills the form's field.
+form:
+  - {id: patrol_id, label: Vegetation patrol, kind: text, required: true, example: VGP-0000}
+message: "Prioritise the vegetation work of patrol {{patrol_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (VGP-2101 to VGP-2104). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the cutting lists saved on a vegetation patrol, and the patrol is what it was. The last Code step writes the reply only when the saved draft is the list that was built.
+  - Started with VGP-2199. The run ends at the step that reads the patrol, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow makes no model call. Nothing in a run raises a work order or books a crew; the vegetation manager does, and no operation of the utility does it.
+  - The start by a call. The simulated utility has no arrival for a closed patrol, so no event of the utility can start this workflow, and none is claimed here. Make the call by hand, once, with the id of a patrol, in the way the platform gives for a workflow started by a call. Record how the call was made and the run it made. If the call cannot be made on the cluster, record that, and that the workflow was started by hand only.

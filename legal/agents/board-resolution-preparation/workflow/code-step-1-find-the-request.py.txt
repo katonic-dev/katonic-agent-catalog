@@ -1,0 +1,19 @@
+# Board Resolution Preparation, Code step 1: the one record the message names. The same text as step.py, cut to what this step needs.
+import re
+
+REQUEST_ID = r"\bBDR-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_request_id(message):
+    """The one decision request id the message names, taken by one pattern from anywhere in it: the bare id, a sentence, the
+    form's field and its value, or the form as JSON. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REQUEST_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one decision request by its id, for example BDR-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_request_id(message), end="")

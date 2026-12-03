@@ -1,0 +1,25 @@
+# The workflow of this agent, so that the line manager or the HR business partner can start it for one nomination from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the
+# nomination with every criterion measured, Code steps check that read, write every row from the system's fields and
+# sentences and save the draft. The system already gives every finding, so there is no model step. Written by hand in
+# the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Promotion Case Preparation
+agent: promotion-case-preparation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets out one promotion nomination against the promotion criteria PM-1 to PM-6, saves the case as a draft and returns it for the promotion panel.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # the line manager or the HR business partner starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a nomination
+  schedule: null
+form:
+  - {id: nomination_id, label: Promotion nomination, kind: text, required: true, example: PRN-0000}
+message: "Prepare the promotion case for nomination {{nomination_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (PRN-5601 to PRN-5605). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the cases saved on a nomination, and no record is changed.
+  - Started once with PRN-5699. The run ends at the read with the system's own words, and nothing is saved.
+  - Started once from the published form, whose field reaches the first Code step as JSON. The run reads the form as it reads a typed message.
+  - The workflow's result is the last Code step's text, word for word.

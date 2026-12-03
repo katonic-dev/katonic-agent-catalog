@@ -1,0 +1,52 @@
+id: complaint-acknowledgement-preparation
+name: Complaint Acknowledgement Preparation
+pack: healthcare
+area: Quality and compliance
+summary: >
+  For a complaint as the complainant wrote it, prepares the acknowledgement by
+  the complaints procedure CH-1 to CH-5: the day it is due and whether it is
+  already late, whether the patient's written consent is needed and on file,
+  each point of the complaint in the complainant's own words under one topic,
+  any sentence that tells of harm for the patient safety manager, and a draft
+  letter. It sends nothing and gives no clinical view; the complaints manager
+  checks, signs and sends the acknowledgement.
+
+type: workflow
+form: api
+started_by: A call from the quality system when a complaint is logged, or a person starting it by hand
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The quality system, or the complaints office, sends one message with the
+# complaint id and reads the reply. One read gives the complaint whole: the
+# complaint as received, and under what the organisation worked out the dates,
+# the consent, the topic list and the text cut into its sentences. Which
+# sentences are points, under which topic, and which tell of harm is free text a
+# person wrote: one model step reads it, and code holds its answer to the
+# complaint's own sentences and topics before anything is saved.
+needs:
+  - id: quality-system
+    kind: api
+    required: true
+    label: The organisation's quality system, to read a complaint with its dates and consent measured, and to save a draft acknowledgement
+    operations:
+      - get_complaint_acknowledgement_check
+      - save_complaint_acknowledgement
+
+demo_health_systems: [quality]
+
+stops_for_a_person:
+  - The complaints manager checks, signs and sends the acknowledgement, and decides who investigates each point. The agent sends nothing.
+  - Where the complaint tells of harm or a risk of harm, the patient safety manager decides, the same day, what is done. The agent gives no clinical view.
+  - Where someone complains for a patient with no consent on file, the complaints manager asks for it before any detail of care is shared.
+  - The agent judges no member of staff.
+
+# Saving an acknowledgement is a draft kept with its author, a time and a version
+# number. No letter is sent and the complaint stays as it was.
+changes:
+  - {tool: save_complaint_acknowledgement, waits_for_approval: false}

@@ -1,0 +1,41 @@
+id: quality-non-conformance-review
+name: Quality Non-Conformance Review
+pack: manufacturing
+area: Quality
+summary: For a non-conformance report, sets out from the QMS each measurement against the specification, whether
+  the gauge was in calibration, the class of the characteristic, the quantity, the containment, whether a rework
+  instruction is on file and the earlier reports on the same characteristic, against the rules NC-1 to NC-8. It
+  drafts the disposition paper for the quality engineer. It sets no disposition and closes nothing.
+type: workflow
+form: event-triggered
+started_by: A non-conformance report being raised, or a quality engineer starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a non-conformance report that is raised, sends one message with the non-conformance report
+# and reads the reply. One read gives the whole case: the record as held and, under what the company worked out, one
+# row for each point of the check with a standing and a sentence, the headline, who decides, and the proposal the
+# rules give. So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a non-conformance report with its review worked out, and to save a draft review
+  operations:
+  - get_non_conformance_review
+  - save_non_conformance_review
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- 'The quality engineer decides the disposition: use as is, rework or scrap. The agent sets none.'
+- A non-conformance on a critical characteristic goes to the material review board. The agent says so and decides
+  nothing.
+- Where a measurement was taken with a gauge out of calibration, the agent says it cannot be told and judges nothing.
+  The quality engineer arranges a new measurement.
+- The agent records no containment, releases no held lot and names no cause.
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_non_conformance_review
+  waits_for_approval: false

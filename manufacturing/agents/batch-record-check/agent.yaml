@@ -1,0 +1,39 @@
+id: batch-record-check
+name: Batch Record Check
+pack: manufacturing
+area: Quality
+summary: 'For a closed batch record, sets out from the MES whether the record is complete: each step of the master
+  recipe against its signatures, each raw material lot against its release on the day of the batch, and each test
+  against its limits, against the rules BR-1 to BR-4. It drafts the check for the quality assurance reviewer. It
+  releases no batch, signs no step and changes no result.'
+type: workflow
+form: event-triggered
+started_by: A batch record being closed, or a quality assurance reviewer starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a batch record that is closed, sends one message with the batch record and reads the
+# reply. One read gives the whole case: the record as held and, under what the company worked out, one row for each
+# point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give. So
+# code writes every row.
+needs:
+- id: mes-system
+  kind: api
+  required: true
+  label: The company's MES, to read a batch record with its check worked out, and to save a draft check
+  operations:
+  - get_batch_record_check
+  - save_batch_record_check
+demo_manufacturer_systems:
+- mes
+stops_for_a_person:
+- The quality assurance reviewer decides whether the batch is released. The agent never releases or rejects a batch.
+- A step without its signatures is unsigned. The agent never signs one or says who should have.
+- A test with no result recorded is marked cannot tell. The agent never gives a result.
+- The agent names no cause of a result outside its limits.
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_batch_record_check
+  waits_for_approval: false

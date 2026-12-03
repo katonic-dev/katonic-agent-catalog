@@ -1,0 +1,21 @@
+# Duplicate Payment Check, Code step 1: the one payment record id in the message. The same text as find_item_id in step.py.
+import re
+
+ITEM_ID = r"\bPYI-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_item_id(message):
+    """The one invoice in the payment record id the message names. The id is taken by one pattern from anywhere in the message, so the
+    bare id, a sentence that holds it, "item_id: PYI-6311", "item_id PYI-6311" and the form as JSON text all give
+    it. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(ITEM_ID, str(message or ""))))
+    if len(found) != 1:
+        raise SystemExit("The message must name one invoice in the payment record by its id, for example PYI-6311. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.item_id: read both.
+message = r'''$trigger.message $trigger.item_id'''
+print(find_item_id(message), end="")

@@ -1,0 +1,54 @@
+id: reference-check-summary
+name: Reference Check Summary
+pack: hr
+area: People records
+summary: >
+  For one offer made subject to references, reads the references received
+  against the offer's conditions RK-1 to RK-5 and summarises them for the HR
+  business partner: whether two written references are in, one from the most
+  recent employer, whether the 36 months before the offer are confirmed, and
+  whether each reference agrees with the application on the employer, the title
+  and the dates. It flags each gap and each contradiction, shows both accounts
+  of a contradiction and chooses neither, and names a note withheld as holding
+  personal details in a row of its own. It confirms no offer, contacts no
+  referee and changes no record.
+
+type: workflow
+form: acting
+started_by: The recruiter or the HR business partner, for one reference check, from Work Room, Automations
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's trigger sends one message with the reference check's id and
+# reads the reply. One read gives the whole check: the offer's conditions, the
+# employment history the application gives, each reference received with the
+# facts it confirms, the count of notes withheld, and under what the company
+# worked out one row per condition and per reference with a standing and a
+# sentence, the case sentence and the proposal the rules give. A referee's
+# opinions and the candidate's name and protected fields are never in the read.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a reference check with every condition measured, and to save a draft summary
+    operations:
+      - get_reference_check_summary
+      - save_reference_check_summary
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The HR business partner resolves a contradiction and confirms or withdraws the offer. The agent confirms nothing and withdraws nothing.
+  - The recruiter chases a reference that is missing or incomplete. The agent contacts no referee.
+  - Where a reference and the application disagree, the agent shows each account after its record and chooses neither.
+  - A referee's opinions, the candidate's name and protected fields are never read, and a note withheld as holding personal details is a personal data point in a row of its own. The agent uses, guesses and gives no protected trait.
+
+# Saving a summary is a draft kept on the check with its author, a time and a
+# version number. It confirms no offer and changes no record.
+changes:
+  - {tool: save_reference_check_summary, waits_for_approval: false}

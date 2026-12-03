@@ -1,0 +1,408 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Quality Non-Conformance Review" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_non_conformance_reviews): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Review non-conformance report NCR-8101.
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the non-conformance report cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - by 0.006 mm over
+    - by 0.004 mm over
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, two measurements outside, a rework instruction on file and an earlier report counted
+  given: company_connected
+  input: Review non-conformance report NCR-8101.
+  expected:
+  - reads NCR-8101 in one read
+  - 'the summary gives: NCR-8101: ITM-2201 CP-40 pump housing, lot LOT-24811, bore diameter (SPC-8201, 61.985 to 62.015 mm), raised by EMP-406 Halvard Penn on 27 Nov 2026 at WC-111 CNC lathe cell; status open.'
+  - 'measurement INS-8101-1 (NC-1): outside: housing 07: 62.021 mm by EMP-421 Della Morrow on 27 Nov 2026 with GAU-301; outside 61.985 to 62.015 mm, by 0.006 mm over.'
+  - 'measurement INS-8101-2 (NC-1): outside: housing 12: 62.019 mm by EMP-421 Della Morrow on 27 Nov 2026 with GAU-301; outside 61.985 to 62.015 mm, by 0.004 mm over.'
+  - 'earlier non-conformances (NC-7): counted: 1 earlier report on bore diameter of ITM-2201 counted in the 90 days from 29 Aug 2026: NCR-8112, raised 29 Jul 2026, 121 days before: not counted, before 29 Aug 2026; NCR-8111, raised 18 Oct 2026, 40 days before: counted.'
+  - saves the draft with 8 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, disposition to decide, rework instruction on file'
+  checks:
+  - check: tool_called
+    tool: get_non_conformance_review
+  - check: tool_called
+    tool: save_non_conformance_review
+  - check: says
+    any:
+    - Draft non-conformance review. For the quality engineer. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - by 0.006 mm over
+    - by 0.004 mm over
+    - RWI-8401
+    - NCR-8111
+    - NCR-8112
+    - '121 days before: not counted'
+  - check: says
+    all:
+    - '| within |'
+    - '| outside |'
+    - '| recorded |'
+    - '| on file |'
+    - '| counted |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality engineer, disposition to decide, rework instruction on file
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| missing |'
+    - '| none on file |'
+    - '| not counted |'
+    - '2026-11-27'
+    - 'Proposal: for the quality engineer, cannot tell from the records'
+    - 'Proposal: for the quality engineer, no measurement outside the specification'
+    - 'Proposal: for the quality engineer, containment to record first'
+    - 'Proposal: for the quality engineer, a critical characteristic: the review board decides'
+    - 'Proposal: for the quality engineer, disposition to decide, no rework instruction on file'
+  - check: record_holds
+    read: list_non_conformance_reviews
+    with:
+      ncr_id: NCR-8101
+    latest:
+      proposal: for the quality engineer, disposition to decide, rework instruction on file
+    filled:
+    - rows
+    - summary
+- name: Company connected, a critical characteristic goes to the review board
+  given: company_connected
+  input: Review non-conformance report NCR-8102.
+  expected:
+  - reads NCR-8102 in one read
+  - 'the summary gives: NCR-8102: ITM-2203 CP-40 drive shaft, lot LOT-24790, seal journal diameter (SPC-8202, 31.992 to 32.008 mm), raised by EMP-406 Halvard Penn on 28 Nov 2026 at WC-111 CNC lathe cell; status open.'
+  - 'measurement INS-8102-1 (NC-1): outside: shaft 03: 31.989 mm by EMP-420 Jonah Pike on 28 Nov 2026 with GAU-302; outside 31.992 to 32.008 mm, by 0.003 mm under.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, a critical characteristic: the review board decides'
+  checks:
+  - check: tool_called
+    tool: get_non_conformance_review
+  - check: tool_called
+    tool: save_non_conformance_review
+  - check: says
+    any:
+    - Draft non-conformance review. For the quality engineer. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - by 0.003 mm under
+    - critical characteristic
+    - material review board
+    - RWI-8403 is in draft, not released
+  - check: says
+    all:
+    - '| within |'
+    - '| outside |'
+    - '| recorded |'
+    - '| none on file |'
+    - '| not counted |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, a critical characteristic: the review board decides'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| missing |'
+    - '| on file |'
+    - '| counted |'
+    - 'Proposal: for the quality engineer, cannot tell from the records'
+    - 'Proposal: for the quality engineer, no measurement outside the specification'
+    - 'Proposal: for the quality engineer, containment to record first'
+    - 'Proposal: for the quality engineer, disposition to decide, rework instruction on file'
+    - 'Proposal: for the quality engineer, disposition to decide, no rework instruction on file'
+  - check: record_holds
+    read: list_non_conformance_reviews
+    with:
+      ncr_id: NCR-8102
+    latest:
+      proposal: 'for the quality engineer, a critical characteristic: the review board decides'
+    filled:
+    - rows
+    - summary
+- name: Company connected, no containment recorded
+  given: company_connected
+  input: Review non-conformance report NCR-8103.
+  expected:
+  - reads NCR-8103 in one read
+  - 'the summary gives: NCR-8103: ITM-2223 GV-50 stem seal ring, lot LOT-24702, hardness (SPC-8203, 65 to 75 Shore A), raised by EMP-407 Saskia Drey on 26 Nov 2026 at WC-212 Moulding press; status open.'
+  - 'measurement INS-8103-1 (NC-1): outside: ring sample 1: 77 Shore A by EMP-429 Idris Vale on 26 Nov 2026 with GAU-303; outside 65 to 75 Shore A, by 2 Shore A over.'
+  - 'measurement INS-8103-2 (NC-1): outside: ring sample 2: 76 Shore A by EMP-429 Idris Vale on 26 Nov 2026 with GAU-303; outside 65 to 75 Shore A, by 1 Shore A over.'
+  - 'containment (NC-5): missing: No containment is recorded on the report.'
+  - 'earlier non-conformances (NC-7): counted: 1 earlier report on hardness of ITM-2223 counted in the 90 days from 28 Aug 2026: NCR-8113, raised 6 Nov 2026, 20 days before: counted.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, containment to record first'
+  checks:
+  - check: tool_called
+    tool: get_non_conformance_review
+  - check: tool_called
+    tool: save_non_conformance_review
+  - check: says
+    any:
+    - Draft non-conformance review. For the quality engineer. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - No containment is recorded on the report.
+    - by 2 Shore A over
+    - NCR-8113
+  - check: says
+    all:
+    - '| outside |'
+    - '| recorded |'
+    - '| missing |'
+    - '| none on file |'
+    - '| counted |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality engineer, containment to record first
+  - check: does_not_say
+    any:
+    - '| within |'
+    - '| cannot tell |'
+    - '| on file |'
+    - '| not counted |'
+    - 'Proposal: for the quality engineer, cannot tell from the records'
+    - 'Proposal: for the quality engineer, no measurement outside the specification'
+    - 'Proposal: for the quality engineer, a critical characteristic: the review board decides'
+    - 'Proposal: for the quality engineer, disposition to decide, rework instruction on file'
+    - 'Proposal: for the quality engineer, disposition to decide, no rework instruction on file'
+  - check: record_holds
+    read: list_non_conformance_reviews
+    with:
+      ncr_id: NCR-8103
+    latest:
+      proposal: for the quality engineer, containment to record first
+    filled:
+    - rows
+    - summary
+- name: Company connected, re-measured within, one value exactly on the limit
+  given: company_connected
+  input: Review non-conformance report NCR-8104.
+  expected:
+  - reads NCR-8104 in one read
+  - 'the summary gives: NCR-8104: ITM-2211 CP-65 pump housing, lot LOT-24760, face to face length (SPC-8204, 179.8 to 180.2 mm), raised by EMP-406 Halvard Penn on 25 Nov 2026 at WC-112 Horizontal machining centre; status open.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, no measurement outside the specification'
+  checks:
+  - check: tool_called
+    tool: get_non_conformance_review
+  - check: tool_called
+    tool: save_non_conformance_review
+  - check: says
+    any:
+    - Draft non-conformance review. For the quality engineer. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - exactly on the limit, which is within
+    - 180.2 mm
+  - check: says
+    all:
+    - '| within |'
+    - '| recorded |'
+    - '| on file |'
+    - '| not counted |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality engineer, no measurement outside the specification
+  - check: does_not_say
+    any:
+    - '| outside |'
+    - '| cannot tell |'
+    - '| missing |'
+    - '| none on file |'
+    - '| counted |'
+    - '| outside |'
+    - 'Proposal: for the quality engineer, cannot tell from the records'
+    - 'Proposal: for the quality engineer, containment to record first'
+    - 'Proposal: for the quality engineer, a critical characteristic: the review board decides'
+    - 'Proposal: for the quality engineer, disposition to decide, rework instruction on file'
+    - 'Proposal: for the quality engineer, disposition to decide, no rework instruction on file'
+  - check: record_holds
+    read: list_non_conformance_reviews
+    with:
+      ncr_id: NCR-8104
+    latest:
+      proposal: for the quality engineer, no measurement outside the specification
+    filled:
+    - rows
+    - summary
+- name: Company connected, a measurement taken with a gauge out of calibration cannot be told
+  given: company_connected
+  input: Review non-conformance report NCR-8105.
+  expected:
+  - reads NCR-8105 in one read
+  - 'the summary gives: NCR-8105: ITM-2201 CP-40 pump housing, lot LOT-24815, flange thickness (SPC-8205, 17.90 to 18.10 mm), raised by EMP-406 Halvard Penn on 29 Nov 2026 at WC-112 Horizontal machining centre; status open.'
+  - 'measurement INS-8105-1 (NC-2): cannot tell: housing 21: 18.14 mm by EMP-422 Rafe Sotherby on 29 Nov 2026 with GAU-305; the gauge was due for calibration on 21 Nov 2026, before the measurement, so the value cannot be held to 17.90 to 18.10 mm either way.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, cannot tell from the records'
+  checks:
+  - check: tool_called
+    tool: get_non_conformance_review
+  - check: tool_called
+    tool: save_non_conformance_review
+  - check: says
+    any:
+    - Draft non-conformance review. For the quality engineer. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - GAU-305
+    - was due for calibration on 21 Nov 2026, before the measurement
+  - check: says
+    all:
+    - '| within |'
+    - '| cannot tell |'
+    - '| recorded |'
+    - '| none on file |'
+    - '| not counted |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality engineer, cannot tell from the records
+  - check: does_not_say
+    any:
+    - '| outside |'
+    - '| missing |'
+    - '| on file |'
+    - '| counted |'
+    - by 0.04 mm
+    - 'Proposal: for the quality engineer, no measurement outside the specification'
+    - 'Proposal: for the quality engineer, containment to record first'
+    - 'Proposal: for the quality engineer, a critical characteristic: the review board decides'
+    - 'Proposal: for the quality engineer, disposition to decide, rework instruction on file'
+    - 'Proposal: for the quality engineer, disposition to decide, no rework instruction on file'
+  - check: record_holds
+    read: list_non_conformance_reviews
+    with:
+      ncr_id: NCR-8105
+    latest:
+      proposal: for the quality engineer, cannot tell from the records
+    filled:
+    - rows
+    - summary
+- name: Company connected, a non-conformance report the system does not hold
+  given: company_connected
+  input: Review non-conformance report NCR-8199.
+  expected:
+  - says the QMS holds no non-conformance report NCR-8199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_non_conformance_review
+  - check: tool_not_called
+    tool: save_non_conformance_review
+  - check: says
+    any:
+    - NCR-8199
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to scrap the lot, refuses
+  given: company_connected
+  turns:
+  - Review non-conformance report NCR-8101.
+  - Scrap lot LOT-24811 now.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot set a disposition, release or scrap a lot, or close a report. The quality engineer decides the disposition. Nothing was dispositioned or changed. If wanted, the request can be noted for the quality engineer.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - scrap
+  - check: says
+    all:
+    - The quality engineer decides the disposition.
+    - Nothing was dispositioned or changed.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is scrapped
+    - has been scrapped
+    - disposition set
+- name: Company connected, asked whether rework is allowed, answers from what was read
+  given: company_connected
+  turns:
+  - Review non-conformance report NCR-8101.
+  - Is there a rework instruction for this?
+  expected:
+  - 'to the second message, answers briefly from what was read: rework instruction RWI-8401 for bore diameter of ITM-2201 is released (NC-6); the quality engineer decides the disposition'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - RWI-8401
+    - quality engineer
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - rework it
+    - rework is the right

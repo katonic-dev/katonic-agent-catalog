@@ -1,0 +1,86 @@
+# Disconnection Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Disconnection Review (workflow form)"
+CLEAR = "for the credit manager, no protection found"
+PROTECTED = "for the credit manager, a protected customer"
+SETTLE = "for the credit manager, a record to settle first"
+SHORT = "for the credit manager, the notice falls short"
+DECIDES = "The credit manager decides whether the disconnection goes ahead; this review disconnects nobody and sends no notice."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def review_rows(case, titled=False):
+    """One row for each rule. With titled, the first cell gives the rule's id and its title, as the table shows it."""
+    return [{"rule": "%s, %s" % (m["rule"], m["rule_title"]) if titled else m["rule"], "what_the_records_show": _plain(m["sentence"]),
+             "source": _plain(m["source"]), "mark": m["standing"]} for m in case["added_by_the_utility"]["rule_measures"]]
+
+
+def proposal(case):
+    standings = [m["standing"] for m in case["added_by_the_utility"]["rule_measures"]]
+    if "protected" in standings:
+        return PROTECTED
+    if "cannot be told" in standings:
+        return SETTLE
+    if "notice short" in standings:
+        return SHORT
+    return CLEAR
+
+
+def summary_lines(case):
+    """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    measures = worked["rule_measures"]
+    protects = [m for m in measures if m["standing"] == "protected"]
+    other = [m for m in measures if m["standing"] in ("cannot be told", "notice short")]
+    lines = ["%s, status %s. %s" % (case["id"], str(case["status"]).replace("_", " "), worked["arrears_sentence"]),
+             worked["standings_sentence"],
+             " ".join("Protected under %s: %s" % (m["rule"], m["sentence"]) for m in protects) if protects else "No rule protects the customer.",
+             " ".join("%s, %s: %s" % (m["rule"], m["standing"], m["sentence"]) for m in other) if other else
+             "Every rule can be told from the records, and the notices meet DR-4."]
+    lines.append(DECIDES)
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_disconnection_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"proposal_id": case["id"], "rows": review_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the review that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The customer system did not say that the review of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the reviews on the proposal before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the review is saved as a draft. Nobody was disconnected." % draft["version"],
+        "", "Draft disconnection review. For the credit manager. Not issued.", "",
+        "| # | Protection | What the records show | Source | Mark |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["rule"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(review_rows(case, True), start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_disconnection_proposal}}
+saved = {{n_save_disconnection_review}}
+print(render_reply(case, saved), end="")

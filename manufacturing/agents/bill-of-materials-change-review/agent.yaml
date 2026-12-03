@@ -1,0 +1,40 @@
+id: bill-of-materials-change-review
+name: Bill of Materials Change Review
+pack: manufacturing
+area: Engineering
+summary: For an engineering change to a bill of materials, sets out from the ERP each change line, each open production
+  order of the parent item against the effectivity date, the stock of each component that goes out and each open
+  purchase order for it, against the rules BC-1 to BC-6. It lists what the change affects for the change board.
+  It approves no change and touches no order, stock or purchase order.
+type: workflow
+form: event-triggered
+started_by: An engineering change being raised, or a change board member starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or an engineering change that is raised, sends one message with the engineering change and
+# reads the reply. One read gives the whole case: the record as held and, under what the company worked out, one row
+# for each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules
+# give. So code writes every row.
+needs:
+- id: erp-system
+  kind: api
+  required: true
+  label: The company's ERP, to read an engineering change with its review worked out, and to save a draft review
+  operations:
+  - get_change_review
+  - save_change_review
+demo_manufacturer_systems:
+- erp
+stops_for_a_person:
+- The change board decides whether and when the change takes effect, and what happens to the orders, the stock and
+  the purchase orders it reaches. The agent does none of these.
+- Where a change has no effectivity date, the agent says the orders cannot be told and works out no date.
+- 'An order already in progress is marked in progress: what it builds to is for the change board, and the agent
+  says nothing of it.'
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_change_review
+  waits_for_approval: false

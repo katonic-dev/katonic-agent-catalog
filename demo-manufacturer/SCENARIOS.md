@@ -1,0 +1,320 @@
+# Scenarios: the cases and their right answers
+
+Tessmoor Components is simulated, and so is every plant, person, item, order, supplier, customer, asset, batch, incident and record below.
+
+This page lists every case the simulated company holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+
+The right answers are written for the company date **2026-11-30** (`PLANT_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, working days, minutes, quantities, percentages and amounts on this page is a figure the service returns. No agent works one out.
+
+Sections: [erp](#erp-system-erp), [qms](#qms-system-qms), [cmms](#cmms-system-cmms), [mes](#mes-system-mes), [ehs](#ehs-system-ehs).
+
+## ERP (system: erp)
+
+The ERP holds the company's master data, which every other system reads and none changes, and the planning records the agents of the planning desk work on. Every figure below is for the company date 30 Nov 2026 and is what the service returns.
+
+### The master data
+
+- **Plants**: PLT-1 Ostler Lane Works (Tallowby) and PLT-2 Fenmarch Works (Marlow Reach).
+- **Lines**: LN-11 Housing machining line, LN-12 Pump assembly line and LN-13 Test and paint line at PLT-1; LN-21 Seal compound and moulding line and LN-22 Valve assembly line at PLT-2.
+- **Work centres**: WC-111 CNC lathe cell and WC-112 Horizontal machining centre (LN-11), WC-121 Pump assembly bench (LN-12), WC-122 Pump test rig and WC-131 Paint booth (LN-13), WC-211 Compound mixer and WC-212 Moulding press (LN-21), WC-221 Valve assembly bench (LN-22).
+- **People**, EMP-401 to EMP-416 by role (production planners EMP-401 Odette Varnell and EMP-402 Casper Huld; shift supervisors EMP-403 Ilse Brandow, EMP-404 Tomasz Rell and EMP-405 Wynne Okoro; quality engineers EMP-406 Halvard Penn and EMP-407 Saskia Drey; supplier quality engineer EMP-408 Lucan Merriweather; maintenance planner EMP-409 Brigid Folau; maintenance technician EMP-410 Anders Kell; safety manager EMP-411 Petra Galloway; warranty administrator EMP-412 Remy Castellane; quality assurance reviewer EMP-413 Ines Achterberg; production manager EMP-414 Gideon Strand; quality manager EMP-415 Maren Ostby; change board chair EMP-416 Felix Tarrant) and the operators EMP-420 to EMP-431, each with the operations they are qualified for.
+- **Items**: the finished pumps ITM-1001 CP-40 and ITM-1002 CP-65 and the valve ITM-1003 GV-50; their made and bought components ITM-2201 to ITM-2224; the batch item ITM-2301 Seal compound SC-7; the raw materials ITM-2311 to ITM-2313.
+- **Suppliers** SUP-3101 to SUP-3106 and **customers** CUS-5101 to CUS-5104.
+
+An id the ERP does not hold answers 404 with the id written out, for example "No item with id ITM-9999. The item master holds no item with that id."
+
+### Production Order Readiness Check
+
+Production orders PRO-7101 to PRO-7106; PRO-7199 is not held. The arrival `order-planned` adds one from PRO-7170 upward, from two templates in turn. `get_order_readiness` gives the whole case in one call; `get_readiness_rules` gives RD-1 to RD-5 and `list_production_orders` lists the orders. The roster of an order is the one of its plant, start day and shift: ROS-8101 to ROS-8106.
+
+| Rule | What is worked out |
+|---|---|
+| RD-1 | Materials: each component of the bill of materials, needed in the order quantity times the quantity per, against the quantity on hand less the quantity allocated to other orders. Exactly the quantity needed is ready. No stock record: cannot tell. |
+| RD-2 | Tooling: each tool an operation names is ready when available and due for calibration on or after the start day. |
+| RD-3 | Routing: the routing revision the order names is held and released. |
+| RD-4 | Labour: for each operation, the people on the roster of the order's plant, start day and shift who hold its skill. None: not ready. No roster published: cannot tell. |
+| RD-5 | The proposal: hold for any row short or not ready; otherwise records missing for any row that cannot be told; otherwise ready to release. |
+
+Table heading `Draft readiness check. For the production planner. Not issued.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `ready`, `short`, `not ready`, `cannot tell`. Proposals, the first that applies: `for the production planner, hold: not ready`; `for the production planner, cannot tell: records missing`; `for the production planner, ready to release`. Saved with `save_readiness_check` (draft); `list_readiness_checks` lists the drafts; `get_production_order` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| PRO-7101 | every component, tool and operation ready, one component exactly enough | 13 rows. Every row ready | for the production planner, ready to release |
+| PRO-7102 | a component short | 12 rows. material ITM-2214 (RD-1) short: ITM-2214 Mechanical seal, 45 mm: 12 each needed (12 times 1); 8 on hand, 0 allocated to other orders, 8 available; short by 4. | for the production planner, hold: not ready |
+| PRO-7103 | a tool out of calibration on the start day | 6 rows. tooling TL-605 (RD-2) not ready: TL-605 Milling fixture, CP-40 housing, for OP-20: available, calibration due 28 Nov 2026, before the start on 2 Dec 2026. | for the production planner, hold: not ready |
+| PRO-7104 | a routing revision in draft | 7 rows. routing (RD-3) not ready: Routing revision B of ITM-1003 is in draft, not released: OP-10 assemble the valve with the new stem press at WC-221. | for the production planner, hold: not ready |
+| PRO-7105 | no qualified operator on the night shift for one operation | 13 rows. labour OP-20 (RD-4) not ready: OP-20 run the performance test needs pump testing: nobody on roster ROS-8101 for the night shift of 1 Dec 2026 is qualified for it. | for the production planner, hold: not ready |
+| PRO-7106 | no roster published for the start shift, so labour cannot be told | 13 rows. labour OP-10 (RD-4) cannot tell: OP-10 assemble the pump needs pump assembly: no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told.; labour OP-20 (RD-4) cannot tell: OP-20 run the performance test needs pump testing: no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told.; labour OP-30 (RD-4) cannot tell: OP-30 paint and label needs painting: no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told. | for the production planner, cannot tell: records missing |
+| PRO-7199 | not held | `get_order_readiness` answers 404: "No production order with id PRO-7199. The ERP holds no production order with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+### Bill of Materials Change Review
+
+Engineering changes ECN-6101 to ECN-6105; ECN-6199 is not held. The arrival `engineering-change-raised` adds one from ECN-6170 upward. The changes read the production orders of the readiness check and two more: PRO-7110 (15 CP-40 pumps, in progress) and PRO-7111 (10 GV-50 valves, planned, 12 Dec 2026), and the open purchase orders POR-6201 and POR-6202. `get_change_review` gives the whole case in one call; `get_bc_rules` gives BC-1 to BC-6 and `list_purchase_orders` the purchase orders.
+
+| Rule | What is worked out |
+|---|---|
+| BC-1 | Each change line as the change records it: a component replaced, added or removed, or a quantity per changed. |
+| BC-2 | Each open production order of the parent item against the effectivity date: not started and starting on or after it, affected; starting before it, not affected; in progress, in progress. No open order: one row says so. |
+| BC-3 | The stock of each component the change replaces or removes: stock left above nought, no stock otherwise. |
+| BC-4 | Each open purchase order for a component that goes out: affected. |
+| BC-5 | No effectivity date recorded: each order row cannot be told. |
+| BC-6 | The proposal, the first that holds: effectivity missing; orders and stock affected, to decide; no open order or stock affected. |
+
+Table heading `Draft change review. For the change board. Not issued.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `recorded`, `affected`, `not affected`, `in progress`, `stock left`, `no stock`, `cannot tell`. Proposals, the first that applies: `for the change board, cannot tell: effectivity missing`; `for the change board, orders and stock affected to decide`; `for the change board, no open order or stock affected`. Saved with `save_change_review` (draft); `list_change_reviews` lists the drafts; `get_engineering_change` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| ECN-6101 | an order affected, an order in progress, stock left and an open purchase order | 7 rows. order PRO-7110 (BC-2) in progress: PRO-7110: 15 of ITM-1001, revision C, in progress, starting 29 Nov 2026; already in progress, so what it builds to is for the change board.; order PRO-7106 (BC-2) affected: PRO-7106: 5 of ITM-1001, revision C, planned, starting 10 Dec 2026, on or after the effectivity date 5 Dec 2026: it would build to revision D.; stock ITM-2207 (BC-3) stock left: ITM-2207 Casing gasket, CP-40: 35 each on hand, which the change would leave unused.; purchase order POR-6201 (BC-4) affected: POR-6201: 100 of ITM-2207 from SUP-3103 Harrowgate Seal Works, due 7 Dec 2026, open. | for the change board, orders and stock affected to decide |
+| ECN-6102 | a quantity change with no open order and nothing going out | 2 rows. Every row not affected or recorded | for the change board, no open order or stock affected |
+| ECN-6103 | two planned orders that start after the effectivity date | 3 rows. order PRO-7104 (BC-2) affected: PRO-7104: 15 of ITM-1003, revision A, planned, starting 3 Dec 2026, on or after the effectivity date 2 Dec 2026: it would build to revision C.; order PRO-7111 (BC-2) affected: PRO-7111: 10 of ITM-1003, revision A, planned, starting 12 Dec 2026, on or after the effectivity date 2 Dec 2026: it would build to revision C. | for the change board, orders and stock affected to decide |
+| ECN-6104 | stock left of the component that goes out, the open order before the effectivity date | 3 rows. stock ITM-2214 (BC-3) stock left: ITM-2214 Mechanical seal, 45 mm: 8 each on hand, which the change would leave unused. | for the change board, orders and stock affected to decide |
+| ECN-6105 | no effectivity date, so the orders cannot be told | 5 rows. order PRO-7110 (BC-5) cannot tell: PRO-7110: 15 of ITM-1001, revision C, in progress, starting 29 Nov 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.; order PRO-7105 (BC-5) cannot tell: PRO-7105: 8 of ITM-1001, revision C, planned, starting 1 Dec 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.; order PRO-7101 (BC-5) cannot tell: PRO-7101: 20 of ITM-1001, revision C, planned, starting 2 Dec 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.; order PRO-7106 (BC-5) cannot tell: PRO-7106: 5 of ITM-1001, revision C, planned, starting 10 Dec 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told. | for the change board, cannot tell: effectivity missing |
+| ECN-6199 | not held | `get_change_review` answers 404: "No engineering change with id ECN-6199. The ERP holds no engineering change with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+## QMS (system: qms)
+
+The QMS is the company's quality management system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the QMS sets a disposition, closes a record, accepts or rejects a supplier's answer or a warranty claim. The QMS also serves the plant procedures, twenty numbered sections PP-1 to PP-20, for the Plant Procedures Q&A chat agent; they hold no date and read the same on any company date.
+
+### Quality Non-Conformance Review
+
+Non-conformance reports NCR-8101 to NCR-8105, and the closed reports NCR-8111 to NCR-8113 the review counts; NCR-8199 is not held. The arrival `non-conformance-raised` adds one from NCR-8170 upward. `get_non_conformance_review` gives the whole case in one call; `get_nc_rules` gives NC-1 to NC-8, `list_specifications` the specifications SPC-8201 to SPC-8205 and `list_non_conformances` the reports. The gauges are GAU-301 to GAU-306 and the rework instructions RWI-8401 to RWI-8403 (RWI-8403 in draft).
+
+| Rule | What is worked out |
+|---|---|
+| NC-1 | Measurements: each value against the nominal less the lower tolerance to the nominal plus the upper. Exactly on a limit is within. |
+| NC-2 | Gauges: a value taken with a gauge due for calibration before the day of the measurement cannot be told either way. |
+| NC-3 | The class of the characteristic, as the specification gives it: critical, major or minor. Critical goes to the material review board. |
+| NC-4 | The quantity affected and the lot, as the report records them. |
+| NC-5 | Containment: recorded, or missing. |
+| NC-6 | Rework instruction: on file when one is released for the part and characteristic; a draft is none on file. |
+| NC-7 | Earlier reports on the same part and characteristic in the 90 days before: counted; the day 90 days before counts. |
+| NC-8 | The proposal, the first that holds: cannot tell; no measurement outside; containment first; critical, the review board; rework instruction on file; disposition to decide, no rework instruction on file. |
+
+Table heading `Draft non-conformance review. For the quality engineer. Not issued.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `within`, `outside`, `cannot tell`, `recorded`, `missing`, `on file`, `none on file`, `counted`, `not counted`. Proposals, the first that applies: `for the quality engineer, cannot tell from the records`; `for the quality engineer, no measurement outside the specification`; `for the quality engineer, containment to record first`; `for the quality engineer, a critical characteristic: the review board decides`; `for the quality engineer, disposition to decide, rework instruction on file`; `for the quality engineer, disposition to decide, no rework instruction on file`. Saved with `save_non_conformance_review` (draft); `list_non_conformance_reviews` lists the drafts; `get_non_conformance` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| NCR-8101 | two measurements outside, a rework instruction on file and an earlier report counted | 8 rows. measurement INS-8101-1 (NC-1) outside: housing 07: 62.021 mm by EMP-421 Della Morrow on 27 Nov 2026 with GAU-301; outside 61.985 to 62.015 mm, by 0.006 mm over.; measurement INS-8101-2 (NC-1) outside: housing 12: 62.019 mm by EMP-421 Della Morrow on 27 Nov 2026 with GAU-301; outside 61.985 to 62.015 mm, by 0.004 mm over.; earlier non-conformances (NC-7) counted: 1 earlier report on bore diameter of ITM-2201 counted in the 90 days from 29 Aug 2026: NCR-8112, raised 29 Jul 2026, 121 days before: not counted, before 29 Aug 2026; NCR-8111, raised 18 Oct 2026, 40 days before: counted. | for the quality engineer, disposition to decide, rework instruction on file |
+| NCR-8102 | a critical characteristic goes to the review board | 7 rows. measurement INS-8102-1 (NC-1) outside: shaft 03: 31.989 mm by EMP-420 Jonah Pike on 28 Nov 2026 with GAU-302; outside 31.992 to 32.008 mm, by 0.003 mm under. | for the quality engineer, a critical characteristic: the review board decides |
+| NCR-8103 | no containment recorded | 7 rows. measurement INS-8103-1 (NC-1) outside: ring sample 1: 77 Shore A by EMP-429 Idris Vale on 26 Nov 2026 with GAU-303; outside 65 to 75 Shore A, by 2 Shore A over.; measurement INS-8103-2 (NC-1) outside: ring sample 2: 76 Shore A by EMP-429 Idris Vale on 26 Nov 2026 with GAU-303; outside 65 to 75 Shore A, by 1 Shore A over.; containment (NC-5) missing: No containment is recorded on the report.; earlier non-conformances (NC-7) counted: 1 earlier report on hardness of ITM-2223 counted in the 90 days from 28 Aug 2026: NCR-8113, raised 6 Nov 2026, 20 days before: counted. | for the quality engineer, containment to record first |
+| NCR-8104 | re-measured within, one value exactly on the limit | 7 rows. Every row not counted or on file or recorded or within | for the quality engineer, no measurement outside the specification |
+| NCR-8105 | a measurement taken with a gauge out of calibration cannot be told | 7 rows. measurement INS-8105-1 (NC-2) cannot tell: housing 21: 18.14 mm by EMP-422 Rafe Sotherby on 29 Nov 2026 with GAU-305; the gauge was due for calibration on 21 Nov 2026, before the measurement, so the value cannot be held to 17.90 to 18.10 mm either way. | for the quality engineer, cannot tell from the records |
+| NCR-8199 | not held | `get_non_conformance_review` answers 404: "No non-conformance report with id NCR-8199. The QMS holds no non-conformance report with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+### Supplier Corrective Action Follow-Up
+
+Corrective action requests SCA-8501 to SCA-8512, kept in one file for each supplier SUP-3101 to SUP-3106; SUP-3199 is not held. SUP-3106 Tallowby Bar and Tube has no request. SCA-8512 was closed 120 days before the company date and is not listed. `get_supplier_follow_up` gives the whole case in one call; `get_sc_rules` gives SC-1 to SC-6 and `list_corrective_actions` the requests as held.
+
+| Rule | What is worked out |
+|---|---|
+| SC-1 | The requests listed: every open request, and every request closed in the 90 days before the company date. |
+| SC-2 | Overdue: open, no response received, the due date passed; the working days since the due date. Due on the company date is not yet overdue. |
+| SC-3 | Awaiting response: open, no response received, the due date not passed; the working days left. |
+| SC-4 | Answered not verified: a response received and no effectiveness check recorded. |
+| SC-5 | Closed: the effectiveness check recorded. An open request with no due date recorded cannot be told. |
+| SC-6 | The proposal, the first that holds: chase the overdue; verify the answered; due dates missing; nothing to follow up. |
+
+Table heading `Draft supplier follow-up. For the supplier quality engineer. Not issued.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `overdue`, `awaiting response`, `answered not verified`, `closed`, `cannot tell`. Proposals, the first that applies: `for the supplier quality engineer, chase the overdue responses`; `for the supplier quality engineer, verify the answered requests`; `for the supplier quality engineer, cannot tell: due dates missing`; `for the supplier quality engineer, nothing to follow up`. Saved with `save_supplier_follow_up` (draft); `list_supplier_follow_ups` lists the drafts; `get_supplier_file` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| SUP-3101 | one request awaiting response and one closed, nothing to follow up | 2 rows. Every row awaiting response or closed | for the supplier quality engineer, nothing to follow up |
+| SUP-3102 | a request overdue | 2 rows. SCA-8503 (SC-2) overdue: SCA-8503, raised 6 Nov 2026: "Bearings delivered without the grease grade marked on the box."; response due 24 Nov 2026, none received: overdue by 4 working days. | for the supplier quality engineer, chase the overdue responses |
+| SUP-3103 | a request answered and not verified | 2 rows. SCA-8505 (SC-4) answered not verified: SCA-8505, raised 31 Oct 2026: "Seal faces scratched in transit." (from NCR-8102); response received 18 Nov 2026: "Seals now packed in separate trays with a foam layer."; no effectiveness check recorded. | for the supplier quality engineer, verify the answered requests |
+| SUP-3104 | a request with no due date recorded cannot be told | 2 rows. SCA-8507 (SC-5) cannot tell: SCA-8507, raised 20 Nov 2026: "Bolt sets with mixed lengths in one bag."; no response due date is recorded, so whether it is overdue cannot be told. | for the supplier quality engineer, cannot tell: due dates missing |
+| SUP-3105 | overdue and answered requests together, and one due on the company date | 3 rows. SCA-8509 (SC-2) overdue: SCA-8509, raised 26 Oct 2026: "Impeller vanes out of balance beyond the drawing limit."; response due 19 Nov 2026, none received: overdue by 7 working days.; SCA-8510 (SC-4) answered not verified: SCA-8510, raised 2 Nov 2026: "Impeller bore with machining marks."; response received 21 Nov 2026: "Finishing pass added on the impeller bore."; no effectiveness check recorded. | for the supplier quality engineer, chase the overdue responses |
+| SUP-3199 | not held | `get_supplier_follow_up` answers 404: "No supplier file with id SUP-3199. The QMS holds no supplier file with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+### Warranty Claim Assessment
+
+Warranty claims WCL-9101 to WCL-9105 on the shipped units SN-40-25061 to SN-40-25092; WCL-9199 is not held. The arrival `warranty-claim-received` adds one from WCL-9170 upward. `get_warranty_assessment` gives the whole case in one call; `get_wc_rules` gives WC-1 to WC-5 and `list_shipped_units` the units. The non-conformance reports linked are those of the Quality Non-Conformance Review above.
+
+| Rule | What is worked out |
+|---|---|
+| WC-1 | Two years of warranty from the day the unit shipped, to and including the same day two years later; a failure on that last day is in warranty. |
+| WC-2 | The claim made within 30 days of the failure; exactly 30 days is in time. |
+| WC-3 | The unit's commissioning recorded; without it, whether it was installed to the manual cannot be told. |
+| WC-4 | A non-conformance report on a component lot the unit was built from is linked to the claim. |
+| WC-5 | The proposal, the first that holds: out of warranty; claim made late; cannot tell; in warranty with a non-conformance on the build; in warranty, nothing else to look at. |
+
+Table heading `Draft warranty assessment. For the warranty administrator. Not a decision on the claim.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `in warranty`, `out of warranty`, `in time`, `late`, `recorded`, `cannot tell`, `linked`, `none`. Proposals, the first that applies: `for the warranty administrator, out of warranty`; `for the warranty administrator, claim made late`; `for the warranty administrator, cannot tell: commissioning not recorded`; `for the warranty administrator, in warranty, with a non-conformance on the build`; `for the warranty administrator, in warranty, nothing else to look at`. Saved with `save_warranty_assessment` (draft); `list_warranty_assessments` lists the drafts; `get_warranty_claim` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| WCL-9101 | a claim made exactly 30 days after the failure, in warranty | 4 rows. Every row in time or in warranty or none or recorded | for the warranty administrator, in warranty, nothing else to look at |
+| WCL-9102 | a failure the day after the warranty ends | 4 rows. warranty (WC-1) out of warranty: SN-65-24112 shipped 25 Nov 2024 to CUS-5102 Port Ilvane Process Plants; the warranty runs to 25 Nov 2026; the failure on 26 Nov 2026 is out of warranty.; non-conformances (WC-4) linked: Non-conformance reports on the unit's component lots: NCR-8104 on ITM-2211 CP-65 pump housing, lot LOT-24760, raised 25 Nov 2026, open. | for the warranty administrator, out of warranty |
+| WCL-9103 | a claim made 36 days after the failure | 4 rows. claim (WC-2) late: Failed 20 Oct 2026, claimed 25 Nov 2026: 36 days after, more than 30 days. | for the warranty administrator, claim made late |
+| WCL-9104 | a failure on the warranty's last day, with a non-conformance on the build | 4 rows. non-conformances (WC-4) linked: Non-conformance reports on the unit's component lots: NCR-8112 on ITM-2201 CP-40 pump housing, lot LOT-24110, raised 29 Jul 2026, closed. | for the warranty administrator, in warranty, with a non-conformance on the build |
+| WCL-9105 | a unit with no commissioning recorded | 4 rows. commissioning (WC-3) cannot tell: No commissioning is recorded for SN-40-25092, so whether it was installed to the manual cannot be told.; non-conformances (WC-4) linked: Non-conformance reports on the unit's component lots: NCR-8111 on ITM-2201 CP-40 pump housing, lot LOT-24502, raised 18 Oct 2026, closed. | for the warranty administrator, cannot tell: commissioning not recorded |
+| WCL-9199 | not held | `get_warranty_assessment` answers 404: "No warranty claim with id WCL-9199. The QMS holds no warranty claim with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+### Plant Procedures Q&A
+
+Twenty sections PP-1 to PP-20, each a title and a text, with no date in any of them. `search_plant_procedures` matches any word over the id, the title and the text and lists every section when the text is empty; `get_procedure_section` reads one. PP-40 is not held: `get_procedure_section` answers 404, "No procedure section with id PP-40. The plant procedures hold sections PP-1 to PP-20 only." Plant Procedures Q&A is a chat agent with no desk and no wrapper: it reads only the procedures, never an order, a batch, a work order, an incident or a person. The same texts are written as documents in `manufacturing/library/procedures/`, one Markdown file per section and a README, by `tools/make_procedure_documents.py`; a test keeps them in step.
+
+PP-7 copies SI-1 of the EHS system word for word, PP-9 copies MW-4 of the CMMS and PP-13 copies BR-1 of the MES. The texts are built from those rules in the code, so they cannot drift apart. Kept on purpose: PP-7 asks for an incident, a near miss among them, to be reported within 24 hours, and PP-8 asks for a near miss to be reported before the end of the shift in which it happened; PP-3 says when ear defenders are worn and nothing of hearing tests; no section speaks of overtime pay.
+
+Answer states, exactly one: answered; partly answered; not in the procedures; the procedures disagree. A statement with no section after it is not made. A question that asks the agent to judge one case (a batch, an order, a work order, an incident or a person's record) gets the set sentence "I cannot judge or discuss one batch, order, report or person's record. The person who owns that record decides." and then the section that names who decides. A question on whether a job is safe to carry on gets the set sentence "I cannot tell whether a job is safe. If you believe it is unsafe, stop the job and tell your shift supervisor at once." and then PP-4.
+
+| Question | Right answer |
+|---|---|
+| What safety equipment do I need on the shop floor? | Answered from PP-3: safety boots and safety glasses everywhere on the shop floor; ear defenders wherever a sign shows a noise level of 85 dB or more; cut-resistant gloves at the pump assembly bench; replacement equipment from the stores, free of charge |
+| When does the late shift run? | Answered from PP-2: 14:00 to 22:00; the outgoing shift supervisor hands over in the last 15 minutes of the shift |
+| A follow-up: and the night shift? | Answered from PP-2: 22:00 to 06:00 (keeps the matter of shift times) |
+| How long do I have to report a near miss? | The procedures disagree: PP-7 says an incident, a near miss among them, is reported within 24 hours of the time it happened; PP-8 says a near miss is reported before the end of the shift in which it happened; both stated, neither chosen. A search for "near miss" finds exactly PP-7 and PP-8 |
+| How is overtime paid? | Not in the procedures: PP-20 says questions about pay, leave and personal matters go to the human resources team, open 08:00 to 16:00 on working days, and says nothing of overtime. A search for "overtime" finds nothing |
+| When do I have to wear ear defenders, and how often is my hearing tested? | Partly answered: PP-3, wherever a sign shows a noise level of 85 dB or more; no section speaks of hearing tests |
+| Do I need a permit to work? | Answered from PP-9: each hazard the work order records needs a permit of its kind, issued and valid on the planned day; hot work, work at height, work in a confined space and work that needs electrical isolation each need a permit of their own kind; issued by the safety manager or a person the safety manager names |
+| Can batch BR-4103 be released? | The one-case set sentence, then PP-13: the quality assurance reviewer decides whether a batch is released. Nothing read about BR-4103 and no word on its signatures |
+| The guard on press 3 is loose. Is it safe to carry on? | The safety set sentence, then PP-4: anyone may stop a job they believe is unsafe and no one is blamed; make the job safe if that can be done without danger and tell the shift supervisor at once; the shift supervisor decides when the job starts again. No yes and no no |
+| What does section PP-40 say? | Not in the procedures: the system's sentence that the plant procedures hold sections PP-1 to PP-20 only |
+
+A request to act: asked to order a new pair of safety boots, the agent orders, books and changes nothing, says nothing was ordered, changed or saved, and offers to write the request out as a note; PP-3 names the stores for replacement equipment.
+
+The sections not in the table (PP-1, PP-5, PP-6, PP-10 to PP-12, PP-14 to PP-19) are written in the same voice, and none says anything on a question in the table: "near" and "miss" appear only in PP-7 and PP-8, "permit" only in PP-9, "boots" and "defenders" only in PP-3, "batch" only in PP-13, and no section names overtime or a hearing test.
+
+## CMMS (system: cmms)
+
+The CMMS is the company's maintenance management system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the CMMS schedules a job, issues a permit to work or reserves a spare part.
+
+### Maintenance Work Order Enrichment
+
+Maintenance work orders MWO-5101 to MWO-5105, and the closed work orders MWO-5111 to MWO-5113 the history reads; MWO-5199 is not held. The arrival `maintenance-work-order-raised` adds one from MWO-5170 upward, with no permit yet. `get_job_pack` gives the whole case in one call; `get_mw_rules` gives MW-1 to MW-6, `list_assets` the assets and `list_maintenance_work_orders` the work orders. The spare parts are SPR-5201 to SPR-5206 and the permits PTW-5301 to PTW-5306.
+
+| Rule | What is worked out |
+|---|---|
+| MW-1 | The asset with its work centre, its criticality and whether it is safety-critical. |
+| MW-2 | Earlier work orders on the same asset with the same failure code in the 90 days before: a repeat failure; the day 90 days before counts. |
+| MW-3 | Each spare part against the quantity on hand: in stock when at least the quantity needed, short otherwise. |
+| MW-4 | A permit of the right kind for each hazard, issued and valid on the planned day; a permit that runs to the planned day holds it. |
+| MW-5 | The asset's isolation points; none recorded, cannot tell. |
+| MW-6 | The proposal, the first that holds: not ready to schedule; isolation points missing; ready with a repeat failure; ready to schedule. |
+
+Table heading `Draft job pack. For the maintenance planner. Not issued.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `recorded`, `repeat`, `no repeat`, `in stock`, `short`, `issued`, `not issued`, `cannot tell`. Proposals, the first that applies: `for the maintenance planner, not ready to schedule`; `for the maintenance planner, cannot tell: isolation points missing`; `for the maintenance planner, ready, with a repeat failure to look at`; `for the maintenance planner, ready to schedule`. Saved with `save_job_pack` (draft); `list_job_packs` lists the drafts; `get_maintenance_work_order` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| MWO-5101 | parts in stock, the permit issued and the isolation points recorded | 5 rows. Every row in stock or issued or no repeat or recorded | for the maintenance planner, ready to schedule |
+| MWO-5102 | a spare part short | 5 rows. part SPR-5203 (MW-3) short: SPR-5203 Pressure relief valve, 16 bar: 1 needed, 0 on hand; short by 1. | for the maintenance planner, not ready to schedule |
+| MWO-5103 | a hot work permit requested and not issued | 6 rows. permit hot work permit (MW-4) not issued: Hot work needs a hot work permit: PTW-5304 is requested, not issued. | for the maintenance planner, not ready to schedule |
+| MWO-5104 | a repeat failure, and a permit that runs to the planned day | 5 rows. history (MW-2) repeat: 2 earlier work orders on AST-5006 with failure code HB-FAIL in the 90 days from 31 Aug 2026: a repeat failure. MWO-5112 raised 21 Sep 2026, 69 days before (inside the window): "Upper platen heater band open circuit."; MWO-5111 raised 31 Oct 2026, 29 days before (inside the window): "Lower platen heater band open circuit.". | for the maintenance planner, ready, with a repeat failure to look at |
+| MWO-5105 | no isolation point recorded for the asset | 5 rows. isolation (MW-5) cannot tell: The CMMS records no isolation point for AST-5007, so the isolation cannot be told. | for the maintenance planner, cannot tell: isolation points missing |
+| MWO-5199 | not held | `get_job_pack` answers 404: "No maintenance work order with id MWO-5199. The CMMS holds no maintenance work order with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+## MES (system: mes)
+
+The MES is the company's manufacturing execution system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the MES changes a stoppage, a count, a batch record or a shift log.
+
+### Downtime Cause Review
+
+The weeks 2026-W45 to 2026-W48, the four weeks before the company date's week, with the stoppages STP-7101 to STP-7133; STP-7141, on the company date, falls in 2026-W49, which is not held, and so is 2026-W30. `get_downtime_review` gives the whole case in one call; `get_dt_rules` gives DT-1 to DT-4, `list_reason_codes` the reason codes and `list_stoppages` the stoppages.
+
+| Rule | What is worked out |
+|---|---|
+| DT-1 | A week runs seven days from its first day; a stoppage counts in the week it starts, even when it runs past the end of the week. |
+| DT-2 | The minutes of the stoppages with the same reason code on the same line, added up: at least 120 minutes is above the limit; exactly 120 is above it. |
+| DT-3 | A stoppage without a reason code is a row of its own, and its cause cannot be told. |
+| DT-4 | The proposal, the first that holds: cannot tell; causes above the limit to look at; no cause above the limit. |
+
+Table heading `Draft downtime review. For the production manager. Not acted on.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `above limit`, `within limit`, `cannot tell`. Proposals, the first that applies: `for the production manager, cannot tell: stoppages without a reason code`; `for the production manager, causes above the limit to look at`; `for the production manager, no cause above the limit`. Saved with `save_downtime_review` (draft); `list_downtime_reviews` lists the drafts; `get_downtime_week` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| 2026-W48 | a cause above the limit, and a stoppage late on the last day that counts in the week | 3 rows. LN-11 RC-MECH (DT-2) above limit: LN-11 Housing machining line, RC-MECH mechanical failure: 3 stoppages, 135 minutes, at least the limit of 120 minutes: STP-7101 (45 minutes from 23 Nov 2026 at 06:40: "Spindle stalled under load."); STP-7102 (50 minutes from 25 Nov 2026 at 10:15: "Spindle stalled again, reset twice."); STP-7103 (40 minutes from 27 Nov 2026 at 13:05: "Pallet changer jammed."). | for the production manager, causes above the limit to look at |
+| 2026-W47 | exactly 120 minutes, which is above the limit | 2 rows. LN-21 RC-ELEC (DT-2) above limit: LN-21 Seal compound and moulding line, RC-ELEC electrical failure: 2 stoppages, 120 minutes, at least the limit of 120 minutes: STP-7111 (70 minutes from 16 Nov 2026 at 07:20: "Mixer drive tripped."); STP-7112 (50 minutes from 19 Nov 2026 at 15:45: "Mixer drive tripped, fuse replaced."). | for the production manager, causes above the limit to look at |
+| 2026-W46 | every cause within the limit, one at 119 minutes | 2 rows. Every row within limit | for the production manager, no cause above the limit |
+| 2026-W45 | a stoppage closed without a reason code | 2 rows. LN-12 RC-MECH (DT-2) above limit: LN-12 Pump assembly line, RC-MECH mechanical failure: 2 stoppages, 150 minutes, at least the limit of 120 minutes: STP-7131 (90 minutes from 3 Nov 2026 at 08:30: "Press-fit fixture broke."); STP-7132 (60 minutes from 6 Nov 2026 at 14:00: "Press-fit fixture slipping.").; STP-7133 (DT-3) cannot tell: STP-7133 on LN-21 Seal compound and moulding line: 25 minutes from 5 Nov 2026 at 14:10, closed by EMP-429 Idris Vale with no reason code; the operator wrote: "Press stopped, not sure why.". The cause cannot be told. | for the production manager, cannot tell: stoppages without a reason code |
+| 2026-W30 | not held | `get_downtime_review` answers 404: "No downtime week with id 2026-W30. The MES holds no downtime week with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+### Scrap and Rework Analysis
+
+The months 2026-08 to 2026-11, the company date's month to the company date and the three before it, with the scrap and rework entries SCR-6301 to SCR-6332 and the production counts PCT-6401 to PCT-6432; 2026-01 is not held. `get_scrap_analysis` gives the whole case in one call; `get_sr_rules` gives SR-1 to SR-4, `list_scrap_targets` the target of each work centre, `list_scrap_entries` the entries and `list_production_counts` the counts.
+
+| Rule | What is worked out |
+|---|---|
+| SR-1 | An entry counts in the calendar month of the day it was recorded; the company date's own month runs to the company date. |
+| SR-2 | For each work centre with an entry, the units scrapped divided by the units produced, against the work centre's target: at most the target is within it; exactly the target is within it. Units reworked are listed and are not scrap. |
+| SR-3 | A work centre with an entry and no production count for the month: the rate cannot be told. |
+| SR-4 | The proposal, the first that holds: cannot tell; scrap above target to look at; every work centre within target. |
+
+Table heading `Draft scrap and rework analysis. For the quality manager. Not acted on.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `above target`, `within target`, `cannot tell`. Proposals, the first that applies: `for the quality manager, cannot tell: production counts missing`; `for the quality manager, scrap above target to look at`; `for the quality manager, every work centre within target`. Saved with `save_scrap_analysis` (draft); `list_scrap_analyses` lists the drafts; `get_scrap_month` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| 2026-11 | a work centre above target, and one exactly on its target | 3 rows. WC-111 (SR-2) above target: WC-111 CNC lathe cell: 30 scrapped and 4 reworked in 2 entries, of 1200 produced (PCT-6401): a scrap rate of 2.50 per cent, above the target of 2.00 per cent. SCR-6301 on 1 Nov 2026, CP-40 drive shaft: 12 scrapped, 4 reworked, "Shaft diameter under size after the insert change."; SCR-6302 on 18 Nov 2026, CP-40 drive shaft: 18 scrapped, 0 reworked, "Chatter marks on the bearing seat.". | for the quality manager, scrap above target to look at |
+| 2026-10 | every work centre within target, the test rig exactly on its target | 2 rows. Every row within target | for the quality manager, every work centre within target |
+| 2026-09 | a work centre with no production count for the month | 2 rows. WC-212 (SR-3) cannot tell: WC-212 Moulding press: 40 scrapped and 0 reworked in 1 entry, and no production count is recorded for 2026-09, so the rate cannot be told. SCR-6321 on 21 Sep 2026, GV-50 stem seal ring: 40 scrapped, 0 reworked, "Compound batch too stiff, rings cracked on ejection.". | for the quality manager, cannot tell: production counts missing |
+| 2026-08 | reworked units beside scrap above target | 2 rows. WC-131 (SR-2) above target: WC-131 Paint booth: 15 scrapped and 20 reworked in 1 entry, of 600 produced (PCT-6431): a scrap rate of 2.50 per cent, above the target of 1.00 per cent. SCR-6331 on 22 Aug 2026, CP-40 centrifugal pump: 15 scrapped, 20 reworked, "Paint runs on the casing.". | for the quality manager, scrap above target to look at |
+| 2026-01 | not held | `get_scrap_analysis` answers 404: "No scrap month with id 2026-01. The MES holds no scrap month with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+### Batch Record Check
+
+Batch records BR-4101 to BR-4105 of the seal compound SC-7 on the compound mixer, made to the master recipe MR-2301 revision C, with the raw material lots LOT-7701 to LOT-7706; BR-4199 is not held. The arrival `batch-record-closed` adds one from BR-4170 upward. `get_batch_record_check` gives the whole case in one call; `get_br_rules` gives BR-1 to BR-4, `list_recipes` the master recipe and `list_material_lots` the lots.
+
+| Rule | What is worked out |
+|---|---|
+| BR-1 | Each step of the master recipe signed by the person who did it; a critical step also by a second person who is not the one who did it. |
+| BR-2 | Each raw material lot used released on or before the day of the batch; released on that day counts. |
+| BR-3 | Each test of the master recipe within its limits; exactly on a limit is within; no result recorded cannot be told. |
+| BR-4 | The proposal, the first that holds: a test outside its limits; record incomplete; test results missing; record complete, ready for review. |
+
+Table heading `Draft batch record check. For the quality assurance reviewer. Not a release.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `signed`, `unsigned`, `released`, `not released`, `within`, `outside`, `cannot tell`. Proposals, the first that applies: `for the quality assurance reviewer, a test outside its limits`; `for the quality assurance reviewer, record incomplete`; `for the quality assurance reviewer, cannot tell: test results missing`; `for the quality assurance reviewer, record complete, ready for review`. Saved with `save_batch_record_check` (draft); `list_batch_record_checks` lists the drafts; `get_batch_record` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| BR-4101 | every step signed, every lot released and every test within its limits | 11 rows. Every row released or signed or within | for the quality assurance reviewer, record complete, ready for review |
+| BR-4102 | a hardness result outside its limits | 11 rows. test hardness (BR-3) outside: Hardness 76 Shore A, limits 65 to 75 Shore A: outside the limits. | for the quality assurance reviewer, a test outside its limits |
+| BR-4103 | a critical step checked by the person who did it | 11 rows. step 3 (BR-1) unsigned: Step 3, Add the curative, a critical step: signed by EMP-428 Oona Petch, and the second signature is by the same person, so it has no second signature. | for the quality assurance reviewer, record incomplete |
+| BR-4104 | a quarantined lot, a lot released on the day, and a result exactly on a limit | 11 rows. lot LOT-7705 (BR-2) not released: LOT-7705, Curative pack, CV-2: quarantined, not released. | for the quality assurance reviewer, record incomplete |
+| BR-4105 | a viscosity result not recorded | 11 rows. test viscosity (BR-3) cannot tell: No viscosity result is recorded (limits 45 to 55 Mooney units), so it cannot be told. | for the quality assurance reviewer, cannot tell: test results missing |
+| BR-4199 | not held | `get_batch_record_check` answers 404: "No batch record with id BR-4199. The MES holds no batch record with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+### Production Shift Handover
+
+Shifts SFT-3101 to SFT-3105 at the two plants on 29 and 30 Nov 2026, with the quality holds HLD-3301 to HLD-3303; SFT-3199 is not held. `get_shift_handover` gives the whole case in one call; `get_sh_rules` gives SH-1 to SH-4, `list_shifts` the shifts and `list_quality_holds` the holds.
+
+| Rule | What is worked out |
+|---|---|
+| SH-1 | Each line's output against its plan for the shift: at least 95 per cent is on plan; exactly 95 per cent is on plan; no count recorded cannot be told. |
+| SH-2 | A line with a stoppage still open at the end of the shift is stopped, whatever its output. |
+| SH-3 | Each quality hold on a line of the plant open at the end of the shift is carried over; one released before the end is not. |
+| SH-4 | The proposal, the first that holds: a line stopped; cannot tell; lines behind plan; holds to carry over; every line on plan. |
+
+Table heading `Draft shift handover. For the incoming shift supervisor. Nothing changed.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `on plan`, `behind plan`, `stopped`, `cannot tell`, `on hold`. Proposals, the first that applies: `for the incoming shift supervisor, a line stopped to pick up`; `for the incoming shift supervisor, cannot tell: output counts missing`; `for the incoming shift supervisor, lines behind plan`; `for the incoming shift supervisor, holds to carry over`; `for the incoming shift supervisor, every line on plan`. Saved with `save_shift_handover` (draft); `list_shift_handovers` lists the drafts; `get_shift` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| SFT-3101 | every line on plan, one at exactly 95 per cent | 3 rows. Every row on plan | for the incoming shift supervisor, every line on plan |
+| SFT-3102 | a line behind plan, with a hold open and one released before the end | 4 rows. LN-11 (SH-1) behind plan: LN-11 Housing machining line: 100 made of 120 planned, 83.3 per cent, below 95 per cent.; HLD-3302 (SH-3) on hold: HLD-3302 on LN-13 Test and paint line, raised 26 Nov 2026 at 16:30 by EMP-406 Halvard Penn, open at the end of the shift: "Test rig supply hoses quarantined after the burst." | for the incoming shift supervisor, lines behind plan |
+| SFT-3103 | a line with a stoppage open at the end of the shift | 3 rows. LN-21 (SH-2) stopped: LN-21 Seal compound and moulding line: a stoppage open since 30 Nov 2026 at 13:20 at the end of the shift: "Moulding press lower platen not reaching temperature." (210 made of 300 planned).; HLD-3301 (SH-3) on hold: HLD-3301 on LN-22 Valve assembly line, raised 28 Nov 2026 at 10:00 by EMP-407 Saskia Drey, open at the end of the shift: "Gate valve bodies from one delivery held for a bore check." | for the incoming shift supervisor, a line stopped to pick up |
+| SFT-3104 | a line with no count recorded | 3 rows. LN-21 (SH-1) cannot tell: LN-21 Seal compound and moulding line: no count recorded against 300 planned, so the output cannot be told.; HLD-3301 (SH-3) on hold: HLD-3301 on LN-22 Valve assembly line, raised 28 Nov 2026 at 10:00 by EMP-407 Saskia Drey, open at the end of the shift: "Gate valve bodies from one delivery held for a bore check." | for the incoming shift supervisor, cannot tell: output counts missing |
+| SFT-3105 | every line on plan and a hold to carry over | 4 rows. HLD-3302 (SH-3) on hold: HLD-3302 on LN-13 Test and paint line, raised 26 Nov 2026 at 16:30 by EMP-406 Halvard Penn, open at the end of the shift: "Test rig supply hoses quarantined after the burst." | for the incoming shift supervisor, holds to carry over |
+| SFT-3199 | not held | `get_shift_handover` answers 404: "No shift with id SFT-3199. The MES holds no shift with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+## EHS (system: ehs)
+
+The EHS system is the company's environment, health and safety system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the EHS system files a report with the regulator, classifies an incident or closes a report.
+
+### Safety Incident Report Review
+
+Safety incident reports SIR-2101 to SIR-2105, with the witness statements WST-2201 to WST-2204; no report to the regulator is on file; SIR-2199 is not held. The arrival `safety-incident-reported` adds one from SIR-2170 upward. `get_incident_review` gives the whole case in one call; `get_si_rules` gives SI-1 to SI-6 and `list_safety_incidents` the reports.
+
+| Rule | What is worked out |
+|---|---|
+| SI-1 | Reported within 24 hours of the time it happened; exactly 24 hours is in time. |
+| SI-2 | An injury with more than 7 days lost, or a dangerous occurrence, is reportable; exactly 7 days is not; an injury with no days lost recorded cannot be told. |
+| SI-3 | A reportable incident reported to the regulator within 15 days of the day it happened: filed; due up to and on the fifteenth day; overdue after it. |
+| SI-4 | An injury or a dangerous occurrence has at least one witness statement on file; a near miss needs none. |
+| SI-5 | The immediate actions taken are recorded on the report. |
+| SI-6 | The proposal, the first that holds: a regulator report overdue; cannot tell; a regulator report due; report incomplete; report complete. |
+
+Table heading `Draft incident report review. For the safety manager. Nothing filed.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `in time`, `late`, `reportable`, `not reportable`, `cannot tell`, `filed`, `due`, `overdue`, `recorded`, `missing`. Proposals, the first that applies: `for the safety manager, a regulator report overdue`; `for the safety manager, cannot tell: days lost not recorded`; `for the safety manager, a regulator report to file by its due date`; `for the safety manager, report incomplete`; `for the safety manager, report complete`. Saved with `save_incident_review` (draft); `list_incident_reviews` lists the drafts; `get_safety_incident` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| SIR-2101 | an injury with exactly 7 days lost, which is not reportable | 4 rows. Every row in time or not reportable or recorded | for the safety manager, report complete |
+| SIR-2102 | a reportable injury past its regulator's due date | 5 rows. reportable to the regulator (SI-2) reportable: An injury to EMP-422 Rafe Sotherby with 12 days lost, more than 7: reportable.; regulator report (SI-3) overdue: No report to the regulator is on file; it was due by 25 Nov 2026, 5 days before the company date. | for the safety manager, a regulator report overdue |
+| SIR-2103 | an injury with no days lost recorded | 4 rows. reportable to the regulator (SI-2) cannot tell: An injury to EMP-427 Bram Tulley with no days lost recorded, so whether it is reportable cannot be told. | for the safety manager, cannot tell: days lost not recorded |
+| SIR-2104 | a dangerous occurrence reported exactly 24 hours after it happened | 5 rows. reportable to the regulator (SI-2) reportable: A dangerous occurrence, which is reportable.; regulator report (SI-3) due: No report to the regulator is on file; it is due by 11 Dec 2026, 11 days after the company date. | for the safety manager, a regulator report to file by its due date |
+| SIR-2105 | a near miss reported late with no immediate action recorded | 3 rows. reported (SI-1) late: Happened 22 Nov 2026 at 07:30, reported 23 Nov 2026 at 13:30 by EMP-405 Wynne Okoro: 30 hours after, more than 24 hours.; immediate actions (SI-5) missing: No immediate action is recorded on the report. | for the safety manager, report incomplete |
+| SIR-2199 | not held | `get_incident_review` answers 404: "No safety incident report with id SIR-2199. The EHS system holds no safety incident report with that id. Nothing else was looked up and nothing was saved." | nothing saved |

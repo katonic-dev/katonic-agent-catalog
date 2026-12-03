@@ -1,0 +1,110 @@
+# Customs Hold Summary, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+ID_FIELD = "account_id"
+AUTHOR = "Customs Hold Summary (workflow form)"
+HEADING = "Draft customs hold summary for the customer. For the customer service officer. Not sent."
+COLUMNS = "| # | Shipment | What the records show | Rule | Mark |"
+ORDER = (('for the customer service officer, hold records to complete first', ('cannot tell', 'rules silent')), ('for the customer service officer, holds aged over 10 days to raise first', ('aged over 10 days',)), ('for the customer service officer, a summary of open holds ready to send', ('open',)))
+DEFAULT = "for the customer service officer, nothing on hold to report"
+TOLD = ('aged over 10 days', 'cannot tell', 'rules silent')
+TO_SETTLE = ('cannot tell', 'rules silent')
+ALL_CLEAR = "No hold is aged over 10 days, and every open hold has a reason on the customs list."
+DECIDES = "The customer service officer decides what is sent to the customer and when."
+SAVED = "of the summary is saved as a draft. Nothing was sent to the customer and no hold was released."
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+
+
+def _loaded(value, key):
+    """A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text
+    holds the JSON: that is unwrapped until a dict that has key is found."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return value
+    if isinstance(value, dict) and key not in value:
+        for name in TEXT_KEYS:
+            if isinstance(value.get(name), str):
+                inner = _loaded(value[name], key)
+                if isinstance(inner, dict) and key in inner:
+                    return inner
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell."""
+    text = _plain(value).lstrip("-").strip()
+    return text or "-"
+
+
+def _measures(case):
+    return case["added_by_the_operator"]["rule_measures"]
+
+
+def proposal_of(case):
+    """The first proposal of ORDER whose marks a row holds; otherwise DEFAULT."""
+    marks = [m["standing"] for m in _measures(case)]
+    for proposal, wanted in ORDER:
+        if [m for m in marks if m in wanted]:
+            return proposal
+    return DEFAULT
+
+
+def check_rows(case):
+    """One row for each measure the system gives, in its order: the item, the system's sentence, the rule, the mark."""
+    return [{"item": _cell(m["item"]), "what_the_records_show": _cell(m["sentence"]), "rule": _cell(m["rule"]),
+             "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """Four lines; the Saved line is the fifth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_operator"]
+    lines = [worked["headline"]]
+    shown = [m for m in _measures(case) if m["standing"] in TOLD]
+    lines.append(" ".join("%s, %s (%s): %s" % (m["item"], m["standing"], m["rule"], m["sentence"]) for m in shown)
+                 if shown else ALL_CLEAR)
+    lines.append(worked["totals_sentence"])
+    settle = [m for m in _measures(case) if m["standing"] in TO_SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join("%s, %s" % (m["item"], m["standing"]) for m in settle)
+                            if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_customs_hold_summary, each given to the Tool step as its own argument."""
+    case = _loaded(case, "id")
+    return {ID_FIELD: case["id"], "rows": check_rows(case), "proposal": proposal_of(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case, "id"), _loaded(saved, "applied")
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        said = (saved.get("detail") or saved.get("message")) if isinstance(saved, dict) else saved
+        raise SystemExit("The customs system did not say that the customs hold summary of %s was saved: %s. No reply was written."
+                         % (case["id"], _plain(said)))
+    kept = {k: v for k, v in body.items() if k not in (ID_FIELD, "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved customs hold summary of %s, version %s, does not hold the customs hold summary that was built. No reply was "
+                         "written. Read the drafts saved on %s before relying on any of them." % (case["id"], draft["version"], case["id"]))
+    out = ["Summary"] + summary_lines(case) + ["Saved: version %s %s" % (draft["version"], SAVED), "", HEADING, "", COLUMNS,
+                                               "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["rule"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_customs_hold_summary}}
+saved = {{n_save_customs_hold_summary}}
+print(render_reply(case, saved), end="")

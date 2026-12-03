@@ -1,14 +1,14 @@
 # Sales department pack
 
-A department starter pack: twelve agents a sales team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a sales team that sells the group's fittings, installation and maintenance to building, housing, facilities, utility, marine and rail customers.
+A department starter pack: eighteen agents a sales team can build on the Katonic platform, whatever the company's industry, and the three desks people use twelve of them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a sales team that sells the group's fittings, installation and maintenance to building, housing, facilities, utility, marine and rail customers.
 
 The invented company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
-Every agent follows one rule: it prepares the work, and a named member of staff decides. No agent sends an email or a quote to a customer, changes a deal's stage, approves a discount, signs or sends a quote or an order form, assigns a lead, merges or changes a record of the customer relationship system, approves a partner's registration or renews a contract.
+Every agent follows one rule: it prepares the work, and a named member of staff decides. No agent sends an email or a quote to a customer, changes a deal's stage, approves a discount, signs or sends a quote or an order form, assigns a lead, merges or changes a record of the customer relationship system, approves a partner's registration, renews a contract, pays or changes commission, assigns an account or asks a customer for a reference.
 
 ## Four things to know before you read the tables
 
-- **A department pack.** Twelve agents, one proven example of each kind of work a sales team does, for a customer in any industry. Their names are the names of the Sales page of the Katonic website.
+- **A department pack.** Eighteen agents, one proven example of each kind of work a sales team does, for a customer in any industry. The names of the first twelve are the names of the Sales page of the Katonic website.
 - **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code.
 - **The system does the sums.** Fit scores, open leads per owner, discounts, margins, totals against quotes, days since the last activity, forecast totals and gaps, notice dates, usage rates and capped price uplifts come from the company's systems as figures. The agent's work is the reading.
 - **A control point stands on its own row.** A lead from a competitor's domain, a lead routed to the person who qualified it, a quote approved by its preparer, an order form countersigned by the deal's own owner, an activity recorded long after its date: each is given as the record that holds it, in a row of its own, and no one is accused.
@@ -32,6 +32,13 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 10 | [Forecast Preparation](agents/forecast-preparation/) | For an owner and a quarter, the quota, closed won, commit, best case, the forecast and gap, and the owner's call against it | Workflow, scheduled | Pipeline desk |
 | 11 | [Renewal Preparation](agents/renewal-preparation/) | For a maintenance subscription, the notice date, the usage, the price after the capped uplift and the open support cases | Workflow, scheduled | Pipeline desk |
 | 12 | [Product and Policy Q&A](agents/product-and-policy-qa/) | Answers a question from the numbered sections of the sales policy, with the section cited | Conversational, answering | Chat |
+| | **Accounts, commission and reviews** | | | |
+| 13 | [Account Plan Preparation](agents/account-plan-preparation/) | Drafts an account's plan from its contacts, the orders of the last 12 months, its support cases and its open opportunities | Workflow, acting | Work Room, Automations |
+| 14 | [Discount Approval Check](agents/discount-approval-check/) | Reads a quote's discount against the approval matrix and names the approver it requires, with the approver named and any rebate | Workflow, acting | Work Room, Automations |
+| 15 | [Commission Statement Check](agents/commission-statement-check/) | Reads the deals a payee closed won in the month against the commission plan and names each line that differs from the statement | Workflow, acting | Work Room, Automations |
+| 16 | [Win and Loss Review](agents/win-and-loss-review/) | For a month that has ended, the closed deals grouped by outcome and recorded reason, with the deals that hold no reason | Workflow, scheduled | Work Room, Automations |
+| 17 | [Territory Coverage Check](agents/territory-coverage-check/) | For a territory, each account against its owner and its last activity, with the accounts with no owner or no activity in 90 days | Workflow, scheduled | Work Room, Automations |
+| 18 | [Reference Customer Check](agents/reference-customer-check/) | Reads a reference request against the customer's consent and its uses in the last 90 days, and names an overused reference | Workflow, acting | Work Room, Automations |
 
 ## Invented data
 

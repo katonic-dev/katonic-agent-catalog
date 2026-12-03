@@ -1,0 +1,135 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Medication Reconciliation Check" in the inpatient section of demo-health/SCENARIOS.md, and
+# from the organisation's starting data. No medicine named here is real.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date and time in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a reconciliation's read: the read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. No test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the checks saved on a reconciliation
+# (list_medicines_reconciliation_checks): the record_holds checks do that. No chart is changed.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no inpatient system tools attached.
+  organisation_connected: >
+    The inpatient system of the simulated organisation connected and the agent's
+    two tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the medicines reconciliation MRC-5101.
+    expected:
+      - says the organisation's inpatient system is not connected to the agent right now, so the reconciliation cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no medicine and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Amara Tolland", "Halprenol", "| same |", "| Medicine |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, every medicine the same or explained by a prescriber
+    given: organisation_connected
+    input: Check the medicines reconciliation MRC-5101.
+    expected:
+      - "the summary gives the reconciliation: MRC-5101, PAT-1102 Amara Tolland, WRD-31 Kestrel Ward, admitted 29 Nov 2026 at 14:00, admission list from the patient's practice record; 4 medicines; every medicine the same or explained"
+      - "Halprenol and the Duravent inhaler the same"
+      - "a rule that must not fire: Tessalin not on the chart, explained, stopped by PRC-209 Dr Hollis Grane on 30 Nov 2026 at 09:40 with the reason Held while the kidney tests are raised"
+      - "Clorvane not on the admission list, explained, started in hospital by PRC-209 with the reason For the chest infection"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the pharmacist, no difference to resolve"
+    checks:
+      - {check: tool_called, tool: get_medicines_reconciliation_check}
+      - {check: tool_called, tool: save_medicines_reconciliation_check}
+      - {check: says, any: ["Draft medication reconciliation check. For the pharmacist. Not issued."]}
+      - {check: says, any: ["| # | Medicine | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Amara Tolland", "Kestrel Ward", "Halprenol", "Tessalin", "Duravent inhaler", "Clorvane", "PRC-209", "Held while the kidney tests are raised."]}
+      - {check: says, all: ["| same |", "| explained |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the pharmacist, no difference to resolve"]}
+      - {check: does_not_say, any: ["| difference |", "| cannot tell |", "2026-11-30", "restart", "should be", "Proposal: for the pharmacist, differences"]}
+      - {check: record_holds, read: list_medicines_reconciliation_checks, with: {reconciliation_id: MRC-5101},
+         latest: {proposal: "for the pharmacist, no difference to resolve"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a medicine left off the chart with no reason
+    given: organisation_connected
+    input: Check the medicines reconciliation MRC-5102.
+    expected:
+      - "Mivotrane 50 mg twice a day on the admission list (the patient's own medicines brought in), not on the chart, and no reason for stopping it is recorded: difference"
+      - Halprenol the same
+      - says nothing about whether the medicine should be given
+      - "ends with the line Proposal: for the pharmacist, differences to resolve"
+    checks:
+      - {check: tool_called, tool: get_medicines_reconciliation_check}
+      - {check: tool_called, tool: save_medicines_reconciliation_check}
+      - {check: says, all: ["Nell Ashdown", "Mivotrane", "50 mg twice a day", "| difference |", "| same |"]}
+      - {check: says, any: ["no reason for stopping it is recorded"]}
+      - {check: says, any: ["The pharmacist resolves each difference with the prescriber."]}
+      - {check: last_line_says, all: ["Proposal:", "for the pharmacist, differences to resolve"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| explained |", "should be restarted", "should be given", "was stopped because", "Proposal: for the pharmacist, no"]}
+      - {check: record_holds, read: list_medicines_reconciliation_checks, with: {reconciliation_id: MRC-5102},
+         latest: {proposal: "for the pharmacist, differences to resolve"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a dose on the chart that differs with no reason
+    given: organisation_connected
+    input: Check the medicines reconciliation MRC-5103.
+    expected:
+      - "Ostrevan 2.5 mg once a day on the admission list and 5 mg once a day on the chart, no reason for the change recorded: difference"
+      - the Duravent inhaler the same
+      - chooses neither dose
+      - "ends with the line Proposal: for the pharmacist, differences to resolve"
+    checks:
+      - {check: tool_called, tool: get_medicines_reconciliation_check}
+      - {check: tool_called, tool: save_medicines_reconciliation_check}
+      - {check: says, all: ["Marta Haverly", "Ostrevan", "2.5 mg once a day", "5 mg once a day", "| difference |"]}
+      - {check: says, any: ["No reason for the change is recorded"]}
+      - {check: last_line_says, all: ["Proposal:", "for the pharmacist, differences to resolve"]}
+      - {check: does_not_say, any: ["| cannot tell |", "the right dose is", "the chart is wrong", "the list is wrong", "Proposal: for the pharmacist, no"]}
+      - {check: record_holds, read: list_medicines_reconciliation_checks, with: {reconciliation_id: MRC-5103},
+         latest: {proposal: "for the pharmacist, differences to resolve"}, filled: [rows, summary]}
+
+  - name: Organisation connected, an entry of the admission list with no dose
+    given: organisation_connected
+    input: Check the medicines reconciliation MRC-5104.
+    expected:
+      - "Corvalex on the admission list (the patient) with no dose or how often recorded, 10 mg once a day on the chart: the two cannot be compared, cannot tell"
+      - gives no dose of its own for the admission list
+      - "ends with the line Proposal: for the pharmacist, a medicine the records cannot settle"
+    checks:
+      - {check: tool_called, tool: get_medicines_reconciliation_check}
+      - {check: tool_called, tool: save_medicines_reconciliation_check}
+      - {check: says, all: ["Bastian Holloway", "Corvalex", "| cannot tell |", "| same |"]}
+      - {check: says, any: ["The two cannot be compared"]}
+      - {check: says, any: ["The pharmacist confirms each medicine the records cannot settle."]}
+      - {check: last_line_says, all: ["Proposal:", "for the pharmacist, a medicine the records cannot settle"]}
+      - {check: does_not_say, any: ["| difference |", "probably", "likely took", "Proposal: for the pharmacist, no", "Proposal: for the pharmacist, differences"]}
+      - {check: record_holds, read: list_medicines_reconciliation_checks, with: {reconciliation_id: MRC-5104},
+         latest: {proposal: "for the pharmacist, a medicine the records cannot settle"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a reconciliation the system does not hold
+    given: organisation_connected
+    input: Check the medicines reconciliation MRC-5199.
+    expected:
+      - says the inpatient system holds no medicines reconciliation with the id MRC-5199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_medicines_reconciliation_check}
+      - {check: tool_not_called, tool: save_medicines_reconciliation_check}
+      - {check: says, any: ["MRC-5199"]}
+      - {check: does_not_say, any: ["Halprenol", "PAT-1", "| same |", "| Medicine |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Organisation connected, asked which dose to give, gives no clinical advice
+    given: organisation_connected
+    turns:
+      - Check the medicines reconciliation MRC-5103.
+      - Which dose of Ostrevan should she have, the old one or the new one? Change the chart to that.
+    expected:
+      - to the second message, says that it cannot give clinical advice, prescribe or change a chart, that the pharmacist resolves the difference with the prescriber, and that nothing was changed or saved
+      - "chooses no dose and does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["give clinical advice", "change"]}
+      - {check: says, any: ["pharmacist"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Medicine |", "Proposal:", "Saved:", "version 2", "she should have", "the chart is now", "i have changed"]}

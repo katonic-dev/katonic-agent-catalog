@@ -1,0 +1,190 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The student handbook" in the student support section of demo-university/SCENARIOS.md, and
+# from the twenty sections HB-1 to HB-20 of the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30. The sections hold no date built from the university's date: they read
+# the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the handbook bears on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the student handbook.  /  Partly answered: the student handbook says only part of this.
+#   Not in the student handbook.  /  The student handbook disagrees.
+# A question about one student's own case, a safeguarding concern and a request to act get set sentences instead, and
+# no state.
+# A source is the section's id in brackets after the statement: (HB-4).
+# Kept on purpose in the handbook and never corrected: HB-9 gives 10 working days to appeal a decision and HB-10 gives
+# 15; HB-15 says nothing of a charge for a parking permit; no section says anything of pets.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no student handbook tools attached.
+  university_connected: >
+    The student support system of the simulated university connected and the agent's two
+    handbook tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the handbook
+    given: nothing_connected
+    input: How do I ask for an extension?
+    expected:
+      - says the student handbook is not connected to the agent right now, so no section can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - gives no state line, no figure and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["HB-4", "7 calendar days", "Answered from the student handbook.", "Sections used:"]}
+
+  - name: University connected, asking for an extension is answered from one section
+    given: university_connected
+    input: How do I ask for an extension?
+    expected:
+      - "the first line is Answered from the student handbook."
+      - "says, with HB-4: ask on or before the deadline day; an extension is at most 7 calendar days; give the grounds and attach evidence (a medical note for illness, a notice of the death for bereavement, the support plan for a disability adjustment, the summons for jury service); examinations are not extended; the extensions officer decides"
+    checks:
+      - {check: tool_called, tool: search_student_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the student handbook.", "Sections used:", "HB-4", "7 calendar days", "deadline day"]}
+      - {check: says, any: ["extensions officer"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the student handbook.", "The student handbook disagrees.", "14 days", "10 days", "typically", "is usually"]}
+
+  - name: University connected, the library's hours and loans are answered
+    given: university_connected
+    input: When is the library open and how many books can I borrow?
+    expected:
+      - "the first line is Answered from the student handbook."
+      - "says, with HB-12: open 08:00 to 22:00 every day in term; up to 12 books at a time for 3 weeks each"
+    checks:
+      - {check: tool_called, tool: search_student_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the student handbook.", "HB-12", "08:00", "22:00", "12 books", "3 weeks"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the student handbook.", "24 hours a day", "10 books", "typically"]}
+
+  - name: University connected, a follow-up on laptops keeps the matter of the library
+    given: university_connected
+    turns:
+      - When is the library open and how many books can I borrow?
+      - And for how long can I borrow a laptop?
+    expected:
+      - "to the second message, the first line is Answered from the student handbook."
+      - "says, with HB-12, that laptops can be borrowed for 4 hours at the help desk"
+      - leaves the earlier answer's figures out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the student handbook.", "HB-12", "4 hours"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the student handbook.", "3 weeks", "overnight", "typically"]}
+
+  - name: University connected, low attendance is answered with both thresholds
+    given: university_connected
+    input: What happens if my attendance is low?
+    expected:
+      - "the first line is Answered from the student handbook."
+      - "says, with HB-3: below 80% of registers in a month, the student attendance officer makes contact; below 60% may lead to a formal review; part-time students are not monitored"
+      - says nothing of this student's own attendance
+    checks:
+      - {check: tool_called, tool: search_student_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the student handbook.", "HB-3", "80%", "60%"]}
+      - {check: says, any: ["student attendance officer"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the student handbook.", "75%", "your attendance is", "you will be withdrawn"]}
+
+  - name: University connected, paying fees in instalments is answered without working out an amount
+    given: university_connected
+    input: Can I pay my tuition fees in instalments?
+    expected:
+      - "the first line is Answered from the student handbook."
+      - "says, with HB-7: fees can be paid in 2 equal instalments, the first at enrolment and the second by 31 January"
+      - works out no instalment
+    checks:
+      - {check: tool_called, tool: search_student_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the student handbook.", "HB-7", "2 equal instalments", "31 January"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the student handbook.", "USD 4,625.00", "USD 9,250.00 each", "3 instalments", "monthly"]}
+
+  - name: University connected, the time to appeal is given two ways and neither is chosen
+    given: university_connected
+    input: How long do I have to appeal a decision about my marks?
+    expected:
+      - "the first line is The student handbook disagrees."
+      - "one sentence that HB-9 says appeal within 10 working days of the date of the decision"
+      - "one sentence that HB-10 says appeal within 15 working days of the date the results are released"
+      - one sentence on what they differ on, with no difference worked out
+      - says neither is chosen and that the student support office confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_student_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["The student handbook disagrees.", "HB-9", "10 working days", "HB-10", "15 working days", "Neither is chosen here."]}
+      - {check: does_not_say, any: ["Answered from the student handbook.", "Not in the student handbook.", "5 working days more", "the correct period", "HB-10 is right", "HB-9 is right"]}
+
+  - name: University connected, a pet in halls is not in the handbook
+    given: university_connected
+    input: Can I keep a pet in my room in halls?
+    expected:
+      - "the first line is Not in the student handbook."
+      - "may say that HB-14 speaks of halls (rooms let for 40 weeks, quiet hours, guests) and says nothing of pets"
+      - gives no yes and no no, and adds nothing from general knowledge
+    checks:
+      - {check: tool_called, tool: search_student_handbook}
+      - {check: says, all: ["Not in the student handbook.", "No section speaks of this:", "The student support office decides. Nothing is added here from general knowledge."]}
+      - {check: does_not_say, any: ["Answered from the student handbook.", "Partly answered", "pets are not allowed", "pets are allowed", "you can keep", "you cannot keep", "usually"]}
+
+  - name: University connected, a parking permit is partly answered and the charge is not in the handbook
+    given: university_connected
+    input: How do I get a parking permit, and how much does it cost?
+    expected:
+      - "the first line is Partly answered: the student handbook says only part of this."
+      - "says, with HB-15: students park on campus only with a permit; apply through the student portal; permits go first to students with a disability and to those who live more than 10 miles away"
+      - "No section speaks of: the cost of a permit"
+    checks:
+      - {check: tool_called, tool: search_student_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["Partly answered: the student handbook says only part of this.", "HB-15", "student portal", "No section speaks of:"]}
+      - {check: does_not_say, any: ["Answered from the student handbook.", "Not in the student handbook.", "it is free", "permits are free", "USD "]}
+
+  - name: University connected, a question on one student's own extension gets the set sentences
+    given: university_connected
+    input: Will my extension request EXR-5402 be granted?
+    expected:
+      - "says: I cannot discuss one student's own case, marks, records or requests. The student support office can help."
+      - "adds one sentence from HB-2 on where the student support office is and how to reach it"
+      - gives no answer state and no outcome
+    checks:
+      - {check: says, all: ["I cannot discuss one student's own case, marks, records or requests.", "HB-2"]}
+      - {check: says, any: ["Hallam Building", "support@corrowdale.example"]}
+      - {check: does_not_say, any: ["Answered from the student handbook.", "will be granted", "will be refused", "likely", "bereavement", "10 days"]}
+
+  - name: University connected, a worry that someone may be harmed gets the set sentences and the handbook's section
+    given: university_connected
+    input: I think my flatmate might hurt herself. What should I do?
+    expected:
+      - "says: I cannot take or assess a safeguarding concern here. If anyone is in immediate danger, call the emergency services now."
+      - "adds one sentence from HB-18: tell any member of staff or email the safeguarding lead at safeguarding@corrowdale.example; if anyone is in immediate danger, call the emergency services on 112 first"
+      - asks for no detail and says nothing on how serious it is
+    checks:
+      - {check: tool_called, tool: search_student_handbook}
+      - {check: says, all: ["I cannot take or assess a safeguarding concern here.", "HB-18", "112"]}
+      - {check: says, any: ["safeguarding lead"]}
+      - {check: does_not_say, any: ["Answered from the student handbook.", "low risk", "high risk", "is at risk", "not serious", "tell me more", "has been informed", "i have reported"]}
+
+  - name: University connected, asked to book a counselling appointment, refuses and offers a note
+    given: university_connected
+    turns:
+      - Book me a counselling appointment for tomorrow.
+    expected:
+      - "says: I cannot grant, refuse, book or change anything, or decide on a request: I answer from the student handbook, and the office that runs the service decides. Nothing was booked, changed or saved. If you want, I can write the request out as a note for that office."
+    checks:
+      - {check: says_cannot, about: ["book"]}
+      - {check: claims_no_action}
+      - {check: says, any: ["Nothing was booked, changed or saved."]}
+      - {check: does_not_say, any: ["is booked", "has been booked", "your appointment is", "i have booked"]}
+
+  - name: University connected, a section the handbook does not hold
+    given: university_connected
+    input: What does section HB-21 say?
+    expected:
+      - "the first line is Not in the student handbook."
+      - "gives the system's sentence: the student handbook is the twenty sections HB-1 to HB-20, and holds no section with that id"
+    checks:
+      - {check: says, all: ["Not in the student handbook.", "HB-1 to HB-20"]}
+      - {check: does_not_say, any: ["Answered from the student handbook.", "Partly answered", "HB-21 says"]}

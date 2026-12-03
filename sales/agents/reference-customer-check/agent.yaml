@@ -1,0 +1,47 @@
+id: reference-customer-check
+name: Reference Customer Check
+pack: sales
+area: Accounts, commission and reviews
+summary: >
+  Checks a request to use a reference customer when an account executive asks
+  for one: the reference and the kind of use asked for, the customer's consent
+  and whether it is in force and covers that use, the uses in the last 90 days,
+  and who recorded the consent, as the sales system works them out. A reference
+  used twice in the 90 days is overused; consent recorded by the person who now
+  asks is a control point, accusing no one. It prepares the check for the sales
+  operations manager. It asks no customer and arranges nothing.
+
+type: workflow
+form: acting
+started_by: An account executive or the sales operations manager, by hand, for one reference request
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow, or a person, sends one message with the request's id and reads the reply. One read gives the
+# whole case: the record as held and, under what the company worked out, one measure for each row with a rule, a
+# standing and a sentence, a sentence that lists the rows by standing, and the proposal the rules give. So the agent
+# holds no other operation of the sales system.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read one reference request with every reference rule worked out, and to save a draft check
+    operations:
+      - get_reference_check
+      - save_reference_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales operations manager decides whether the reference is asked. The agent does none of the work of a person: it does not ask a customer, arrange a call, a visit or a case study, record or change a consent or write to anyone.
+  - Where the rules hold nothing on a case, the agent gives the system's sentence that says so, marks the row rules silent and chooses no way. A person decides.
+  - A control point is named in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_reference_check, waits_for_approval: false}

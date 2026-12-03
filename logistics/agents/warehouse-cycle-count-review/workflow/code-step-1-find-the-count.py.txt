@@ -1,0 +1,21 @@
+# Warehouse Cycle Count Review, Code step 1: the one cycle count in the message. The same text as find_count_id in step.py.
+import re
+
+RECORD_ID = r"\bCYC-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_count_id(message):
+    """The one cycle count id the message names. The id is taken by one pattern from anywhere in the message, so a bare id, a
+    sentence, "count_id: CYC-7601", "count_id CYC-7601" and the form as JSON all give it. The same id given twice is
+    one id. No id, or two different ids, stops the run."""
+    found = sorted(set(x.upper() for x in re.findall(RECORD_ID, str(message or ""), re.I)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one cycle count by its id, for example CYC-7601. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.count_id: read both.
+message = r'''$trigger.message $trigger.count_id'''
+print(find_count_id(message), end="")

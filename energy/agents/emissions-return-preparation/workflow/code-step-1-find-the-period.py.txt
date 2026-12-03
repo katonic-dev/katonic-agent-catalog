@@ -1,0 +1,38 @@
+# Emissions Return Preparation, Code step 1: the one period the message names. The same text as find_period in step.py.
+import re
+
+EXAMPLE = "2026-10"
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+NUMERIC = r"\b(20\d\d)-(\d{1,2})\b(?!-\d)"
+SLASHED = r"\b(\d{1,2})/(20\d\d)\b"
+WRITTEN = r"(?i)\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(20\d\d)\b"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_period(message):
+    """The one month the message names, as YYYY-MM, wherever it stands and however it is written: 2026-10, October 2026,
+    Oct 2026, 10/2026, after the form's field id (period: 2026-10 or period 2026-10), in the form as JSON
+    ({"period": "2026-10"}), or with the field again after it. A month given twice counts once. No month, or two
+    different ones, stop the run before any read."""
+    text, found = str(message or ""), []
+    months = [(int(y), int(m)) for y, m in re.findall(NUMERIC, text)]
+    months += [(int(y), int(m)) for m, y in re.findall(SLASHED, text)]
+    months += [(int(y), MONTHS.index(name.lower()) + 1) for name, y in re.findall(WRITTEN, text)]
+    for year, month in months:
+        if 1 <= month <= 12 and "%d-%02d" % (year, month) not in found:
+            found.append("%d-%02d" % (year, month))
+    if not found:
+        raise SystemExit("The message names no period. Give the month, for example %s. %s" % (EXAMPLE, NOTHING))
+    if len(found) > 1:
+        raise SystemExit("The message must name one period, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_period(message), end="")

@@ -1,0 +1,90 @@
+# Contractor Permit to Work Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Contractor Permit to Work Check (workflow form)"
+NO_GAP = "for the permit issuer, no gap found"
+GAP = "for the permit issuer, a gap to close before issue"
+SETTLE = "for the permit issuer, a record to settle first"
+DECIDES = "The permit issuer decides whether the permit is issued; this check issues no permit and applies no isolation."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _join(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def check_rows(case):
+    return [{"check": _plain(m["check"]), "what_the_records_show": _plain(m["sentence"]), "rule": m["rule"],
+             "source": _plain(m["source"]), "mark": m["standing"]} for m in case["added_by_the_utility"]["check_measures"]]
+
+
+def proposal(case):
+    standings = [m["standing"] for m in case["added_by_the_utility"]["check_measures"]]
+    if "gap" in standings:
+        return GAP
+    if "cannot be told" in standings:
+        return SETTLE
+    return NO_GAP
+
+
+def summary_lines(case):
+    """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    gaps = [m for m in worked["check_measures"] if m["standing"] == "gap"]
+    unknown = [m for m in worked["check_measures"] if m["standing"] == "cannot be told"]
+    lines = ["%s, %s: %s, %s, %s, received %s, planned start %s. Status: %s." % (
+        case["id"], case["contractor"], case["work"], case["place"], case["voltage"], worked["received_written_out"],
+        worked["planned_start_written_out"], str(case["status"]).replace("_", " "))]
+    lines.append(worked["standings_sentence"])
+    lines.append(" ".join("%s: %s" % (m["check"], m["sentence"]) for m in gaps) if gaps else "No check has a gap.")
+    lines.append(" ".join("%s: %s" % (m["check"], m["sentence"]) for m in unknown) if unknown else "Every check can be told from the records.")
+    tail = {GAP: " The gaps to close before issue: %s." % _join([m["check"] for m in gaps]) if gaps else "",
+            SETTLE: " The record to settle first: %s." % _join([m["check"] for m in unknown]) if unknown else "",
+            NO_GAP: ""}[proposal(case)]
+    lines.append(DECIDES + tail)
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_permit_check, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"request_id": case["id"], "rows": check_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the check that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The assets system did not say that the check of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
+                         "Read the checks on the request before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the check is saved as a draft. No permit was issued." % draft["version"],
+        "", "Draft permit check. For the permit issuer. Not issued.", "",
+        "| # | Check | What the records show | Rule | Source | Mark |", "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["check"], r["what_the_records_show"], r["rule"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_permit_request}}
+saved = {{n_save_permit_check}}
+print(render_reply(case, saved), end="")

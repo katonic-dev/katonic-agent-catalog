@@ -1,0 +1,45 @@
+id: slot-and-schedule-change-review
+name: Slot and Schedule Change Review
+pack: aviation
+area: Network planning
+summary: >
+  Reviews one schedule change request of the simulated airline against six
+  constraints: the slot at the departure and the arrival station, the curfew
+  at each, the connections at the home base and the aircraft rotation. A
+  movement at a curfew's end is allowed, and a connection exactly on the
+  minimum connection time holds. It prepares the review for the network
+  planning manager. It moves no flight and files or gives back no slot.
+
+type: workflow
+form: request-response
+started_by: The network planning manager asking for one change request, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the change request with its six constraints measured, each with a standing and a
+# sentence. So the agent holds no other operation and code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The airline's operations system, to read a schedule change request with its constraints measured, and to save a draft schedule change review
+    operations:
+      - get_schedule_change_review
+      - save_schedule_change_review
+
+demo_airline_systems: [operations]
+
+stops_for_a_person:
+  - The network planning manager decides whether a change goes ahead, and files or gives back any slot. The agent moves no flight and files no slot.
+  - Where no aircraft is assigned to the change, the agent marks the rotation cannot tell. The network planning manager has the record completed.
+  - The agent weighs no commercial reason for a change.
+
+# Saving a schedule change review is a draft kept with its author, a time and a version number. It leaves the schedule,
+# the slots and the flights as they were.
+changes:
+  - {tool: save_schedule_change_review, waits_for_approval: false}

@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a clock starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the date from the message and
+# the form, a Tool step reads the week's cash forecast input, Code steps write every row from the ledger's fields and sentences
+# and save the draft. The system already gives every finding, so there is no model step. Written by hand in the plain
+# form of docs/agent-folder-format.md.
+name: Cash Forecast Preparation
+agent: cash-forecast-preparation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run drafts the 13-week cash forecast from one week's input of receivables, payables and the payment calendar against the forecast rules FC-1 to FC-7, saves it as a draft and returns it for the treasury analyst at the receivables and planning desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # the treasury analyst starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a forecast
+  schedule:
+    in_words: At the start of each week at 08:00, for the week that starts that day. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and the ledger reads an empty date as the first day of the week that holds the company's date. On the company date, 30 Nov 2026, that is 30 Nov 2026.
+    cron: "0 8 * * 1"        # the first working day of each week at 08:00
+form:
+  # Not required. Left empty, it means the week that holds the company's date: the clock leaves it empty. The
+  # treasury analyst fills it in, as a date such as 23 Nov 2026, to have an earlier week's forecast prepared.
+  - {id: week_starting, label: Week starting (leave empty for this week), kind: text, required: false, example: 30 Nov 2026}
+message: "Prepare the cash forecast for the week starting {{week_starting}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (30 Nov 2026, the field left empty, 23 Nov 2026, 16 Nov 2026 and 9 Nov 2026). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the forecasts saved for a week, and no cash is moved. The draft of 23 Nov 2026 holds rows marked below minimum.
+  - Started once with 7 Dec 2026. The run ends at the step that reads the input, with the system's own words, and nothing is saved.
+  - Record what reaches the Request step when the field is left empty. Step 2 reads an empty field as no date, and the ledger reads the week that holds the company's date and names it.
+  - One real start by the clock, with the field empty. Record when it started, the week the result names and the run it made. Then pause the schedule.
+  - Record how the result reached the receivables and planning desk, or that it did not. The table has five columns and at least fourteen rows. Record whether the desk shows every cell of every row.
+  - The workflow's result is the last Code step's text, word for word.

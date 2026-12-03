@@ -1,0 +1,339 @@
+# The canvas of this workflow, in the form the workflow builder's YAML editor reads: the steps of workflow/README.md,
+# with the text of each Code step pasted whole, and each node named as the code's placeholders
+# name it, so nothing is replaced by hand. Written by demo-utility/tools/make_workflow_files.py from the folder.
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there,
+# press Apply, then open each Tool step and pick the tool on the utility's customer connection (OpenAPI).
+type: workflow_dag
+version: 1
+canvas:
+  width: 1940
+  height: 460
+nodes:
+  - id: n_trigger
+    kind: in
+    position:
+      x: 120
+      'y': 240
+    width: null
+    title: "Request"
+    sub: ''
+    badge: null
+    config:
+      inputs:
+        - id: proposal_id
+          type: text
+          label: "Disconnection proposal, for example DCN-0000"
+          required: true
+  - id: n_find_the_proposal
+    kind: code
+    position:
+      x: 380
+      'y': 240
+    width: null
+    title: "Find the proposal"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Disconnection Review, Code step 1: the one disconnection proposal id in the message. The same text as find_proposal_id in step.py.
+        import re
+
+        PROPOSAL_ID = r"\bDCN-\d{4}\b"
+        NOTHING = "Nothing was reviewed or saved."
+
+
+        def find_proposal_id(message):
+            """The one disconnection proposal the message names. No id, or two different ids, stops the run."""
+            found = sorted(set(re.findall(PROPOSAL_ID, message or "")))
+            if len(found) != 1:
+                raise SystemExit("The message must name one disconnection proposal by its id, for example DCN-4101. It names %s. %s"
+                                 % (", ".join(found) if found else "none", NOTHING))
+            return found[0]
+
+
+        # The message reaches the step as $trigger.message, the form's field as $trigger.proposal_id: read both.
+        message = r'''$trigger.message $trigger.proposal_id'''
+        print(find_proposal_id(message), end="")
+  - id: n_get_disconnection_proposal
+    kind: tool
+    position:
+      x: 640
+      'y': 240
+    width: null
+    title: "Read the proposal"
+    sub: ''
+    badge: null
+    config:
+      args: "{\"proposal_id\": \"$n_find_the_proposal.result\"}"
+  - id: n_build_the_review
+    kind: code
+    position:
+      x: 900
+      'y': 240
+    width: null
+    title: "Build the review"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Disconnection Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+        # The names of other steps are placeholders: put the ids of your own steps in their place.
+        import json
+
+        AUTHOR = "Disconnection Review (workflow form)"
+        NOTHING = "Nothing was reviewed or saved."
+        CLEAR = "for the credit manager, no protection found"
+        PROTECTED = "for the credit manager, a protected customer"
+        SETTLE = "for the credit manager, a record to settle first"
+        SHORT = "for the credit manager, the notice falls short"
+        MARKS = ("clear", "protected", "notice short", "cannot be told")
+        RULES = ("DR-1", "DR-2", "DR-3", "DR-4")
+        READ_KEYS = ("id", "status", "account_holder", "premises", "added_by_the_utility")
+        WORKED_KEYS = ("arrears_sentence", "rule_measures", "standings_sentence")
+        MEASURE_KEYS = ("rule", "rule_title", "standing", "sentence", "source")
+        DECIDES = "The credit manager decides whether the disconnection goes ahead; this review disconnects nobody and sends no notice."
+
+
+        def _loaded(value):
+            """A step's output as a Python value. Some steps hand it on as JSON text."""
+            return json.loads(value) if isinstance(value, str) else value
+
+
+        def _plain(value):
+            """One line of text: no line break, no run of spaces, no vertical bar."""
+            return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+        def checked_read(case, asked_for=""):
+            """The read of the proposal, held to the proposal asked for and to one measure for each rule, in order."""
+            case = _loaded(case)
+            if not isinstance(case, dict) or not case.get("id"):
+                raise SystemExit("The read of the disconnection proposal did not come back as one proposal. %s" % NOTHING)
+            if asked_for and case["id"] != asked_for:
+                raise SystemExit("The message names %s and the proposal that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+            missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+            if missing:
+                raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+            measures = case["added_by_the_utility"]["rule_measures"]
+            if tuple(m.get("rule") for m in measures) != RULES:
+                raise SystemExit("The read of %s does not give one measure for each protection rule, DR-1 to DR-4, in order. %s" % (case["id"], NOTHING))
+            for m in measures:
+                if [k for k in MEASURE_KEYS if not m.get(k)] or m["standing"] not in MARKS:
+                    raise SystemExit("The read gives %s of %s no measure the review can use. %s" % (m["rule"], case["id"], NOTHING))
+            return case
+
+
+        def review_rows(case, titled=False):
+            """One row for each rule. With titled, the first cell gives the rule's id and its title, as the table shows it."""
+            return [{"rule": "%s, %s" % (m["rule"], m["rule_title"]) if titled else m["rule"], "what_the_records_show": _plain(m["sentence"]),
+                     "source": _plain(m["source"]), "mark": m["standing"]} for m in case["added_by_the_utility"]["rule_measures"]]
+
+
+        def proposal(case):
+            standings = [m["standing"] for m in case["added_by_the_utility"]["rule_measures"]]
+            if "protected" in standings:
+                return PROTECTED
+            if "cannot be told" in standings:
+                return SETTLE
+            if "notice short" in standings:
+                return SHORT
+            return CLEAR
+
+
+        def summary_lines(case):
+            """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+            worked = case["added_by_the_utility"]
+            measures = worked["rule_measures"]
+            protects = [m for m in measures if m["standing"] == "protected"]
+            other = [m for m in measures if m["standing"] in ("cannot be told", "notice short")]
+            lines = ["%s, status %s. %s" % (case["id"], str(case["status"]).replace("_", " "), worked["arrears_sentence"]),
+                     worked["standings_sentence"],
+                     " ".join("Protected under %s: %s" % (m["rule"], m["sentence"]) for m in protects) if protects else "No rule protects the customer.",
+                     " ".join("%s, %s: %s" % (m["rule"], m["standing"], m["sentence"]) for m in other) if other else
+                     "Every rule can be told from the records, and the notices meet DR-4."]
+            lines.append(DECIDES)
+            return [_plain(line) for line in lines]
+
+
+        def save_body(case):
+            """The fields of save_disconnection_review, each given to the Tool step as its own argument."""
+            case = _loaded(case)
+            return {"proposal_id": case["id"], "rows": review_rows(case), "proposal": proposal(case),
+                    "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+        true, false, null = True, False, None   # a value pasted as JSON is then still Python
+        case = {{n_get_disconnection_proposal}}
+        print(json.dumps(save_body(checked_read(case, "$n_find_the_proposal.result"))), end="")
+  - id: n_save_disconnection_review
+    kind: tool
+    position:
+      x: 1160
+      'y': 240
+    width: null
+    title: "Save the draft"
+    sub: ''
+    badge: null
+    config:
+      args: "{\"proposal_id\": \"$n_find_the_proposal.result\", \"rows\": \"$n_build_the_review.json.rows\", \"proposal\": \"$n_build_the_review.json.proposal\", \"summary\": \"$n_build_the_review.json.summary\", \"drafted_by\": \"$n_build_the_review.json.drafted_by\"}"
+  - id: n_write_the_reply
+    kind: code
+    position:
+      x: 1420
+      'y': 240
+    width: null
+    title: "Write the reply"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Disconnection Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+        # The names of other steps are placeholders: put the ids of your own steps in their place.
+        import json
+
+        AUTHOR = "Disconnection Review (workflow form)"
+        CLEAR = "for the credit manager, no protection found"
+        PROTECTED = "for the credit manager, a protected customer"
+        SETTLE = "for the credit manager, a record to settle first"
+        SHORT = "for the credit manager, the notice falls short"
+        DECIDES = "The credit manager decides whether the disconnection goes ahead; this review disconnects nobody and sends no notice."
+
+
+        def _loaded(value):
+            """A step's output as a Python value. Some steps hand it on as JSON text."""
+            return json.loads(value) if isinstance(value, str) else value
+
+
+        def _plain(value):
+            """One line of text: no line break, no run of spaces, no vertical bar."""
+            return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+        def review_rows(case, titled=False):
+            """One row for each rule. With titled, the first cell gives the rule's id and its title, as the table shows it."""
+            return [{"rule": "%s, %s" % (m["rule"], m["rule_title"]) if titled else m["rule"], "what_the_records_show": _plain(m["sentence"]),
+                     "source": _plain(m["source"]), "mark": m["standing"]} for m in case["added_by_the_utility"]["rule_measures"]]
+
+
+        def proposal(case):
+            standings = [m["standing"] for m in case["added_by_the_utility"]["rule_measures"]]
+            if "protected" in standings:
+                return PROTECTED
+            if "cannot be told" in standings:
+                return SETTLE
+            if "notice short" in standings:
+                return SHORT
+            return CLEAR
+
+
+        def summary_lines(case):
+            """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+            worked = case["added_by_the_utility"]
+            measures = worked["rule_measures"]
+            protects = [m for m in measures if m["standing"] == "protected"]
+            other = [m for m in measures if m["standing"] in ("cannot be told", "notice short")]
+            lines = ["%s, status %s. %s" % (case["id"], str(case["status"]).replace("_", " "), worked["arrears_sentence"]),
+                     worked["standings_sentence"],
+                     " ".join("Protected under %s: %s" % (m["rule"], m["sentence"]) for m in protects) if protects else "No rule protects the customer.",
+                     " ".join("%s, %s: %s" % (m["rule"], m["standing"], m["sentence"]) for m in other) if other else
+                     "Every rule can be told from the records, and the notices meet DR-4."]
+            lines.append(DECIDES)
+            return [_plain(line) for line in lines]
+
+
+        def save_body(case):
+            """The fields of save_disconnection_review, each given to the Tool step as its own argument."""
+            case = _loaded(case)
+            return {"proposal_id": case["id"], "rows": review_rows(case), "proposal": proposal(case),
+                    "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+        def render_reply(case, saved):
+            """The reply in the shape the instructions set, written only when the system says the review that was built was saved."""
+            case, saved = _loaded(case), _loaded(saved)
+            body = save_body(case)
+            draft = saved.get("draft") if isinstance(saved, dict) else None
+            if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+                raise SystemExit("The customer system did not say that the review of %s was saved. No reply was written. %s"
+                                 % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+            kept = {k: v for k, v in body.items() if k != "drafted_by"}
+            if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+                raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                                 "Read the reviews on the proposal before relying on any of them." % (case["id"], draft["version"]))
+            out = ["Summary"] + summary_lines(case) + [
+                "Saved: version %s of the review is saved as a draft. Nobody was disconnected." % draft["version"],
+                "", "Draft disconnection review. For the credit manager. Not issued.", "",
+                "| # | Protection | What the records show | Source | Mark |", "|---|---|---|---|---|"]
+            out += ["| %d | %s | %s | %s | %s |" % (n, r["rule"], r["what_the_records_show"], r["source"], r["mark"])
+                    for n, r in enumerate(review_rows(case, True), start=1)]
+            return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+        true, false, null = True, False, None   # a value pasted as JSON is then still Python
+        case = {{n_get_disconnection_proposal}}
+        saved = {{n_save_disconnection_review}}
+        print(render_reply(case, saved), end="")
+  - id: n_output
+    kind: out
+    position:
+      x: 1680
+      'y': 240
+    width: null
+    title: "Result"
+    sub: ''
+    badge: null
+    config:
+      shape: "$n_write_the_reply.result"
+      sideEffect: "none"
+edges:
+  - id: e1
+    source: n_trigger
+    target: n_find_the_proposal
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e2
+    source: n_find_the_proposal
+    target: n_get_disconnection_proposal
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e3
+    source: n_get_disconnection_proposal
+    target: n_build_the_review
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e4
+    source: n_build_the_review
+    target: n_save_disconnection_review
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e5
+    source: n_save_disconnection_review
+    target: n_write_the_reply
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e6
+    source: n_write_the_reply
+    target: n_output
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null

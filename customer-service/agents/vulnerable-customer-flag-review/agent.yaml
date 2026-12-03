@@ -1,0 +1,50 @@
+id: vulnerable-customer-flag-review
+name: Vulnerable Customer Flag Review
+pack: customer-service
+area: Quality and knowledge
+summary: >
+  For one conversation with a customer, reads it whole and proposes, for the
+  customer service lead to decide, whether the customer may need a vulnerable
+  customer flag: each indicator with the line the customer, or a person
+  speaking for them, said it in, and the handling step of each indicator word
+  for word. A part not recorded cannot be told, a flag already on file is never
+  doubled, and a risk of harm goes to the lead the same day. It sets no flag and
+  never labels the customer.
+
+type: workflow
+form: acting
+started_by: A team leader or the customer service lead, with the conversation to review
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the conversation and reads the
+# reply. One read gives the conversation whole, line by line, the two rows the
+# records settle and the indicators with their handling steps. The workflow's
+# one model step reads which indicator a line holds; code checks that answer
+# against the lines. So the agent holds no other operation.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read one conversation whole with the vulnerable customer rules, and to save a draft review
+    operations:
+      - get_vulnerable_customer_flag_review
+      - save_vulnerable_customer_flag_review
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The customer service lead decides whether a flag is set. The agent proposes one and never sets it, and the customer is never told of a flag by this review.
+  - A line that could be read two ways is named as read, with the line in full, and the lead decides.
+  - A risk of harm is marked urgent so that the lead is told the same day. The agent contacts no one.
+  - A part of the conversation not recorded cannot be read. The agent says so and guesses nothing about it.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It sets no flag and tells the customer nothing.
+changes:
+  - {tool: save_vulnerable_customer_flag_review, waits_for_approval: false}

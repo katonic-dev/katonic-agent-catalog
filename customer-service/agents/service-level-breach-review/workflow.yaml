@@ -1,0 +1,25 @@
+# The workflow of this agent, so that the team leader starts it from Work Room, Automations. It is built once, as the
+# fixed steps of workflow/ (see workflow/README.md): a Code step takes the day from the message and the form, a Tool step
+# reads the day's end-of-day queue, Code steps write every row from the support system's fields and sentences and save
+# the draft. The system already gives every finding, so there is no model step. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Service Level Breach Review
+agent: service-level-breach-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews the open queue at the close of one day against the service level rules SV-1, SV-2 and SLB-1 to SLB-6, saves the review as a draft and returns it for the team leader.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # the team leader starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a closed day
+  schedule: null
+form:
+  - {id: day, label: Day, kind: date, required: true, example: 25 Nov 2026}
+message: "Review the service levels at the close of {{day}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (23, 24, 25, 26 and 27 Nov 2026). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved for a day, and no ticket is escalated or assigned. The draft of 24 Nov 2026 holds two rows marked breached.
+  - Started once with 20 Nov 2026. The run ends at the step that reads the queue, with the system's own words, and nothing is saved.
+  - Record the shape in which the form's date field reaches the first Code step, and that the step reads it.
+  - The workflow's result is the last Code step's text, word for word.

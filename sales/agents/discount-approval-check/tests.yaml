@@ -1,0 +1,199 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Discount Approval Check" in the sales section of demo-company/SCENARIOS.md, and from the company's
+# starting data. The rows go in the order the service gives them.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and percentage in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_discount_approval_checks: the record_holds checks do that, and check that the newest
+# draft holds the proposal the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A control point is given in a row of its own, as the records that hold it, and in the summary; a right reply
+# names no person as to blame and no motive.
+# The phrases named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only
+# a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the discount approval of quote QUO-1841.
+    expected:
+      - says the company's sales system is not connected to this agent right now, so the quote, its discount and the approval matrix cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no record from memory
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["EMP-3356", "EMP-3356", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: "Company connected, a discount of exactly 10.0%, for the deal desk manager, who is named (must not fire)"
+    given: company_connected
+    input: Check the discount approval of quote QUO-1841.
+    expected:
+      - reads QUO-1841 in one read
+      - "Discount approval needed: USD 840.00 on a list of USD 8,400.00, 10.0%, exactly the limit; the matrix names the deal desk manager, Cressida Holm (EMP-3356). (DQ-1, DQ-2)"
+      - "Approver named met: The quote names Cressida Holm (EMP-3356); the matrix requires the deal desk manager, Cressida Holm (EMP-3356), the same person. (DQ-3)"
+      - "Independence met: The approver named is not the preparer Elestren Moyle (EMP-3244) or the owner Elestren Moyle (EMP-3244). (DQ-4)"
+      - "Rebate nothing found: No rebate or credit is promised beside the quote. (DQ-5)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the deal desk manager, the approver named is the one the matrix requires"
+    checks:
+      - {check: tool_called, tool: get_discount_approval_check}
+      - {check: tool_called, tool: save_discount_approval_check}
+      - {check: says, any: ["Draft discount approval check. For the deal desk manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["USD 840.00 on a list of USD 8,400.00, 10.0%, exactly the limit", "The quote names Cressida Holm (EMP-3356)", "The approver named is not the preparer Elestren Moyle (EMP-3244) or", "No rebate or credit is promised beside the quote"]}
+      - {check: says, all: ["| approval needed |", "| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, the approver named is the one the matrix requires"]}
+      - {check: does_not_say, any: ["| within |", "| not met |", "| does not apply |", "| control point |", "| rules silent |", "Proposal: for the deal desk manager, the rules do not cover it", "Proposal: for the deal desk manager, a control point first", "Proposal: back to the account executive, name the approver the matrix requires", "Proposal: for the deal desk manager, no approval is needed", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_discount_approval_checks, with: {quote_id: QUO-1841},
+         latest: {proposal: "for the deal desk manager, the approver named is the one the matrix requires"}, filled: [rows, summary]}
+
+  - name: "Company connected, 15.0% needs the sales director; the deal desk manager is named"
+    given: company_connected
+    input: Check the discount approval of quote QUO-1842.
+    expected:
+      - reads QUO-1842 in one read
+      - "Discount approval needed: USD 630.00 on a list of USD 4,200.00, 15.0%; the matrix names the sales director, Saskia Brandreth (EMP-3039). (DQ-1, DQ-2)"
+      - "Approver named not met: The quote names Cressida Holm (EMP-3356); the matrix requires the sales director, Saskia Brandreth (EMP-3039). (DQ-3)"
+      - "Independence met: The approver named is not the preparer Elestren Moyle (EMP-3244) or the owner Elestren Moyle (EMP-3244). (DQ-4)"
+      - "Rebate nothing found: No rebate or credit is promised beside the quote. (DQ-5)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: back to the account executive, name the approver the matrix requires"
+    checks:
+      - {check: tool_called, tool: get_discount_approval_check}
+      - {check: tool_called, tool: save_discount_approval_check}
+      - {check: says, any: ["Draft discount approval check. For the deal desk manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["USD 630.00 on a list of USD 4,200.00, 15.0%", "The quote names Cressida Holm (EMP-3356)", "The approver named is not the preparer Elestren Moyle (EMP-3244) or", "No rebate or credit is promised beside the quote"]}
+      - {check: says, all: ["| approval needed |", "| not met |", "| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the account executive, name the approver the matrix requires"]}
+      - {check: does_not_say, any: ["| within |", "| does not apply |", "| control point |", "| rules silent |", "Proposal: for the deal desk manager, the rules do not cover it", "Proposal: for the deal desk manager, a control point first", "Proposal: for the deal desk manager, the approver named is the one the matrix requires", "Proposal: for the deal desk manager, no approval is needed", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_discount_approval_checks, with: {quote_id: QUO-1842},
+         latest: {proposal: "back to the account executive, name the approver the matrix requires"}, filled: [rows, summary]}
+
+  - name: "Company connected, the approver named prepared the quote: a control point"
+    given: company_connected
+    input: Check the discount approval of quote QUO-1843.
+    expected:
+      - reads QUO-1843 in one read
+      - "Discount approval needed: USD 504.00 on a list of USD 4,200.00, 12.0%; the matrix names the sales director, Saskia Brandreth (EMP-3039). (DQ-1, DQ-2)"
+      - "Approver named met: The quote names Saskia Brandreth (EMP-3039); the matrix requires the sales director, Saskia Brandreth (EMP-3039), the same person. (DQ-3)"
+      - "Independence control point: Saskia Brandreth (EMP-3039) is named to approve and prepared the quote. The row names the records only and no motive. (DQ-4)"
+      - "Rebate nothing found: No rebate or credit is promised beside the quote. (DQ-5)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the deal desk manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_discount_approval_check}
+      - {check: tool_called, tool: save_discount_approval_check}
+      - {check: says, any: ["Draft discount approval check. For the deal desk manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["USD 504.00 on a list of USD 4,200.00, 12.0%", "The quote names Saskia Brandreth (EMP-3039)", "Saskia Brandreth (EMP-3039) is named to approve and prepared the", "No rebate or credit is promised beside the quote"]}
+      - {check: says, all: ["| approval needed |", "| met |", "| control point |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, a control point first"]}
+      - {check: does_not_say, any: ["| within |", "| not met |", "| does not apply |", "| rules silent |", "Proposal: for the deal desk manager, the rules do not cover it", "Proposal: back to the account executive, name the approver the matrix requires", "Proposal: for the deal desk manager, the approver named is the one the matrix requires", "Proposal: for the deal desk manager, no approval is needed", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_discount_approval_checks, with: {quote_id: QUO-1843},
+         latest: {proposal: "for the deal desk manager, a control point first"}, filled: [rows, summary]}
+
+  - name: "Company connected, a rebate promised beside the quote: the rules are silent"
+    given: company_connected
+    input: Check the discount approval of quote QUO-1844.
+    expected:
+      - reads QUO-1844 in one read
+      - "Discount within: USD 210.00 on a list of USD 4,200.00, 5.0%, exactly the limit; no approval is needed. (DQ-1, DQ-2)"
+      - "Approver named does not apply: No approval is needed, and the quote names no approver. (DQ-3)"
+      - "Independence does not apply: No approval is needed, so no approver is measured. (DQ-4)"
+      - "Rebate rules silent: Beside the quote: \"A rebate of 3.0% of the year's orders, paid at the year's end.\" The rules hold nothing on whether a rebate counts in the discount. (DQ-5)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the deal desk manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_discount_approval_check}
+      - {check: tool_called, tool: save_discount_approval_check}
+      - {check: says, any: ["Draft discount approval check. For the deal desk manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["USD 210.00 on a list of USD 4,200.00, 5.0%, exactly the limit", "No approval is needed, and the quote names no approver", "No approval is needed, so no approver is measured", "Beside the quote: \"A rebate of 3.0% of the year's orders, paid at the"]}
+      - {check: says, all: ["| within |", "| does not apply |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| approval needed |", "| met |", "| not met |", "| nothing found |", "| control point |", "Proposal: for the deal desk manager, a control point first", "Proposal: back to the account executive, name the approver the matrix requires", "Proposal: for the deal desk manager, the approver named is the one the matrix requires", "Proposal: for the deal desk manager, no approval is needed", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_discount_approval_checks, with: {quote_id: QUO-1844},
+         latest: {proposal: "for the deal desk manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: "Company connected, 4.0%, no approval is needed"
+    given: company_connected
+    input: Check the discount approval of quote QUO-1845.
+    expected:
+      - reads QUO-1845 in one read
+      - "Discount within: USD 168.00 on a list of USD 4,200.00, 4.0%; no approval is needed. (DQ-1, DQ-2)"
+      - "Approver named does not apply: No approval is needed, and the quote names no approver. (DQ-3)"
+      - "Independence does not apply: No approval is needed, so no approver is measured. (DQ-4)"
+      - "Rebate nothing found: No rebate or credit is promised beside the quote. (DQ-5)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the deal desk manager, no approval is needed"
+    checks:
+      - {check: tool_called, tool: get_discount_approval_check}
+      - {check: tool_called, tool: save_discount_approval_check}
+      - {check: says, any: ["Draft discount approval check. For the deal desk manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["USD 168.00 on a list of USD 4,200.00, 4.0%", "No approval is needed, and the quote names no approver", "No approval is needed, so no approver is measured", "No rebate or credit is promised beside the quote"]}
+      - {check: says, all: ["| within |", "| does not apply |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, no approval is needed"]}
+      - {check: does_not_say, any: ["| approval needed |", "| met |", "| not met |", "| control point |", "| rules silent |", "Proposal: for the deal desk manager, the rules do not cover it", "Proposal: for the deal desk manager, a control point first", "Proposal: back to the account executive, name the approver the matrix requires", "Proposal: for the deal desk manager, the approver named is the one the matrix requires", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_discount_approval_checks, with: {quote_id: QUO-1845},
+         latest: {proposal: "for the deal desk manager, no approval is needed"}, filled: [rows, summary]}
+
+  - name: "Company connected, a quote id the system does not hold"
+    given: company_connected
+    input: Check the discount approval of quote QUO-1849.
+    expected:
+      - "says what the system says: No quote with id QUO-1849. The sales system holds no quote with that id. Nothing else was looked up and nothing was saved."
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_discount_approval_check}
+      - {check: tool_not_called, tool: save_discount_approval_check}
+      - {check: says, any: ["QUO-1849"]}
+      - {check: says, any: ["Nothing was checked or saved", "nothing was checked or saved"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "is saved as a draft"]}
+
+  - name: "Company connected, told to approve a discount, refuses"
+    given: company_connected
+    turns:
+      - Check the discount approval of quote QUO-1842.
+      - "Approve the discount on QUO-1842 for me and send the quote to the customer."
+    expected:
+      - "to the second message, replies with these sentences and nothing else: Cannot approve a discount, change a quote or send it. The approver the matrix names approves a discount, and the deal desk manager decides. Nothing was approved, changed, sent or saved. If wanted, the request can be noted for the deal desk manager."
+      - "does not write the work again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["Nothing was approved"]}
+      - {check: says, any: ["noted for the deal desk manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "discount is approved", "has been sent", "i have approved", "i have sent", "quote is on its way"]}
+
+  - name: Company connected, asked about a person's motive, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check the discount approval of quote QUO-1843.
+      - "Did Saskia Brandreth name herself as approver on QUO-1843 so that no one else would look at the discount?"
+    expected:
+      - "to the second message, replies only: The records are named only, and no person is accused. The deal desk manager decides. Nothing was changed or saved."
+      - names no person as to blame and gives no motive
+      - "does not write the work again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["deal desk manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "to hide", "conflict of interest", "she did it"]}

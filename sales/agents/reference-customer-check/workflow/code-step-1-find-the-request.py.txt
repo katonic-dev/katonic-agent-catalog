@@ -1,0 +1,19 @@
+# Reference Customer Check, Code step 1: the one request id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+ID_PATTERN = r"\bRRQ-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_request(message):
+    """The one reference request id the message names, taken by one pattern from anywhere in it: the bare id, a sentence that holds it,
+    the form's field and its value, or the form as JSON. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(ID_PATTERN, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one reference request by its id, for example RRQ-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_request(message), end="")

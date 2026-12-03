@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import date
 
 from . import seed_meter_reads
+from . import seed_meter_rollout
 from .seed_common import at, d_ago
 from .seed_network import USAGE_POINTS
 
@@ -72,8 +73,9 @@ def build_meter(today: date) -> dict:
         events[eid] = {"id": eid, "meter_id": meter, "usage_point_id": meters[meter]["usage_point_id"], "kind": kind,
                        "at": when, "text": EVENT_TEXT[kind], "source": "the head-end system"}
     reads = seed_meter_reads.build_meter_reads(today)
-    return {"md_meters": meters, **reads, "md_events": {**events, **reads["md_events"]}}
+    return {"md_meters": meters, **reads, "md_events": {**events, **reads["md_events"]},
+            **seed_meter_rollout.build_meter_rollout(today)}
 
 
 def counts(d: dict) -> dict:
-    return {"meters": len(d.get("md_meters", {})), "meter events": len(d.get("md_events", {})), **seed_meter_reads.counts(d)}
+    return {"meters": len(d.get("md_meters", {})), "meter events": len(d.get("md_events", {})), **seed_meter_reads.counts(d), **seed_meter_rollout.counts(d)}

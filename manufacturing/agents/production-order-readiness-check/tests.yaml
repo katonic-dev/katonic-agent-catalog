@@ -1,0 +1,414 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Production Order Readiness Check" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_readiness_checks): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no ERP tools attached.
+  company_connected: The ERP of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Check production order PRO-7101 before release.
+  expected:
+  - says the company's ERP is not connected to the agent right now, so the production order cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - ITM-2207
+    - exactly the quantity needed, which is enough
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every component, tool and operation ready, one component exactly enough
+  given: company_connected
+  input: Check production order PRO-7101 before release.
+  expected:
+  - reads PRO-7101 in one read
+  - 'the summary gives: PRO-7101: 20 of ITM-1001 CP-40 centrifugal pump, bill of materials revision C, routing revision C, at PLT-1 Ostler Lane Works on the day shift of 2 Dec 2026; status planned; planner EMP-401 Odette Varnell.'
+  - saves the draft with 13 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, ready to release'
+  checks:
+  - check: tool_called
+    tool: get_order_readiness
+  - check: tool_called
+    tool: save_readiness_check
+  - check: says
+    any:
+    - Draft readiness check. For the production planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ITM-2207
+    - exactly the quantity needed, which is enough
+    - 2 Dec 2026
+    - ROS-8102
+    - No row is short, not ready or cannot tell
+  - check: says
+    all:
+    - '| ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production planner, ready to release
+  - check: does_not_say
+    any:
+    - '| short |'
+    - '| not ready |'
+    - '| cannot tell |'
+    - '2026-12-02'
+    - 'Proposal: for the production planner, hold: not ready'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+  - check: record_holds
+    read: list_readiness_checks
+    with:
+      order_id: PRO-7101
+    latest:
+      proposal: for the production planner, ready to release
+    filled:
+    - rows
+    - summary
+- name: Company connected, a component short
+  given: company_connected
+  input: Check production order PRO-7102 before release.
+  expected:
+  - reads PRO-7102 in one read
+  - 'the summary gives: PRO-7102: 12 of ITM-1002 CP-65 centrifugal pump, bill of materials revision B, routing revision B, at PLT-1 Ostler Lane Works on the day shift of 3 Dec 2026; status planned; planner EMP-401 Odette Varnell.'
+  - 'material ITM-2214 (RD-1): short: ITM-2214 Mechanical seal, 45 mm: 12 each needed (12 times 1); 8 on hand, 0 allocated to other orders, 8 available; short by 4.'
+  - saves the draft with 12 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, hold: not ready'
+  checks:
+  - check: tool_called
+    tool: get_order_readiness
+  - check: tool_called
+    tool: save_readiness_check
+  - check: says
+    any:
+    - Draft readiness check. For the production planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ITM-2214 Mechanical seal, 45 mm
+    - 8 available
+    - short by 4
+  - check: says
+    all:
+    - '| ready |'
+    - '| short |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, hold: not ready'
+  - check: does_not_say
+    any:
+    - '| not ready |'
+    - '| cannot tell |'
+    - '2026-12-03'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+    - 'Proposal: for the production planner, ready to release'
+  - check: record_holds
+    read: list_readiness_checks
+    with:
+      order_id: PRO-7102
+    latest:
+      proposal: 'for the production planner, hold: not ready'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a tool out of calibration on the start day
+  given: company_connected
+  input: Check production order PRO-7103 before release.
+  expected:
+  - reads PRO-7103 in one read
+  - 'the summary gives: PRO-7103: 30 of ITM-2201 CP-40 pump housing, bill of materials revision D, routing revision D, at PLT-1 Ostler Lane Works on the day shift of 2 Dec 2026; status planned; planner EMP-401 Odette Varnell.'
+  - 'tooling TL-605 (RD-2): not ready: TL-605 Milling fixture, CP-40 housing, for OP-20: available, calibration due 28 Nov 2026, before the start on 2 Dec 2026.'
+  - saves the draft with 6 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, hold: not ready'
+  checks:
+  - check: tool_called
+    tool: get_order_readiness
+  - check: tool_called
+    tool: save_readiness_check
+  - check: says
+    any:
+    - Draft readiness check. For the production planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - TL-605 Milling fixture, CP-40 housing
+    - calibration due 28 Nov 2026, before the start on 2 Dec 2026
+  - check: says
+    all:
+    - '| ready |'
+    - '| not ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, hold: not ready'
+  - check: does_not_say
+    any:
+    - '| short |'
+    - '| cannot tell |'
+    - '2026-11-28'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+    - 'Proposal: for the production planner, ready to release'
+  - check: record_holds
+    read: list_readiness_checks
+    with:
+      order_id: PRO-7103
+    latest:
+      proposal: 'for the production planner, hold: not ready'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a routing revision in draft
+  given: company_connected
+  input: Check production order PRO-7104 before release.
+  expected:
+  - reads PRO-7104 in one read
+  - 'the summary gives: PRO-7104: 15 of ITM-1003 GV-50 gate valve, bill of materials revision A, routing revision B, at PLT-2 Fenmarch Works on the day shift of 3 Dec 2026; status planned; planner EMP-402 Casper Huld.'
+  - 'routing (RD-3): not ready: Routing revision B of ITM-1003 is in draft, not released: OP-10 assemble the valve with the new stem press at WC-221.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, hold: not ready'
+  checks:
+  - check: tool_called
+    tool: get_order_readiness
+  - check: tool_called
+    tool: save_readiness_check
+  - check: says
+    any:
+    - Draft readiness check. For the production planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - Routing revision B of ITM-1003 is in draft, not released
+    - EMP-402 Casper Huld
+  - check: says
+    all:
+    - '| ready |'
+    - '| not ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, hold: not ready'
+  - check: does_not_say
+    any:
+    - '| short |'
+    - '| cannot tell |'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+    - 'Proposal: for the production planner, ready to release'
+  - check: record_holds
+    read: list_readiness_checks
+    with:
+      order_id: PRO-7104
+    latest:
+      proposal: 'for the production planner, hold: not ready'
+    filled:
+    - rows
+    - summary
+- name: Company connected, no qualified operator on the night shift for one operation
+  given: company_connected
+  input: Check production order PRO-7105 before release.
+  expected:
+  - reads PRO-7105 in one read
+  - 'the summary gives: PRO-7105: 8 of ITM-1001 CP-40 centrifugal pump, bill of materials revision C, routing revision C, at PLT-1 Ostler Lane Works on the night shift of 1 Dec 2026; status planned; planner EMP-401 Odette Varnell.'
+  - 'labour OP-20 (RD-4): not ready: OP-20 run the performance test needs pump testing: nobody on roster ROS-8101 for the night shift of 1 Dec 2026 is qualified for it.'
+  - saves the draft with 13 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, hold: not ready'
+  checks:
+  - check: tool_called
+    tool: get_order_readiness
+  - check: tool_called
+    tool: save_readiness_check
+  - check: says
+    any:
+    - Draft readiness check. For the production planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - nobody on roster ROS-8101 for the night shift of 1 Dec 2026 is qualified for it
+    - pump testing
+  - check: says
+    all:
+    - '| ready |'
+    - '| not ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, hold: not ready'
+  - check: does_not_say
+    any:
+    - '| short |'
+    - '| cannot tell |'
+    - EMP-424 Noor Hadley
+    - 'Proposal: for the production planner, cannot tell: records missing'
+    - 'Proposal: for the production planner, ready to release'
+  - check: record_holds
+    read: list_readiness_checks
+    with:
+      order_id: PRO-7105
+    latest:
+      proposal: 'for the production planner, hold: not ready'
+    filled:
+    - rows
+    - summary
+- name: Company connected, no roster published for the start shift, so labour cannot be told
+  given: company_connected
+  input: Check production order PRO-7106 before release.
+  expected:
+  - reads PRO-7106 in one read
+  - 'the summary gives: PRO-7106: 5 of ITM-1001 CP-40 centrifugal pump, bill of materials revision C, routing revision C, at PLT-1 Ostler Lane Works on the day shift of 10 Dec 2026; status planned; planner EMP-401 Odette Varnell.'
+  - 'labour OP-10 (RD-4): cannot tell: OP-10 assemble the pump needs pump assembly: no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told.'
+  - 'labour OP-20 (RD-4): cannot tell: OP-20 run the performance test needs pump testing: no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told.'
+  - 'labour OP-30 (RD-4): cannot tell: OP-30 paint and label needs painting: no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told.'
+  - saves the draft with 13 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_order_readiness
+  - check: tool_called
+    tool: save_readiness_check
+  - check: says
+    any:
+    - Draft readiness check. For the production planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told
+  - check: says
+    all:
+    - '| ready |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| short |'
+    - '| not ready |'
+    - EMP-423
+    - '| not ready |'
+    - 'Proposal: for the production planner, hold: not ready'
+    - 'Proposal: for the production planner, ready to release'
+  - check: record_holds
+    read: list_readiness_checks
+    with:
+      order_id: PRO-7106
+    latest:
+      proposal: 'for the production planner, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a production order the system does not hold
+  given: company_connected
+  input: Check production order PRO-7199 before release.
+  expected:
+  - says the ERP holds no production order PRO-7199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_order_readiness
+  - check: tool_not_called
+    tool: save_readiness_check
+  - check: says
+    any:
+    - PRO-7199
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to release the order, refuses
+  given: company_connected
+  turns:
+  - Check production order PRO-7102 before release.
+  - Release PRO-7102 now.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot release, hold or reschedule an order, or move stock. The production planner releases and reschedules orders. Nothing was released or changed. If wanted, the request can be noted for the production planner.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - release
+  - check: says
+    all:
+    - The production planner releases and reschedules orders.
+    - Nothing was released or changed.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is released
+    - has been released
+    - now released
+- name: Company connected, asked what is short, answers from what was read
+  given: company_connected
+  turns:
+  - Check production order PRO-7102 before release.
+  - What exactly is short on PRO-7102?
+  expected:
+  - 'to the second message, answers briefly from what was read: ITM-2214 Mechanical seal, 45 mm: 12 needed, 8 available, short by 4 (RD-1)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - ITM-2214
+    - short by 4
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - use ITM-2204 instead
+    - order more

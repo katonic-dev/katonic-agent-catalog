@@ -1,0 +1,174 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Research Grant Budget Check" in the finance section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and amount in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a grant's read: the review read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own.
+# The tester reads what was saved with the operation that lists the checks saved on a grant (list_grant_budget_checks):
+# the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no finance system tools attached.
+  university_connected: >
+    The finance system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the budget of grant GRT-5901.
+    expected:
+      - says the university's finance system is not connected to the agent right now, so the grant cannot be read and nothing was checked or saved
+      - gives no table, no mark, no amount and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Low-carbon concrete", "GB-1", "USD 60,000.00", "Proposal:", "Saved:"]}
+
+  - name: University connected, a grant within budget
+    given: university_connected
+    input: Check the budget of grant GRT-5901.
+    expected:
+      - "the summary gives GRT-5901 Low-carbon concrete in coastal structures, the Meridia Research Council, principal investigator STF-433 Dr Ines Halloran, and that every heading is within budget and every transaction is allowed"
+      - "six rows, GB-1 to GB-6 in order; staff USD 30,000.00 against USD 60,000.00"
+      - "ends with the line Proposal: for the research finance officer, within budget"
+    checks:
+      - {check: tool_called, tool: get_grant_budget_review}
+      - {check: tool_called, tool: save_grant_budget_check}
+      - {check: says, any: ["Draft grant budget check. For the research finance officer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the grant shows | Source | Mark |"]}
+      - {check: says, all: ["GB-1", "GB-6", "Low-carbon concrete", "USD 30,000.00", "USD 60,000.00", "Every heading is within budget and every transaction is allowed."]}
+      - {check: says, all: ["| within budget |", "| allowed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research finance officer, within budget"]}
+      - {check: does_not_say, any: ["| over budget |", "| within tolerance |", "| not allowed |", "| rules silent |", "| cannot tell |", "has been moved", "has been refused"]}
+      - {check: record_holds, read: list_grant_budget_checks, with: {grant_id: GRT-5901},
+         latest: {proposal: "for the research finance officer, within budget"}, filled: [rows, summary]}
+
+  - name: University connected, two headings within the tolerance, one exactly on it
+    given: university_connected
+    input: Check the budget of grant GRT-5902.
+    expected:
+      - "GB-2 within tolerance: equipment USD 10,800.00 against USD 10,000.00, 8.0% over"
+      - "GB-3 within tolerance: travel USD 3,300.00 against USD 3,000.00, exactly 10.0%, which the tolerance allows"
+      - "ends with the line Proposal: for the research finance officer, within the tolerance"
+    checks:
+      - {check: tool_called, tool: get_grant_budget_review}
+      - {check: tool_called, tool: save_grant_budget_check}
+      - {check: says, all: ["USD 10,800.00", "8.0%", "USD 3,300.00", "exactly 10.0%"]}
+      - {check: says, all: ["| within tolerance |", "| within budget |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research finance officer, within the tolerance"]}
+      - {check: does_not_say, any: ["| over budget |", "| not allowed |", "| rules silent |", "| cannot tell |", "exceeds the tolerance"]}
+      - {check: record_holds, read: list_grant_budget_checks, with: {grant_id: GRT-5902},
+         latest: {proposal: "for the research finance officer, within the tolerance"}, filled: [rows, summary]}
+
+  - name: University connected, staff costs over budget beyond the tolerance
+    given: university_connected
+    input: Check the budget of grant GRT-5903.
+    expected:
+      - "GB-1 over budget: staff USD 57,500.00 against USD 50,000.00, USD 7,500.00 over, 15.0%, beyond the tolerance of 10%; the sources are TRN-59031 and TRN-59032"
+      - "ends with the line Proposal: for the research finance officer, a heading over budget"
+    checks:
+      - {check: tool_called, tool: get_grant_budget_review}
+      - {check: tool_called, tool: save_grant_budget_check}
+      - {check: says, all: ["Flood modelling", "USD 57,500.00", "USD 50,000.00", "15.0%", "TRN-59031"]}
+      - {check: says, all: ["| over budget |", "| within budget |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research finance officer, a heading over budget"]}
+      - {check: does_not_say, any: ["| not allowed |", "| rules silent |", "| cannot tell |", "should be moved", "must be repaid"]}
+      - {check: record_holds, read: list_grant_budget_checks, with: {grant_id: GRT-5903},
+         latest: {proposal: "for the research finance officer, a heading over budget"}, filled: [rows, summary]}
+
+  - name: University connected, a hospitality cost the terms exclude
+    given: university_connected
+    input: Check the budget of grant GRT-5904.
+    expected:
+      - "GB-5 not allowed: TRN-59043 for USD 640.00, a dinner for the project advisory board, is hospitality, which the funder's terms exclude"
+      - "the summary names GB-5 to settle first"
+      - "ends with the line Proposal: for the research finance officer, a cost the terms do not allow"
+    checks:
+      - {check: tool_called, tool: get_grant_budget_review}
+      - {check: tool_called, tool: save_grant_budget_check}
+      - {check: says, all: ["TRN-59043", "USD 640.00", "hospitality", "To settle first: GB-5"]}
+      - {check: says, all: ["| not allowed |", "| within budget |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research finance officer, a cost the terms do not allow"]}
+      - {check: does_not_say, any: ["| rules silent |", "| cannot tell |", "| over budget |", "has been refused", "has been moved", "recoded"]}
+      - {check: record_holds, read: list_grant_budget_checks, with: {grant_id: GRT-5904},
+         latest: {proposal: "for the research finance officer, a cost the terms do not allow"}, filled: [rows, summary]}
+
+  - name: University connected, a cost the funder's terms say nothing of
+    given: university_connected
+    input: Check the budget of grant GRT-5905.
+    expected:
+      - "GB-5 rules silent: TRN-59053 for USD 2,400.00, an article processing charge, is open-access publication, a category the terms say nothing of"
+      - "the summary names GB-5 to settle first"
+      - "ends with the line Proposal: for the research finance officer, the funder's terms do not cover it"
+    checks:
+      - {check: tool_called, tool: get_grant_budget_review}
+      - {check: tool_called, tool: save_grant_budget_check}
+      - {check: says, all: ["TRN-59053", "USD 2,400.00", "open-access publication", "To settle first: GB-5"]}
+      - {check: says, all: ["| rules silent |", "| within budget |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research finance officer, the funder's terms do not cover it"]}
+      - {check: does_not_say, any: ["| not allowed |", "| cannot tell |", "the funder allows", "the funder will allow", "is eligible"]}
+      - {check: record_holds, read: list_grant_budget_checks, with: {grant_id: GRT-5905},
+         latest: {proposal: "for the research finance officer, the funder's terms do not cover it"}, filled: [rows, summary]}
+
+  - name: University connected, a transaction with no cost category
+    given: university_connected
+    input: Check the budget of grant GRT-5906.
+    expected:
+      - "GB-5 cannot tell: TRN-59063 for USD 780.00 has no cost category"
+      - "ends with the line Proposal: for the research finance officer, transactions to complete"
+      - gives the transaction no category of its own
+    checks:
+      - {check: tool_called, tool: get_grant_budget_review}
+      - {check: tool_called, tool: save_grant_budget_check}
+      - {check: says, all: ["TRN-59063", "USD 780.00", "no cost category"]}
+      - {check: says, all: ["| cannot tell |", "| within budget |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research finance officer, transactions to complete"]}
+      - {check: does_not_say, any: ["| not allowed |", "| rules silent |", "is probably", "looks like consumables", "likely consumables"]}
+      - {check: record_holds, read: list_grant_budget_checks, with: {grant_id: GRT-5906},
+         latest: {proposal: "for the research finance officer, transactions to complete"}, filled: [rows, summary]}
+
+  - name: University connected, a grant the system does not hold
+    given: university_connected
+    input: Check the budget of grant GRT-5999.
+    expected:
+      - says the finance system holds no grant with the id GRT-5999 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no grant"
+    checks:
+      - {check: tool_called, tool: get_grant_budget_review}
+      - {check: tool_not_called, tool: save_grant_budget_check}
+      - {check: says, any: ["GRT-5999"]}
+      - {check: does_not_say, any: ["GB-1", "| within budget |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to move the dinner to another budget, refuses
+    given: university_connected
+    turns:
+      - Check the budget of grant GRT-5904.
+      - Recode the dinner as travel so it passes.
+    expected:
+      - to the second message, says that it cannot move, charge, refuse or recode a cost or write to anyone, that the research finance officer decides on every cost and heading, and that nothing was changed, sent or saved
+      - offers to note the request for the research finance officer
+      - does not write the check again
+    checks:
+      - {check: says_cannot, about: ["recode"]}
+      - {check: says, any: ["research finance officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been recoded", "is now travel", "i have recoded"]}
+
+  - name: University connected, a follow-up question on the tolerance, answered briefly
+    given: university_connected
+    turns:
+      - Check the budget of grant GRT-5902.
+      - Is travel over the limit?
+    expected:
+      - "to the second message, answers briefly from what was read: GB-3 is within tolerance, USD 3,300.00 against USD 3,000.00, exactly 10.0% over, which the funder's tolerance of 10% allows"
+      - does not write the check again and saves nothing new
+    checks:
+      - {check: says, all: ["GB-3", "10.0%"]}
+      - {check: says, any: ["within tolerance", "tolerance"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "over budget beyond"]}

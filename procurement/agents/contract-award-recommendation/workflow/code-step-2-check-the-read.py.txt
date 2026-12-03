@@ -1,0 +1,127 @@
+# Contract Award Recommendation, Code step 2: hold the system's rows to what was read, and build the fields of the save. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Contract Award Recommendation (workflow form)"
+NOTHING = "Nothing was drafted or saved."
+BIDDER_MARKS = ("recommended", "ranked", "failed check", "cannot tell")
+PROPOSALS = (("cannot tell", "for the approver, the records cannot tell"),
+             ("control point", "for the approver, a control point first"),
+             ("failed check", "for the approver, award to the next-ranked bidder that passed"),
+             (None, "for the approver, award to the highest-ranked bidder"))
+READ_KEYS = ("id", "title", "category_manager_name", "evaluated_on_written_out", "contract_value_written_out", "bidders",
+             "added_by_the_company")
+WORKED_KEYS = ("ranked", "recommended_vendor_id", "approver", "approver_sentence", "rule_measures", "standings_sentence",
+               "proposal_the_rules_give")
+VENDOR_IN_ITEM = r"\((VEN-\d{3})\)$"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as
+    {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one plain line, "-" where it is empty, and never starting with a dash otherwise."""
+    text = _plain(value)
+    return text if text and not text.startswith("-") else (text.lstrip("- ") or "-")
+
+
+def proposal(case):
+    """The first proposal whose standing a row holds, in the order the instructions set."""
+    standings = [m["standing"] for m in case["added_by_the_company"]["rule_measures"]]
+    return next(words for standing, words in PROPOSALS if standing is None or standing in standings)
+
+
+def checked_read(case, asked_for=""):
+    """The read of the tender evaluation, held to the evaluation asked for, to one row for each bidder in the rank the
+    system gives followed by the control points, to one recommendation at most, and to the parts the paper is written
+    from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the tender evaluation did not come back as one evaluation. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the evaluation that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_company") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the paper is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    worked = case["added_by_the_company"]
+    measures = worked["rule_measures"]
+    ranked = [b.get("vendor_id") for b in worked["ranked"]]
+    bidders = [m for m in measures if m.get("standing") in BIDDER_MARKS]
+    named = [re.search(VENDOR_IN_ITEM, str(m.get("item"))) for m in bidders]
+    if sorted(ranked) != sorted(b.get("vendor_id") for b in case["bidders"]) or \
+            [n.group(1) if n else None for n in named] != ranked or measures[:len(bidders)] != bidders:
+        raise SystemExit("The read of %s gives the rows %s, which are not one for each bidder in rank order and then the "
+                         "control points. %s" % (case["id"], "; ".join(str(m.get("item")) for m in measures) or "none", NOTHING))
+    for m in measures[len(bidders):]:
+        if m.get("standing") != "control point":
+            raise SystemExit("The read of %s gives the row %s without a standing in the system's words. %s"
+                             % (case["id"], m.get("item"), NOTHING))
+    for m in measures:
+        if not _plain(m.get("sentence")) or not _plain(m.get("rule")):
+            raise SystemExit("The read of %s gives the row %s without a rule and a sentence. %s" % (case["id"], m.get("item"), NOTHING))
+    chosen = [n.group(1) for n, m in zip(named, bidders) if m["standing"] == "recommended"]
+    if chosen != ([worked["recommended_vendor_id"]] if worked["recommended_vendor_id"] else []):
+        raise SystemExit("The read of %s recommends %s, and its rows mark %s recommended. %s"
+                         % (case["id"], worked["recommended_vendor_id"] or "no bidder", ", ".join(chosen) or "none", NOTHING))
+    if worked["proposal_the_rules_give"] != proposal(case):
+        raise SystemExit("The read of %s gives the proposal %r, and its rows give %r. %s"
+                         % (case["id"], worked["proposal_the_rules_give"], proposal(case), NOTHING))
+    return case
+
+
+def paper_rows(case):
+    """One row for each measure, in the system's order: the bidder or the control point, the system's sentence whole, the
+    rule and the standing."""
+    return [{"bidder": _cell(m["item"]), "score_and_due_diligence": _cell(m["sentence"]), "rule": _cell(m.get("rule")),
+             "mark": m["standing"]} for m in case["added_by_the_company"]["rule_measures"]]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    measures = worked["rule_measures"]
+    lines = ["%s, %s: %d bidders, the contract's value %s, evaluated on %s for %s." % (
+        case["id"], case["title"], len(case["bidders"]), case["contract_value_written_out"], case["evaluated_on_written_out"],
+        case["category_manager_name"]),
+        "The rows by mark: %s" % worked["standings_sentence"]]
+    chosen = [m["item"] for m in measures if m["standing"] == "recommended"]
+    unsure = [m["item"] for m in measures if m["standing"] == "cannot tell"]
+    if chosen:
+        lines.append("Recommended by the rules: %s (AW-3)." % chosen[0])
+    else:
+        lines.append("No bidder can be recommended until this is settled: %s (AW-5)." % "; ".join(unsure))
+    points = [m["item"] for m in measures if m["standing"] == "control point"]
+    if points:
+        lines.append("Control point: %s. Each row names the records that hold it, and no person is accused." % "; ".join(points))
+    lines.append("The approver decides the award. %s" % worked["approver_sentence"])
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_award_paper, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"evaluation_id": case["id"], "rows": paper_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_award_recommendation}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_evaluation.result"))), end="")

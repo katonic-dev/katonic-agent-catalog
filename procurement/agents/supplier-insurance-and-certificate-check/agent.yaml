@@ -1,0 +1,48 @@
+id: supplier-insurance-and-certificate-check
+name: Supplier Insurance and Certificate Check
+pack: procurement
+area: Suppliers
+summary: >
+  For one supplier, reads the certificates it holds against those its supply
+  kind needs, one row for each kind: in date, expiring within 60 days,
+  expired, missing, or held with no valid-until date so that it cannot be
+  told, as the system works them out. It prepares the check for the supplier
+  onboarding officer. It writes to no supplier, asks for no certificate and
+  blocks or approves no supplier.
+
+type: workflow
+form: scheduled
+started_by: A clock on the first working day of each month at 08:00, one run for each supplier with a supply kind recorded, or the supplier onboarding officer for one supplier
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the supplier's vendor id and reads the
+# reply. One read gives the vendor from the register, its supply kind and the kinds of
+# certificate it needs, every certificate held, and under what the company worked
+# out one row for each kind needed with a standing and a sentence, then the proposal
+# the rules give. So the agent holds no operation of the register.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a supplier's certificates against those its supply kind needs with every certificate rule worked out, and to save a draft check
+    operations:
+      - get_certificate_check
+      - save_certificate_check
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The supplier onboarding officer decides what is asked of the supplier. The agent writes to no supplier, asks for no certificate and blocks, suspends or approves no supplier.
+  - A certificate held with no valid-until date is marked cannot tell. The agent guesses no date; the supplier onboarding officer settles it.
+  - A supplier with no supply kind recorded is not checked; the system says so, and a person records the supply kind.
+
+# Saving a check is a draft kept as SCC-<vendor> with its author, a time and a version
+# number. It asks no supplier for anything and changes no supplier.
+changes:
+  - {tool: save_certificate_check, waits_for_approval: false}

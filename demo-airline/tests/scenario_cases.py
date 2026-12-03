@@ -1,0 +1,30 @@
+"""The case ids SCENARIOS.md must show. Each agent adds its own."""
+
+CASES: list[str] = [
+    # the operations system
+    "STN-11", "ACF-301", "LEG-4001",
+    # Flight Disruption Summary
+    "LEG-4101", "LEG-4102", "LEG-4103", "LEG-4104", "LEG-4105", "LEG-4199", "BKG-5114", "BKG-5131",
+    # Passenger Compensation Eligibility Check
+    "CMC-5101", "CMC-5102", "CMC-5103", "CMC-5104", "CMC-5105", "CMC-5106", "CMC-5107", "CMC-5199", "CPA-77012",
+    # Baggage Claim Assessment
+    "BGC-5201", "BGC-5202", "BGC-5203", "BGC-5204", "BGC-5205", "BGC-5206", "BGC-5299",
+    # Crew Duty Time Check
+    "CRM-2101", "CRM-2103", "CRM-2104", "CRM-2102", "2026-11", "2026-10", "2026-09", "2026-08", "2026-05",
+    # Aircraft Defect Deferral Review
+    "ACF-302", "ACF-303", "ACF-304", "ACF-305", "ACF-399", "DFR-3103", "DFR-3111", "DFR-3121", "DFR-3131", "EXT-3141-1",
+    # Ground Handling Service Level Report
+    "SLA-1", "SLA-2", "SLA-3",
+    # Slot and Schedule Change Review
+    "SCH-6101", "SCH-6102", "SCH-6103", "SCH-6104", "SCH-6105", "SCH-6199",
+    # Cargo Booking Exception Review
+    "CGB-4201", "CGB-4202", "CGB-4203", "CGB-4204", "CGB-4205", "CGB-4299", "LEG-4141", "LEG-4142",
+    # Airport Tenant Billing Check
+    "TBI-7101", "TBI-7102", "TBI-7103", "TBI-7104", "TBI-7105", "TBI-7199", "LSE-7101", "MRE-7102", "TOS-7103",
+    # Safety Report Triage
+    "ASR-8101", "ASR-8102", "ASR-8103", "ASR-8104", "ASR-8105", "ASR-8106", "ASR-8199", "SRT-1", "SRT-2", "SRT-3",
+    # Catering Uplift Reconciliation
+    "2026-11-29", "2026-11-28", "2026-11-27", "2026-11-26", "2026-11-01",
+    # Passenger Policy Q&A
+    "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
+]

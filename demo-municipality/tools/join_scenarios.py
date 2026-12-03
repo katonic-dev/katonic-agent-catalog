@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
-ORDER = ["registry", "licensing", "cases", "benefits", "grants", "procurement"]
+ORDER = ["registry", "licensing", "cases", "benefits", "grants", "procurement", "council", "parking", "housing", "finance", "records"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES = {"licensing": ["licensing", "licensing-permits", "licensing-inspections", "licensing-renewals"],
               "cases": ["cases", "cases-replies", "cases-guide", "cases-information"],

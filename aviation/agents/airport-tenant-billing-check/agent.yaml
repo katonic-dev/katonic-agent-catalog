@@ -1,0 +1,45 @@
+id: airport-tenant-billing-check
+name: Airport Tenant Billing Check
+pack: aviation
+area: Airport property
+summary: >
+  Checks one tenant invoice of the simulated home base's terminal line by line
+  against the tenant's lease: base rent and service charge against the monthly
+  amounts, electricity against the meter reading at the lease's rate, and
+  turnover rent against the turnover statement. A charge the lease does not
+  allow is marked not in the lease. It prepares the check for the property
+  accountant. It bills, credits and changes nothing.
+
+type: workflow
+form: request-response
+started_by: The property accountant asking for one invoice, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the invoice with each line measured against the lease, the meter reading and the
+# turnover statement, with a standing and a sentence. So the agent holds no other operation and code writes every row.
+needs:
+  - id: airport-system
+    kind: api
+    required: true
+    label: The airport system, to read a tenant invoice with each line measured against the lease, and to save a draft tenant billing check
+    operations:
+      - get_tenant_billing_check
+      - save_tenant_billing_check
+
+demo_airline_systems: [airport]
+
+stops_for_a_person:
+  - The property accountant decides on any credit note, re-bill or query to the tenant. The agent bills and credits nothing.
+  - Where a meter reading or a turnover statement is not held, the agent marks the line cannot tell. The property accountant has the record obtained.
+  - The agent reads no lease clause beyond the terms the system holds and gives no view on the tenant.
+
+# Saving a tenant billing check is a draft kept with its author, a time and a version number. It leaves the invoice and
+# the lease as they were.
+changes:
+  - {tool: save_tenant_billing_check, waits_for_approval: false}

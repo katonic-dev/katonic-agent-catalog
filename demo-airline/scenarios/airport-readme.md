@@ -1,0 +1,7 @@
+## Table row
+
+| airport | /airport | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 4 |
+
+## Things to know
+
+- A month is read as YYYY-MM, or as `last` for the month before the company's month; the read names the month it read. A figure exactly on its target meets it, compared on the whole counts. A figure the handler has not reported cannot be told.

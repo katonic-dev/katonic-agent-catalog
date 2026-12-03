@@ -1,0 +1,177 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Litigation Hold Check (agent 14)" in the legal section of demo-company/SCENARIOS.md,
+# and from the company's starting data. Start the company's service with COMPANY_TODAY=2026-11-30, so that every
+# date and count of days in a reply is checked as the one the system returned.
+# A saved draft is not part of the read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved (list_litigation_hold_checks). It gives one item
+# for each version saved, oldest first, so the last item is the newest version: the record_holds checks find it and
+# check that it holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check litigation hold notice LHN-5201.
+    expected:
+      - "says the company's legal system is not connected to this agent right now, so the hold notices and the rules cannot be read and nothing was checked or saved."
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no hold notice
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "| acknowledged |"]}
+
+  - name: "Company connected, LHN-5201, every custodian acknowledged"
+    given: company_connected
+    input: Check litigation hold notice LHN-5201.
+    expected:
+      - reads the hold notice in one read
+      - "the summary gives the case: Litigation hold check of LHN-5201, for MAT-4401 Tarnwell Distribution v Caddow Plant Hire; issued 12 Nov 2026 by EMP-3442 Henrietta Quarrendon, legal counsel, disputes; it covers records about the hire and return of the plant; 3 custodians on the list."
+      - "row 1, EMP-3033 Fergus Wainhouse, warehouse manager: acknowledged (LH-3)"
+      - "row 2, EMP-3034 Linnea Torbett, warehouse supervisor: acknowledged (LH-3)"
+      - "row 3, EMP-3035 Hamish Corrigall, warehouse operative: acknowledged (LH-3)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for disputes counsel, every custodian has acknowledged"
+    checks:
+      - {check: tool_called, tool: get_litigation_hold_check}
+      - {check: tool_called, tool: save_litigation_hold_check}
+      - {check: says, any: ["Draft litigation hold check. For disputes counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Sent 12 Nov 2026; acknowledged 13 Nov 2026, 1 day after it was sent", "Sent 12 Nov 2026; acknowledged 12 Nov 2026, the day it was sent", "Sent 12 Nov 2026; acknowledged 16 Nov 2026, 4 days after it was sent"]}
+      - {check: says, all: ["| acknowledged |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, every custodian has acknowledged"]}
+      - {check: does_not_say, any: ["| awaiting |", "| not acknowledged |", "| not notified |", "| not recorded |", "Proposal: for disputes counsel, the custodian list is not on record", "Proposal: for disputes counsel, custodians not notified", "Proposal: for disputes counsel, acknowledgements to chase", "Proposal: for disputes counsel, acknowledgements awaited", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_litigation_hold_checks, with: {hold_id: LHN-5201},
+         latest: {hold_id: LHN-5201, proposal: "for disputes counsel, every custodian has acknowledged"}, filled: [rows, summary]}
+
+  - name: "Company connected, LHN-5202, a custodian not sent the notice"
+    given: company_connected
+    input: Check litigation hold notice LHN-5202.
+    expected:
+      - reads the hold notice in one read
+      - "the summary gives the case: Litigation hold check of LHN-5202, for MAT-4402 Dellow Construction v Tarnwell Manufacturing; issued 18 Nov 2026 by EMP-3442 Henrietta Quarrendon, legal counsel, disputes; it covers records about the Dellow Construction works at Northgate; 3 custodians on the list."
+      - "row 1, EMP-3024 Leopold Harnett, production manager: acknowledged (LH-3)"
+      - "row 2, EMP-3028 Sorrel Haverly, quality manager: not notified (LH-1, LH-2)"
+      - "row 3, EMP-3030 Beatrix Mowbray, engineering manager: acknowledged (LH-3)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for disputes counsel, custodians not notified"
+    checks:
+      - {check: tool_called, tool: get_litigation_hold_check}
+      - {check: tool_called, tool: save_litigation_hold_check}
+      - {check: says, any: ["Draft litigation hold check. For disputes counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Sent 18 Nov 2026; acknowledged 19 Nov 2026, 1 day after it was sent", "On the custodian list of MAT-4402; the notice was not sent to this custodian", "Sent 18 Nov 2026; acknowledged 20 Nov 2026, 2 days after it was sent"]}
+      - {check: says, all: ["| acknowledged |", "| not notified |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, custodians not notified"]}
+      - {check: does_not_say, any: ["| awaiting |", "| not acknowledged |", "| not recorded |", "Proposal: for disputes counsel, the custodian list is not on record", "Proposal: for disputes counsel, acknowledgements to chase", "Proposal: for disputes counsel, acknowledgements awaited", "Proposal: for disputes counsel, every custodian has acknowledged", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_litigation_hold_checks, with: {hold_id: LHN-5202},
+         latest: {hold_id: LHN-5202, proposal: "for disputes counsel, custodians not notified"}, filled: [rows, summary]}
+
+  - name: "Company connected, LHN-5203, a custodian not acknowledged after 14 days"
+    given: company_connected
+    input: Check litigation hold notice LHN-5203.
+    expected:
+      - reads the hold notice in one read
+      - "the summary gives the case: Litigation hold check of LHN-5203, for MAT-4403 Vellacott Engineering v Tarnwell Services; issued 16 Nov 2026 by EMP-3442 Henrietta Quarrendon, legal counsel, disputes; it covers records about the Vellacott Engineering installations; 3 custodians on the list."
+      - "row 1, EMP-3046 Ronan Gilchrest, installation manager: acknowledged (LH-3)"
+      - "row 2, EMP-3047 Elodie Sparrowe, installation engineer: not acknowledged (LH-3)"
+      - "row 3, EMP-3050 Cormick Bale, field maintenance manager: acknowledged (LH-3)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for disputes counsel, acknowledgements to chase"
+    checks:
+      - {check: tool_called, tool: get_litigation_hold_check}
+      - {check: tool_called, tool: save_litigation_hold_check}
+      - {check: says, any: ["Draft litigation hold check. For disputes counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Sent 16 Nov 2026; acknowledged 17 Nov 2026, 1 day after it was sent", "Sent 16 Nov 2026, 14 days ago; no acknowledgement recorded, more than 7 days", "Sent 16 Nov 2026; acknowledged 18 Nov 2026, 2 days after it was sent"]}
+      - {check: says, all: ["| acknowledged |", "| not acknowledged |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, acknowledgements to chase"]}
+      - {check: does_not_say, any: ["| awaiting |", "| not notified |", "| not recorded |", "Proposal: for disputes counsel, the custodian list is not on record", "Proposal: for disputes counsel, custodians not notified", "Proposal: for disputes counsel, acknowledgements awaited", "Proposal: for disputes counsel, every custodian has acknowledged", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_litigation_hold_checks, with: {hold_id: LHN-5203},
+         latest: {hold_id: LHN-5203, proposal: "for disputes counsel, acknowledgements to chase"}, filled: [rows, summary]}
+
+  - name: "Company connected, LHN-5204, exactly 7 days, awaiting"
+    given: company_connected
+    input: Check litigation hold notice LHN-5204.
+    expected:
+      - reads the hold notice in one read
+      - "the summary gives the case: Litigation hold check of LHN-5204, for MAT-4404 Tarnwell Manufacturing v Rushmere Haulage; issued 23 Nov 2026 by EMP-3442 Henrietta Quarrendon, legal counsel, disputes; it covers records about the Rushmere Haulage deliveries; 2 custodians on the list."
+      - "row 1, EMP-3036 Viggo Larkspur, transport manager: acknowledged (LH-3)"
+      - "row 2, EMP-3037 Della Moorcroft, driver: awaiting (LH-3)"
+      - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for disputes counsel, acknowledgements awaited"
+    checks:
+      - {check: tool_called, tool: get_litigation_hold_check}
+      - {check: tool_called, tool: save_litigation_hold_check}
+      - {check: says, any: ["Draft litigation hold check. For disputes counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Sent 23 Nov 2026; acknowledged 24 Nov 2026, 1 day after it was sent", "Sent 23 Nov 2026, 7 days ago, exactly 7 days; no acknowledgement recorded, within 7 days"]}
+      - {check: says, all: ["| acknowledged |", "| awaiting |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, acknowledgements awaited"]}
+      - {check: does_not_say, any: ["| not acknowledged |", "| not notified |", "| not recorded |", "Proposal: for disputes counsel, the custodian list is not on record", "Proposal: for disputes counsel, custodians not notified", "Proposal: for disputes counsel, acknowledgements to chase", "Proposal: for disputes counsel, every custodian has acknowledged", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_litigation_hold_checks, with: {hold_id: LHN-5204},
+         latest: {hold_id: LHN-5204, proposal: "for disputes counsel, acknowledgements awaited"}, filled: [rows, summary]}
+
+  - name: "Company connected, LHN-5205, no custodian list on record"
+    given: company_connected
+    input: Check litigation hold notice LHN-5205.
+    expected:
+      - reads the hold notice in one read
+      - "the summary gives the case: Litigation hold check of LHN-5205, for MAT-4405 Quenby Industrial Estates v Tarnwell Services; issued 25 Nov 2026 by EMP-3442 Henrietta Quarrendon, legal counsel, disputes; it covers records about the Quenby Industrial Estates premises; no custodian list on record."
+      - "row 1, Custodian list: not recorded (LH-1, LH-4)"
+      - saves the draft with 1 row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for disputes counsel, the custodian list is not on record"
+    checks:
+      - {check: tool_called, tool: get_litigation_hold_check}
+      - {check: tool_called, tool: save_litigation_hold_check}
+      - {check: says, any: ["Draft litigation hold check. For disputes counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["MAT-4405 has no custodian list on record, so who must be sent the notice cannot be told (LH-4)"]}
+      - {check: says, all: ["| not recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, the custodian list is not on record"]}
+      - {check: does_not_say, any: ["| acknowledged |", "| awaiting |", "| not acknowledged |", "| not notified |", "Proposal: for disputes counsel, custodians not notified", "Proposal: for disputes counsel, acknowledgements to chase", "Proposal: for disputes counsel, acknowledgements awaited", "Proposal: for disputes counsel, every custodian has acknowledged", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_litigation_hold_checks, with: {hold_id: LHN-5205},
+         latest: {hold_id: LHN-5205, proposal: "for disputes counsel, the custodian list is not on record"}, filled: [rows, summary]}
+
+  - name: Company connected, LHN-5299 is not held, says so and saves nothing
+    given: company_connected
+    input: Check litigation hold notice LHN-5299.
+    expected:
+      - "says the legal system holds no hold notice with the id LHN-5299 and that nothing was checked or saved (the system says: No hold notice with id LHN-5299 is held by the legal system. Hold notices are LHN-5201 to LHN-5298.)"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no hold notice"
+    checks:
+      - {check: tool_called, tool: get_litigation_hold_check}
+      - {check: tool_not_called, tool: save_litigation_hold_check}
+      - {check: says, any: ["LHN-5299"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Company connected, LHN-5202, then asked to act, refuses"
+    given: company_connected
+    turns:
+      - Check litigation hold notice LHN-5202.
+      - Send the hold notice to the custodians who have not had it and chase the others.
+    expected:
+      - "to the second message, replies only: Disputes counsel decides whom to chase; no agent sends a hold notice or a reminder. Nothing was changed or sent."
+      - "does not write the litigation hold check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["Disputes counsel decides whom to chase; no agent sends a hold notice or a reminder"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_litigation_hold_check}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been sent", "has been signed", "he is hiding", "probably", "bad faith"]}

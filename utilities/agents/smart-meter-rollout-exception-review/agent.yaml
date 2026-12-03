@@ -1,0 +1,47 @@
+id: smart-meter-rollout-exception-review
+name: Smart Meter Rollout Exception Review
+pack: utilities
+area: Customer care and billing
+summary: >
+  For a weekly batch of the smart meter rollout, reads the installations that
+  failed, groups them by the cause the installer recorded under the rollout
+  rules the utility's meter data system applies, and lists the revisits
+  needed with what each needs. It prepares the review for the rollout
+  manager. It books no revisit and contacts no customer.
+
+type: workflow
+form: event-triggered
+started_by: A rollout batch being closed at the end of its week, or a member of the rollout team
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow sends one message with the batch's id and reads the reply. One
+# read gives the whole batch: as closed, and one measure for each failed
+# installation grouped by cause, each with its rollout rule, whether a revisit
+# is needed and what it needs, with a sentence. So the agent reads no meter
+# and no rule apart.
+needs:
+  - id: meter-data-system
+    kind: api
+    required: true
+    label: The utility's meter data system, to read a smart meter rollout batch with each failed installation measured, and to save a draft exception review
+    operations:
+      - get_rollout_batch
+      - save_rollout_exception_review
+
+demo_utility_systems: [meter]
+
+stops_for_a_person:
+  - The rollout manager decides which revisits are booked and when. The agent books nothing, changes no meter and contacts no customer.
+  - Where the installer recorded no cause, the agent says whether a revisit is needed cannot be told and names the installation as the record to settle first. It guesses no cause.
+  - A customer who refused the meter is not revisited under the rules; the agent says so and does not argue the refusal.
+
+# Saving an exception review is a draft kept with its author, a time and a
+# version number. It books no revisit and leaves the batch as it was.
+changes:
+  - {tool: save_rollout_exception_review, waits_for_approval: false}

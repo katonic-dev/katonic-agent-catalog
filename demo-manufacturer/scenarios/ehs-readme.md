@@ -1,0 +1,7 @@
+| ehs | /ehs | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 0 |
+
+Things to know
+
+- One read gives each whole review, `get_incident_review`; `get_safety_incident` (the MCP read) gives the report as held.
+- Exactly 24 hours to report is in time; exactly 7 days lost is not reportable; the regulator's report is due up to and on the fifteenth day after the incident.
+- Arrival: `safety-incident-reported` (SIR-2170 onwards), from two rotating templates.

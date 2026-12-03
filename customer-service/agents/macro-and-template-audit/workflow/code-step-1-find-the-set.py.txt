@@ -1,0 +1,38 @@
+# Macro and Template Audit, Code step 1: the one set in the message and the form. The same text as find_set in step.py.
+import re
+
+AUTHOR = "Macro and Template Audit (workflow form)"
+NOTHING = "Nothing was audited or saved."
+SET_ID = r"\bTPS-\d{4}\b"
+MARKS = ("current", "out of date", "review due", "cannot tell")
+PROPOSALS = (("cannot tell", "for the service quality lead, the templates that cannot be told first"),
+             ("out of date", "for the service quality lead, the out of date templates first"),
+             ("review due", "for the service quality lead, the reviews due"),
+             (None, "for the service quality lead, every template current"))
+SHOWN = ("out of date", "review due", "cannot tell")
+ALL_CLEAR = "Every template quotes the policy values in force and was reviewed within the 180 days allowed."
+ASKED_KEY = "id"
+SAVE_KEY = "set_id"
+READ_KEYS = ("id", "name", "templates", "added_by_the_company")
+WORKED_KEYS = ("head_sentence", "rule_measures", "proposal_the_rules_give")
+ROW_KEY = "template"
+DECIDES = "The service quality lead decides each change to a template; no template was changed."
+HEADING = "Draft template audit. For the service quality lead. No template changed."
+COLUMNS = "| # | Template | What the records show | Rule | Mark |"
+SAVED = "Saved: version %s of the template audit is saved as a draft. No template was changed."
+
+
+def find_set(message):
+    """The one template set id the message names, as TPS-4951, taken from anywhere in the message, so the bare id, a
+    sentence that holds it, "set: TPS-4951" and the form as JSON text all give it. No id, or two different ids, stops the
+    run."""
+    found = set(re.findall(SET_ID, str(message or "").upper()))
+    if len(found) != 1:
+        raise SystemExit("The message must name one template set, for example TPS-4951. It names %s. %s"
+                         % (", ".join(sorted(found)) if found else "none", NOTHING))
+    return found.pop()
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.set: read both.
+message = r'''$trigger.message $trigger.set'''
+print(find_set(message), end="")

@@ -1,0 +1,30 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the network system can start it
+# with a call when a month's water balance is closed. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Code step reads the month, a Tool step reads the balance, Code steps write every row from the
+# network system's fields and sentences and save the draft. The system already gives every figure and rule, so there
+# is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md; workflow.canvas.yaml beside it is the same workflow for the builder.
+name: Leak and Loss Review
+agent: leak-and-loss-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews one month's water balance district by district from the utility's records, saves the review as a draft and returns it for the network loss manager.
+trigger:
+  kind: call                 # a call from the network system when a month's water balance is closed
+  also_by_hand: true         # the network loss team starts it from Work Room, Automations with the form
+  called_by: The utility's network system, when a month's water balance is closed
+  event: null                # webhook only. The utility has no arrival for a closed balance
+  schedule: null
+  # The call carries the month. That month fills the form's field.
+form:
+  - {id: period, label: Month of the balance, kind: text, required: true, example: Oct 2026}
+message: "Review the leakage and losses for {{period}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (Aug 2026, Sep 2026, Oct 2026, Jul 2026). A test passes at five passes in a row when each result passes that test's checks.
+  - Started once each with the month written 2026-10 and October 2026. Each run reads the balance of Oct 2026.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the loss reviews saved on a month's water balance, and the balance is what it was. The last Code step writes the reply only when the saved draft is the review that was built.
+  - Started with Mar 2026. The run ends at the step that reads the balance, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow makes no model call. Nothing in a run raises a leak job or changes a bill; the network loss manager decides, and no operation of the utility does it.
+  - The start by a call. The simulated utility has no arrival for a closed balance, so no event of the utility can start this workflow, and none is claimed here. Make the call by hand, once, with a month, in the way the platform gives for a workflow started by a call. Record how the call was made and the run it made. If the call cannot be made on the cluster, record that, and that the workflow was started by hand only.

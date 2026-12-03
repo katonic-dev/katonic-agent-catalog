@@ -1,6 +1,6 @@
 # Customer service department pack
 
-A department starter pack: twelve agents a customer service team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and one shared customer service team that answers the trade customers of all three.
+A department starter pack: eighteen agents a customer service team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and one shared customer service team that answers the trade customers of all three.
 
 The invented company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 
 ## Four things to know before you read the tables
 
-- **A department pack.** Twelve agents, one proven example of each kind of work a customer service team does, for a customer in any industry.
+- **A department pack.** Eighteen agents, one proven example of each kind of work a customer service team does, for a customer in any industry.
 - **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code.
 - **The system does the sums.** Service level targets, ages, days since delivery, warranty ends, refund amounts with the restocking charge, open loads, counts of contacts by topic, theme shares and average scores come from the company's systems as figures. The agent's work is the reading and the writing.
 - **A control point stands on its own row.** A card number in an email, another customer's order, a caller who is not an authorised contact, a refund asked to another account, a priority lowered by its own owner after its target passed: each is given as the record that holds it, in a row of its own, and no one is accused. No adviser is scored or named in a review.
@@ -32,6 +32,13 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 10 | [Knowledge Gap](agents/knowledge-gap/) | For a month, the topics customers asked about that no published article covers, with counts and examples, and the articles to review | Workflow, scheduled | Quality and knowledge desk |
 | 11 | [Feedback Theme](agents/feedback-theme/) | For a month, groups the survey comments into themes with counts, averages and examples, names removed | Workflow, scheduled | Quality and knowledge desk |
 | 12 | [Self-Service Answer](agents/self-service-answer/) | Answers a general question from the published help centre articles, with the article cited, and hands anything about a customer's own account to an adviser | Conversational, answering | Chat |
+| | **Started from Work Room** | | | |
+| 13 | [Service Level Breach Review](agents/service-level-breach-review/) | For a day, lists the open tickets that breached their first response or resolution target and those about to breach that day or the next, with the reason for each | Workflow, acting | Work Room, Automations |
+| 14 | [Repeat Contact Analysis](agents/repeat-contact-analysis/) | For a month that has ended, the customers who came back on the same matter within 7 days, with the reason recorded, and the repeat rate against its target | Workflow, acting | Work Room, Automations |
+| 15 | [Goodwill Credit Check](agents/goodwill-credit-check/) | For a proposed goodwill credit, the proposer's limit, the customer's goodwill in 365 days, the reason and the ticket it names | Workflow, acting | Work Room, Automations |
+| 16 | [Vulnerable Customer Flag Review](agents/vulnerable-customer-flag-review/) | For one conversation, proposes a vulnerable customer flag for the customer service lead to decide: each indicator with the whole line it rests on and its handling step | Workflow, acting | Work Room, Automations |
+| 17 | [Macro and Template Audit](agents/macro-and-template-audit/) | For one set of reply templates, each policy value quoted against the value in force and each last review against the 180 days allowed | Workflow, acting | Work Room, Automations |
+| 18 | [Handover Note Preparation](agents/handover-note-preparation/) | For one handover between advisers, each item's state against the handover time in the order of its time due | Workflow, acting | Work Room, Automations |
 
 ## Invented data
 

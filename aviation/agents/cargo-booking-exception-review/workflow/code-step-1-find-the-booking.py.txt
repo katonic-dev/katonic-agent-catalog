@@ -1,0 +1,31 @@
+# Cargo Booking Exception Review, Code step 1: the one cargo booking the message names. The same text as find_booking in step.py.
+import re
+
+PATTERN = r"(?i)\bCGB-\d+\b"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_booking(message):
+    """The one cargo booking id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (booking_id: CGB-4201 or booking_id CGB-4201), in the form as JSON ({"booking_id": "CGB-4201"}), or with the field again
+    after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no cargo booking. Give the cargo booking's id, for example CGB-4201. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one cargo booking, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_booking(message), end="")

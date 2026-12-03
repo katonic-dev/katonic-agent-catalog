@@ -1,0 +1,46 @@
+id: integrity-case-preparation
+name: Academic Integrity Case Preparation
+pack: education
+area: Registry and academic
+summary: >
+  Sets out a referred academic integrity case against the procedure's steps
+  AI-1 to AI-7, one row for each: the referral in time, the evidence with it,
+  the notice to the student, the student's response, the panel, earlier cases
+  and the kind of work. It is the case file the panel works from. It finds
+  nothing, decides nothing and never says what a student did: the case is an
+  allegation until the panel hears it.
+
+type: workflow
+form: api
+started_by: The records system, when a referred case is set down for a panel
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The records system, when a case is set down for a panel, or staff, send one message with the case's id and read the
+# reply. One read gives the whole case: what happened and when, and under what the university worked out one measure
+# for each step with a standing and a sentence. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read an academic integrity case with every step measured, and to save a draft case file
+    operations:
+      - get_integrity_case_file
+      - save_integrity_case_file
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The academic integrity panel hears the case and decides any finding and any outcome. The agent finds nothing and penalises no one.
+  - Where a step is not in order or still outstanding, the academic integrity officer decides what is done before the panel sits.
+  - Where the procedure says nothing of the case, such as group work, the academic integrity officer decides how it is handled.
+  - The agent judges no work, no evidence and no response, and writes to no one.
+
+# Saving a case file is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_integrity_case_file, waits_for_approval: false}

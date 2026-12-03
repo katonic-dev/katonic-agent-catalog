@@ -1,0 +1,53 @@
+id: fixed-asset-addition-check
+name: Fixed Asset Addition Check
+pack: finance
+area: Close and controls
+summary: >
+  Reads a capital invoice before it is posted, line by line, against the
+  capitalisation rules: the cost that counts (the lines of one asset added
+  up), a repair expensed whatever it costs, an item capitalised at USD
+  5,000.00 or more with a life of more than one year, and how each line is
+  coded against how the rules say it should be. A line expensed or
+  capitalised wrongly is named, and a line with no useful life cannot be
+  told. It prepares the check for the financial accountant. It recodes
+  nothing and posts nothing.
+
+type: workflow
+form: acting
+started_by: The financial accountant, with a capital invoice before it is posted
+
+meets_people_through: application
+application: Close and controls desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The financial accountant, or the workflow's form, sends one message with the
+# capital invoice's id and reads the reply. One read gives the whole case: the
+# invoice with its vendor, date, entity and requester, and each line with what
+# it is, its cost, the useful life given, any asset reference and the account
+# it is coded to; and under what the company worked out one measure for each
+# line (the cost that counts, how it should be coded against how it is coded,
+# or cannot tell), each with a standing and a sentence. So the agent holds no
+# other operation.
+needs:
+  - id: ledger
+    kind: api
+    required: true
+    label: The company's ledger, to read a capital invoice with every capitalisation rule worked out, and to save a draft check
+    operations:
+      - get_fixed_asset_check
+      - save_fixed_asset_check
+
+demo_company_systems: [ledger]
+
+stops_for_a_person:
+  - The financial accountant recodes a line and posts the invoice. The agent recodes nothing, posts nothing and capitalises nothing.
+  - A line coded to an expense account that the rules capitalise, or coded to 1700 plant and equipment that the rules expense, is named in a row of its own with the ledger's sentence. The agent moves nothing.
+  - A line of USD 5,000.00 or more with no useful life given cannot be told. The agent says so and the financial accountant asks the requester.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It recodes nothing, posts nothing and capitalises nothing.
+changes:
+  - {tool: save_fixed_asset_check, waits_for_approval: false}

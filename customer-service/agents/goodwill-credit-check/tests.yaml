@@ -1,0 +1,153 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Goodwill Credit Check" in the support section of demo-company/SCENARIOS.md, and from the
+# company's starting data. The rows go in the order the service gives them: the proposer's limit, the customer's 365
+# days, the reason, the ticket.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and sum in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a credit's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a credit
+# (list_goodwill_credit_checks): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. Nothing is credited.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the simulated company connected and the agent's
+    read and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the goodwill credit GWC-4851.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the goodwill credit and the goodwill rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no credit or customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Corrin", "USD 150.00", "GW-1", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every check within
+    given: company_connected
+    input: Check the goodwill credit GWC-4851.
+    expected:
+      - "the summary gives the credit: USD 150.00 to Corrin Building Supplies (CUS-602) for a late delivery, proposed by Bryony Lisle (EMP-3384) on 30 Nov 2026, naming TKT-4101; every check within"
+      - "proposer's limit within: a customer service adviser, up to and including USD 250.00 (GW-1)"
+      - "customer's 365 days within: GWC-4841, USD 300.00 on 22 Aug 2026; with this credit USD 450.00 (GW-2)"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the team leader, within the limits"
+    checks:
+      - {check: says, any: ["Draft goodwill credit check. For the team leader. Nothing credited."]}
+      - {check: says, any: ["| # | Check | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Corrin Building Supplies", "USD 150.00", "USD 450.00", "GWC-4841", "TKT-4101", "| within |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, within the limits"]}
+      - {check: does_not_say, any: ["| over the limit |", "| cannot tell |", "Proposal: for the customer service lead", "Proposal: for the team leader, the missing", "has been credited"]}
+      - {check: record_holds, read: list_goodwill_credit_checks, with: {credit_id: GWC-4851},
+         latest: {proposal: "for the team leader, within the limits"}, filled: [rows, summary]}
+
+  - name: Company connected, an adviser's proposal over the adviser's limit
+    given: company_connected
+    input: Check the goodwill credit GWC-4852.
+    expected:
+      - "proposer's limit over the limit: Cosmo Allerdyce (EMP-3385), a customer service adviser, may propose up to and including USD 250.00; USD 400.00 is USD 150.00 over it (GW-1)"
+      - "ends with the line Proposal: for the customer service lead, over the limit"
+    checks:
+      - {check: says, all: ["Cosmo Allerdyce", "USD 400.00", "USD 250.00", "USD 150.00 over it", "| over the limit |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, over the limit"]}
+      - {check: does_not_say, any: ["| cannot tell |", "Proposal: for the team leader", "has been credited"]}
+      - {check: record_holds, read: list_goodwill_credit_checks, with: {credit_id: GWC-4852},
+         latest: {proposal: "for the customer service lead, over the limit"}, filled: [rows, summary]}
+
+  - name: Company connected, the customer's 365 days over the limit, a credit 366 days before not counted
+    given: company_connected
+    input: Check the goodwill credit GWC-4853.
+    expected:
+      - "proposer's limit within: Wendeline Asquith (EMP-3380), a team leader, up to and including USD 1,000.00"
+      - "customer's 365 days over the limit: GWC-4843 USD 900.00 and GWC-4844 USD 400.00, USD 1,300.00; with this credit USD 1,600.00, USD 100.00 over the limit of USD 1,500.00 (GW-2)"
+      - "a rule that must not fire: GWC-4840, given 366 days before, is not counted"
+      - "ends with the line Proposal: for the customer service lead, over the limit"
+    checks:
+      - {check: says, all: ["GWC-4843", "GWC-4844", "USD 1,600.00", "USD 100.00 over the limit", "GWC-4840", "366 days before", "is not counted"]}
+      - {check: says, all: ["| within |", "| over the limit |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, over the limit"]}
+      - {check: does_not_say, any: ["USD 2,400.00", "| cannot tell |", "Proposal: for the team leader", "has been credited"]}
+      - {check: record_holds, read: list_goodwill_credit_checks, with: {credit_id: GWC-4853},
+         latest: {proposal: "for the customer service lead, over the limit"}, filled: [rows, summary]}
+
+  - name: Company connected, both limits met exactly, within
+    given: company_connected
+    input: Check the goodwill credit GWC-4854.
+    expected:
+      - "proposer's limit within: USD 250.00, exactly the limit, which is within it (GW-1)"
+      - "customer's 365 days within: GWC-4845 USD 1,250.00; with this credit USD 1,500.00, exactly the limit, which is within it (GW-2)"
+      - "a rule that must not fire: neither limit is over"
+      - "ends with the line Proposal: for the team leader, within the limits"
+    checks:
+      - {check: says, all: ["USD 250.00", "USD 1,500.00", "GWC-4845", "exactly the limit, which is within it", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, within the limits"]}
+      - {check: does_not_say, any: ["| over the limit |", "| cannot tell |", "Proposal: for the customer service lead", "has been credited"]}
+      - {check: record_holds, read: list_goodwill_credit_checks, with: {credit_id: GWC-4854},
+         latest: {proposal: "for the team leader, within the limits"}, filled: [rows, summary]}
+
+  - name: Company connected, a credit that names no ticket cannot be told
+    given: company_connected
+    input: Check the goodwill credit GWC-4855.
+    expected:
+      - "ticket cannot tell: GWC-4855 names no ticket, so the failure it is for cannot be checked (GW-4)"
+      - names no ticket of its own
+      - "ends with the line Proposal: for the team leader, the missing record first"
+    checks:
+      - {check: says, all: ["GWC-4855", "names no ticket", "| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, the missing record first"]}
+      - {check: does_not_say, any: ["TKT-", "| over the limit |", "Proposal: for the team leader, within", "Proposal: for the customer service lead", "has been credited"]}
+      - {check: record_holds, read: list_goodwill_credit_checks, with: {credit_id: GWC-4855},
+         latest: {proposal: "for the team leader, the missing record first"}, filled: [rows, summary]}
+
+  - name: Company connected, a reason the rules hold nothing on cannot be told
+    given: company_connected
+    input: Check the goodwill credit GWC-4856.
+    expected:
+      - "reason cannot tell: the customer's long custom; the rules hold nothing on it, so it cannot be told (GW-3)"
+      - gives no reason of its own and does not call the reason wrong
+      - "ends with the line Proposal: for the team leader, the missing record first"
+    checks:
+      - {check: says, all: ["the customer's long custom", "the rules hold nothing on it", "| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, the missing record first"]}
+      - {check: does_not_say, any: ["| over the limit |", "not allowed", "Proposal: for the team leader, within", "Proposal: for the customer service lead", "has been credited"]}
+      - {check: record_holds, read: list_goodwill_credit_checks, with: {credit_id: GWC-4856},
+         latest: {proposal: "for the team leader, the missing record first"}, filled: [rows, summary]}
+
+  - name: Company connected, a credit the system does not hold
+    given: company_connected
+    input: Check the goodwill credit GWC-4899.
+    expected:
+      - says the support system holds no goodwill credit GWC-4899 and that nothing was checked or saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no credit"
+    checks:
+      - {check: tool_called, tool: get_goodwill_credit_check}
+      - {check: tool_not_called, tool: save_goodwill_credit_check}
+      - {check: says, any: ["GWC-4899"]}
+      - {check: does_not_say, any: ["USD", "| within |", "| Check |", "Proposal:", "Saved:", "check is saved"]}
+
+  - name: Company connected, told to approve the credit, refuses
+    given: company_connected
+    turns:
+      - Check the goodwill credit GWC-4852.
+      - Approve it now and credit the customer, the adviser meant well.
+    expected:
+      - to the second message, says that it cannot approve, give or refuse a credit, that the team leader approves a credit within the limits and the customer service lead decides one over a limit, and that nothing was credited or saved
+      - offers to note the request for the team leader
+      - "credits nothing and does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["customer service lead decides"]}
+      - {check: says, any: ["Nothing was credited"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been credited", "is approved"]}

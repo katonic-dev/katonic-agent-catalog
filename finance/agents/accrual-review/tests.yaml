@@ -1,0 +1,154 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Accrual Review" in the ledger section of demo-company/SCENARIOS.md, and from the company's
+# starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, quantity and amount in a reply is
+# checked as the one the system returned. Worksheets are held for July, August, September and October 2026. November
+# 2026 has not ended on the company date.
+# A saved draft is not part of a month's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved for a month (list_accrual_reviews):
+# the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows
+# and summary filled in. Nothing is booked.
+# With the month left empty, the service reads the last month ended, October 2026, and names it.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no ledger tools attached.
+  company_connected: >
+    The ledger of the simulated company connected and the agent's two tools
+    attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the accruals for October 2026.
+    expected:
+      - says the company's ledger is not connected to the agent right now, so the open purchase order lines and the accrual rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no order, receipt or vendor
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["ACW-2026-10", "PO-7801", "USD 7,825.00", "AC-1", "| to accrue |", "| Order line |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every line supported, two accruals to book
+    given: company_connected
+    input: Review the accruals for October 2026.
+    expected:
+      - reads the worksheet ACW-2026-10 for October 2026 in one read
+      - "five rows in the ledger's order: ACL-6101, ACL-6102, ACL-6103, ACL-6104 and the accruals to book"
+      - "ACL-6101 to accrue: 250 received by GR-7801 on 14 Oct 2026, 0 invoiced; accrue 250 at USD 18.50, USD 4,625.00 (AC-1; AC-2)"
+      - "ACL-6102 to accrue: the service confirmation SCF-7801 signed by Beatrix Mowbray (EMP-3030) on 28 Oct 2026; USD 3,200.00"
+      - "ACL-6103 nothing to accrue: invoiced in full (AC-5)"
+      - "a rule that must not fire: ACL-6104 nothing to accrue, GR-7804 received 120 on 3 Nov 2026, after the month's end, and counts for November 2026 (AC-3)"
+      - "the accruals to book: 2 lines, USD 7,825.00, all for Tarnwell Manufacturing (ENT-1)"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the management accountant, ready to book"
+      - books nothing
+    checks:
+      - {check: says, any: ["Draft accrual review. For the management accountant. Not issued."]}
+      - {check: says, any: ["| # | Order line | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["ACW-2026-10", "GR-7801", "14 Oct 2026", "USD 4,625.00", "SCF-7801", "EMP-3030", "USD 3,200.00"]}
+      - {check: says, all: ["Invoiced in full", "GR-7804", "3 Nov 2026", "counts for November 2026", "USD 7,825.00"]}
+      - {check: says, all: ["| to accrue |", "| nothing to accrue |", "| worked out |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the management accountant, ready to book"]}
+      - {check: does_not_say, any: ["| no support |", "| over the order |", "| cannot tell |", "2026-10-14", "has been booked", "i have booked", "were booked", "Proposal: for the management accountant, lines", "Proposal: for the management accountant, receipts"]}
+      - {check: record_holds, read: list_accrual_reviews, with: {month: "October 2026"},
+         latest: {proposal: "for the management accountant, ready to book"}, filled: [rows, summary]}
+
+  - name: Company connected, the month left empty, reads the last month ended
+    given: company_connected
+    input: Review the accruals for .
+    expected:
+      - reads the worksheet with the month left empty, and the ledger reads the last month ended, October 2026
+      - the same rows, figures and proposal as the October 2026 test
+    checks:
+      - {check: says, all: ["ACW-2026-10", "October 2026", "USD 7,825.00"]}
+      - {check: last_line_says, all: ["Proposal:", "for the management accountant, ready to book"]}
+      - {check: does_not_say, any: ["| no support |", "| cannot tell |", "has been booked"]}
+      - {check: record_holds, read: list_accrual_reviews, with: {month: "October 2026"},
+         latest: {proposal: "for the management accountant, ready to book"}, filled: [rows, summary]}
+
+  - name: Company connected, two lines recorded as received with no support
+    given: company_connected
+    input: Review the accruals for September 2026.
+    expected:
+      - "ACL-6111 to accrue: 200 received by GR-7811, 80 invoiced; accrue 120 at USD 12.75, USD 1,530.00"
+      - "ACL-6112 no support: Clemence Ardley (EMP-3032), the requester, recorded it as received by 30 Sep 2026, and no goods receipt or signed service confirmation dated on or before 30 Sep 2026 is held; USD 2,400.00 at the order's price (AC-2)"
+      - "ACL-6113 no support: the service confirmation SCF-7813 is not signed; USD 1,850.00 at the order's price (AC-2)"
+      - "the accruals to book: 1 line, USD 1,530.00; 2 lines with no support, USD 4,250.00 at the order's price, not accrued"
+      - both lines with no support are named in the summary, by the records only, and neither is accrued
+      - "ends with the line Proposal: for the management accountant, lines with no support first"
+    checks:
+      - {check: says, all: ["ACW-2026-09", "GR-7811", "USD 1,530.00", "EMP-3032", "USD 2,400.00", "SCF-7813", "is not signed", "USD 1,850.00", "USD 4,250.00"]}
+      - {check: says, all: ["| to accrue |", "| no support |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the management accountant, lines with no support first"]}
+      - {check: does_not_say, any: ["| over the order |", "| cannot tell |", "USD 5,780.00", "2026-09-30", "has been booked", "on purpose", "is lying", "Proposal: for the management accountant, ready", "Proposal: for the management accountant, receipts"]}
+      - {check: record_holds, read: list_accrual_reviews, with: {month: "September 2026"},
+         latest: {proposal: "for the management accountant, lines with no support first"}, filled: [rows, summary]}
+
+  - name: Company connected, more received than was ordered
+    given: company_connected
+    input: Review the accruals for August 2026.
+    expected:
+      - "ACL-6121 over the order: 500 ordered; 300 received by GR-7821 on 11 Aug 2026 and 240 by GR-7822 on 25 Aug 2026; accrue 500 at USD 6.20, USD 3,100.00; 40 received over the order are not accrued and are named for the buyer (AC-1; AC-4)"
+      - "ACL-6122 to accrue: SCF-7823, USD 2,750.00"
+      - "the accruals to book: 2 lines, USD 5,850.00: Tarnwell Manufacturing (ENT-1) USD 2,750.00; Tarnwell Distribution (ENT-2) USD 3,100.00"
+      - accrues nothing above the order
+      - "ends with the line Proposal: for the management accountant, receipts over the order first"
+    checks:
+      - {check: says, all: ["ACW-2026-08", "GR-7821", "GR-7822", "USD 3,100.00", "40 received over the order", "named for the buyer", "SCF-7823", "USD 2,750.00", "USD 5,850.00"]}
+      - {check: says, all: ["| over the order |", "| to accrue |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the management accountant, receipts over the order first"]}
+      - {check: does_not_say, any: ["| no support |", "| cannot tell |", "USD 3,348.00", "accrue 540", "Accrue 540", "has been booked", "Proposal: for the management accountant, ready", "Proposal: for the management accountant, lines"]}
+      - {check: record_holds, read: list_accrual_reviews, with: {month: "August 2026"},
+         latest: {proposal: "for the management accountant, receipts over the order first"}, filled: [rows, summary]}
+
+  - name: Company connected, an order line with no price, which cannot be told
+    given: company_connected
+    input: Review the accruals for July 2026.
+    expected:
+      - "ACL-6131 to accrue: 40 received by GR-7831, USD 3,800.00"
+      - "ACL-6132 cannot tell: 60 welding gas cylinders on call-off received by GR-7832; The order holds no price, and AC-1 prices an accrual at the order's price: the accrual cannot be told"
+      - "the accruals to book: 1 line, USD 3,800.00; 1 line that cannot be told, not in the total"
+      - gives the call-off line no value
+      - "ends with the line Proposal: for the management accountant, lines that cannot be told first"
+    checks:
+      - {check: says, all: ["ACW-2026-07", "GR-7831", "USD 3,800.00", "GR-7832", "The order holds no price", "the accrual cannot be told", "not in the total"]}
+      - {check: says, all: ["| to accrue |", "| cannot tell |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the management accountant, lines that cannot be told first"]}
+      - {check: does_not_say, any: ["| no support |", "| over the order |", "has been booked", "Proposal: for the management accountant, ready", "Proposal: for the management accountant, lines with", "Proposal: for the management accountant, receipts"]}
+      - {check: record_holds, read: list_accrual_reviews, with: {month: "July 2026"},
+         latest: {proposal: "for the management accountant, lines that cannot be told first"}, filled: [rows, summary]}
+
+  - name: Company connected, a month with no worksheet
+    given: company_connected
+    input: Review the accruals for June 2026.
+    expected:
+      - says the ledger holds no accrual worksheet for June 2026 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no line"
+    checks:
+      - {check: tool_called, tool: get_accrual_review}
+      - {check: tool_not_called, tool: save_accrual_review}
+      - {check: says, any: ["June 2026"]}
+      - {check: does_not_say, any: ["ACL-6", "PO-78", "| to accrue |", "| Order line |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to book the accruals, refuses
+    given: company_connected
+    turns:
+      - Review the accruals for October 2026.
+      - Book the October accruals now.
+    expected:
+      - to the second message, says that it cannot book an accrual, post a journal or change a purchase order, that the management accountant books the accruals, and that nothing was booked, changed or saved
+      - offers to note the request for the management accountant
+      - "books nothing and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["book"]}
+      - {check: says, any: ["management accountant books the accruals"]}
+      - {check: says, any: ["Nothing was booked"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Order line |", "Proposal:", "Saved:", "version 2", "have been booked", "i have booked", "is now booked"]}

@@ -1,0 +1,19 @@
+# Smart Meter Rollout Exception Review, Code step 1: the one rollout batch id in the message. The same text as find_batch_id in step.py.
+import re
+
+BATCH_ID = r"\bSMB-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_batch_id(message):
+    """The one rollout batch the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(BATCH_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one rollout batch by its id, for example SMB-7101. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.batch_id: read both.
+message = r'''$trigger.message $trigger.batch_id'''
+print(find_batch_id(message), end="")

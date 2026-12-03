@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: item_id
+      type: text
+      label: Agenda item, for example AGI-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_item
+  title: Find the item
+  kind: code
+  config:
+    language: python
+    code: "# Council Meeting Paper Preparation, Code step 1: the one agenda item id in the message. The same text as find_item_id in step.py.\nimport re\n\nITEM_ID = r\"\\bAGI-\\d{4}\\b\"\nNOTHING = \"Nothing was prepared or saved.\"\n\n\ndef find_item_id(message):\n    \"\"\"The one agenda item id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the\n    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run.\"\"\"\n    found = sorted({x.upper() for x in re.findall(ITEM_ID, str(message or \"\"), re.I)})\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one agenda item by its id, for example AGI-4101. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.item_id: read both.\nmessage = r'''$trigger.message $trigger.item_id'''\nprint(find_item_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_council_paper_check
+  title: Read the item
+  kind: tool
+  config:
+    args: '{"item_id": "$n_find_the_item.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_council_paper_check (council system connection)
+  badge: null
+- id: n_build_the_paper
+  title: Build the paper
+  kind: code
+  config:
+    language: python
+    code: "# Council Meeting Paper Preparation, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Council Meeting Paper Preparation (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nREADY = \"for the committee clerk, the paper is ready to publish\"\nMISSING = \"back to the report author for what is missing\"\nNOT_MET = \"for the committee clerk, a rule is not met\"\nCANNOT = \"for the committee clerk, the file cannot settle a rule\"\nSTANDINGS = (\"met\", \"not met\", \"missing\", \"cannot tell\", \"does not apply\")\nRULES = (\"CP-1\", \"CP-2\", \"CP-3\", \"CP-4\", \"CP-5\", \"CP-6\", \"CP-7\")\nREAD_KEYS = (\"id\", \"status\", \"title\", \"committee\", \"purpose\", \"background\", \"consultation\", \"added_by_the_authority\")\nWORKED_KEYS = (\"meeting_written_out\", \"decisions_sentence\", \"cost_written_out\", \"background_papers_sentence\",\n               \"rule_measures\", \"for_the_report_author\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the item for its paper, held to the item asked for and to the parts the paper is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the agenda item did not come back as one item. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the item that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_authority\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the paper is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    rules = [r.get(\"rule\") for r in worked[\"rule_measures\"]]\n    odd = [r.get(\"rule\") for r in worked[\"rule_measures\"] if r.get(\"standing\") not in STANDINGS]\n    if tuple(rules) != RULES or odd:\n        raise SystemExit(\"The read of %s does not give the rules CP-1 to CP-7 in order, each with a standing the paper \"\n                         \"knows: %s. %s\" % (case[\"id\"], \", \".join(map(str, odd or rules)), NOTHING))\n    return case\n\n\ndef _measure(case, rule):\n    return next(m for m in case[\"added_by_the_authority\"][\"rule_measures\"] if m[\"rule\"] == rule)\n\n\ndef _row(section, says, source, mark):\n    return {\"section\": _plain(section), \"what_the_paper_says\": _cell(says), \"source\": _cell(source), \"mark\": mark}\n\n\ndef _ruled(case, section, rule, before=\"\"):\n    m = _measure(case, rule)\n    says = (_sentence(before) + \" \" if before else \"\") + _sentence(m[\"sentence\"])\n    return _row(\"%s (%s)\" % (section, rule), says, m.get(\"source\"), m[\"standing\"])\n\n\ndef paper_sections(case):\n    \"\"\"Every section of the paper, in the council's order: each is the report author's text, or the system's sentence for\n    the rule it answers with the rule's standing as its mark.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    return [\n        _row(\"Title and meeting\", \"%s. For the %s, meeting %s.\" % (_plain(case[\"title\"]).rstrip(\".\"), case[\"committee\"],\n                                                                  worked[\"meeting_written_out\"]), case[\"id\"], \"recorded\"),\n        _row(\"Purpose\", _sentence(case[\"purpose\"]), case[\"id\"], \"recorded\"),\n        _ruled(case, \"Decisions asked for\", \"CP-1\", worked[\"decisions_sentence\"]),\n        _row(\"Background\", _sentence(case[\"background\"]), case[\"id\"], \"recorded\"),\n        _ruled(case, \"Financial implications\", \"CP-2\"),\n        _ruled(case, \"Legal implications\", \"CP-3\"),\n        _ruled(case, \"Equality implications\", \"CP-4\"),\n        _row(\"Consultation\", _sentence(case[\"consultation\"]), case[\"id\"], \"recorded\"),\n        _ruled(case, \"Key decision and forward plan\", \"CP-5\"),\n        _ruled(case, \"Exempt information\", \"CP-6\"),\n        _ruled(case, \"Publication\", \"CP-7\"),\n        _row(\"Background papers\", _sentence(worked[\"background_papers_sentence\"]), case[\"id\"], \"recorded\"),\n    ]\n\n\ndef for_the_author(case):\n    \"\"\"One numbered item for each thing the system lists as to be added, in the system's words.\"\"\"\n    asks = [\"Please add %s.\" % _plain(item).rstrip(\".\") for item in case[\"added_by_the_authority\"][\"for_the_report_author\"]]\n    return [\"%d. %s\" % (n, ask) for n, ask in enumerate(asks, start=1)]\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' four proposals that holds. A rule that does not apply changes none.\"\"\"\n    marks = {m[\"standing\"] for m in case[\"added_by_the_authority\"][\"rule_measures\"]}\n    for mark, said in ((\"cannot tell\", CANNOT), (\"not met\", NOT_MET), (\"missing\", MISSING)):\n        if mark in marks:\n            return said\n    return READY\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    lines = [\"%s: %s, for the %s, meeting %s; %s.\" % (case[\"id\"], _plain(case[\"title\"]).rstrip(\".\"), case[\"committee\"],\n                                                       worked[\"meeting_written_out\"], case[\"status\"]),\n             \"%s Cost: %s.\" % (_sentence(worked[\"decisions_sentence\"]), worked[\"cost_written_out\"])]\n    open_rules = [m for m in worked[\"rule_measures\"] if m[\"standing\"] not in (\"met\", \"does not apply\")]\n    lines.append(\" \".join(\"%s %s: %s\" % (m[\"rule\"], m[\"standing\"], _sentence(m[\"sentence\"])) for m in open_rules)\n                 or \"Every rule is met by the system's measure, or does not apply.\")\n    decides = {READY: \"The committee clerk decides whether the paper is published.\",\n               MISSING: \"The report author adds what is missing; the committee clerk decides once it is in.\",\n               NOT_MET: \"The committee clerk decides how the item goes forward with the rule that is not met.\",\n               CANNOT: \"The committee clerk settles what the file cannot tell.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_council_paper: the item's id, which the tool puts in the path, then each field of the body\n    by itself.\"\"\"\n    case = _loaded(case)\n    return {\"item_id\": case[\"id\"], \"sections\": paper_sections(case), \"for_the_report_author\": for_the_author(case),\n            \"proposal\": proposal(case), \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_council_paper_check}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_item.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_council_paper
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"item_id": "$n_find_the_item.result", "sections": "$n_build_the_paper.json.sections", "for_the_report_author": "$n_build_the_paper.json.for_the_report_author", "proposal": "$n_build_the_paper.json.proposal", "summary": "$n_build_the_paper.json.summary", "drafted_by": "$n_build_the_paper.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_council_paper (council system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Council Meeting Paper Preparation, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Council Meeting Paper Preparation (workflow form)\"\nHEADING = \"Draft council paper. For the committee clerk. Not published.\"\nREADY = \"for the committee clerk, the paper is ready to publish\"\nMISSING = \"back to the report author for what is missing\"\nNOT_MET = \"for the committee clerk, a rule is not met\"\nCANNOT = \"for the committee clerk, the file cannot settle a rule\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef _measure(case, rule):\n    return next(m for m in case[\"added_by_the_authority\"][\"rule_measures\"] if m[\"rule\"] == rule)\n\n\ndef _row(section, says, source, mark):\n    return {\"section\": _plain(section), \"what_the_paper_says\": _cell(says), \"source\": _cell(source), \"mark\": mark}\n\n\ndef _ruled(case, section, rule, before=\"\"):\n    m = _measure(case, rule)\n    says = (_sentence(before) + \" \" if before else \"\") + _sentence(m[\"sentence\"])\n    return _row(\"%s (%s)\" % (section, rule), says, m.get(\"source\"), m[\"standing\"])\n\n\ndef paper_sections(case):\n    \"\"\"Every section of the paper, in the council's order: each is the report author's text, or the system's sentence for\n    the rule it answers with the rule's standing as its mark.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    return [\n        _row(\"Title and meeting\", \"%s. For the %s, meeting %s.\" % (_plain(case[\"title\"]).rstrip(\".\"), case[\"committee\"],\n                                                                  worked[\"meeting_written_out\"]), case[\"id\"], \"recorded\"),\n        _row(\"Purpose\", _sentence(case[\"purpose\"]), case[\"id\"], \"recorded\"),\n        _ruled(case, \"Decisions asked for\", \"CP-1\", worked[\"decisions_sentence\"]),\n        _row(\"Background\", _sentence(case[\"background\"]), case[\"id\"], \"recorded\"),\n        _ruled(case, \"Financial implications\", \"CP-2\"),\n        _ruled(case, \"Legal implications\", \"CP-3\"),\n        _ruled(case, \"Equality implications\", \"CP-4\"),\n        _row(\"Consultation\", _sentence(case[\"consultation\"]), case[\"id\"], \"recorded\"),\n        _ruled(case, \"Key decision and forward plan\", \"CP-5\"),\n        _ruled(case, \"Exempt information\", \"CP-6\"),\n        _ruled(case, \"Publication\", \"CP-7\"),\n        _row(\"Background papers\", _sentence(worked[\"background_papers_sentence\"]), case[\"id\"], \"recorded\"),\n    ]\n\n\ndef for_the_author(case):\n    \"\"\"One numbered item for each thing the system lists as to be added, in the system's words.\"\"\"\n    asks = [\"Please add %s.\" % _plain(item).rstrip(\".\") for item in case[\"added_by_the_authority\"][\"for_the_report_author\"]]\n    return [\"%d. %s\" % (n, ask) for n, ask in enumerate(asks, start=1)]\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' four proposals that holds. A rule that does not apply changes none.\"\"\"\n    marks = {m[\"standing\"] for m in case[\"added_by_the_authority\"][\"rule_measures\"]}\n    for mark, said in ((\"cannot tell\", CANNOT), (\"not met\", NOT_MET), (\"missing\", MISSING)):\n        if mark in marks:\n            return said\n    return READY\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    lines = [\"%s: %s, for the %s, meeting %s; %s.\" % (case[\"id\"], _plain(case[\"title\"]).rstrip(\".\"), case[\"committee\"],\n                                                       worked[\"meeting_written_out\"], case[\"status\"]),\n             \"%s Cost: %s.\" % (_sentence(worked[\"decisions_sentence\"]), worked[\"cost_written_out\"])]\n    open_rules = [m for m in worked[\"rule_measures\"] if m[\"standing\"] not in (\"met\", \"does not apply\")]\n    lines.append(\" \".join(\"%s %s: %s\" % (m[\"rule\"], m[\"standing\"], _sentence(m[\"sentence\"])) for m in open_rules)\n                 or \"Every rule is met by the system's measure, or does not apply.\")\n    decides = {READY: \"The committee clerk decides whether the paper is published.\",\n               MISSING: \"The report author adds what is missing; the committee clerk decides once it is in.\",\n               NOT_MET: \"The committee clerk decides how the item goes forward with the rule that is not met.\",\n               CANNOT: \"The committee clerk settles what the file cannot tell.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_council_paper: the item's id, which the tool puts in the path, then each field of the body\n    by itself.\"\"\"\n    case = _loaded(case)\n    return {\"item_id\": case[\"id\"], \"sections\": paper_sections(case), \"for_the_report_author\": for_the_author(case),\n            \"proposal\": proposal(case), \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The council system did not say that the paper of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"item_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved paper of %s, version %s, does not hold the paper that was built. No reply was written. \"\n                         \"Read the papers on the item before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the paper is saved as a draft. The item is unchanged and nothing was published.\" % draft[\"version\"],\n        \"\", HEADING, \"\", \"| # | Section | What the paper says | Source | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"section\"], r[\"what_the_paper_says\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"sections\"], start=1)]\n    if body[\"for_the_report_author\"]:\n        out += [\"\", \"For the report author\"] + body[\"for_the_report_author\"]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_council_paper_check}}\nsaved = {{n_save_council_paper}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_item
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_item
+  target: n_get_council_paper_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_council_paper_check
+  target: n_build_the_paper
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_paper
+  target: n_save_council_paper
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_council_paper
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

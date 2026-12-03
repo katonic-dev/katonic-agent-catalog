@@ -1,0 +1,43 @@
+id: permit-to-work-review
+name: Permit to Work Review
+pack: energy
+area: Operations
+summary: >
+  For a permit to work that is requested, sets out each control of work rule CW-1 to CW-6 as the operations system
+  measured it: isolations applied and verified, the gas test, the competences on the start day, conflicting work on
+  the same equipment, the task risk assessment and the validity. It lists what is missing for the area authority and
+  authorises nothing.
+
+type: workflow
+form: event-triggered
+started_by: A permit to work being requested on the operations system, or handed to the control of work desk
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the arrival of a permit request, send one message with the permit's id and read the reply. One read gives the
+# whole case: the permit to work as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The company's operations system, to read a permit to work with every rule measured, and to save a draft permit review
+    operations:
+      - get_permit_review_case
+      - save_permit_review
+
+demo_energy_systems: [operations]
+
+stops_for_a_person:
+  - The area authority decides whether a permit is authorised. The agent authorises, issues, suspends and cancels nothing, and never writes that work is safe to start.
+  - Where two permits are on the same equipment in an overlapping window, the agent names both and chooses neither. The area authority settles it.
+  - Where the control of work rules are silent on a permit type, the agent says so and the area authority decides how the permit is dealt with.
+
+# Saving is a draft kept with its author, a time and a version number. The permit is unchanged: nothing was authorised, issued or suspended.
+changes:
+  - {tool: save_permit_review, waits_for_approval: false}

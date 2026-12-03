@@ -1,0 +1,48 @@
+id: discount-approval-check
+name: Discount Approval Check
+pack: sales
+area: Accounts, commission and reviews
+summary: >
+  Checks the discount of one quote against the approval matrix when the quote is
+  put forward for approval: the discount at the price book's prices on the
+  quote's date, the approver the matrix requires, the approver named, whether
+  the approver named prepared the quote or owns the deal, and any rebate
+  promised beside it, as the sales system works them out. An approver named who
+  prepared the quote is named as a control point in a row of its own, accusing
+  no one. It prepares the check for the deal desk manager. It approves no
+  discount and sends no quote.
+
+type: workflow
+form: acting
+started_by: An account executive or the deal desk manager, by hand, for one quote
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow, or a person, sends one message with the quote's id and reads the reply. One read gives the
+# whole case: the record as held and, under what the company worked out, one measure for each row with a rule, a
+# standing and a sentence, a sentence that lists the rows by standing, and the proposal the rules give. So the agent
+# holds no other operation of the sales system.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read one quote with every discount approval rule worked out, and to save a draft check
+    operations:
+      - get_discount_approval_check
+      - save_discount_approval_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The deal desk manager decides, and the approver the matrix names approves a discount that needs approval. The agent does none of the work of a person: it does not approve a discount, change a quote, send it or write to a customer.
+  - Where the rules hold nothing on a case, the agent gives the system's sentence that says so, marks the row rules silent and chooses no way. A person decides.
+  - A control point is named in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_discount_approval_check, waits_for_approval: false}

@@ -14,11 +14,11 @@ The agents of [the utilities pack](../utilities/README.md) are built against the
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 10 |
+| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 14 |
 | outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; switching plans and the switching rules | 24 |
-| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 13 |
-| meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 8 |
-| customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 14 |
+| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 25 |
+| meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 12 |
+| customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 18 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -114,6 +114,39 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - The headroom is measured against the recorded peak load alone; other applications not yet connected are not taken off it.
 - A check is a draft; nothing approves a connection, quotes a charge or changes the network model. `save_connection_check` is the network system's only POST: the network is no longer read-only.
 - Arrivals: `connection-application` adds NC-8151 onwards from three rotating templates.
+
+### Assets vegetation
+
+- The read of a patrol measures each span against the bands of VG-1 to VG-6, counts the tree faults over the 24 months to the utility date (an earlier fault is listed and not counted), and ranks the spans for cutting: by band, then faults, then clearance, then customers behind.
+- A span with no clearance measured is cannot be told and is not ranked.
+- A cutting list is a draft; nothing raises a work order or books a crew.
+
+### Network water balance
+
+- The balances held are of the four whole months before the month of the utility date. A month is read as 2026-10, Oct 2026 or October 2026.
+- The read works out for each district the allowance for meter under-registration (2% of the volume billed), the unexplained loss and its share of the inflow, and the one loss rule that applies. Use more than the inflow gives no loss; data missing on more than 3 days gives no inflow.
+- A loss review is a draft; nothing raises a leak job or changes a bill.
+
+### Assets permits
+
+- The read of a request checks each point of isolation (locked off and earthed), the permit holder's authorised person card, each worker's cards against the competencies the work needs (in date on the planned start; a card that expires that day is in date) and the method statement.
+- A person whose competency record is not held cannot be told.
+- A permit check is a draft; nothing issues a permit or applies an isolation.
+
+### Meter rollout
+
+- The read of a batch groups the failed installations by the cause the installer recorded, in the order of the rules, and says for each whether a revisit is needed and what it needs. A cause not recorded cannot be told.
+- An exception review is a draft; nothing books a revisit or contacts a customer.
+
+### Customer disconnection
+
+- The read of a proposal measures each protection rule: life support (a register that has not answered cannot be told), an arrangement kept (a broken one protects nothing), an open dispute, and the notices with the days from the final notice to the proposed date (at least 14).
+- A disconnection review is a draft; nothing disconnects anyone or sends a notice.
+
+### Assets capital
+
+- The read of a project measures each milestone against its baseline (done or forecast before or on it is on track, after it slipped by the system's days, no forecast cannot be told) and the forecast at completion against the approved budget, with the amount and share over.
+- A status report is a draft; nothing changes a plan, a budget or an order, or issues the report.
 
 ## Quick start
 

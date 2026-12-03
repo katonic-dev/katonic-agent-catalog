@@ -1,0 +1,25 @@
+### Quality Non-Conformance Review
+
+Non-conformance reports NCR-8101 to NCR-8105, and the closed reports NCR-8111 to NCR-8113 the review counts; NCR-8199 is not held. The arrival `non-conformance-raised` adds one from NCR-8170 upward. `get_non_conformance_review` gives the whole case in one call; `get_nc_rules` gives NC-1 to NC-8, `list_specifications` the specifications SPC-8201 to SPC-8205 and `list_non_conformances` the reports. The gauges are GAU-301 to GAU-306 and the rework instructions RWI-8401 to RWI-8403 (RWI-8403 in draft).
+
+| Rule | What is worked out |
+|---|---|
+| NC-1 | Measurements: each value against the nominal less the lower tolerance to the nominal plus the upper. Exactly on a limit is within. |
+| NC-2 | Gauges: a value taken with a gauge due for calibration before the day of the measurement cannot be told either way. |
+| NC-3 | The class of the characteristic, as the specification gives it: critical, major or minor. Critical goes to the material review board. |
+| NC-4 | The quantity affected and the lot, as the report records them. |
+| NC-5 | Containment: recorded, or missing. |
+| NC-6 | Rework instruction: on file when one is released for the part and characteristic; a draft is none on file. |
+| NC-7 | Earlier reports on the same part and characteristic in the 90 days before: counted; the day 90 days before counts. |
+| NC-8 | The proposal, the first that holds: cannot tell; no measurement outside; containment first; critical, the review board; rework instruction on file; disposition to decide, no rework instruction on file. |
+
+Table heading `Draft non-conformance review. For the quality engineer. Not issued.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `within`, `outside`, `cannot tell`, `recorded`, `missing`, `on file`, `none on file`, `counted`, `not counted`. Proposals, the first that applies: `for the quality engineer, cannot tell from the records`; `for the quality engineer, no measurement outside the specification`; `for the quality engineer, containment to record first`; `for the quality engineer, a critical characteristic: the review board decides`; `for the quality engineer, disposition to decide, rework instruction on file`; `for the quality engineer, disposition to decide, no rework instruction on file`. Saved with `save_non_conformance_review` (draft); `list_non_conformance_reviews` lists the drafts; `get_non_conformance` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| NCR-8101 | two measurements outside, a rework instruction on file and an earlier report counted | 8 rows. measurement INS-8101-1 (NC-1) outside: housing 07: 62.021 mm by EMP-421 Della Morrow on 27 Nov 2026 with GAU-301; outside 61.985 to 62.015 mm, by 0.006 mm over.; measurement INS-8101-2 (NC-1) outside: housing 12: 62.019 mm by EMP-421 Della Morrow on 27 Nov 2026 with GAU-301; outside 61.985 to 62.015 mm, by 0.004 mm over.; earlier non-conformances (NC-7) counted: 1 earlier report on bore diameter of ITM-2201 counted in the 90 days from 29 Aug 2026: NCR-8112, raised 29 Jul 2026, 121 days before: not counted, before 29 Aug 2026; NCR-8111, raised 18 Oct 2026, 40 days before: counted. | for the quality engineer, disposition to decide, rework instruction on file |
+| NCR-8102 | a critical characteristic goes to the review board | 7 rows. measurement INS-8102-1 (NC-1) outside: shaft 03: 31.989 mm by EMP-420 Jonah Pike on 28 Nov 2026 with GAU-302; outside 31.992 to 32.008 mm, by 0.003 mm under. | for the quality engineer, a critical characteristic: the review board decides |
+| NCR-8103 | no containment recorded | 7 rows. measurement INS-8103-1 (NC-1) outside: ring sample 1: 77 Shore A by EMP-429 Idris Vale on 26 Nov 2026 with GAU-303; outside 65 to 75 Shore A, by 2 Shore A over.; measurement INS-8103-2 (NC-1) outside: ring sample 2: 76 Shore A by EMP-429 Idris Vale on 26 Nov 2026 with GAU-303; outside 65 to 75 Shore A, by 1 Shore A over.; containment (NC-5) missing: No containment is recorded on the report.; earlier non-conformances (NC-7) counted: 1 earlier report on hardness of ITM-2223 counted in the 90 days from 28 Aug 2026: NCR-8113, raised 6 Nov 2026, 20 days before: counted. | for the quality engineer, containment to record first |
+| NCR-8104 | re-measured within, one value exactly on the limit | 7 rows. Every row not counted or on file or recorded or within | for the quality engineer, no measurement outside the specification |
+| NCR-8105 | a measurement taken with a gauge out of calibration cannot be told | 7 rows. measurement INS-8105-1 (NC-2) cannot tell: housing 21: 18.14 mm by EMP-422 Rafe Sotherby on 29 Nov 2026 with GAU-305; the gauge was due for calibration on 21 Nov 2026, before the measurement, so the value cannot be held to 17.90 to 18.10 mm either way. | for the quality engineer, cannot tell from the records |
+| NCR-8199 | not held | `get_non_conformance_review` answers 404: "No non-conformance report with id NCR-8199. The QMS holds no non-conformance report with that id. Nothing else was looked up and nothing was saved." | nothing saved |

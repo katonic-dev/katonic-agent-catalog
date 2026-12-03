@@ -1,0 +1,27 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations. It is built once, as the
+# fixed steps of workflow/ (see workflow/README.md): a Code step takes the case from the message, a Tool step reads
+# it, a Code step checks the read and builds the draft, a Tool step saves it, and a Code step writes the reply. There
+# is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Reference Customer Check
+agent: reference-customer-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one reference request against the customer's consent and recent use by the rules RU-1 to RU-8, saves it as a draft and returns it for the sales operations manager.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: request_id, label: "Reference request", kind: text, required: true, example: RRQ-0000}
+message: "Check reference request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RRQ-2701, RRQ-2702, RRQ-2703, RRQ-2704, RRQ-2705). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with list_reference_checks, and no other record changed.
+  - Started once with the case of the test the system does not hold. The run ends at the step that reads the case, with the system's own words, and nothing is saved.
+  - Started once with a message that names no case. The run ends at its first step, before any read, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow has no model step, so no tier and no temperature are set on any step.

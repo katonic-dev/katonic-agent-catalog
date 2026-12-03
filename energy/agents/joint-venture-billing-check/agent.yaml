@@ -1,0 +1,43 @@
+id: joint-venture-billing-check
+name: Joint Venture Billing Check
+pack: energy
+area: Hydrocarbon accounting
+summary: >
+  For a joint interest billing received from the operator of the Harl North venture, sets out each charge against
+  the operating agreement and the approved budgets, the billing rules JV-1 to JV-4, as the hydrocarbons system
+  measured them: the category, the budget left, the overhead and the company's share. It lists the charges to query
+  for the joint venture accountant and pays nothing.
+
+type: workflow
+form: API
+started_by: A joint interest billing received from the operator, or handed to the joint venture accounting desk
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the accounts payable system when a billing is received, send one message with the billing's id and read the reply. One read gives the
+# whole case: the joint interest billing as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hydrocarbons-system
+    kind: api
+    required: true
+    label: The company's hydrocarbons system, to read a joint interest billing with every rule measured, and to save a draft billing check
+    operations:
+      - get_billing_check_case
+      - save_billing_check
+
+demo_energy_systems: [hydrocarbons]
+
+stops_for_a_person:
+  - The joint venture accountant decides what is paid and what is queried. The agent pays, accepts and disputes nothing and writes to no operator.
+  - A charge that is not chargeable, over its budget, or an overhead or share that differs is named with the difference the system worked out.
+  - Where the operating agreement does not name a category, the agent says so and the joint venture accountant decides.
+
+# Saving is a draft kept with its author, a time and a version number. The billing is unchanged: nothing was paid, accepted or disputed.
+changes:
+  - {tool: save_billing_check, waits_for_approval: false}

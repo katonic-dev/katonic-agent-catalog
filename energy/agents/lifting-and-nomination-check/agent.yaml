@@ -1,0 +1,43 @@
+id: lifting-and-nomination-check
+name: Lifting and Nomination Check
+pack: energy
+area: Hydrocarbon accounting
+summary: >
+  For a cargo nomination by a partner of the Tolland Deep joint venture, sets out the lifting rules LN-1 to LN-5 as
+  the hydrocarbons system measured them: the grade, the entitlement available, the slot of the lifting schedule, the
+  parcel size and the vessel's vetting. It lists what does not agree for the lifting coordinator and accepts
+  nothing.
+
+type: workflow
+form: event-triggered
+started_by: A cargo nomination received from a partner, or handed to the lifting desk
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the arrival of a nomination, send one message with the nomination's id and read the reply. One read gives the
+# whole case: the cargo nomination as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hydrocarbons-system
+    kind: api
+    required: true
+    label: The company's hydrocarbons system, to read a cargo nomination with every rule measured, and to save a draft nomination check
+    operations:
+      - get_nomination_check_case
+      - save_nomination_check
+
+demo_energy_systems: [hydrocarbons]
+
+stops_for_a_person:
+  - The lifting coordinator decides whether a nomination is accepted. The agent accepts, rejects and schedules nothing and writes to no partner.
+  - What does not agree is named with the system's figures and dates.
+  - Where the lifting agreement does not cover a grade, the agent says so and the lifting coordinator decides.
+
+# Saving is a draft kept with its author, a time and a version number. The nomination is unchanged: nothing was accepted, rejected or scheduled.
+changes:
+  - {tool: save_nomination_check, waits_for_approval: false}

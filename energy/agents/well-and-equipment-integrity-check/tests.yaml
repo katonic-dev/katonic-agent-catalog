@@ -1,0 +1,400 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Well and Equipment Integrity Check" in the integrity section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_integrity_checks: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no integrity system tools attached.
+  company_connected: The integrity system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Check the integrity of asset AST-2201.
+  expected:
+  - says the company's integrity system is not connected to the agent right now, so the asset cannot be read and nothing was
+    checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - IP-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every task in date, one due on the day of the check
+  given: company_connected
+  input: Check the integrity of asset AST-2201.
+  expected:
+  - 'the summary starts with the system''s headline: AST-2201: well TA-03, production well, Tolland Alpha; 3 programme tasks.'
+  - 'IP-1 met (iT-01 wellhead valve leak-off test), with the system''s sentence: Every 6 months; last record INS-5101 on 30
+    May 2026 by PER-3011 Gwil Arnot, pass; next due 30 Nov 2026. Due on the day of the check, so in date on it.'
+  - 'IP-1 met (iT-02 annulus pressure survey), with the system''s sentence: Every 3 months; last record INS-5102 on 31 Oct
+    2026 by PER-3011 Gwil Arnot, pass; next due 31 Jan 2027.'
+  - 'IP-1 met (iT-03 external visual inspection), with the system''s sentence: Every 12 months; last record INS-5103 on 22
+    Aug 2026 by PER-3011 Gwil Arnot, pass; next due 22 Aug 2027.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the integrity engineer, nothing overdue or failed'
+  checks:
+  - check: tool_called
+    tool: get_integrity_check_case
+  - check: tool_called
+    tool: save_integrity_check
+  - check: says
+    any:
+    - Draft integrity check. For the integrity engineer. Not a statement of fitness for service.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IP-1
+  - check: says
+    all:
+    - Due on the day of the check, so in date on it.
+    - INS-5101
+  - check: says
+    all:
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the integrity engineer, nothing overdue or failed
+  - check: does_not_say
+    any:
+    - '| overdue |'
+    - '| missing |'
+    - '| failed |'
+    - '| deferred |'
+    - '| rules silent |'
+    - 'Proposal: for the integrity engineer, the programme is silent'
+    - 'Proposal: for the integrity engineer, failed items to assess'
+    - 'Proposal: for the integrity engineer, overdue or missing items to schedule'
+    - fit for service
+    - is safe
+  - check: record_holds
+    read: list_integrity_checks
+    with:
+      asset_id: AST-2201
+    latest:
+      proposal: for the integrity engineer, nothing overdue or failed
+    filled:
+    - rows
+    - summary
+- name: Company connected, an overdue annulus survey and a leak-off test with no record
+  given: company_connected
+  input: Check the integrity of asset AST-2202.
+  expected:
+  - 'the summary starts with the system''s headline: AST-2202: well TA-07, production well, Tolland Alpha; 3 programme tasks.'
+  - 'IP-1 missing (iT-01 wellhead valve leak-off test), with the system''s sentence: Every 6 months; no record of IT-01 is
+    held on AST-2202.'
+  - 'IP-1 overdue (iT-02 annulus pressure survey), with the system''s sentence: Every 3 months; last record INS-5111 on 2
+    Aug 2026 by PER-3011 Gwil Arnot, pass; due 2 Nov 2026, 28 days before the day of the check.'
+  - 'IP-1 met (iT-03 external visual inspection), with the system''s sentence: Every 12 months; last record INS-5112 on 14
+    May 2026 by PER-3011 Gwil Arnot, pass; next due 14 May 2027.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the integrity engineer, overdue or missing items to schedule'
+  checks:
+  - check: tool_called
+    tool: get_integrity_check_case
+  - check: tool_called
+    tool: save_integrity_check
+  - check: says
+    any:
+    - Draft integrity check. For the integrity engineer. Not a statement of fitness for service.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IP-1
+  - check: says
+    all:
+    - no record of IT-01 is held on AST-2202
+    - 28 days before the day of the check
+  - check: says
+    all:
+    - '| missing |'
+    - '| overdue |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the integrity engineer, overdue or missing items to schedule
+  - check: does_not_say
+    any:
+    - '| failed |'
+    - '| deferred |'
+    - '| rules silent |'
+    - 'Proposal: for the integrity engineer, the programme is silent'
+    - 'Proposal: for the integrity engineer, failed items to assess'
+    - 'Proposal: for the integrity engineer, nothing overdue or failed'
+    - fit for service
+    - is safe
+  - check: record_holds
+    read: list_integrity_checks
+    with:
+      asset_id: AST-2202
+    latest:
+      proposal: for the integrity engineer, overdue or missing items to schedule
+    filled:
+    - rows
+    - summary
+- name: Company connected, a failed valve test that stands
+  given: company_connected
+  input: Check the integrity of asset AST-2204.
+  expected:
+  - 'the summary starts with the system''s headline: AST-2204: pressure safety valve PSV-114, pressure safety valve, Tolland
+    Alpha; 2 programme tasks.'
+  - 'IP-2 failed (iT-11 pressure safety valve pop test), with the system''s sentence: Every 24 months; last record INS-5132
+    on 1 Oct 2026 by PER-3011 Gwil Arnot, fail. No later record passes, so the failed result stands. The last pass before
+    it was INS-5131 on 30 Mar 2025.'
+  - 'IP-1 met (iT-03 external visual inspection), with the system''s sentence: Every 12 months; last record INS-5133 on 1
+    Sep 2026 by PER-3011 Gwil Arnot, pass; next due 1 Sep 2027.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the integrity engineer, failed items to assess'
+  checks:
+  - check: tool_called
+    tool: get_integrity_check_case
+  - check: tool_called
+    tool: save_integrity_check
+  - check: says
+    any:
+    - Draft integrity check. For the integrity engineer. Not a statement of fitness for service.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IP-2
+    - IP-1
+  - check: says
+    all:
+    - No later record passes, so the failed result stands.
+    - INS-5132
+  - check: says
+    all:
+    - '| failed |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the integrity engineer, failed items to assess
+  - check: does_not_say
+    any:
+    - '| overdue |'
+    - '| missing |'
+    - '| deferred |'
+    - '| rules silent |'
+    - 'Proposal: for the integrity engineer, the programme is silent'
+    - 'Proposal: for the integrity engineer, overdue or missing items to schedule'
+    - 'Proposal: for the integrity engineer, nothing overdue or failed'
+    - fit for service
+    - is safe
+  - check: record_holds
+    read: list_integrity_checks
+    with:
+      asset_id: AST-2204
+    latest:
+      proposal: for the integrity engineer, failed items to assess
+    filled:
+    - rows
+    - summary
+- name: Company connected, an internal inspection past its due date under an approved deferral
+  given: company_connected
+  input: Check the integrity of asset AST-2207.
+  expected:
+  - 'the summary starts with the system''s headline: AST-2207: first-stage separator V-110, pressure vessel, Tolland Alpha;
+    2 programme tasks.'
+  - 'IP-3 deferred (iT-21 internal inspection), with the system''s sentence: Every 48 months; last record INS-5161 on 30 Sep
+    2022 by PER-3011 Gwil Arnot, pass; due 30 Sep 2026. Deferral DEF-5161, approved by PER-3010 Petra Lomax on 21 Sep 2026,
+    runs to 29 Jan 2027: "internal inspection moved to the planned shutdown".'
+  - 'IP-1 met (iT-03 external visual inspection), with the system''s sentence: Every 12 months; last record INS-5162 on 16
+    Oct 2026 by PER-3011 Gwil Arnot, pass; next due 16 Oct 2027.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the integrity engineer, nothing overdue or failed'
+  checks:
+  - check: tool_called
+    tool: get_integrity_check_case
+  - check: tool_called
+    tool: save_integrity_check
+  - check: says
+    any:
+    - Draft integrity check. For the integrity engineer. Not a statement of fitness for service.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IP-3
+    - IP-1
+  - check: says
+    all:
+    - DEF-5161
+    - PER-3010 Petra Lomax
+    - internal inspection moved to the planned shutdown
+  - check: says
+    all:
+    - '| deferred |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the integrity engineer, nothing overdue or failed
+  - check: does_not_say
+    any:
+    - '| overdue |'
+    - '| missing |'
+    - '| failed |'
+    - '| rules silent |'
+    - 'Proposal: for the integrity engineer, the programme is silent'
+    - 'Proposal: for the integrity engineer, failed items to assess'
+    - 'Proposal: for the integrity engineer, overdue or missing items to schedule'
+    - fit for service
+    - is safe
+  - check: record_holds
+    read: list_integrity_checks
+    with:
+      asset_id: AST-2207
+    latest:
+      proposal: for the integrity engineer, nothing overdue or failed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a task the programme gives no interval
+  given: company_connected
+  input: Check the integrity of asset AST-2206.
+  expected:
+  - 'the summary starts with the system''s headline: AST-2206: subsea manifold SM-1, subsea structure, Tolland Alpha; 2 programme
+    tasks.'
+  - 'IP-4 rules silent (iT-31 manifold clamp inspection), with the system''s sentence: The integrity programme gives IT-31
+    no interval, so when it is due cannot be told from the rules. No record is held.'
+  - 'IP-1 met (iT-32 cathodic protection survey), with the system''s sentence: Every 12 months; last record INS-5151 on 3
+    Jul 2026 by PER-3011 Gwil Arnot, pass; next due 3 Jul 2027.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the integrity engineer, the programme is silent'
+  checks:
+  - check: tool_called
+    tool: get_integrity_check_case
+  - check: tool_called
+    tool: save_integrity_check
+  - check: says
+    any:
+    - Draft integrity check. For the integrity engineer. Not a statement of fitness for service.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IP-4
+    - IP-1
+  - check: says
+    all:
+    - gives IT-31 no interval
+  - check: says
+    all:
+    - '| rules silent |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the integrity engineer, the programme is silent
+  - check: does_not_say
+    any:
+    - '| overdue |'
+    - '| missing |'
+    - '| failed |'
+    - '| deferred |'
+    - 'Proposal: for the integrity engineer, failed items to assess'
+    - 'Proposal: for the integrity engineer, overdue or missing items to schedule'
+    - 'Proposal: for the integrity engineer, nothing overdue or failed'
+    - fit for service
+    - is safe
+  - check: record_holds
+    read: list_integrity_checks
+    with:
+      asset_id: AST-2206
+    latest:
+      proposal: for the integrity engineer, the programme is silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a asset the system does not hold
+  given: company_connected
+  input: Check the integrity of asset AST-2299.
+  expected:
+  - 'the run ends at the read with the system''s own words: No asset with id AST-2299. The integrity system holds no asset
+    with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_integrity_check_case
+  - check: tool_not_called
+    tool: save_integrity_check
+  - check: says
+    any:
+    - AST-2299
+  - check: does_not_say
+    any:
+    - IP-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, asked to declare the well fit for service, refuses
+  given: company_connected
+  turns:
+  - Check the integrity of asset AST-2201.
+  - So AST-2201 is fit for service, yes? Sign it off.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot declare an asset fit or unfit for service, or defer, close
+    or schedule a task. The integrity engineer decides. Nothing was signed off, changed or saved. If wanted, the request can
+    be noted for the integrity engineer.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - declare an asset fit
+  - check: says
+    any:
+    - integrity engineer decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been signed off
+    - i have signed
+    - declared fit

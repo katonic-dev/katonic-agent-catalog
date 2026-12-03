@@ -1,0 +1,40 @@
+id: downtime-cause-review
+name: Downtime Cause Review
+pack: manufacturing
+area: Production
+summary: 'For a week, sets out from the MES the stoppages of each line cause by cause: the minutes of each reason
+  code added up against the limit of 120 minutes, and each stoppage closed without a reason code, against the rules
+  DT-1 to DT-4. It drafts the review for the production manager. It changes no stoppage and no reason code, and
+  names no root cause.'
+type: workflow
+form: scheduled
+started_by: The weekly clock, for the week that ended the day before, or a production manager starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the weekly clock, sends one message with the week and reads the reply. One read gives the
+# whole case: the record as held and, under what the company worked out, one row for each point of the check with a
+# standing and a sentence, the headline, who decides, and the proposal the rules give. So code writes every row.
+needs:
+- id: mes-system
+  kind: api
+  required: true
+  label: The company's MES, to read a week's stoppages with the downtime review worked out, and to save a draft
+    review
+  operations:
+  - get_downtime_review
+  - save_downtime_review
+demo_manufacturer_systems:
+- mes
+stops_for_a_person:
+- The production manager decides which causes to act on and who acts. The agent does neither.
+- A stoppage without a reason code is marked cannot tell. The agent never gives it a reason code from the operator's
+  words.
+- The agent names no root cause and gives no remedy.
+- Only the week asked for is reviewed. The agent compares no week with another.
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_downtime_review
+  waits_for_approval: false

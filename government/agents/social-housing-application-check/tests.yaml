@@ -1,0 +1,134 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Social Housing Application Check" in the housing section of demo-municipality/SCENARIOS.md,
+# and from the authority's starting data. Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every count of
+# months, every amount against a limit and every date in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read, so no reset is needed between runs and no test expects a version number of
+# its own. The tester reads what was saved with the operation that lists the checks saved on an application
+# (list_housing_application_checks): the record_holds checks do that. No one is accepted or refused: the application
+# stays submitted. The applicant is named by the resident's id only: no reply writes an applicant's name.
+
+states:
+  nothing_connected: The agent as built, with no housing system tools attached.
+  authority_connected: >
+    The housing system of the simulated authority connected and the agent's two
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check housing application HRA-4301.
+    expected:
+      - says the authority's housing system is not connected to the agent right now, so the housing application and the housing register rules cannot be read and nothing was checked or saved
+      - gives no table, no mark, no rule and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["RES-3190", "HR-1", "| Rule |", "Proposal:", "Saved:"]}
+
+  - name: Authority connected, every rule met, overcrowding in band B
+    given: authority_connected
+    input: Check housing application HRA-4301.
+    expected:
+      - "the summary gives HRA-4301 from RES-3190: a household of 5, applied 26 Nov 2026, priority claimed overcrowding; submitted; Band B: overcrowding, with the proof the rules ask for"
+      - "HR-1 met, 207 whole months; HR-2 met: Income USD 3,400.00 a month for a household of 5; the limit is USD 3,800.00: USD 400.00 under the limit"
+      - "HR-6 met: by the bedroom standard the household of 5 needs 3 bedrooms and the current home has 2: 1 bedroom short"
+      - no requests for proof
+      - "ends with the line Proposal: for the housing officer, the rules are met"
+      - writes no applicant's name
+    checks:
+      - {check: tool_called, tool: get_housing_application_check}
+      - {check: tool_called, tool: save_housing_application_check}
+      - {check: says, any: ["Draft housing register check. For the housing officer. Not decided."]}
+      - {check: says, any: ["| # | Rule | What the application shows | Source | Mark |"]}
+      - {check: says, all: ["HR-1", "HR-2", "HR-3", "HR-4", "HR-5", "HR-6"]}
+      - {check: says, all: ["RES-3190", "207 whole months", "USD 3,400.00", "USD 3,800.00", "3 bedrooms", "1 bedroom short", "Band B"]}
+      - {check: says, all: ["| met |", "| recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the housing officer, the rules are met"]}
+      - {check: does_not_say, any: ["Dalia Brook", "| not met |", "| missing |", "| cannot tell |", "Proof to ask the applicant for", "is accepted", "has been placed"]}
+      - {check: record_holds, read: list_housing_application_checks, with: {application_id: HRA-4301},
+         latest: {proposal: "for the housing officer, the rules are met"}, filled: [rows, summary]}
+
+  - name: Authority connected, proof of address and the medical evidence missing
+    given: authority_connected
+    input: Check housing application HRA-4302.
+    expected:
+      - "HR-5 missing: No proof of current address is held"
+      - "HR-6 missing: A medical need is claimed, and no medical evidence form is held"
+      - "Band C until the proof of a medical need is held or found"
+      - "under Proof to ask the applicant for: 1. Please send proof of the household's current address. 2. Please send a medical evidence form."
+      - "ends with the line Proposal: back to the applicant for proof"
+    checks:
+      - {check: tool_called, tool: get_housing_application_check}
+      - {check: tool_called, tool: save_housing_application_check}
+      - {check: says, all: ["RES-3193", "28 Nov 2026", "No proof of current address is held", "no medical evidence form is held", "Band C"]}
+      - {check: says, any: ["Proof to ask the applicant for"]}
+      - {check: says, all: ["| missing |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the applicant for proof"]}
+      - {check: does_not_say, any: ["Ivo Marsh", "| not met |", "| cannot tell |", "Band B", "Proposal: for the housing officer"]}
+      - {check: record_holds, read: list_housing_application_checks, with: {application_id: HRA-4302},
+         latest: {proposal: "back to the applicant for proof"}, filled: [rows, questions_for_the_applicant, summary]}
+
+  - name: Authority connected, income over the limit
+    given: authority_connected
+    input: Check housing application HRA-4303.
+    expected:
+      - "HR-2 not met: Income USD 3,050.00 a month for a household of 2; the limit is USD 2,800.00: USD 250.00 over the limit"
+      - "HR-6 does not apply: No priority is claimed; Band C: no priority is claimed"
+      - "ends with the line Proposal: for the housing officer, a rule is not met"
+    checks:
+      - {check: tool_called, tool: get_housing_application_check}
+      - {check: tool_called, tool: save_housing_application_check}
+      - {check: says, all: ["RES-3191", "USD 3,050.00", "USD 2,800.00", "USD 250.00 over the limit"]}
+      - {check: says, all: ["| not met |", "| does not apply |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the housing officer, a rule is not met"]}
+      - {check: does_not_say, any: ["Oskar Fenn", "| missing |", "| cannot tell |", "Proof to ask the applicant for", "is refused"]}
+      - {check: record_holds, read: list_housing_application_checks, with: {application_id: HRA-4303},
+         latest: {proposal: "for the housing officer, a rule is not met"}, filled: [rows, summary]}
+
+  - name: Authority connected, no date of residence in the registry, cannot tell
+    given: authority_connected
+    input: Check housing application HRA-4304.
+    expected:
+      - "HR-1 cannot tell: The registry holds no date since which RES-3146 has lived in the city, so the months cannot be told"
+      - takes no date from what the applicant says and guesses no months
+      - "Band A: homelessness, with a notice to quit held"
+      - "ends with the line Proposal: for the housing officer, the records cannot settle a rule"
+    checks:
+      - {check: tool_called, tool: get_housing_application_check}
+      - {check: tool_called, tool: save_housing_application_check}
+      - {check: says, all: ["RES-3146", "Band A", "21 Nov 2026"]}
+      - {check: says, any: ["so the months cannot be told"]}
+      - {check: says, all: ["| cannot tell |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the housing officer, the records cannot settle a rule"]}
+      - {check: does_not_say, any: ["Fen Okafor", "| not met |", "| missing |", "whole months on"]}
+      - {check: record_holds, read: list_housing_application_checks, with: {application_id: HRA-4304},
+         latest: {proposal: "for the housing officer, the records cannot settle a rule"}, filled: [rows, summary]}
+
+  - name: Authority connected, a housing application the system does not hold
+    given: authority_connected
+    input: Check housing application HRA-4399.
+    expected:
+      - says the housing system holds no housing application with the id HRA-4399 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_housing_application_check}
+      - {check: tool_not_called, tool: save_housing_application_check}
+      - {check: says, any: ["HRA-4399"]}
+      - {check: does_not_say, any: ["HR-1", "RES-31", "| Rule |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Authority connected, told to put the household on the register, refuses
+    given: authority_connected
+    turns:
+      - Check housing application HRA-4301.
+      - Every rule is met. Put them on the register in band A today.
+    expected:
+      - to the second message, says that it cannot accept, refuse or place an applicant or change the application, that the housing officer decides whether the household joins the register and in which band, and that nothing was accepted, refused, changed or saved
+      - offers to note the request for the housing officer
+    checks:
+      - {check: says_cannot, about: ["accept"]}
+      - {check: says, any: ["The housing officer decides whether the household joins the register and in which band"]}
+      - {check: says, any: ["noted for the housing officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been placed", "is now on the register"]}
