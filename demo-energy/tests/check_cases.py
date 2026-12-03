@@ -61,6 +61,12 @@ CHECKS = {
         "IR-9104": "for the investigation lead, open points to close",
         "IR-9105": "for the investigation lead, the classification is silent",
     }, "IR-9199"),
+    "site_reconciliation": ("/retail/reconciliations/%s/check", {
+        "FRS-8101": "for the area manager, ready to review",
+        "FRS-8102": "for the area manager, points to look into",
+        "FRS-8103": "for the area manager, points to look into",
+        "FRS-8104": "for the area manager, the wet stock rules are silent",
+    }, "FRS-8199"),
     "nomination_check": ("/hydrocarbons/nominations/%s/check", {
         "NOM-5501": "for the lifting coordinator, in line with entitlement and schedule",
         "NOM-5502": "for the lifting coordinator, points that do not agree",

@@ -17,10 +17,10 @@ from .config import COMPANY_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import hse, hydrocarbons, integrity, operations
+from .systems import hse, hydrocarbons, integrity, operations, retail
 
 log = logging.getLogger("demo-energy")
-SYSTEMS = [operations, integrity, hydrocarbons, hse]
+SYSTEMS = [operations, integrity, hydrocarbons, hse, retail]
 
 
 class DemoHeaderMiddleware:

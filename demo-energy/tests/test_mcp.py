@@ -17,6 +17,7 @@ READ_CALLS = {
     "integrity": ("get_asset", {"asset_id": "AST-2201"}, "id", "AST-2201"),
     "hydrocarbons": ("get_allocation", {"period": "2026-10"}, "id", "2026-10"),
     "hse": ("get_submission", {"submission_id": "PQ-6101"}, "id", "PQ-6101"),
+    "retail": ("get_site_reconciliation", {"reconciliation_id": "FRS-8101"}, "id", "FRS-8101"),
 }
 
 
