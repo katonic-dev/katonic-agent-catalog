@@ -356,12 +356,18 @@ def references(today: date) -> tuple[dict, dict, dict]:
     return accs, refs, {x["id"]: x for x in reqs}
 
 
+def rule_key(rid: str) -> str:
+    """The key of a rule in sl_rules. The people system already keys its own TC-1 to TC-4 (HR training), and an id is
+    held in one record set only, so the territory coverage rules are keyed SL-TC-1 to SL-TC-8; each keeps its id TC-n."""
+    return f"SL-{rid}" if rid.startswith("TC-") else rid
+
+
 def build_accounts(today: date) -> dict:
     accounts = {aid: account(today, aid, name, owner) for aid, name, owner in ACCOUNTS}
     ters, ter_accs, acts = territories(today)
     ref_accs, refs, reqs = references(today)
     plan, statements = commission(today)
-    return {"sl_rules": {rid: {"id": rid, "text": text} for rid, text in RULES},
+    return {"sl_rules": {rule_key(rid): {"id": rid, "text": text} for rid, text in RULES},
             "sl_accounts": {**accounts, **ter_accs, **ref_accs}, "sl_contacts": contacts(),
             "sl_opportunities": opportunities(today), "sl_activities": acts, "sl_quotes": quotes(today),
             "sl_booked_orders": orders(today), "sl_support_cases": cases(today),
