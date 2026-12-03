@@ -1,0 +1,23 @@
+# The workflow of this agent, so that a housing officer starts it from Work Room, Automations with the application's id.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md). The system already measures every rule, so
+# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Social Housing Application Check
+agent: social-housing-application-check
+built_from: workflow/         # the steps and the code: workflow/README.md
+summary: A run checks one application to the social housing register against the rules HR-1 to HR-6, with the priority band and the proof still needed, saves the check as a draft and returns it for the housing officer.
+trigger:
+  kind: by_hand
+  also_by_hand: true                 # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: application_id, label: Housing application, kind: text, required: true, example: HRA-0000}
+message: "Check housing application {{application_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
+checks_on_a_cluster:
+  - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same application.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (HRA-4301 to HRA-4304). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the checks saved on an application, and the application is still submitted. The draft of HRA-4302 holds the two requests for proof.
+  - Started with HRA-4399. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
