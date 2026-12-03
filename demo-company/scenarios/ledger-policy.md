@@ -23,7 +23,7 @@ Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and F
 | FP-21 Month-end close timetable | the close tasks CL-1 to CL-20 with their due working days, CK-1 to CK-7 |
 | FP-25 Customer credit limits | CR-1 to CR-7 |
 | FP-26 Collections and dunning | DN-2, DN-5, DN-6 |
-| FP-27 Disputed invoices and credit notes | DN-2, DN-8 |
+| FP-27 Disputed invoices and credit notes | DN-2, DN-8, RV-1 to RV-6 |
 | FP-28 Write-offs | DN-7 (after the write-off limits: the credit controller up to and including USD 500.00; the finance controller up to and including USD 25,000.00; the chief financial officer above) |
 | FP-29 Budgets | BV-4, BV-5 |
 | FP-30 Budget variance commentary | BV-1, BV-2, BV-3 |

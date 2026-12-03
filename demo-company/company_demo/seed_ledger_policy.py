@@ -5,7 +5,7 @@ Several sections restate rules of the systems. Their text is built from those ru
 word what the rule says: FP-2 from the grades and the approval matrix AL-1 to AL-9 of the register; FP-3 from AP-1 to AP-3,
 AP-7 and AP-9; FP-4 from AP-8; FP-5 from RN-1, RN-2, RN-4 and DP-1 to DP-6; FP-8, FP-9, FP-10 and FP-12 from the expense policy (its
 table and EX-1 to EX-7); FP-16 from GL-1 to GL-3 and GL-5 to GL-7; FP-17 from GL-4; FP-21 from the close tasks and CK-1 to
-CK-7; FP-25 from CR-1 to CR-7; FP-26 from DN-2, DN-5 and DN-6; FP-27 from DN-2 and DN-8; FP-28 from DN-7; FP-29 from BV-4
+CK-7; FP-25 from CR-1 to CR-7; FP-26 from DN-2, DN-5 and DN-6; FP-27 from DN-2, DN-8 and RV-1 to RV-6; FP-28 from DN-7; FP-29 from BV-4
 and BV-5; FP-30 from BV-1 to BV-3; FP-39 from GL-9; FP-18 from AC-1 to AC-6;
 FP-23 from FA-1 to FA-6; FP-38 from FC-1 to FC-7;
 FP-33 from TX-1 to TX-6. FP-22 disagrees with FP-10 on purpose (30
@@ -26,10 +26,11 @@ from .seed_payables_invoices import AP_RULES
 from .seed_payables_duplicates import DP_RULES
 from .seed_payables_runs import RN_RULES
 from .seed_payables_tax import TX_RULES
+from .seed_receivables_refunds import RV_RULES
 from .seed_receivables_rules import BV_RULES, CR_RULES, DN_RULES
 from .seed_registry import APPROVAL_LIMITS, GRADES
 
-RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES + AC_RULES + FA_RULES + DP_RULES + FC_RULES + TX_RULES)
+RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES + AC_RULES + FA_RULES + DP_RULES + FC_RULES + TX_RULES + RV_RULES)
 TITLE_ONLY = "This section is held by its title only. It gives no rule."
 
 # section -> the rules it restates word for word, in order
@@ -39,7 +40,7 @@ COPIES = {
     "FP-16": ["GL-1", "GL-2", "GL-3", "GL-5", "GL-6", "GL-7"], "FP-17": ["GL-4"],
     "FP-21": ["CK-1", "CK-2", "CK-3", "CK-4", "CK-5", "CK-6", "CK-7"],
     "FP-25": ["CR-1", "CR-2", "CR-3", "CR-4", "CR-5", "CR-6", "CR-7"], "FP-26": ["DN-2", "DN-5", "DN-6"],
-    "FP-27": ["DN-2", "DN-8"], "FP-28": ["DN-7"], "FP-29": ["BV-4", "BV-5"], "FP-30": ["BV-1", "BV-2", "BV-3"],
+    "FP-27": ["DN-2", "DN-8", "RV-1", "RV-2", "RV-3", "RV-4", "RV-5", "RV-6"], "FP-28": ["DN-7"], "FP-29": ["BV-4", "BV-5"], "FP-30": ["BV-1", "BV-2", "BV-3"],
     "FP-39": ["GL-9"],
     "FP-18": ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6"],
     "FP-38": ["FC-1", "FC-2", "FC-3", "FC-4", "FC-5", "FC-6", "FC-7"],
