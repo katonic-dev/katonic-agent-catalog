@@ -28,6 +28,9 @@ ALL_OPS = {"get_exception_rules", "get_freight_contract", "list_shipments", "get
            "get_delivery_dispute", "get_delivery_dispute_review", "list_delivery_dispute_reviews",
            "save_delivery_dispute_review", "get_fleet_rules", "list_duty_records", "get_duty_record",
            "get_driver_and_vehicle_check", "list_driver_and_vehicle_checks", "save_driver_and_vehicle_check"}
+ALL_OPS |= {"get_cycle_count_rules", "list_cycle_counts", "get_cycle_count", "get_cycle_count_review",
+            "list_cycle_count_reviews", "save_cycle_count_review"}  # Warehouse Cycle Count Review
+NEW_SAVES = {"save_cycle_count_review"}
 
 
 def get(client, path, status=200):
@@ -69,7 +72,7 @@ def test_the_operations_and_their_marks(client):
     assert set(ops) == ALL_OPS
     posts = {k for k, (m, _) in ops.items() if m == "post"}
     assert posts == {"save_exception_triage", "save_carrier_invoice_audit", "save_delivery_dispute_review",
-                     "save_driver_and_vehicle_check"}
+                     "save_driver_and_vehicle_check"} | NEW_SAVES
     assert all(ops[k][1].endswith("(draft)") for k in posts)
 
 

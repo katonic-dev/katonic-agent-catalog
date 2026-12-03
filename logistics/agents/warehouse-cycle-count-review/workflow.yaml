@@ -1,0 +1,25 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations. It is built once, as the fixed steps of
+# workflow/ (see workflow/README.md): a Tool step reads the cycle count with every rule measured, Code steps write every row
+# from the freight system's fields and sentences and save the draft. The system already gives every standing and
+# sentence, so there is no model step. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Warehouse Cycle Count Review
+agent: warehouse-cycle-count-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews one cycle count against the book stock and the count rules WC-1 to WC-6, saves the review as a draft and returns it for the warehouse manager at the freight and fleet desk.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  called_by: The operator's freight system, when a cycle count is closed
+  event: null
+  schedule: null
+form:
+  - {id: count_id, label: Cycle count, kind: text, required: true, example: CYC-0000}
+message: "Review cycle count {{count_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CYC-7601 to CYC-7605). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on a cycle count, and the count is as it was.
+  - Started once with CYC-7699. The run ends at the step that reads the count, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - Record how the result reached the freight and fleet desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.
