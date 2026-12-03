@@ -14,6 +14,7 @@ from datetime import date
 
 from . import seed_customs_freezone as freezone
 from . import seed_customs_guide as guide
+from . import seed_customs_holds as holds
 from .seed_common import at
 from .seed_registry import container_number
 
@@ -334,6 +335,7 @@ def build_customs(today: date) -> dict:
         "cu_document_rules": {rid: {"id": rid, "text": text} for rid, text in DOCUMENT_RULES},
         **freezone.build_freezone(today),
         **guide.build_guide(today),
+        **holds.build_holds(today),
     }
     return json.loads(json.dumps(data))  # no record shares an object with another
 
