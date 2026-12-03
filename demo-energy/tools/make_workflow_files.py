@@ -1,6 +1,6 @@
-"""Write the Code step files of each healthcare workflow from its step.py and tools/workflows/<agent>.yaml.
+"""Write the Code step files of each energy workflow from its step.py and tools/workflows/<agent>.yaml.
 
-Each workflow agent of the healthcare pack has a folder healthcare/agents/<agent>/workflow/ with step.py, the logic of
+Each workflow agent of the energy pack has a folder energy/agents/<agent>/workflow/ with step.py, the logic of
 its Code steps as plain Python. workflows/<agent>.yaml, next to this script, says for that agent which steps the
 workflow has in order, which functions of step.py each Code step runs, what the last lines of each Code step are (where
 it takes the outputs of other steps), the arguments of each Tool step, and the model step's prompt where there is one.
@@ -12,9 +12,9 @@ From those two this script writes:
 So a Code step cannot drift from step.py. The test of the workflow steps checks that the files on disk are the ones
 this script writes.
 
-    python tools/make_workflow_files.py              write every folder
-    python tools/make_workflow_files.py capacity-huddle-summary
-    python tools/make_workflow_files.py --check      write nothing; exit 1 if a file differs
+    py tools/make_workflow_files.py              write every folder
+    py tools/make_workflow_files.py permit-to-work-review
+    py tools/make_workflow_files.py --check      write nothing; exit 1 if a file differs
 """
 import ast
 import re
@@ -24,7 +24,7 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).resolve().parent
-AGENTS = HERE.parents[1] / "healthcare" / "agents"
+AGENTS = HERE.parents[1] / "energy" / "agents"
 SPECS = HERE / "workflows"
 PASTE_LINE = "true, false, null = True, False, None   # a value pasted as JSON is then still Python"
 
