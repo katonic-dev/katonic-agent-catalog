@@ -53,6 +53,11 @@ def training_as_at(d: dict, emp: str, day: str) -> tuple[str, str, list]:
     return "met", head + f"every course current ({join(fine)}).", [r["id"] for r in held]
 
 
+def held_for(d: dict, records: str, emp: str) -> dict:
+    """The one record of a per-employee set (grade history, ratings, warnings) held for the employee, or {}."""
+    return next((r for r in d.get(records, {}).values() if r.get("employee_id") == emp), {})
+
+
 def case(d: dict, n: dict) -> dict:
     emp = employee_of(d, n["employee_id"]) or {}
     day = n["nominated_on"]
@@ -70,7 +75,7 @@ def case(d: dict, n: dict) -> dict:
                                                         f"{plural(step, 'grade')} above, not one." if step > 1 else "not above."),
         "the register and the nomination", grade_now=now, grade_proposed=to, grades_above=step)
     # PM-2
-    hist = d.get("pp_grade_history", {}).get(n["employee_id"], {}).get("grades", [])
+    hist = held_for(d, "pp_grade_history", n["employee_id"]).get("grades", [])
     since = next((g["from"] for g in reversed(hist) if g["grade"] == now), None)
     stated = n.get("months_in_grade_stated")
     if since is None:
@@ -90,7 +95,7 @@ def case(d: dict, n: dict) -> dict:
                 "the grade history", months_in_grade=months, grade_from=since)
     # PM-3
     year = int(day[:4])
-    ratings = d.get("pp_performance_ratings", {}).get(n["employee_id"], {}).get("ratings", {})
+    ratings = held_for(d, "pp_performance_ratings", n["employee_id"]).get("ratings", {})
     years = [str(year - 2), str(year - 1)]
     got = [(y, ratings.get(y)) for y in years]
     words = "; ".join(f"{y} {r}" if r else f"{y} not recorded" for y, r in got)
@@ -104,7 +109,7 @@ def case(d: dict, n: dict) -> dict:
     st, sentence, records = training_as_at(d, n["employee_id"], day)
     add("PM-4", st, sentence, "the training records", records=records)
     # PM-5
-    live = [w for w in d.get("pp_formal_warnings", {}).get(n["employee_id"], {}).get("warnings", [])
+    live = [w for w in held_for(d, "pp_formal_warnings", n["employee_id"]).get("warnings", [])
             if w["given_on"] <= day <= w["live_until"]]
     if live:
         add("PM-5", "not met", f"{plural(len(live), 'formal warning')} live on {long_date(day)}, given "
@@ -170,10 +175,10 @@ def register(app, ctx: Ctx) -> None:
         n = nomination_or_404(nomination_id)
         r = case(d(), n)
         emp = n["employee_id"]
-        warnings = d().get("pp_formal_warnings", {}).get(emp, {}).get("warnings", [])
+        warnings = held_for(d(), "pp_formal_warnings", emp).get("warnings", [])
         return {**strip(n, "notes", "case_drafts"), "employee_from_the_register": person(d(), emp),
-                "grade_history": d().get("pp_grade_history", {}).get(emp, {}).get("grades", []),
-                "performance_ratings": d().get("pp_performance_ratings", {}).get(emp, {}).get("ratings", {}),
+                "grade_history": held_for(d(), "pp_grade_history", emp).get("grades", []),
+                "performance_ratings": held_for(d(), "pp_performance_ratings", emp).get("ratings", {}),
                 "mandatory_training": [{k: v for k, v in t.items() if k != "notes"}
                                        for t in d().get("pp_mandatory_training", {}).values() if t["employee_id"] == emp],
                 "formal_warnings_held": len(warnings), "notes_withheld": r["notes_withheld"],
