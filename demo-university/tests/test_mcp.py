@@ -14,6 +14,7 @@ from conftest import ALL_SYSTEMS, KEY
 # One read call for each system: the tool, its arguments, and a field of the answer with the value it must have.
 READ_CALLS = {
     "records": ("get_student", {"student_id": "STU-24001"}, "id", "STU-24001"),
+    "admissions": ("get_application", {"application_id": "APP-5101"}, "id", "APP-5101"),
 }
 
 

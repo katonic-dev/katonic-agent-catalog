@@ -1,0 +1,33 @@
+# Education pack
+
+A starter pack: twelve agents a university can build on the Katonic platform. They are specified against one simulated university, Corrowdale University, in Marlow Reach, a city of the simulated country Meridia. It takes applications and awards scholarships, keeps attendance, grants extensions, hears academic integrity cases, runs course evaluations, timetables its rooms and staff, allocates workload, bills fees, spends research grants and looks after its students' safety.
+
+The simulated university's systems run with their tests in [demo-university](../demo-university/README.md).
+
+Every agent follows one rule: it prepares the work for registry, academic and welfare staff, and a named member of staff decides. No agent admits a student, makes an offer, awards a scholarship, grants or refuses an extension, finds a student in breach, penalises, changes a timetable, an allocation, a fee account or a grant, contacts a student or assesses a risk. The last line of every reply hands the decision to a named role.
+
+## Four things to know before you read the table
+
+- **A starter pack.** Twelve agents, one proven example of each kind of work a university's registry, schools, finance office and student support do, rather than every agent a university could use.
+- **Eleven workflows of fixed steps and one chat agent.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Only Course Evaluation Summary has a model step: students' comments are free text, and a model sorts each into one theme of a closed list, which code checks before anything is saved. Student Handbook Q&A is a chat agent over the handbook.
+- **The system does the sums.** Points, ages, attendance percentages, days late, hours, amounts and differences come from the university's systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
+- **A value exactly on its limit falls one way, and the system's sentence says which.** A result on the minimum meets it; 80.0% attendance is not below 80%; a request on the deadline day is in time; a line spent exactly to its budget keeps to it.
+
+## The agents
+
+| # | Agent | What it does | Type and form |
+|---|---|---|---|
+| | **Admissions and awards** | | |
+| 1 | [Admission Application Check](agents/admission-application-check/) | Checks an application against the programme's entry requirements; lists what is met, not met and missing | Workflow, event-triggered |
+
+## How an agent reaches the university's systems
+
+1. **An imported API.** The university gives the platform the OpenAPI file of an API it already runs, and each operation becomes a tool.
+2. **An MCP server** running inside the university's own cluster.
+3. **A knowledge source.** The student handbook and the university's rules, indexed with each reader's permissions kept.
+
+To try an agent before your own systems are connected, the simulated university in [`demo-university/`](../demo-university/README.md) offers the first two routes, and its [scenario list](../demo-university/SCENARIOS.md) gives the right answer for every case.
+
+## Simulated data
+
+Corrowdale University does not exist. Every student, member of staff, applicant, award, timetable, fee account, grant, funder, concern and record of it in this repository is simulated, and is labelled as simulated where it appears. No law, funder, regulator, test or qualification in this pack is real.
