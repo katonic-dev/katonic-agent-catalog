@@ -21,10 +21,10 @@ meets_people_through: application
 application: Revenue cycle desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the arrival of a patient's question, sends one message with the
 # bill's id and reads the reply. One read gives the whole case: the bill with
 # its lines, payments and the patient's question; and under what the
 # organisation worked out the patient from the register with the contact
@@ -34,10 +34,11 @@ platform:
 # balance or that it cannot be told, the instalments, the due date), who the
 # letter goes to with its format line, and one measure for each billing rule
 # and the question, each with a standing and a sentence. So the agent reads
-# neither the billing rules nor the register apart.
-# The agent never holds the operation that records a letter as sent. In the
-# workflow that wraps the agent, that step comes after the billing team
-# leader's approval.
+# neither the billing rules nor the register apart, and code writes every row
+# and the letter.
+# The agent's own steps never hold the operation that records a letter as
+# sent. In the workflow, that step comes after the billing team leader's
+# approval: see workflow.yaml.
 needs:
   - id: revenue-system
     kind: api
