@@ -43,7 +43,7 @@ In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each
 | `Port Ilvane demo authority: benefits` | 8 |
 | `Port Ilvane demo authority: grants` | 9 |
 | `Port Ilvane demo authority: procurement` | 14 |
-| `Port Ilvane demo authority: council` | 6 |
+| `Port Ilvane demo authority: council` | 11 |
 | `Port Ilvane demo authority: parking` | 8 |
 | `Port Ilvane demo authority: housing` | 6 |
 
@@ -51,7 +51,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-14 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+15 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -69,6 +69,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_council_paper` | Council Meeting Paper Preparation |
 | `save_appeal_recommendation` | Parking and Fine Appeal Review |
 | `save_housing_application_check` | Social Housing Application Check |
+| `save_consultation_summary` | Public Consultation Summary |
 
 Tools that change a record: `send_case_reply`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_case_reply` is a step of one workflow, after that workflow's approval by the team leader.
 
@@ -93,6 +94,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Council Meeting Paper Preparation](agents/council-meeting-paper-preparation/) | reasoning | council | `get_council_paper_check`, `save_council_paper` | 8 |
 | [Parking and Fine Appeal Review](agents/parking-and-fine-appeal-review/) | reasoning | parking | `get_appeal_review`, `save_appeal_recommendation` | 8 |
 | [Social Housing Application Check](agents/social-housing-application-check/) | reasoning | housing | `get_housing_application_check`, `save_housing_application_check` | 7 |
+| [Public Consultation Summary](agents/public-consultation-summary/) | reasoning | council | `get_consultation_for_summary`, `save_consultation_summary` | 8 |
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
@@ -107,7 +109,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Service and Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/service-guide](library/service-guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 14 workflows
+## Step 5: the 15 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -127,6 +129,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Council Meeting Paper Preparation | by hand | Agenda item | `Prepare the council paper for agenda item {{item_id}}.` |
 | Parking and Fine Appeal Review | by hand | Parking appeal | `Review parking appeal {{appeal_id}}.` |
 | Social Housing Application Check | by hand | Housing application | `Check housing application {{application_id}}.` |
+| Public Consultation Summary | by hand | Consultation | `Summarise consultation {{consultation_id}}.` |
 
 Service and Policy Q&A is a chat agent and has no workflow.
 

@@ -1,0 +1,20 @@
+# Public Consultation Summary, Code step 1: the one consultation id in the message. The same text as find_consultation_id in step.py.
+import re
+
+CONSULTATION_ID = r"\bCST-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_consultation_id(message):
+    """The one consultation id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(CONSULTATION_ID, str(message or ""), re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one consultation by its id, for example CST-4401. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.consultation_id: read both.
+message = r'''$trigger.message $trigger.consultation_id'''
+print(find_consultation_id(message), end="")
