@@ -28,45 +28,29 @@ Each Monday, for the week before, sets out every exception on the week's closed 
 - Work out hours, overtime, a rate, pay or a rest of its own, or mark a row by its own reading.
 - Give a reason for a late entry, an early exit or a missing day, or say what a withheld note holds.
 - Use, guess or give age, family, health or any other protected trait, or judge a person.
-- Guarantee the same words on every run. The review is a draft for the line managers and payroll. Run the tests on your own model before you rely on it.
+- Write the reply with a model. Code writes every row and every line from the people system's fields and sentences.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The company's people system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The week's read already gives every time sheet, the base salary, the approvals and the leave records, so the agent reads no single time sheet, payslip or rule apart.
-- The Pay and time desk, which sends the week, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The company's people system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The week's read already gives every time sheet, the base salary, the approvals and the leave records, so the workflow reads no single time sheet, payslip or rule apart.
+- A tool approval policy that auto-approves `save_time_sheet_exceptions`: it saves a draft only.
+- The Pay and time desk, which sends the week, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_time_sheet_exceptions` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft time sheet exceptions. For the line manager and payroll. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Employee cell is never a dash) with one row for each row the system gives, and a last line that starts "Proposal:".
-5. The fifteen tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Timesheet and Overtime Exceptions (automation)".
-- **The form.** One field, "Week, given by its Monday (leave empty for the latest week ended)", written as day, short month and year.
-- **What a run does.** One work step hands the agent the message "Review time sheets for the week of" with that Monday. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock, each Monday at 07:00, leaving the week empty. The people system reads an empty week as the latest week ended, so the run reviews the week before.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+This agent is a workflow of fixed steps with no model step. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the contract the desk reads.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - The week of `23 Nov 2026`: a short rest after a night shift, hours over the limit with overtime not pre-approved, a late entry and an early exit in rows of their own with a note withheld, a missing day, a time sheet the depot's sign-out record disagrees with, and a split shift the conditions say nothing on; a start inside the grace period and overtime exactly at the threshold take no exception row. Proposal: exceptions to clear before payroll.
 - The week of `16 Nov 2026`: Charter Day and sick leave days that are not missing days, a day a time sheet shows worked and a leave request shows as sick leave, and holiday hours paid at 2.0. Proposal: the records disagree.
 - The week of `9 Nov 2026`: exactly 48 hours, with overtime pre-approved. Proposal: overtime to pay as approved.
 - The week of `2 Nov 2026`: three time sheets as rostered. Proposal: no exceptions.
-- The week of `30 Nov 2026`: the week has not ended. One sentence, and nothing is saved.
+- The week of `30 Nov 2026`: the week has not ended. The run ends with the system's sentence, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 
