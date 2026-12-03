@@ -1,0 +1,38 @@
+# Goodwill Credit Check, Code step 1: the one credit in the message and the form. The same text as find_credit in step.py.
+import re
+
+AUTHOR = "Goodwill Credit Check (workflow form)"
+NOTHING = "Nothing was checked or saved."
+CREDIT_ID = r"\bGWC-\d{4}\b"
+MARKS = ("within", "over the limit", "cannot tell")
+PROPOSALS = (("cannot tell", "for the team leader, the missing record first"),
+             ("over the limit", "for the customer service lead, over the limit"),
+             (None, "for the team leader, within the limits"))
+SHOWN = ("over the limit", "cannot tell")
+ALL_CLEAR = "Every check is within: the proposer's limit, the customer's 365 days, the reason and the ticket."
+ASKED_KEY = "id"
+SAVE_KEY = "credit_id"
+READ_KEYS = ("id", "customer_id", "amount", "added_by_the_company")
+WORKED_KEYS = ("head_sentence", "rule_measures", "proposal_the_rules_give")
+ROW_KEY = "check"
+DECIDES = ("The team leader approves a credit within the limits and the customer service lead decides one over a limit; "
+           "nothing was credited.")
+HEADING = "Draft goodwill credit check. For the team leader. Nothing credited."
+COLUMNS = "| # | Check | What the records show | Rule | Mark |"
+SAVED = "Saved: version %s of the goodwill credit check is saved as a draft. Nothing was credited."
+
+
+def find_credit(message):
+    """The one goodwill credit id the message names, as GWC-4851, taken from anywhere in the message, so the bare id, a
+    sentence that holds it, "credit: GWC-4851" and the form as JSON text all give it. No id, or two different ids, stops
+    the run."""
+    found = set(re.findall(CREDIT_ID, str(message or "").upper()))
+    if len(found) != 1:
+        raise SystemExit("The message must name one goodwill credit, for example GWC-4851. It names %s. %s"
+                         % (", ".join(sorted(found)) if found else "none", NOTHING))
+    return found.pop()
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.credit: read both.
+message = r'''$trigger.message $trigger.credit'''
+print(find_credit(message), end="")

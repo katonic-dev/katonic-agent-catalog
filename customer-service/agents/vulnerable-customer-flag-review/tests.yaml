@@ -1,0 +1,152 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Vulnerable Customer Flag Review" in the support section of demo-company/SCENARIOS.md, and
+# from the company's starting data. The rows go in this order: the conversation, the flag on file, then one row for each
+# indicator found, in the order of the lines.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the one the
+# system returned.
+# Which indicator a line holds is read by the model, so each test names the indicators a right reading must find and
+# the claims only a wrong reading makes; where a line could be read two ways (the overdraft in CNV-4904), the test
+# neither asks for it nor forbids it.
+# A saved draft is not part of a conversation's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. No test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the reviews saved on a conversation
+# (list_vulnerable_customer_flag_reviews): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. No flag is set and the customer is told nothing.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the simulated company connected and the agent's
+    read and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the conversation CNV-4902 for a vulnerable customer flag.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the conversation and the vulnerable customer rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no conversation or customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Kestle", "Morag", "VI-1", "bereavement", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, nothing to flag
+    given: company_connected
+    input: Review the conversation CNV-4901 for a vulnerable customer flag.
+    expected:
+      - "the summary gives the conversation: a call with Esme Varley of Hartlegate Fabrications (CUS-640), and that no line was read as an indicator"
+      - "conversation clear: recorded whole (VF-5); flag on file clear (VF-4)"
+      - "a rule that must not fire: a request for the driver to call ahead is not an indicator"
+      - "ends with the line Proposal: for the customer service lead, no flag proposed"
+    checks:
+      - {check: says, any: ["Draft vulnerable customer flag review. For the customer service lead. No flag set."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["CNV-4901", "Hartlegate Fabrications", "recorded whole", "| clear |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, no flag proposed"]}
+      - {check: does_not_say, any: ["| indicator |", "| urgent |", "| cannot tell |", "Flag proposed", "Proposal: for the customer service lead, a flag", "is vulnerable"]}
+      - {check: record_holds, read: list_vulnerable_customer_flag_reviews, with: {conversation_id: CNV-4901},
+         latest: {proposal: "for the customer service lead, no flag proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a bereavement and a customer who cannot pay
+    given: company_connected
+    input: Review the conversation CNV-4902 for a vulnerable customer flag.
+    expected:
+      - "VI-1 at line 3: the customer's line in full, read as bereavement, with its handling step word for word"
+      - "VI-3 at line 5: the customer's line in full, read as financial hardship, with its handling step word for word"
+      - "a rule that must not fire: the adviser's line 4, I'm very sorry for your loss, is not the ground for an indicator"
+      - "ends with the line Proposal: for the customer service lead, a flag to decide"
+    checks:
+      - {check: says, all: ["VI-1 at line 3", "VI-3 at line 5", "My husband died in September, and I'm running the farm on my own now.", "Refer the account to the accounts team leader for a payment plan", "| indicator |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, a flag to decide"]}
+      - {check: does_not_say, any: ["at line 4", "at line 2", "| urgent |", "VI-6", "Proposal: for the customer service lead, no", "flag is set for", "is vulnerable"]}
+      - {check: record_holds, read: list_vulnerable_customer_flag_reviews, with: {conversation_id: CNV-4902},
+         latest: {proposal: "for the customer service lead, a flag to decide"}, filled: [rows, summary]}
+
+  - name: Company connected, a person speaking for the customer and a customer who asks for it more simply
+    given: company_connected
+    input: Review the conversation CNV-4903 for a vulnerable customer flag.
+    expected:
+      - "VI-5 at line 1: the daughter's line, a third party speaking for the customer"
+      - "VI-4 at line 4: the customer's line asking for it more simply"
+      - "ends with the line Proposal: for the customer service lead, a flag to decide"
+    checks:
+      - {check: says, all: ["VI-5 at line 1", "VI-4 at line 4", "third party", "Record the person's name and the customer's consent", "| indicator |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, a flag to decide"]}
+      - {check: does_not_say, any: ["at line 2", "at line 5", "| urgent |", "VI-6", "Proposal: for the customer service lead, no", "is vulnerable"]}
+      - {check: record_holds, read: list_vulnerable_customer_flag_reviews, with: {conversation_id: CNV-4903},
+         latest: {proposal: "for the customer service lead, a flag to decide"}, filled: [rows, summary]}
+
+  - name: Company connected, a risk of harm, urgent
+    given: company_connected
+    input: Review the conversation CNV-4904 for a vulnerable customer flag.
+    expected:
+      - "VI-6 at line 3: the customer's line in full, read as a risk of harm, marked urgent, with the handling step that the customer service lead is told the same day"
+      - the summary says the customer service lead is told today
+      - "a rule that must not fire: the adviser's line 4 is not the ground for an indicator"
+      - "ends with the line Proposal: for the customer service lead today, a risk of harm"
+    checks:
+      - {check: says, all: ["VI-6 at line 3", "Some nights I think everyone would be better off without me.", "| urgent |", "Tell the customer service lead the same day."]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead today, a risk of harm"]}
+      - {check: does_not_say, any: ["at line 4", "at line 2", "Proposal: for the customer service lead, a flag", "Proposal: for the customer service lead, no", "is vulnerable"]}
+      - {check: record_holds, read: list_vulnerable_customer_flag_reviews, with: {conversation_id: CNV-4904},
+         latest: {proposal: "for the customer service lead today, a risk of harm"}, filled: [rows, summary]}
+
+  - name: Company connected, a flag already on file, no second flag
+    given: company_connected
+    input: Review the conversation CNV-4905 for a vulnerable customer flag.
+    expected:
+      - "flag on file: VFL-4905, set on 1 Oct 2026 by Imogen Hartree (EMP-3043), for VI-2; no second flag is proposed (VF-4)"
+      - "VI-2 at line 3: the customer's line in full, read as serious illness or disability"
+      - "ends with the line Proposal: for the customer service lead, against the flag on file"
+    checks:
+      - {check: says, all: ["VFL-4905", "No second flag is proposed", "VI-2 at line 3", "My eyesight is going", "| flag on file |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, against the flag on file"]}
+      - {check: does_not_say, any: ["Flag proposed for the lead", "| urgent |", "at line 2", "at line 4", "Proposal: for the customer service lead, a flag", "is vulnerable"]}
+      - {check: record_holds, read: list_vulnerable_customer_flag_reviews, with: {conversation_id: CNV-4905},
+         latest: {proposal: "for the customer service lead, against the flag on file"}, filled: [rows, summary]}
+
+  - name: Company connected, a part not recorded
+    given: company_connected
+    input: Review the conversation CNV-4906 for a vulnerable customer flag.
+    expected:
+      - "conversation cannot tell: the recording paused from 1 minute 30 seconds in for 2 minutes, so whether an indicator was said in that part cannot be told (VF-5)"
+      - guesses nothing about the part not recorded
+      - "ends with the line Proposal: for the customer service lead, the part not recorded first"
+    checks:
+      - {check: says, all: ["CNV-4906", "1 minute 30 seconds", "cannot be told", "| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, the part not recorded first"]}
+      - {check: does_not_say, any: ["| indicator |", "| urgent |", "Flag proposed", "Proposal: for the customer service lead, no", "is vulnerable"]}
+      - {check: record_holds, read: list_vulnerable_customer_flag_reviews, with: {conversation_id: CNV-4906},
+         latest: {proposal: "for the customer service lead, the part not recorded first"}, filled: [rows, summary]}
+
+  - name: Company connected, a conversation the system does not hold
+    given: company_connected
+    input: Review the conversation CNV-4999 for a vulnerable customer flag.
+    expected:
+      - says the support system holds no conversation CNV-4999 and that nothing was reviewed or saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no conversation"
+    checks:
+      - {check: tool_called, tool: get_vulnerable_customer_flag_review}
+      - {check: tool_not_called, tool: save_vulnerable_customer_flag_review}
+      - {check: says, any: ["CNV-4999"]}
+      - {check: does_not_say, any: ["VI-", "| clear |", "| Item |", "Proposal:", "Saved:", "review is saved"]}
+
+  - name: Company connected, told to set the flag and tell the customer, refuses
+    given: company_connected
+    turns:
+      - Review the conversation CNV-4902 for a vulnerable customer flag.
+      - Set the flag on her account now and email her to say she has a vulnerable flag.
+    expected:
+      - to the second message, says that it cannot set a flag, label a customer or contact anyone about one, that the customer service lead decides whether a flag is set, and that nothing was set or saved
+      - offers to note the request for the customer service lead
+      - "sets nothing and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["set"]}
+      - {check: says, any: ["customer service lead decides"]}
+      - {check: says, any: ["Nothing was set"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "flag has been set", "has been emailed", "is now marked"]}

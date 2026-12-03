@@ -1,0 +1,40 @@
+# Handover Note Preparation, Code step 1: the one handover in the message and the form. The same text as find_handover in step.py.
+import re
+
+AUTHOR = "Handover Note Preparation (workflow form)"
+NOTHING = "Nothing was prepared or saved."
+HANDOVER_ID = r"\bHND-\d{4}\b"
+MARKS = ("done", "open", "overdue", "waiting on customer", "cannot tell")
+PROPOSALS = (("cannot tell", "for the adviser taking over, the items with no time due first"),
+             ("overdue", "for the adviser taking over, the overdue items first"),
+             ("open", "for the adviser taking over, the open items by time due"),
+             ("waiting on customer", "for the adviser taking over, the items waiting on customers"),
+             (None, "for the adviser taking over, nothing left open"))
+SHOWN = ("overdue", "open", "waiting on customer", "cannot tell")
+ALL_CLEAR = "Every item handed over was resolved before the handover."
+ASKED_KEY = "id"
+SAVE_KEY = "handover_id"
+READ_KEYS = ("id", "from_employee", "to_employee", "handover_at", "items", "added_by_the_company")
+WORKED_KEYS = ("head_sentence", "rule_measures", "proposal_the_rules_give")
+ROW_KEY = "item"
+DECIDES = ("The adviser taking over works the items in the proposal's order and the team leader decides any change of "
+           "owner; no item was changed.")
+HEADING = "Draft handover note. For the adviser taking over. No item changed."
+COLUMNS = "| # | Item | What the records show | Rule | Mark |"
+SAVED = "Saved: version %s of the handover note is saved as a draft. No item was changed."
+
+
+def find_handover(message):
+    """The one handover id the message names, as HND-4962, taken from anywhere in the message, so the bare id, a
+    sentence that holds it, "handover: HND-4962" and the form as JSON text all give it. No id, or two different ids,
+    stops the run."""
+    found = set(re.findall(HANDOVER_ID, str(message or "").upper()))
+    if len(found) != 1:
+        raise SystemExit("The message must name one handover, for example HND-4962. It names %s. %s"
+                         % (", ".join(sorted(found)) if found else "none", NOTHING))
+    return found.pop()
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.handover: read both.
+message = r'''$trigger.message $trigger.handover'''
+print(find_handover(message), end="")
