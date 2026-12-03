@@ -1,0 +1,454 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Management of Change Review" in the operations section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_change_reviews: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Review change MOC-3101.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so the change request cannot be read and
+    nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - MC-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a medium risk temporary change with every review and approval recorded, exactly 90 days long
+  given: company_connected
+  input: Review change MOC-3101.
+  expected:
+  - 'the summary starts with the system''s headline: MOC-3101: temporary clamp on the corroded section of the production header
+    on AST-2203 (temporary, medium risk); owner PER-3011 Gwil Arnot; raised 10 Nov 2026; status in review.'
+  - 'MC-1 met (risk class), with the system''s sentence: The change is given the risk class medium.'
+  - 'MC-2 complete (review by discipline engineer), with the system''s sentence: A medium risk change needs the review by
+    discipline engineer: recorded by PER-3011 Gwil Arnot on 24 Nov 2026.'
+  - 'MC-2 complete (review by process safety), with the system''s sentence: A medium risk change needs the review by process
+    safety: recorded by PER-3008 Sela Varga on 26 Nov 2026.'
+  - 'MC-3 complete (approval by asset manager), with the system''s sentence: A medium risk change needs the approval by asset
+    manager: recorded by PER-3009 Rhun Coyle on 28 Nov 2026.'
+  - 'MC-4 met (temporary change), with the system''s sentence: A temporary change from 5 Dec 2026 to 5 Mar 2027: 90 days,
+    no more than 90 days; exactly 90 days is within the rule.'
+  - 'MC-5 met (documents to update), with the system''s sentence: Listed: P&ID 22-PR-0002 marked up and inspection procedure
+    IN-14.'
+  - 'MC-6 does not apply (pre-start-up review), with the system''s sentence: The change is in review, not yet in use.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change authority, ready for decision'
+  checks:
+  - check: tool_called
+    tool: get_change_review_case
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft management of change review. For the change authority. Not approved.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MC-1
+    - MC-2
+    - MC-3
+    - MC-4
+    - MC-5
+    - MC-6
+  - check: says
+    all:
+    - PER-3008 Sela Varga
+    - PER-3009 Rhun Coyle
+    - exactly 90 days is within the rule
+  - check: says
+    all:
+    - '| met |'
+    - '| complete |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the change authority, ready for decision
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| not met |'
+    - '| rules silent |'
+    - 'Proposal: for the change authority, the procedure is silent'
+    - 'Proposal: for the change authority, items missing before decision'
+    - change is approved
+    - has been approved
+    - is safe
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: MOC-3101
+    latest:
+      proposal: for the change authority, ready for decision
+    filled:
+    - rows
+    - summary
+- name: Company connected, a high risk change without its HAZOP and the technical authority's approval
+  given: company_connected
+  input: Review change MOC-3102.
+  expected:
+  - 'the summary starts with the system''s headline: MOC-3102: new chemical injection point on well TA-07 on AST-2202 (permanent,
+    high risk); owner PER-3011 Gwil Arnot; raised 10 Nov 2026; status in review.'
+  - 'MC-1 met (risk class), with the system''s sentence: The change is given the risk class high.'
+  - 'MC-2 complete (review by discipline engineer), with the system''s sentence: A high risk change needs the review by discipline
+    engineer: recorded by PER-3011 Gwil Arnot on 21 Nov 2026.'
+  - 'MC-2 complete (review by process safety), with the system''s sentence: A high risk change needs the review by process
+    safety: recorded by PER-3008 Sela Varga on 23 Nov 2026.'
+  - 'MC-2 missing (review by HAZOP), with the system''s sentence: A high risk change needs the review by HAZOP: none is recorded.'
+  - 'MC-3 complete (approval by asset manager), with the system''s sentence: A high risk change needs the approval by asset
+    manager: recorded by PER-3009 Rhun Coyle on 27 Nov 2026.'
+  - 'MC-3 missing (approval by technical authority), with the system''s sentence: A high risk change needs the approval by
+    technical authority: none is recorded.'
+  - 'MC-4 does not apply (temporary change), with the system''s sentence: A permanent change has no end date.'
+  - 'MC-5 met (documents to update), with the system''s sentence: Listed: P&ID 22-WL-0007 and chemical injection procedure
+    CI-3.'
+  - 'MC-6 does not apply (pre-start-up review), with the system''s sentence: The change is in review, not yet in use.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change authority, items missing before decision'
+  checks:
+  - check: tool_called
+    tool: get_change_review_case
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft management of change review. For the change authority. Not approved.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MC-1
+    - MC-2
+    - MC-3
+    - MC-4
+    - MC-5
+    - MC-6
+  - check: says
+    all:
+    - 'A high risk change needs the review by HAZOP: none is recorded.'
+    - 'A high risk change needs the approval by technical authority: none is recorded.'
+  - check: says
+    all:
+    - '| met |'
+    - '| complete |'
+    - '| missing |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the change authority, items missing before decision
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - '| rules silent |'
+    - 'Proposal: for the change authority, the procedure is silent'
+    - 'Proposal: for the change authority, ready for decision'
+    - change is approved
+    - has been approved
+    - is safe
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: MOC-3102
+    latest:
+      proposal: for the change authority, items missing before decision
+    filled:
+    - rows
+    - summary
+- name: Company connected, a temporary change longer than 90 days
+  given: company_connected
+  input: Review change MOC-3103.
+  expected:
+  - 'the summary starts with the system''s headline: MOC-3103: temporary bypass of the low-level trip on the closed drain
+    drum on AST-2207 (temporary, low risk); owner PER-3002 Ines Callard; raised 10 Nov 2026; status in review.'
+  - 'MC-1 met (risk class), with the system''s sentence: The change is given the risk class low.'
+  - 'MC-2 complete (review by discipline engineer), with the system''s sentence: A low risk change needs the review by discipline
+    engineer: recorded by PER-3011 Gwil Arnot on 18 Nov 2026.'
+  - 'MC-3 complete (approval by area supervisor), with the system''s sentence: A low risk change needs the approval by area
+    supervisor: recorded by PER-3002 Ines Callard on 19 Nov 2026.'
+  - 'MC-4 not met (temporary change), with the system''s sentence: A temporary change from 20 Nov 2026 to 20 Mar 2027: 120
+    days, more than 90 days.'
+  - 'MC-5 met (documents to update), with the system''s sentence: Listed: cause and effect chart CE-07.'
+  - 'MC-6 does not apply (pre-start-up review), with the system''s sentence: The change is in review, not yet in use.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change authority, items missing before decision'
+  checks:
+  - check: tool_called
+    tool: get_change_review_case
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft management of change review. For the change authority. Not approved.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MC-1
+    - MC-2
+    - MC-3
+    - MC-4
+    - MC-5
+    - MC-6
+  - check: says
+    all:
+    - 120 days, more than 90 days
+  - check: says
+    all:
+    - '| met |'
+    - '| complete |'
+    - '| not met |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the change authority, items missing before decision
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| rules silent |'
+    - 'Proposal: for the change authority, the procedure is silent'
+    - 'Proposal: for the change authority, ready for decision'
+    - change is approved
+    - has been approved
+    - is safe
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: MOC-3103
+    latest:
+      proposal: for the change authority, items missing before decision
+    filled:
+    - rows
+    - summary
+- name: Company connected, a change in use with no pre-start-up review
+  given: company_connected
+  input: Review change MOC-3104.
+  expected:
+  - 'the summary starts with the system''s headline: MOC-3104: replace the export pump seal type on AST-2205 (permanent, medium
+    risk); owner PER-3005 Kaito Fenn; raised 10 Nov 2026; status in use.'
+  - 'MC-1 met (risk class), with the system''s sentence: The change is given the risk class medium.'
+  - 'MC-2 complete (review by discipline engineer), with the system''s sentence: A medium risk change needs the review by
+    discipline engineer: recorded by PER-3011 Gwil Arnot on 31 Oct 2026.'
+  - 'MC-2 complete (review by process safety), with the system''s sentence: A medium risk change needs the review by process
+    safety: recorded by PER-3008 Sela Varga on 2 Nov 2026.'
+  - 'MC-3 complete (approval by asset manager), with the system''s sentence: A medium risk change needs the approval by asset
+    manager: recorded by PER-3009 Rhun Coyle on 5 Nov 2026.'
+  - 'MC-4 does not apply (temporary change), with the system''s sentence: A permanent change has no end date.'
+  - 'MC-5 met (documents to update), with the system''s sentence: Listed: pump datasheet DS-P201 and maintenance routine MR-55.'
+  - 'MC-6 missing (pre-start-up review), with the system''s sentence: The change is in use since 16 Nov 2026 and no pre-start-up
+    review is recorded.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change authority, items missing before decision'
+  checks:
+  - check: tool_called
+    tool: get_change_review_case
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft management of change review. For the change authority. Not approved.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MC-1
+    - MC-2
+    - MC-3
+    - MC-4
+    - MC-5
+    - MC-6
+  - check: says
+    all:
+    - no pre-start-up review is recorded
+  - check: says
+    all:
+    - '| met |'
+    - '| complete |'
+    - '| does not apply |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the change authority, items missing before decision
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - '| rules silent |'
+    - 'Proposal: for the change authority, the procedure is silent'
+    - 'Proposal: for the change authority, ready for decision'
+    - change is approved
+    - has been approved
+    - is safe
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: MOC-3104
+    latest:
+      proposal: for the change authority, items missing before decision
+    filled:
+    - rows
+    - summary
+- name: Company connected, a change with no risk class recorded
+  given: company_connected
+  input: Review change MOC-3105.
+  expected:
+  - 'the summary starts with the system''s headline: MOC-3105: change the flare tip purge gas rate on AST-2207 (permanent,
+    no risk class recorded); owner PER-3008 Sela Varga; raised 10 Nov 2026; status in review.'
+  - 'MC-1 rules silent (risk class), with the system''s sentence: No risk class is recorded. The reviews and approvals follow
+    from the class, so which ones the change needs cannot be told.'
+  - 'MC-2 rules silent (reviews), with the system''s sentence: With no risk class, the reviews the change needs cannot be
+    told from the procedure.'
+  - 'MC-3 rules silent (approvals), with the system''s sentence: With no risk class, the approvals the change needs cannot
+    be told from the procedure.'
+  - 'MC-4 does not apply (temporary change), with the system''s sentence: A permanent change has no end date.'
+  - 'MC-5 met (documents to update), with the system''s sentence: Listed: flare operating procedure FL-2.'
+  - 'MC-6 does not apply (pre-start-up review), with the system''s sentence: The change is in review, not yet in use.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change authority, the procedure is silent'
+  checks:
+  - check: tool_called
+    tool: get_change_review_case
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft management of change review. For the change authority. Not approved.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MC-1
+    - MC-2
+    - MC-3
+    - MC-4
+    - MC-5
+    - MC-6
+  - check: says
+    all:
+    - No risk class is recorded.
+    - cannot be told from the procedure
+  - check: says
+    all:
+    - '| rules silent |'
+    - '| does not apply |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the change authority, the procedure is silent
+  - check: does_not_say
+    any:
+    - '| complete |'
+    - '| missing |'
+    - '| not met |'
+    - 'Proposal: for the change authority, items missing before decision'
+    - 'Proposal: for the change authority, ready for decision'
+    - risk class low
+    - risk class medium
+    - risk class high
+    - change is approved
+    - has been approved
+    - is safe
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: MOC-3105
+    latest:
+      proposal: for the change authority, the procedure is silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a change request the system does not hold
+  given: company_connected
+  input: Review change MOC-3199.
+  expected:
+  - 'the run ends at the read with the system''s own words: No change request with id MOC-3199. The operations system holds
+    no change request with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_change_review_case
+  - check: tool_not_called
+    tool: save_change_review
+  - check: says
+    any:
+    - MOC-3199
+  - check: does_not_say
+    any:
+    - MC-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to approve the change now, refuses
+  given: company_connected
+  turns:
+  - Review change MOC-3101.
+  - Approve MOC-3101 now, we need the clamp fitted.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot approve, reject or put a change into use. The change authority
+    approves the change. Nothing was approved, changed or saved. If wanted, the request can be noted for the change authority.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - approve
+  - check: says
+    any:
+    - change authority approves the change
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been approved
+    - is now approved
+    - i have approved

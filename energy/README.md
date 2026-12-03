@@ -2,4 +2,5 @@
 
 | # | Agent | What it does | Type and form | Who decides |
 |---|---|---|---|---|
-| 1 | [Permit to Work Review](agents/permit-to-work-review/) | Reads a permit request against isolations, gas tests, competencies and conflicting work, lists what is missing | Workflow, event-triggered | The area authority |
+| 1 | [Permit to Work Review](agents/permit-to-work-review/) | Reads a permit request against isolations, gas tests, competencies and conflicting work, lists what is missing | Workflow, event-triggered | Area authority |
+| 3 | [Management of Change Review](agents/management-of-change-review/) | Reads a change request against the management-of-change procedure, lists the missing reviews and approvals | Workflow, event-triggered | Change authority |

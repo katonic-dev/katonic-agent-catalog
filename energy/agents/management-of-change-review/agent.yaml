@@ -1,0 +1,43 @@
+id: management-of-change-review
+name: Management of Change Review
+pack: energy
+area: Operations
+summary: >
+  For a change raised on the operations system, sets out the management of change procedure MC-1 to MC-6 as the
+  system measured it: the risk class, each review and approval the class needs, a temporary change's length, the
+  documents to update and the pre-start-up review. It lists the missing reviews and approvals for the change
+  authority and approves nothing.
+
+type: workflow
+form: event-triggered
+started_by: A change being raised on the operations system, or handed to the operations desk
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the arrival of a change, send one message with the change's id and read the reply. One read gives the
+# whole case: the change request as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The company's operations system, to read a change request with every rule measured, and to save a draft change review
+    operations:
+      - get_change_review_case
+      - save_change_review
+
+demo_energy_systems: [operations]
+
+stops_for_a_person:
+  - The change authority decides whether a change is approved. The agent approves, rejects and puts into use nothing.
+  - Where no risk class is recorded, the agent says the procedure is silent on the reviews and approvals and gives the change no class of its own. The change authority sets it.
+  - A change in use without its pre-start-up review is named. The change authority decides what follows.
+
+# Saving is a draft kept with its author, a time and a version number. The change is unchanged: nothing was approved, rejected or put into use.
+changes:
+  - {tool: save_change_review, waits_for_approval: false}
