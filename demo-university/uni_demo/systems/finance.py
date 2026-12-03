@@ -27,7 +27,9 @@ PROPOSALS = ("for the student finance officer, the rules do not cover it",
 DRAFTS = {"review_drafts": "fee_account_reviews"}
 
 # The parts of the finance system after fee accounts, each a module with install(app, ctx).
-PARTS: list = []
+from . import finance_grants  # noqa: E402
+
+PARTS: list = [finance_grants]
 
 
 def scheduled_fee(status: str, mode: str) -> float | None:

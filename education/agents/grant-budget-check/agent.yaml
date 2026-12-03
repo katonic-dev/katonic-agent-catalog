@@ -1,0 +1,46 @@
+id: grant-budget-check
+name: Research Grant Budget Check
+pack: education
+area: Research
+summary: >
+  Checks one research grant's spend against its approved budget and the
+  funder's terms, rules GB-1 to GB-6: the spend under each budget heading
+  against the budget and the funder's 10% tolerance, whether every cost is of
+  a category the terms allow, and whether every transaction falls in the grant
+  period. It lists what the research finance officer must settle. It moves,
+  charges and refuses no cost.
+
+type: workflow
+form: api
+started_by: The research office, before a grant's quarterly report to the funder, or a principal investigator
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The research office, or a principal investigator, sends one message with the grant's id and reads the reply. One
+# read gives the grant whole: the budget, every transaction and one measure for each rule with a standing and a
+# sentence with every amount and share. So code writes every row.
+needs:
+  - id: finance-system
+    kind: api
+    required: true
+    label: The university's finance system, to read a grant with every rule measured, and to save a draft check
+    operations:
+      - get_grant_budget_review
+      - save_grant_budget_check
+
+demo_university_systems: [finance]
+
+stops_for_a_person:
+  - The research finance officer decides on every heading over budget and every cost the terms do not allow or do not cover. The agent moves, charges and refuses no cost.
+  - Where a transaction has no cost category, the research finance officer has it coded; the agent does not guess one.
+  - Where the funder's terms say nothing of a category, the research finance officer asks the funder or decides; the agent does not.
+  - The agent writes to no funder and no principal investigator.
+
+# Saving a grant budget check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_grant_budget_check, waits_for_approval: false}
