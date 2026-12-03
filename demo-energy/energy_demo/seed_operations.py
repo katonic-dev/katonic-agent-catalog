@@ -1,4 +1,4 @@
-"""The operations system's starting data: the people with their competences, the permits to work with their isolations and
+﻿"""The operations system's starting data: the people with their competences, the permits to work with their isolations and
 gas tests, the control of work rules CW-1 to CW-6, the changes with their reviews and approvals, and the management of
 change procedure MC-1 to MC-6.
 
@@ -145,7 +145,7 @@ def changes(today: date) -> dict:
                approvals=[("asset manager", "PER-3009", d_ago(today, 3))],
                docs=["P&ID 22-WL-0007", "chemical injection procedure CI-3"]),
         change("MOC-3103", "Temporary bypass of the low-level trip on the closed drain drum", "temporary", "low", "AST-2207",
-               "PER-3002", d_ago(today, 10), d_ahead(today, 110),
+               "PER-3002", d_ago(today, 9), d_ahead(today, 111),
                reviews=[("discipline engineer", "PER-3011", d_ago(today, 12))],
                approvals=[("area supervisor", "PER-3002", d_ago(today, 11))],
                docs=["cause and effect chart CE-07"]),

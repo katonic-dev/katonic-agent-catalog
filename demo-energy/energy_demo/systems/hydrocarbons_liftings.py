@@ -31,7 +31,7 @@ def build(d: dict, n: dict, today: str) -> dict:
                           "told.", n["id"]))
     else:
         ms.append(measure("Grade", "LN-5", "met", f"{GRADE}, the grade the lifting agreement covers.", n["id"]))
-        e = d["hc_entitlements"][pid]
+        e = next(x for x in d["hc_entitlements"].values() if x["partner"] == pid)
         avail = e["entitled_bbl"] - e["lifted_bbl"]
         base = (f"{who} is entitled to {num(e['entitled_bbl'])} bbl and has lifted {num(e['lifted_bbl'])} bbl: {num(avail)} bbl "
                 f"available; {num(n['quantity_bbl'])} bbl nominated")
@@ -100,7 +100,7 @@ def register(app, ctx) -> None:
          "Read the lifting schedule's slots with the partner each is given to, each partner's entitlement and lifted volume in "
          "barrels, and the terminal's vessel register with each vessel's vetting expiry. It reads only.")
     def get_lifting_schedule():
-        return {"slots": list(st.data["hc_lifting_slots"].values()), "entitlements": st.data["hc_entitlements"],
+        return {"slots": list(st.data["hc_lifting_slots"].values()), "entitlements": list(st.data["hc_entitlements"].values()),
                 "vessels": list(st.data["hc_vessels"].values())}
 
     register_check(app, st, CHECK, lambda: st.settings.energy_today.isoformat())

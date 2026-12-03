@@ -1,4 +1,4 @@
-"""The hydrocarbons system's starting data: the Tolland Deep joint venture and its partners, the monthly production
+﻿"""The hydrocarbons system's starting data: the Tolland Deep joint venture and its partners, the monthly production
 allocations, the joint interest billings of the non-operated Harl North venture with its operating agreement and budgets,
 the monthly flaring, venting and fuel records, and the cargo nominations with the entitlements, the lifting schedule and the
 vessels.
@@ -174,9 +174,11 @@ LIFTING_RULES = [
 
 
 def liftings(today: date) -> dict:
-    entitlement = {"PTN-501": {"entitled_bbl": 4200000, "lifted_bbl": 3600000},
-                   "PTN-502": {"entitled_bbl": 2520000, "lifted_bbl": 1920000},
-                   "PTN-503": {"entitled_bbl": 1680000, "lifted_bbl": 1260000}}
+    entitlement = {e["id"]: e for e in [
+        {"id": "ENT-5601", "partner": "PTN-501", "entitled_bbl": 4200000, "lifted_bbl": 3600000},
+        {"id": "ENT-5602", "partner": "PTN-502", "entitled_bbl": 2520000, "lifted_bbl": 1920000},
+        {"id": "ENT-5603", "partner": "PTN-503", "entitled_bbl": 1680000, "lifted_bbl": 1260000},
+    ]}
     slots = {s["slot"]: s for s in [
         {"slot": "LS-5701", "partner": "PTN-502", "from": d_ahead(today, 10), "to": d_ahead(today, 14)},
         {"slot": "LS-5702", "partner": "PTN-503", "from": d_ahead(today, 18), "to": d_ahead(today, 22)},
