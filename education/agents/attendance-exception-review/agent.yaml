@@ -1,0 +1,45 @@
+id: attendance-exception-review
+name: Student Attendance Exception Review
+pack: education
+area: Registry and academic
+summary: >
+  For one month, sets out every monitored student's attendance against the
+  attendance rules AR-1 to AR-5, one row for each student with the percentage
+  and the standing the records system works out: clear, the first threshold,
+  the second threshold, or cannot tell where too many registers are missing.
+  It lists the exceptions for the student attendance officer. It contacts no
+  student, warns no one and withdraws no one.
+
+type: workflow
+form: api
+started_by: The student records system, when a month's registers close
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The records system, when a month's registers close, or staff, send one message with the month as YYYY-MM and read
+# the reply. One read gives the whole month: each student's counts, and under what the university worked out one
+# measure for each student with a standing and a sentence. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read a month's attendance with every student measured, and to save a draft review
+    operations:
+      - get_attendance_review
+      - save_attendance_review
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The student attendance officer decides what follows a threshold. The agent contacts no student, warns no one and withdraws no one.
+  - Where too many registers are missing to tell a student's attendance, the student attendance officer decides how the registers are completed.
+  - The agent judges no reason for an absence: whether an absence is authorised is in the records already.
+
+# Saving a attendance review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_attendance_review, waits_for_approval: false}

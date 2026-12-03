@@ -1,0 +1,47 @@
+id: course-evaluation-summary
+name: Course Evaluation Summary
+pack: education
+area: Quality
+summary: >
+  Summarises one module's evaluation for the term against the evaluation
+  policy CE-1 to CE-5: the responses, the response rate, the scores, the
+  comments that name a person and any late responses, with one row for each
+  comment theme ET-1 to ET-6 and the students' own words. It withholds what
+  the policy withholds and sends comments that name a person to the quality
+  officer by id. It changes nothing and contacts no one.
+
+type: workflow
+form: api
+started_by: The quality office, when a module's survey closes, or a module leader
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning            # the one model step, which themes the comments
+
+# The quality office, or a module leader, sends one message with the evaluation's id and reads the reply. One read
+# gives the counts, the rate and the means the system worked out for each rule, and the comments that may be
+# summarised. The only reading a person's words need is the theme of each comment, and a model step gives it; code
+# holds its answer to the comments and writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read a course evaluation with every rule measured, and to save a draft summary
+    operations:
+      - get_course_evaluation_review
+      - save_course_evaluation_summary
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The module leader reads the summary and decides what changes in the module; the quality officer decides on anything the policy does not cover.
+  - A comment that names a member of staff or a student goes to the quality officer by its id; its words are not repeated.
+  - Where fewer than 5 students responded, the results and comments are withheld, and the quality officer decides what is reported.
+  - The agent writes to no student and no member of staff.
+
+# Saving a evaluation summary is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_course_evaluation_summary, waits_for_approval: false}

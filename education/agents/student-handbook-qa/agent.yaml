@@ -1,0 +1,52 @@
+id: student-handbook-qa
+name: Student Handbook Q&A
+pack: education
+area: Student support
+summary: >
+  Answers a student's question from the student handbook's twenty numbered
+  sections only, with the section after every statement. Every reply is in one
+  of four answer states: answered, partly answered, not in the handbook, or the
+  handbook disagrees. It never discusses one student's own case, marks, records
+  or requests, takes no safeguarding concern and decides nothing: for each it
+  gives a set sentence and the section that says who can help.
+
+type: conversational
+form: answering
+started_by: A question from a student
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A university keeps its student handbook as documents in a knowledge source.
+# Here the simulated university's student support system serves each of the
+# twenty sections as a numbered record, so that the agent can be tried before
+# any document store is connected. The same texts are kept as documents in
+# education/library/handbook/. The README says how to try the agent with them.
+# The search matches any word and returns each matching section whole, with its
+# id, title and text; with no words it lists every section. The read of one
+# section gives it by its id. The agent holds no read of a student, a mark, a
+# request or a safeguarding concern.
+needs:
+  - id: welfare-system
+    kind: api
+    required: true
+    label: The university's student support system, to search the student handbook and to read one section by its id
+    operations:
+      - search_student_handbook
+      - get_handbook_section
+
+demo_university_systems: [welfare]
+
+stops_for_a_person:
+  - It discusses no one student's own case, marks, records or requests. The student support office can help.
+  - It takes no safeguarding concern and assesses none. It gives the handbook's section on raising a concern, and the emergency number for anyone in immediate danger.
+  - Where two sections give different figures for the same thing, the agent gives both with their ids and chooses neither. The student support office confirms which one applies.
+  - Where no section speaks of what is asked, the agent says so and adds nothing from general knowledge. The student support office decides.
+  - It grants, refuses, books and changes nothing. The office that runs the service decides.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []

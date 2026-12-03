@@ -1,0 +1,46 @@
+id: workload-allocation-check
+name: Staff Workload Allocation Check
+pack: education
+area: People
+summary: >
+  Checks one team's draft workload allocation for the year against the
+  workload model, one row for each member of staff: the hours allocated
+  against the contracted hours and the range of 90% to 110%, and the share for
+  research on a teaching and research contract. It lists every load outside
+  the range, every allocation still to complete and every contract the model
+  does not cover. It moves no hours and changes no contract.
+
+type: workflow
+form: api
+started_by: The school office, when a draft allocation for the year is ready, or a head of school
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The school office, or a head of school, sends one message with the allocation's id and reads the reply. One read
+# gives the allocation whole and one measure for each member of staff with a standing and a sentence with every total
+# and share. So code writes every row.
+needs:
+  - id: timetabling-system
+    kind: api
+    required: true
+    label: The university's timetabling system, to read a workload allocation with every member measured, and to save a draft check
+    operations:
+      - get_workload_allocation_review
+      - save_workload_allocation_check
+
+demo_university_systems: [timetabling]
+
+stops_for_a_person:
+  - The head of school decides every allocation and every load outside the range. The agent moves no hours.
+  - Where hours are still to be confirmed, the school manager completes them; the agent does not fill them in.
+  - Where a contract is one the workload model says nothing of, such as a visiting fellow's, the head of school decides.
+  - The agent writes to no member of staff.
+
+# Saving a workload allocation check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_workload_allocation_check, waits_for_approval: false}

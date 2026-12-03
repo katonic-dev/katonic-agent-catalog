@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the evaluation, a Tool step reads it with every measure the records system works out, one model step
+# gives each comment the system lets be summarised its theme, Code steps hold that answer to the comments and write
+# every row and the reply, and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Course Evaluation Summary
+agent: course-evaluation-summary
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one course evaluation against the evaluation policy CE-1 to CE-5, has the model give each comment one theme, saves the summary as a draft and returns it for the module leader and the quality officer.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: evaluation_id, label: Course evaluation, kind: text, required: true, example: CEV-0000}
+message: "Summarise course evaluation {{evaluation_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+result_goes_to: The quality office and the module leader, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CEV-5801 to CEV-5805). A test passes at five passes in a row when each result passes that test's checks."
+  - "In each run of CEV-5801 record the theme the model gave each comment; CMT-58013 is of ET-3 by its first sentence, though its second speaks of the slides."
+  - "After each of those runs the university holds the draft the result says was saved, read with the operation that lists the summaries saved on an evaluation, and the evaluation is unchanged."
+  - "Started once with CEV-5899. The run ends at the step that reads the evaluation, with the system's own words, and nothing is saved."
+  - "The model step's tier is reasoning, set on the step itself, with temperature 0 and no tools."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "The workflow's result is the last Code step's text, word for word."

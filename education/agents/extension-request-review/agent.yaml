@@ -1,0 +1,45 @@
+id: extension-request-review
+name: Assessment Extension Request Review
+pack: education
+area: Registry and academic
+summary: >
+  Reads an extension request against the extension rules EX-1 to EX-6, one row
+  for each: whether it was made in time, the kind of assessment, the length
+  asked for, the grounds, the evidence and any earlier extension. It lists
+  what is met, not met and missing, so that the extensions officer decides
+  from a complete picture. It grants nothing and refuses nothing.
+
+type: workflow
+form: api
+started_by: The student portal, when a student submits an extension request
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The student portal, or staff, send one message with the extension request's id and read the reply. One read gives
+# the whole case: the request as made, and under what the university worked out the assessment with its deadline and
+# one measure for each rule with a standing and a sentence. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read an extension request with every rule measured, and to save a draft review
+    operations:
+      - get_extension_review
+      - save_extension_review
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The extensions officer decides whether to grant the extension and for how long. The agent grants nothing and refuses nothing.
+  - Where the grounds are ones the rules do not list, the agent says the rules are silent and the extensions officer decides how they are weighed.
+  - Where evidence is missing, the extensions officer decides whether to ask the student for it. The agent writes to no student.
+  - The agent judges no evidence and no reason a student gives.
+
+# Saving a extension review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_extension_review, waits_for_approval: false}

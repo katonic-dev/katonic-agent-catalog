@@ -1,0 +1,44 @@
+id: timetable-clash-review
+name: Timetable Clash Review
+pack: education
+area: Planning and resources
+summary: >
+  Checks a school's draft timetable against the timetabling rules TT-1 to
+  TT-6, one row for each: clashes of rooms, of staff and of student groups,
+  room sizes, events that cannot be checked and kinds of event the rules do
+  not cover, each naming every event concerned. It lists the clashes for the
+  timetabling officer. It moves no event and books no room.
+
+type: workflow
+form: api
+started_by: The timetabling system, when a school's draft timetable is put forward for checking
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The timetabling system, or staff, send one message with the timetable's id and read the reply. One read gives the
+# whole timetable: its events, and under what the university worked out one measure for each rule with a standing and
+# a sentence that names every event concerned. So code writes every row.
+needs:
+  - id: timetabling-system
+    kind: api
+    required: true
+    label: The university's timetabling system, to read a draft timetable with every rule measured, and to save a draft clash review
+    operations:
+      - get_timetable_clash_review
+      - save_timetable_clash_review
+
+demo_university_systems: [timetabling]
+
+stops_for_a_person:
+  - The timetabling officer decides how each clash is resolved. The agent moves no event, books no room and changes no timetable.
+  - Where an event lacks a room or a member of staff, the timetabling officer completes it; the agent does not guess one.
+  - Where an event is of a kind the rules say nothing of, the timetabling officer decides how it is checked.
+
+# Saving a clash review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_timetable_clash_review, waits_for_approval: false}
