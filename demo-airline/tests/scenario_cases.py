@@ -11,4 +11,6 @@ CASES: list[str] = [
     "BGC-5201", "BGC-5202", "BGC-5203", "BGC-5204", "BGC-5205", "BGC-5206", "BGC-5299",
     # Crew Duty Time Check
     "CRM-2101", "CRM-2103", "CRM-2104", "CRM-2102", "2026-11", "2026-10", "2026-09", "2026-08", "2026-05",
+    # Aircraft Defect Deferral Review
+    "ACF-302", "ACF-303", "ACF-304", "ACF-305", "ACF-399", "DFR-3103", "DFR-3111", "DFR-3121", "DFR-3131", "EXT-3141-1",
 ]
