@@ -1,0 +1,23 @@
+# The workflow of this agent, so that a budget officer starts it from Work Room, Automations with the bid's id.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md). The system already measures every rule, so
+# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Budget Bid Review
+agent: budget-bid-review
+built_from: workflow/         # the steps and the code: workflow/README.md
+summary: A run reviews one budget bid against the bid rules BB-1 to BB-6, line by line, flags every unsupported figure, saves the review as a draft and returns it for the budget panel.
+trigger:
+  kind: by_hand
+  also_by_hand: true                 # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: bid_id, label: Budget bid, kind: text, required: true, example: BBD-0000}
+message: "Review budget bid {{bid_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
+checks_on_a_cluster:
+  - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same bid.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (BBD-4501 to BBD-4504). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the reviews saved on a bid, and the bid is still submitted. The draft of BBD-4502 holds the two requests to the department.
+  - Started with BBD-4599. The run ends at the step that reads the bid, with the system's own words, and nothing is saved.

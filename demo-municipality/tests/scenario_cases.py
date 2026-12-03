@@ -63,6 +63,8 @@ CASES += [
     "HRA-4301", "HRA-4302", "HRA-4303", "HRA-4304", "HRA-4399",
     # Public Consultation Summary
     "CST-4401", "CST-4402", "CST-4403", "CST-4404", "CST-4499", "CSR-4415", "CSR-4425", "CSR-4426", "CSR-4443",
+    # Budget Bid Review
+    "BBD-4501", "BBD-4502", "BBD-4503", "BBD-4504", "BBD-4599",
 ]
 
 # The area files whose systems are built: every case id each one names must be on the page.
