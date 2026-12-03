@@ -39,14 +39,14 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 | Connection | Tools |
 |---|---|
 | `Tarnwell demo company: payables` | 27 |
-| `Tarnwell demo company: ledger` | 29 |
+| `Tarnwell demo company: ledger` | 32 |
 | `Tarnwell demo company: receivables` | 16 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-14 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+15 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -64,6 +64,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_accrual_review` | Accrual Review |
 | `save_fixed_asset_check` | Fixed Asset Addition Check |
 | `save_duplicate_payment_check` | Duplicate Payment Check |
+| `save_cash_forecast` | Cash Forecast Preparation |
 
 Tools that change a record: `record_award`, `send_dunning_letter`, `send_offer_letter`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_dunning_letter` is a step of one workflow, after that workflow's approval by the credit controller.
 
@@ -87,6 +88,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Accrual Review](agents/accrual-review/) | reasoning | ledger | `get_accrual_review`, `save_accrual_review` | 8 |
 | [Fixed Asset Addition Check](agents/fixed-asset-addition-check/) | reasoning | ledger | `get_fixed_asset_check`, `save_fixed_asset_check` | 7 |
 | [Duplicate Payment Check](agents/duplicate-payment-check/) | reasoning | payables | `get_duplicate_payment_check`, `save_duplicate_payment_check` | 8 |
+| [Cash Forecast Preparation](agents/cash-forecast-preparation/) | reasoning | ledger | `get_cash_forecast`, `save_cash_forecast` | 8 |
 | [Finance Policy Q&A](agents/finance-policy-qa/) | balanced | ledger | `search_finance_policy`, `get_policy_section` | 10 |
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
@@ -102,7 +104,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Finance Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/policy](library/policy/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 14 workflows
+## Step 5: the 15 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -122,6 +124,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Accrual Review | a clock (The second working day of each month at 07:00, for the month before. A schedule carries fixed values and cannot carry the month before, so it leaves the form's field empty, and the ledger reads an empty month as the last month ended), or by hand | Month (leave empty for the last month ended) (may be empty) | `Review the accruals for {{month}}.` |
 | Fixed Asset Addition Check | by hand | Capital invoice | `Check capital invoice {{invoice_id}}.` |
 | Duplicate Payment Check | by hand | Invoice in the payment record | `Check invoice {{item_id}} for duplicate payments.` |
+| Cash Forecast Preparation | a clock (At the start of each week at 08:00, for the week that starts that day. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and the ledger reads an empty date as the first day of the week that holds the company's date), or by hand | Week starting (leave empty for this week) (may be empty) | `Prepare the cash forecast for the week starting {{week_starting}}.` |
 
 Finance Policy Q&A is a chat agent and has no workflow.
 

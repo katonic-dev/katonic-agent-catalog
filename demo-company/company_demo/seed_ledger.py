@@ -2,8 +2,9 @@
 to GL-9 (seed_ledger_journals); the bank accounts, statements, statement lines, ledger items and matches with BR-1 to BR-9
 (seed_ledger_bank); the intercompany balances and journals with IR-1 to IR-7 (seed_ledger_intercompany); the close
 checklists with CL-1 to CL-20 and CK-1 to CK-8 (seed_ledger_close); and the finance policy FP-1 to FP-40
-(seed_ledger_policy); the month-end accrual worksheets with AC-1 to AC-6 (seed_ledger_accruals); and the capital
-invoices with FA-1 to FA-6 (seed_ledger_assets). This file joins
+(seed_ledger_policy); the month-end accrual worksheets with AC-1 to AC-6 (seed_ledger_accruals); the capital
+invoices with FA-1 to FA-6 (seed_ledger_assets); and the cash forecast inputs with FC-1 to FC-7 (seed_ledger_cash). This
+file joins
 the parts."""
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from datetime import date
 from . import seed_ledger_accruals as accruals
 from . import seed_ledger_assets as assets
 from . import seed_ledger_bank as bank
+from . import seed_ledger_cash as cash
 from . import seed_ledger_close as close
 from . import seed_ledger_intercompany as intercompany
 from . import seed_ledger_journals as journals
@@ -28,7 +30,8 @@ def build_ledger(today: date) -> dict:
             "gl_lock_dates": journals.build_lock_dates(today), "gl_rates": journals.build_rates(today),
             "gl_ledger_rules": {rid: {"id": rid, "text": text} for rid, text in journals.GL_RULES},
             **bank.build_bank(today), **ic, **close.build_close(today), **policy.build_policy(today),
-            **accruals.build_accruals(today), **assets.build_assets(today)}
+            **accruals.build_accruals(today), **assets.build_assets(today),
+            **cash.build_cash(today)}
     data["gl_bank_accounts"] = {a: {"id": a, "name": x["name"], "entity_id": x["entity_id"], "bank": x["bank"],
                                     "account_number": x["account_number"]}
                                 for a, x in data["gl_accounts"].items() if x["kind"] == "bank"}
