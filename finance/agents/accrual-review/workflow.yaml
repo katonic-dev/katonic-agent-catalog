@@ -1,0 +1,32 @@
+# The workflow of this agent, so that a clock starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the month from the message and the
+# form, a Tool step reads the month's accrual worksheet, Code steps write every row from the ledger's fields and
+# sentences and save the draft. The system already gives every finding, so there is no model step. Written by hand in
+# the plain form of docs/agent-folder-format.md.
+name: Accrual Review
+agent: accrual-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews the open purchase order lines of one ended month against the accrual rules AC-1 to AC-6, saves the review as a draft and returns it for the management accountant at the close and controls desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # the management accountant starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a month's end
+  schedule:
+    in_words: The second working day of each month at 07:00, for the month before. A schedule carries fixed values and cannot carry the month before, so it leaves the form's field empty, and the ledger reads an empty month as the last month ended. On the company date, 30 Nov 2026, that is October 2026. A cron line cannot name the second working day, so the schedule fires each weekday of the first four days of the month at 07:00 and a run on any other day than the second working day is not wanted (see the checks).
+    cron: "0 7 1-4 * 1-5"    # each weekday of the first four days of the month at 07:00
+form:
+  # Not required. Left empty, it means the last month ended: the clock leaves it empty. The management accountant fills
+  # it in, as the month and the year such as October 2026, to have another month reviewed.
+  - {id: month, label: Month (leave empty for the last month ended), kind: text, required: false, example: October 2026}
+message: "Review the accruals for {{month}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (October 2026, the field left empty, September, August and July 2026). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved for a month, and nothing is booked. The run with the field empty saves its review on October 2026. The draft of September 2026 holds two rows marked no support.
+  - Started once with June 2026. The run ends at the step that reads the worksheet, with the system's own words, and nothing is saved.
+  - Record what reaches the Request step when the field is left empty. Step 2 reads an empty field as no month, and the ledger reads the last month ended and names it.
+  - Record whether the platform's clock can start a run only on the second working day. If it cannot, record what the cron line above starts on the other days and stop for a decision.
+  - One real start by the clock, with the field empty. Record when it started, the month the result names and the run it made. Then pause the schedule.
+  - Record how the result reached the close and controls desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked no support shows as a mark of its own.
+  - The workflow's result is the last Code step's text, word for word.

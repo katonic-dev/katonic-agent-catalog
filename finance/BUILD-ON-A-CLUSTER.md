@@ -39,14 +39,14 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 | Connection | Tools |
 |---|---|
 | `Tarnwell demo company: payables` | 24 |
-| `Tarnwell demo company: ledger` | 23 |
+| `Tarnwell demo company: ledger` | 26 |
 | `Tarnwell demo company: receivables` | 16 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-11 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+12 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -61,6 +61,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_variance_commentary` | Budget Variance Commentary |
 | `save_collections_list` | Collections Prioritisation |
 | `save_credit_limit_review` | Credit Limit Review |
+| `save_accrual_review` | Accrual Review |
 
 Tools that change a record: `record_award`, `send_dunning_letter`, `send_offer_letter`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_dunning_letter` is a step of one workflow, after that workflow's approval by the credit controller.
 
@@ -81,6 +82,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Budget Variance Commentary](agents/budget-variance-commentary/) | reasoning | receivables | `get_variance_commentary`, `save_variance_commentary` | 14 |
 | [Collections Prioritisation](agents/collections-prioritisation/) | reasoning | receivables | `get_collections_list`, `save_collections_list` | 14 |
 | [Credit Limit Review](agents/credit-limit-review/) | reasoning | receivables | `get_credit_limit_review`, `save_credit_limit_review` | 12 |
+| [Accrual Review](agents/accrual-review/) | reasoning | ledger | `get_accrual_review`, `save_accrual_review` | 8 |
 | [Finance Policy Q&A](agents/finance-policy-qa/) | balanced | ledger | `search_finance_policy`, `get_policy_section` | 10 |
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
@@ -96,7 +98,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Finance Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/policy](library/policy/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 11 workflows
+## Step 5: the 12 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -113,6 +115,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Budget Variance Commentary (automation) | a clock (On the sixth working day of each month at 07:00, for the month before, one run for each cost centre. A schedule carries fixed values and cannot carry the month it runs for, so each schedule carries its cost centre and leaves the month empty. The company holds a budget line for each cost centre CC-101 to CC-130, so the clock is thirty schedules at the same time, each carrying its cost centre. The design starts a run only for a cost centre whose month has a line the threshold names; a fixed schedule cannot know that, so a run for a cost centre with every line within the threshold saves a draft with the proposal fully explained. October's runs were on 9 Nov 2026; the next clock day is 8 Dec 2026, for November, and with the date pinned at 30 Nov 2026 it does not come, so the cases run by hand), or by hand | Cost centre; Month (leave empty for the month the system reads) (may be empty) | `Write the variance commentary for cost centre {{cost_centre_id}} for {{month}}.` |
 | Collections Prioritisation (automation) | a clock (Each Monday at 08:00, for that day and all three entities. A schedule carries fixed values and cannot carry the date it runs on, so it carries "all three entities" in the entity field and the word today in the day field, and the receivables system reads today as the company date. On the company date, 30 Nov 2026, a Monday, the clock starts one run, for 30 Nov 2026), or by hand | Entity; Day (today | `Prepare the collections list for {{entity}} for {{list_date}}.` Then the credit controller's approval, then the send step. |
 | Credit Limit Review (automation) | the arrival `credit-limit-request`, or by hand | Customer | `Review credit limit request for {{customer_id}}.` |
+| Accrual Review | a clock (The second working day of each month at 07:00, for the month before. A schedule carries fixed values and cannot carry the month before, so it leaves the form's field empty, and the ledger reads an empty month as the last month ended), or by hand | Month (leave empty for the last month ended) (may be empty) | `Review the accruals for {{month}}.` |
 
 Finance Policy Q&A is a chat agent and has no workflow.
 

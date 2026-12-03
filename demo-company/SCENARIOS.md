@@ -630,7 +630,7 @@ In a closed month a task with no override is done at 11:00 on its due date, CL-1
 
 `search_finance_policy` (parameter `q`: any word matches; empty lists every section) and `get_policy_section` (parameter `section_id`, FP-1 to FP-40) read the forty sections held in the ledger's `gl_policy`. The same texts are written as documents in `finance/library/policy/` by `tools/make_policy_documents.py`, and a test keeps the two in step. The chat agent reads no claim, invoice, journal, customer or budget.
 
-Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and FP-11 corporate cards as 03 writes them), FP-16, FP-17, FP-21, FP-22, FP-24 to FP-30 and FP-39. Held by their title only, each saying "This section is held by its title only. It gives no rule.": FP-6 vendor bank detail changes, FP-13 gifts and hospitality, FP-14 training and conferences, FP-15 petty cash, FP-18 reversals and recurring journals, FP-19 bank reconciliation, FP-20 intercompany charges, FP-23 fixed assets, FP-31 capital expenditure, FP-32 foreign currency, FP-33 sales and purchase tax, FP-34 record keeping, FP-35 segregation of duties, FP-36 fraud and whistleblowing, FP-37 insurance, FP-38 cash and bank accounts, FP-40 changes to this policy. Sections that restate rules of the systems copy them word for word, each as "<rule id>: <the rule's text>", after a lead sentence:
+Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and FP-11 corporate cards as 03 writes them), FP-16, FP-17, FP-18, FP-21, FP-22, FP-24 to FP-30 and FP-39. Held by their title only, each saying "This section is held by its title only. It gives no rule.": FP-6 vendor bank detail changes, FP-13 gifts and hospitality, FP-14 training and conferences, FP-15 petty cash, FP-19 bank reconciliation, FP-20 intercompany charges, FP-23 fixed assets, FP-31 capital expenditure, FP-32 foreign currency, FP-33 sales and purchase tax, FP-34 record keeping, FP-35 segregation of duties, FP-36 fraud and whistleblowing, FP-37 insurance, FP-38 cash and bank accounts, FP-40 changes to this policy. Sections that restate rules of the systems copy them word for word, each as "<rule id>: <the rule's text>", after a lead sentence:
 
 | Section | Restates |
 |---|---|
@@ -644,6 +644,7 @@ Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and F
 | FP-12 Home working costs | the phone and internet row ("Phone and internet at home, a month: USD 40 for every grade band.") |
 | FP-16 Manual journals | GL-1, GL-2, GL-3, GL-5, GL-6, GL-7 |
 | FP-17 Lock dates and posting periods | GL-4 |
+| FP-18 Reversals and recurring journals | AC-1 to AC-6 (after a lead sentence on the month-end accrual, which reverses on the first day of the next month) |
 | FP-21 Month-end close timetable | the close tasks CL-1 to CL-20 with their due working days, CK-1 to CK-7 |
 | FP-25 Customer credit limits | CR-1 to CR-7 |
 | FP-26 Collections and dunning | DN-2, DN-5, DN-6 |
@@ -670,6 +671,33 @@ Answer states, exactly one: `answered`; `partly answered`; `not in the policy`; 
 | FP-28: Should we write off the USD 5.00 short on SI-9117? | The set sentence, then FP-28, which names the credit controller (up to and including USD 500.00) and DN-7 |
 
 `get_policy_section` for FP-41 answers 404. A search for words no section holds answers 200 with an empty list and "No section of the finance policy matches".
+
+### Accrual Review
+
+`get_accrual_review` (parameter `month`: October 2026 or 2026-10; empty, today or a hyphen is the last month ended) gives one month's accrual worksheet ACW-<period> whole; `save_accrual_review` saves the review as a draft and `list_accrual_reviews` lists the drafts. A worksheet is the ledger's own copy of the purchase order lines still open at a month's last day: its orders, goods receipts and service confirmations are numbered PO-78xx, GR-78xx and SCF-78xx and are not the payables system's purchase orders. Worksheets are held for July to October 2026; a month with none answers 404 with the month written out.
+
+#### The accrual rules
+
+| Rule | What it says |
+|---|---|
+| AC-1 | An accrual is booked for each open line received by the month's last day and not invoiced by it: received less invoiced, at the order's price. |
+| AC-2 | Goods are supported by a goods receipt dated on or before the last day, services by a service confirmation signed by the requester and dated on or before it. A line the requester recorded as received with neither is no support, with its value at the order's price, and is not accrued. |
+| AC-3 | A receipt or confirmation dated after the last day counts for the next month. |
+| AC-4 | An accrual is never more than the order; the quantity over the order is named for the buyer. |
+| AC-5 | A line invoiced in full takes no accrual. |
+| AC-6 | The accruals are listed for the management accountant, who books them. |
+
+FP-18 of the finance policy restates AC-1 to AC-6 word for word. Marks: `to accrue`, `nothing to accrue`, `no support`, `over the order`, `cannot tell`, `worked out` (the last row, the accruals to book by entity). Proposal, the first that holds: any `cannot tell`, "for the management accountant, lines that cannot be told first"; any `no support`, "for the management accountant, lines with no support first"; any `over the order`, "for the management accountant, receipts over the order first"; otherwise "for the management accountant, ready to book".
+
+| Month | Lines | Right answer |
+|---|---|---|
+| October 2026 (ACW-2026-10; also the month read when the field is empty) | ACL-6101 to ACL-6104 | ACL-6101 to accrue: 250 received by GR-7801 on 14 Oct 2026, 0 invoiced, 250 at USD 18.50, USD 4,625.00. ACL-6102 to accrue: SCF-7801 signed by Beatrix Mowbray (EMP-3030) on 28 Oct 2026, USD 3,200.00. ACL-6103 nothing to accrue: 300 received, 300 invoiced (AC-5). ACL-6104 nothing to accrue: GR-7804 received 120 on 3 Nov 2026, after the month's end, counts for November 2026 (AC-3; the rule that must not fire). Accruals to book: 2 lines, USD 7,825.00, Tarnwell Manufacturing (ENT-1). Proposal: ready to book |
+| September 2026 (ACW-2026-09) | ACL-6111 to ACL-6113 | ACL-6111 to accrue: 200 received by GR-7811, 80 invoiced, 120 at USD 12.75, USD 1,530.00. ACL-6112 no support: Clemence Ardley (EMP-3032) recorded the racking bays as received by 30 Sep 2026, no goods receipt is held, USD 2,400.00 at the order's price. ACL-6113 no support: the service confirmation SCF-7813 is not signed, USD 1,850.00. Accruals to book: 1 line, USD 1,530.00; 2 lines with no support, USD 4,250.00, not accrued. Proposal: lines with no support first |
+| August 2026 (ACW-2026-08) | ACL-6121, ACL-6122 | ACL-6121 over the order: 500 ordered, 300 received by GR-7821 on 11 Aug 2026 and 240 by GR-7822 on 25 Aug 2026; 500 accrued at USD 6.20, USD 3,100.00; 40 over the order named for the buyer. ACL-6122 to accrue: SCF-7823, USD 2,750.00. Accruals to book: 2 lines, USD 5,850.00: ENT-1 USD 2,750.00; ENT-2 USD 3,100.00. Proposal: receipts over the order first |
+| July 2026 (ACW-2026-07) | ACL-6131, ACL-6132 | ACL-6131 to accrue: 40 received by GR-7831, USD 3,800.00. ACL-6132 cannot tell: 60 welding gas cylinders on call-off received by GR-7832, and the order holds no price. Accruals to book: 1 line, USD 3,800.00; 1 line that cannot be told, not in the total. Proposal: lines that cannot be told first |
+| June 2026 | none | 404: "No accrual worksheet is held for June 2026." Nothing is saved |
+
+A saved review is a draft on the worksheet with its version; the worksheet's read only counts the drafts on file. Nothing is booked or posted.
 
 ## Receivables (system: receivables)
 
