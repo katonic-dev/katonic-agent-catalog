@@ -6,7 +6,7 @@ employee, it restates the rules word for word, so the handbook says what the sys
 PB-7 and the probation column of the grade table; HB-6 the rosters and TO-3; HB-7 TO-1, TO-2, TO-6 and TO-7; HB-9 the annual
 leave column and LR-1 to LR-4; HB-10 LR-6 to LR-8; HB-12 and HB-13 LR-5; HB-14 EX-2, EX-4, EX-7 and the first words of
 EX-5; HB-15 the payroll calendar and PC-6; HB-24 GR-1 to GR-3; HB-25 GR-2 to GR-4; HB-27 GR-5; HB-32 OB-1; HB-33 OB-2 to
-OB-5 and OB-7; HB-36 the car allowance column; HB-37 the pension column. Group 2's rules (LR-, TO-, PC-6, the rosters and
+OB-5 and OB-7; HB-35 TC-1 to TC-4; HB-36 the car allowance column; HB-37 the pension column. Group 2's rules (LR-, TO-, PC-6, the rosters and
 the payroll calendar) are read from seed_people_rules, where they wait for their builder. HB-18 and HB-19 disagree on
 purpose (20 working days against 4 weeks). No section says a day of the week: the working week is "the first five days of
 the week", and the rest day "the seventh day of the week".
@@ -26,6 +26,7 @@ COPIES = {
     "HB-14": ["EX-2", "EX-4", "EX-7"], "HB-15": ["PC-6"], "HB-24": ["GR-1", "GR-2", "GR-3"],
     "HB-25": ["GR-2", "GR-3", "GR-4"], "HB-27": ["GR-5"], "HB-32": ["OB-1"],
     "HB-33": ["OB-2", "OB-3", "OB-4", "OB-5", "OB-7"],
+    "HB-35": ["TC-1", "TC-2", "TC-3", "TC-4"],
 }
 EX5_FIRST_WORDS = "The approver is the claimant's manager in the register"
 TITLE_ONLY = None  # every section is written out; none is held by its title only
@@ -211,7 +212,8 @@ def sections(today: date) -> list[tuple[str, str, str]]:
          "employment and the positions held, and nothing more."),
         ("HB-35", "Training and development",
          "Each position has a list of courses it requires, held in the people system, and your line manager makes sure you "
-         "complete them. Ask your line manager about any other course that would help in your work."),
+         "complete them. Ask your line manager about any other course that would help in your work. The rules this section "
+         "restates, word for word: " + R("HB-35")),
         ("HB-36", "Driving for work",
          "Some positions drive for work, and the position's record says so. If yours does, you hold a full driving licence "
          "and tell your line manager at once if that changes. A position that drives for work carries the car allowance of "

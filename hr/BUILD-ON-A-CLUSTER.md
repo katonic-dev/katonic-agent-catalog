@@ -38,14 +38,14 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell demo company: people` | 42 |
+| `Tarnwell demo company: people` | 45 |
 | `Tarnwell demo company: payroll` | 10 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-11 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+12 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -60,6 +60,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_offboarding_check` | Exit and Offboarding Checklist |
 | `save_grievance_triage` | Grievance Case Triage |
 | `save_probation_review_prep` | Probation Review Preparation |
+| `save_training_compliance` | Training Compliance Check |
 
 Tools that change a record: `record_award`, `send_dunning_letter`, `send_offer_letter`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_offer_letter` is a step of one workflow, after that workflow's approval by the HR business partner.
 
@@ -81,6 +82,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Grievance Case Triage](agents/grievance-case-triage/) | reasoning | people | `get_grievance_triage`, `save_grievance_triage` | 15 |
 | [Handbook Q&A](agents/handbook-qa/) | balanced | people | `search_handbook`, `get_handbook_section` | 13 |
 | [Probation Review Preparation](agents/probation-review-preparation/) | reasoning | people | `list_probation_reviews_due`, `get_probation_review_prep`, `save_probation_review_prep` | 14 |
+| [Training Compliance Check](agents/training-compliance-check/) | reasoning | people | `get_training_compliance`, `save_training_compliance` | 12 |
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
@@ -95,7 +97,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Handbook Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/handbook](library/handbook/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 11 workflows
+## Step 5: the 12 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -112,6 +114,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Exit and Offboarding Checklist (automation) | the arrival `leaver-recorded`, or by hand | Leaver | `Check offboarding for leaver {{leaver_id}}.` |
 | Grievance Case Triage (automation) | the arrival `grievance-raised`, or by hand | Grievance | `Triage grievance case {{grievance_id}}.` |
 | Probation Review Preparation (automation) | a clock (Each working day at 08:00. A schedule carries fixed values and cannot carry a review's id, so it leaves the form's field empty, and each run prepares the first review the people system lists as due in the next ten working days (on 30 Nov 2026, PRB-5703, whose review by date is 1 Dec 2026 by the register's start date). One run prepares one review. The other reviews the list gives are named in the result as not prepared in that run; a clock that prepares every review in the window needs a change in the company, written in the folder's report. The cron below runs Monday to Friday; it does not leave out the public holidays of Meridia, and a run on a holiday reads the window from that day), or by hand | Probation review (leave empty for the first review due) (may be empty) | `Prepare probation review {{review_id}}.` |
+| Training Compliance Check | a clock (On the 25th of each month at 08:00, for the month after. The form's field is left empty, and the people system reads an empty month as the month after the company's month), or by hand | Month, or an employee's id (leave empty for the month after the company's month) (may be empty) | `Check training compliance for {{month}}.` |
 
 Handbook Q&A is a chat agent and has no workflow.
 

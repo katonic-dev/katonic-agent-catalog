@@ -286,9 +286,22 @@ def rules_built(today: date) -> list[tuple[str, str]]:
     return RQ_RULES + SC_RULES + OF_RULES + ON_RULES + GR_RULES + pb_rules(today) + OB_RULES
 
 
+# ------------------------------------------------------------------ the later checks' rules, held here for the handbook
+# Each check's read serves its own rules; the handbook restates them word for word.
+TC_RULES = [
+    ("TC-1", "Each mandatory course an employee's record holds falls due on the same day of the month, the course's renewal "
+             "period in months after the latest completion recorded. A completion recorded counts; a booking does not."),
+    ("TC-2", "A course is overdue when its due date is before the first day of the month checked."),
+    ("TC-3", "A course falls due in the month checked when its due date is on or after the month's first day and on or "
+             "before its last day. A course due on the month's first day falls due in the month and is not overdue."),
+    ("TC-4", "A record with no completion recorded, or a course with no renewal period held, cannot be told: the HR officer "
+             "completes the record. The agent makes up no date."),
+]
+
+
 def rule_text(today: date) -> dict:
     """Every rule text, the built ones and group 2's held ones, by id."""
-    return dict(rules_built(today) + LR_RULES + TO_RULES + PC_RULES)
+    return dict(rules_built(today) + LR_RULES + TO_RULES + PC_RULES + TC_RULES)
 
 
 def grade_table() -> dict:
