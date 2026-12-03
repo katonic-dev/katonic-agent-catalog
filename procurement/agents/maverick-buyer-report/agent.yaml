@@ -1,0 +1,48 @@
+id: maverick-buyer-report
+name: Maverick Buyer Report
+pack: procurement
+area: Contracts
+summary: >
+  For one month that has ended, reads the card and other spend outside a
+  purchase order across every cost centre, groups the lines outside the agreed
+  routes by cost centre, supplier and category, and lists the repeat buying:
+  three or more lines of one group, off contract or with no contract, as the
+  system works it out. It names the records only and prepares the report for
+  the procurement lead. It blocks no card and writes to no one.
+
+type: workflow
+form: scheduled
+started_by: A clock on the sixth working day of each month at 08:00, for the month before, or the procurement lead for one closed month
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the month and reads the reply. One read
+# gives every spend line outside a purchase order in the month, and under what the
+# company worked out one row for each group outside the agreed routes and the
+# company's month, each with a standing and a sentence, then the proposal the rules
+# give. The coverage of each line is the contracts desk's own (OC-1 to OC-9).
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a closed month's spend outside a purchase order with repeat buying outside the agreed routes worked out, and to save a draft report
+    operations:
+      - get_maverick_report
+      - save_maverick_report
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The procurement lead decides any follow-up with a cost centre. The agent blocks no card and writes to no cost centre, employee or supplier.
+  - Each row names the records only. The agent accuses no one and names no motive.
+  - Where the contract's record and its signed text give a line two ways, or a line bills two categories, the group cannot be told, and the procurement lead settles it.
+
+# Saving a report is a draft kept as MVR-<month> with its author, a time and a version
+# number. It blocks no card and writes to no one.
+changes:
+  - {tool: save_maverick_report, waits_for_approval: false}

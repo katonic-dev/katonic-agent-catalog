@@ -5,7 +5,7 @@ This file makes the app and lets each part register its operations on it:
   requests and purchase order change requests, with the rules PU-, SO-, SS- and CO-, and the purchasing budgets.
 - procurement_suppliers (group 2): the supplier desk.
 - procurement_contracts and procurement_policy (group 3): the contracts desk and the procurement policy.
-- the checks of group 4, one part each: procurement_receipts (goods receipt discrepancies), procurement_tenders (tender clarifications), procurement_certificates (supplier certificates), procurement_savings (savings claims).
+- the checks of group 4, one part each: procurement_receipts (goods receipt discrepancies), procurement_tenders (tender clarifications), procurement_certificates (supplier certificates), procurement_savings (savings claims), procurement_maverick (repeat buying outside the agreed routes).
 The rules of every part are listed by one read here. Nothing in this system approves, orders, awards without the category
 manager, signs, pays or writes to a supplier.
 """
@@ -16,14 +16,14 @@ from fastapi import Query
 
 from ..common import Ctx, make_subapp, reg
 from . import procurement_contracts, procurement_policy, procurement_sourcing, procurement_suppliers
-from . import procurement_receipts, procurement_tenders, procurement_certificates, procurement_savings
+from . import procurement_receipts, procurement_tenders, procurement_certificates, procurement_savings, procurement_maverick
 from .procurement_shared import found, looked_for, any_word, upper
 
 KEY = "procurement"
 TITLE = "Procurement"
 LINE = "Purchase requisitions, quotes and awards, sole-source requests, purchase order changes, suppliers and contracts."
 
-PARTS = [procurement_sourcing, procurement_suppliers, procurement_contracts, procurement_policy, procurement_receipts, procurement_tenders, procurement_certificates, procurement_savings]
+PARTS = [procurement_sourcing, procurement_suppliers, procurement_contracts, procurement_policy, procurement_receipts, procurement_tenders, procurement_certificates, procurement_savings, procurement_maverick]
 
 
 def build(ctx: Ctx):
