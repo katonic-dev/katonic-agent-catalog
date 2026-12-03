@@ -17,4 +17,6 @@ CASES: list[str] = [
     "SLA-1", "SLA-2", "SLA-3",
     # Slot and Schedule Change Review
     "SCH-6101", "SCH-6102", "SCH-6103", "SCH-6104", "SCH-6105", "SCH-6199",
+    # Cargo Booking Exception Review
+    "CGB-4201", "CGB-4202", "CGB-4203", "CGB-4204", "CGB-4205", "CGB-4299", "LEG-4141", "LEG-4142",
 ]
