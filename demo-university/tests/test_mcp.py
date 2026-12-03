@@ -17,6 +17,7 @@ READ_CALLS = {
     "admissions": ("get_application", {"application_id": "APP-5101"}, "id", "APP-5101"),
     "timetabling": ("get_timetable_clash_review", {"timetable_id": "TTB-5601"}, "id", "TTB-5601"),
     "finance": ("get_fee_account_review", {"fee_account_id": "FEE-5701"}, "id", "FEE-5701"),
+    "welfare": ("get_safeguarding_concern_review", {"concern_id": "SGC-6101"}, "id", "SGC-6101"),
 }
 
 

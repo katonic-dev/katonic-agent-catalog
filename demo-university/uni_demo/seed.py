@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_admissions, seed_finance, seed_records, seed_timetabling
+from . import seed_admissions, seed_finance, seed_records, seed_timetabling, seed_welfare
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
 SEEDS = {
@@ -12,6 +12,7 @@ SEEDS = {
     "admissions": (seed_admissions, seed_admissions.build_admissions),
     "timetabling": (seed_timetabling, seed_timetabling.build_timetabling),
     "finance": (seed_finance, seed_finance.build_finance),
+    "welfare": (seed_welfare, seed_welfare.build_welfare),
 }
 
 
