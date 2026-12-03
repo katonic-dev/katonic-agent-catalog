@@ -154,7 +154,10 @@ IT_POLICY = [
      "other is low; and a change with no way back out is one step higher. A high-risk change is approved by the change "
      "board, and any other change by the change manager. The work is done inside a maintenance window of each service it "
      "works on, and no two changes work on the same configuration item at the same time. No change is made in a change "
-     "freeze except an emergency change approved by the IT manager. Every change is reviewed after it is made."),
+     "freeze except an emergency change approved by the IT manager. Every change is reviewed after it is made, once the 3 "
+     "days after its work have ended: whether the work kept to its planned time and to the outage the request gave, "
+     "whether the service was checked after the work and works, whether the change was backed out, and whether an "
+     "incident on its configuration items began in those 3 days."),
     ("ITP-16", "Incidents and backups", "A major incident is run by the major incident manager, who sends an update to the "
      "people affected at least every hour until it is resolved, and a review is written within 5 working days. Production "
      "systems are backed up every night and backups are kept for 35 days. A restore of each production system is tested "

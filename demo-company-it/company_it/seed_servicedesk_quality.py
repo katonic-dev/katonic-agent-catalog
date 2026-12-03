@@ -77,7 +77,7 @@ def quality_records(today: date) -> list[dict]:
             tested("in the test cloud account", 4),
             "Every read and write to the production storage is logged, for the audit of who opened the customer files. "
             "Nothing stops."),
-        chg("CHG-7105", "Ferry Row site router routing moved to the second line card", ["CI-2004"], "emergency", "high",
+        dict(chg("CHG-7105", "Ferry Row site router routing moved to the second line card", ["CI-2004"], "emergency", "high",
             f"{emergency_day}T16:40", f"{emergency_day}T17:10", True, 5,
             "Put back the router's configuration saved that morning.", 10, None, "CNA-431", "EMP-3605",
             f"{emergency_day}T18:10",
@@ -86,6 +86,10 @@ def quality_records(today: date) -> list[dict]:
             "The Ferry Row site router lost its routes when a line card failed at 16:05, and the site was off the network. "
             "The routing was moved to the second line card and the site came back at 17:10. The request was raised after "
             "the work."),
+             made={"started": f"{emergency_day}T16:40", "ended": f"{emergency_day}T17:10", "outage_minutes": 5,
+                   "backed_out_at": None, "why_backed_out": None,
+                   "checked": {"by": "EMP-3605", "at": f"{emergency_day}T17:15", "works": True,
+                               "note": "the Ferry Row laptops and printers reached the head office systems"}}),
         chg("CHG-7106", "Backup server storage firmware update", ["CI-2018"], "normal", "medium", at(today, -13, "02:00"),
             at(today, -13, "04:00"), False, 0, None, None,
             "The storage firmware cannot be taken back to the earlier version once it is loaded; the vendor supports only "
