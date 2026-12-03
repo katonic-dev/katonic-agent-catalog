@@ -9,6 +9,8 @@ CASES: list[str] = [
     "DND-5301", "DND-5302", "DND-5303", "DND-5304", "DND-5399",
     # Container Release Check
     "RRQ-5401", "RRQ-5402", "RRQ-5403", "RRQ-5404", "RRQ-5405", "RRQ-5406", "RRQ-5499",
+    # Equipment Maintenance Due Check
+    "EQG-5501", "EQG-5502", "EQG-5503", "EQG-5504", "EQG-5505", "EQG-5599",
     # group 1, registry
     "PTY-1101", "PTY-1140", "PTY-1199", "VSL-215", "BER-36", "WHS-41", "QMILV", "DRV-620", "VEH-720",
     # group 2, customs: Import Declaration Check, Shipment Document Discrepancy Review, Free Zone Stock Reconciliation,
