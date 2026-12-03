@@ -21,7 +21,7 @@ from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import add_working_days, days_between, long_date, working_days_after
 from ..seed_quality import BOARD, BOARD_WORKING_DAYS, CANDOUR_WORKING_DAYS, CATEGORIES, EARLIER_WINDOW_DAYS, HARM_LEVELS
 from ..seed_registry import name_of
-from . import quality_audit, quality_credentialing, quality_guide
+from . import quality_audit, quality_complaints, quality_credentialing, quality_devices, quality_guide
 from .flow_shared import clean_proposal, flat, join, plural, received_only, words
 from .quality_shared import flag_row, measure, patient_brief, when, who
 
@@ -431,4 +431,6 @@ def build(ctx: Ctx):
     quality_audit.register(app, ctx)
     quality_credentialing.register(app, ctx)
     quality_guide.register(app, ctx)
+    quality_complaints.register(app, ctx)
+    quality_devices.register(app, ctx)
     return app

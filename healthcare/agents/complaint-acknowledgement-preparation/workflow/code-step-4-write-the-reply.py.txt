@@ -1,0 +1,236 @@
+# Complaint Acknowledgement Preparation, Code step 4: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Complaint Acknowledgement Preparation (workflow form)"
+NOTHING = "Nothing was saved."
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+SAFETY = "for the complaints manager, a safety concern to pass to the patient safety manager"
+NOT_COVERED = "for the complaints manager, the procedure does not cover it"
+LATE = "for the complaints manager, an acknowledgement already late"
+CONSENT = "for the complaints manager, consent to ask for first"
+READY = "for the complaints manager, an acknowledgement ready to check"
+CLEAR_LINE = "Nothing in the procedure stands in the way of the acknowledgement, by the system's measure and the reading of the words."
+NO_HARM = "The complaint tells of no harm and no risk of harm to a patient, by the reading of its words (CH-4)."
+DECIDES = {"safety concern": "The patient safety manager decides, the same day, what is done about the safety concern.",
+           "cannot tell": "The complaints manager decides what is done with a complaint the procedure does not cover.",
+           "late": "The complaints manager decides how the late acknowledgement is sent.",
+           "missing": "The complaints manager asks for the patient's consent before any detail of care is shared."}
+DECIDES_LAST = "The complaints manager checks and signs the acknowledgement and decides who investigates each point."
+DECIDES_LAST_NO_REPLY = "The complaints manager decides who investigates each point."
+NO_LETTER = "Draft letter: none, as the complaint gives no way to reply."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _count(n, word):
+    return "%d %s%s" % (n, word, "" if n == 1 else "s")
+
+
+def _same(text):
+    """A sentence as compared: one line, with the mark that ends it left off."""
+    return _plain(text).rstrip(".!?")
+
+
+def _worked(case):
+    return case["added_by_the_organisation"]
+
+
+def _rows(case):
+    return _worked(case)["rows"]
+
+
+def _standing(case, item):
+    return _worked(case)["standing_by_item"][item]
+
+
+def parse_answer(answer):
+    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
+    if isinstance(answer, dict) and "points" not in answer:
+        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
+    if isinstance(answer, str):
+        start, end = answer.find("{"), answer.rfind("}")
+        try:
+            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict) or not isinstance(answer.get("points"), list) \
+            or not isinstance(answer.get("harm_sentences"), list):
+        raise SystemExit("The model's answer was not accepted: it is not one JSON object with a list named points and a list "
+                         "named harm_sentences. %s" % NOTHING)
+    return answer
+
+
+def check_answer(case, answer):
+    """The model's answer held to the complaint: its id, each sentence one of the complaint's sentences letter for letter
+    (the mark that ends it may be left off), each topic one of the list, no sentence twice, at least one point. The
+    points and the sentences that tell of harm come back in the order of the complaint, in the complaint's own words."""
+    case, answer = _loaded(case), parse_answer(answer)
+    worked = _worked(case)
+    sentences = [_plain(s) for s in worked["sentences"]]
+    index = {_same(s): n for n, s in enumerate(sentences)}
+    faults = []
+    if str(answer.get("complaint_id", "")).strip().upper() != case["id"]:
+        faults.append('it names the complaint "%s"' % _plain(answer.get("complaint_id")))
+    points = {}
+    for p in answer["points"]:
+        if not isinstance(p, dict) or not isinstance(p.get("sentence"), str) or not isinstance(p.get("topic"), str):
+            faults.append("a point is not a sentence and a topic")
+            continue
+        n = index.get(_same(p["sentence"]))
+        topic = _plain(p["topic"]).lower()
+        if n is None:
+            faults.append('"%s" is not a sentence of the complaint' % _plain(p["sentence"]))
+        elif n in points:
+            faults.append('"%s" is given twice as a point' % sentences[n])
+        elif topic not in worked["topics"]:
+            faults.append('"%s" is not a topic of the list' % _plain(p["topic"]))
+        else:
+            points[n] = topic
+    harm = []
+    for s in answer["harm_sentences"]:
+        n = index.get(_same(s)) if isinstance(s, str) else None
+        if n is None:
+            faults.append('"%s" is given as telling of harm and is not a sentence of the complaint' % _plain(s))
+        elif n in harm:
+            faults.append('"%s" is given twice as telling of harm' % sentences[n])
+        else:
+            harm.append(n)
+    if not faults and not points:
+        faults.append("it gives no point, and every complaint has at least one (CH-3)")
+    if faults:
+        raise SystemExit("The model's answer on %s was not accepted: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    return {"points": [{"sentence": sentences[n], "topic": points[n]} for n in sorted(points)],
+            "harm_sentences": [sentences[n] for n in sorted(harm)]}
+
+
+def _marks(case, judged):
+    return [r["standing"] for r in _rows(case)] + (["safety concern"] if judged["harm_sentences"] else [])
+
+
+def _proposal(case, judged):
+    """The proposal of the instructions: the first of the five that holds."""
+    marks = _marks(case, judged)
+    if "safety concern" in marks:
+        return SAFETY
+    if "cannot tell" in marks:
+        return NOT_COVERED
+    if "late" in marks:
+        return LATE
+    if "missing" in marks:
+        return CONSENT
+    return READY
+
+
+def _safety_sentence(judged):
+    if not judged["harm_sentences"]:
+        return NO_HARM
+    return ("The complaint tells of harm or a risk of harm to a patient, in its own words: %s (CH-4)."
+            % " ".join('"%s"' % s for s in judged["harm_sentences"]))
+
+
+def review_rows(case, judged):
+    """CH-1, CH-2 and CH-5 as the system gives them, CH-4 from the reading of the words, then one row for each point."""
+    rows = [{"item": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "source": _plain(r["source"]) or "-",
+             "mark": r["standing"]} for r in _rows(case)]
+    rows.append({"item": "CH-4 Safety", "what_the_records_show": _safety_sentence(judged), "source": "the complaint, as read",
+                 "mark": "safety concern" if judged["harm_sentences"] else "none stated"})
+    rows += [{"item": "Point %d: %s" % (n, p["topic"]), "what_the_records_show": p["sentence"], "source": "the complaint",
+              "mark": "to investigate"} for n, p in enumerate(judged["points"], start=1)]
+    return rows
+
+
+def _topics(judged):
+    seen = []
+    for p in judged["points"]:
+        if p["topic"] not in seen:
+            seen.append(p["topic"])
+    return seen
+
+
+def summary_lines(case, judged):
+    """At most four lines; the Saved line follows once the system has said the draft was saved."""
+    open_rows = ["%s, %s: %s" % (r["item"], r["standing"], r["sentence"]) for r in _rows(case)
+                 if r["standing"] in ("late", "missing", "cannot tell")]
+    if judged["harm_sentences"]:
+        open_rows.insert(0, "CH-4 Safety, safety concern: %s" % _safety_sentence(judged))
+    marks = _marks(case, judged)
+    contact = _standing(case, "CH-1 Acknowledgement") != "cannot tell"
+    decides = [DECIDES[m] for m in ("safety concern", "cannot tell", "late", "missing") if m in marks]
+    decides.append(DECIDES_LAST if contact else DECIDES_LAST_NO_REPLY)
+    lines = [_worked(case)["heading"], " ".join(open_rows) if open_rows else CLEAR_LINE,
+             "%s to investigate, under %s." % (_count(len(judged["points"]), "point"), _and(_topics(judged))),
+             " ".join(decides)]
+    return [_plain(line) for line in lines]
+
+
+def letter(case, judged):
+    """The draft acknowledgement, fixed sentences over the system's names and days. Empty when there is no way to reply."""
+    worked = _worked(case)
+    if _standing(case, "CH-1 Acknowledgement") == "cannot tell":
+        return ""
+    out = ["Dear %s, thank you for your complaint, which reached us on %s." % (worked["complainant_name"],
+                                                                              worked["received_written_out"])]
+    if _standing(case, "CH-1 Acknowledgement") == "late":
+        out.append("We are sorry that this acknowledgement reaches you later than it should.")
+    out.append("We have recorded %s from it, about %s." % (_count(len(judged["points"]), "point"), _and(_topics(judged))))
+    if _standing(case, "CH-2 Consent") == "missing":
+        out.append("Before we can share any detail of the care of %s with you, we need the written consent of %s, and we "
+                   "enclose a form for it." % (worked["patient_name"], worked["patient_name"]))
+    out.append("We will look into each point and send you a full response by %s." % worked["full_response_due"])
+    out.append("Complaints Office, Halverne Health.")
+    return _plain(" ".join(out))
+
+
+def save_body(case, judged):
+    """The fields of save_complaint_acknowledgement, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"complaint_id": case["id"], "rows": review_rows(case, judged), "proposal": _proposal(case, judged),
+            "summary": "\n".join(summary_lines(case, judged)), "acknowledgement": letter(case, judged),
+            "drafted_by": AUTHOR}
+
+
+def render_reply(case, answer, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case, check_answer(case, answer))
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The quality system did not say that the acknowledgement of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("drafted_by", "complaint_id")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR \
+            or draft.get("complaint_id", case["id"]) != case["id"]:
+        raise SystemExit("The saved acknowledgement of %s, version %s, does not hold the one that was built. No reply was "
+                         "written. Read the acknowledgements saved on the complaint before relying on any of them."
+                         % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case, check_answer(case, answer)) + [
+        "Saved: version %s of the complaint acknowledgement is saved as a draft. Nothing was sent and the complaint is "
+        "unchanged." % draft["version"],
+        "", "Draft complaint acknowledgement. For the complaints manager. Not issued.", "",
+        "| # | Rule or point | What the records show | Source | Mark |",
+        "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    out += ["", "Draft letter, not sent: " + body["acknowledgement"] if body["acknowledgement"] else NO_LETTER]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_complaint_acknowledgement_check}}
+answer = $n_read_the_words
+saved = {{n_save_complaint_acknowledgement}}
+print(render_reply(case, answer, saved), end="")

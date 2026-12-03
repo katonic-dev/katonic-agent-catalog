@@ -1,0 +1,51 @@
+id: medical-device-recall-check
+name: Medical Device Recall Check
+pack: healthcare
+area: Quality and compliance
+summary: >
+  For a maker's recall notice, sets every device of the notice's maker and
+  model in the device register against the notice's range of serial numbers
+  by the recall rules MD-1 to MD-4: affected, with the ward it is on or the
+  place it is on loan to; not affected; or cannot tell where no serial number
+  is recorded. It lists the affected devices for the medical devices officer.
+  It takes no device out of use and tells no one; the medical devices officer
+  decides what is done with each affected device.
+
+type: workflow
+form: api
+started_by: A call from the quality system when a recall notice is logged, or a person starting it by hand
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The quality system, or the medical devices officer, sends one message with
+# the notice id and reads the reply. One read gives the notice whole: the notice
+# as received; and under what the organisation worked out a heading sentence,
+# the action the maker asks, and one row for each device of the model with a
+# standing, a sentence that gives the serial number against the range and where
+# the device is, a source and the facts. So code writes every row and the
+# workflow has no model step.
+needs:
+  - id: quality-system
+    kind: api
+    required: true
+    label: The organisation's quality system, to read a recall notice with every device of its model checked, and to save a draft check
+    operations:
+      - get_device_recall_check
+      - save_device_recall_check
+
+demo_health_systems: [quality]
+
+stops_for_a_person:
+  - The medical devices officer decides what is done with each affected device, and tells the ward or the place it is on loan to. The agent takes no device out of use and tells no one.
+  - Where a device has no serial number recorded, the agent says it cannot be checked and names no serial number of its own. The medical devices officer has it found.
+  - The agent gives no clinical view on the use of a device.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# No device is taken out of use and the register is left as it was.
+changes:
+  - {tool: save_device_recall_check, waits_for_approval: false}

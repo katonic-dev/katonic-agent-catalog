@@ -12,6 +12,9 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago, long_date
+from .seed_medicines import build_medicines
+from .seed_rota import build_rota
+from .seed_theatre import build_theatre
 
 DESTINATIONS = ["home", "home with a care package", "care home", "rehabilitation unit", "hospice", "another hospital"]
 NEEDS_PROVIDER = DESTINATIONS[1:]
@@ -241,6 +244,9 @@ def build_inpatient(today: date) -> dict:
         "ip_encounters": _keyed(encounter_records(today)),
         "ip_bed_closures": _keyed(closure_records(today)),
         "ip_capacity_snapshots": _keyed(snapshot_records(today)),
+        **build_theatre(today),
+        **build_medicines(today),
+        **build_rota(today),
     }
 
 

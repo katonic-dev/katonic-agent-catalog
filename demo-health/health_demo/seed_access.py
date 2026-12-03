@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago, long_date
+from .seed_noshow import build_noshow
 
 # ------------------------------------------------------------------ the service table
 REASON, SYMPTOMS, MEDICINES = "reason for referral", "how long the symptoms have lasted", "current medicines"
@@ -266,6 +267,7 @@ def build_access(today: date) -> dict:
         "ac_referrals": _keyed(referral_records(today)),
         "ac_appointments": _keyed(appointment_records(today)),
         "ac_waiting_list_entries": _keyed(waiting_list_records(today)),
+        **build_noshow(today),
     }
 
 
