@@ -15,7 +15,7 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, and the flights with their times, status, cause and events | 9 |
-| passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, and the compensation claims with the charter's rules | 5 |
+| passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, and the bags' tracing records | 8 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description. [SCENARIOS.md](SCENARIOS.md) gives every case the service holds and its right answer.
 
@@ -81,6 +81,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/baggage-claim` makes one new item arrive in the passenger system and tells every subscriber: `{"message": "...", "event_type": "baggage-claim", "item_id": "...", "system": "passenger", "demo_data": true}`.
 - `POST /admin/simulate/compensation-claim` makes one new item arrive in the passenger system and tells every subscriber: `{"message": "...", "event_type": "compensation-claim", "item_id": "...", "system": "passenger", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 

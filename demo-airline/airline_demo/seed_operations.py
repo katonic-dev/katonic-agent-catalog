@@ -154,8 +154,14 @@ def compensation_flights(today: date) -> list[dict]:
     ]
 
 
+def baggage_flights(today: date) -> list[dict]:
+    """Baggage Claim Assessment: LEG-4131, a plain flight ten days back that a damaged bag arrived on. The other claims
+    name LEG-4102, LEG-4105 and LEG-4121 above."""
+    return [operated(flight(today, "LEG-4131", 304, "STN-14", "STN-11", 10, "11:40", 150, "ACF-304"))]
+
+
 def flight_records(today: date) -> list[dict]:
-    return base_flights(today) + disruption_flights(today) + compensation_flights(today)
+    return base_flights(today) + disruption_flights(today) + compensation_flights(today) + baggage_flights(today)
 
 
 # ------------------------------------------------------------------ build
