@@ -14,7 +14,8 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, and the flights with their times, status, cause and events | 6 |
+| operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, and the flights with their times, status, cause and events | 9 |
+| passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys and rebookings | 2 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description. [SCENARIOS.md](SCENARIOS.md) gives every case the service holds and its right answer.
 
@@ -30,6 +31,10 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - A flight number is the airline's name and a number; a station and an aircraft are an id and a name. The home base is STN-11 Marlow Reach Airport, with a minimum connection time of 45 minutes and a night curfew from 23:30 to 06:00 (a movement at 06:00 is allowed).
 - A flight's cause category is what operations control recorded, or empty when none is recorded. The system never decides a cause.
+
+### Passenger
+
+- A booking's rebookings are what the rebooking desk recorded. A rebooking onto a flight the operations system does not hold is shown as such, and never treated as a seat.
 
 ## Quick start
 

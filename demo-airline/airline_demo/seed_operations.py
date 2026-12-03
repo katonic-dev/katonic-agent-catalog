@@ -85,8 +85,59 @@ def base_flights(today: date) -> list[dict]:
     return out
 
 
+def operated(f: dict, dep_late: int = 0, arr_late: int | None = None) -> dict:
+    """The flight with its actual times: dep_late minutes after the scheduled departure, arr_late after the arrival."""
+    f["actual_departure"] = plus_minutes(f["scheduled_departure"], dep_late)
+    f["actual_arrival"] = plus_minutes(f["scheduled_arrival"], dep_late if arr_late is None else arr_late)
+    return f
+
+
+def ev(today: date, days_ago: int, clock_: str, kind: str, text: str) -> dict:
+    return {"at": at(today, days_ago, clock_), "kind": kind, "text": text}
+
+
+def disruption_flights(today: date) -> list[dict]:
+    """Flight Disruption Summary: the disrupted flights LEG-4101 to LEG-4105 and the flights their passengers connect
+    to or are rebooked onto, LEG-4111 to LEG-4119. LEG-4199 is not held."""
+    t = today
+    return [
+        flight(t, "LEG-4101", 312, "STN-14", "STN-11", 1, "06:50", 150, "ACF-303", "cancelled", cause_category="technical",
+               events=[ev(t, 1, "05:40", "technical", "A hydraulic leak was found on the walk-round and the aircraft was "
+                                                       "withdrawn from service."),
+                       ev(t, 1, "06:05", "cancelled", "Flight cancelled by operations control.")]),
+        operated(flight(t, "LEG-4102", 316, "STN-14", "STN-11", 1, "15:20", 150, "ACF-304", "delayed",
+                        cause_category="crew",
+                        events=[ev(t, 1, "14:10", "crew", "The first officer reported sick; the standby first officer was "
+                                                          "called out."),
+                                ev(t, 1, "17:55", "boarding", "Boarding started with the standby first officer on board.")]),
+                 190),
+        flight(t, "LEG-4103", 318, "STN-16", "STN-11", 2, "13:40", 300, "ACF-301", "diverted", cause_category="weather",
+               actual_departure=at(t, 2, "13:45"), actual_arrival=at(t, 2, "18:55"), diverted_to="STN-12",
+               events=[ev(t, 2, "18:20", "weather", "Fog at Marlow Reach Airport below the landing limits; the crew "
+                                                     "diverted to Port Ilvane City Airport."),
+                       ev(t, 2, "18:55", "diverted", "Landed at Port Ilvane City Airport.")]),
+        flight(t, "LEG-4104", 106, "STN-12", "STN-11", 0, "07:00", 55, "ACF-305", "cancelled", cause_category="weather",
+               events=[ev(t, 0, "05:15", "weather", "Freezing fog at Port Ilvane City Airport; the aircraft could not be "
+                                                     "de-iced in time."),
+                       ev(t, 0, "05:50", "cancelled", "Flight cancelled by operations control.")]),
+        operated(flight(t, "LEG-4105", 104, "STN-12", "STN-11", 0, "06:30", 55, "ACF-306", "delayed",
+                        cause_category="air traffic control restriction",
+                        events=[ev(t, 0, "06:20", "air traffic control", "A departure slot was given 25 minutes after the "
+                                                                          "scheduled time.")]), 25),
+        operated(flight(t, "LEG-4111", 121, "STN-11", "STN-13", 1, "10:30", 60, "ACF-305")),
+        operated(flight(t, "LEG-4112", 123, "STN-11", "STN-13", 1, "16:30", 60, "ACF-305")),
+        operated(flight(t, "LEG-4113", 314, "STN-14", "STN-11", 1, "12:30", 150, "ACF-302")),
+        operated(flight(t, "LEG-4114", 131, "STN-11", "STN-13", 1, "19:10", 60, "ACF-306")),
+        flight(t, "LEG-4115", 133, "STN-11", "STN-13", -1, "08:10", 60, "ACF-306", "scheduled"),
+        operated(flight(t, "LEG-4116", 125, "STN-11", "STN-12", 1, "21:45", 55, "ACF-305")),
+        operated(flight(t, "LEG-4117", 141, "STN-12", "STN-11", 1, "08:15", 55, "ACF-306")),
+        flight(t, "LEG-4118", 108, "STN-12", "STN-11", 0, "11:20", 55, "ACF-305", "scheduled"),
+        flight(t, "LEG-4119", 127, "STN-11", "STN-12", 0, "09:00", 55, "ACF-305", "scheduled"),
+    ]
+
+
 def flight_records(today: date) -> list[dict]:
-    return base_flights(today)
+    return base_flights(today) + disruption_flights(today)
 
 
 # ------------------------------------------------------------------ build
