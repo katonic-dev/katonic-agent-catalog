@@ -1,0 +1,21 @@
+# Client Meeting Brief, Code step 1: the one meeting id in the message. The same text as find_meeting_id in step.py.
+import re
+from decimal import Decimal
+
+MEETING_ID = r"\bMTG-\d{4}\b"
+NOTHING = "No brief was prepared and nothing was saved."
+
+
+def find_meeting_id(message):
+    """The one meeting id the message names. The same id twice is one id. No id, or two different ids, stops the run."""
+    found = sorted(set(m.upper() for m in re.findall(MEETING_ID, message or "", re.I)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one client meeting by its id, for example MTG-1001: a run prepares the brief "
+                         "for one meeting. It names %s. %s" % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The run's message and the form's field reach the step on the next line: both are read. A message of many lines
+# is held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.meeting_id'''
+print(find_meeting_id(message), end="")
