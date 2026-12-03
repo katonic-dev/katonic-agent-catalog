@@ -35,6 +35,8 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 10 | [Asset Condition Review](agents/asset-condition-review/) | For an inspection round, sets out what was found for each asset, the health index under the condition rules, and proposes one action | Workflow, scheduled | Assets and compliance desk |
 | 11 | [Reliability Return Preparation](agents/reliability-return-preparation/) | Prepares the quarterly reliability return line by line, SAIDI, SAIFI and CAIDI summed by the system, and lists what the records do not hold | Workflow, scheduled | Assets and compliance desk |
 | 12 | [New Connection Application Check](agents/new-connection-application-check/) | Checks a connection application against the checklist, the transformer's headroom and the premises already connected | Workflow, event-triggered | Assets and compliance desk |
+| | **More workflow agents** | | | |
+| 13 | [Vegetation Work Prioritisation](agents/vegetation-work-prioritisation/) | Ranks the spans of a vegetation patrol for cutting from the clearance measured and the tree faults recorded, with the rule for each span | Workflow, event-triggered | Work Room, Automations |
 
 ## The desks
 
