@@ -22,19 +22,19 @@ meets_people_through: application
 application: Revenue cycle desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
-# request's id and reads the reply. One read gives the whole case: the request
+# The desk, or the arrival of a procedure that is booked, sends one message
+# with the request's id and reads the reply. One read gives the whole case: the request
 # as held with the documents and the payer's replies; and under what the
 # organisation worked out the patient from the register with any flag, the
 # payer, the procedure and the clinic by name, the coverage on the planned
 # date, the referral with the procedure code it names, the approvals on file
 # with their window and the units left, each document asked with its state,
 # and one or more measures for each rule with a standing and a sentence. So
-# the agent holds no operation of the register and does not read the payers'
-# rules apart.
+# the agent holds no operation of the register, does not read the payers'
+# rules apart, and code writes every row.
 needs:
   - id: revenue-system
     kind: api

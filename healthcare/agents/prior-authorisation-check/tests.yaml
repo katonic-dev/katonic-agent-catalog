@@ -22,7 +22,7 @@
 states:
   nothing_connected: The agent as built, with no revenue system tools attached.
   organisation_connected: >
-    The revenue system of the invented organisation connected and the agent's two
+    The revenue system of the simulated organisation connected and the agent's two
     tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
 
 tests:
