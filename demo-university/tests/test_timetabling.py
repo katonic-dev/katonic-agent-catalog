@@ -35,3 +35,32 @@ def test_a_group_one_over_the_capacity_does_not_fit(client, store):
 def test_a_timetable_not_held_is_a_404(client):
     r = client.get("/timetabling/timetables/TTB-5699/clash-review", headers=H)
     assert r.status_code == 404 and "No timetable with id TTB-5699." in r.json()["detail"]
+
+
+def load(client, ident):
+    return client.get(f"/timetabling/workload/{ident}/review", headers=H).json()["added_by_the_university"]
+
+
+def test_wld_6001_every_load_within(client):
+    assert set(load(client, "WLD-6001")["standing_by_item"].values()) == {"within"}
+
+
+def test_wld_6002_to_6005_one_exception_each(client):
+    assert load(client, "WLD-6002")["standing_by_item"]["STF-422"] == "over"
+    w = load(client, "WLD-6003")["standing_by_item"]
+    assert w["STF-431"] == "under" and w["STF-433"] == "research short"
+    assert load(client, "WLD-6004")["standing_by_item"]["STF-434"] == "rules silent"
+    assert load(client, "WLD-6005")["standing_by_item"]["STF-437"] == "cannot tell"
+
+
+def test_exactly_90_percent_and_exactly_20_percent_research_are_within(client, store):
+    p = store.data["tt_workload_allocations"]["WLD-6002"]["staff"][1]
+    p["hours"] = {"teaching": 600, "assessment": 300, "research": 330, "administration": 255}
+    w = load(client, "WLD-6002")
+    assert w["standing_by_item"]["STF-423"] == "within" and "90.0%, exactly within" in w["measures"][1]["sentence"]
+    assert "research 330 hours, 20.0%, at least" in w["measures"][1]["sentence"]
+
+
+def test_a_workload_allocation_not_held_is_a_404(client):
+    r = client.get("/timetabling/workload/WLD-6099/review", headers=H)
+    assert r.status_code == 404 and "No workload allocation with id WLD-6099." in r.json()["detail"]
