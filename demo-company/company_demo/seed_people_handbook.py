@@ -22,7 +22,7 @@ from .seed_people_rules import GRADE_TABLE, PAYROLL_CALENDAR_TEXT, ROSTERS_TEXT,
 # section -> the rules it restates word for word, in order
 COPIES = {
     "HB-5": ["PB-1", "PB-2", "PB-3", "PB-4", "PB-7"], "HB-6": ["TO-3"], "HB-7": ["TO-1", "TO-2", "TO-6", "TO-7"],
-    "HB-9": ["LR-1", "LR-2", "LR-3", "LR-4"], "HB-10": ["LR-6", "LR-7", "LR-8"], "HB-12": ["LR-5"], "HB-13": ["LR-5"],
+    "HB-9": ["LR-1", "LR-2", "LR-3", "LR-4"], "HB-10": ["LR-6", "LR-7", "LR-8"], "HB-12": ["LR-5", "AB-1", "AB-2", "AB-3", "AB-4", "AB-5"], "HB-13": ["LR-5"],
     "HB-14": ["EX-2", "EX-4", "EX-7"], "HB-15": ["PC-6"], "HB-24": ["GR-1", "GR-2", "GR-3"],
     "HB-25": ["GR-2", "GR-3", "GR-4"], "HB-27": ["GR-5"], "HB-32": ["OB-1"],
     "HB-33": ["OB-2", "OB-3", "OB-4", "OB-5", "OB-7"],
