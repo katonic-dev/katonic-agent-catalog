@@ -80,7 +80,7 @@ PACKS = {
 
 # The packs whose canvases this tool writes, and the packs whose canvases something else writes. A pack with a canvas
 # file must be in one of the two: the test of every pack's canvases holds the first to this tool.
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education"]
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education", "it"]
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
 }

@@ -1,0 +1,33 @@
+# IT pack
+
+One agents for a company's IT department, built on the Katonic platform. They are specified against the IT systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md). Its IT department runs a service desk, the directory and its accounts, the laptops, tablets, phones and software of some 170 people, the servers, network and backups of three sites, and four cloud accounts.
+
+The company's IT systems run with their tests in [demo-company-it](../demo-company-it/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
+
+Every agent follows one rule: it prepares the work for the IT department, and a named person decides. No agent resets a password, grants or removes access, unlocks or disables an account, closes a ticket, approves a change, buys, reclaims or wipes anything, resizes or stops a cloud resource, or publishes an article. The last line of every reply hands the decision to a named role.
+
+## Four things to know before you read the table
+
+- **One workflow of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
+- **The system does the sums.** Days, working days, hours, counts, costs and differences come from the company's IT systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
+- **A value exactly on its limit falls one way, and the system's sentence says which.** A text message as a stopgap for exactly 30 days keeps to the most.
+- **Every rule comes from the IT policy.** The company's IT policy ITP-1 to ITP-17 is in the service desk system, and each rule an agent measures names its clause.
+
+## The agents
+
+| # | Agent | What it does | Type and form |
+|---|---|---|---|
+| | **Identity and access** | | |
+| 1 | [Credential Reset Request Check](agents/credential-reset-request-check/) | Checks a password reset or sign-in request against the reset rules before anyone resets anything; lists what is met, not met and missing | Workflow, event-triggered |
+
+## How an agent reaches the company's IT systems
+
+1. **An imported API.** The company gives the platform the OpenAPI file of an API it already runs, and each operation becomes a tool.
+2. **An MCP server** running inside the company's own cluster.
+3. **A knowledge source.** The IT policy and the knowledge articles, indexed with each reader's permissions kept.
+
+To try an agent before your own systems are connected, the simulated company in [`demo-company-it/`](../demo-company-it/README.md) offers the first two routes, and its [scenario list](../demo-company-it/SCENARIOS.md) gives the right answer for every case.
+
+## Simulated data
+
+Tarnwell Group does not exist. Every employee, account, device, licence, ticket, incident, change, alert, backup, cloud resource and record of it in this repository is simulated, and is labelled as simulated where it appears. No product, vendor, cloud provider or standard named as a product in this pack is real.
