@@ -1,6 +1,6 @@
 # Legal department pack
 
-A department starter pack: seventeen agents an in-house legal team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a small in-house legal team in the executive office that serves all three.
+A department starter pack: eighteen agents an in-house legal team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a small in-house legal team in the executive office that serves all three.
 
 The invented company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work, and a named lawyer decides. 
 
 ## Four things to know before you read the tables
 
-- **A department pack.** Seventeen agents, one proven example of each kind of work an in-house legal team does, for a customer in any industry.
+- **A department pack.** Eighteen agents, one proven example of each kind of work an in-house legal team does, for a customer in any industry.
 - **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code.
 - **The system does the sums.** Playbook positions by figure, liability caps in percent, signing limits, due dates and days, working-day targets, rate overcharges, hours over the daily limit, fees against a cap, budget shares and renewal dates come from the company's systems as figures. The agent's work is the reading.
 - **A control point stands on its own row.** A counterparty on the other side of an open matter, a change the counterparty did not mark, a signatory who also approved the version, a privileged memo sent to the other side, an entry billed twice, a record under a legal hold, a domain name held by a person: each is given as the record that holds it, in a row of its own, and no one is accused.
@@ -19,7 +19,7 @@ Procurement already holds Contract Clause Check (a draft supplier contract again
 
 ## The agents
 
-The names of agents 1 to 12 are those of the Legal page of the Katonic website, without the word "Agent". The governance agents from 13 add work of the same team, each on records of its own in the simulated company.
+The names of agents 1 to 12 are those of the Legal page of the Katonic website, without the word "Agent". Agents 13 to 18 add the governance work of the same team: notices, holds, board decisions, rule changes, powers of attorney and vendors' data terms; each is on records of its own in the simulated company.
 
 | # | Agent | What it does | Type and form | How people meet it |
 |---|---|---|---|---|
@@ -44,6 +44,7 @@ The names of agents 1 to 12 are those of the Legal page of the Katonic website, 
 | 15 | [Board Resolution Preparation](agents/board-resolution-preparation/) | Places a decision requested against the delegation of authority, drafts the resolution on the company's form where the board must decide, and names the directors who sign and any director with a declared interest | Workflow, started by hand | Legal front door desk |
 | 16 | [Regulatory Change Impact Note](agents/regulatory-change-impact-note/) | Maps a rule change, section by section, to the company's policies it touches, names any section no policy covers, and gives when it comes into force | Workflow, started by hand | Legal front door desk |
 | 17 | [Power of Attorney Check](agents/power-of-attorney-check/) | Checks a power of attorney presented for an act against the register of powers: whether it is on the register, in force on the date of the act and covers the act | Workflow, started by hand | Legal contracts desk |
+| 18 | [Vendor Data Processing Agreement Check](agents/vendor-data-processing-agreement-check/) | Checks a vendor's data processing terms against the company's required data clauses, clause by clause: as required, altered or missing | Workflow, started by hand | Legal contracts desk |
 
 ## Invented data
 

@@ -1,0 +1,44 @@
+id: vendor-data-processing-agreement-check
+name: Vendor Data Processing Agreement Check
+pack: legal
+area: Privacy
+summary: >
+  For one set of data processing terms a vendor sent, sets out each of the
+  company's required data clauses: whether the vendor's terms hold it under
+  the same heading with the required words, hold other words, or leave it out,
+  as the legal system works them out. Terms received without their clauses
+  cannot be checked. It prepares the vendor data terms check for privacy
+  counsel. It agrees or accepts no vendor's terms, sends no markup and writes
+  to no vendor.
+
+type: workflow
+form: acting
+started_by: Privacy counsel or the legal operations lead, by hand, for one set of vendor data terms received
+
+meets_people_through: application
+application: Legal contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the id of a set of vendor data terms and reads the reply. One read gives the whole
+# case: the vendor's terms with the vendor, the services and each clause under its heading, and the company's required data clauses with their headings and words, with every rule (DP-1 to DP-6) measured. So the agent holds no other read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read the case with every rule measured, and to save a draft vendor data terms check
+    operations:
+      - get_vendor_dpa_check
+      - save_vendor_dpa_check
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Privacy counsel decides whether the terms may be agreed. The agent decides nothing and changes nothing but its draft.
+  - Where a record the rules need is not recorded, or the rules hold nothing on the case, the agent marks the row so and gives no answer of its own. Privacy counsel settles it.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_vendor_dpa_check, waits_for_approval: false}
