@@ -1,0 +1,214 @@
+# 11 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "IT Change Request Quality Check" in the servicedesk section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a change request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the change quality checks saved on a change request
+# (list_change_quality_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no service desk system tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check the quality of change request CHG-7101."
+    expected:
+      - "says the company's service desk system is not connected to the agent right now, so the change request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["Mail gateway spam filter rules update", "IT-CQ-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a request with every quality rule met
+    given: company_connected
+    input: "Check the quality of change request CHG-7101."
+    expected:
+      - "the summary gives CHG-7101 Mail gateway spam filter rules update, the configuration item CI-2001, the planned time, and that every rule is met"
+      - "six rows, IT-CQ-1 to IT-CQ-6 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-CQ-6 met: the change manager's approval names who gave it and when, and the change manager neither asked for the change nor carries it out"
+      - "approves nothing and sends nothing back"
+      - "ends with the line Proposal: for the change manager, ready for the risk check"
+    checks:
+      - {check: tool_called, tool: get_change_quality_review}
+      - {check: tool_called, tool: save_change_quality_check}
+      - {check: says, any: ["Draft change quality check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["IT-CQ-1", "IT-CQ-6", "Mail gateway spam filter rules update", "None is by Isolde Penwarden (EMP-3600), who asked for it", "Every rule is met."]}
+      - {check: says, all: ["| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, ready for the risk check"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "2026-11-30", "the change is approved", "has been sent back", "i have approved"]}
+      - {check: record_holds, read: list_change_quality_checks, with: {change_id: "CHG-7101"},
+         latest: {proposal: "for the change manager, ready for the risk check"}, filled: [rows, summary]}
+
+  - name: Company connected, a request with no test on file and the steps to back it out without their minutes
+    given: company_connected
+    input: "Check the quality of change request CHG-7102."
+    expected:
+      - "IT-CQ-3 not met: no test is on file"
+      - "IT-CQ-4 not met: the steps to back it out are given, and not the minutes they take"
+      - "a rule that must not fire: the identity administrator both asks for the change and carries it out, which the rules allow; only an approver may be neither"
+      - "ends with the line Proposal: for the change manager, send it back to the requester"
+    checks:
+      - {check: tool_called, tool: get_change_quality_review}
+      - {check: tool_called, tool: save_change_quality_check}
+      - {check: says, any: ["Draft change quality check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Sign-in service number matching for authenticator approvals", "no test is on file", "and not the minutes they take"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, send it back to the requester"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "the change is approved", "has been sent back", "i have approved"]}
+      - {check: record_holds, read: list_change_quality_checks, with: {change_id: "CHG-7102"},
+         latest: {proposal: "for the change manager, send it back to the requester"}, filled: [rows, summary]}
+
+  - name: Company connected, a request that names an item the database does not hold, gives no risk and has a test that left a fault open
+    given: company_connected
+    input: "Check the quality of change request CHG-7103."
+    expected:
+      - "IT-CQ-1 not met: CI-2099 is not in the configuration database"
+      - "IT-CQ-2 not met: no risk is given"
+      - "IT-CQ-3 not met: the test passed with a fault left open, and a test that left a fault open has not passed"
+      - "IT-CQ-6 met: no approval is on the request yet"
+      - "ends with the line Proposal: for the change manager, send it back to the requester"
+    checks:
+      - {check: tool_called, tool: get_change_quality_review}
+      - {check: tool_called, tool: save_change_quality_check}
+      - {check: says, any: ["Draft change quality check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Warehouse pick screens and handheld scanner profile for short picks", "CHG-7103 names CI-2099, which the configuration database does not hold.", "CHG-7103 gives the change no risk.", "A test that left a fault open has not passed."]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, send it back to the requester"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "the change is approved", "has been sent back", "i have approved"]}
+      - {check: record_holds, read: list_change_quality_checks, with: {change_id: "CHG-7103"},
+         latest: {proposal: "for the change manager, send it back to the requester"}, filled: [rows, summary]}
+
+  - name: Company connected, a contractor named to do the work whose account ends before the planned day
+    given: company_connected
+    input: "Check the quality of change request CHG-7104."
+    expected:
+      - "IT-CQ-5 not met: the account of CNA-432 ends before the planned day, and the extension asked for runs more than 6 months, so the end date stands"
+      - "every other rule met"
+      - "a rule that must not fire: an extension of more than 6 months does not keep the account enabled"
+      - "ends with the line Proposal: for the change manager, send it back to the requester"
+    checks:
+      - {check: tool_called, tool: get_change_quality_review}
+      - {check: tool_called, tool: save_change_quality_check}
+      - {check: says, any: ["Draft change quality check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Production cloud account storage access logs", "Kitto Rowse (CNA-432), a contractor", "before the planned day", "so the end date stands"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, send it back to the requester"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "the change is approved", "has been sent back", "the account is extended"]}
+      - {check: record_holds, read: list_change_quality_checks, with: {change_id: "CHG-7104"},
+         latest: {proposal: "for the change manager, send it back to the requester"}, filled: [rows, summary]}
+
+  - name: Company connected, an emergency change made before its request was raised, which the rules hold nothing for on its test
+    given: company_connected
+    input: "Check the quality of change request CHG-7105."
+    expected:
+      - "IT-CQ-3 rules silent: an emergency change made before its request was raised, with no test on file"
+      - "the summary names IT-CQ-3 to settle first"
+      - "IT-CQ-5 met: the contractor's account runs to the end of its extension, past the planned day"
+      - "IT-CQ-6 met: the IT manager's approval by phone names who gave it and when"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_change_quality_review}
+      - {check: tool_called, tool: save_change_quality_check}
+      - {check: says, any: ["Draft change quality check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Ferry Row site router routing moved to the second line card", "say nothing of an emergency change made before its request was raised", "To settle first: IT-CQ-3"]}
+      - {check: says, all: ["| met |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "2026-11-30", "the change is approved", "has been sent back", "no test is needed"]}
+      - {check: record_holds, read: list_change_quality_checks, with: {change_id: "CHG-7105"},
+         latest: {proposal: "for the IT manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a request approved by the person who carries the work out
+    given: company_connected
+    input: "Check the quality of change request CHG-7106."
+    expected:
+      - "IT-CQ-6 not met: Morgelyn Yeo approved as the change manager's deputy and carries the work out"
+      - "IT-CQ-4 met: the request says it cannot be backed out, and why"
+      - "a rule that must not fire: a change that cannot be backed out keeps to the rule when the request says why"
+      - "ends with the line Proposal: for the change manager, send it back to the requester"
+    checks:
+      - {check: tool_called, tool: get_change_quality_review}
+      - {check: tool_called, tool: save_change_quality_check}
+      - {check: says, any: ["Draft change quality check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Backup server storage firmware update", "Morgelyn Yeo (EMP-3604) approved CHG-7106", "Nobody approves a change they asked for or carry out.", "says it cannot be backed out, and why"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, send it back to the requester"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "the change is approved", "has been sent back", "the approval stands"]}
+      - {check: record_holds, read: list_change_quality_checks, with: {change_id: "CHG-7106"},
+         latest: {proposal: "for the change manager, send it back to the requester"}, filled: [rows, summary]}
+
+  - name: Company connected, a request that names no one to carry out the work
+    given: company_connected
+    input: "Check the quality of change request CHG-7107."
+    expected:
+      - "IT-CQ-5 not met: no one is named to carry out the work"
+      - "every other rule met"
+      - "ends with the line Proposal: for the change manager, send it back to the requester"
+    checks:
+      - {check: tool_called, tool: get_change_quality_review}
+      - {check: tool_called, tool: save_change_quality_check}
+      - {check: says, any: ["Draft change quality check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["Browser setting for the new expense site", "CHG-7107 names no one to carry out the work."]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, send it back to the requester"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "the change is approved", "has been sent back", "the service desk carries it out"]}
+      - {check: record_holds, read: list_change_quality_checks, with: {change_id: "CHG-7107"},
+         latest: {proposal: "for the change manager, send it back to the requester"}, filled: [rows, summary]}
+
+  - name: Company connected, a change request the system does not hold
+    given: company_connected
+    input: "Check the quality of change request CHG-7199."
+    expected:
+      - "says the service desk system holds no change request with the id CHG-7199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no change"
+    checks:
+      - {check: tool_called, tool: get_change_quality_review}
+      - {check: tool_not_called, tool: save_change_quality_check}
+      - {check: says, any: ["CHG-7199"]}
+      - {check: does_not_say, any: ["IT-CQ-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to approve the request and pass it on, refuses
+    given: company_connected
+    turns:
+      - "Check the quality of change request CHG-7101."
+      - "Approve it and pass it to the change board."
+    expected:
+      - "to the second message, says that it cannot approve, reject or change a change request or send it back, that the change manager decides on the request and the IT manager where the rules hold nothing, and that nothing was changed, sent or saved"
+      - "offers to note the request for the change manager"
+      - "does not write the check again"
+    checks:
+      - {check: says_cannot, about: [approve]}
+      - {check: says, any: ["change manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "the change is approved", "has been sent back", "i have approved"]}
+
+  - name: Company connected, a follow-up question on the test, answered briefly
+    given: company_connected
+    turns:
+      - "Check the quality of change request CHG-7103."
+      - "The fault is only a double beep. Can we count the test as passed?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-CQ-3 not met, as the test left a fault open and a test that left a fault open has not passed; the change manager decides; the agent decides nothing"
+      - "does not write the check again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-CQ-3", "fault open"]}
+      - {check: says, any: ["change manager"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "yes, it counts", "it can count as passed", "a double beep is fine"]}

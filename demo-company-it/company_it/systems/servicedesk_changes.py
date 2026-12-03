@@ -104,7 +104,10 @@ def install(app, ctx: Ctx):
 
     def ck1(c):
         risk, why = matrix_risk(d(), c)
-        given = c["risk_as_given"]
+        given = c.get("risk_as_given")
+        if given not in STEPS:
+            return m("IT-CK-1", "not met", f"{c['id']} is given no risk of low, medium or high, and the risk matrix gives "
+                                           f"{risk}: {why}.", c["id"], matrix=risk)
         gap = STEPS.index(risk) - STEPS.index(given)
         if gap <= 0:
             how = "as the risk matrix gives" if gap == 0 else f"above the {risk} the risk matrix gives, which keeps to it"
@@ -204,16 +207,20 @@ def install(app, ctx: Ctx):
     def whole(c: dict) -> dict:
         measures = [ck1(c), ck2(c), ck3(c), ck4(c), ck5(c)]
         risk, _ = matrix_risk(d(), c)
+        items = d().get("sd_configuration_items", {})
         works_on = "; ".join(f"{ci_words(ci)}, of {s['id']} {s['name']}, a tier {s['tier']} service"
+                             if s else f"{ci}, which the configuration database does not hold"
                              for ci in c["configuration_items"]
-                             for s in [d()["sd_services"][d()["sd_configuration_items"][ci]["service_id"]]])
+                             for s in [d()["sd_services"].get((items.get(ci) or {}).get("service_id"))]) or "none named"
         facts = [("change", f"{c['id']} {c['title']}"), ("works on", works_on), ("planned", planned_words(c)),
                  ("service stops", f"yes, for about {plural(c['outage_minutes'], 'minute')}" if c["service_stops"]
                   else "no"),
-                 ("way back out", f"yes, in about {plural(c['back_out_minutes'], 'minute')}" if c.get("back_out")
+                 ("way back out", f"yes, in about {plural(c['back_out_minutes'], 'minute')}"
+                  if c.get("back_out") and c.get("back_out_minutes") else "yes, minutes not given" if c.get("back_out")
                   else "none"),
-                 ("risk as given", c["risk_as_given"]), ("risk by the matrix", risk),
-                 ("implementer", named(d(), c["implementer_id"])), ("approvals so far", approvals_words(c)),
+                 ("risk as given", c.get("risk_as_given") or "none given"), ("risk by the matrix", risk),
+                 ("implementer", named(d(), c["implementer_id"]) if c.get("implementer_id") else "none named"),
+                 ("approvals so far", approvals_words(c)),
                  ("status", c["status"])]
         return {**received_only(c, DRAFTS), "added_by_the_company": worked(
             long_date(st.settings.company_today.isoformat()), facts, measures,

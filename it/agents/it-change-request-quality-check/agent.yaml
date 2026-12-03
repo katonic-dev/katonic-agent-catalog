@@ -1,0 +1,46 @@
+id: it-change-request-quality-check
+name: IT Change Request Quality Check
+pack: it
+area: Changes
+summary: >
+  Reads a change request against the quality rules IT-CQ-1 to IT-CQ-6 before
+  its risk check, one row for each: what it changes, the risk given, how it
+  was tested, how it is backed out, who carries the work out and who
+  approved it. It lists what is met and not met, so that the change manager
+  decides whether the request goes on to the risk check or back to the
+  requester. It approves nothing, rejects nothing and sends nothing back.
+
+type: workflow
+form: event-triggered
+started_by: The service desk tool, when a change request is raised
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The service desk tool, or staff, send one message with the change request's id and read the reply. One read gives
+# the whole case: the change as requested, and under what the company worked out one measure for each quality rule
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a change request with every quality rule measured, and to save a draft check
+    operations:
+      - get_change_quality_review
+      - save_change_quality_check
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The change manager decides whether the request goes on to the risk check or back to the requester. The agent approves nothing and sends nothing back.
+  - Where an approval is by the person who asked for the change or carries it out, the change manager decides who approves instead. The agent approves on no one's behalf.
+  - Where an emergency change was made before its request was raised, the rules hold nothing on its test, and the IT manager decides.
+  - The agent fills in nothing the request leaves out.
+
+# Saving a change quality check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_change_quality_check, waits_for_approval: false}

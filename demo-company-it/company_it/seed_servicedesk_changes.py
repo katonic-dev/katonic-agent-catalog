@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, d_ago
+from .seed_common import at, d_ago, working_day_back
 
 RULES = [
     ("IT-CK-1", "The risk the matrix gives", "The risk given to the change is at least the risk the risk matrix gives it. "
@@ -43,7 +43,24 @@ def _approval(role: str, by: str, when: str) -> dict:
     return {"as": role, "by": by, "at": when}
 
 
+# where each change was tested, working days before the company date it passed
+TESTED = {"CHG-7001": ("on the spare core switch in the network lab", 4), "CHG-7002": ("on the ERP test server, CI-2007", 3),
+          "CHG-7003": ("on the ERP test server, CI-2007, with a copy of last month's data", 9),
+          "CHG-7004": ("on the remote access gateway's test listener", 2),
+          "CHG-7005": ("on the file server's spare shelf in the lab", 3),
+          "CHG-7006": ("in the test directory, with the payroll and HR system's test feed", 5),
+          "CHG-7007": ("on the payroll and HR system's test instance", 4),
+          "CHG-7010": ("on the backup server's test client", 2)}
+# why a change cannot be backed out, where it cannot
+NO_BACK_OUT = {"CHG-7006": "A schema extension cannot be taken back once it is made. The directory keeps the new fields, "
+                           "empty, and nothing reads them until the payroll and HR system sends them."}
+
+
 def change_records(today: date) -> list[dict]:
+    def tested(cid: str) -> dict:
+        where, back = TESTED[cid]
+        return {"where": where, "on": working_day_back(today, back), "result": "passed"}
+
     def chg(cid, title, cis, kind, risk, start, end, stops, outage, backout, backout_minutes, implementer, requested_by,
             approvals, description):
         return {"id": cid, "title": title, "configuration_items": cis, "kind": kind, "risk_as_given": risk,
@@ -54,7 +71,7 @@ def change_records(today: date) -> list[dict]:
 
     board = _approval("change board", CHANGE_MANAGER, at(today, 1, "14:40"))
     manager = _approval("change manager", CHANGE_MANAGER, at(today, 1, "11:15"))
-    return [
+    return [dict(c, tested=tested(c["id"]), no_back_out_reason=NO_BACK_OUT.get(c["id"])) for c in [
         chg("CHG-7001", "Core switch firmware update", ["CI-2002"], "normal", "high", at(today, -6, "02:00"),
             at(today, -6, "06:00"), True, 20, "Load the earlier firmware from the switch's second slot and restart it.", 25,
             "EMP-3605", "EMP-3605", [board],
@@ -90,7 +107,7 @@ def change_records(today: date) -> list[dict]:
             at(today, -6, "02:30"), at(today, -6, "04:00"), False, 0, "Reinstall the earlier agent from the backup server.",
             15, "EMP-3604", "EMP-3604", [manager],
             "The backup agent on the Northgate file server is updated to the backup server's new version."),
-    ]
+    ]]
 
 
 def build(today: date) -> dict:
@@ -105,7 +122,8 @@ def build(today: date) -> dict:
 
 
 def counts(d: dict) -> dict:
-    return {"change requests": len(d.get("sd_changes", {}))}
+    held = [v for k, v in d.items() if (k == "sd_changes" or k.startswith("sd_changes_")) and isinstance(v, dict)]
+    return {"change requests": sum(len(v) for v in held)}
 
 
 def _arrive(store, n: int):
@@ -118,10 +136,12 @@ def _arrive(store, n: int):
         "kind": "normal", "risk_as_given": "low", "planned_start": at(today, -(1 + n % 4), f"{hour}:00"),
         "planned_end": at(today, -(1 + n % 4), f"{hour}:50"), "service_stops": False, "outage_minutes": 0,
         "back_out": "Withdraw the update in device management; the laptops go back at their next check-in.",
-        "back_out_minutes": 30, "implementer_id": "EMP-3615", "requested_by": "EMP-3615",
+        "back_out_minutes": 30, "no_back_out_reason": None, "implementer_id": "EMP-3615", "requested_by": "EMP-3615",
         "requested_on": at(today, 0, "09:10"),
         "approvals": [_approval("change manager", CHANGE_MANAGER, at(today, 0, "09:40"))],
         "description": "The month's operating system update goes to the laptops of the pilot ring.",
+        "tested": {"where": "on the laptops of the IT team, the ring before the pilot", "on": working_day_back(today, 2),
+                   "result": "passed"},
         "status": "awaiting the change check"}
     return cid, f"A change request, {cid}, arrived for the laptops of the pilot ring. It awaits the change check."
 
