@@ -20,6 +20,7 @@ from datetime import date
 from .seed_common import at, d_ago, long_date
 from .seed_ledger_policy import matrix_row
 from .seed_procurement_receipts import RULES as RECEIPT_RULES
+from .seed_procurement_savings import RULES as SAVINGS_RULES
 from .seed_procurement_certificates import RULES as CERTIFICATE_RULES
 from .seed_procurement_tenders import RULES as TENDER_RULES
 from .seed_procurement_sourcing import YEAR_RULES
@@ -526,7 +527,7 @@ def categories(today: date) -> tuple[dict, dict]:
 
 
 # ------------------------------------------------------------------ the procurement policy
-RULE_TEXT = dict(YEAR_RULES + SUPPLIER_RULES + RULES + RECEIPT_RULES + TENDER_RULES + CERTIFICATE_RULES)
+RULE_TEXT = dict(YEAR_RULES + SUPPLIER_RULES + RULES + RECEIPT_RULES + TENDER_RULES + CERTIFICATE_RULES + SAVINGS_RULES)
 TITLE_ONLY = "This section is held by its title only. It gives no rule."
 COPIES = {
     "PP-3": ["PU-5", "PU-6"], "PP-5": ["PU-3"], "PP-6": ["PU-1", "PU-2"], "PP-7": ["PU-7"], "PP-8": ["PU-4"],
