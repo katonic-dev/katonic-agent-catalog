@@ -9,3 +9,4 @@ Every agent runs against [`demo-airline`](../demo-airline/), the simulated airli
 | Agent | What it does | Form | Started by |
 |---|---|---|---|
 | [Flight Disruption Summary](agents/flight-disruption-summary/) | Summarises one disrupted flight: its status, cause and events, and each group of its passengers marked rebooked, partly rebooked, not rebooked, connection holds, no action needed or cannot tell | Workflow of fixed steps | A call, or by hand |
+| [Passenger Compensation Eligibility Check](agents/passenger-compensation-eligibility-check/) | Checks one compensation claim against the rules CE-1 to CE-6 of the passenger charter, each marked met, not met, cannot tell or does not apply, with the amount by distance when every rule is met | Workflow of fixed steps | A claim received, or by hand |

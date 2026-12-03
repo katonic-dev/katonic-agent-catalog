@@ -5,4 +5,6 @@ CASES: list[str] = [
     "STN-11", "ACF-301", "LEG-4001",
     # Flight Disruption Summary
     "LEG-4101", "LEG-4102", "LEG-4103", "LEG-4104", "LEG-4105", "LEG-4199", "BKG-5114", "BKG-5131",
+    # Passenger Compensation Eligibility Check
+    "CMC-5101", "CMC-5102", "CMC-5103", "CMC-5104", "CMC-5105", "CMC-5106", "CMC-5107", "CMC-5199", "CPA-77012",
 ]
