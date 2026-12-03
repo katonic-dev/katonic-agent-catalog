@@ -26,6 +26,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 7 | [Scrap and Rework Analysis](agents/scrap-and-rework-analysis/) | Analyses a month's scrap and rework work centre by work centre against each target, and drafts the analysis | Workflow, scheduled | Work Room, Automations |
 | 8 | [Batch Record Check](agents/batch-record-check/) | Checks a closed batch record's signatures, material lots and test results, and drafts the check for release review | Workflow, event-triggered | Work Room, Automations |
 | 9 | [Safety Incident Report Review](agents/safety-incident-report-review/) | Reviews a safety incident report for timeliness, whether it is reportable and by when, statements and actions, and drafts the review | Workflow, event-triggered | Work Room, Automations |
+| 10 | [Warranty Claim Assessment](agents/warranty-claim-assessment/) | Assesses a warranty claim against the warranty, the claim period, commissioning and non-conformances on the build, and drafts the assessment | Workflow, event-triggered | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

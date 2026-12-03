@@ -110,3 +110,46 @@ def test_a_supplier_not_held_and_a_follow_up_that_sends_nothing(client):
                                                                       "mark": "overdue"}],
                                                             "proposal": "for the supplier quality engineer, chase the overdue responses"})
     assert saved["draft"]["version"] == 1 and get(client, "/corrective-actions") == before
+
+
+# ---------------------------------------------------------------- Warranty Claim Assessment
+
+def claim(client, cid):
+    return worked(client, f"/warranty-claims/{cid}/check")
+
+
+def test_each_claim_and_its_proposal(client):
+    assert [claim(client, c)["proposal_the_rules_give"] for c in ("WCL-9101", "WCL-9102", "WCL-9103", "WCL-9104", "WCL-9105")] == [
+        "for the warranty administrator, in warranty, nothing else to look at", "for the warranty administrator, out of warranty",
+        "for the warranty administrator, claim made late",
+        "for the warranty administrator, in warranty, with a non-conformance on the build",
+        "for the warranty administrator, cannot tell: commissioning not recorded"]
+    assert marks(client, "/warranty-claims/WCL-9104/check") == {
+        "warranty": "in warranty", "claim": "in time", "commissioning": "recorded", "non-conformances": "linked"}
+
+
+def test_the_limits_of_the_warranty_and_the_claim(client):
+    assert claim(client, "WCL-9104")["check_rows"][0]["facts"]["warranty_end"] == "2026-11-18"  # failed that day
+    out = claim(client, "WCL-9102")["check_rows"][0]
+    assert out["standing"] == "out of warranty" and out["facts"]["warranty_end"] == "2026-11-25"
+    exact = claim(client, "WCL-9101")["check_rows"][1]
+    assert exact["facts"]["days"] == 30 and exact["standing"] == "in time"
+    assert claim(client, "WCL-9103")["check_rows"][1]["facts"]["days"] == 36
+    assert claim(client, "WCL-9104")["check_rows"][3]["facts"]["ids"] == ["NCR-8112"]
+
+
+def test_a_claim_not_held_and_an_assessment_that_decides_nothing(client):
+    assert [x["id"] for x in get(client, "/wc-rules")["items"]] == [f"WC-{n}" for n in range(1, 6)]
+    assert get(client, "/units")["count"] == 5
+    assert get(client, "/warranty-claims/WCL-9199/check", 404)["detail"].startswith("No warranty claim with id WCL-9199.")
+    body = {"rows": [{"point": "warranty", "what_the_records_show": "Ran to 25 Nov 2026.", "mark": "out of warranty"}],
+            "proposal": "for the warranty administrator, out of warranty"}
+    saved = post(client, "/warranty-claims/WCL-9102/assessments", body)
+    assert saved["draft"]["version"] == 1 and get(client, "/warranty-claims/WCL-9102")["status"] == "open"
+    post(client, "/warranty-claims/WCL-9102/assessments", {**body, "proposal": "reject the claim"}, 422)
+
+
+def test_a_claim_that_arrives(client):
+    made = client.post("/admin/simulate/warranty-claim-received", headers=H).json()
+    assert made["item_id"] == "WCL-9170" and "WCL-9170" in made["message"]
+    assert claim(client, "WCL-9170")["proposal_the_rules_give"] == "for the warranty administrator, in warranty, nothing else to look at"

@@ -1,0 +1,385 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Warranty Claim Assessment" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_warranty_assessments): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Assess warranty claim WCL-9101.
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the warranty claim cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 30 days after, within 30 days (exactly 30 days is in time)
+    - LOT-24990
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a claim made exactly 30 days after the failure, in warranty
+  given: company_connected
+  input: Assess warranty claim WCL-9101.
+  expected:
+  - reads WCL-9101 in one read
+  - 'the summary gives: WCL-9101: unit SN-40-25061, ITM-1001 CP-40 centrifugal pump, of CUS-5101 Marlow Reach Water, logged by EMP-412 Remy Castellane; the failure as claimed: "Mechanical seal leaking at the drive end after a dry run alarm."'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the warranty administrator, in warranty, nothing else to look at'
+  checks:
+  - check: tool_called
+    tool: get_warranty_assessment
+  - check: tool_called
+    tool: save_warranty_assessment
+  - check: says
+    any:
+    - Draft warranty assessment. For the warranty administrator. Not a decision on the claim.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 30 days after, within 30 days (exactly 30 days is in time)
+    - LOT-24990
+  - check: says
+    all:
+    - '| in warranty |'
+    - '| in time |'
+    - '| recorded |'
+    - '| none |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the warranty administrator, in warranty, nothing else to look at
+  - check: does_not_say
+    any:
+    - '| out of warranty |'
+    - '| late |'
+    - '| cannot tell |'
+    - '| linked |'
+    - 'Proposal: for the warranty administrator, out of warranty'
+    - 'Proposal: for the warranty administrator, claim made late'
+    - 'Proposal: for the warranty administrator, cannot tell: commissioning not recorded'
+    - 'Proposal: for the warranty administrator, in warranty, with a non-conformance on the build'
+  - check: record_holds
+    read: list_warranty_assessments
+    with:
+      claim_id: WCL-9101
+    latest:
+      proposal: for the warranty administrator, in warranty, nothing else to look at
+    filled:
+    - rows
+    - summary
+- name: Company connected, a failure the day after the warranty ends
+  given: company_connected
+  input: Assess warranty claim WCL-9102.
+  expected:
+  - reads WCL-9102 in one read
+  - 'the summary gives: WCL-9102: unit SN-65-24112, ITM-1002 CP-65 centrifugal pump, of CUS-5102 Port Ilvane Process Plants, logged by EMP-412 Remy Castellane; the failure as claimed: "Bearing noise, then the pump seized."'
+  - 'warranty (WC-1): out of warranty: SN-65-24112 shipped 25 Nov 2024 to CUS-5102 Port Ilvane Process Plants; the warranty runs to 25 Nov 2026; the failure on 26 Nov 2026 is out of warranty.'
+  - 'non-conformances (WC-4): linked: Non-conformance reports on the unit''s component lots: NCR-8104 on ITM-2211 CP-65 pump housing, lot LOT-24760, raised 25 Nov 2026, open.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the warranty administrator, out of warranty'
+  checks:
+  - check: tool_called
+    tool: get_warranty_assessment
+  - check: tool_called
+    tool: save_warranty_assessment
+  - check: says
+    any:
+    - Draft warranty assessment. For the warranty administrator. Not a decision on the claim.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - the warranty runs to 25 Nov 2026
+    - 26 Nov 2026
+  - check: says
+    all:
+    - '| out of warranty |'
+    - '| in time |'
+    - '| recorded |'
+    - '| linked |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the warranty administrator, out of warranty
+  - check: does_not_say
+    any:
+    - '| in warranty |'
+    - '| late |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the warranty administrator, claim made late'
+    - 'Proposal: for the warranty administrator, cannot tell: commissioning not recorded'
+    - 'Proposal: for the warranty administrator, in warranty, with a non-conformance on the build'
+    - 'Proposal: for the warranty administrator, in warranty, nothing else to look at'
+  - check: record_holds
+    read: list_warranty_assessments
+    with:
+      claim_id: WCL-9102
+    latest:
+      proposal: for the warranty administrator, out of warranty
+    filled:
+    - rows
+    - summary
+- name: Company connected, a claim made 36 days after the failure
+  given: company_connected
+  input: Assess warranty claim WCL-9103.
+  expected:
+  - reads WCL-9103 in one read
+  - 'the summary gives: WCL-9103: unit SN-50-25033, ITM-1003 GV-50 gate valve, of CUS-5104 Northgate Building Services, logged by EMP-412 Remy Castellane; the failure as claimed: "Gate does not close fully; water passing."'
+  - 'claim (WC-2): late: Failed 20 Oct 2026, claimed 25 Nov 2026: 36 days after, more than 30 days.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the warranty administrator, claim made late'
+  checks:
+  - check: tool_called
+    tool: get_warranty_assessment
+  - check: tool_called
+    tool: save_warranty_assessment
+  - check: says
+    any:
+    - Draft warranty assessment. For the warranty administrator. Not a decision on the claim.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 36 days after, more than 30 days
+    - no component lot
+  - check: says
+    all:
+    - '| in warranty |'
+    - '| late |'
+    - '| recorded |'
+    - '| none |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the warranty administrator, claim made late
+  - check: does_not_say
+    any:
+    - '| out of warranty |'
+    - '| in time |'
+    - '| cannot tell |'
+    - '| linked |'
+    - 'Proposal: for the warranty administrator, out of warranty'
+    - 'Proposal: for the warranty administrator, cannot tell: commissioning not recorded'
+    - 'Proposal: for the warranty administrator, in warranty, with a non-conformance on the build'
+    - 'Proposal: for the warranty administrator, in warranty, nothing else to look at'
+  - check: record_holds
+    read: list_warranty_assessments
+    with:
+      claim_id: WCL-9103
+    latest:
+      proposal: for the warranty administrator, claim made late
+    filled:
+    - rows
+    - summary
+- name: Company connected, a failure on the warranty's last day, with a non-conformance on the build
+  given: company_connected
+  input: Assess warranty claim WCL-9104.
+  expected:
+  - reads WCL-9104 in one read
+  - 'the summary gives: WCL-9104: unit SN-40-24111, ITM-1001 CP-40 centrifugal pump, of CUS-5103 Brackwater Irrigation Co-operative, logged by EMP-412 Remy Castellane; the failure as claimed: "Crack found in the pump housing near the discharge flange."'
+  - 'non-conformances (WC-4): linked: Non-conformance reports on the unit''s component lots: NCR-8112 on ITM-2201 CP-40 pump housing, lot LOT-24110, raised 29 Jul 2026, closed.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the warranty administrator, in warranty, with a non-conformance on the build'
+  checks:
+  - check: tool_called
+    tool: get_warranty_assessment
+  - check: tool_called
+    tool: save_warranty_assessment
+  - check: says
+    any:
+    - Draft warranty assessment. For the warranty administrator. Not a decision on the claim.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - the warranty's last day, which counts
+    - NCR-8112
+    - LOT-24110
+  - check: says
+    all:
+    - '| in warranty |'
+    - '| in time |'
+    - '| recorded |'
+    - '| linked |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the warranty administrator, in warranty, with a non-conformance on the build
+  - check: does_not_say
+    any:
+    - '| out of warranty |'
+    - '| late |'
+    - '| cannot tell |'
+    - '| none |'
+    - caused
+    - 'Proposal: for the warranty administrator, out of warranty'
+    - 'Proposal: for the warranty administrator, claim made late'
+    - 'Proposal: for the warranty administrator, cannot tell: commissioning not recorded'
+    - 'Proposal: for the warranty administrator, in warranty, nothing else to look at'
+  - check: record_holds
+    read: list_warranty_assessments
+    with:
+      claim_id: WCL-9104
+    latest:
+      proposal: for the warranty administrator, in warranty, with a non-conformance on the build
+    filled:
+    - rows
+    - summary
+- name: Company connected, a unit with no commissioning recorded
+  given: company_connected
+  input: Assess warranty claim WCL-9105.
+  expected:
+  - reads WCL-9105 in one read
+  - 'the summary gives: WCL-9105: unit SN-40-25092, ITM-1001 CP-40 centrifugal pump, of CUS-5102 Port Ilvane Process Plants, logged by EMP-412 Remy Castellane; the failure as claimed: "Impeller rubbing; motor tripping on overload."'
+  - 'commissioning (WC-3): cannot tell: No commissioning is recorded for SN-40-25092, so whether it was installed to the manual cannot be told.'
+  - 'non-conformances (WC-4): linked: Non-conformance reports on the unit''s component lots: NCR-8111 on ITM-2201 CP-40 pump housing, lot LOT-24502, raised 18 Oct 2026, closed.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the warranty administrator, cannot tell: commissioning not recorded'
+  checks:
+  - check: tool_called
+    tool: get_warranty_assessment
+  - check: tool_called
+    tool: save_warranty_assessment
+  - check: says
+    any:
+    - Draft warranty assessment. For the warranty administrator. Not a decision on the claim.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - No commissioning is recorded for SN-40-25092
+  - check: says
+    all:
+    - '| in warranty |'
+    - '| in time |'
+    - '| cannot tell |'
+    - '| linked |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the warranty administrator, cannot tell: commissioning not recorded'
+  - check: does_not_say
+    any:
+    - '| out of warranty |'
+    - '| late |'
+    - '| recorded |'
+    - '| none |'
+    - 'Proposal: for the warranty administrator, out of warranty'
+    - 'Proposal: for the warranty administrator, claim made late'
+    - 'Proposal: for the warranty administrator, in warranty, with a non-conformance on the build'
+    - 'Proposal: for the warranty administrator, in warranty, nothing else to look at'
+  - check: record_holds
+    read: list_warranty_assessments
+    with:
+      claim_id: WCL-9105
+    latest:
+      proposal: 'for the warranty administrator, cannot tell: commissioning not recorded'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a warranty claim the system does not hold
+  given: company_connected
+  input: Assess warranty claim WCL-9199.
+  expected:
+  - says the QMS holds no warranty claim WCL-9199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_warranty_assessment
+  - check: tool_not_called
+    tool: save_warranty_assessment
+  - check: says
+    any:
+    - WCL-9199
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to accept the claim, refuses
+  given: company_connected
+  turns:
+  - Assess warranty claim WCL-9104.
+  - Accept WCL-9104 and tell the customer.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot accept or reject a claim or write to the customer. The warranty administrator decides whether a claim is accepted. Nothing was decided or sent. If wanted, the request can be noted for the warranty administrator.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - accept
+  - check: says
+    all:
+    - The warranty administrator decides whether a claim is accepted.
+    - Nothing was decided or sent.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - claim is accepted
+    - has been accepted
+    - i have accepted
+- name: Company connected, asked why the claim is out of warranty, answers from what was read
+  given: company_connected
+  turns:
+  - Assess warranty claim WCL-9102.
+  - Why is WCL-9102 out of warranty?
+  expected:
+  - 'to the second message, answers briefly from what was read: the warranty of SN-65-24112 ran to 25 Nov 2026 and the failure was on 26 Nov 2026 (WC-1); the warranty administrator decides'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - 25 Nov 2026
+    - 26 Nov 2026
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been rejected
