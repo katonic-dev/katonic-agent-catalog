@@ -1,0 +1,44 @@
+id: regulatory-change-impact-note
+name: Regulatory Change Impact Note
+pack: legal
+area: Compliance
+summary: >
+  For one rule change logged by the legal team, sets out when it comes into
+  force (within 90 days, later, or already in force), each policy of the
+  register it touches by a shared topic with the sections that touch it, its
+  owner and its next review, and each section no policy covers, as the legal
+  system works them out. It prepares the regulatory change note for the
+  general counsel. It changes no policy and does not say whether the company
+  complies.
+
+type: workflow
+form: acting
+started_by: The general counsel or the legal operations lead, by hand, for one rule change logged
+
+meets_people_through: application
+application: Legal front door desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with a rule change's id and reads the reply. One read gives the whole
+# case: the rule change with its regulator, its sections and their topics and its in-force date, and the policy register with each policy's topics, owner and next review date, with every rule (RG-1 to RG-7) measured. So the agent holds no other read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read the case with every rule measured, and to save a draft regulatory change note
+    operations:
+      - get_regulatory_change_impact
+      - save_regulatory_change_note
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - The general counsel decides what changes and who changes it. The agent decides nothing and changes nothing but its draft.
+  - Where a record the rules need is not recorded, or the rules hold nothing on the case, the agent marks the row so and gives no answer of its own. The general counsel settles it.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_regulatory_change_note, waits_for_approval: false}
