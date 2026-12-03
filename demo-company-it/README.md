@@ -1,0 +1,113 @@
+# Tarnwell Group IT systems (simulated)
+
+Tarnwell Group is simulated, and so is every employee, account, device, licence, ticket, change, alert, cloud resource and record in this service. Nothing here describes a real company, a real product or a real person.
+
+This is one small service that plays the IT systems of Tarnwell Group, the simulated company whose finance, HR, procurement, sales, customer service and legal systems run in [demo-company](../demo-company/README.md), so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real IT department keeps separate systems. It is built on the same skeleton as [the simulated university](../demo-university/README.md).
+
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
+
+Licence: Apache-2.0.
+
+The agents of [the IT pack](../it/README.md) are built against these systems.
+
+## The systems
+
+| System | Path | What it holds | Operations |
+|---|---|---|---|
+| servicedesk | `/servicedesk` | IT service management: the IT services and the configuration items they run on, the support groups, the ticket categories, the priority matrix and the IT policy ITP-1 to ITP-17, and beside them the tickets, incidents, problems, changes, knowledge articles, service levels and the control list the agents read | 6 |
+| identity | `/identity` | The directory and identity governance: the copy of the company's register, the employee, admin and service accounts with their sign-in methods, the groups and their members, the business systems with their owners and the role profile of each department, and beside them the reset requests, access requests, joiners, movers, leavers, access reviews and contractor accounts the agents read | 8 |
+| assets | `/assets` | Hardware and software asset management with device management: the device models with their end-of-support dates, the devices with their holder, state, encryption and last check-in, the stock, the approved software with the seats bought and the seats each person holds, and beside them the licence, renewal, register, refresh, patch and compliance records the agents read | 4 |
+| operations | `/operations` | Monitoring and backup: what is monitored on each configuration item and the maintenance windows with their next dates, and beside them the alerts, availability, backup jobs, runs and restore tests the agents read | 3 |
+| cloud | `/cloud` | Cloud cost management: the cloud accounts with their owner and default cost centre and the price list, and beside them the resources, daily costs, tags, anomalies and commitments the agents read | 3 |
+
+Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
+
+[SCENARIOS.md](SCENARIOS.md) gives every case the service holds and its right answer.
+
+## One company, two services
+
+- The register is the company's own. The entities, departments, cost centres, grades and employees here are a copy of `demo-company`'s register, with the same ids and values, written by `python tools/copy_register.py` and held to it by `tests/test_one_company.py`. People only IT's records name have ids `demo-company` does not use: the IT staff EMP-3600 to EMP-3616.
+- Both services take the same date setting, `COMPANY_TODAY`, so a date in one is the same day in the other.
+- No id of this service is an id of `demo-company` outside the register: every rule id starts with `IT-`, and every record prefix is one `demo-company` does not use. `tests/test_one_company.py` builds both and fails on any shared id.
+
+## Things to know
+
+- The company has a pinned date and no clock. Every date and time in the data is built from `COMPANY_TODAY`; the right answers are written for `2026-11-30`.
+- The system does the sums: days, working days, hours, counts, percentages, amounts and differences are returned as figures, each with a sentence where a rule turns on it.
+- Each agent reads one whole case in one read. What the system worked out sits under `added_by_the_company`: the facts the reply opens with, and one measure for each rule or item with a standing in the words of the agent's marks, a sentence and a source.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. There is no operation that resets a password, grants or removes access, unlocks an account, closes a ticket, approves a change, buys, wipes or deletes anything.
+
+### Service desk
+
+- The IT policy ITP-1 to ITP-17 is what every rule of the IT pack comes from: each rule names its clause. `list_it_policy_clauses` searches the clauses by a word and `get_it_policy_clause` reads one.
+- The priority matrix gives each priority its targets in minutes, hours or working days; the system counts working days and says where a target falls exactly on its limit.
+
+### Identity and access
+
+- The register here is a copy of `demo-company`'s register, with the same ids and values, and the IT staff EMP-3600 to EMP-3616 added. `get_directory_person` reads one person with their accounts.
+- An employee account is USR- and the number of the person's id. A starter whose first day is after the company date has no account yet.
+- `get_reset_request_review` gives one credential reset request whole with each rule IT-CR-1 to IT-CR-6 measured. A text message as a stopgap for exactly 30 days keeps to the most; security questions, an email from an address not on record and a phone number not on record never confirm a person; a service account has an owner and no holder, so the rules hold nothing on who may ask for it.
+
+### IT assets
+
+- A device id is DVC- and the number of its holder's id; a seat id is SEAT- with the product's number and the holder's number. `list_assets_of_person` gives everything one person holds.
+- Every date of use, check-in and end of support is a day counted from the company date.
+
+### Operations
+
+- A maintenance window gives its hours and its next four dates, each a day counted from the company date.
+
+### Cloud costs
+
+- The cloud provider is simulated, and so is every price. Every cost is in USD and every sum is the system's.
+
+## Quick start
+
+```
+pip install -r requirements.txt
+python -m uvicorn main:app --port 8080
+```
+
+The first start prints a key on the terminal, because `COMPANY_API_KEY` was not set. Use it:
+
+```
+curl -H "X-API-Key: <key>" http://localhost:8080/identity/accounts/USR-3018
+curl -H "Authorization: Bearer <key>" http://localhost:8080/servicedesk/services
+```
+
+For play on your own laptop only, `COMPANY_AUTH=off` turns the key check off. The landing page then shows a warning.
+
+Tests: `pip install -r requirements-dev.txt` then `pytest`. The tests of each workflow prove the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`) and checks that every case id is on it. `tests/test_agent_folders.py` checks every agent folder in `../it/agents` against the service. This page is written by `python tools/make_readme.py` from the notes in `scenarios/`.
+
+## Sign-in
+
+Data operations, the MCP addresses and the admin routes need the key, as the header `X-API-Key: <key>` or as `Authorization: Bearer <key>`. Open without a key: `/`, `/health`, `/healthz`, the docs pages and the OpenAPI documents.
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `COMPANY_API_KEY` | The key. On a laptop, if it is not set, a random key is made at start and printed once on the terminal. On a cluster the service does not start without it. It is never shown on a page and never written by the logger. |
+| `COMPANY_AUTH` | `off` turns the key check off, on a laptop only: on a cluster the service refuses to start with it. `/health` says whether the key check is on. |
+| `COMPANY_TODAY` | The company date, `YYYY-MM-DD`. Default is today. With the same date the data is identical on every start. The right answers in SCENARIOS.md are written for `2026-11-30`. |
+| `DATA_DIR` | A writable folder. State is written there as one JSON file. |
+| `KATONIC_DATASET_PATH` | If `DATA_DIR` is not set and this is, state goes to `<KATONIC_DATASET_PATH>/demo-company-it-state`. |
+| `COMPANY_WEBHOOKS` | A JSON list of subscriptions, each `{"event_kind": "...", "url": "...", "header_name": "...", "secret_value": "..."}`. |
+| `COMPANY_WEBHOOK_HOSTS` | Host names the service may send events to, separated by commas. If set, it sends to no other host. If not set, on a cluster it sends only to a public `https` address; on a laptop it sends anywhere. A redirect is never followed. |
+| `COMPANY_PUBLIC_SCHEME` | `https` or `http`. Forces the scheme in every address the service prints. |
+
+With none of `DATA_DIR` and `KATONIC_DATASET_PATH`, the service writes no file at all. State lives in memory.
+
+## Events
+
+These routes need the key.
+
+- `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
+- `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/reset-request` makes one new item arrive in the identity system and tells every subscriber: `{"message": "...", "event_type": "reset-request", "item_id": "...", "system": "identity", "demo_data": true}`.
+- `GET /admin/events` shows what was sent and the outcome.
+
+## Connecting it to a platform
+
+The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-company-it/main.py` and the settings `COMPANY_API_KEY` and `COMPANY_TODAY`. [The build guide](../it/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

@@ -1,0 +1,184 @@
+"""Seed of the service desk system, the base: the IT services with their tier and owner, the configuration items behind
+them, the support groups with their members, the ticket categories, the priority matrix with its targets, and the IT
+policy ITP-1 to ITP-17 that every rule of the IT pack is taken from.
+
+A part of the service desk system adds its own records beside these, each in a module seed_servicedesk_<part>.py, found
+by file name. A part never changes a record of this file.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+# service, name, tier (1 is the most critical), owner, support group, hours of support
+SERVICES = [
+    ("SVC-101", "Email and calendar", 2, "EMP-3018", "SDG-2", "working days, 07:00 to 19:00"),
+    ("SVC-102", "Network and remote access", 1, "EMP-3603", "SDG-4", "every day, all hours"),
+    ("SVC-103", "ERP (finance, purchasing and orders)", 1, "EMP-3002", "SDG-6", "every day, all hours"),
+    ("SVC-104", "Payroll and HR system", 2, "EMP-3014", "SDG-6", "working days, 07:00 to 19:00"),
+    ("SVC-105", "Warehouse management", 1, "EMP-3033", "SDG-6", "every day, all hours"),
+    ("SVC-106", "File shares", 2, "EMP-3018", "SDG-3", "working days, 07:00 to 19:00"),
+    ("SVC-107", "Laptops, tablets and phones", 3, "EMP-3603", "SDG-2", "working days, 08:00 to 18:00"),
+    ("SVC-108", "Printing", 3, "EMP-3603", "SDG-2", "working days, 08:00 to 18:00"),
+    ("SVC-109", "Plant floor systems", 1, "EMP-3024", "SDG-3", "every day, all hours"),
+    ("SVC-110", "Field service app", 2, "EMP-3100", "SDG-6", "every day, 06:00 to 22:00"),
+    ("SVC-111", "Sign-in and directory", 1, "EMP-3018", "SDG-5", "every day, all hours"),
+    ("SVC-112", "Cloud hosting", 1, "EMP-3603", "SDG-7", "every day, all hours"),
+]
+
+# support group, name, lead, members
+SUPPORT_GROUPS = [
+    ("SDG-1", "Service desk", "EMP-3600", ["EMP-3600", "EMP-3601", "EMP-3602", "EMP-3019"]),
+    ("SDG-2", "End-user computing", "EMP-3615", ["EMP-3615", "EMP-3019"]),
+    ("SDG-3", "Infrastructure", "EMP-3603", ["EMP-3603", "EMP-3604"]),
+    ("SDG-4", "Network", "EMP-3605", ["EMP-3605", "EMP-3603"]),
+    ("SDG-5", "Identity and access", "EMP-3610", ["EMP-3610", "EMP-3018"]),
+    ("SDG-6", "Business applications", "EMP-3614", ["EMP-3614", "EMP-3604"]),
+    ("SDG-7", "Cloud platform", "EMP-3606", ["EMP-3606", "EMP-3603"]),
+    ("SDG-8", "Change and problem", "EMP-3607", ["EMP-3607", "EMP-3608", "EMP-3616"]),
+]
+
+# category, name, the group it goes to, the service it is about
+CATEGORIES = [
+    ("SDC-1", "Sign-in, password or sign-in method", "SDG-1", "SVC-111"),
+    ("SDC-2", "Access to a system or a shared folder", "SDG-5", "SVC-111"),
+    ("SDC-3", "Email and calendar", "SDG-2", "SVC-101"),
+    ("SDC-4", "Laptop, tablet or phone fault", "SDG-2", "SVC-107"),
+    ("SDC-5", "Software install or licence", "SDG-2", "SVC-107"),
+    ("SDC-6", "Network, wifi or remote access", "SDG-4", "SVC-102"),
+    ("SDC-7", "Printing", "SDG-2", "SVC-108"),
+    ("SDC-8", "ERP", "SDG-6", "SVC-103"),
+    ("SDC-9", "Warehouse system", "SDG-6", "SVC-105"),
+    ("SDC-10", "Plant floor systems", "SDG-3", "SVC-109"),
+    ("SDC-11", "Field service app", "SDG-6", "SVC-110"),
+    ("SDC-12", "File shares", "SDG-3", "SVC-106"),
+]
+
+# Impact: how many are stopped. Urgency: how soon it hurts. The matrix gives the priority.
+IMPACTS = ("one person", "a team or a site", "the whole company or a tier 1 service")
+URGENCIES = ("work can go on", "work is slowed", "work has stopped")
+MATRIX = {
+    ("one person", "work can go on"): "P4", ("one person", "work is slowed"): "P4", ("one person", "work has stopped"): "P3",
+    ("a team or a site", "work can go on"): "P3", ("a team or a site", "work is slowed"): "P3",
+    ("a team or a site", "work has stopped"): "P2",
+    ("the whole company or a tier 1 service", "work can go on"): "P3",
+    ("the whole company or a tier 1 service", "work is slowed"): "P2",
+    ("the whole company or a tier 1 service", "work has stopped"): "P1",
+}
+# priority, first response target, resolution target, how the clock runs
+TARGETS = [
+    ("P1", "15 minutes", "4 hours", "every hour of every day"),
+    ("P2", "30 minutes", "8 hours", "every hour of every day"),
+    ("P3", "4 working hours", "3 working days", "working hours, 08:00 to 18:00 on working days"),
+    ("P4", "1 working day", "5 working days", "working hours, 08:00 to 18:00 on working days"),
+]
+TARGET_MINUTES = {"P1": (15, 240), "P2": (30, 480), "P3": (240, 1800), "P4": (600, 3000)}
+
+# configuration item, name, kind, service, environment, the group that looks after it
+CONFIGURATION_ITEMS = [
+    ("CI-2001", "Mail gateway", "application", "SVC-101", "production", "SDG-2"),
+    ("CI-2002", "Head office core switch", "network device", "SVC-102", "production", "SDG-4"),
+    ("CI-2003", "Remote access gateway", "network device", "SVC-102", "production", "SDG-4"),
+    ("CI-2004", "Ferry Row site router", "network device", "SVC-102", "production", "SDG-4"),
+    ("CI-2005", "ERP application server", "server", "SVC-103", "production", "SDG-6"),
+    ("CI-2006", "ERP database", "database", "SVC-103", "production", "SDG-3"),
+    ("CI-2007", "ERP test server", "server", "SVC-103", "test", "SDG-6"),
+    ("CI-2008", "Payroll and HR application", "application", "SVC-104", "production", "SDG-6"),
+    ("CI-2009", "Warehouse management server", "server", "SVC-105", "production", "SDG-6"),
+    ("CI-2010", "Warehouse handheld network", "network device", "SVC-105", "production", "SDG-4"),
+    ("CI-2011", "File server, Northgate", "server", "SVC-106", "production", "SDG-3"),
+    ("CI-2012", "Print server", "server", "SVC-108", "production", "SDG-2"),
+    ("CI-2013", "Press shop control server", "server", "SVC-109", "production", "SDG-3"),
+    ("CI-2014", "Finishing line control server", "server", "SVC-109", "production", "SDG-3"),
+    ("CI-2015", "Field service app back end", "application", "SVC-110", "production", "SDG-6"),
+    ("CI-2016", "Directory servers", "server", "SVC-111", "production", "SDG-5"),
+    ("CI-2017", "Sign-in service", "application", "SVC-111", "production", "SDG-5"),
+    ("CI-2018", "Backup server", "server", "SVC-106", "production", "SDG-3"),
+    ("CI-2019", "Production cloud account", "cloud account", "SVC-112", "production", "SDG-7"),
+    ("CI-2020", "Device management service", "application", "SVC-107", "production", "SDG-2"),
+]
+
+# The IT policy. Every rule of the IT pack names the clause it comes from.
+IT_POLICY = [
+    ("ITP-1", "Scope and owner", "This policy holds for every person with a Tarnwell Group account, every company device and "
+     "every system IT runs. The IT manager owns it and the IT compliance lead keeps it up to date."),
+    ("ITP-2", "Accounts are personal", "Every account belongs to one person. An account is never shared and a password is "
+     "never told to anyone, the service desk included: the service desk never asks for a password. A shared mailbox or a "
+     "service account has a named owner."),
+    ("ITP-3", "Passwords", "A password is at least 14 characters long. It is changed when it may be known to someone else, "
+     "and not on a fixed timetable. A password used for a company account is not used anywhere else."),
+    ("ITP-4", "Sign-in methods", "Every account registers an authenticator app as its second sign-in method. A text message "
+     "is allowed only as a stopgap, for at most 30 days, while a new authenticator app is set up."),
+    ("ITP-5", "Confirming a person before a reset", "Before a password or a sign-in method is reset, the service desk "
+     "confirms the person by one of three methods: a prompt approved in the authenticator app already registered on the "
+     "account, a video call in which the person shows the photo identity card held on the staff register, or a recorded "
+     "call in which the person's line manager confirms them. Security questions, a message from a personal email address "
+     "and a phone number that is not on record are never enough. A new password is given only to the account holder, in "
+     "the call or through the sign-in page, and never sent to an address outside the company. The reset of an admin "
+     "account needs a second service desk analyst to confirm the person as well."),
+    ("ITP-6", "Access requests", "Access beyond what a person's role profile gives needs an access request. The person's "
+     "line manager approves it. Access to a sensitive group is approved by the business system's owner as well, and access "
+     "to a privileged group by the IT manager. Nobody approves their own request, and privileged access is held by a "
+     "separate admin account."),
+    ("ITP-7", "Joiners", "A starter's account is created no earlier than 5 working days before the start date and stays "
+     "disabled until the start date. The starter receives the access, the software and the devices of the role profile of "
+     "their department, and nothing more without an access request. A person who rejoins does not get an earlier account "
+     "back until the IT manager has checked what it still holds."),
+    ("ITP-8", "Movers", "When a person moves to another department, the access of the old role profile that the new one "
+     "does not give is removed within 5 working days of the move date, unless the new line manager approves keeping it "
+     "through an access request."),
+    ("ITP-9", "Leavers", "A leaver's accounts are disabled by the end of the last working day. Company devices are returned "
+     "within 5 working days of the last working day. Software seats are taken back for others. The mailbox is kept for 90 "
+     "days under the line manager and then removed."),
+    ("ITP-10", "Contractors", "A contractor's account has a sponsor, who is an employee, and an end date at most 6 months "
+     "ahead. It is disabled on its end date unless the sponsor has extended it before then, and an extension is again at "
+     "most 6 months."),
+    ("ITP-11", "Access reviews", "Every quarter the owner of each business system reviews who holds its sensitive and "
+     "privileged groups. An account with no sign-in for 90 days, an account of a leaver and access the role profile does "
+     "not give are each marked for the owner's decision."),
+    ("ITP-12", "Devices", "A company device is encrypted and managed, and checks in with device management at least every "
+     "30 days. A device that is not encrypted, not managed or has not checked in for more than 30 days is out of "
+     "compliance. An exception is approved by the IT compliance lead, with an end date at most 90 days ahead."),
+    ("ITP-13", "Patching", "Security updates go out in rings: the pilot ring within 3 days of release, the early ring within "
+     "7 days and the broad ring within 14 days. A critical update reaches every ring within 7 days. A device that cannot "
+     "take an update needs an exception under ITP-12."),
+    ("ITP-14", "Software", "Only software of the approved catalogue is installed on a company device. A seat not used for 90 "
+     "days is taken back, after the person's line manager has been told. A renewal is decided on the seats in use."),
+    ("ITP-15", "Changes", "Every change to a production system has a change request with its risk, how it was tested, how it "
+     "is backed out and who approved it. A high-risk change is approved by the change board. No change is made in a "
+     "change freeze except an emergency change approved by the IT manager. Every change is reviewed after it is made."),
+    ("ITP-16", "Incidents and backups", "A major incident is run by the major incident manager, who sends an update to the "
+     "people affected at least every hour until it is resolved, and a review is written within 5 working days. Production "
+     "systems are backed up every night and backups are kept for 35 days. A restore of each production system is tested "
+     "every quarter."),
+    ("ITP-17", "Cloud", "Every cloud resource carries three tags: its cost centre, its owner and its environment. A resource "
+     "without them is reported to its account's owner. Cloud costs are shown to each cost centre every month. A commitment "
+     "to buy capacity ahead is proposed by the cloud cost lead and approved by the IT finance manager."),
+]
+
+
+def build_servicedesk(today: date) -> dict:
+    return {
+        "sd_services": {s: {"id": s, "name": n, "tier": t, "owner_id": o, "support_group_id": g, "hours": h}
+                        for s, n, t, o, g, h in SERVICES},
+        "sd_support_groups": {g: {"id": g, "name": n, "lead_id": lead, "members": list(m)} for g, n, lead, m in SUPPORT_GROUPS},
+        "sd_categories": {c: {"id": c, "name": n, "support_group_id": g, "service_id": s} for c, n, g, s in CATEGORIES},
+        "sd_priority_matrix": {"impacts": list(IMPACTS), "urgencies": list(URGENCIES),
+                               "cells": [{"impact": i, "urgency": u, "priority": p} for (i, u), p in MATRIX.items()],
+                               "targets": [{"priority": p, "first_response": r, "resolution": f, "clock": c}
+                                           for p, r, f, c in TARGETS]},
+        "sd_configuration_items": {c: {"id": c, "name": n, "kind": k, "service_id": s, "environment": e, "support_group_id": g}
+                                   for c, n, k, s, e, g in CONFIGURATION_ITEMS},
+        "sd_it_policy": {p: {"id": p, "title": t, "text": w} for p, t, w in IT_POLICY},
+    }
+
+
+def build(today: date) -> dict:
+    return build_servicedesk(today)
+
+
+def counts(d: dict) -> dict:
+    return {"IT services": len(d.get("sd_services", {})), "configuration items": len(d.get("sd_configuration_items", {}))}
+
+
+EVENTS: dict = {}
