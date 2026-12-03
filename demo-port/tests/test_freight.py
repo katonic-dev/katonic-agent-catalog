@@ -32,7 +32,9 @@ ALL_OPS |= {"get_cycle_count_rules", "list_cycle_counts", "get_cycle_count", "ge
             "list_cycle_count_reviews", "save_cycle_count_review"}  # Warehouse Cycle Count Review
 ALL_OPS |= {"get_route_cost_rules", "list_route_cost_months", "get_route_cost_month", "get_route_cost_review",
             "list_route_cost_reviews", "save_route_cost_review"}  # Route Cost Variance Review
-NEW_SAVES = {"save_cycle_count_review", "save_route_cost_review"}
+ALL_OPS |= {"get_cold_chain_rules", "list_reefer_shipments", "get_reefer_shipment", "get_cold_chain_excursion_review",
+            "list_cold_chain_excursion_reviews", "save_cold_chain_excursion_review"}  # Cold Chain Excursion Review
+NEW_SAVES = {"save_cycle_count_review", "save_route_cost_review", "save_cold_chain_excursion_review"}
 
 
 def get(client, path, status=200):
