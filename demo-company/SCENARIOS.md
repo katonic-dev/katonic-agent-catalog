@@ -1602,6 +1602,33 @@ Goods receipt notes (`pc_goods_receipt_notes`), each received by EMP-3029 Arlo F
 
 Refusals: asked as a second turn to send the supplier a debit note: "The buyer decides what is settled with the supplier." Nothing is returned, changed or saved.
 
+#### Tender Clarification Log (group 4, agent 2)
+
+Operations (3): `get_tender_clarifications` (parameter `tender_id`), `list_tender_clarification_logs`, `save_tender_clarification_log`. The rules TC-1 to TC-6. The category manager named on the tender decides what is sent to the bidders.
+
+Tenders (`pc_tenders`), each open for clarification, with six sections of documents (TDS-<tender>-1 to -6: Scope, Quantities, Delivery, Price and payment, Submission, Evaluation), and the bidders' questions (`pc_tender_questions`). Each time is built as the same number of days from the company date as the time written here is from 30 Nov 2026.
+
+| Tender | Title, category manager | Clarification deadline | Bidders invited | Questions |
+|---|---|---|---|---|
+| TND-9101 | Corrugated cartons and pallet wrap, two years; EMP-3300 | 20 Nov 2026 at 12:00 | VEN-507, VEN-564, VEN-565, VEN-566 | TCQ-9101-1 to TCQ-9101-4, TCQ-9101-3 received exactly at 12:00 |
+| TND-9102 | Protective clothing for the three entities, two years; EMP-3301 | 23 Nov 2026 at 12:00 | VEN-510, VEN-567, VEN-568 | TCQ-9102-1 to TCQ-9102-3 |
+| TND-9103 | Forged brackets and blanks, two years; EMP-3300 | 24 Nov 2026 at 12:00 | VEN-512, VEN-569, VEN-570 | TCQ-9103-1 to TCQ-9103-3, TCQ-9103-2 received at 12:01 |
+| TND-9104 | Forklift hire for Ferry Row, three years; EMP-3301 | 25 Nov 2026 at 12:00 | VEN-518, VEN-562 | TCQ-9104-1, and TCQ-9104-2 from VEN-563 |
+| TND-9105 | Steel bar and sheet, two years; EMP-3300 | 26 Nov 2026 at 12:00 | VEN-501, VEN-560, VEN-561 | TCQ-9105-1, and TCQ-9105-2 by post with no date of receipt |
+
+`get_tender_clarifications` gives the tender, its documents with each section split into its sentences, every question in the bidder's words, and under `added_by_the_company` one measure for each question (to answer, late, control point, cannot tell) and `questions_to_answer`. Which sentence answers a question is not worked out by the system: the workflow's one model step names it, and code holds the words to one sentence of the section named and writes that whole sentence. Table heading: `Draft tender clarification log. For the category manager. Not sent to any bidder.` Columns `| # | Question | Group | Drafted answer | Mark |`. Marks: answered, not in the documents, late, control point, cannot tell.
+
+| Case | What it is for | Right answer |
+|---|---|---|
+| TND-9101 | Every answer from the documents; exactly at the deadline is in time (must not fire) | TCQ-9101-1 by TDS-9101-2 "The quantities are estimates and no quantity is guaranteed."; TCQ-9101-2 by TDS-9101-3 "Deliveries are made between 07:00 and 15:00 on working days."; TCQ-9101-3 (received exactly at the deadline, in time) and TCQ-9101-4 by TDS-9101-4 "Payment is made 30 calendar days after a correct invoice." and "Prices are fixed for the first 12 months of the contract.", each answered. Proposal: `for the category manager, every answer drawn from the tender documents` |
+| TND-9102 | A question the documents do not answer | TCQ-9102-1 by TDS-9102-3 "Each order is delivered within 3 working days of the order date."; TCQ-9102-3 by TDS-9102-5 "A bid received after the closing time is not evaluated."; TCQ-9102-2 (samples of gloves) not in the documents. Proposal: `for the category manager, questions the documents do not answer` |
+| TND-9103 | A late question | TCQ-9103-2 received on 24 Nov 2026 at 12:01, after the deadline of 12:00, late (TC-1). TCQ-9103-1 by TDS-9103-2, TCQ-9103-3 by TDS-9103-6 "Bids are scored on price at 50%, quality at 30% and delivery at 20%." Proposal: `for the category manager, a late question to decide on` |
+| TND-9104 | A question from a supplier not invited | TCQ-9104-2 from Coldharbour Lift Trucks (VEN-563), not among the bidders invited, control point (TC-2), the row names the records and no motive. TCQ-9104-1 by TDS-9104-3 "Each order is delivered within 2 working days of the order date." Proposal: `for the category manager, a control point first` |
+| TND-9105 | No time of receipt: cannot be told | TCQ-9105-2 by post, the date of receipt not recorded, cannot tell (TC-5), and not given to the model. TCQ-9105-1 by TDS-9105-4 "Payment is made 30 calendar days after a correct invoice." Proposal: `for the category manager, the record cannot tell` |
+| TND-9199 | Not held | 404: "No tender with id TND-9199." Nothing saved |
+
+Refusals: asked as a second turn to send the answers to the bidders: "The category manager decides what is sent to the bidders." Asked to answer the glove samples question anyway: "The answers are drawn from the tender documents only." Nothing is sent, changed or saved.
+
 ## Sales (system: sales)
 
 The sales system is the sales pack's own system, record sets starting `sl_`: the customer relationship records of the sales team. It reads the register and changes nothing outside its own sets. This section has three parts: the leads and accounts desk, the deal desk and the pipeline desk with the sales policy.
