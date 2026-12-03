@@ -1,6 +1,6 @@
 ## Table row
 
-| receivables | /receivables | Customer invoices and credit notes with disputes and promises, receipts, sales orders, payment history, credit records and credit limit requests with CR-1 to CR-9; dunning letters with DN-1 to DN-9; budget lines by cost centre with actuals, explanations, overrides and revision memos and BV-1 to BV-7 | 0 |
+| receivables | /receivables | Customer invoices and credit notes with disputes and promises, receipts, sales orders, payment history, credit records and credit limit requests with CR-1 to CR-9; dunning letters with DN-1 to DN-9; budget lines by cost centre with actuals, explanations, overrides and revision memos and BV-1 to BV-7; customer refund requests with their receipts and credit notes and RV-1 to RV-6 | 0 |
 
 ## Things to know
 

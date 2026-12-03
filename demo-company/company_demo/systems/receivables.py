@@ -21,7 +21,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, make_subapp, not_found, reg
 from ..seed_common import days_between
 from ..seed_registry import customer_of, employee_of, named, read_terms
-from . import receivables_budgets, receivables_collections
+from . import receivables_budgets, receivables_collections, receivables_refunds
 from .receivables_shared import add_months, late_payments
 from .ledger_shared import (amt, c, clean_proposal, found, long_date, long_time, looked_for, measure, money, money_c,
                             one_decimal, plural, read_date)
@@ -463,6 +463,7 @@ def build(ctx: Ctx):
 
     receivables_collections.register(app, ctx)
     receivables_budgets.register(app, ctx)
+    receivables_refunds.register(app, ctx)
     return app
 
 

@@ -1,0 +1,51 @@
+id: customer-refund-review
+name: Customer Refund Review
+pack: finance
+area: Receivables and planning
+summary: >
+  Reads a customer's refund request against the receipt and the credit note it
+  names: the credit note's customer and amount, the cash left on the receipt,
+  the account the receipt came from against the account to be paid, and the
+  approval against the approver's refund limit. A mismatch or a missing
+  approval is named with the system's sentence, and a request that names no
+  credit note cannot be told. It prepares the review for the credit
+  controller. It pays nothing and approves nothing.
+
+type: workflow
+form: acting
+started_by: The credit controller, with a customer's refund request
+
+meets_people_through: application
+application: Receivables and planning desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow's form, sends one message with the refund request's
+# id and reads the reply. One read gives the whole case: the request with its
+# customer, amount, the account to be paid, the receipt and credit note it
+# names and the approval recorded; the receipt and the credit note as held;
+# and under what the company worked out one measure for each check (credit
+# note, receipt, bank account, approval), each with a standing and a sentence.
+# So the agent holds no other operation.
+needs:
+  - id: receivables-system
+    kind: api
+    required: true
+    label: The company's receivables system, to read a refund request with every refund rule worked out, and to save a draft review
+    operations:
+      - get_refund_review
+      - save_refund_review
+
+demo_company_systems: [receivables]
+
+stops_for_a_person:
+  - The credit controller decides whether the refund goes to payment, and the finance controller approves a refund above USD 5,000.00. The agent pays nothing and approves nothing.
+  - A refund that does not match its credit note, its receipt or the account the money came from is named in a row of its own with the records that hold it. The agent accuses no one and names no motive.
+  - A request that names no credit note or no receipt cannot be checked against it. The agent says so and the credit controller asks for the record.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It pays nothing, approves nothing and changes no refund.
+changes:
+  - {tool: save_refund_review, waits_for_approval: false}
