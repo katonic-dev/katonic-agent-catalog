@@ -30,39 +30,27 @@ For a procedure booked that may need the payer's prior authorisation, checks the
 - Give clinical advice, or say whether a patient needs a procedure.
 - Work out a date, a count of days or the units left, or mark a rule by its own reading.
 - Judge a person, or name a cause or a risk the records do not show.
-- Guarantee the same words on every run. The check is a draft for the authorisation officer. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The organisation's revenue system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the patient from the register, the coverage, the referral and the approvals on file, so the agent reads neither the payers' rules nor the register apart.
-- The Revenue cycle desk, which sends the request's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step. Code writes every row and line from the revenue system's fields and sentences.
+- The organisation's revenue system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the patient from the register, the coverage, the referral and the approvals on file, so the workflow reads neither the payers' rules nor the register apart. Auto-approve the draft save before the first publish.
+- The Revenue cycle desk, which shows the result, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_authorisation_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft prior authorisation check. For the authorisation officer. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each measure, and a last line that starts "Proposal:".
-5. The thirteen tests are in [`tests.yaml`](tests.yaml).
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies, and is what the desk's instruction for the kind follows. The reply keeps the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft prior authorisation check. For the authorisation officer. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each measure and a row of its own for a flagged patient, and a last line that starts "Proposal:". [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Prior Authorisation Check (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Prior Authorisation Check".
 - **The form.** One field, "Prior authorisation request": the request's id.
-- **What a run does.** One work step hands the agent the message "Check prior authorisation" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a procedure is booked that may need authorisation, the arrival `procedure-booked` calls the workflow's webhook with the request's id. On the invented organisation, `POST /admin/simulate/procedure-booked` makes one arrive, numbered from `PA-8170`, booked on the organisation date. The knee joint replacement with every document held is ready to send; the gastroscopy without its specialist assessment goes back to the clinic; the two physiotherapy sessions are satisfied by an earlier approval.
+- **What else starts it.** A webhook. When a procedure is booked that may need authorisation, the arrival `procedure-booked` calls the workflow's webhook with the request's id. On the simulated organisation, `POST /admin/simulate/procedure-booked` makes one arrive, numbered from `PA-8170`, booked on the organisation date. The knee joint replacement with every document held is ready to send; the gastroscopy without its specialist assessment goes back to the clinic; the two physiotherapy sessions are satisfied by an earlier approval.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the arrival.
 
 ## Try it
 
-Against the invented organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
+Against the simulated organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
 
 - `PA-8101`: a knee joint replacement with Harbourline Health Insurance. Coverage active, authorisation needed, four documents complete, the referral agrees, 1 unit within the limit of 1. Proposal: ready to send.
 - `PA-8102`: 10 physiotherapy sessions. The payer pended the request on 26 Nov 2026 and asked for a signed physiotherapy assessment; the request stays open. The planned date is the coverage's last day (active), and 10 sessions are exactly the limit (within it). Proposal: back to the clinic for documents.
@@ -71,9 +59,9 @@ Against the invented organisation at its starting data, started with `HEALTH_TOD
 - `PA-8105`: the referral names a gastroscopy, the request a colonoscopy: disagree. Proposal: the records disagree.
 - `PA-8106`: a sleep study the payer's rules hold no entry for: rules silent. Proposal: the rules are silent.
 - `PA-8115`: a second block of sessions planned one day after the coverage's last day: coverage not active. Proposal: back to the clinic for documents.
-- `PA-8199`: the system holds no such request. Two sentences, and nothing is saved.
+- `PA-8199`: the system holds no such request. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented organisation is invented.
+Everyone and everything in the simulated organisation is made up.
 
 ## Where it stops for a person
 

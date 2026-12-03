@@ -28,48 +28,36 @@ For a privileges request or renewal, sets out from the credentialing file held b
 - Read a qualification, a certificate or a course as a privilege.
 - Judge a practitioner's skill, competence or conduct.
 - Work out an expiry, a window or a count of cases of its own.
-- Guarantee the same words on every run. The check is a draft for the medical staffing officer. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The organisation's quality system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the practitioner and any supervisor from the register and their grants in the privileges register, so the agent reads neither the privileges register nor the privileges rules apart, and needs no search of files.
-- The Quality and compliance desk, which sends the file's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step. Code writes every row and line from the quality system's fields and sentences.
+- The organisation's quality system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the practitioner and any supervisor from the register and their grants in the privileges register, so the workflow reads neither the privileges register nor the privileges rules apart, and needs no search of files. Auto-approve the draft save before the first publish.
+- The Quality and compliance desk, which shows the result, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_credentialing_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft credentialing check. For the medical staffing officer. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each requirement, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies, and is what the desk's instruction for the kind follows. The reply keeps the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft credentialing check. For the medical staffing officer. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each requirement, and a last line that starts "Proposal:". [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Credentialing and Privileges Check (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Credentialing and Privileges Check".
 - **The form.** One field, "Credentialing file": the file's id.
-- **What a run does.** One work step hands the agent the message "Check credentialing file" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a privileges request or renewal arrives, the arrival `privileges-request` calls the workflow's webhook with the file's id. On the invented organisation, `POST /admin/simulate/privileges-request` makes one arrive, numbered from `CRD-9370`, with every document in date and cases six over the minimum.
+- **What else starts it.** A webhook. When a privileges request or renewal arrives, the arrival `privileges-request` calls the workflow's webhook with the file's id. On the simulated organisation, `POST /admin/simulate/privileges-request` makes one arrive, numbered from `CRD-9370`, with every document in date and cases six over the minimum.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the arrival.
 
 ## Try it
 
-Against the invented organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
+Against the simulated organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
 
 - `CRD-9301`: a renewal of gastroscopy and colonoscopy. Indemnity to 1 Mar 2027, the 91st day, not marked; 75 colonoscopies against a minimum of 75, which meets it; a certificate in endoscopic ultrasound recorded as held, not a privilege. Proposal: every requirement met.
 - `CRD-9302`: a first request for knee joint replacement. 27 cases against 30, 3 short; the registration within 90 days. Proposal: a requirement not met.
 - `CRD-9303`: a renewal of cataract operation. The indemnity cover ended on 18 Nov 2026; the resuscitation certificate expires on the day of the check and is in date. Proposal: back to the practitioner, documents to send.
 - `CRD-9304`: a renewal of sleep study reporting. The copy of the certificate and the check of the council's register give two expiry dates. Proposal: the records disagree.
 - `CRD-9305`: a locum's first request, registered with a body of another country. The rule names only the Meridia Medical Council. Proposal: the rules are silent.
-- `CRD-9399`: the system holds no such file. Two sentences, and nothing is saved.
+- `CRD-9399`: the system holds no such file. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented organisation is invented.
+Everyone and everything in the simulated organisation is made up.
 
 ## Where it stops for a person
 

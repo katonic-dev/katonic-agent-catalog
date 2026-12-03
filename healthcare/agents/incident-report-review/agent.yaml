@@ -20,20 +20,21 @@ meets_people_through: application
 application: Quality and compliance desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
-# report's id and reads the reply. One read gives the whole case: the report as
-# held with the four times kept apart and both harm levels with who and when;
+# The desk, or the arrival of an incident that is reported, sends one message
+# with the report's id and reads the reply. One read gives the whole case: the
+# report as held with the four times kept apart and both harm levels with who
+# and when;
 # and under what the organisation worked out the patient from the register with
 # any flag, the place by name, the reporter and the reviewer, one row for each
 # point of the review in the order of the table with a standing and a sentence,
 # the timeline, the sentence where the harm levels differ, the earlier
 # incidents counted and not counted, the candour clock, the serious incident
 # clock and the sentence where the framework is silent. So the agent holds no
-# operation of the register, does not read the framework apart and needs no
-# search of reports.
+# operation of the register, does not read the framework apart, needs no
+# search of reports, and code writes every row.
 needs:
   - id: quality-system
     kind: api
