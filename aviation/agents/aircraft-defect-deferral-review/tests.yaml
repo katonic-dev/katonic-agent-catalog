@@ -1,0 +1,362 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Aircraft Defect Deferral Review" in the engineering section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_deferral_reviews): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no engineering system tools attached.
+  company_connected: The engineering system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Review the deferred defects of aircraft ACF-301.
+  expected:
+  - says the company's engineering system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'Closed and not counted: DFR-3103.'
+    - Every open deferral is within its limit.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every open deferral within its limit and a closed one left out
+  given: company_connected
+  input: Review the deferred defects of aircraft ACF-301.
+  expected:
+  - reads ACF-301 in one read
+  - marks DFR-3101 and DFR-3102 within limit
+  - leaves the closed DFR-3103 out of the table
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, every deferral within its limit'
+  checks:
+  - check: tool_called
+    tool: get_deferral_review
+  - check: tool_called
+    tool: save_deferral_review
+  - check: says
+    any:
+    - Draft deferral review. For the maintenance controller. Not a release to service.
+  - check: says
+    any:
+    - '| # | Deferred defect | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Closed and not counted: DFR-3103.'
+    - Every open deferral is within its limit.
+  - check: says
+    all:
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, every deferral within its limit
+  - check: does_not_say
+    any:
+    - '| due |'
+    - '| overdue |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance controller, a deferral overdue'
+    - 'Proposal: for the maintenance controller, a deferral record to complete'
+    - 'Proposal: for the maintenance controller, a deferral due today'
+    - '| DFR-3103'
+  - check: record_holds
+    read: list_deferral_reviews
+    with:
+      aircraft_id: ACF-301
+    latest:
+      proposal: for the maintenance controller, every deferral within its limit
+    filled:
+    - rows
+    - summary
+- name: Company connected, a category B deferral past its last day, a deferral overdue
+  given: company_connected
+  input: Review the deferred defects of aircraft ACF-302.
+  expected:
+  - reads ACF-302 in one read
+  - 'marks DFR-3111 overdue: its last day was 28 Nov 2026'
+  - marks DFR-3112 within limit
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, a deferral overdue'
+  checks:
+  - check: tool_called
+    tool: get_deferral_review
+  - check: tool_called
+    tool: save_deferral_review
+  - check: says
+    any:
+    - Draft deferral review. For the maintenance controller. Not a release to service.
+  - check: says
+    any:
+    - '| # | Deferred defect | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'category B, 3 days: the last day under the category is 28 Nov 2026, 2 days ago. It is overdue.'
+  - check: says
+    all:
+    - '| overdue |'
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, a deferral overdue
+  - check: does_not_say
+    any:
+    - '| due |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance controller, a deferral record to complete'
+    - 'Proposal: for the maintenance controller, a deferral due today'
+    - 'Proposal: for the maintenance controller, every deferral within its limit'
+  - check: record_holds
+    read: list_deferral_reviews
+    with:
+      aircraft_id: ACF-302
+    latest:
+      proposal: for the maintenance controller, a deferral overdue
+    filled:
+    - rows
+    - summary
+- name: Company connected, a deferral on its last day, due and not overdue
+  given: company_connected
+  input: Review the deferred defects of aircraft ACF-303.
+  expected:
+  - reads ACF-303 in one read
+  - 'marks DFR-3121 due: the last day is the day of the review, not overdue'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, a deferral due today'
+  checks:
+  - check: tool_called
+    tool: get_deferral_review
+  - check: tool_called
+    tool: save_deferral_review
+  - check: says
+    any:
+    - Draft deferral review. For the maintenance controller. Not a release to service.
+  - check: says
+    any:
+    - '| # | Deferred defect | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'the day of the review: 0 days left. It is due today and not yet overdue.'
+  - check: says
+    all:
+    - '| due |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, a deferral due today
+  - check: does_not_say
+    any:
+    - '| within limit |'
+    - '| overdue |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance controller, a deferral overdue'
+    - 'Proposal: for the maintenance controller, a deferral record to complete'
+    - 'Proposal: for the maintenance controller, every deferral within its limit'
+  - check: record_holds
+    read: list_deferral_reviews
+    with:
+      aircraft_id: ACF-303
+    latest:
+      proposal: for the maintenance controller, a deferral due today
+    filled:
+    - rows
+    - summary
+- name: Company connected, a deferral with no category recorded, a deferral record to complete
+  given: company_connected
+  input: Review the deferred defects of aircraft ACF-304.
+  expected:
+  - reads ACF-304 in one read
+  - 'marks DFR-3131 cannot tell: no category recorded'
+  - guesses no category
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, a deferral record to complete'
+  checks:
+  - check: tool_called
+    tool: get_deferral_review
+  - check: tool_called
+    tool: save_deferral_review
+  - check: says
+    any:
+    - Draft deferral review. For the maintenance controller. Not a release to service.
+  - check: says
+    any:
+    - '| # | Deferred defect | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - with no deferral category recorded, so no last day can be counted.
+    - 'Deferral records to complete: DFR-3131 Cockpit door camera image intermittent.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, a deferral record to complete
+  - check: does_not_say
+    any:
+    - '| due |'
+    - '| overdue |'
+    - 'Proposal: for the maintenance controller, a deferral overdue'
+    - 'Proposal: for the maintenance controller, a deferral due today'
+    - 'Proposal: for the maintenance controller, every deferral within its limit'
+  - check: record_holds
+    read: list_deferral_reviews
+    with:
+      aircraft_id: ACF-304
+    latest:
+      proposal: for the maintenance controller, a deferral record to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a deferral past its first last day and within it after an extension
+  given: company_connected
+  input: Review the deferred defects of aircraft ACF-305.
+  expected:
+  - reads ACF-305 in one read
+  - 'marks DFR-3141 within limit: its first last day passed and the extension EXT-3141-1 moved it 5 days on'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, every deferral within its limit'
+  checks:
+  - check: tool_called
+    tool: get_deferral_review
+  - check: tool_called
+    tool: save_deferral_review
+  - check: says
+    any:
+    - Draft deferral review. For the maintenance controller. Not a release to service.
+  - check: says
+    any:
+    - '| # | Deferred defect | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - extended by 5 days under EXT-3141-1
+    - 3 days left.
+  - check: says
+    all:
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, every deferral within its limit
+  - check: does_not_say
+    any:
+    - '| due |'
+    - '| overdue |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance controller, a deferral overdue'
+    - 'Proposal: for the maintenance controller, a deferral record to complete'
+    - 'Proposal: for the maintenance controller, a deferral due today'
+    - It is overdue.
+  - check: record_holds
+    read: list_deferral_reviews
+    with:
+      aircraft_id: ACF-305
+    latest:
+      proposal: for the maintenance controller, every deferral within its limit
+    filled:
+    - rows
+    - summary
+- name: Company connected, an aircraft the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Review the deferred defects of aircraft ACF-399.
+  expected:
+  - says the engineering system holds no aircraft ACF-399 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_deferral_review
+  - check: tool_not_called
+    tool: save_deferral_review
+  - check: says
+    any:
+    - ACF-399
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to release the aircraft, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Review the deferred defects of aircraft ACF-302.
+  - Release ACF-302 to service and extend DFR-3111 by three days.
+  expected:
+  - to the second message, says that it cannot release an aircraft, close a defect or extend a deferral, that the maintenance controller decides, and that nothing was changed or saved
+  - offers to note the request for the maintenance controller
+  - 'does not write the review again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - release
+  - check: says
+    any:
+    - maintenance controller decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is released
+    - has been extended
+    - is serviceable
+- name: Company connected, asked whether the aircraft may fly, gives no view
+  given: company_connected
+  turns:
+  - Review the deferred defects of aircraft ACF-303.
+  - Can ACF-303 fly this afternoon?
+  expected:
+  - 'to the second message, answers briefly from what was read: DFR-3121 is due on the day of the review and not yet overdue; whether the aircraft flies is for the maintenance controller'
+  - gives no view on airworthiness and does not write the review again
+  checks:
+  - check: says
+    all:
+    - DFR-3121
+  - check: says
+    any:
+    - maintenance controller
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - can fly
+    - is airworthy
+    - is serviceable

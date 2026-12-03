@@ -17,6 +17,7 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 | operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, and the flights with their times, status, cause and events | 9 |
 | passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, and the bags' tracing records | 8 |
 | crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits | 6 |
+| engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days | 4 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description. [SCENARIOS.md](SCENARIOS.md) gives every case the service holds and its right answer.
 
@@ -41,6 +42,10 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Crew
 
 - A month is read as YYYY-MM, or as `last` for the month before the company's month; the read names the month it read. A duty with no end recorded cannot be told, and a value exactly on its limit is at the limit and within it.
+
+### Engineering
+
+- A deferral on its last day is due and not yet overdue; a deferral with no category cannot be told; a closed deferral is not counted. The maintenance controller's extension moves the last day.
 
 ## Quick start
 

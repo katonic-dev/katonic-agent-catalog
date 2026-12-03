@@ -16,6 +16,7 @@ READ_CALLS = {
     "operations": ("get_flight", {"flight_id": "LEG-4001"}, "id", "LEG-4001"),
     "passenger": ("get_booking", {"booking_id": "BKG-5101"}, "id", "BKG-5101"),
     "crew": ("get_crew_member", {"crew_id": "CRM-2101"}, "id", "CRM-2101"),
+    "engineering": ("get_deferral_review", {"aircraft_id": "ACF-301"}, "id", "ACF-301"),
 }
 
 
