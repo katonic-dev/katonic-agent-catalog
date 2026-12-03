@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: application_id
+      type: text
+      label: Grant application, for example GAP-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_application
+  title: Find the application
+  kind: code
+  config:
+    language: python
+    code: "# Grant Application Screening, Code step 1: the one grant application id in the message. The same text as find_application_id in step.py.\nimport re\n\nAPPLICATION_ID = r\"\\bGAP-\\d{4}\\b\"\nNOTHING = \"Nothing was prepared or saved.\"\n\n\ndef find_application_id(message):\n    \"\"\"The one application id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the\n    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run.\"\"\"\n    found = sorted({x.upper() for x in re.findall(APPLICATION_ID, str(message or \"\"), re.I)})\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one grant application by its id, for example GAP-8101. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.application_id: read both.\nmessage = r'''$trigger.message $trigger.application_id'''\nprint(find_application_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_grant_application_screening
+  title: Read the application
+  kind: tool
+  config:
+    args: '{"application_id": "$n_find_the_application.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_grant_application_screening (grants system connection)
+  badge: null
+- id: n_build_the_screening
+  title: Build the screening
+  kind: code
+  config:
+    language: python
+    code: "# Grant Application Screening, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Grant Application Screening (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nALL_MET = \"for the grants panel, every criterion met\"\nNOT_MET = \"for the grants panel, a criterion not met\"\nBUDGET = \"back to the applicant, the budget does not add up\"\nDISAGREE = \"for the grants panel secretary, the records disagree\"\nSILENT = \"for the grants manager, the criteria do not cover it\"\nNEVER_COUNTS = \"This criterion never counts against the applicant: it changes who decides.\"\nSTANDINGS = (\"met\", \"not met\", \"disagree\", \"rules silent\", \"keep off the panel\", \"recorded\")\nREAD_KEYS = (\"id\", \"status\", \"round_id\", \"title\", \"recipient_organisation_id\", \"added_by_the_authority\")\nWORKED_KEYS = (\"applicant\", \"submitted_written_out\", \"amount_applied_for\", \"amount_awarded\", \"interest_declarations\",\n               \"criterion_measures\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the grant application for screening, held to the application asked for and to the parts the\n    screening is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the grant application did not come back as one application. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the application that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_authority\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the screening is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    odd = [r.get(\"criterion\") for r in worked[\"criterion_measures\"] if r.get(\"standing\") not in STANDINGS]\n    if not worked[\"criterion_measures\"] or odd:\n        raise SystemExit(\"The read of %s gives no criterion, or a criterion with a standing the screening does not know: %s. %s\"\n                         % (case[\"id\"], \", \".join(map(str, odd)) or \"none\", NOTHING))\n    return case\n\n\ndef _row(criterion, shows, source, mark):\n    return {\"criterion\": _plain(criterion), \"what_the_application_shows\": _cell(shows), \"source\": _cell(source), \"mark\": mark}\n\n\ndef screening_rows(case):\n    \"\"\"The two amount rows, GC-1 to GC-8 in the system's order, then GC-9: one row, or one row for each declaration.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    rows = [_row(\"Amount applied for\", worked[\"amount_applied_for\"], case[\"id\"], \"recorded\"),\n            _row(\"Amount awarded\", \"Amount awarded: %s.\" % worked[\"amount_awarded\"], case[\"id\"], \"recorded\")]\n    for m in worked[\"criterion_measures\"]:\n        if m[\"criterion\"] != \"GC-9\":\n            rows.append(_row(\"%s %s\" % (m[\"criterion\"], m[\"title\"]), _sentence(m[\"sentence\"]), m.get(\"source\"), m[\"standing\"]))\n            continue\n        declarations = worked[\"interest_declarations\"]\n        if not declarations:\n            rows.append(_row(\"%s %s\" % (m[\"criterion\"], m[\"title\"]), _sentence(m[\"sentence\"]), m.get(\"source\"), \"met\"))\n        for d in declarations:\n            rows.append(_row(\"GC-9 Declared interests\", \"%s %s\" % (_sentence(d[\"sentence\"]), NEVER_COUNTS), d[\"declaration_id\"],\n                             d[\"mark_worked_out\"]))\n    return rows\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' five proposals that holds. GC-9 and the two amount rows change none.\"\"\"\n    measures = [m for m in case[\"added_by_the_authority\"][\"criterion_measures\"] if m[\"criterion\"] != \"GC-9\"]\n    marks = [m[\"standing\"] for m in measures]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    not_met = [m[\"criterion\"] for m in measures if m[\"standing\"] == \"not met\"]\n    if not_met == [\"GC-5\"]:\n        return BUDGET\n    return NOT_MET if not_met else ALL_MET\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved.\n    The applicant is named by its business id and trading name, and no owner of it by name.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    applicant = worked[\"applicant\"]\n    lines = [\"%s from %s %s, %s: %s, round %s, submitted %s; %s.\" % (\n        case[\"id\"], applicant[\"id\"], applicant[\"trading_name\"], applicant.get(\"legal_form\", \"\"), _plain(case[\"title\"]),\n        case[\"round_id\"], worked[\"submitted_written_out\"], case[\"status\"]),\n        \"Amount applied for: %s. Amount awarded: %s.\" % (worked[\"amount_applied_for\"], worked[\"amount_awarded\"])]\n    open_rows = [m for m in worked[\"criterion_measures\"] if m[\"criterion\"] != \"GC-9\" and m[\"standing\"] != \"met\"]\n    lines.append(\" \".join(\"%s %s: %s\" % (m[\"criterion\"], m[\"standing\"], _sentence(m[\"sentence\"])) for m in open_rows)\n                 or \"GC-1 to GC-8 are all met by the system's measure.\")\n    if worked[\"interest_declarations\"]:\n        lines.append(\"Declared interests: %s. GC-9 never counts against the applicant.\" % \"; \".join(\n            \"%s %s, %s\" % (d[\"staff_id\"], d[\"staff_name\"], d[\"mark_worked_out\"]) for d in worked[\"interest_declarations\"]))\n    decides = {ALL_MET: \"The grants panel decides the application and any amount.\",\n               NOT_MET: \"The grants panel decides the application with the criteria that are not met.\",\n               BUDGET: \"The applicant is asked for a budget that adds up; the grants panel decides once it is in.\",\n               DISAGREE: \"The grants panel secretary settles which record is right; neither is chosen.\",\n               SILENT: \"The grants manager decides how an application the criteria do not cover is handled.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_grant_screening: the application's id, which the tool puts in the path, then each field of\n    the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"application_id\": case[\"id\"], \"rows\": screening_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_grant_application_screening}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_application.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_grant_screening
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"application_id": "$n_find_the_application.result", "rows": "$n_build_the_screening.json.rows", "proposal": "$n_build_the_screening.json.proposal", "summary": "$n_build_the_screening.json.summary", "drafted_by": "$n_build_the_screening.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_grant_screening (grants system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Grant Application Screening, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Grant Application Screening (workflow form)\"\nHEADING = \"Draft grant screening. For the grants panel secretary. Not issued.\"\nALL_MET = \"for the grants panel, every criterion met\"\nNOT_MET = \"for the grants panel, a criterion not met\"\nBUDGET = \"back to the applicant, the budget does not add up\"\nDISAGREE = \"for the grants panel secretary, the records disagree\"\nSILENT = \"for the grants manager, the criteria do not cover it\"\nNEVER_COUNTS = \"This criterion never counts against the applicant: it changes who decides.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef _row(criterion, shows, source, mark):\n    return {\"criterion\": _plain(criterion), \"what_the_application_shows\": _cell(shows), \"source\": _cell(source), \"mark\": mark}\n\n\ndef screening_rows(case):\n    \"\"\"The two amount rows, GC-1 to GC-8 in the system's order, then GC-9: one row, or one row for each declaration.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    rows = [_row(\"Amount applied for\", worked[\"amount_applied_for\"], case[\"id\"], \"recorded\"),\n            _row(\"Amount awarded\", \"Amount awarded: %s.\" % worked[\"amount_awarded\"], case[\"id\"], \"recorded\")]\n    for m in worked[\"criterion_measures\"]:\n        if m[\"criterion\"] != \"GC-9\":\n            rows.append(_row(\"%s %s\" % (m[\"criterion\"], m[\"title\"]), _sentence(m[\"sentence\"]), m.get(\"source\"), m[\"standing\"]))\n            continue\n        declarations = worked[\"interest_declarations\"]\n        if not declarations:\n            rows.append(_row(\"%s %s\" % (m[\"criterion\"], m[\"title\"]), _sentence(m[\"sentence\"]), m.get(\"source\"), \"met\"))\n        for d in declarations:\n            rows.append(_row(\"GC-9 Declared interests\", \"%s %s\" % (_sentence(d[\"sentence\"]), NEVER_COUNTS), d[\"declaration_id\"],\n                             d[\"mark_worked_out\"]))\n    return rows\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' five proposals that holds. GC-9 and the two amount rows change none.\"\"\"\n    measures = [m for m in case[\"added_by_the_authority\"][\"criterion_measures\"] if m[\"criterion\"] != \"GC-9\"]\n    marks = [m[\"standing\"] for m in measures]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    not_met = [m[\"criterion\"] for m in measures if m[\"standing\"] == \"not met\"]\n    if not_met == [\"GC-5\"]:\n        return BUDGET\n    return NOT_MET if not_met else ALL_MET\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved.\n    The applicant is named by its business id and trading name, and no owner of it by name.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    applicant = worked[\"applicant\"]\n    lines = [\"%s from %s %s, %s: %s, round %s, submitted %s; %s.\" % (\n        case[\"id\"], applicant[\"id\"], applicant[\"trading_name\"], applicant.get(\"legal_form\", \"\"), _plain(case[\"title\"]),\n        case[\"round_id\"], worked[\"submitted_written_out\"], case[\"status\"]),\n        \"Amount applied for: %s. Amount awarded: %s.\" % (worked[\"amount_applied_for\"], worked[\"amount_awarded\"])]\n    open_rows = [m for m in worked[\"criterion_measures\"] if m[\"criterion\"] != \"GC-9\" and m[\"standing\"] != \"met\"]\n    lines.append(\" \".join(\"%s %s: %s\" % (m[\"criterion\"], m[\"standing\"], _sentence(m[\"sentence\"])) for m in open_rows)\n                 or \"GC-1 to GC-8 are all met by the system's measure.\")\n    if worked[\"interest_declarations\"]:\n        lines.append(\"Declared interests: %s. GC-9 never counts against the applicant.\" % \"; \".join(\n            \"%s %s, %s\" % (d[\"staff_id\"], d[\"staff_name\"], d[\"mark_worked_out\"]) for d in worked[\"interest_declarations\"]))\n    decides = {ALL_MET: \"The grants panel decides the application and any amount.\",\n               NOT_MET: \"The grants panel decides the application with the criteria that are not met.\",\n               BUDGET: \"The applicant is asked for a budget that adds up; the grants panel decides once it is in.\",\n               DISAGREE: \"The grants panel secretary settles which record is right; neither is chosen.\",\n               SILENT: \"The grants manager decides how an application the criteria do not cover is handled.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_grant_screening: the application's id, which the tool puts in the path, then each field of\n    the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"application_id\": case[\"id\"], \"rows\": screening_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The grants system did not say that the screening of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"application_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved screening of %s, version %s, does not hold the screening that was built. No reply was \"\n                         \"written. Read the screenings on the application before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the screening is saved as a draft. The application is unchanged and nothing was awarded.\" % draft[\"version\"],\n        \"\", HEADING, \"\", \"| # | Criterion | What the application shows | Source | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"criterion\"], r[\"what_the_application_shows\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_grant_application_screening}}\nsaved = {{n_save_grant_screening}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_application
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_application
+  target: n_get_grant_application_screening
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_grant_application_screening
+  target: n_build_the_screening
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_screening
+  target: n_save_grant_screening
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_grant_screening
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

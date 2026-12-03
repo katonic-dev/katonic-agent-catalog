@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: month
+      type: text
+      label: Month (leave empty for the month of the day of the check), for example March 2027
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_month
+  title: Find the month
+  kind: code
+  config:
+    language: python
+    code: "# Licence Renewal and Lapse Check, Code step 1: the month the message names, or none for the month of the day of the check. The same text as find_month in step.py.\nimport re\n\nMONTH_NAMES = (\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\",\n               \"November\", \"December\")\nMONTH_WORDS = r\"\\b(January|February|March|April|May|June|July|August|September|October|November|December)\\s+(\\d{4})\\b\"\nMONTH_NUMBERS = r\"\\b(\\d{4})-(0[1-9]|1[0-2])\\b\"\nLICENCE_ID = r\"\\bLIC-\\d{4}\\b\"\nFRAME = r\"\\b(?:check\\s+the\\s+licences\\s+due\\s+for\\s+renewal\\s+in|month)\\b\"\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef find_month(message):\n    \"\"\"The month the message names, in every shape the platform sends it: a typed sentence, the bare month, the\n    builder's test line of the form (\"month: December 2026\", the value given twice or once), \"month December 2026\", or\n    the published form as JSON ({\"month\": \"December 2026\"}). A month is a month and year in words or 2026-12. No month and\n    no other word, as in the clock's message \"Check the licences due for renewal in .\", is the month of the day of the\n    check, given as \"\". Words that are not a month, two different months, or a licence id stop the run.\"\"\"\n    text = str(message or \"\")\n    if re.search(LICENCE_ID, text, re.I):\n        raise SystemExit(\"The message names a licence by its id. This workflow prepares the renewal list of a month, written \"\n                         \"as a month and year, for example March 2027; the renewal of one licence is read by itself. Nothing \"\n                         \"was read or saved.\")\n    found = []\n    for name, year in re.findall(MONTH_WORDS, text, re.I):\n        found.append(\"%s %s\" % (name.capitalize(), year))\n    for year, number in re.findall(MONTH_NUMBERS, text):\n        found.append(\"%s %s\" % (MONTH_NAMES[int(number) - 1], year))\n    found = sorted(set(found))\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one month, and it names %s. Nothing was read or saved.\" % \", \".join(found))\n    rest = re.sub(MONTH_WORDS, \" \", re.sub(MONTH_NUMBERS, \" \", text), flags=re.I)\n    rest = re.sub(FRAME, \" \", rest, flags=re.I)\n    if not found and re.search(r\"[A-Za-z0-9]\", rest):\n        raise SystemExit(\"The system reads a month written as a month and year, for example March 2027, and the message \"\n                         \"gives %s. Nothing was read or saved.\" % _plain(re.sub(r\"[{}\\[\\]\\\":]\", \" \", rest)).strip(\" .\"))\n    return found[0] if found else \"\"\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.month: read both.\nmessage = r'''$trigger.message $trigger.month'''\nprint(find_month(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_list_licences_for_renewal
+  title: Read the month's list
+  kind: tool
+  config:
+    args: '{"month": "$n_find_the_month.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: list_licences_for_renewal (licensing system connection)
+  badge: null
+- id: n_build_the_list
+  title: Build the list
+  kind: code
+  config:
+    language: python
+    code: "# Licence Renewal and Lapse Check, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Licence Renewal and Lapse Check (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nEVERY = \"for the licensing officer, every licence has an action\"\nSETTLE = \"for the licensing officer, a record to settle first\"\nACTIONS = (\"the licence has lapsed, for the licensing officer\", \"records disagree\", \"ask for the money owed\",\n           \"ask for the outstanding conditions\", \"book an inspection\", \"send a late reminder, in the grace period\",\n           \"send a renewal reminder\", \"renewal in hand\")\nREAD_KEYS = (\"month\", \"day_of_the_check\", \"items\", \"records_to_settle_first\", \"sentence\")\nWORKED_KEYS = (\"business_name\", \"holder_name\", \"registry_owner\", \"holder_and_owner_match\", \"expires_written_out\",\n               \"grace_period_last_day_written_out\", \"lapsed\", \"lapsed_from_written_out\", \"late_fee_usd\", \"action_worked_out\",\n               \"what_the_records_show\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef checked_read(listing, asked_for=\"\"):\n    \"\"\"The read of the month's renewal list, held to the month asked for and to the parts the list is written from. A\n    month with no licence on its list stops with the system's sentence.\"\"\"\n    listing = _loaded(listing)\n    if not isinstance(listing, dict) or not listing.get(\"month\"):\n        raise SystemExit(\"The read of the renewal list did not come back as the list of one month. %s\" % NOTHING)\n    if asked_for and listing[\"month\"] != asked_for:\n        raise SystemExit(\"The message names %s and the list that was read is of %s. %s\" % (asked_for, listing[\"month\"], NOTHING))\n    missing = [k for k in READ_KEYS if k not in listing]\n    missing += sorted({k for item in listing.get(\"items\") or [] for k in WORKED_KEYS if k not in (item.get(\"added_by_the_authority\") or {})})\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the list is written from. %s\" % (listing[\"month\"], \", \".join(missing), NOTHING))\n    if not listing[\"items\"]:\n        raise SystemExit(\"%s %s\" % (_sentence(listing[\"sentence\"]), NOTHING))\n    odd = [i[\"id\"] for i in listing[\"items\"] if i[\"added_by_the_authority\"][\"action_worked_out\"] not in ACTIONS]\n    if odd:\n        raise SystemExit(\"The read of %s gives an action the list does not know for %s. %s\" % (listing[\"month\"], \", \".join(odd), NOTHING))\n    return listing\n\n\ndef renewal_rows(listing):\n    \"\"\"One row for each licence, in the system's order, from the licence as issued and what the system worked out.\"\"\"\n    rows = []\n    for item in listing[\"items\"]:\n        w = item[\"added_by_the_authority\"]\n        shows = _sentence(w[\"what_the_records_show\"])\n        if w[\"late_fee_usd\"]:\n            shows += \" A renewal now bears the late fee of USD %s.\" % w[\"late_fee_usd\"]\n        rows.append({\"licence\": item[\"id\"],\n                     \"holder_and_kind\": _cell(\"%s %s; %s %s; %s\" % (item[\"holder_resident_id\"], w[\"holder_name\"], item[\"business_id\"],\n                                                                    w[\"business_name\"], item[\"kind\"])),\n                     \"expires\": _cell(w[\"expires_written_out\"]), \"last_day_of_grace\": _cell(w[\"grace_period_last_day_written_out\"]),\n                     \"what_the_records_show\": _cell(shows), \"proposed_action\": w[\"action_worked_out\"]})\n    return rows\n\n\ndef proposal(listing):\n    \"\"\"A record to settle first where any licence's action is records disagree; otherwise every licence has an action.\"\"\"\n    return SETTLE if any(i[\"added_by_the_authority\"][\"action_worked_out\"] == \"records disagree\" for i in listing[\"items\"]) else EVERY\n\n\ndef summary_lines(listing):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    lines = [\"%s, checked on %s. %s\" % (listing[\"month\"], listing[\"day_of_the_check\"], _sentence(listing[\"sentence\"]))]\n    shows = []\n    for item in listing[\"items\"]:\n        w = item[\"added_by_the_authority\"]\n        if w[\"action_worked_out\"] == \"records disagree\":\n            shows.append(\"%s to settle first: the licence names %s %s and the registry names the owner %s %s; neither is chosen.\" % (\n                item[\"id\"], item[\"holder_resident_id\"], w[\"holder_name\"], w[\"registry_owner\"].get(\"id\", \"\"), w[\"registry_owner\"].get(\"name\", \"\")))\n        elif w[\"lapsed\"]:\n            shows.append(\"%s has lapsed from %s.\" % (item[\"id\"], w[\"lapsed_from_written_out\"]))\n    lines.append(\" \".join(shows) or \"Every licence has an action.\")\n    settle = [i[\"id\"] for i in listing[\"items\"] if i[\"added_by_the_authority\"][\"action_worked_out\"] == \"records disagree\"]\n    lines.append(\"The licensing officer decides each action, sends the reminders and records any lapse%s.\" % (\n        \", and settles the record of %s first\" % \" and \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(listing):\n    \"\"\"The arguments of save_renewal_list, each field of the body by itself: the month the system read, the rows, the\n    proposal, the summary and the author.\"\"\"\n    listing = _loaded(listing)\n    return {\"month\": listing[\"month\"], \"rows\": renewal_rows(listing), \"proposal\": proposal(listing),\n            \"summary\": \"\\n\".join(summary_lines(listing)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nlisting = {{n_list_licences_for_renewal}}\nprint(json.dumps(save_body(checked_read(listing, \"$n_find_the_month.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_renewal_list
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"month": "$n_build_the_list.json.month", "rows": "$n_build_the_list.json.rows", "proposal": "$n_build_the_list.json.proposal", "summary": "$n_build_the_list.json.summary", "drafted_by": "$n_build_the_list.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_renewal_list (licensing system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Licence Renewal and Lapse Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Licence Renewal and Lapse Check (workflow form)\"\nHEADING = \"Draft renewal list. For the licensing officer. Not issued.\"\nEVERY = \"for the licensing officer, every licence has an action\"\nSETTLE = \"for the licensing officer, a record to settle first\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef renewal_rows(listing):\n    \"\"\"One row for each licence, in the system's order, from the licence as issued and what the system worked out.\"\"\"\n    rows = []\n    for item in listing[\"items\"]:\n        w = item[\"added_by_the_authority\"]\n        shows = _sentence(w[\"what_the_records_show\"])\n        if w[\"late_fee_usd\"]:\n            shows += \" A renewal now bears the late fee of USD %s.\" % w[\"late_fee_usd\"]\n        rows.append({\"licence\": item[\"id\"],\n                     \"holder_and_kind\": _cell(\"%s %s; %s %s; %s\" % (item[\"holder_resident_id\"], w[\"holder_name\"], item[\"business_id\"],\n                                                                    w[\"business_name\"], item[\"kind\"])),\n                     \"expires\": _cell(w[\"expires_written_out\"]), \"last_day_of_grace\": _cell(w[\"grace_period_last_day_written_out\"]),\n                     \"what_the_records_show\": _cell(shows), \"proposed_action\": w[\"action_worked_out\"]})\n    return rows\n\n\ndef proposal(listing):\n    \"\"\"A record to settle first where any licence's action is records disagree; otherwise every licence has an action.\"\"\"\n    return SETTLE if any(i[\"added_by_the_authority\"][\"action_worked_out\"] == \"records disagree\" for i in listing[\"items\"]) else EVERY\n\n\ndef summary_lines(listing):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    lines = [\"%s, checked on %s. %s\" % (listing[\"month\"], listing[\"day_of_the_check\"], _sentence(listing[\"sentence\"]))]\n    shows = []\n    for item in listing[\"items\"]:\n        w = item[\"added_by_the_authority\"]\n        if w[\"action_worked_out\"] == \"records disagree\":\n            shows.append(\"%s to settle first: the licence names %s %s and the registry names the owner %s %s; neither is chosen.\" % (\n                item[\"id\"], item[\"holder_resident_id\"], w[\"holder_name\"], w[\"registry_owner\"].get(\"id\", \"\"), w[\"registry_owner\"].get(\"name\", \"\")))\n        elif w[\"lapsed\"]:\n            shows.append(\"%s has lapsed from %s.\" % (item[\"id\"], w[\"lapsed_from_written_out\"]))\n    lines.append(\" \".join(shows) or \"Every licence has an action.\")\n    settle = [i[\"id\"] for i in listing[\"items\"] if i[\"added_by_the_authority\"][\"action_worked_out\"] == \"records disagree\"]\n    lines.append(\"The licensing officer decides each action, sends the reminders and records any lapse%s.\" % (\n        \", and settles the record of %s first\" % \" and \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(listing):\n    \"\"\"The arguments of save_renewal_list, each field of the body by itself: the month the system read, the rows, the\n    proposal, the summary and the author.\"\"\"\n    listing = _loaded(listing)\n    return {\"month\": listing[\"month\"], \"rows\": renewal_rows(listing), \"proposal\": proposal(listing),\n            \"summary\": \"\\n\".join(summary_lines(listing)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(listing, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    listing, saved = _loaded(listing), _loaded(saved)\n    body = save_body(listing)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The licensing system did not say that the renewal list of %s was saved. No reply was written. %s\"\n                         % (listing[\"month\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k != \"drafted_by\"}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved renewal list of %s, version %s, does not hold the renewal list that was built. No reply was \"\n                         \"written. Read the renewal lists of the month before relying on any of them.\" % (listing[\"month\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(listing) + [\n        \"Saved: version %s of the renewal list is saved as a draft. No licence was renewed and no lapse recorded.\" % draft[\"version\"],\n        \"\", HEADING, \"\", \"| # | Licence | Holder and kind | Expires | Last day of grace | What the records show | Mark |\",\n        \"|---|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s | %s |\" % (n, r[\"licence\"], r[\"holder_and_kind\"], r[\"expires\"], r[\"last_day_of_grace\"],\n                                                     r[\"what_the_records_show\"], r[\"proposed_action\"]) for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nlisting = {{n_list_licences_for_renewal}}\nsaved = {{n_save_renewal_list}}\nprint(render_reply(listing, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_month
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_month
+  target: n_list_licences_for_renewal
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_list_licences_for_renewal
+  target: n_build_the_list
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_list
+  target: n_save_renewal_list
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_renewal_list
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: report_id
+      type: text
+      label: Inspection report, for example INR-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_report
+  title: Find the report
+  kind: code
+  config:
+    language: python
+    code: "# Inspection Report Review, Code step 1: the one inspection report id in the message. The same text as find_report_id in step.py.\nimport re\n\nREPORT_ID = r\"\\bINR-\\d{4}\\b\"\nNOTHING = \"Nothing was prepared or saved.\"\n\n\ndef find_report_id(message):\n    \"\"\"The one inspection report id the message names, by one pattern from anywhere in it: a typed sentence, the bare\n    id, the builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run.\"\"\"\n    found = sorted({x.upper() for x in re.findall(REPORT_ID, str(message or \"\"), re.I)})\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one inspection report by its id, for example INR-5401. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.report_id: read both.\nmessage = r'''$trigger.message $trigger.report_id'''\nprint(find_report_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_inspection_report_review
+  title: Read the report
+  kind: tool
+  config:
+    args: '{"report_id": "$n_find_the_report.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_inspection_report_review (licensing system connection)
+  badge: null
+- id: n_build_the_follow_up
+  title: Build the follow up
+  kind: code
+  config:
+    language: python
+    code: "# Inspection Report Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Inspection Report Review (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nMANAGERS = {\"food\": \"the environmental health manager\", \"building\": \"the building control officer\"}\nSETTLE = (\"records disagree\", \"standard silent\")\nREAD_KEYS = (\"id\", \"kind\", \"premises_id\", \"business_id\", \"purpose\", \"findings\", \"added_by_the_authority\")\nWORKED_KEYS = (\"business_name\", \"premises_address\", \"inspector\", \"inspected_written_out\", \"filed_written_out\",\n               \"finding_measures\", \"findings_to_settle_first\", \"sentence\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the inspection report, held to the report asked for and to the parts the follow-up is written from:\n    every finding of the report has the system's measure.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the inspection report did not come back as one report. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the report that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_authority\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the follow-up is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    if case[\"kind\"] not in MANAGERS:\n        raise SystemExit(\"%s is a %s report, and the follow-up is written only for a food or a building report. %s\"\n                         % (case[\"id\"], case[\"kind\"], NOTHING))\n    measured = [m[\"finding_id\"] for m in worked[\"finding_measures\"]]\n    if not case[\"findings\"] or measured != [f[\"id\"] for f in case[\"findings\"]]:\n        raise SystemExit(\"The read of %s does not give the system's measure for each finding of the report. %s\" % (case[\"id\"], NOTHING))\n    return case\n\n\ndef _as_filed(finding):\n    \"\"\"The finding as filed: the note, any reading, the probe log or the photo record, and whether it was put right.\"\"\"\n    parts = [_plain(finding.get(\"note\")).rstrip(\".\")]\n    if finding.get(\"reading_c\") is not None:\n        parts.append(\"reading %s °C\" % finding[\"reading_c\"])\n    attached = finding.get(\"attachment\") or {}\n    if attached.get(\"kind\") == \"probe log\":\n        parts.append(\"probe log %s at %s, %s °C\" % (attached.get(\"reference\"), attached.get(\"time\"), attached.get(\"reading_c\")))\n    elif attached:\n        parts.append(\"%s %s, which shows %s\" % (attached.get(\"kind\"), attached.get(\"reference\"), _plain(attached.get(\"shows\"))))\n    if finding.get(\"put_right_during_inspection\"):\n        parts.append(\"put right during the inspection\")\n    return \"; \".join(p for p in parts if p) + \".\"\n\n\ndef _item(measure):\n    if measure[\"follow_up\"] == \"standard silent\" or not measure.get(\"standard_item\"):\n        return \"-\"\n    if measure[\"follow_up\"] == \"records disagree\":\n        return \"%s, no severity applied\" % measure[\"standard_item\"]\n    return \"%s, %s\" % (measure[\"standard_item\"], measure.get(\"severity\") or \"no severity given\")\n\n\ndef _earlier(measure):\n    if measure.get(\"repeat\") is None:\n        return \"-\"\n    named = [\"%s in %s on %s, %s\" % (e[\"finding_id\"], e[\"report_id\"], e[\"inspected_written_out\"],\n                                     \"inside the window\" if e[\"inside_the_window\"] else \"before the window\")\n             for e in measure[\"earlier_findings\"]] or [\"no earlier finding\"]\n    return \"; \".join(named + [\"the window starts %s\" % measure[\"repeat_window_starts_written_out\"],\n                              \"a repeat\" if measure[\"repeat\"] else \"not a repeat\"])\n\n\ndef follow_up_rows(case):\n    \"\"\"One row for each finding, in the report's order, from the finding as filed and the system's measure of it.\"\"\"\n    measures = {m[\"finding_id\"]: m for m in case[\"added_by_the_authority\"][\"finding_measures\"]}\n    rows = []\n    for finding in case[\"findings\"]:\n        m = measures[finding[\"id\"]]\n        rows.append({\"finding\": finding[\"id\"], \"what_the_report_shows\": _cell(\"%s %s\" % (_as_filed(finding), _sentence(m[\"sentence\"]))),\n                     \"standard_item_and_severity\": _cell(_item(m)), \"earlier_findings_here\": _cell(_earlier(m)),\n                     \"proposed_follow_up\": _plain(m[\"follow_up\"])})\n    return rows\n\n\ndef manager(case):\n    return MANAGERS[case[\"kind\"]]\n\n\ndef proposal(case):\n    \"\"\"For the manager of the report's kind: a finding to settle first, or every finding has a follow-up.\"\"\"\n    settle = any(m[\"follow_up\"] in SETTLE for m in case[\"added_by_the_authority\"][\"finding_measures\"])\n    return \"for %s, %s\" % (manager(case), \"a finding to settle first\" if settle else \"every finding has a follow-up\")\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    inspector = worked[\"inspector\"]\n    lines = [\"%s, a %s report: %s %s at %s, %s; inspected by %s %s, %s, on %s, filed %s; %s.\" % (\n        case[\"id\"], case[\"kind\"], case[\"business_id\"], worked[\"business_name\"], case[\"premises_id\"], worked[\"premises_address\"],\n        inspector[\"id\"], inspector[\"name\"], inspector[\"role\"], worked[\"inspected_written_out\"], worked[\"filed_written_out\"],\n        case[\"purpose\"]), _sentence(worked[\"sentence\"])]\n    why = {\"records disagree\": \"the records disagree\", \"standard silent\": \"no item covers it\"}\n    settle = [m for m in worked[\"finding_measures\"] if m[\"follow_up\"] in SETTLE]\n    lines.append(\"To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"finding_id\"], why[m[\"follow_up\"]]) for m in settle)\n                 if settle else \"Every finding has a follow-up.\")\n    lines.append(\"%s decides on each follow-up and considers any notice%s.\" % (\n        manager(case)[0].upper() + manager(case)[1:], \", and settles %s first\" % \" and \".join(m[\"finding_id\"] for m in settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_inspection_follow_up: the report's id, which the tool puts in the path, then each field of\n    the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"report_id\": case[\"id\"], \"rows\": follow_up_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_inspection_report_review}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_report.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_inspection_follow_up
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"report_id": "$n_find_the_report.result", "rows": "$n_build_the_follow_up.json.rows", "proposal": "$n_build_the_follow_up.json.proposal", "summary": "$n_build_the_follow_up.json.summary", "drafted_by": "$n_build_the_follow_up.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_inspection_follow_up (licensing system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Inspection Report Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Inspection Report Review (workflow form)\"\nMANAGERS = {\"food\": \"the environmental health manager\", \"building\": \"the building control officer\"}\nSETTLE = (\"records disagree\", \"standard silent\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef _as_filed(finding):\n    \"\"\"The finding as filed: the note, any reading, the probe log or the photo record, and whether it was put right.\"\"\"\n    parts = [_plain(finding.get(\"note\")).rstrip(\".\")]\n    if finding.get(\"reading_c\") is not None:\n        parts.append(\"reading %s °C\" % finding[\"reading_c\"])\n    attached = finding.get(\"attachment\") or {}\n    if attached.get(\"kind\") == \"probe log\":\n        parts.append(\"probe log %s at %s, %s °C\" % (attached.get(\"reference\"), attached.get(\"time\"), attached.get(\"reading_c\")))\n    elif attached:\n        parts.append(\"%s %s, which shows %s\" % (attached.get(\"kind\"), attached.get(\"reference\"), _plain(attached.get(\"shows\"))))\n    if finding.get(\"put_right_during_inspection\"):\n        parts.append(\"put right during the inspection\")\n    return \"; \".join(p for p in parts if p) + \".\"\n\n\ndef _item(measure):\n    if measure[\"follow_up\"] == \"standard silent\" or not measure.get(\"standard_item\"):\n        return \"-\"\n    if measure[\"follow_up\"] == \"records disagree\":\n        return \"%s, no severity applied\" % measure[\"standard_item\"]\n    return \"%s, %s\" % (measure[\"standard_item\"], measure.get(\"severity\") or \"no severity given\")\n\n\ndef _earlier(measure):\n    if measure.get(\"repeat\") is None:\n        return \"-\"\n    named = [\"%s in %s on %s, %s\" % (e[\"finding_id\"], e[\"report_id\"], e[\"inspected_written_out\"],\n                                     \"inside the window\" if e[\"inside_the_window\"] else \"before the window\")\n             for e in measure[\"earlier_findings\"]] or [\"no earlier finding\"]\n    return \"; \".join(named + [\"the window starts %s\" % measure[\"repeat_window_starts_written_out\"],\n                              \"a repeat\" if measure[\"repeat\"] else \"not a repeat\"])\n\n\ndef follow_up_rows(case):\n    \"\"\"One row for each finding, in the report's order, from the finding as filed and the system's measure of it.\"\"\"\n    measures = {m[\"finding_id\"]: m for m in case[\"added_by_the_authority\"][\"finding_measures\"]}\n    rows = []\n    for finding in case[\"findings\"]:\n        m = measures[finding[\"id\"]]\n        rows.append({\"finding\": finding[\"id\"], \"what_the_report_shows\": _cell(\"%s %s\" % (_as_filed(finding), _sentence(m[\"sentence\"]))),\n                     \"standard_item_and_severity\": _cell(_item(m)), \"earlier_findings_here\": _cell(_earlier(m)),\n                     \"proposed_follow_up\": _plain(m[\"follow_up\"])})\n    return rows\n\n\ndef manager(case):\n    return MANAGERS[case[\"kind\"]]\n\n\ndef proposal(case):\n    \"\"\"For the manager of the report's kind: a finding to settle first, or every finding has a follow-up.\"\"\"\n    settle = any(m[\"follow_up\"] in SETTLE for m in case[\"added_by_the_authority\"][\"finding_measures\"])\n    return \"for %s, %s\" % (manager(case), \"a finding to settle first\" if settle else \"every finding has a follow-up\")\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    inspector = worked[\"inspector\"]\n    lines = [\"%s, a %s report: %s %s at %s, %s; inspected by %s %s, %s, on %s, filed %s; %s.\" % (\n        case[\"id\"], case[\"kind\"], case[\"business_id\"], worked[\"business_name\"], case[\"premises_id\"], worked[\"premises_address\"],\n        inspector[\"id\"], inspector[\"name\"], inspector[\"role\"], worked[\"inspected_written_out\"], worked[\"filed_written_out\"],\n        case[\"purpose\"]), _sentence(worked[\"sentence\"])]\n    why = {\"records disagree\": \"the records disagree\", \"standard silent\": \"no item covers it\"}\n    settle = [m for m in worked[\"finding_measures\"] if m[\"follow_up\"] in SETTLE]\n    lines.append(\"To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"finding_id\"], why[m[\"follow_up\"]]) for m in settle)\n                 if settle else \"Every finding has a follow-up.\")\n    lines.append(\"%s decides on each follow-up and considers any notice%s.\" % (\n        manager(case)[0].upper() + manager(case)[1:], \", and settles %s first\" % \" and \".join(m[\"finding_id\"] for m in settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_inspection_follow_up: the report's id, which the tool puts in the path, then each field of\n    the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"report_id\": case[\"id\"], \"rows\": follow_up_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The licensing system did not say that the follow-up of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"report_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved follow-up of %s, version %s, does not hold the follow-up that was built. No reply was written. \"\n                         \"Read the follow-ups on the report before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the follow-up is saved as a draft. No notice was served and no visit booked.\" % draft[\"version\"],\n        \"\", \"Draft inspection follow-up. For %s. Not issued.\" % manager(case),\n        \"\", \"| # | Finding | What the report shows | Standard item and severity | Earlier findings here | Proposed follow-up |\",\n        \"|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s |\" % (n, r[\"finding\"], r[\"what_the_report_shows\"], r[\"standard_item_and_severity\"],\n                                                r[\"earlier_findings_here\"], r[\"proposed_follow_up\"]) for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_inspection_report_review}}\nsaved = {{n_save_inspection_follow_up}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_report
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_report
+  target: n_get_inspection_report_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_inspection_report_review
+  target: n_build_the_follow_up
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_follow_up
+  target: n_save_inspection_follow_up
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_inspection_follow_up
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

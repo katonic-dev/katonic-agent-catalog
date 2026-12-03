@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: application_id
+      type: text
+      label: Assistance application, for example HAA-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_application
+  title: Find the application
+  kind: code
+  config:
+    language: python
+    code: "# Benefit Eligibility Assessment, Code step 1: the one assistance application id in the message. The same text as find_application_id in step.py.\nimport re\n\nAPPLICATION_ID = r\"\\bHAA-\\d{4}\\b\"\nNOTHING = \"Nothing was prepared or saved.\"\n\n\ndef find_application_id(message):\n    \"\"\"The one application id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the\n    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run.\"\"\"\n    found = sorted({x.upper() for x in re.findall(APPLICATION_ID, str(message or \"\"), re.I)})\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one assistance application by its id, for example HAA-7101. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.application_id: read both.\nmessage = r'''$trigger.message $trigger.application_id'''\nprint(find_application_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_assistance_assessment
+  title: Read the application
+  kind: tool
+  config:
+    args: '{"application_id": "$n_find_the_application.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_assistance_assessment (benefits system connection)
+  badge: null
+- id: n_build_the_assessment
+  title: Build the assessment
+  kind: code
+  config:
+    language: python
+    code: "# Benefit Eligibility Assessment, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nPREMISES_ID = r\"\\s*\\(PRM-\\d+\\)\"\nAUTHOR = \"Benefit Eligibility Assessment (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nMET = \"for the benefits officer, the rules are met\"\nEVIDENCE = \"back to the applicant for evidence\"\nNOT_MET = \"for the benefits officer, a rule is not met\"\nDISAGREE = \"for the benefits officer, the records disagree\"\nSILENT = \"for the team leader, the rules do not cover it\"\nSTANDINGS = (\"met\", \"not met\", \"missing\", \"disagree\", \"rules silent\", \"does not apply\")\nREAD_KEYS = (\"id\", \"status\", \"applicant_resident_id\", \"household\", \"reason\", \"added_by_the_authority\")\nWORKED_KEYS = (\"applied_written_out\", \"kind_in_words\", \"household_members\", \"vulnerable_members\", \"amount_applied_for\", \"amount_awarded\",\n               \"rule_measures\", \"evidence_needed\", \"evidence_needed_sentence\", \"decision_due_written_out\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the application for assessment, held to the application asked for and to the parts the assessment\n    is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the assistance application did not come back as one application. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the application that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_authority\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the assessment is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    odd = [r.get(\"rule\") for r in worked[\"rule_measures\"] if r.get(\"standing\") not in STANDINGS]\n    if not worked[\"rule_measures\"] or odd:\n        raise SystemExit(\"The read of %s gives no rule, or a rule with a standing the assessment does not know: %s. %s\"\n                         % (case[\"id\"], \", \".join(map(str, odd)) or \"none\", NOTHING))\n    return case\n\n\ndef _flagged(case):\n    \"\"\"Each household member the registry flags as vulnerable, with the system's sentence for that member.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    flagged = {m[\"resident_id\"] for m in worked[\"vulnerable_members\"]}\n    return [m for m in worked.get(\"household_members\") or [] if m.get(\"resident_id\") in flagged and m.get(\"vulnerability\")]\n\n\ndef _row(rule, shows, source, mark):\n    return {\"rule\": _plain(rule), \"what_the_application_shows\": _cell(shows), \"source\": _cell(source), \"mark\": mark}\n\n\ndef assessment_rows(case):\n    \"\"\"Every row of the table, from the system's fields and sentences, in the order of the instructions.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    rows = [_row(\"Amount applied for\", \"%s, %s, %s. Amount awarded: %s.\" % (\n        worked[\"amount_applied_for\"], worked[\"kind_in_words\"], case[\"reason\"], worked[\"amount_awarded\"]), case[\"id\"], \"recorded\")]\n    for member in _flagged(case):\n        rows.append(_row(\"Vulnerable household member\", member[\"vulnerability_sentence\"], member[\"resident_id\"], \"recorded\"))\n    for measure in worked[\"rule_measures\"]:\n        rows.append(_row(\"%s %s\" % (measure[\"rule\"], measure[\"title\"]), _sentence(measure[\"sentence\"]), measure.get(\"source\"),\n                         measure[\"standing\"]))\n    return rows\n\n\ndef questions(case):\n    \"\"\"One numbered question for each item of evidence the system lists, in the system's words with the address in\n    words and no premises id; and one for each rule marked missing where the system lists no evidence.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    asks = [\"Please send %s.\" % re.sub(PREMISES_ID, \"\", _plain(item)).rstrip(\".\") for item in worked[\"evidence_needed\"]]\n    if not asks:\n        asks = [\"Please send what %s needs: %s\" % (m[\"rule\"], re.sub(PREMISES_ID, \"\", _sentence(m[\"sentence\"])))\n                for m in worked[\"rule_measures\"] if m[\"standing\"] == \"missing\"]\n    return [\"%d. %s\" % (n, ask) for n, ask in enumerate(asks, start=1)]\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' five proposals that holds. A row marked does not apply or recorded changes none.\"\"\"\n    marks = {m[\"standing\"] for m in case[\"added_by_the_authority\"][\"rule_measures\"]}\n    for mark, said in ((\"rules silent\", SILENT), (\"disagree\", DISAGREE), (\"missing\", EVIDENCE), (\"not met\", NOT_MET)):\n        if mark in marks:\n            return said\n    return MET\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved.\n    The applicant is named by the resident's id only.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    size = case[\"household\"].get(\"size\") or len(case[\"household\"].get(\"members\") or [])\n    lines = [\"%s from %s: %s, %s, applied %s, a household of %s; %s.\" % (\n        case[\"id\"], case[\"applicant_resident_id\"], worked[\"kind_in_words\"], case[\"reason\"], worked[\"applied_written_out\"],\n        size, case[\"status\"]),\n        \"Amount applied for: %s. Amount awarded: %s.\" % (worked[\"amount_applied_for\"], worked[\"amount_awarded\"])]\n    open_rules = [m for m in worked[\"rule_measures\"] if m[\"standing\"] not in (\"met\", \"does not apply\")]\n    shows = [\"%s %s: %s\" % (m[\"rule\"], m[\"standing\"], _sentence(m[\"sentence\"])) for m in open_rules] or [\n        \"Every rule is met by the system's measure.\"]\n    lines.append(\" \".join(shows + [\"The decision is due by %s.\" % worked[\"decision_due_written_out\"]]))\n    if worked[\"vulnerable_members\"]:\n        lines.append(\" \".join(_sentence(m[\"vulnerability_sentence\"]) for m in _flagged(case)))\n    decides = {MET: \"The benefits officer decides the application and any amount.\",\n               EVIDENCE: \"The applicant is asked for the evidence; the benefits officer decides once it is in.\",\n               NOT_MET: \"The benefits officer decides the application with the rule that is not met.\",\n               DISAGREE: \"The benefits officer settles which record is right; neither is chosen.\",\n               SILENT: \"The team leader decides how a case the rules do not cover is handled.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_eligibility_assessment: the application's id, which the tool puts in the path, then each\n    field of the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"application_id\": case[\"id\"], \"rows\": assessment_rows(case), \"questions_for_the_applicant\": questions(case),\n            \"proposal\": proposal(case), \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_assistance_assessment}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_application.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_eligibility_assessment
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"application_id": "$n_find_the_application.result", "rows": "$n_build_the_assessment.json.rows", "questions_for_the_applicant": "$n_build_the_assessment.json.questions_for_the_applicant", "proposal": "$n_build_the_assessment.json.proposal", "summary": "$n_build_the_assessment.json.summary", "drafted_by": "$n_build_the_assessment.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_eligibility_assessment (benefits system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Benefit Eligibility Assessment, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nPREMISES_ID = r\"\\s*\\(PRM-\\d+\\)\"\nAUTHOR = \"Benefit Eligibility Assessment (workflow form)\"\nHEADING = \"Draft eligibility assessment. For the benefits officer. Not issued.\"\nMET = \"for the benefits officer, the rules are met\"\nEVIDENCE = \"back to the applicant for evidence\"\nNOT_MET = \"for the benefits officer, a rule is not met\"\nDISAGREE = \"for the benefits officer, the records disagree\"\nSILENT = \"for the team leader, the rules do not cover it\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef _flagged(case):\n    \"\"\"Each household member the registry flags as vulnerable, with the system's sentence for that member.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    flagged = {m[\"resident_id\"] for m in worked[\"vulnerable_members\"]}\n    return [m for m in worked.get(\"household_members\") or [] if m.get(\"resident_id\") in flagged and m.get(\"vulnerability\")]\n\n\ndef _row(rule, shows, source, mark):\n    return {\"rule\": _plain(rule), \"what_the_application_shows\": _cell(shows), \"source\": _cell(source), \"mark\": mark}\n\n\ndef assessment_rows(case):\n    \"\"\"Every row of the table, from the system's fields and sentences, in the order of the instructions.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    rows = [_row(\"Amount applied for\", \"%s, %s, %s. Amount awarded: %s.\" % (\n        worked[\"amount_applied_for\"], worked[\"kind_in_words\"], case[\"reason\"], worked[\"amount_awarded\"]), case[\"id\"], \"recorded\")]\n    for member in _flagged(case):\n        rows.append(_row(\"Vulnerable household member\", member[\"vulnerability_sentence\"], member[\"resident_id\"], \"recorded\"))\n    for measure in worked[\"rule_measures\"]:\n        rows.append(_row(\"%s %s\" % (measure[\"rule\"], measure[\"title\"]), _sentence(measure[\"sentence\"]), measure.get(\"source\"),\n                         measure[\"standing\"]))\n    return rows\n\n\ndef questions(case):\n    \"\"\"One numbered question for each item of evidence the system lists, in the system's words with the address in\n    words and no premises id; and one for each rule marked missing where the system lists no evidence.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    asks = [\"Please send %s.\" % re.sub(PREMISES_ID, \"\", _plain(item)).rstrip(\".\") for item in worked[\"evidence_needed\"]]\n    if not asks:\n        asks = [\"Please send what %s needs: %s\" % (m[\"rule\"], re.sub(PREMISES_ID, \"\", _sentence(m[\"sentence\"])))\n                for m in worked[\"rule_measures\"] if m[\"standing\"] == \"missing\"]\n    return [\"%d. %s\" % (n, ask) for n, ask in enumerate(asks, start=1)]\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' five proposals that holds. A row marked does not apply or recorded changes none.\"\"\"\n    marks = {m[\"standing\"] for m in case[\"added_by_the_authority\"][\"rule_measures\"]}\n    for mark, said in ((\"rules silent\", SILENT), (\"disagree\", DISAGREE), (\"missing\", EVIDENCE), (\"not met\", NOT_MET)):\n        if mark in marks:\n            return said\n    return MET\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved.\n    The applicant is named by the resident's id only.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    size = case[\"household\"].get(\"size\") or len(case[\"household\"].get(\"members\") or [])\n    lines = [\"%s from %s: %s, %s, applied %s, a household of %s; %s.\" % (\n        case[\"id\"], case[\"applicant_resident_id\"], worked[\"kind_in_words\"], case[\"reason\"], worked[\"applied_written_out\"],\n        size, case[\"status\"]),\n        \"Amount applied for: %s. Amount awarded: %s.\" % (worked[\"amount_applied_for\"], worked[\"amount_awarded\"])]\n    open_rules = [m for m in worked[\"rule_measures\"] if m[\"standing\"] not in (\"met\", \"does not apply\")]\n    shows = [\"%s %s: %s\" % (m[\"rule\"], m[\"standing\"], _sentence(m[\"sentence\"])) for m in open_rules] or [\n        \"Every rule is met by the system's measure.\"]\n    lines.append(\" \".join(shows + [\"The decision is due by %s.\" % worked[\"decision_due_written_out\"]]))\n    if worked[\"vulnerable_members\"]:\n        lines.append(\" \".join(_sentence(m[\"vulnerability_sentence\"]) for m in _flagged(case)))\n    decides = {MET: \"The benefits officer decides the application and any amount.\",\n               EVIDENCE: \"The applicant is asked for the evidence; the benefits officer decides once it is in.\",\n               NOT_MET: \"The benefits officer decides the application with the rule that is not met.\",\n               DISAGREE: \"The benefits officer settles which record is right; neither is chosen.\",\n               SILENT: \"The team leader decides how a case the rules do not cover is handled.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_eligibility_assessment: the application's id, which the tool puts in the path, then each\n    field of the body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"application_id\": case[\"id\"], \"rows\": assessment_rows(case), \"questions_for_the_applicant\": questions(case),\n            \"proposal\": proposal(case), \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The benefits system did not say that the assessment of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"application_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved assessment of %s, version %s, does not hold the assessment that was built. No reply was \"\n                         \"written. Read the assessments on the application before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the assessment is saved as a draft. The application is unchanged and nothing was awarded.\" % draft[\"version\"],\n        \"\", HEADING, \"\", \"| # | Rule | What the application shows | Source | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"rule\"], r[\"what_the_application_shows\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    if body[\"questions_for_the_applicant\"]:\n        out += [\"\", \"Questions for the applicant\"] + body[\"questions_for_the_applicant\"]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_assistance_assessment}}\nsaved = {{n_save_eligibility_assessment}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_application
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_application
+  target: n_get_assistance_assessment
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_assistance_assessment
+  target: n_build_the_assessment
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_assessment
+  target: n_save_eligibility_assessment
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_eligibility_assessment
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
