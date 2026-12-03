@@ -60,7 +60,8 @@ def people(today: date) -> dict:
                ("performing authority", d_ahead(today, 300))),
         person("PER-3003", "Tomas Reddle", "instrument technician", ("performing authority", d_ahead(today, 2))),
         person("PER-3004", "Brid Hanlow", "safety technician", ("gas tester", d_ahead(today, 1))),
-        person("PER-3005", "Kaito Fenn", "electrical technician", ("performing authority", d_ahead(today, 220))),
+        person("PER-3005", "Kaito Fenn", "electrical technician", ("performing authority", d_ahead(today, 220)),
+               ("gas tester", d_ahead(today, 150))),
         person("PER-3006", "Marit Osgood", "operations technician", ("gas tester", d_ago(today, 4)),
                ("performing authority", d_ahead(today, 180))),
         person("PER-3007", "Dov Prentiss", "diving supervisor", ("performing authority", d_ahead(today, 365))),
@@ -111,12 +112,12 @@ def permits(today: date) -> dict:
                tests=[gas(at(today, -1, "08:15"), "PER-3006", 0, 20.8, 7)], tra="TRA-4103"),
         permit("PTW-4104", "hot work", "AST-2203", "production deck, pipe rack PR-2",
                "Grind and paint the corroded pipe rack steel", "PER-3001", at(today, -3, "08:00"), at(today, -3, "14:00"),
-               tester="PER-3004", tests=[gas(at(today, -3, "07:10"), "PER-3004", 0, 20.9, 0)], tra="TRA-4104"),
+               tester="PER-3005", tests=[gas(at(today, -3, "07:10"), "PER-3005", 0, 20.9, 0)], tra="TRA-4104"),
         permit("PTW-4110", "cold work", "AST-2203", "production deck, pipe rack PR-2",
                "Replace the cable tray brackets on the pipe rack", "PER-3003", at(today, -3, "06:00"), at(today, -3, "18:00"),
                tra="TRA-4110", status="live"),
         permit("PTW-4105", "cold work", "AST-2205", "export pump room", "Change the lubricating oil of export pump P-202",
-               "PER-3002", at(today, -2, "06:00"), at(today, -2, "20:00")),
+               "PER-3002", at(today, -5, "06:00"), at(today, -5, "20:00")),
         permit("PTW-4106", "diving support", "AST-2206", "subsea manifold SM-1",
                "Support a diving team inspecting the subsea manifold clamps", "PER-3007", at(today, -4, "07:00"),
                at(today, -4, "17:00"), tra="TRA-4106"),
@@ -194,6 +195,11 @@ def permit_requested(store, n: int):
     PTW-4102 with one isolation point not verified."""
     template = ("PTW-4101", "PTW-4102")[n % 2]
     new_id, r = _arrive(store, "permits", template, "PTW", 4170, n, {})
+    _later(r, 7 * (n + 1))  # a week on for each arrival, so that it overlaps no other permit
+    if r.get("gas_tester"):  # a gas tester whose competence is in date a week on
+        r["gas_tester"] = "PER-3005"
+        for t in r["gas_tests"]:
+            t["by"] = "PER-3005"
     return new_id, (f"A permit to work was requested: {new_id}, {r['permit_type']} on {r['asset_id']}, {r['description'].lower()}. "
                     f"Review permit to work {new_id}.")
 
@@ -204,6 +210,20 @@ def change_raised(store, n: int):
     template = ("MOC-3101", "MOC-3102")[n % 2]
     new_id, r = _arrive(store, "changes", template, "MOC", 3170, n, {})
     return new_id, f"A change was raised: {new_id}, {r['title'].lower()}. Review change {new_id}."
+
+
+def _later(value, days: int):
+    """Move every date and time of a record on by a number of days."""
+    from datetime import datetime, timedelta
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if isinstance(v, str) and len(v) == 16 and v[10:11] == "T":
+                value[k] = (datetime.fromisoformat(v) + timedelta(days=days)).isoformat(timespec="minutes")
+            else:
+                _later(v, days)
+    elif isinstance(value, list):
+        for v in value:
+            _later(v, days)
 
 
 EVENTS = {"permit-requested": permit_requested, "change-raised": change_raised}

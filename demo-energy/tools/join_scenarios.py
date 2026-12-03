@@ -1,6 +1,7 @@
 """Write SCENARIOS.md from the sections in scenarios/, one section for each system, in the order the systems are listed.
 
-Each system's section is kept in its own file so that a system can be changed without touching the others.
+Each system's section is kept in its own file, scenarios/<system>.md, and each agent's cases in a file of their own,
+scenarios/<system>.<number>-<agent>.md, so that an agent can be changed without touching the others.
 Run from the demo-energy folder:  py tools/join_scenarios.py
 A test fails when SCENARIOS.md is not what this script writes.
 """
@@ -33,6 +34,8 @@ def joined() -> str:
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8").strip()
+        for part in sorted(PARTS.glob(f"{system}.*.md"), key=lambda p: int(p.name.split(".")[1].split("-")[0])):
+            text += "\n\n" + part.read_text(encoding="utf-8").strip()
         title = text.splitlines()[0]
         if not title.startswith("## ") or f"(system: {system})" not in title:
             raise ValueError(f"scenarios/{system}.md must start with a line of the form '## <Title> (system: {system})'")
