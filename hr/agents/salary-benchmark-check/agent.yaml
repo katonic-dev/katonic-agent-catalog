@@ -1,0 +1,51 @@
+id: salary-benchmark-check
+name: Salary Benchmark Check
+pack: hr
+area: People records
+summary: >
+  For one salary proposal, a new hire's offer, a pay review or a promotion,
+  checks the proposed salary against the benchmark rules SB-1 to SB-5: the band
+  for the grade and the location, the full-time equivalent of a part-time
+  salary, where the salary sits against the band, and whether the grade proposed
+  agrees with the register, as the system works them out. It flags an
+  out-of-band salary with the amount over or under, shows both accounts where
+  the grade disagrees, and says where a band cannot be told. It prepares the
+  check for the reward manager. It sets, approves and changes no salary.
+
+type: workflow
+form: acting
+started_by: The reward manager or the person who proposed the salary, for one salary proposal, from Work Room, Automations
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's trigger sends one message with the salary proposal's id and
+# reads the reply. One read gives the proposal, the grade table's row, the
+# location's pay zone and, under what the company worked out, one row per check
+# with a standing and a sentence with the amounts, the case sentence and the
+# proposal the rules give. So the agent reads no band or rule apart.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a salary proposal checked against its band, and to save a draft check
+    operations:
+      - get_salary_benchmark
+      - save_salary_benchmark
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The reward manager decides on the salary, out of band or not. The agent proposes no figure and approves nothing.
+  - Where the grade proposed and the register disagree, the agent shows each account after its record and chooses neither. The reward manager settles it.
+  - Where a location holds no pay factor, or a contract share is not recorded, the agent says the band cannot be told and makes up no band.
+  - The agent compares a salary only with its band, never by age, sex, family, health or any other protected trait.
+
+# Saving a check is a draft kept on the salary proposal with its author, a time
+# and a version number. It sets and changes no salary.
+changes:
+  - {tool: save_salary_benchmark, waits_for_approval: false}

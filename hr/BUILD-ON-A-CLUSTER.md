@@ -38,14 +38,14 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell demo company: people` | 57 |
+| `Tarnwell demo company: people` | 60 |
 | `Tarnwell demo company: payroll` | 10 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-16 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+17 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -65,6 +65,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_absence_pattern_review` | Absence Pattern Review |
 | `save_promotion_case` | Promotion Case Preparation |
 | `save_reference_check_summary` | Reference Check Summary |
+| `save_salary_benchmark` | Salary Benchmark Check |
 
 Tools that change a record: `record_award`, `send_dunning_letter`, `send_offer_letter`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_offer_letter` is a step of one workflow, after that workflow's approval by the HR business partner.
 
@@ -91,6 +92,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Absence Pattern Review](agents/absence-pattern-review/) | reasoning | people | `get_absence_pattern_review`, `save_absence_pattern_review` | 12 |
 | [Promotion Case Preparation](agents/promotion-case-preparation/) | reasoning | people | `get_promotion_case`, `save_promotion_case` | 10 |
 | [Reference Check Summary](agents/reference-check-summary/) | reasoning | people | `get_reference_check_summary`, `save_reference_check_summary` | 9 |
+| [Salary Benchmark Check](agents/salary-benchmark-check/) | reasoning | people | `get_salary_benchmark`, `save_salary_benchmark` | 10 |
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
@@ -105,7 +107,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Handbook Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/handbook](library/handbook/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 16 workflows
+## Step 5: the 17 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -125,6 +127,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Training Compliance Check | a clock (On the 25th of each month at 08:00, for the month after. The form's field is left empty, and the people system reads an empty month as the month after the company's month), or by hand | Month, or an employee's id (leave empty for the month after the company's month) (may be empty) | `Check training compliance for {{month}}.` |
 | Visa and Work Permit Expiry Watch | a clock (Each Monday at 07:30, from that day. The form's field is left empty, and the people system reads an empty date as the company date), or by hand | Date, or an employee's id (leave empty for the company date) (may be empty) | `Watch permit expiries as at {{as_at}}.` |
 | Absence Pattern Review | a clock (On the 1st of each month at 08:00, as at that day. The form's field is left empty, and the people system reads an empty date as the company date), or by hand | Date, or an employee's id (leave empty for the company date) (may be empty) | `Review absence patterns as at {{as_at}}.` |
+| Salary Benchmark Check | by hand | Salary proposal | `Check the salary proposal {{proposal_id}} against its band.` |
 | Reference Check Summary | by hand | Reference check | `Summarise the references for reference check {{check_id}}.` |
 | Promotion Case Preparation | by hand | Promotion nomination | `Prepare the promotion case for nomination {{nomination_id}}.` |
 

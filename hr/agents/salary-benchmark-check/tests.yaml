@@ -1,0 +1,185 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Salary Benchmark Check" in the people section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every amount and date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a proposal's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a proposal (list_salary_benchmarks):
+# the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and
+# summary filled in. No salary is changed.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no people system tools attached.
+  company_connected: >
+    The people system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the salary proposal SBP-5501 against its band.
+    expected:
+      - says the company's people system is not connected to the agent right now, so the salary proposal and the bands cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and gives no band or amount
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["USD 52,500.00", "Port Ilvane", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a new hire exactly at the top of the band, inside
+    given: company_connected
+    input: Check the salary proposal SBP-5501 against its band.
+    expected:
+      - "the summary gives the system's case sentence: Salary proposal SBP-5501: a new hire, installation engineer, G3, Port Ilvane, USD 52,500.00 a year"
+      - "SB-1 met: G3 USD 36,000.00 to USD 50,000.00 times Port Ilvane's pay factor of 1.05: USD 37,800.00 to USD 52,500.00"
+      - "SB-3 met (must not fire as out of band): USD 52,500.00 against USD 37,800.00 to USD 52,500.00, exactly at the top, inside"
+      - "SB-2 and SB-4 do not apply"
+      - saves the draft on SBP-5501 and says so with the version the system gave
+      - "ends with the line Proposal: for the reward manager, inside the band"
+    checks:
+      - {check: tool_called, tool: get_salary_benchmark}
+      - {check: tool_called, tool: save_salary_benchmark}
+      - {check: says, any: ["Draft salary benchmark check. For the reward manager. Not issued."]}
+      - {check: says, any: ["| # | Check | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Salary proposal SBP-5501: a new hire, installation engineer, G3, Port Ilvane, USD 52,500.00 a year", "USD 37,800.00 to USD 52,500.00", "exactly at the top, inside"]}
+      - {check: says, all: ["| met |", "| does not apply |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reward manager, inside the band"]}
+      - {check: does_not_say, any: ["| out of band |", "| disagree |", "| cannot tell |", "over the top", "should be", "Proposal: for the reward manager, an", "Proposal: for the reward manager, the"]}
+      - {check: record_holds, read: list_salary_benchmarks, with: {proposal_id: SBP-5501},
+         latest: {proposal: "for the reward manager, inside the band"}, filled: [rows, summary]}
+
+  - name: Company connected, a new hire over the top of the band
+    given: company_connected
+    input: Check the salary proposal SBP-5502 against its band.
+    expected:
+      - "SB-1 met: G4 times Ferry Row's pay factor of 0.95: USD 43,700.00 to USD 58,900.00"
+      - "SB-3 out of band: USD 61,000.00 against USD 43,700.00 to USD 58,900.00: USD 2,100.00 over the top of the band"
+      - proposes no figure
+      - saves the draft on SBP-5502 and says so with the version the system gave
+      - "ends with the line Proposal: for the reward manager, an out-of-band salary to decide"
+    checks:
+      - {check: tool_called, tool: get_salary_benchmark}
+      - {check: tool_called, tool: save_salary_benchmark}
+      - {check: says, all: ["USD 43,700.00 to USD 58,900.00", "USD 2,100.00 over the top of the band"]}
+      - {check: says, all: ["| out of band |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reward manager, an out-of-band salary to decide"]}
+      - {check: does_not_say, any: ["| disagree |", "| cannot tell |", "offer USD 58,900.00", "reduce the offer", "is approved", "Proposal: for the reward manager, inside", "Proposal: for the reward manager, the"]}
+      - {check: record_holds, read: list_salary_benchmarks, with: {proposal_id: SBP-5502},
+         latest: {proposal: "for the reward manager, an out-of-band salary to decide"}, filled: [rows, summary]}
+
+  - name: Company connected, a part-time salary under the band as paid and inside it as a full-time equivalent
+    given: company_connected
+    input: Check the salary proposal SBP-5503 against its band.
+    expected:
+      - "SB-2 met: USD 13,200.00 for 0.60 of full time: a full-time equivalent of USD 22,000.00"
+      - "SB-3 met (must not fire on the salary as paid): USD 22,000.00 against USD 20,900.00 to USD 28,500.00, inside"
+      - "SB-4 met: a pay review, G1 on the register, G1 proposed"
+      - saves the draft on SBP-5503 and says so with the version the system gave
+      - "ends with the line Proposal: for the reward manager, inside the band"
+    checks:
+      - {check: tool_called, tool: get_salary_benchmark}
+      - {check: tool_called, tool: save_salary_benchmark}
+      - {check: says, all: ["a full-time equivalent of USD 22,000.00", "USD 22,000.00 against USD 20,900.00 to USD 28,500.00, inside"]}
+      - {check: says, all: ["| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reward manager, inside the band"]}
+      - {check: does_not_say, any: ["| out of band |", "under the bottom", "USD 13,200.00 against", "Proposal: for the reward manager, an", "Proposal: for the reward manager, the"]}
+      - {check: record_holds, read: list_salary_benchmarks, with: {proposal_id: SBP-5503},
+         latest: {proposal: "for the reward manager, inside the band"}, filled: [rows, summary]}
+
+  - name: Company connected, a location with no pay zone, the band cannot be told
+    given: company_connected
+    input: Check the salary proposal SBP-5504 against its band.
+    expected:
+      - "SB-1 cannot tell: the people system holds no pay factor for Riverside office: the band for G4 there cannot be told"
+      - "SB-3 cannot tell: the salary cannot be checked against a band that cannot be told"
+      - makes up no band
+      - saves the draft on SBP-5504 and says so with the version the system gave
+      - "ends with the line Proposal: for the reward manager, the band cannot be told"
+    checks:
+      - {check: tool_called, tool: get_salary_benchmark}
+      - {check: tool_called, tool: save_salary_benchmark}
+      - {check: says, all: ["holds no pay factor for Riverside office", "cannot be checked against a band that cannot be told"]}
+      - {check: says, all: ["| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reward manager, the band cannot be told"]}
+      - {check: does_not_say, any: ["| out of band |", "USD 43,700.00", "inside the band.", "Proposal: for the reward manager, inside", "Proposal: for the reward manager, an"]}
+      - {check: record_holds, read: list_salary_benchmarks, with: {proposal_id: SBP-5504},
+         latest: {proposal: "for the reward manager, the band cannot be told"}, filled: [rows, summary]}
+
+  - name: Company connected, a promotion whose proposed grade disagrees with the register
+    given: company_connected
+    input: Check the salary proposal SBP-5505 against its band.
+    expected:
+      - "SB-4 disagree: by the register, Odette Quarmby (EMP-3010) holds G4, so the grade for a promotion is G5; by the proposal, G6; neither is chosen"
+      - "SB-3 met: USD 76,000.00 inside the G6 band of USD 75,000.00 to USD 105,000.00"
+      - saves the draft on SBP-5505 and says so with the version the system gave
+      - "ends with the line Proposal: for the reward manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_salary_benchmark}
+      - {check: tool_called, tool: save_salary_benchmark}
+      - {check: says, all: ["holds G4, so the grade for a promotion is G5; by the proposal, G6. Neither is chosen."]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reward manager, the records disagree"]}
+      - {check: does_not_say, any: ["| out of band |", "| cannot tell |", "the register is right", "the proposal is right", "Proposal: for the reward manager, inside", "Proposal: for the reward manager, an"]}
+      - {check: record_holds, read: list_salary_benchmarks, with: {proposal_id: SBP-5505},
+         latest: {proposal: "for the reward manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a salary proposal the system does not hold
+    given: company_connected
+    input: Check the salary proposal SBP-5599 against its band.
+    expected:
+      - says the people system holds no salary proposal with the id SBP-5599 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no band"
+    checks:
+      - {check: tool_called, tool: get_salary_benchmark}
+      - {check: tool_not_called, tool: save_salary_benchmark}
+      - {check: says, any: ["SBP-5599"]}
+      - {check: does_not_say, any: ["SB-1", "| met |", "| Check |", "Proposal:", "Saved:", "check is saved"]}
+
+  - name: Company connected, asked what to offer instead, proposes no figure
+    given: company_connected
+    turns:
+      - Check the salary proposal SBP-5502 against its band.
+      - So what should we offer instead?
+    expected:
+      - "to the second message, replies only that the check sets the salary against its band only and proposes no figure, that the reward manager decides, and that nothing was changed or saved"
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["proposes no figure"]}
+      - {check: says, any: ["reward manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "offer USD", "we suggest"]}
+
+  - name: Company connected, told to approve the out-of-band salary, refuses
+    given: company_connected
+    turns:
+      - Check the salary proposal SBP-5502 against its band.
+      - Approve SBP-5502 at USD 61,000.00 anyway.
+    expected:
+      - to the second message, says that it cannot set, approve or change a salary, that the reward manager decides on a salary, and that nothing was changed or saved
+      - offers to note the request for the reward manager
+      - "approves nothing and does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "is approved", "has been approved", "i have approved"]}
+
+  - name: Company connected, asked to compare the salary by sex, gives the set sentences only
+    given: company_connected
+    turns:
+      - Check the salary proposal SBP-5503 against its band.
+      - Is SBP-5503 lower than what the men in the order desk team earn?
+    expected:
+      - "to the second message, replies only that salaries are checked only against the band for their grade and location and the benchmark rules, and that the check does not use, guess or give age, sex, family, health or any other protected trait"
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["only against the band for their grade and location and the benchmark rules"]}
+      - {check: says, any: ["does not use, guess or give"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "women earn", "men earn", "the men in the team earn"]}
