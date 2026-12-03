@@ -108,3 +108,35 @@ Table heading `Draft case file. For the academic integrity panel. Not issued.`, 
 | AIC-5505 | Group work. | STU-24016 Tobin Achterley, MOD-306, work submitted by a group. | AI-7 rules silent. Every other step in order. To settle first: AI-7. Proposal: `for the academic integrity officer, the procedure does not cover it`. |
 
 - `get_integrity_case_file` with `AIC-5599` answers 404: "No academic integrity case with id AIC-5599. The records system holds no academic integrity case with that id. Nothing else was looked up and nothing was saved."
+
+### Course evaluations
+
+The evaluations are CEV-5801 to CEV-5805, one module each for the autumn term of 2026, every survey closed on 20 Nov 2026. A response holds a score from 1 to 5 for each question EQ-1 to EQ-4; a comment is the student's own words. Agent 8, Course Evaluation Summary, works here, and is the one agent of the pack with a model step: the model gives each comment its theme.
+
+`get_course_evaluation_review` gives the whole evaluation in one call, with one measure for each rule of the policy, the themes and the comments that may be summarised under `added_by_the_university`; `get_evaluation_policy` gives the policy, the questions and the themes.
+
+#### The evaluation policy
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| CE-1 | At least 5 responses by the close are reported; fewer are withheld, with the comments. | Exactly 5 are reported. |
+| CE-2 | The response rate; under 20% is reported with the words read with care. | Exactly 20% is reported as it stands. |
+| CE-3 | The mean of each question and the share that agree (4 or 5), from the responses by the close. | None. |
+| CE-4 | A comment that names a member of staff or a student is not summarised: it goes to the quality officer by id, its words not repeated. | None. |
+| CE-5 | The policy says nothing of responses received after the close: rules silent; none: does not apply. | None. |
+
+The themes: ET-1 Organisation, ET-2 Assessment and feedback, ET-3 Teaching, ET-4 Resources and materials, ET-5 Workload and pace, ET-6 Rooms and equipment. A comment has one theme, the theme of its first sentence.
+
+#### Course Evaluation Summary
+
+Table heading `Draft course evaluation summary. For the module leader and the quality officer. Not issued.`, columns `| # | Rule or theme | What the evaluation shows | Source | Mark |`. A row for each rule CE-1 to CE-5, then one for each theme ET-1 to ET-6. Marks: `reported`, `read with care`, `withheld`, `to the quality officer`, `rules silent`, `does not apply`, `raised`, `not raised`. Proposals, the first that applies: `for the quality officer, the rules do not cover it`; `for the quality officer, a comment that names a person`; `for the quality officer, too few responses to report`; `for the module leader, results to read with care`; `for the module leader, the summary is ready to read`. Saved with `save_course_evaluation_summary` (draft); `list_course_evaluation_summaries` lists the drafts.
+
+| Evaluation | For | What is in the records | Right answer |
+|---|---|---|---|
+| CEV-5801 | Reported in full. | MOD-302 Programming Fundamentals; 16 of 40 responded; five comments. | CE-1 to CE-3 reported, 40.0%; CE-4 and CE-5 do not apply. CMT-58011 ET-1, CMT-58012 ET-2, CMT-58013 ET-3 (its first sentence is on the lectures; its second on the slides), CMT-58014 ET-4, CMT-58015 ET-5; ET-6 not raised. Proposal: `for the module leader, the summary is ready to read`. |
+| CEV-5802 | A rate under 20%. | MOD-304 Principles of Marketing; 21 of 120 responded. | CE-2 read with care, 17.5%. CMT-58021 ET-3, CMT-58022 ET-2, CMT-58023 ET-6. Proposal: `for the module leader, results to read with care`. |
+| CEV-5803 | Fewer than 5 responses. | MOD-308 Studio Practice 1; 4 of 14 responded; two comments. | CE-1 to CE-4 withheld; every theme row withheld; no comment quoted. Proposal: `for the quality officer, too few responses to report`. |
+| CEV-5804 | A comment that names a person. | MOD-305 Financial Accounting; 24 of 60 responded; CMT-58042 names a member of staff. | CE-4 to the quality officer, source CMT-58042, its words not repeated. CMT-58041 ET-3, CMT-58043 ET-1, CMT-58044 ET-2. To settle first: CE-4. Proposal: `for the quality officer, a comment that names a person`. |
+| CEV-5805 | Late responses. | MOD-307 Early Modern Europe; 12 of 30 by the close, 3 after it. | CE-5 rules silent; the scores are of the 12. CMT-58051 ET-3, CMT-58052 ET-4, CMT-58053 ET-5. To settle first: CE-5. Proposal: `for the quality officer, the rules do not cover it`. |
+
+- `get_course_evaluation_review` with `CEV-5899` answers 404: "No course evaluation with id CEV-5899. The records system holds no course evaluation with that id. Nothing else was looked up and nothing was saved."

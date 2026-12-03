@@ -184,8 +184,9 @@ def who(d: dict, ident: str | None) -> str:
 from .seed_attendance import build_attendance  # noqa: E402
 from .seed_extensions import build_extensions  # noqa: E402
 from .seed_integrity import build_integrity  # noqa: E402
+from .seed_evaluations import build_evaluations  # noqa: E402
 
-PARTS: list = [build_register, build_attendance, build_extensions, build_integrity]
+PARTS: list = [build_register, build_attendance, build_extensions, build_integrity, build_evaluations]
 
 
 def build_records(today: date) -> dict:
