@@ -1,0 +1,31 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a clock starts it. It is built once, as the
+# fixed steps of workflow/ (see workflow/README.md): a Code step takes the case from the message, a Tool step reads
+# it, a Code step checks the read and builds the draft, a Tool step saves it, and a Code step writes the reply. There
+# is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Win and Loss Review
+agent: win-and-loss-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews the deals closed won and lost in one month that has ended by the rules WL-1 to WL-8, saves it as a draft and returns it for the sales director.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for this
+  schedule:
+    in_words: On the first day of each month at 07:00, for the month just ended. A schedule carries fixed values and cannot name the month before, so it carries the words last month in the form's field, and the sales system reads them as the month before the company's date and names it. Staff starting it by hand give the month as the year, a hyphen and two digits, for example 2026-01.
+    cron: "0 7 1 * *"
+form:
+  - {id: month, label: "Month (2026-01) or last month", kind: text, required: true, example: 2026-01}
+message: "Review the wins and losses of {{month}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (WLR-2026-01, WLR-2026-02, WLR-2026-03, WLR-2026-04, WLR-2026-10). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with list_win_loss_reviews, and no other record changed.
+  - Started once with the case of the test the system does not hold. The run ends at the step that reads the case, with the system's own words, and nothing is saved.
+  - Started once with a message that names no case. The run ends at its first step, before any read, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow has no model step, so no tier and no temperature are set on any step.
+  - One real start by the clock. Record which schedule started, when, the value it carried and the run it made. Then pause the schedules.
+  - After every publish, check that a paused schedule is still paused.
