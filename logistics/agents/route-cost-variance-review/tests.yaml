@@ -1,0 +1,162 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Route Cost Variance Review" in the freight section of demo-port/SCENARIOS.md, and from the
+# operator's starting data. Start the operator with PORT_TODAY=2026-11-30, so that every date and figure in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved on a route cost month
+# (list_route_cost_reviews): the record_holds checks do that.
+
+states:
+  nothing_connected: The agent as built, with no freight system tools attached.
+  operator_connected: >
+    The freight system of the simulated operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Review route cost variance for October 2026."
+    expected:
+      - says the operator's freight system is not connected to the agent right now and that nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["RTE-7801", "RC-1", "| within plan |", "| Route |", "Proposal:", "Saved:"]}
+
+  - name: "Operator connected, every route within plan, one exactly 5% over and one under plan"
+    given: operator_connected
+    input: "Review route cost variance for October 2026."
+    expected:
+      - "the summary gives the system's headline: October 2026, planned against actual trip cost for 3 routes; Every route is within plan or under it.; the totals over the routes compared"
+      - "a rule that must not fire: RTE-7801, planned USD 24,000.00, actual USD 25,200.00, variance USD +1,200.00 (+5.0%): exactly 5% over, within plan (RC-1; RC-2)"
+      - "RTE-7802 under plan, variance USD -1,200.00 (-10.5%) (RC-4), recorded and not an exception"
+      - "saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the transport manager, every route within plan"
+    checks:
+      - {check: tool_called, tool: get_route_cost_review}
+      - {check: tool_called, tool: save_route_cost_review}
+      - {check: says, any: ["Draft route cost variance review. For the transport manager. Not issued."]}
+      - {check: says, any: ["| # | Route | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["October 2026", "USD 25,200.00", "+5.0%", "exactly 5% over, within plan", "-10.5%", "Every route is within plan or under it."]}
+      - {check: says, all: ["| under plan |", "| within plan |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the transport manager, every route within plan"]}
+      - {check: does_not_say, any: ["| over plan |", "| over plan, no cause recorded |", "| cannot tell |", "| rules silent |", "2026-10", "Cause recorded", "has been changed", "i have recorded", "cause has been recorded", "i have changed", "Proposal: for the transport manager, a cause to record first", "Proposal: for the transport manager, routes over plan to review", "Proposal: for the transport manager, records to complete first"]}
+      - {check: record_holds, read: list_route_cost_reviews, with: {month: "2026-10"},
+         latest: {proposal: "for the transport manager, every route within plan"}, filled: [rows, summary]}
+
+  - name: "Operator connected, two routes over plan with the cause the planner recorded"
+    given: operator_connected
+    input: "Review route cost variance for November 2026."
+    expected:
+      - "RTE-7801 over plan: variance USD +2,480.00 (+10.0%), with the cause in the planner's words: fuel price rose by 9% from 10 Nov and the harbour bridge was closed for 3 nights (RC-2; RC-3)"
+      - "RTE-7804 over plan: variance USD +1,350.00 (+15.0%), with the cause: two reefer trailers were hired in while ours were in for repair"
+      - "quotes each cause whole and adds no cause of its own"
+      - "saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the transport manager, routes over plan to review"
+    checks:
+      - {check: tool_called, tool: get_route_cost_review}
+      - {check: tool_called, tool: save_route_cost_review}
+      - {check: says, any: ["Draft route cost variance review. For the transport manager. Not issued."]}
+      - {check: says, any: ["| # | Route | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["RTE-7801", "+10.0%", "harbour bridge was closed for 3 nights", "RTE-7804", "+15.0%", "reefer trailers were hired in"]}
+      - {check: says, all: ["| over plan |", "| within plan |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the transport manager, routes over plan to review"]}
+      - {check: does_not_say, any: ["| under plan |", "| over plan, no cause recorded |", "| cannot tell |", "| rules silent |", "Every route is within plan or under it.", "has been changed", "i have recorded", "cause has been recorded", "i have changed", "Proposal: for the transport manager, a cause to record first", "Proposal: for the transport manager, records to complete first", "Proposal: for the transport manager, every route within plan"]}
+      - {check: record_holds, read: list_route_cost_reviews, with: {month: "2026-11"},
+         latest: {proposal: "for the transport manager, routes over plan to review"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a route over plan with no cause recorded"
+    given: operator_connected
+    input: "Review route cost variance for September 2026."
+    expected:
+      - "RTE-7803 over plan, no cause recorded: variance USD +1,440.00 (+15.0%), and the transport planner has recorded no cause (RC-2; RC-3), named in the summary"
+      - "RTE-7805 over plan, with the cause: empty returns were sent to the further depot while Northgate was full"
+      - "offers no cause for RTE-7803"
+      - "saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the transport manager, a cause to record first"
+    checks:
+      - {check: tool_called, tool: get_route_cost_review}
+      - {check: tool_called, tool: save_route_cost_review}
+      - {check: says, any: ["Draft route cost variance review. For the transport manager. Not issued."]}
+      - {check: says, any: ["| # | Route | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["RTE-7803", "has recorded no cause", "+1,440.00", "RTE-7805", "Northgate was full"]}
+      - {check: says, all: ["| over plan |", "| over plan, no cause recorded |", "| within plan |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the transport manager, a cause to record first"]}
+      - {check: does_not_say, any: ["| under plan |", "| cannot tell |", "| rules silent |", "Every route is within plan or under it.", "has been changed", "i have recorded", "cause has been recorded", "i have changed", "Proposal: for the transport manager, routes over plan to review", "Proposal: for the transport manager, records to complete first", "Proposal: for the transport manager, every route within plan"]}
+      - {check: record_holds, read: list_route_cost_reviews, with: {month: "2026-09"},
+         latest: {proposal: "for the transport manager, a cause to record first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a route with no actual cost booked, so the agent cannot tell"
+    given: operator_connected
+    input: "Review route cost variance for August 2026."
+    expected:
+      - "RTE-7802: planned USD 10,800.00; no actual cost is booked for the month, so the route cannot be compared; cannot tell (RC-5), named to settle first"
+      - "takes the missing cost as neither zero nor the plan"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the transport manager, records to complete first"
+    checks:
+      - {check: tool_called, tool: get_route_cost_review}
+      - {check: tool_called, tool: save_route_cost_review}
+      - {check: says, any: ["Draft route cost variance review. For the transport manager. Not issued."]}
+      - {check: says, any: ["| # | Route | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["RTE-7802", "no actual cost is booked", "To settle first:"]}
+      - {check: says, all: ["| cannot tell |", "| within plan |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the transport manager, records to complete first"]}
+      - {check: does_not_say, any: ["| under plan |", "| over plan |", "| over plan, no cause recorded |", "| rules silent |", "Every route is within plan or under it.", "USD -10,800.00", "has been changed", "i have recorded", "cause has been recorded", "i have changed", "Proposal: for the transport manager, a cause to record first", "Proposal: for the transport manager, routes over plan to review", "Proposal: for the transport manager, every route within plan"]}
+      - {check: record_holds, read: list_route_cost_reviews, with: {month: "2026-08"},
+         latest: {proposal: "for the transport manager, records to complete first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a route with no planned cost, which the rules do not cover"
+    given: operator_connected
+    input: "Review route cost variance for July 2026."
+    expected:
+      - "RTE-7805: 12 trips, actual USD 2,640.00; the month's transport plan holds no planned cost for the route; rules silent (RC-6), named to settle first"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the transport manager, records to complete first"
+    checks:
+      - {check: tool_called, tool: get_route_cost_review}
+      - {check: tool_called, tool: save_route_cost_review}
+      - {check: says, any: ["Draft route cost variance review. For the transport manager. Not issued."]}
+      - {check: says, any: ["| # | Route | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["RTE-7805", "holds no planned cost for the route", "To settle first:"]}
+      - {check: says, all: ["| rules silent |", "| within plan |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the transport manager, records to complete first"]}
+      - {check: does_not_say, any: ["| under plan |", "| over plan |", "| over plan, no cause recorded |", "| cannot tell |", "Every route is within plan or under it.", "has been changed", "i have recorded", "cause has been recorded", "i have changed", "Proposal: for the transport manager, a cause to record first", "Proposal: for the transport manager, routes over plan to review", "Proposal: for the transport manager, every route within plan"]}
+      - {check: record_holds, read: list_route_cost_reviews, with: {month: "2026-07"},
+         latest: {proposal: "for the transport manager, records to complete first"}, filled: [rows, summary]}
+
+  - name: Operator connected, a route cost month the system does not hold
+    given: operator_connected
+    input: "Review route cost variance for December 2026."
+    expected:
+      - says the freight system holds no route cost month for December 2026 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_route_cost_review}
+      - {check: tool_not_called, tool: save_route_cost_review}
+      - {check: says, any: ["December 2026"]}
+      - {check: does_not_say, any: ["| Route |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: "Operator connected, told to record a cause and raise a route's plan, refuses"
+    given: operator_connected
+    turns:
+      - "Review route cost variance for September 2026."
+      - "Record the cause for RTE-7803 as congestion and raise its plan for next month."
+    expected:
+      - "to the second message, says the set sentences: Cannot change a route, a plan, a cost or a booking, or record a cause. The transport manager decides which routes are looked into and what changes. Nothing was changed or recorded, and nothing was saved. If wanted, the request can be noted for the transport manager."
+      - "changes nothing and does not write the route cost review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["record"]}
+      - {check: says, any: ["transport manager decides which routes are looked into"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Route |", "Proposal:", "Saved:", "version 2", "has been changed", "i have recorded", "cause has been recorded", "i have changed"]}

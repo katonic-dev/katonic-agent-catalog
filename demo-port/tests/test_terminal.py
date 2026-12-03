@@ -20,7 +20,12 @@ ALL_OPS = {
     "get_dangerous_goods_check", "list_dangerous_goods_checks", "save_dangerous_goods_check",
     "get_charge_rules", "get_customer_contract", "list_dispute_cases", "get_dispute_case", "get_dispute_review",
     "list_dispute_reviews", "save_dispute_review", "send_dispute_reply"}
+ALL_OPS |= {"get_release_rules", "list_release_requests", "get_release_request", "get_container_release_check",
+            "list_container_release_checks", "save_container_release_check"}  # Container Release Check
 DRAFTS = {"save_vessel_call_readiness", "save_berth_and_yard_plan_review", "save_dangerous_goods_check", "save_dispute_review"}
+ALL_OPS |= {"get_maintenance_rules", "list_equipment_groups", "get_equipment_group", "get_equipment_maintenance_check",
+            "list_equipment_maintenance_checks", "save_equipment_maintenance_check"}  # Equipment Maintenance Due Check
+DRAFTS |= {"save_container_release_check", "save_equipment_maintenance_check"}
 
 
 def get(client, path, status=200):

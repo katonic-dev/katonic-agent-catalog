@@ -28,6 +28,13 @@ ALL_OPS = {"get_exception_rules", "get_freight_contract", "list_shipments", "get
            "get_delivery_dispute", "get_delivery_dispute_review", "list_delivery_dispute_reviews",
            "save_delivery_dispute_review", "get_fleet_rules", "list_duty_records", "get_duty_record",
            "get_driver_and_vehicle_check", "list_driver_and_vehicle_checks", "save_driver_and_vehicle_check"}
+ALL_OPS |= {"get_cycle_count_rules", "list_cycle_counts", "get_cycle_count", "get_cycle_count_review",
+            "list_cycle_count_reviews", "save_cycle_count_review"}  # Warehouse Cycle Count Review
+ALL_OPS |= {"get_route_cost_rules", "list_route_cost_months", "get_route_cost_month", "get_route_cost_review",
+            "list_route_cost_reviews", "save_route_cost_review"}  # Route Cost Variance Review
+ALL_OPS |= {"get_cold_chain_rules", "list_reefer_shipments", "get_reefer_shipment", "get_cold_chain_excursion_review",
+            "list_cold_chain_excursion_reviews", "save_cold_chain_excursion_review"}  # Cold Chain Excursion Review
+NEW_SAVES = {"save_cycle_count_review", "save_route_cost_review", "save_cold_chain_excursion_review"}
 
 
 def get(client, path, status=200):
@@ -69,7 +76,7 @@ def test_the_operations_and_their_marks(client):
     assert set(ops) == ALL_OPS
     posts = {k for k, (m, _) in ops.items() if m == "post"}
     assert posts == {"save_exception_triage", "save_carrier_invoice_audit", "save_delivery_dispute_review",
-                     "save_driver_and_vehicle_check"}
+                     "save_driver_and_vehicle_check"} | NEW_SAVES
     assert all(ops[k][1].endswith("(draft)") for k in posts)
 
 

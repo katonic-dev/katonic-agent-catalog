@@ -1,0 +1,25 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations. It is built once, as the fixed steps of
+# workflow/ (see workflow/README.md): a Tool step reads the release request with every rule measured, Code steps write every row
+# from the terminal system's fields and sentences and save the draft. The system already gives every standing and
+# sentence, so there is no model step. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Container Release Check
+agent: container-release-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one release request against the release rules CR-1 to CR-7, saves the check as a draft and returns it for the release desk officer at the port and terminal desk.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  called_by: The operator's terminal system, when a haulier asks to collect an import container
+  event: null
+  schedule: null
+form:
+  - {id: request_id, label: Release request, kind: text, required: true, example: RRQ-0000}
+message: "Check container release request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RRQ-5401 to RRQ-5406). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the checks saved on a release request, and the request is as it was.
+  - Started once with RRQ-5499. The run ends at the step that reads the request, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - Record how the result reached the port and terminal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.
