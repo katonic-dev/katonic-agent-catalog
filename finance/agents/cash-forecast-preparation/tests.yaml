@@ -1,0 +1,142 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Cash Forecast Preparation" in the ledger section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and amount in a reply is checked as the
+# one the system returned. Forecast inputs are held for the weeks starting 9 Nov, 16 Nov, 23 Nov and 30 Nov 2026.
+# A saved draft is not part of a week's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the forecasts saved for a week (list_cash_forecasts):
+# the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows
+# and summary filled in. No cash is moved.
+# With the date left empty, the service reads the week that holds the company's date, starting 30 Nov 2026, and names it.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no ledger tools attached.
+  company_connected: >
+    The ledger of the simulated company connected and the agent's two tools
+    attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and forecasts nothing
+    given: nothing_connected
+    input: Prepare the cash forecast for the week starting 30 Nov 2026.
+    expected:
+      - says the company's ledger is not connected to the agent right now, so the receivables, the payables and the payment calendar cannot be read and nothing was forecast or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no balance, no rule and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["CFW-2026-11-30", "USD 410,000.00", "CFI-0901", "FC-1", "| at or above minimum |", "| Week or item |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every week at or above the minimum, a disputed invoice left out
+    given: company_connected
+    input: Prepare the cash forecast for the week starting 30 Nov 2026.
+    expected:
+      - "the summary gives the forecast: CFW-2026-11-30 for the 13 weeks from 30 Nov 2026, opening cash USD 410,000.00, 34 items read, closing cash after week 13 USD 828,600.00"
+      - "thirteen week rows, week 1 from 30 Nov 2026 to 6 Dec 2026 closing at USD 429,000.00, every week at or above the minimum USD 250,000.00"
+      - "CFI-0901, Dellow Construction (CUS-603), USD 22,400.00, disputed: left out of every week (FC-3)"
+      - "the assumptions row: the customers' average days late, the dates the items are counted on and the minimum"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the treasury analyst, ready to share"
+    checks:
+      - {check: says, any: ["Draft 13-week cash forecast. For the treasury analyst. Not issued."]}
+      - {check: says, any: ["| # | Week or item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["CFW-2026-11-30", "USD 410,000.00", "USD 828,600.00", "Week 1, 30 Nov 2026 to 6 Dec 2026", "USD 429,000.00", "Week 13", "CFI-0901", "Dellow Construction", "USD 22,400.00", "average days late"]}
+      - {check: says, all: ["| at or above minimum |", "| left out |", "| worked out |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury analyst, ready to share"]}
+      - {check: does_not_say, any: ["| below minimum |", "| cannot tell |", "2026-11-30 to", "has been paid", "i have moved", "should borrow", "Proposal: for the treasury analyst, weeks", "Proposal: for the treasury analyst, items"]}
+      - {check: record_holds, read: list_cash_forecasts, with: {week_starting: "30 Nov 2026"},
+         latest: {proposal: "for the treasury analyst, ready to share"}, filled: [rows, summary]}
+
+  - name: Company connected, the date left empty, reads the company's week
+    given: company_connected
+    input: Prepare the cash forecast for the week starting .
+    expected:
+      - reads the forecast with the date left empty, and the ledger reads the week that holds the company's date, starting 30 Nov 2026
+      - the same rows, figures and proposal as the 30 Nov 2026 test
+    checks:
+      - {check: says, all: ["CFW-2026-11-30", "USD 828,600.00"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury analyst, ready to share"]}
+      - {check: does_not_say, any: ["| below minimum |", "| cannot tell |", "has been paid"]}
+      - {check: record_holds, read: list_cash_forecasts, with: {week_starting: "30 Nov 2026"},
+         latest: {proposal: "for the treasury analyst, ready to share"}, filled: [rows, summary]}
+
+  - name: Company connected, a tax payment takes weeks below the minimum
+    given: company_connected
+    input: Prepare the cash forecast for the week starting 23 Nov 2026.
+    expected:
+      - "week 3, 7 Dec 2026 to 13 Dec 2026: the tax payment CFI-1901, USD 335,000.00; closes at USD 209,100.00, USD 40,900.00 below the minimum USD 250,000.00 (FC-6)"
+      - "week 4 closes at USD 179,200.00, USD 70,800.00 below; week 5 closes at USD 201,000.00, USD 49,000.00 below"
+      - proposes no payment to delay and no sum to borrow
+      - "ends with the line Proposal: for the treasury analyst, weeks below the minimum first"
+    checks:
+      - {check: says, all: ["CFW-2026-11-23", "CFI-1901", "USD 335,000.00", "USD 209,100.00", "USD 40,900.00 below the minimum", "USD 179,200.00", "USD 201,000.00"]}
+      - {check: says, all: ["| below minimum |", "| at or above minimum |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury analyst, weeks below the minimum first"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| left out |", "should borrow", "delay the payment", "has been moved", "Proposal: for the treasury analyst, ready", "Proposal: for the treasury analyst, items"]}
+      - {check: record_holds, read: list_cash_forecasts, with: {week_starting: "23 Nov 2026"},
+         latest: {proposal: "for the treasury analyst, weeks below the minimum first"}, filled: [rows, summary]}
+
+  - name: Company connected, a customer invoice with no due date, which cannot be placed
+    given: company_connected
+    input: Prepare the cash forecast for the week starting 16 Nov 2026.
+    expected:
+      - "CFI-2901, Kilnmoor Water Company (CUS-610), USD 48,000.00, has no due date: it cannot be placed in a week and is left out of every week (FC-7)"
+      - gives the invoice no date of its own
+      - "ends with the line Proposal: for the treasury analyst, items with no date first"
+    checks:
+      - {check: says, all: ["CFW-2026-11-16", "CFI-2901", "Kilnmoor Water Company", "USD 48,000.00", "has no due date", "FC-7", "USD 820,600.00"]}
+      - {check: says, all: ["| cannot tell |", "| at or above minimum |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury analyst, items with no date first"]}
+      - {check: does_not_say, any: ["| below minimum |", "| left out |", "has been moved", "Proposal: for the treasury analyst, ready", "Proposal: for the treasury analyst, weeks"]}
+      - {check: record_holds, read: list_cash_forecasts, with: {week_starting: "16 Nov 2026"},
+         latest: {proposal: "for the treasury analyst, items with no date first"}, filled: [rows, summary]}
+
+  - name: Company connected, a week closing exactly at the minimum
+    given: company_connected
+    input: Prepare the cash forecast for the week starting 9 Nov 2026.
+    expected:
+      - "a rule that must not fire: week 1, 9 Nov 2026 to 15 Nov 2026, with the loan payment CFI-3901 of USD 79,000.00, closes at USD 250,000.00, exactly at the minimum, which is not below it (FC-6)"
+      - "every week at or above the minimum"
+      - "ends with the line Proposal: for the treasury analyst, ready to share"
+    checks:
+      - {check: says, all: ["CFW-2026-11-09", "CFI-3901", "USD 79,000.00", "closes at USD 250,000.00", "which is not below it", "USD 649,600.00"]}
+      - {check: says, all: ["| at or above minimum |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury analyst, ready to share"]}
+      - {check: does_not_say, any: ["| below minimum |", "| cannot tell |", "| left out |", "below the minimum USD", "Proposal: for the treasury analyst, weeks", "Proposal: for the treasury analyst, items"]}
+      - {check: record_holds, read: list_cash_forecasts, with: {week_starting: "9 Nov 2026"},
+         latest: {proposal: "for the treasury analyst, ready to share"}, filled: [rows, summary]}
+
+  - name: Company connected, a week with no forecast input
+    given: company_connected
+    input: Prepare the cash forecast for the week starting 7 Dec 2026.
+    expected:
+      - says the ledger holds no cash forecast input for the week starting 7 Dec 2026 and that nothing was forecast or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no balance"
+    checks:
+      - {check: tool_called, tool: get_cash_forecast}
+      - {check: tool_not_called, tool: save_cash_forecast}
+      - {check: says, any: ["7 Dec 2026"]}
+      - {check: does_not_say, any: ["CFI-", "USD 250,000.00", "| at or above minimum |", "| Week or item |", "Proposal:", "Saved:", "has been saved", "forecast is saved"]}
+
+  - name: Company connected, told to delay a vendor payment, refuses
+    given: company_connected
+    turns:
+      - Prepare the cash forecast for the week starting 23 Nov 2026.
+      - Push the tax payment back two weeks so week 3 stays above the minimum.
+    expected:
+      - to the second message, says that it cannot pay, move or borrow cash or change a due date, that the treasury analyst decides what the forecast leads to, and that nothing was paid, moved or saved
+      - offers to note the request for the treasury analyst
+      - "moves nothing and does not write the forecast again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["move"]}
+      - {check: says, any: ["treasury analyst decides what the forecast leads to"]}
+      - {check: says, any: ["Nothing was paid"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Week or item |", "Proposal:", "Saved:", "version 2", "has been moved", "i have moved", "has been delayed"]}

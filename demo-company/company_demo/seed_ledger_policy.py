@@ -7,7 +7,7 @@ AP-7 and AP-9; FP-4 from AP-8; FP-5 from RN-1, RN-2, RN-4 and DP-1 to DP-6; FP-8
 table and EX-1 to EX-7); FP-16 from GL-1 to GL-3 and GL-5 to GL-7; FP-17 from GL-4; FP-21 from the close tasks and CK-1 to
 CK-7; FP-25 from CR-1 to CR-7; FP-26 from DN-2, DN-5 and DN-6; FP-27 from DN-2 and DN-8; FP-28 from DN-7; FP-29 from BV-4
 and BV-5; FP-30 from BV-1 to BV-3; FP-39 from GL-9; FP-18 from AC-1 to AC-6;
-FP-23 from FA-1 to FA-6. FP-22 disagrees with FP-10 on purpose (30
+FP-23 from FA-1 to FA-6; FP-38 from FC-1 to FC-7. FP-22 disagrees with FP-10 on purpose (30
 days against 60). Sections written by their title only say so and give no rule.
 """
 
@@ -17,6 +17,7 @@ from datetime import date
 
 from .seed_ledger_accruals import AC_RULES
 from .seed_ledger_assets import FA_RULES
+from .seed_ledger_cash import FC_RULES
 from .seed_ledger_close import CK_RULES, TASKS
 from .seed_ledger_journals import GL_RULES
 from .seed_payables_expenses import EX_RULES, POLICY
@@ -26,7 +27,7 @@ from .seed_payables_runs import RN_RULES
 from .seed_receivables_rules import BV_RULES, CR_RULES, DN_RULES
 from .seed_registry import APPROVAL_LIMITS, GRADES
 
-RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES + AC_RULES + FA_RULES + DP_RULES)
+RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES + AC_RULES + FA_RULES + DP_RULES + FC_RULES)
 TITLE_ONLY = "This section is held by its title only. It gives no rule."
 
 # section -> the rules it restates word for word, in order
@@ -39,6 +40,7 @@ COPIES = {
     "FP-27": ["DN-2", "DN-8"], "FP-28": ["DN-7"], "FP-29": ["BV-4", "BV-5"], "FP-30": ["BV-1", "BV-2", "BV-3"],
     "FP-39": ["GL-9"],
     "FP-18": ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6"],
+    "FP-38": ["FC-1", "FC-2", "FC-3", "FC-4", "FC-5", "FC-6", "FC-7"],
     "FP-23": ["FA-1", "FA-2", "FA-3", "FA-4", "FA-5", "FA-6"],
 }
 # FP-2 restates the approval matrix row by row; FP-8, FP-9 and FP-12 restate rows of the expense policy's table
@@ -152,7 +154,9 @@ def sections() -> list[tuple[str, str, str]]:
         ("FP-35", "Segregation of duties", TITLE_ONLY),
         ("FP-36", "Fraud and whistleblowing", TITLE_ONLY),
         ("FP-37", "Insurance", TITLE_ONLY),
-        ("FP-38", "Cash and bank accounts", TITLE_ONLY),
+        ("FP-38", "Cash and bank accounts",
+         "The treasury analyst keeps a 13-week cash forecast of the group's bank accounts, prepared at the start of each "
+         "week. These are the ledger's rules for it. " + copied("FP-38")),
         ("FP-39", "Delegation of authority",
          "The approval limits of FP-2 hold no delegation and no acting role. A limit counts only for the person who holds "
          "it. " + copied("FP-39")),

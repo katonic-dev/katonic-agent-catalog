@@ -19,7 +19,7 @@ PART_FILES: dict = {"payables": ["payables", "payables-bank", "payables-expenses
                                  "payables-duplicates"],
                     "ledger": ["ledger", "ledger-bank", "ledger-intercompany", "ledger-close", "ledger-policy",
                                "ledger-accruals",
-                               "ledger-assets"],
+                               "ledger-assets", "ledger-cash"],
                     "receivables": ["receivables", "receivables-collections", "receivables-budgets"],
                     "people": ["people", "people-onboarding", "people-relations", "people-handbook", "people-time"],
                     "procurement": ["procurement-sourcing", "procurement-suppliers", "procurement-contracts"],

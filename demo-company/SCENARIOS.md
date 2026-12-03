@@ -658,7 +658,7 @@ In a closed month a task with no override is done at 11:00 on its due date, CL-1
 
 `search_finance_policy` (parameter `q`: any word matches; empty lists every section) and `get_policy_section` (parameter `section_id`, FP-1 to FP-40) read the forty sections held in the ledger's `gl_policy`. The same texts are written as documents in `finance/library/policy/` by `tools/make_policy_documents.py`, and a test keeps the two in step. The chat agent reads no claim, invoice, journal, customer or budget.
 
-Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and FP-11 corporate cards as 03 writes them), FP-16, FP-17, FP-18, FP-21, FP-23, FP-22, FP-24 to FP-30 and FP-39. Held by their title only, each saying "This section is held by its title only. It gives no rule.": FP-6 vendor bank detail changes, FP-13 gifts and hospitality, FP-14 training and conferences, FP-15 petty cash, FP-19 bank reconciliation, FP-20 intercompany charges, FP-23 fixed assets, FP-31 capital expenditure, FP-32 foreign currency, FP-33 sales and purchase tax, FP-34 record keeping, FP-35 segregation of duties, FP-36 fraud and whistleblowing, FP-37 insurance, FP-38 cash and bank accounts, FP-40 changes to this policy. Sections that restate rules of the systems copy them word for word, each as "<rule id>: <the rule's text>", after a lead sentence:
+Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and FP-11 corporate cards as 03 writes them), FP-16, FP-17, FP-18, FP-21, FP-23, FP-38, FP-22, FP-24 to FP-30 and FP-39. Held by their title only, each saying "This section is held by its title only. It gives no rule.": FP-6 vendor bank detail changes, FP-13 gifts and hospitality, FP-14 training and conferences, FP-15 petty cash, FP-19 bank reconciliation, FP-20 intercompany charges, FP-31 capital expenditure, FP-32 foreign currency, FP-33 sales and purchase tax, FP-34 record keeping, FP-35 segregation of duties, FP-36 fraud and whistleblowing, FP-37 insurance, FP-40 changes to this policy. Sections that restate rules of the systems copy them word for word, each as "<rule id>: <the rule's text>", after a lead sentence:
 
 | Section | Restates |
 |---|---|
@@ -674,6 +674,7 @@ Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and F
 | FP-17 Lock dates and posting periods | GL-4 |
 | FP-18 Reversals and recurring journals | AC-1 to AC-6 (after a lead sentence on the month-end accrual, which reverses on the first day of the next month) |
 | FP-23 Fixed assets | FA-1 to FA-6 (after a lead sentence on coding an addition to 1700 plant and equipment) |
+| FP-38 Cash and bank accounts | FC-1 to FC-7 (after a lead sentence on the 13-week cash forecast) |
 | FP-21 Month-end close timetable | the close tasks CL-1 to CL-20 with their due working days, CK-1 to CK-7 |
 | FP-25 Customer credit limits | CR-1 to CR-7 |
 | FP-26 Collections and dunning | DN-2, DN-5, DN-6 |
@@ -754,6 +755,34 @@ FP-23 of the finance policy restates FA-1 to FA-6 word for word. Marks: `capital
 | CAP-4199 | 404: "No capital invoice with id CAP-4199." Nothing is saved |
 
 A saved check is a draft on the invoice with its version; the invoice's read only counts the drafts on file. Nothing is recoded or posted.
+
+### Cash Forecast Preparation
+
+`get_cash_forecast` (parameter `week_starting`: 30 Nov 2026 or 2026-11-30; empty, today or a hyphen is the first day of the company's week) gives one cash forecast input CFW-<date> whole with the 13 weeks worked out; `save_cash_forecast` saves the forecast as a draft and `list_cash_forecasts` lists the drafts. An input holds the cash across the group's bank accounts at the start, the minimum cash balance, each customer's average days late, and the items: open customer invoices (with any dispute), open vendor invoices and the payment calendar's payroll, tax, rent and loan payments, each with its id CFI-<n>, who it is with, its due date or none and its amount. Inputs are held for the weeks starting 9 Nov, 16 Nov, 23 Nov and 30 Nov 2026; a date with none answers 404 with the date written out.
+
+#### The cash forecast rules
+
+| Rule | What it says |
+|---|---|
+| FC-1 | 13 weeks of seven days from the day the forecast starts; week 1 opens with the cash at the start, each week with the week before's closing; an item after week 13 is left out. |
+| FC-2 | A customer invoice is counted in the week of its due date plus the customer's average days late. |
+| FC-3 | A disputed customer invoice is left out of every week. |
+| FC-4 | A vendor invoice is counted in the week of its due date. |
+| FC-5 | Payroll, tax, rent and loan payments are counted in the week of the calendar's date. |
+| FC-6 | A week closing below the minimum cash balance of USD 250,000.00 is named; exactly USD 250,000.00 is not below it. |
+| FC-7 | An item with no due date cannot be placed: it is listed apart and left out of every week. |
+
+FP-38 of the finance policy restates FC-1 to FC-7 word for word. Marks: `at or above minimum`, `below minimum`, `left out`, `cannot tell`, `worked out` (the assumptions). Rows: the 13 weeks, then each item left out, each item not placed, then the assumptions. Proposal, the first that holds: any `cannot tell`, "for the treasury analyst, items with no date first"; any `below minimum`, "for the treasury analyst, weeks below the minimum first"; otherwise "for the treasury analyst, ready to share".
+
+| Week starting | Right answer |
+|---|---|
+| 30 Nov 2026 (CFW-2026-11-30; also the week read when the field is empty) | Opening USD 410,000.00; week 1 closes at USD 429,000.00; every week at or above the minimum; CFI-0901, Dellow Construction (CUS-603), USD 22,400.00, disputed, left out (FC-3); closing after week 13 USD 828,600.00. Proposal: ready to share |
+| 23 Nov 2026 (CFW-2026-11-23) | The tax payment CFI-1901, USD 335,000.00, in week 3 (7 Dec 2026 to 13 Dec 2026): week 3 closes at USD 209,100.00, USD 40,900.00 below; week 4 at USD 179,200.00, USD 70,800.00 below; week 5 at USD 201,000.00, USD 49,000.00 below. Proposal: weeks below the minimum first |
+| 16 Nov 2026 (CFW-2026-11-16) | CFI-2901, Kilnmoor Water Company (CUS-610), USD 48,000.00, no due date: not placed, cannot tell (FC-7); closing after week 13 USD 820,600.00. Proposal: items with no date first |
+| 9 Nov 2026 (CFW-2026-11-09) | The loan payment CFI-3901, USD 79,000.00, takes week 1 to exactly USD 250,000.00, which is not below the minimum (the rule that must not fire); closing after week 13 USD 649,600.00. Proposal: ready to share |
+| 7 Dec 2026 | 404: "No cash forecast input is held for the week starting 7 Dec 2026." Nothing is saved |
+
+A saved forecast is a draft on the input with its version; the input's read only counts the drafts on file. No cash is moved.
 
 ## Receivables (system: receivables)
 
