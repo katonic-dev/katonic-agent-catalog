@@ -1,8 +1,11 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it each Monday for the week before and the
-# line manager or payroll can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Timesheet and Overtime Exceptions (automation)
-wraps: timesheet-and-overtime-exceptions
+# The workflow of this agent, so that a clock starts it each Monday for the week before and the line manager or
+# payroll can start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): Tool steps read the week's time sheets, Code steps check that read, write every row from the
+# system's fields and sentences and save the draft. The system already gives every finding, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Timesheet and Overtime Exceptions
+agent: timesheet-and-overtime-exceptions
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run sets out the exceptions of one week's closed time sheets against the time rules TO-1 to TO-7, saves the review as a draft and returns it for the line managers and payroll at the pay and time desk.
 trigger:
   kind: clock
@@ -16,27 +19,18 @@ form:
   # fills it in, as the Monday of the week written as day, short month and year such as 9 Nov 2026, to have another week
   # reviewed.
   - {id: week, label: "Week, given by its Monday (leave empty for the latest week ended)", kind: text, required: false, example: 4 Jan 2027}
-steps:
-  - id: work
-    kind: agent
-    agent: timesheet-and-overtime-exceptions
-    tier: reasoning
-    # With the field filled in, the message is, for example, "Review time sheets for the week of 9 Nov 2026." With the
-    # field left empty, nothing stands in its place and the message is exactly "Review time sheets for the week of ."
-    # The agent then reads the week with the week left empty.
-    message: "Review time sheets for the week of {{week}}."
-  # No approval step and no tool step. Nothing in a run approves overtime, corrects a time sheet or pays anything: the
-  # line manager and payroll do that, and no operation of the company does it.
-result: work                 # the workflow's result is the work step's text
+message: "Review time sheets for the week of {{week}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one week (23 Nov, 16 Nov, 9 Nov and 2 Nov 2026, and the field left empty). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one week (23 Nov, 16 Nov, 9 Nov and 2 Nov 2026, and the field left empty). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved for a week, and no time sheet is changed. The draft of the week of 23 Nov 2026 holds a row marked personal data point, and the draft of the week of 2 Nov 2026 one row marked no exception.
-  - Started once with 30 Nov 2026 and once with 26 Oct 2026. Each result is the system's sentence of its test, and nothing is saved.
+  - Started once with 30 Nov 2026 and once with 26 Oct 2026. Each run ends at the step that checks the read, with the system's sentence, and nothing is saved.
   - Started once with the field left empty, on the company date 30 Nov 2026. The people system reads an empty week as the latest week ended, so the run reviews the week of 23 Nov 2026 and passes the checks of the empty-week test, and its draft is saved for that week.
-  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Record what the first Code step is given when the field is left empty. The step reads no week from an empty place or from a word such as null, and the system then reads the latest week ended.
+  - Started once from the published form, whose field reaches the first Code step as JSON. The run reads the form as it reads a typed message.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started once for the week of 23 Nov 2026, whose read is about 48,600 characters. Record whether the read reaches the second Code step whole and the run ends with the reply its test expects.
   - One real start by the clock, with the field empty. Record when it started, the week the result names and the run it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the pay and time desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked disagree, rules silent or personal data point shows as a mark of its own.

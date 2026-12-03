@@ -21,10 +21,10 @@ meets_people_through: application
 application: Hiring and onboarding desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # requisition's id and reads the reply. One read gives the whole case: the
 # requisition with its numbered criteria, the position from the register with
 # its holder, the holder's leaving date or leave category and its last holder,

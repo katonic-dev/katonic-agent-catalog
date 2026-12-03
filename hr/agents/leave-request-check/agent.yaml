@@ -21,10 +21,10 @@ meets_people_through: application
 application: Pay and time desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # leave request's id and reads the reply. One read gives the whole case: the
 # request with the employee from the register and the work week, the leave
 # type's row, the leave record for the year with the approved requests booked,

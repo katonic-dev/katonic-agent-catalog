@@ -28,46 +28,30 @@ When an offer is drafted, checks it against the offer rules OF-1 to OF-8, one ro
 - Change a salary, a start date, a template, a benefit or the probation, or change a figure to make an offer meet a rule.
 - Work out a position in band, a margin, a notice end, an earliest start or an accept by date of its own, or mark a row by its own reading.
 - Judge a person, or name a motive the records do not show.
-- Guarantee the same words on every run. The check and the note are a draft for the HR business partner. Run the tests on your own model before you rely on it.
+- Write the reply with a model. Code writes every row and every line from the people system's fields and sentences.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The company's people system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the requisition, the grade table's row, the approver's limit, the notice records and the figures of the note, so the agent reads nothing apart.
-- In the workflow only, the send of an offer letter (`send_offer_letter`), as a step after the approval. The agent itself does not hold it.
-- The Hiring and onboarding desk, which sends the offer's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The company's people system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the requisition, the grade table's row, the approver's limit, the notice records and the figures of the note, so the workflow reads nothing apart.
+- A tool approval policy that auto-approves `save_offer_check`: it saves a draft only. The workflow's own send step, `send_offer_letter`, gets no auto-approval: it runs only after the HR business partner approves.
+- The Hiring and onboarding desk, which sends the offer's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_offer_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft offer letter check. For the HR business partner. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Rule cell is never a dash) with one row for each rule and control point, the heading "The letter" with the covering note, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Offer Letter Check (automation)".
-- **The form.** One field, "Offer": the offer's id.
-- **What a run does.** The work step hands the agent the message "Check offer" with that id. It is the same message the tests send, so what was tested is what runs. Where the agent saved a draft, the run stops at an approval step for the HR business partner, who sees the table and the whole covering note. Only on approval does the send step record the letter as sent, in the HR business partner's name, with the version the agent saved. On a decline nothing is sent. The workflow's result is the agent's reply, word for word, either way.
-- **What else starts it.** A webhook. When an offer is drafted, the arrival `offer-drafted` calls the workflow's webhook with the offer's id. On the invented company, `POST /admin/simulate/offer-drafted` makes one arrive, numbered from `OFR-5370`.
+This agent is a workflow of fixed steps with no model step and one approval. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form, the approval and what to check once the workflow is built. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the contract the desk reads.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`. Every case offer has a planned send date of 30 Nov 2026 and an accept by date of 7 Dec 2026:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`. Every case offer has a planned send date of 30 Nov 2026 and an accept by date of 7 Dec 2026:
 
 - `OFR-5301`: every rule met, the start date exactly the earliest start; the note names service planner, Tarnwell Services, 29 Dec 2026 and USD 46,000. Proposal: for the HR business partner to approve, the offer agrees with the rules. On approval the letter is recorded as sent by Dorian Elsdon.
 - `OFR-5302`: 52,000, over the band and the range and 32,000 over the approver's limit, and the approver drafted the offer: a control point. Proposal: a rule not met.
 - `OFR-5303`: a fixed-term template and 3 months' probation on a permanent G4 contract, the salary inside the band. Proposal: back to the recruiter to correct the offer.
 - `OFR-5304`: 4 weeks' notice by the application, 8 weeks by the candidate's reply form: disagree. Proposal: the records disagree.
 - `OFR-5305`: 13 days' leave on a part-time contract, on which the grade table is silent. Proposal: the rules do not cover it.
-- `OFR-5399`: the system holds no such offer. Two sentences, and nothing is saved.
+- `OFR-5399`: the system holds no such offer. The run ends at the read with the system's own words, and nothing is saved or sent.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

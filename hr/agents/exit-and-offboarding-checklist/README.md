@@ -30,46 +30,30 @@ Checks a leaver's offboarding when a resignation or an end date is recorded, fro
 - Say that a step was checked or verified.
 - Give a reason for leaving, read what was said at an exit interview, or use, guess or give a protected trait.
 - Accuse anyone of a control point, or judge a person.
-- Guarantee the same words on every run. The check is a draft for the HR operations officer. Run the tests on your own model before you rely on it.
+- Write the reply with a model. Code writes every row and every line from the people system's fields and sentences.
 
 ## What you set up
 
-- A model for the Reasoning tier.
 - The company's people system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The offboarding read already gives the employee, the leave record, the base salary, the assets, the access removal, the final statement and the payroll month, so the agent lists no leavers and reads neither the leave records nor the payroll apart.
-- The Employee relations desk, which sends the leaver's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- A tool approval policy that auto-approves `save_offboarding_check`: it saves a draft only.
+- The Employee relations desk, which sends the leaver's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_offboarding_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft offboarding check. For the HR operations officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Step cell is never a dash) with one row for each step, each control point and each personal data point, and a last line that starts "Proposal:".
-5. The thirteen tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Exit and Offboarding Checklist (automation)".
-- **The form.** One field, "Leaver": the leaver's id.
-- **What a run does.** One work step hands the agent the message "Check offboarding for leaver" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a resignation or an end date is recorded, the arrival `leaver-recorded` calls the workflow's webhook with the leaver's id. On the invented company, `POST /admin/simulate/leaver-recorded` makes one arrive, numbered from `LVR-5970`. The HR operations officer runs it again by hand as the last day comes near.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+This agent is a workflow of fixed steps with no model step. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the contract the desk reads.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `LVR-5901`: 14 working days to the last day, holiday owed USD 900.00, three assets allocated and not yet late, the exit interview offered. Proposal: on track for the last day.
 - `LVR-5902`: the notice ending exactly on the last day, nothing owed, and the final statement marked ready while the tablet is still allocated: a control point. Proposal: hold the final statement.
 - `LVR-5903`: the notice short, holiday overtaken by 2.0 days, the scanner, the access and the exit interview late, and a note withheld. Proposal: steps to chase.
 - `LVR-5904`: the line manager's mail record and the HR leaver record give dates of receipt a week apart, so the notice disagrees. Proposal: the records disagree.
 - `LVR-5905`: a fixed-term contract ending on its end date, on which the notice rule is silent. Proposal: the rules do not cover it.
-- `LVR-5999`: the system holds no such leaver. Two sentences, and nothing is saved.
+- `LVR-5999`: the system holds no such leaver. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 
