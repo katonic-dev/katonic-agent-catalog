@@ -1,0 +1,43 @@
+id: power-of-attorney-check
+name: Power of Attorney Check
+pack: legal
+area: Corporate
+summary: >
+  For one power of attorney presented for an act, sets out whether the
+  register of powers holds the entry it names, whether the power is in force
+  on the date of the act (not expired, not revoked) and whether the act is of
+  a kind the power covers, as the legal system works them out. It prepares the
+  power of attorney check for corporate counsel. It lets no act go ahead under
+  a power, signs nothing and grants or revokes no power.
+
+type: workflow
+form: acting
+started_by: Corporate counsel or the paralegal, by hand, for one power of attorney presented
+
+meets_people_through: application
+application: Legal contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the id of a power of attorney presented and reads the reply. One read gives the whole
+# case: the power presented with its holder, entity, the act, the kind of act and the date of the act, and the register entry it names with the kinds of act it covers, its expiry and any revocation, with every rule (PA-1 to PA-6) measured. So the agent holds no other read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read the case with every rule measured, and to save a draft power of attorney check
+    operations:
+      - get_power_of_attorney_check
+      - save_power_of_attorney_check
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Corporate counsel decides whether the act may go ahead under the power. The agent decides nothing and changes nothing but its draft.
+  - Where a record the rules need is not recorded, or the rules hold nothing on the case, the agent marks the row so and gives no answer of its own. Corporate counsel settles it.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_power_of_attorney_check, waits_for_approval: false}

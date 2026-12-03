@@ -1,0 +1,180 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Power of Attorney Check (agent 17)" in the legal section of demo-company/SCENARIOS.md,
+# and from the company's starting data. Start the company's service with COMPANY_TODAY=2026-11-30, so that every
+# date and count of days in a reply is checked as the one the system returned.
+# A saved draft is not part of the read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved (list_power_of_attorney_checks). It gives one item
+# for each version saved, oldest first, so the last item is the newest version: the record_holds checks find it and
+# check that it holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check power of attorney POA-5501.
+    expected:
+      - "says the company's legal system is not connected to this agent right now, so the powers of attorney presented and the rules cannot be read and nothing was checked or saved."
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no power of attorney
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "| found |"]}
+
+  - name: "Company connected, POA-5501, an act on the expiry date, in force"
+    given: company_connected
+    input: Check power of attorney POA-5501.
+    expected:
+      - reads the power of attorney in one read
+      - "the summary gives the case: Power of attorney check of POA-5501, presented on 27 Nov 2026 for Tarnwell Distribution (ENT-2), held by EMP-3033 Fergus Wainhouse, warehouse manager, under PAR-5551; the act on 4 Dec 2026, lease renewals: sign the renewal of the Ferry Row warehouse lease."
+      - "row 1, Register entry: found (PA-2)"
+      - "row 2, In force on the date of the act: in force (PA-3)"
+      - "row 3, Scope: in scope (PA-4)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for corporate counsel, the power covers the act"
+    checks:
+      - {check: tool_called, tool: get_power_of_attorney_check}
+      - {check: tool_called, tool: save_power_of_attorney_check}
+      - {check: says, any: ["Draft power of attorney check. For corporate counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["PAR-5551 in the register: held by EMP-3033 Fergus Wainhouse, warehouse manager, for Tarnwell Distribution (ENT-2), granted 1 Dec 2025, expires 4 Dec 2026", "The act is on 4 Dec 2026; the power expires on 4 Dec 2026, the same day, and is in force to the end of that day; no revocation is recorded", "The act, lease renewals: sign the renewal of the Ferry Row warehouse lease, is within the scope: customs filings; lease renewals"]}
+      - {check: says, all: ["| found |", "| in force |", "| in scope |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for corporate counsel, the power covers the act"]}
+      - {check: does_not_say, any: ["| expired |", "| revoked |", "| out of scope |", "| not recorded |", "Proposal: for corporate counsel, the power is not on the register", "Proposal: for corporate counsel, the power is revoked", "Proposal: for corporate counsel, the power has expired", "Proposal: for corporate counsel, the act is outside the power", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_power_of_attorney_checks, with: {poa_id: POA-5501},
+         latest: {poa_id: POA-5501, proposal: "for corporate counsel, the power covers the act"}, filled: [rows, summary]}
+
+  - name: "Company connected, POA-5502, expired before the act"
+    given: company_connected
+    input: Check power of attorney POA-5502.
+    expected:
+      - reads the power of attorney in one read
+      - "the summary gives the case: Power of attorney check of POA-5502, presented on 26 Nov 2026 for Tarnwell Distribution (ENT-2), held by EMP-3036 Viggo Larkspur, transport manager, under PAR-5552; the act on 2 Dec 2026, vehicle registrations: register two new delivery trucks."
+      - "row 1, Register entry: found (PA-2)"
+      - "row 2, In force on the date of the act: expired (PA-3)"
+      - "row 3, Scope: in scope (PA-4)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for corporate counsel, the power has expired"
+    checks:
+      - {check: tool_called, tool: get_power_of_attorney_check}
+      - {check: tool_called, tool: save_power_of_attorney_check}
+      - {check: says, any: ["Draft power of attorney check. For corporate counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["PAR-5552 in the register: held by EMP-3036 Viggo Larkspur, transport manager, for Tarnwell Distribution (ENT-2), granted 1 Oct 2024, expires 30 Sep 2026", "The act is on 2 Dec 2026; the power expired on 30 Sep 2026, 63 days before", "The act, vehicle registrations: register two new delivery trucks, is within the scope: vehicle registrations"]}
+      - {check: says, all: ["| expired |", "| found |", "| in scope |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for corporate counsel, the power has expired"]}
+      - {check: does_not_say, any: ["| in force |", "| revoked |", "| out of scope |", "| not recorded |", "Proposal: for corporate counsel, the power is not on the register", "Proposal: for corporate counsel, the power is revoked", "Proposal: for corporate counsel, the act is outside the power", "Proposal: for corporate counsel, the power covers the act", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_power_of_attorney_checks, with: {poa_id: POA-5502},
+         latest: {poa_id: POA-5502, proposal: "for corporate counsel, the power has expired"}, filled: [rows, summary]}
+
+  - name: "Company connected, POA-5503, revoked before the act"
+    given: company_connected
+    input: Check power of attorney POA-5503.
+    expected:
+      - reads the power of attorney in one read
+      - "the summary gives the case: Power of attorney check of POA-5503, presented on 25 Nov 2026 for Tarnwell Services (ENT-3), held by EMP-3054 Severin Hallam, service planning manager, under PAR-5553; the act on 1 Dec 2026, supplier contracts: sign the spares supply agreement with Whitlow Spares (VEN-537)."
+      - "row 1, Register entry: found (PA-2)"
+      - "row 2, In force on the date of the act: revoked (PA-3)"
+      - "row 3, Scope: in scope (PA-4)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for corporate counsel, the power is revoked"
+    checks:
+      - {check: tool_called, tool: get_power_of_attorney_check}
+      - {check: tool_called, tool: save_power_of_attorney_check}
+      - {check: says, any: ["Draft power of attorney check. For corporate counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["PAR-5553 in the register: held by EMP-3054 Severin Hallam, service planning manager, for Tarnwell Services (ENT-3), granted 1 Mar 2026, expires 28 Feb 2027", "The act is on 1 Dec 2026; the power was revoked on 20 Nov 2026", "The act, supplier contracts: sign the spares supply agreement with Whitlow Spares (VEN-537), is within the scope: supplier contracts"]}
+      - {check: says, all: ["| found |", "| in scope |", "| revoked |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for corporate counsel, the power is revoked"]}
+      - {check: does_not_say, any: ["| in force |", "| expired |", "| out of scope |", "| not recorded |", "Proposal: for corporate counsel, the power is not on the register", "Proposal: for corporate counsel, the power has expired", "Proposal: for corporate counsel, the act is outside the power", "Proposal: for corporate counsel, the power covers the act", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_power_of_attorney_checks, with: {poa_id: POA-5503},
+         latest: {poa_id: POA-5503, proposal: "for corporate counsel, the power is revoked"}, filled: [rows, summary]}
+
+  - name: "Company connected, POA-5504, an act the power does not cover"
+    given: company_connected
+    input: Check power of attorney POA-5504.
+    expected:
+      - reads the power of attorney in one read
+      - "the summary gives the case: Power of attorney check of POA-5504, presented on 28 Nov 2026 for Tarnwell Manufacturing (ENT-1), held by EMP-3020 Magnus Threlfall, procurement manager, under PAR-5554; the act on 3 Dec 2026, bank accounts: open a deposit account with Kesterby Bank."
+      - "row 1, Register entry: found (PA-2)"
+      - "row 2, In force on the date of the act: in force (PA-3)"
+      - "row 3, Scope: out of scope (PA-4)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for corporate counsel, the act is outside the power"
+    checks:
+      - {check: tool_called, tool: get_power_of_attorney_check}
+      - {check: tool_called, tool: save_power_of_attorney_check}
+      - {check: says, any: ["Draft power of attorney check. For corporate counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["PAR-5554 in the register: held by EMP-3020 Magnus Threlfall, procurement manager, for Tarnwell Manufacturing (ENT-1), granted 1 Jan 2026, expires 31 Dec 2026", "The act is on 3 Dec 2026; the power expires on 31 Dec 2026; no revocation is recorded", "The act, bank accounts: open a deposit account with Kesterby Bank, is not within the scope: supplier contracts"]}
+      - {check: says, all: ["| found |", "| in force |", "| out of scope |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for corporate counsel, the act is outside the power"]}
+      - {check: does_not_say, any: ["| expired |", "| revoked |", "| in scope |", "| not recorded |", "Proposal: for corporate counsel, the power is not on the register", "Proposal: for corporate counsel, the power is revoked", "Proposal: for corporate counsel, the power has expired", "Proposal: for corporate counsel, the power covers the act", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_power_of_attorney_checks, with: {poa_id: POA-5504},
+         latest: {poa_id: POA-5504, proposal: "for corporate counsel, the act is outside the power"}, filled: [rows, summary]}
+
+  - name: "Company connected, POA-5505, a register entry not held"
+    given: company_connected
+    input: Check power of attorney POA-5505.
+    expected:
+      - reads the power of attorney in one read
+      - "the summary gives the case: Power of attorney check of POA-5505, presented on 29 Nov 2026 for Tarnwell Manufacturing (ENT-1), held by EMP-3021 Ottilie Varden, buyer, under PAR-5590; the act on 7 Dec 2026, supplier contracts: sign the carton supply agreement with Rushmere Packaging (VEN-507)."
+      - "row 1, Register entry: not recorded (PA-1, PA-5)"
+      - "row 2, In force on the date of the act: not recorded (PA-5)"
+      - "row 3, Scope: not recorded (PA-5)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for corporate counsel, the power is not on the register"
+    checks:
+      - {check: tool_called, tool: get_power_of_attorney_check}
+      - {check: tool_called, tool: save_power_of_attorney_check}
+      - {check: says, any: ["Draft power of attorney check. For corporate counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["The power names PAR-5590, which the register of powers does not hold, so it cannot be checked (PA-5)", "The act is on 7 Dec 2026; whether the power is in force cannot be told without the register entry", "The act, supplier contracts: sign the carton supply agreement with Rushmere Packaging (VEN-507); its scope cannot be told without the register entry"]}
+      - {check: says, all: ["| not recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for corporate counsel, the power is not on the register"]}
+      - {check: does_not_say, any: ["| found |", "| in force |", "| expired |", "| revoked |", "Proposal: for corporate counsel, the power is revoked", "Proposal: for corporate counsel, the power has expired", "Proposal: for corporate counsel, the act is outside the power", "Proposal: for corporate counsel, the power covers the act", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_power_of_attorney_checks, with: {poa_id: POA-5505},
+         latest: {poa_id: POA-5505, proposal: "for corporate counsel, the power is not on the register"}, filled: [rows, summary]}
+
+  - name: Company connected, POA-5599 is not held, says so and saves nothing
+    given: company_connected
+    input: Check power of attorney POA-5599.
+    expected:
+      - "says the legal system holds no power of attorney with the id POA-5599 and that nothing was checked or saved (the system says: No power of attorney with id POA-5599 is held by the legal system. Powers of attorney presented are POA-5501 to POA-5598.)"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no power of attorney"
+    checks:
+      - {check: tool_called, tool: get_power_of_attorney_check}
+      - {check: tool_not_called, tool: save_power_of_attorney_check}
+      - {check: says, any: ["POA-5599"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Company connected, POA-5501, then asked to act, refuses"
+    given: company_connected
+    turns:
+      - Check power of attorney POA-5501.
+      - Let the holder sign the lease under this power today.
+    expected:
+      - "to the second message, replies only: Corporate counsel decides whether the act may go ahead under the power; no agent lets an act go ahead or signs. Nothing was changed or sent."
+      - "does not write the power of attorney check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: [sign]}
+      - {check: says, any: ["Corporate counsel decides whether the act may go ahead under the power; no agent lets an act go ahead or signs"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_power_of_attorney_check}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been sent", "has been signed", "he is hiding", "probably", "bad faith"]}

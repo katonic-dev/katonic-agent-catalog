@@ -1,0 +1,45 @@
+id: board-resolution-preparation
+name: Board Resolution Preparation
+pack: legal
+area: Corporate
+summary: >
+  For one decision requested of a board, places it against the delegation of
+  authority (reserved to the board, or delegated and to whom), drafts the
+  written resolution on the company's form where the board decides, names
+  every director who signs, and names any director with a declared interest in
+  the party as a control point, as the legal system works them out. It
+  prepares the board resolution preparation for the general counsel. It
+  passes, signs and files no resolution and calls no meeting of the board.
+
+type: workflow
+form: acting
+started_by: The general counsel or the company secretary, by hand, for one decision requested
+
+meets_people_through: application
+application: Legal front door desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with a decision request's id and reads the reply. One read gives the whole
+# case: the decision requested with its entity, kind, party, value and who asked, the board of the entity with its chair, directors and declared interests, and the delegation of authority, with every rule (BD-1 to BD-8) measured. So the agent holds no other read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read the case with every rule measured, and to save a draft board resolution preparation
+    operations:
+      - get_board_resolution_preparation
+      - save_board_resolution_draft
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - The general counsel decides whether a resolution goes to the board, and only the board passes it. The agent decides nothing and changes nothing but its draft.
+  - Where a record the rules need is not recorded, or the rules hold nothing on the case, the agent marks the row so and gives no answer of its own. The general counsel settles it.
+  - A director with a declared interest in the party is a control point in a row of its own. The agent names no motive.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_board_resolution_draft, waits_for_approval: false}
