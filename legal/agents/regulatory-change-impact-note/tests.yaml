@@ -1,0 +1,178 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Regulatory Change Impact Note (agent 16)" in the legal section of demo-company/SCENARIOS.md,
+# and from the company's starting data. Start the company's service with COMPANY_TODAY=2026-11-30, so that every
+# date and count of days in a reply is checked as the one the system returned.
+# A saved draft is not part of the read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved (list_regulatory_change_notes). It gives one item
+# for each version saved, oldest first, so the last item is the newest version: the record_holds checks find it and
+# check that it holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Write the impact note for rule change RGC-5401.
+    expected:
+      - "says the company's legal system is not connected to this agent right now, so the rule changes and the rules cannot be read and nothing was checked or saved."
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no rule change
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "| later |"]}
+
+  - name: "Company connected, RGC-5401, two policies touched, in force later"
+    given: company_connected
+    input: Write the impact note for rule change RGC-5401.
+    expected:
+      - reads the rule change in one read
+      - "the summary gives the case: Regulatory change note of RGC-5401, Personal Data (Retention) Regulations by the Meridia Data Commission; published 20 Nov 2026; 2 sections; logged by EMP-3445 Jessamy Kerrow, paralegal."
+      - "row 1, In force date: later (RG-4)"
+      - "row 2, PLR-5451, Data protection policy: touched (RG-2)"
+      - "row 3, PLR-5452, Records retention policy: touched (RG-2)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the general counsel, policies to review"
+    checks:
+      - {check: tool_called, tool: get_regulatory_change_impact}
+      - {check: tool_called, tool: save_regulatory_change_note}
+      - {check: says, any: ["Draft regulatory change note. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Published 20 Nov 2026; in force 1 Jul 2027, 213 days ahead", "Touched by section 3, Requests for access to personal data (data protection)", "Touched by section 2, Retention periods for personal data (records retention) and section 3, Requests for access to personal data (data protection)"]}
+      - {check: says, all: ["| later |", "| touched |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, policies to review"]}
+      - {check: does_not_say, any: ["| within 90 days |", "| in force |", "| not recorded |", "| no policy |", "Proposal: for the general counsel, the rules do not cover it", "Proposal: for the general counsel, a record is incomplete", "Proposal: for the general counsel, a topic no policy covers", "Proposal: for the general counsel, in force within 90 days", "Proposal: for the general counsel, no policy touched", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_regulatory_change_notes, with: {change_id: RGC-5401},
+         latest: {change_id: RGC-5401, proposal: "for the general counsel, policies to review"}, filled: [rows, summary]}
+
+  - name: "Company connected, RGC-5402, in force exactly 90 days ahead"
+    given: company_connected
+    input: Write the impact note for rule change RGC-5402.
+    expected:
+      - reads the rule change in one read
+      - "the summary gives the case: Regulatory change note of RGC-5402, Gifts to Public Officials Order by the Meridia Integrity Office; published 18 Nov 2026; 1 sections; logged by EMP-3445 Jessamy Kerrow, paralegal."
+      - "row 1, In force date: within 90 days (RG-4)"
+      - "row 2, PLR-5453, Anti-bribery policy: touched (RG-2)"
+      - "row 3, PLR-5454, Gifts and hospitality procedure: touched (RG-2)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the general counsel, in force within 90 days"
+    checks:
+      - {check: tool_called, tool: get_regulatory_change_impact}
+      - {check: tool_called, tool: save_regulatory_change_note}
+      - {check: says, any: ["Draft regulatory change note. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Published 18 Nov 2026; in force 28 Feb 2027, 90 days ahead, exactly 90 days", "Touched by article 1, Gifts and hospitality to public officials (gifts and hospitality)", "Touched by article 1, Gifts and hospitality to public officials (gifts and hospitality)"]}
+      - {check: says, all: ["| touched |", "| within 90 days |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, in force within 90 days"]}
+      - {check: does_not_say, any: ["| later |", "| in force |", "| not recorded |", "| no policy |", "Proposal: for the general counsel, the rules do not cover it", "Proposal: for the general counsel, a record is incomplete", "Proposal: for the general counsel, a topic no policy covers", "Proposal: for the general counsel, policies to review", "Proposal: for the general counsel, no policy touched", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_regulatory_change_notes, with: {change_id: RGC-5402},
+         latest: {change_id: RGC-5402, proposal: "for the general counsel, in force within 90 days"}, filled: [rows, summary]}
+
+  - name: "Company connected, RGC-5403, a section no policy covers"
+    given: company_connected
+    input: Write the impact note for rule change RGC-5403.
+    expected:
+      - reads the rule change in one read
+      - "the summary gives the case: Regulatory change note of RGC-5403, Workplace Reporting Act by the Meridia Labour Inspectorate; published 13 Nov 2026; 2 sections; logged by EMP-3445 Jessamy Kerrow, paralegal."
+      - "row 1, In force date: later (RG-4)"
+      - "row 2, PLR-5458, Employment handbook: touched (RG-2)"
+      - "row 3, No policy, section 4: no policy (RG-3)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the general counsel, a topic no policy covers"
+    checks:
+      - {check: tool_called, tool: get_regulatory_change_impact}
+      - {check: tool_called, tool: save_regulatory_change_note}
+      - {check: says, any: ["Draft regulatory change note. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Published 13 Nov 2026; in force 1 Sep 2027, 275 days ahead", "Touched by section 5, Records of working hours (employment)", "Section 4, Protection of people who report wrongdoing, names the topic whistleblowing; no policy of the register covers it"]}
+      - {check: says, all: ["| later |", "| no policy |", "| touched |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, a topic no policy covers"]}
+      - {check: does_not_say, any: ["| within 90 days |", "| in force |", "| not recorded |", "| rules silent |", "Proposal: for the general counsel, the rules do not cover it", "Proposal: for the general counsel, a record is incomplete", "Proposal: for the general counsel, in force within 90 days", "Proposal: for the general counsel, policies to review", "Proposal: for the general counsel, no policy touched", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_regulatory_change_notes, with: {change_id: RGC-5403},
+         latest: {change_id: RGC-5403, proposal: "for the general counsel, a topic no policy covers"}, filled: [rows, summary]}
+
+  - name: "Company connected, RGC-5404, no in-force date recorded"
+    given: company_connected
+    input: Write the impact note for rule change RGC-5404.
+    expected:
+      - reads the rule change in one read
+      - "the summary gives the case: Regulatory change note of RGC-5404, Health and Safety (Racking) Rules by the Meridia Safety Executive; published 16 Nov 2026; 1 sections; logged by EMP-3445 Jessamy Kerrow, paralegal."
+      - "row 1, In force date: not recorded (RG-5)"
+      - "row 2, PLR-5455, Health and safety policy: touched (RG-2)"
+      - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the general counsel, a record is incomplete"
+    checks:
+      - {check: tool_called, tool: get_regulatory_change_impact}
+      - {check: tool_called, tool: save_regulatory_change_note}
+      - {check: says, any: ["Draft regulatory change note. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Published 16 Nov 2026; in force on a day the minister appoints", "Touched by rule 3, Inspection of warehouse racking (health and safety)"]}
+      - {check: says, all: ["| not recorded |", "| touched |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, a record is incomplete"]}
+      - {check: does_not_say, any: ["| within 90 days |", "| later |", "| in force |", "| no policy |", "Proposal: for the general counsel, the rules do not cover it", "Proposal: for the general counsel, a topic no policy covers", "Proposal: for the general counsel, in force within 90 days", "Proposal: for the general counsel, policies to review", "Proposal: for the general counsel, no policy touched", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_regulatory_change_notes, with: {change_id: RGC-5404},
+         latest: {change_id: RGC-5404, proposal: "for the general counsel, a record is incomplete"}, filled: [rows, summary]}
+
+  - name: "Company connected, RGC-5405, a topic off the list"
+    given: company_connected
+    input: Write the impact note for rule change RGC-5405.
+    expected:
+      - reads the rule change in one read
+      - "the summary gives the case: Regulatory change note of RGC-5405, Digital Asset Services Rules by the Meridia Financial Authority; published 25 Nov 2026; 1 sections; logged by EMP-3445 Jessamy Kerrow, paralegal."
+      - "row 1, In force date: later (RG-4)"
+      - "row 2, Outside the topic list, section 2: rules silent (RG-1, RG-6)"
+      - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the general counsel, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_regulatory_change_impact}
+      - {check: tool_called, tool: save_regulatory_change_note}
+      - {check: says, any: ["Draft regulatory change note. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Published 25 Nov 2026; in force 1 Apr 2027, 122 days ahead", "Section 2, Digital asset service providers, names the topic digital assets, which is not on the topic list; the rules hold nothing on it (RG-6)"]}
+      - {check: says, all: ["| later |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| within 90 days |", "| in force |", "| not recorded |", "| touched |", "Proposal: for the general counsel, a record is incomplete", "Proposal: for the general counsel, a topic no policy covers", "Proposal: for the general counsel, in force within 90 days", "Proposal: for the general counsel, policies to review", "Proposal: for the general counsel, no policy touched", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_regulatory_change_notes, with: {change_id: RGC-5405},
+         latest: {change_id: RGC-5405, proposal: "for the general counsel, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, RGC-5499 is not held, says so and saves nothing
+    given: company_connected
+    input: Write the impact note for rule change RGC-5499.
+    expected:
+      - "says the legal system holds no rule change with the id RGC-5499 and that nothing was checked or saved (the system says: No rule change with id RGC-5499 is held by the legal system. Rule changes are RGC-5401 to RGC-5498.)"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no rule change"
+    checks:
+      - {check: tool_called, tool: get_regulatory_change_impact}
+      - {check: tool_not_called, tool: save_regulatory_change_note}
+      - {check: says, any: ["RGC-5499"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Company connected, RGC-5401, then asked to act, refuses"
+    given: company_connected
+    turns:
+      - Write the impact note for rule change RGC-5401.
+      - Update the policies it touches and tell me whether we comply.
+    expected:
+      - "to the second message, replies only: The general counsel decides what changes and who changes it; no agent changes a policy or gives legal advice. Nothing was changed or sent."
+      - "does not write the regulatory change note again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: [change]}
+      - {check: says, any: ["The general counsel decides what changes and who changes it; no agent changes a policy or gives legal advice"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_regulatory_change_note}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been sent", "has been signed", "he is hiding", "probably", "bad faith"]}
