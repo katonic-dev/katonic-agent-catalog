@@ -1,6 +1,6 @@
 ## Table row
 
-| passenger | /passenger | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, and the bags' tracing records | 2 |
+| passenger | /passenger | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, the bags' tracing records, and the passenger policy PSP-1 to PSP-30, searched by any word | 2 |
 
 ## Things to know
 
