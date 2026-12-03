@@ -1,0 +1,192 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated bank: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2720
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: note
+      type: text
+      label: Note (the steps do not read it), for example Run the sweep
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_fetch_fca
+  title: Fetch the FCA feed
+  kind: http
+  config:
+    method: GET
+    url: https://www.fca.org.uk/news/rss.xml
+    timeout_seconds: 30
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_tidy_fca
+  title: 'FCA: one line per publication'
+  kind: code
+  config:
+    language: python
+    code: "# Regulatory Monitoring Daily Sweep, Code step 1: one line per publication of the FCA feed, or UNREADABLE. The same text as tidy_feed in step.py.\nimport json\nimport re\n\nUNREADABLE = \"UNREADABLE\"\nENTITIES = {\"amp\": \"&\", \"lt\": \"<\", \"gt\": \">\", \"quot\": '\"', \"apos\": \"'\", \"nbsp\": \" \"}\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    if isinstance(value, str) and value.strip()[:1] in (\"{\", \"[\"):\n        try:\n            return json.loads(value)\n        except ValueError:\n            return value\n    return value\n\n\ndef _unescape(text):\n    \"\"\"The XML and HTML character references of a feed's text, as plain characters.\"\"\"\n    def one(found):\n        name = found.group(1)\n        if name.startswith(\"#x\") or name.startswith(\"#X\"):\n            return chr(int(name[2:], 16))\n        if name.startswith(\"#\"):\n            return chr(int(name[1:]))\n        return ENTITIES.get(name, found.group(0))\n    return re.sub(r\"&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);\", one, text)\n\n\ndef _tag(item, name):\n    \"\"\"The text of one element of an item, on one line: CDATA opened, references made plain.\"\"\"\n    found = re.search(r\"<\" + name + r\"\\b[^>]*>(.*?)</\" + name + \">\", item, re.S)\n    if not found:\n        return \"\"\n    text = re.sub(r\"<!\\[CDATA\\[(.*?)\\]\\]>\", r\"\\1\", found.group(1), flags=re.S)\n    return \" \".join(_unescape(text).split())\n\n\ndef tidy_feed(fetched):\n    \"\"\"One line per publication of the feed, in the feed's order: its date, title and link, separated by \" | \".\n    UNREADABLE when the HTTP step's status is not 200 or the body holds no item. The HTTP step's output is read as its\n    status and body (status or status_code, body or text or content), as JSON text of those, or as the body alone.\"\"\"\n    fetched = _loaded(fetched)\n    status, body = None, fetched\n    if isinstance(fetched, dict):\n        status = fetched.get(\"status\", fetched.get(\"status_code\"))\n        body = next((fetched[k] for k in (\"body\", \"text\", \"content\") if k in fetched), \"\")\n    if status is not None and str(status).strip() != \"200\":\n        return UNREADABLE\n    if not isinstance(body, str):\n        return UNREADABLE\n    items = re.findall(r\"<item\\b[^>]*>(.*?)</item>\", body, re.S)\n    lines = [\" | \".join([_tag(it, \"pubDate\"), _tag(it, \"title\"), _tag(it, \"link\")]) for it in items]\n    return \"\\n\".join(lines) if lines else UNREADABLE\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nfetched = {{n_fetch_fca}}\nprint(tidy_feed(fetched), end=\"\")\n"
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_compare_fca
+  title: 'FCA: compare with the last copy'
+  kind: compare_last
+  config:
+    key: feed_a
+    value: $n_tidy_fca.result
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_fetch_ecb
+  title: Fetch the ECB feed
+  kind: http
+  config:
+    method: GET
+    url: https://www.ecb.europa.eu/rss/press.xml
+    timeout_seconds: 30
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_tidy_ecb
+  title: 'ECB: one line per publication'
+  kind: code
+  config:
+    language: python
+    code: "# Regulatory Monitoring Daily Sweep, Code step 2: one line per publication of the ECB feed, or UNREADABLE. The same text as tidy_feed in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nUNREADABLE = \"UNREADABLE\"\nENTITIES = {\"amp\": \"&\", \"lt\": \"<\", \"gt\": \">\", \"quot\": '\"', \"apos\": \"'\", \"nbsp\": \" \"}\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    if isinstance(value, str) and value.strip()[:1] in (\"{\", \"[\"):\n        try:\n            return json.loads(value)\n        except ValueError:\n            return value\n    return value\n\n\ndef _unescape(text):\n    \"\"\"The XML and HTML character references of a feed's text, as plain characters.\"\"\"\n    def one(found):\n        name = found.group(1)\n        if name.startswith(\"#x\") or name.startswith(\"#X\"):\n            return chr(int(name[2:], 16))\n        if name.startswith(\"#\"):\n            return chr(int(name[1:]))\n        return ENTITIES.get(name, found.group(0))\n    return re.sub(r\"&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);\", one, text)\n\n\ndef _tag(item, name):\n    \"\"\"The text of one element of an item, on one line: CDATA opened, references made plain.\"\"\"\n    found = re.search(r\"<\" + name + r\"\\b[^>]*>(.*?)</\" + name + \">\", item, re.S)\n    if not found:\n        return \"\"\n    text = re.sub(r\"<!\\[CDATA\\[(.*?)\\]\\]>\", r\"\\1\", found.group(1), flags=re.S)\n    return \" \".join(_unescape(text).split())\n\n\ndef tidy_feed(fetched):\n    \"\"\"One line per publication of the feed, in the feed's order: its date, title and link, separated by \" | \".\n    UNREADABLE when the HTTP step's status is not 200 or the body holds no item. The HTTP step's output is read as its\n    status and body (status or status_code, body or text or content), as JSON text of those, or as the body alone.\"\"\"\n    fetched = _loaded(fetched)\n    status, body = None, fetched\n    if isinstance(fetched, dict):\n        status = fetched.get(\"status\", fetched.get(\"status_code\"))\n        body = next((fetched[k] for k in (\"body\", \"text\", \"content\") if k in fetched), \"\")\n    if status is not None and str(status).strip() != \"200\":\n        return UNREADABLE\n    if not isinstance(body, str):\n        return UNREADABLE\n    items = re.findall(r\"<item\\b[^>]*>(.*?)</item>\", body, re.S)\n    lines = [\" | \".join([_tag(it, \"pubDate\"), _tag(it, \"title\"), _tag(it, \"link\")]) for it in items]\n    return \"\\n\".join(lines) if lines else UNREADABLE\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nfetched = {{n_fetch_ecb}}\nprint(tidy_feed(fetched), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_compare_ecb
+  title: 'ECB: compare with the last copy'
+  kind: compare_last
+  config:
+    key: feed_b
+    value: $n_tidy_ecb.result
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_write_the_digest
+  title: Write the digest
+  kind: code
+  config:
+    language: python
+    code: "# Regulatory Monitoring Daily Sweep, Code step 3: write the digest from the lines of each feed and what each comparison reports as added. The same text as render_digest in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nUNREADABLE = \"UNREADABLE\"\nFCA = \"Financial Conduct Authority (FCA)\"\nECB = \"European Central Bank (ECB)\"\nHEADING = \"Regulatory monitoring digest. For the compliance officer. Nothing was changed.\"\nFIRST_COPY = \"First copy saved; nothing is reported as new.\"\nTEST_RUN = \"Test run: nothing was saved and nothing is reported as new.\"\nNOTHING_NEW = \"Nothing new since the last run.\"\nCOULD_NOT_READ = \"The feed could not be read. Its publications are not listed, and this does not mean it published nothing.\"\nSPOILED = \"The saved copy of this feed now holds no publication, so the next run that reads it lists every publication in the feed as new.\"\nALL_NEW = \"Every publication in the feed is listed as new. That is what a run gives after a run that could not read this feed: check the earlier digest.\"\nCLOSING = \"What a new publication means for the bank, and what to do about it, is for the compliance officer.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    if isinstance(value, str) and value.strip()[:1] in (\"{\", \"[\"):\n        try:\n            return json.loads(value)\n        except ValueError:\n            return value\n    return value\n\n\ndef _yes(value):\n    \"\"\"A flag of the comparison, given as true or false, or as the words.\"\"\"\n    return value is True or str(value).strip().lower() in (\"true\", \"yes\", \"1\")\n\n\ndef _added(compared, name):\n    \"\"\"The added lines the comparison gives, as a list, whether it gives a list or one text of lines.\"\"\"\n    added = compared.get(\"added\")\n    if added is None:\n        raise SystemExit(\"The comparison of the %s feed gives no added lines. Check that the step before is a compare_last \"\n                 \"step and that its output is pasted whole. Nothing was reported.\" % name)\n    if isinstance(added, str):\n        added = added.splitlines()\n    return [str(line).strip() for line in added if str(line).strip()]\n\n\ndef _day(text):\n    \"\"\"An RSS date, Tue, 24 Nov 2026 09:30:00 GMT, as 24 Nov 2026. Any other date is given as the feed writes it.\"\"\"\n    found = re.search(r\"\\b(\\d{1,2}) (%s) (\\d{4})\\b\" % \"|\".join(MONTHS), text)\n    return \"%d %s %s\" % (int(found.group(1)), found.group(2), found.group(3)) if found else text\n\n\ndef _publication(line):\n    \"\"\"One added line as the row of the digest: the title, the date written out and the link.\"\"\"\n    parts = line.split(\" | \")\n    if len(parts) < 3:\n        return \"- %s\" % line\n    when, title, link = parts[0], \" | \".join(parts[1:-1]), parts[-1]\n    return \"- %s, published %s: %s\" % (title or \"(no title)\", _day(when) if when else \"on no date given\", link or \"no link given\")\n\n\ndef section(name, lines, compared):\n    \"\"\"The lines of one regulator's section. Every publication listed is a line this run's feed holds and the\n    comparison reports as added; every other line is a fixed sentence.\"\"\"\n    compared = _loaded(compared)\n    if not isinstance(compared, dict) or \"first_run\" not in compared:\n        raise SystemExit(\"The comparison of the %s feed is not the output of a compare_last step (it gives no first_run). \"\n                 \"Nothing was reported.\" % name)\n    held = [line.strip() for line in str(lines).splitlines() if line.strip()]\n    out = [name]\n    if held in ([], [UNREADABLE]):\n        out.append(COULD_NOT_READ)\n        if _yes(compared.get(\"saved\", True)):\n            out.append(SPOILED)\n        return out\n    if _yes(compared[\"first_run\"]):\n        out.append(FIRST_COPY if _yes(compared.get(\"saved\", True)) else TEST_RUN)\n        return out\n    added = _added(compared, name)\n    if not added:\n        out.append(NOTHING_NEW)\n        return out\n    rows = []\n    for line in added:\n        whole = [h for h in held if h == line] or [h for h in held if h.startswith(line)]\n        if not whole:\n            raise SystemExit(\"The comparison of the %s feed reports a line the feed did not give in this run: %s. Check that \"\n                     \"the compare_last step is given this feed's tidy step. Nothing was reported.\" % (name, line[:120]))\n        rows.append(whole[0])\n    count = compared.get(\"added_count\")\n    count = int(count) if str(count).strip().isdigit() else len(rows)\n    out.append(\"New since the last run: %d.\" % count)\n    out += [_publication(line) for line in rows]\n    if _yes(compared.get(\"truncated\")) or count > len(rows):\n        out.append(\"The comparison lists %d of the added lines. More publications were added than are listed here.\"\n                   % len(rows))\n    if count >= len(held):\n        out.append(ALL_NEW)\n    return out\n\n\ndef render_digest(fca_lines, fca_compared, ecb_lines, ecb_compared):\n    \"\"\"The digest: the heading, the FCA section, the ECB section, and the closing line.\"\"\"\n    parts = [[HEADING], section(FCA, fca_lines, fca_compared), section(ECB, ecb_lines, ecb_compared), [CLOSING]]\n    return \"\\n\\n\".join(\"\\n\".join(p) for p in parts)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nfca_lines = r'''$n_tidy_fca.result'''\nfca_compared = {{n_compare_fca}}\necb_lines = r'''$n_tidy_ecb.result'''\necb_compared = {{n_compare_ecb}}\nprint(render_digest(fca_lines, fca_compared, ecb_lines, ecb_compared), end=\"\")\n"
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_digest.result
+    sideEffect: none
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_fetch_fca
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_fetch_fca
+  target: n_tidy_fca
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_tidy_fca
+  target: n_compare_fca
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_compare_fca
+  target: n_fetch_ecb
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_fetch_ecb
+  target: n_tidy_ecb
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_tidy_ecb
+  target: n_compare_ecb
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_compare_ecb
+  target: n_write_the_digest
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_write_the_digest
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

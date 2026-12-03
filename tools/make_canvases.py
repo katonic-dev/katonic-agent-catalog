@@ -58,6 +58,8 @@ DEFAULT = {
     "bodies": False,              # True: a save's "body" is written out field by field from the operator's OpenAPI
     "strict": True,               # True: a fault in any agent writes nothing of the pack
     "left_out": {},               # agents a canvas cannot be written for from the folder, and what is missing
+    "spec": None,                 # a folder of <agent>.yaml step specs that give each step's id, tool, connection and
+                                  # arguments exactly, where the README's table gives them in words
     "header": None,
 }
 PACKS = {
@@ -70,12 +72,13 @@ PACKS = {
         "treaty-recovery": "step 5 (save_recovery_list) gives its arguments as `$<step 4>.json`, one step's whole "
                            "JSON, and the table does not name the fields the builder must be given one by one",
     }},
+    "banking": {"system": "bank", "spec": "demo-bank/tools/workflows"},
 }
 
 
 # The packs whose canvases this tool writes, and the packs whose canvases something else writes. A pack with a canvas
 # file must be in one of the two: the test of every pack's canvases holds the first to this tool.
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics"]
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking"]
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
 }
@@ -207,6 +210,14 @@ def build(pack, agent, bodies):
     rows, notes = step_rows(readme), []
     if not conf["stop_at_approve"]:
         rows = with_loop_bodies(rows, readme)
+    if conf["spec"]:  # the spec's nodes are the table's middle rows, in order and with the same titles
+        spec = yaml.safe_load((REPO / conf["spec"] / f"{agent}.yaml").read_text(encoding="utf-8"))
+        middle = [r for r in rows if r["kind"] not in ("request", "output")]
+        if [r["title"] for r in middle] != [n["title"] for n in spec["nodes"]]:
+            notes.append(f"the steps of {conf['spec']}/{agent}.yaml are not the rows of the table")
+        else:
+            for row, node in zip(middle, spec["nodes"]):
+                row["spec"] = dict(node, connection=node.get("connection") or spec.get("connection"))
     code_text = {p.name: p.read_text(encoding="utf-8") for p in sorted((folder / "workflow").glob("code-step-*.py.txt"))}
     named = [re.search(r"`(code-step-[^`]+\.py\.txt)`", r["uses"]) for r in rows if r["kind"] == "code"]
     if conf["stop_at_approve"]:
@@ -239,10 +250,14 @@ def build(pack, agent, bodies):
             else:
                 row["tool"] = found.group(1)
             ids[row["n"]] = "n_" + row["tool"]
+            if row.get("spec"):  # the spec names the tool exactly where the table says "the same, with ..."
+                row["tool"] = row["spec"].get("tool") or (row["tool"] if found else row["spec"]["id"][2:])
             if row.get("body_of") and ids[row["n"]] in used:  # a Loop's body reads a tool read before it: name it by its title
                 ids[row["n"]] = slug(row["title"])
         else:
             ids[row["n"]] = slug(row["title"])
+        if row.get("spec"):  # the spec's id is the name the code files use for the step
+            ids[row["n"]] = row["spec"]["id"]
         used.add(ids[row["n"]])
 
     # a model step is named by the code that reads its answer, which may be shorter than its title
@@ -332,8 +347,12 @@ def build(pack, agent, bodies):
                     args = json.loads(refs(found.group(1)))
                 except ValueError:
                     notes.append(f"step {row['n']} ({row['tool']}): its arguments are not JSON: {found.group(1)}")
+            elif row.get("spec") and "args" in row["spec"]:  # the table gives them in words; the spec exactly
+                args = dict(row["spec"]["args"] or {})
             elif not whole:
                 notes.append(f"step {row['n']} ({row['tool']}): the table gives no arguments as JSON")
+            if found and row.get("spec") and "args" in row["spec"] and args != dict(row["spec"]["args"] or {}):
+                notes.append(f"step {row['n']} ({row['tool']}): the table and the spec give different arguments")
             if whole:  # one step's JSON is every argument: the builder takes them name by name
                 if row["tool"] not in bodies:
                     notes.append(f"step {row['n']} ({row['tool']}): its arguments are one step's JSON and no field list is known")
@@ -349,7 +368,13 @@ def build(pack, agent, bodies):
             done_args[row["n"]] = node["config"]["args"]
             if not conf["stop_at_approve"]:  # the tool to pick, and on which connection, as the table names them
                 connection = re.search(r"`%s` \(([^)]*)\)" % row["tool"], row["uses"])
-                node["sub"] = row["tool"] + (" (%s)" % connection.group(1) if connection else "")
+                connection = connection.group(1) if connection else None
+                if row.get("spec") and row["spec"].get("connection"):
+                    named = row["spec"]["connection"] + " connection"
+                    if connection and connection != named:
+                        notes.append(f"step {row['n']} ({row['tool']}): the table names the {connection}, the spec the {named}")
+                    connection = connection or named
+                node["sub"] = row["tool"] + (" (%s)" % connection if connection else "")
         elif row["kind"] == "loop":
             # the builder's Loop: config loop_kind (map runs the passes side by side, for_each one after another),
             # iterate_over, max_iterations and concurrency; its body is the step on the path that leaves it and comes back
@@ -364,6 +389,14 @@ def build(pack, agent, bodies):
             node.update(kind="loop", config={"loop_kind": loop_kind, "iterate_over": refs(over.group(1)),
                                              "max_iterations": int(most.group(1)) if most else 50,
                                              "concurrency": int(limit.group(1)) if limit else 4})
+        elif row["kind"] in ("http", "compare_last"):
+            # the builder's HTTP step takes method, url and timeout_seconds; compare_last takes key and value
+            keys = ("method", "url", "timeout_seconds") if row["kind"] == "http" else ("key", "value")
+            given = row.get("spec") or {}
+            if not all(k in given for k in keys):
+                notes.append(f"step {row['n']} ({row['title']}): no spec gives the {row['kind']} step's {', '.join(keys)}")
+                continue
+            node.update(kind=row["kind"], config={k: given[k] for k in keys})
         elif row["kind"] in ("approve", "approval"):
             node.update(kind="approve", config={"set_by_hand": row["uses"],
                                                 "shows": shows(row)})
