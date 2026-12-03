@@ -15,7 +15,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 13 |
-| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 7 |
+| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 13 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 

@@ -1,0 +1,41 @@
+id: supplier-corrective-action-follow-up
+name: Supplier Corrective Action Follow-Up
+pack: manufacturing
+area: Quality
+summary: 'For one supplier, sets out from the QMS each corrective action request that is open or recently closed:
+  overdue with the working days since its due date, awaiting response, answered but not verified, closed, or a request
+  whose due date is missing, against the rules SC-1 to SC-6. It lists the overdue and the answered-but-unverified
+  for the supplier quality engineer. It sends nothing to a supplier and closes nothing.'
+type: workflow
+form: scheduled
+started_by: The weekly clock, once for each supplier with a request listed, or a supplier quality engineer starting
+  it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the weekly clock, sends one message with the supplier and reads the reply. One read gives
+# the whole case: the record as held and, under what the company worked out, one row for each point of the check with
+# a standing and a sentence, the headline, who decides, and the proposal the rules give. So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a supplier's corrective action requests with the follow-up worked out, and to
+    save a draft follow-up
+  operations:
+  - get_supplier_follow_up
+  - save_supplier_follow_up
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The supplier quality engineer decides what to send to the supplier, whether to accept an answer and when to verify
+  it. The agent does none of these.
+- Where a request has no due date recorded, the agent says it cannot be told and works out none.
+- 'The agent judges no supplier''s answer: a request is answered when a response is received, whatever it says,
+  and closed only when the effectiveness check is recorded.'
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_supplier_follow_up
+  waits_for_approval: false
