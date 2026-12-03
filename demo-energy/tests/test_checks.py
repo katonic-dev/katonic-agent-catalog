@@ -1,24 +1,15 @@
 """Every check the company serves: the proposal the rules give for each case, a draft that is saved and listed and changes
 nothing else, a save that is refused for a word that is not a mark, and an id the system does not hold.
 
-Each agent adds its row to CHECKS: the case read's path, each case with the proposal its rules give, and an id not held.
+Each agent adds its row to CHECKS in check_cases.py: the case read's path, each case with the proposal its rules give, and an id not held.
 The rows of each case are proved, sentence by sentence, by the agent's step test.
 """
 import pytest
 
 from conftest import H
 
-CHECKS = {
-    "permit_review": ("/operations/permits/%s/review", {
-        "PTW-4101": "for the area authority, ready for review",
-        "PTW-4102": "for the area authority, items missing before review",
-        "PTW-4103": "for the area authority, items missing before review",
-        "PTW-4104": "for the area authority, conflicting work to resolve",
-        "PTW-4105": "for the area authority, items missing before review",
-        "PTW-4106": "for the area authority, the rules are silent",
-        "PTW-4110": "for the area authority, conflicting work to resolve",
-    }, "PTW-4199"),
-}
+from check_cases import CHECKS  # noqa: E402
+
 CASES = [(name, ident, proposal) for name, (_, cases, _) in CHECKS.items() for ident, proposal in cases.items()]
 
 
