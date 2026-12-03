@@ -6,7 +6,7 @@ Sets out an exception raised on a shipment (late, damaged, held or short) agains
 |---|---|
 | Type and form | Workflow, event-triggered agent |
 | What starts it | A shipment exception being raised, or the shipment handed to the desk |
-| How people meet it | A shipment exception: the Freight and fleet desk. Staff can also start it from Work Room, Automations |
+| How people meet it | An application: the Freight and fleet desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's freight system: the shipment with its customer, carrier, lane, goods, container and every event with its classifier and record, the exception with its evidence, the customer's contract, the dangerous goods declaration for the container, the earlier exceptions on the lane and the system's measure of each rule, in one read |
 | Changes | Saves a draft triage. The draft reroutes nothing, opens no claim and tells the customer nothing |
 
@@ -27,46 +27,35 @@ Sets out an exception raised on a shipment (late, damaged, held or short) agains
 - Tell the customer anything.
 - Work out a promised time, hours late or a count of exceptions of its own, or mark a point by its own reading.
 - Judge a person, or name a cause or a risk the records do not show.
-- Guarantee the same words on every run. The triage is a draft for the operations controller. Run the tests on your own model before you rely on it.
+- Answer a question after the triage. A workflow does one job on one message.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The operator's freight system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The triage read already gives the customer's contract, the declaration for the container and the earlier exceptions on the lane, so the agent reads none of them apart.
-- The Freight and fleet desk, which sends the shipment's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Freight and fleet desk, which sends the shipment's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_exception_triage` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft shipment exception triage. For the operations controller. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Point cell names the point and is never a dash) with one row for each point the system measures, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the freight system's read gives every point, standing, sentence and route the reply needs, and code writes the reply. A shipment the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Shipment Exception Triage (automation)".
-- **The form.** One field, "Shipment": the shipment's id.
-- **What a run does.** One work step hands the agent the message "Triage shipment exception on" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When an exception is raised on a shipment, the arrival `shipment-exception` calls the workflow's webhook with the shipment's id. On the invented operator, `POST /admin/simulate/shipment-exception` makes one arrive, numbered from `SHP-7170`, with its times on the operator date after 06:00.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `PORT_TODAY=2026-11-30`:
+Against the simulated operator at its starting data, started with `PORT_TODAY=2026-11-30`:
 
 - `SHP-7101`: the carrier's estimated delivery is 5 hours 30 after the promise, and an estimate never makes a shipment late. Proposal: the customer to be told.
 - `SHP-7102`: a leaking drum of class K4 in `ILVU 400377 0`, held by the carrier. The dangerous goods row is a safety point. Proposal: a shipment to move.
 - `SHP-7103`: 4 pallets short, delivered on time, and 3 earlier exceptions on the lane, a repeat; `SHP-7115` is one day outside the window. Proposal: a claim to open.
 - `SHP-7104`: 12 hours 40 late by the carrier's event feed, 25 hours 30 late by the driver's handheld: disagree. Proposal: the records disagree.
 - `SHP-7105`: held by a medicines office the rule does not name as a holder: rules silent. Proposal: the rules do not cover it.
-- `SHP-7199`: the system holds no such shipment. Two sentences, and nothing is saved.
+- `SHP-7199`: the system holds no such shipment. The run stops at the read with the system's own words, and nothing is saved.
+- `SHP-7150`: no exception is raised. The run stops with the system's sentence, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is made up.
 
 ## Where it stops for a person
 

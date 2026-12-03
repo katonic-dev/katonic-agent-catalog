@@ -1,8 +1,11 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it each morning for that day's plan and the
-# terminal planning manager can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Berth and Yard Plan Review (automation)
-wraps: berth-and-yard-plan-review
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a clock each morning
+# can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads
+# the day's plan, Code steps write every row from the terminal system's fields and sentences and save the draft.
+# The system already gives every standing and sentence, so there is no model step. Written by hand in the plain form
+# of docs/agent-folder-format.md. It is not a canvas export.
+name: Berth and Yard Plan Review
+agent: berth-and-yard-plan-review
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run sets out one day's berth and yard plan against the plan rules PL-1 to PL-5, saves the review as a draft and returns it for the terminal planning manager at the port and terminal desk.
 trigger:
   kind: clock
@@ -15,26 +18,15 @@ form:
   # Not required. Left empty, it means the operator's day: the clock leaves it empty. The terminal planning manager
   # fills it in, as day, short month and year such as 29 Nov 2026, to have another day's plan reviewed.
   - {id: plan_date, label: Plan date (leave empty for today), kind: text, required: false, example: 15 Jan 2027}
-steps:
-  - id: work
-    kind: agent
-    agent: berth-and-yard-plan-review
-    tier: reasoning
-    # With the field filled in, the message is, for example, "Review the berth and yard plan for 29 Nov 2026."
-    # With the field left empty, nothing stands in its place and the message is exactly "Review the berth and yard
-    # plan for ." The agent then reads the plan with the word today as the date.
-    message: "Review the berth and yard plan for {{plan_date}}."
-  # No approval step and no tool step. Nothing in a run changes a berth, moves a call or a container, or assigns a
-  # crane: the terminal planning manager does each, and no operation of the operator does it.
-result: work                 # the workflow's result is the work step's text
+message: "Review the berth and yard plan for {{plan_date}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each date test of tests.yaml (30 Nov, 29 Nov, 28 Nov, 27 Nov and 26 Nov 2026, and 1 Dec 2026, which saves nothing). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each date test of tests.yaml (30 Nov, 29 Nov, 28 Nov, 27 Nov and 26 Nov 2026). A test passes at five passes in a row when each result passes that test's checks. Started once with 1 Dec 2026: the run ends at the step that reads the plan, with the system's own words, and nothing is saved.
   - After each of the runs that save, the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on a plan, and the plan is as it was. The draft of 30 Nov 2026 holds the BLK-D2 row marked safety point and the BLK-D2 row marked rules silent.
   - Started once with the field left empty. The result is the review of the operator's day, and its summary names the plan read (on 30 Nov 2026, PLAN-2026-11-30).
-  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Record what the Request step receives when the field is left empty. The first Code step reads an empty field, and a word such as null in its place, as today.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by the clock, with the field empty. Record when it started, the plan the result names and the run it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the port and terminal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, a quiet berth's row with its Rule cell "-" among them, and whether the row marked safety point shows as a mark of its own.

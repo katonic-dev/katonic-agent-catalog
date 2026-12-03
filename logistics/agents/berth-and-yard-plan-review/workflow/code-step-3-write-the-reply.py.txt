@@ -1,0 +1,123 @@
+# Berth and Yard Plan Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+AUTHOR = "Berth and Yard Plan Review (workflow form)"
+HEADING = "Draft berth and yard plan review. For the terminal planning manager. Not issued."
+NOTHING_TO_ACT = "for the terminal planning manager, nothing to act on"
+YARD = "for the terminal planning manager, yard findings to act on"
+CONFLICT = "for the terminal planning manager, a berth or crane conflict"
+DG_FIRST = "for the terminal planning manager, a dangerous goods point first"
+SETTLE = "for the terminal planning manager, a record to settle first"
+TOLD = ("conflict", "short", "disagree", "rules silent")
+TO_SETTLE = ("disagree", "rules silent")
+ALL_CLEAR = "Every berth and the crane split are clear."
+DECIDES = "The terminal planning manager changes the berth plan, the crane split and the yard."
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+
+
+def _loaded(value, key):
+    """A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text
+    holds the JSON: that is unwrapped until a dict that has key is found."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return value
+    if isinstance(value, dict) and key not in value:
+        for name in TEXT_KEYS:
+            if isinstance(value.get(name), str):
+                inner = _loaded(value[name], key)
+                if isinstance(inner, dict) and key in inner:
+                    return inner
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell."""
+    text = _plain(value).lstrip("-").strip()
+    return text or "-"
+
+
+def _measures(plan):
+    return plan["added_by_the_operator"]["rule_measures"]
+
+
+def proposal_of(plan):
+    """The first that holds: disagree or rules silent; a dangerous goods pair marked safety point; a berth or the crane
+    split marked conflict; a block at or above the threshold or the reefer plugs short; otherwise nothing to act on."""
+    marks = [m["standing"] for m in _measures(plan)]
+    if "disagree" in marks or "rules silent" in marks:
+        return SETTLE
+    if "safety point" in marks:
+        return DG_FIRST
+    if "conflict" in marks:
+        return CONFLICT
+    if "at or above threshold" in marks or "short" in marks:
+        return YARD
+    return NOTHING_TO_ACT
+
+
+def review_rows(plan):
+    """One row for each measure the system gives, in its order: the item, the system's sentence, the rule, the mark."""
+    return [{"item": _cell(m["item"]), "what_the_plan_shows": _cell(m["sentence"]), "rule": _cell(m["rule"]),
+             "mark": m["standing"]} for m in _measures(plan)]
+
+
+def summary_lines(plan):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = plan["added_by_the_operator"]
+    lines = ["%s Built %s, covering %s." % (worked["plan_read_sentence"], worked["built_at_written_out"], worked["covers_written_out"]),
+             worked["blocks_sentence"]]
+    shown = [m for m in _measures(plan) if m["standing"] in TOLD and m["rule"] != "PL-5"]
+    lines.append(" ".join("%s, %s (%s): %s" % (m["item"][:1].upper() + m["item"][1:], m["standing"], m["rule"], m["sentence"])
+                          for m in shown)
+                 if shown else ALL_CLEAR)
+    pairs = [m for m in _measures(plan) if m["rule"] == "PL-5"]
+    lines.append("Dangerous goods: %s" % " ".join(["%s, %s: %s" % (m["item"], m["standing"], m["sentence"]) for m in pairs]
+                                                  + [worked["dangerous_goods_pairs_sentence"]]))
+    settle = [m for m in _measures(plan) if m["standing"] in TO_SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join("%s, %s" % (m["item"], m["standing"]) for m in settle)
+                            if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(plan):
+    """The fields of save_berth_and_yard_plan_review, each given to the Tool step as its own argument. The plan's date is
+    the date of the plan that was read, so a run for today saves on the plan it read."""
+    plan = _loaded(plan, "id")
+    return {"plan_date": plan["plan_date"], "rows": review_rows(plan), "proposal": proposal_of(plan),
+            "summary": "\n".join(summary_lines(plan)), "drafted_by": AUTHOR}
+
+
+def render_reply(plan, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    plan, saved = _loaded(plan, "id"), _loaded(saved, "applied")
+    body = save_body(plan)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        said = (saved.get("detail") or saved.get("message")) if isinstance(saved, dict) else saved
+        raise SystemExit("The terminal system did not say that the review of %s was saved: %s. No reply was written."
+                         % (plan["id"], _plain(said)))
+    kept = {k: v for k, v in body.items() if k not in ("plan_date", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR or draft.get("plan_id") != plan["id"]:
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the reviews saved on the plan before relying on any of them." % (plan["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(plan) + [
+        "Saved: version %s of the plan review is saved as a draft. The plan is unchanged." % draft["version"],
+        "", HEADING, "", "| # | Item | What the plan shows | Rule | Mark |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_plan_shows"], r["rule"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+plan = {{n_get_berth_and_yard_plan}}
+saved = {{n_save_berth_and_yard_plan_review}}
+print(render_reply(plan, saved), end="")

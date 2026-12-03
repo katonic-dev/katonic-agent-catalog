@@ -20,10 +20,10 @@ meets_people_through: application
 application: Freight and fleet desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # invoice's id and reads the reply. One read gives the whole case: the invoice
 # with the carrier, its own number, the date received and each line; the
 # carrier's contract with each rate card and its days in force; each

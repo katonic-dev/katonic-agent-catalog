@@ -1,0 +1,21 @@
+# Proof of Delivery Dispute Review, Code step 1: the one dispute in the message. The same text as find_dispute_id in step.py.
+import re
+
+DISPUTE_ID = r"\bPOD-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_dispute_id(message):
+    """The one proof of delivery dispute id the message names. The id is taken by one pattern from anywhere in the
+    message, so a bare id, a sentence, "dispute_id: POD-7301", "dispute_id POD-7301" and the form as JSON all give it.
+    The same id given twice is one id. No id, or two different ids, stops the run."""
+    found = sorted(set(x.upper() for x in re.findall(DISPUTE_ID, str(message or ""), re.I)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one proof of delivery dispute by its id, for example POD-7301. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.dispute_id: read both.
+message = r'''$trigger.message $trigger.dispute_id'''
+print(find_dispute_id(message), end="")

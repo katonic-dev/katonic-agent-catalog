@@ -32,46 +32,34 @@ Checks an import declaration the operator's broker team has drafted against the 
 - Work out a value, a difference, a duty or a tax of its own, or mark a rule by its own reading.
 - Choose between records that disagree, or between two rates.
 - Judge a person, or name a cause or a risk the records do not show.
-- Guarantee the same words on every run. The check is a draft for the customs broker supervisor. Run the tests on your own model before you rely on it.
+- Answer a question after the check. A workflow does one job on one message.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The operator's customs system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the tariff's row, the document set and the parties from the register, so the agent reads neither the tariff nor the register apart.
-- The Customs and trade desk, which sends the declaration's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Customs and trade desk, which sends the declaration's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_declaration_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft import declaration check. For the customs broker supervisor. Not issued.", a five-column table (the first column is # and the fifth is called Mark; where the declaration names dangerous goods, the first row is theirs), and a last line that starts "Proposal:".
-5. The ten tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the customs system's read gives every check, figure, standing and sentence the reply needs, and code writes the reply. A declaration the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Import Declaration Check (automation)".
-- **The form.** One field, "Import declaration": the declaration's id.
-- **What a run does.** One work step hands the agent the message "Check import declaration" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When the broker team drafts a declaration, the arrival `declaration-drafted` calls the workflow's webhook with the declaration's id. On the invented operator, `POST /admin/simulate/declaration-drafted` makes one arrive, numbered from `DEC-6170`, with its document set from `DOC-6270`.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `PORT_TODAY=2026-11-30`:
+Against the simulated operator at its starting data, started with `PORT_TODAY=2026-11-30`:
 
 - `DEC-6101`: frozen fish fillets. The customs value differs by exactly 0.5 per cent, and the invoice's "Republic of Ostrenia" and the declaration's "Ostrenia" are one country: both meet the rules. Duty USD 0.00 at the preference rate, import tax USD 5,025.00. Proposal: ready to file.
 - `DEC-6102`: agricultural pesticides, class K3, named first as a safety point. The terms of sale are blank and stay blank; the customs value is 6.17 per cent short; the quantity is not the packing list's; and no import permit is held. Proposal: back to the broker team, errors to correct.
 - `DEC-6103`: no heading, so the duty, tax and permit cannot be told, and the check names no heading. The issued bill gives 19,300 kg against 18,200 kg: the records disagree. Proposal: the records disagree.
 - `DEC-6104`: the issued bill's weight exactly 2.0 per cent over, which meets the rule; the certificate of origin was out of date on the date drafted, so the duty and tax are given at 5% and at 10%. Proposal: warnings to weigh.
 - `DEC-6105`: heading TH-G770, which the tariff does not hold: the rules are silent. Proposal: the rules are silent.
-- `DEC-6199`: the system holds no such declaration. Two sentences, and nothing is saved.
+- `DEC-6199`: the system holds no such declaration. The run stops at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented operator is invented, the tariff and the countries among them.
+Everyone and everything in the simulated operator is made up, the tariff and the countries among them.
 
 ## Where it stops for a person
 
