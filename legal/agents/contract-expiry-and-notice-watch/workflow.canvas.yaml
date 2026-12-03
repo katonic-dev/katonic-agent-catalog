@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: contract
+      type: text
+      label: Term contract (its id) or today, for example today
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_contract
+  title: Find the case
+  kind: code
+  config:
+    language: python
+    code: "# Contract Expiry and Notice Watch, Code step 1: the one record the message names. The same text as step.py, cut to what this step needs.\nimport re\n\nCONTRACT_ID = r\"\\bLCT-\\d{4}\\b\"\nTODAY = \"today\"\nNOTHING = \"Nothing was checked or saved.\"\n\n\ndef find_contract(message):\n    \"\"\"The one term contract id the message names, or today where it names none and asks for today. It reads the bare\n    value, a sentence, the form's field and its value, and the form as JSON. Two different ids, or none and no today,\n    stops the run.\"\"\"\n    found = sorted(set(re.findall(CONTRACT_ID, message or \"\")))\n    if len(found) == 1:\n        return found[0]\n    if not found and re.search(r\"\\btoday\\b\", message or \"\", re.I):\n        return TODAY\n    raise SystemExit(\"The message must name one term contract by its id, for example LCT-0000, or today. It names %s. %s\"\n                     % (\", \".join(found) or \"none\", NOTHING))\n\n\nmessage = r'''$trigger.message'''\nprint(find_contract(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_contract_notice_watch
+  title: Read the case
+  kind: tool
+  config:
+    args: '{"contract": "$n_find_the_contract.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_contract_notice_watch (legal connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Contract Expiry and Notice Watch, Code step 2: hold the system's rows to the record that was read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nTODAY = \"today\"\nAUTHOR = \"Contract Expiry and Notice Watch (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"notice due\", \"passed\", \"expires\", \"notice given\", \"nothing due\", \"not recorded\")\nORDER = (((\"not recorded\",), \"for commercial counsel, a record is incomplete\"),\n         ((\"passed\",), \"for commercial counsel, a notice day has passed\"),\n         ((\"notice due\",), \"for commercial counsel, notices to send\"),\n         ((\"expires\",), \"for the contract owner, a contract expiring\"))\nOTHERWISE = \"for commercial counsel, no notice to send\"\nSETTLE = (\"not recorded\",)   # marks a person settles before deciding\nCONTROL_WORDS = \"The row names the record and no motive.\"\nREAD_ID = \"watch_id\"            # the field of the read that names the record\nSAVED_AS = \"watch_id\"          # the field of the save's answer that names the record\nWHAT = \"contract notice watch\"\nWHAT_READ = \"watch\"\nROWS_ARE = \"one for each contract the watch read\"\nDONE = \"No notice was sent.\"\nHEADING = \"Draft contract notice watch. For commercial counsel. Not issued.\"\nCOLUMNS = \"| # | Check | What the records show | Rule | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef expected_items(read, rows):\n    \"\"\"One row for each contract the watch read, in the order the system read them: its id and its title.\"\"\"\n    return [\"%s, %s\" % (c.get(\"id\"), c.get(\"title\")) for c in read.get(\"contracts\") or [] if isinstance(c, dict)]\n\n\ndef fits(item, mark):\n    \"\"\"Every row of the watch is a contract, and a contract's row can carry any of the marks.\"\"\"\n    return mark in MARKS\n\n\ndef asks_for(read, asked_for):\n    \"\"\"Whether the watch read is the one the message names: the contract's id, or today.\"\"\"\n    return read.get(\"for\") == asked_for or (asked_for == TODAY and str(read.get(\"for\")).startswith(TODAY))\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case, the rows by mark, who decides.\"\"\"\n    added = read[\"added_by_the_company\"]\n    contracts = [c for c in read.get(\"contracts\") or [] if isinstance(c, dict)]\n    if str(read[\"for\"]).startswith(TODAY):\n        case = (\"Contract notice watch for %s: %d contracts of the register with a notice due, a notice day passed, an \"\n                \"expiry within 90 days or a record not recorded.\" % (read[\"for\"], len(contracts)))\n    else:\n        c = contracts[0] if contracts else {}\n        case = (\"Contract notice watch for %s, %s, with %s; owner %s.\" % (read[\"for\"], c.get(\"title\"), c.get(\"counterparty\"),\n                                                                         c.get(\"owner\")))\n    out = [case, \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The contract's owner and commercial counsel decide whether notice goes out; nothing is sent%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return [_plain(x) for x in out]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the record that was read. Returns the rows in the rules' order. Any fault stops the run\n    before anything is saved. No figure or date is worked out here and no row is judged again: the code only checks\n    that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(READ_ID) or not isinstance(read.get(\"added_by_the_company\"), dict):\n        said = read.get(\"detail\") if isinstance(read, dict) else None\n        raise SystemExit(\"The %s was not read.%s %s\" % (WHAT_READ, (\" The legal system says: \" + _plain(said)) if said else \"\",\n                                                        NOTHING))\n    rid, added = read[READ_ID], read[\"added_by_the_company\"]\n    if asked_for and not asks_for(read, asked_for):\n        raise SystemExit(\"The message names %s and the %s that was read is %s. %s\" % (asked_for, WHAT_READ, rid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows:\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (rid, NOTHING))\n    faults = []\n    got = [r.get(\"item\") if isinstance(r, dict) else None for r in rows]\n    if got != expected_items(read, rows):\n        faults.append(\"the rows are not %s, in the rules' order\" % ROWS_ARE)\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        elif isinstance(row.get(\"item\"), str) and not fits(row[\"item\"], row[\"standing\"]):\n            faults.append('the row %s has the mark \"%s\", which that row cannot have' % (name, row[\"standing\"]))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")):\n            faults.append(\"the row %s has no sentence or no rule\" % name)\n        if row.get(\"standing\") == \"control point\" and CONTROL_WORDS not in str(row.get(\"sentence\")):\n            faults.append(\"the control point row %s does not say that it names the record and no motive\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's %s of %s does not hang together: %s. %s\" % (WHAT, rid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of the save: the contract the watch is for (its id, or today), one row for each row the system gives,\n    with its check, sentence, rule and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"contract\": TODAY if str(read[\"for\"]).startswith(TODAY) else read[\"for\"],\n            \"rows\": [{\"check\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_contract_notice_watch}}\nprint(json.dumps(save_body(read, \"$n_find_the_contract.result\")), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_contract_notice_watch
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"contract": "$n_check_the_read.json.contract", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_contract_notice_watch (legal connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Contract Expiry and Notice Watch, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nTODAY = \"today\"\nAUTHOR = \"Contract Expiry and Notice Watch (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"notice due\", \"passed\", \"expires\", \"notice given\", \"nothing due\", \"not recorded\")\nORDER = (((\"not recorded\",), \"for commercial counsel, a record is incomplete\"),\n         ((\"passed\",), \"for commercial counsel, a notice day has passed\"),\n         ((\"notice due\",), \"for commercial counsel, notices to send\"),\n         ((\"expires\",), \"for the contract owner, a contract expiring\"))\nOTHERWISE = \"for commercial counsel, no notice to send\"\nSETTLE = (\"not recorded\",)   # marks a person settles before deciding\nCONTROL_WORDS = \"The row names the record and no motive.\"\nREAD_ID = \"watch_id\"            # the field of the read that names the record\nSAVED_AS = \"watch_id\"          # the field of the save's answer that names the record\nWHAT = \"contract notice watch\"\nWHAT_READ = \"watch\"\nROWS_ARE = \"one for each contract the watch read\"\nDONE = \"No notice was sent.\"\nHEADING = \"Draft contract notice watch. For commercial counsel. Not issued.\"\nCOLUMNS = \"| # | Check | What the records show | Rule | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef expected_items(read, rows):\n    \"\"\"One row for each contract the watch read, in the order the system read them: its id and its title.\"\"\"\n    return [\"%s, %s\" % (c.get(\"id\"), c.get(\"title\")) for c in read.get(\"contracts\") or [] if isinstance(c, dict)]\n\n\ndef fits(item, mark):\n    \"\"\"Every row of the watch is a contract, and a contract's row can carry any of the marks.\"\"\"\n    return mark in MARKS\n\n\ndef asks_for(read, asked_for):\n    \"\"\"Whether the watch read is the one the message names: the contract's id, or today.\"\"\"\n    return read.get(\"for\") == asked_for or (asked_for == TODAY and str(read.get(\"for\")).startswith(TODAY))\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case, the rows by mark, who decides.\"\"\"\n    added = read[\"added_by_the_company\"]\n    contracts = [c for c in read.get(\"contracts\") or [] if isinstance(c, dict)]\n    if str(read[\"for\"]).startswith(TODAY):\n        case = (\"Contract notice watch for %s: %d contracts of the register with a notice due, a notice day passed, an \"\n                \"expiry within 90 days or a record not recorded.\" % (read[\"for\"], len(contracts)))\n    else:\n        c = contracts[0] if contracts else {}\n        case = (\"Contract notice watch for %s, %s, with %s; owner %s.\" % (read[\"for\"], c.get(\"title\"), c.get(\"counterparty\"),\n                                                                         c.get(\"owner\")))\n    out = [case, \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The contract's owner and commercial counsel decide whether notice goes out; nothing is sent%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return [_plain(x) for x in out]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the record that was read. Returns the rows in the rules' order. Any fault stops the run\n    before anything is saved. No figure or date is worked out here and no row is judged again: the code only checks\n    that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(READ_ID) or not isinstance(read.get(\"added_by_the_company\"), dict):\n        said = read.get(\"detail\") if isinstance(read, dict) else None\n        raise SystemExit(\"The %s was not read.%s %s\" % (WHAT_READ, (\" The legal system says: \" + _plain(said)) if said else \"\",\n                                                        NOTHING))\n    rid, added = read[READ_ID], read[\"added_by_the_company\"]\n    if asked_for and not asks_for(read, asked_for):\n        raise SystemExit(\"The message names %s and the %s that was read is %s. %s\" % (asked_for, WHAT_READ, rid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows:\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (rid, NOTHING))\n    faults = []\n    got = [r.get(\"item\") if isinstance(r, dict) else None for r in rows]\n    if got != expected_items(read, rows):\n        faults.append(\"the rows are not %s, in the rules' order\" % ROWS_ARE)\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        elif isinstance(row.get(\"item\"), str) and not fits(row[\"item\"], row[\"standing\"]):\n            faults.append('the row %s has the mark \"%s\", which that row cannot have' % (name, row[\"standing\"]))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")):\n            faults.append(\"the row %s has no sentence or no rule\" % name)\n        if row.get(\"standing\") == \"control point\" and CONTROL_WORDS not in str(row.get(\"sentence\")):\n            faults.append(\"the control point row %s does not say that it names the record and no motive\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's %s of %s does not hang together: %s. %s\" % (WHAT, rid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of the save: the contract the watch is for (its id, or today), one row for each row the system gives,\n    with its check, sentence, rule and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"contract\": TODAY if str(read[\"for\"]).startswith(TODAY) else read[\"for\"],\n            \"rows\": [{\"check\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied\n    must hold the rows and the proposal that were sent, on the record that was read, or no reply is written.\"\"\"\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"] or saved.get(SAVED_AS) != read[READ_ID]:\n            raise SystemExit(\"The saved draft for %s, version %s, does not hold the rows and the proposal that were checked. \"\n                             \"No reply was written. Read the drafts saved on it before relying on any of them.\"\n                             % (read[READ_ID], draft[\"version\"]))\n        return \"Saved: version %s of the %s is saved as a draft. %s\" % (draft[\"version\"], WHAT, DONE)\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The legal system did not say that the %s of %s was saved. No reply was written.\" % (WHAT, read[READ_ID]))\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the chat form's shape. Every figure, date and sentence is the system's, from the read.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, _plain(r[\"item\"\
+      ]), _plain(r[\"sentence\"]), _plain(r[\"rule\"]), r[\"standing\"])\n            for n, r in enumerate(rows, start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_contract_notice_watch}}\nsaved = {{n_save_contract_notice_watch}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_contract
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_contract
+  target: n_get_contract_notice_watch
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_contract_notice_watch
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_contract_notice_watch
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_contract_notice_watch
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
