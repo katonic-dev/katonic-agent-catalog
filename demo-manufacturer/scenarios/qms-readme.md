@@ -1,0 +1,7 @@
+| qms | /qms | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 0 |
+
+Things to know
+
+- One read gives each whole check, for example `get_non_conformance_review`; `get_non_conformance` (the MCP read) gives the report as held.
+- A value exactly on a specification limit is within it; a value taken with a gauge due for calibration before the day of the measurement cannot be told either way.
+- Arrival: `non-conformance-raised` (NCR-8170 onwards), from two rotating templates.

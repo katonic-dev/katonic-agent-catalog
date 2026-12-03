@@ -18,6 +18,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | # | Agent | What it does | Type and form | How people meet it |
 |---|---|---|---|---|
 | 1 | [Production Order Readiness Check](agents/production-order-readiness-check/) | Before release, checks a production order's materials, tooling, routing and labour, and lists what is not ready | Workflow, event-triggered | Work Room, Automations |
+| 2 | [Quality Non-Conformance Review](agents/quality-non-conformance-review/) | Reads a non-conformance report against the specification, gauges and inspection records, and drafts the disposition paper | Workflow, event-triggered | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

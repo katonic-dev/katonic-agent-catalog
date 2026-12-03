@@ -15,6 +15,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 13 |
+| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 7 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -31,6 +32,12 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 ### ERP
 
 - The master data is fixed. `list_lines`, `list_people` (by role, plant or skill), `get_person`, `list_items`, `get_item` (the MCP read), `list_suppliers` and `get_supplier` read it.
+
+### QMS
+
+- One read gives each whole check, for example `get_non_conformance_review`; `get_non_conformance` (the MCP read) gives the report as held.
+- A value exactly on a specification limit is within it; a value taken with a gauge due for calibration before the day of the measurement cannot be told either way.
+- Arrival: `non-conformance-raised` (NCR-8170 onwards), from two rotating templates.
 
 ## Quick start
 
@@ -76,6 +83,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/order-planned` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "order-planned", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 

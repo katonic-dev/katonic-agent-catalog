@@ -14,7 +14,7 @@ from manufacturer_demo.app import create_app  # noqa: E402
 
 KEY = "test-key-123"
 TODAY = "2026-11-30"
-SYSTEMS: list[str] = ["erp"]  # the built systems, in order; each agent that needs a new system adds it
+SYSTEMS: list[str] = ["erp", "qms"]  # the built systems, in order; each agent that needs a new system adds it
 ALL_SYSTEMS = list(SYSTEMS)
 H = {"X-API-Key": KEY}
 

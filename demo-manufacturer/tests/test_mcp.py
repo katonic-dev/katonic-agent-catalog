@@ -14,6 +14,7 @@ from conftest import ALL_SYSTEMS, KEY
 # One read call for each system: the tool, its arguments, and a field of the answer with the value it must have.
 READ_CALLS = {
     "erp": ("get_item", {"item_id": "ITM-2201"}, "id", "ITM-2201"),
+    "qms": ("get_non_conformance", {"ncr_id": "NCR-8101"}, "id", "NCR-8101"),
 }
 
 
