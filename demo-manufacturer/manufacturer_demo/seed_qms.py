@@ -1,0 +1,27 @@
+"""Seed of the QMS: the records of the company's quality management system. Each agent that works on QMS records adds
+its record sets here, from a seed module of its own listed in PARTS, and its arrivals in EVENTS."""
+
+from __future__ import annotations
+
+from datetime import date
+
+from .seed_qms_ncr import build_ncr, non_conformance_raised
+from .seed_qms_procedures import build_procedures
+from .seed_qms_scar import build_scar
+from .seed_qms_warranty import build_warranty, warranty_claim_received
+
+PARTS: list = [build_ncr, build_scar, build_warranty, build_procedures]
+EVENTS: dict = {"non-conformance-raised": non_conformance_raised, "warranty-claim-received": warranty_claim_received}
+
+
+def build_qms(today: date) -> dict:
+    data: dict = {}
+    for part in PARTS:
+        data.update(part(today))
+    return data
+
+
+def counts(d: dict) -> dict:
+    return {"non-conformance reports open": sum(1 for x in d.get("qms_ncrs", {}).values() if x["status"] == "open"),
+            "supplier corrective action requests open": sum(1 for x in d.get("qms_scars", {}).values() if x["status"] == "open"),
+            "warranty claims open": sum(1 for x in d.get("qms_warranty_claims", {}).values() if x["status"] == "open")}

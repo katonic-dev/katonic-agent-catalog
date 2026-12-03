@@ -1,0 +1,39 @@
+id: scrap-and-rework-analysis
+name: Scrap and Rework Analysis
+pack: manufacturing
+area: Quality
+summary: 'For a month, sets out from the MES the scrap and rework of each work centre: the units scrapped and reworked,
+  the units produced and the scrap rate against the work centre''s target, or cannot tell where no production count
+  is recorded, against the rules SR-1 to SR-4. It drafts the analysis for the quality manager. It changes no entry
+  and no count, and names no root cause.'
+type: workflow
+form: scheduled
+started_by: The monthly clock, for the month that ended the day before, or a quality manager starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the monthly clock, sends one message with the month and reads the reply. One read gives
+# the whole case: the record as held and, under what the company worked out, one row for each point of the check with
+# a standing and a sentence, the headline, who decides, and the proposal the rules give. So code writes every row.
+needs:
+- id: mes-system
+  kind: api
+  required: true
+  label: The company's MES, to read a month's scrap and rework with the analysis worked out, and to save a draft
+    analysis
+  operations:
+  - get_scrap_analysis
+  - save_scrap_analysis
+demo_manufacturer_systems:
+- mes
+stops_for_a_person:
+- The quality manager decides what is done about the scrap and who does it. The agent does neither.
+- A work centre with no production count for the month is marked cannot tell. The agent never estimates a rate.
+- The agent names no root cause and gives no remedy.
+- Only the month asked for is analysed. The agent compares no month with another.
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_scrap_analysis
+  waits_for_approval: false

@@ -1,0 +1,38 @@
+id: production-shift-handover
+name: Production Shift Handover
+pack: manufacturing
+area: Production
+summary: 'For a shift, sets out from the MES what the incoming shift supervisor picks up: each line''s output against
+  plan, any line with a stoppage still open at the end of the shift, and each quality hold still open, against the
+  rules SH-1 to SH-4. It drafts the handover for the incoming shift supervisor. It changes no count, stoppage or
+  hold, and assigns no work.'
+type: workflow
+form: scheduled
+started_by: The shift clock, once for each plant as a shift ends, or a shift supervisor starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the shift clock, sends one message with the shift and reads the reply. One read gives the
+# whole case: the record as held and, under what the company worked out, one row for each point of the check with a
+# standing and a sentence, the headline, who decides, and the proposal the rules give. So code writes every row.
+needs:
+- id: mes-system
+  kind: api
+  required: true
+  label: The company's MES, to read a shift with its handover worked out, and to save a draft handover
+  operations:
+  - get_shift_handover
+  - save_shift_handover
+demo_manufacturer_systems:
+- mes
+stops_for_a_person:
+- The incoming shift supervisor decides what the shift picks up first. The agent assigns no work.
+- A line with no count recorded is marked cannot tell. The agent never estimates a count.
+- The agent names no cause of a stoppage or a shortfall.
+- The agent releases no hold and closes no stoppage.
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_shift_handover
+  waits_for_approval: false

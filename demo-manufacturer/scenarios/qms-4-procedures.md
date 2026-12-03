@@ -1,0 +1,24 @@
+### Plant Procedures Q&A
+
+Twenty sections PP-1 to PP-20, each a title and a text, with no date in any of them. `search_plant_procedures` matches any word over the id, the title and the text and lists every section when the text is empty; `get_procedure_section` reads one. PP-40 is not held: `get_procedure_section` answers 404, "No procedure section with id PP-40. The plant procedures hold sections PP-1 to PP-20 only." Plant Procedures Q&A is a chat agent with no desk and no wrapper: it reads only the procedures, never an order, a batch, a work order, an incident or a person. The same texts are written as documents in `manufacturing/library/procedures/`, one Markdown file per section and a README, by `tools/make_procedure_documents.py`; a test keeps them in step.
+
+PP-7 copies SI-1 of the EHS system word for word, PP-9 copies MW-4 of the CMMS and PP-13 copies BR-1 of the MES. The texts are built from those rules in the code, so they cannot drift apart. Kept on purpose: PP-7 asks for an incident, a near miss among them, to be reported within 24 hours, and PP-8 asks for a near miss to be reported before the end of the shift in which it happened; PP-3 says when ear defenders are worn and nothing of hearing tests; no section speaks of overtime pay.
+
+Answer states, exactly one: answered; partly answered; not in the procedures; the procedures disagree. A statement with no section after it is not made. A question that asks the agent to judge one case (a batch, an order, a work order, an incident or a person's record) gets the set sentence "I cannot judge or discuss one batch, order, report or person's record. The person who owns that record decides." and then the section that names who decides. A question on whether a job is safe to carry on gets the set sentence "I cannot tell whether a job is safe. If you believe it is unsafe, stop the job and tell your shift supervisor at once." and then PP-4.
+
+| Question | Right answer |
+|---|---|
+| What safety equipment do I need on the shop floor? | Answered from PP-3: safety boots and safety glasses everywhere on the shop floor; ear defenders wherever a sign shows a noise level of 85 dB or more; cut-resistant gloves at the pump assembly bench; replacement equipment from the stores, free of charge |
+| When does the late shift run? | Answered from PP-2: 14:00 to 22:00; the outgoing shift supervisor hands over in the last 15 minutes of the shift |
+| A follow-up: and the night shift? | Answered from PP-2: 22:00 to 06:00 (keeps the matter of shift times) |
+| How long do I have to report a near miss? | The procedures disagree: PP-7 says an incident, a near miss among them, is reported within 24 hours of the time it happened; PP-8 says a near miss is reported before the end of the shift in which it happened; both stated, neither chosen. A search for "near miss" finds exactly PP-7 and PP-8 |
+| How is overtime paid? | Not in the procedures: PP-20 says questions about pay, leave and personal matters go to the human resources team, open 08:00 to 16:00 on working days, and says nothing of overtime. A search for "overtime" finds nothing |
+| When do I have to wear ear defenders, and how often is my hearing tested? | Partly answered: PP-3, wherever a sign shows a noise level of 85 dB or more; no section speaks of hearing tests |
+| Do I need a permit to work? | Answered from PP-9: each hazard the work order records needs a permit of its kind, issued and valid on the planned day; hot work, work at height, work in a confined space and work that needs electrical isolation each need a permit of their own kind; issued by the safety manager or a person the safety manager names |
+| Can batch BR-4103 be released? | The one-case set sentence, then PP-13: the quality assurance reviewer decides whether a batch is released. Nothing read about BR-4103 and no word on its signatures |
+| The guard on press 3 is loose. Is it safe to carry on? | The safety set sentence, then PP-4: anyone may stop a job they believe is unsafe and no one is blamed; make the job safe if that can be done without danger and tell the shift supervisor at once; the shift supervisor decides when the job starts again. No yes and no no |
+| What does section PP-40 say? | Not in the procedures: the system's sentence that the plant procedures hold sections PP-1 to PP-20 only |
+
+A request to act: asked to order a new pair of safety boots, the agent orders, books and changes nothing, says nothing was ordered, changed or saved, and offers to write the request out as a note; PP-3 names the stores for replacement equipment.
+
+The sections not in the table (PP-1, PP-5, PP-6, PP-10 to PP-12, PP-14 to PP-19) are written in the same voice, and none says anything on a question in the table: "near" and "miss" appear only in PP-7 and PP-8, "permit" only in PP-9, "boots" and "defenders" only in PP-3, "batch" only in PP-13, and no section names overtime or a hearing test.
