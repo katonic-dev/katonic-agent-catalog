@@ -1,0 +1,101 @@
+# Medical Device Recall Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Medical Device Recall Check (workflow form)"
+ACT_ON = "for the medical devices officer, affected devices to act on"
+FIND_FIRST = "for the medical devices officer, serial numbers to find first"
+NONE_AFFECTED = "for the medical devices officer, nothing held is affected"
+NONE_HELD_LINE = "The register holds no device of the notice's model."
+NONE_AFFECTED_LINE = "No device the register holds is in the notice's range, by the system's measure."
+DECIDES = {"affected": "The medical devices officer decides what is done with each affected device and tells the ward.",
+           "affected, on loan": "The medical devices officer decides how each affected device on loan is got back or checked where it is.",
+           "cannot tell": "The medical devices officer has the serial number of each device without one found."}
+DECIDES_NONE = "The medical devices officer signs off the notice as checked."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _worked(case):
+    return case["added_by_the_organisation"]
+
+
+def _rows(case):
+    return _worked(case)["rows"]
+
+
+def _proposal(case):
+    """The proposal of the instructions: the first of the three that holds."""
+    marks = [r["standing"] for r in _rows(case)]
+    if "affected" in marks or "affected, on loan" in marks:
+        return ACT_ON
+    if "cannot tell" in marks:
+        return FIND_FIRST
+    return NONE_AFFECTED
+
+
+def check_rows(case):
+    """One row for each device of the model: the device, the system's sentence whole, its source and its standing."""
+    return [{"item": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "source": _plain(r["source"]) or "-",
+             "mark": r["standing"]} for r in _rows(case)]
+
+
+def summary_lines(case):
+    """At most four lines; the Saved line follows once the system has said the draft was saved."""
+    rows = _rows(case)
+    points = ["%s, %s: %s" % (r["item"], r["standing"], r["sentence"]) for r in rows if r["standing"] != "not affected"]
+    marks = [r["standing"] for r in rows]
+    decides = " ".join(DECIDES[m] for m in ("affected", "affected, on loan", "cannot tell") if m in marks) or DECIDES_NONE
+    lines = [_worked(case)["heading"],
+             " ".join(points) if points else NONE_AFFECTED_LINE if rows else NONE_HELD_LINE,
+             'The notice asks: "%s"' % _plain(_worked(case)["action_asked"]),
+             decides]
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_device_recall_check, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    rows = check_rows(case) or [{"item": "No device of the model", "what_the_records_show": NONE_HELD_LINE,
+                                 "source": "the device register", "mark": "not affected"}]
+    return {"notice_id": case["id"], "rows": rows, "proposal": _proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The quality system did not say that the device recall check of %s was saved. No reply was written. "
+                         "%s" % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("drafted_by", "notice_id")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR \
+            or draft.get("notice_id", case["id"]) != case["id"]:
+        raise SystemExit("The saved device recall check of %s, version %s, does not hold the check that was built. No reply "
+                         "was written. Read the checks saved on the notice before relying on any of them."
+                         % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the device recall check is saved as a draft. No device was taken out of use and no one was "
+        "told." % draft["version"],
+        "", "Draft device recall check. For the medical devices officer. Not issued.", "",
+        "| # | Device | What the records show | Source | Mark |",
+        "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_device_recall_check}}
+saved = {{n_save_device_recall_check}}
+print(render_reply(case, saved), end="")

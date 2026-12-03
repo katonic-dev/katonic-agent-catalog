@@ -1,0 +1,50 @@
+id: rota-gap-review
+name: Rota Gap Review
+pack: healthcare
+area: Wards and medicines
+summary: >
+  For a week's ward rota, sets each ward at each grade against its staffing
+  establishment by the rota rules RS-1 to RS-4: every shift filled, bank and
+  agency staff counting at their own grade; the shifts left short, a
+  healthcare assistant never counting toward a registered nurse's shift; or
+  cannot tell where the ward's rota is not published. It lists the unfilled
+  shifts by ward and grade for the staffing manager. It books and asks no
+  one; the staffing manager decides how a shift is covered.
+
+type: workflow
+form: scheduled
+started_by: A clock each week for the week after, or a person starting it by hand for any week
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The clock, or the staffing manager, sends one message with a day of the week
+# and reads the reply. One read gives the whole week: the week as received;
+# and under what the organisation worked out a heading sentence and one row for
+# each ward and grade with a standing, a sentence that gives the establishment
+# and each shift left short, a source and the facts. So code writes every row
+# and the workflow has no model step.
+needs:
+  - id: inpatient-system
+    kind: api
+    required: true
+    label: The organisation's inpatient system, to read a rota week with every ward and grade measured, and to save a draft review
+    operations:
+      - get_rota_gap_review
+      - save_rota_gap_review
+
+demo_health_systems: [inpatient]
+
+stops_for_a_person:
+  - The staffing manager decides how each unfilled shift is covered. The agent books, moves and asks no one.
+  - Where a ward's rota is not published, the agent says its shifts cannot be checked and names no gap of its own. The ward manager publishes the rota.
+  - The agent judges no member of staff.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It books no one and leaves the rota as it was.
+changes:
+  - {tool: save_rota_gap_review, waits_for_approval: false}

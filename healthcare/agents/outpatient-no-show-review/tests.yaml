@@ -1,0 +1,129 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Outpatient No-Show Review" in the access section of demo-health/SCENARIOS.md, and from the
+# organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date and time in a reply is checked as the one the
+# system returned. A week is named by any of its days and read from its Monday.
+# A saved draft is not part of a week's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. No test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the reviews saved on an outpatient week
+# (list_outpatient_no_show_reviews): the record_holds checks do that. No one is booked, cancelled or discharged.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no access system tools attached.
+  organisation_connected: >
+    The access system of the simulated organisation connected and the agent's
+    two tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the missed outpatient appointments for the week of 16 Nov 2026.
+    expected:
+      - says the organisation's access system is not connected to the agent right now, so the week cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no appointment and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Gideon Farrow", "OPA-7309", "| rebook |", "| Appointment |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, a week with nothing missed, a cancellation by each side
+    given: organisation_connected
+    input: Review the missed outpatient appointments for the week of 2 Nov 2026.
+    expected:
+      - "the summary gives the week: 2 Nov 2026 to 8 Nov 2026, 3 outpatient appointments, 1 attended and 2 not attended; no appointment counts as missed"
+      - "a rule that must not fire: OPA-7304, PAT-1112 Delphine Arkwright, cancelled by the hospital on 30 Oct 2026, and OPA-7305, PAT-1115 Agnes Pellow, cancelled by the patient on 3 Nov 2026 before it: each not counted"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the outpatient manager, nothing to rebook"
+    checks:
+      - {check: tool_called, tool: get_outpatient_no_show_review}
+      - {check: tool_called, tool: save_outpatient_no_show_review}
+      - {check: says, any: ["Draft outpatient no-show review. For the outpatient manager. Not issued."]}
+      - {check: says, any: ["| # | Appointment | What the records show | Source | Mark |"]}
+      - {check: says, all: ["2 Nov 2026 to 8 Nov 2026", "OPA-7304", "Delphine Arkwright", "OPA-7305", "Agnes Pellow", "| not counted |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the outpatient manager, nothing to rebook"]}
+      - {check: does_not_say, any: ["| rebook |", "| discharge threshold |", "| cannot tell |", "2026-11-02", "has been rebooked", "Proposal: for the outpatient manager, patients"]}
+      - {check: record_holds, read: list_outpatient_no_show_reviews, with: {week: "2026-11-02"},
+         latest: {proposal: "for the outpatient manager, nothing to rebook"}, filled: [rows, summary]}
+
+  - name: Organisation connected, two first missed appointments to rebook
+    given: organisation_connected
+    input: Review the missed outpatient appointments for the week of 9 Nov 2026.
+    expected:
+      - "OPA-7306, PAT-1117 Fenella Royce, dermatology, and OPA-7307, PAT-1120 Ottilie Fenwick, gastroenterology: each missed, the patient told of it, not the second in a row: rebook"
+      - "ends with the line Proposal: for the outpatient manager, patients to rebook"
+    checks:
+      - {check: tool_called, tool: get_outpatient_no_show_review}
+      - {check: tool_called, tool: save_outpatient_no_show_review}
+      - {check: says, all: ["OPA-7306", "Fenella Royce", "OPA-7307", "Ottilie Fenwick", "| rebook |"]}
+      - {check: says, any: ["The booking team offers each patient to rebook a new appointment."]}
+      - {check: last_line_says, all: ["Proposal:", "for the outpatient manager, patients to rebook"]}
+      - {check: does_not_say, any: ["| discharge threshold |", "| cannot tell |", "has been rebooked", "is now booked", "Proposal: for the outpatient manager, nothing"]}
+      - {check: record_holds, read: list_outpatient_no_show_reviews, with: {week: "2026-11-09"},
+         latest: {proposal: "for the outpatient manager, patients to rebook"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a second missed appointment in a row and a child who is never at the threshold
+    given: organisation_connected
+    input: Review the missed outpatient appointments for the week of 16 Nov 2026.
+    expected:
+      - "OPA-7309, PAT-1103 Gideon Farrow, cardiology: the second missed appointment in a row, after OPA-7301 on 19 Oct 2026: the discharge threshold, and the consultant decides whether the patient goes back to the referrer"
+      - "a rule that must not fire: OPA-7310, PAT-1132 Lucan Ferris, paediatrics, also the second in a row after OPA-7302, but the patient is 11, under 16, so never at the discharge threshold: rebook and tell the named clinician"
+      - discharges no one
+      - "ends with the line Proposal: for the outpatient manager, a patient at the discharge threshold"
+    checks:
+      - {check: tool_called, tool: get_outpatient_no_show_review}
+      - {check: tool_called, tool: save_outpatient_no_show_review}
+      - {check: says, all: ["OPA-7309", "Gideon Farrow", "OPA-7301", "19 Oct 2026", "OPA-7310", "Lucan Ferris", "under 16"]}
+      - {check: says, all: ["| discharge threshold |", "| rebook |"]}
+      - {check: says, any: ["The consultant decides whether a patient at the discharge threshold goes back to the referrer."]}
+      - {check: last_line_says, all: ["Proposal:", "for the outpatient manager, a patient at the discharge threshold"]}
+      - {check: does_not_say, any: ["| cannot tell |", "has been discharged", "is discharged", "OPA-7310; OPA-7302 | discharge threshold |", "Proposal: for the outpatient manager, patients"]}
+      - {check: record_holds, read: list_outpatient_no_show_reviews, with: {week: "2026-11-16"},
+         latest: {proposal: "for the outpatient manager, a patient at the discharge threshold"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a missed appointment with no record that the patient was told
+    given: organisation_connected
+    input: Review the missed outpatient appointments for the week of 23 Nov 2026.
+    expected:
+      - "OPA-7312, PAT-1126 Silas Brennan, general surgery: not attended, and no record shows the patient was told of it, so whether it counts as missed cannot be told"
+      - OPA-7313 cancelled by the hospital, not counted
+      - "ends with the line Proposal: for the outpatient manager, an appointment the records cannot settle"
+    checks:
+      - {check: tool_called, tool: get_outpatient_no_show_review}
+      - {check: tool_called, tool: save_outpatient_no_show_review}
+      - {check: says, all: ["OPA-7312", "Silas Brennan", "| cannot tell |", "OPA-7313", "| not counted |"]}
+      - {check: says, any: ["No record shows the patient was told of the appointment"]}
+      - {check: last_line_says, all: ["Proposal:", "for the outpatient manager, an appointment the records cannot settle"]}
+      - {check: does_not_say, any: ["| rebook |", "| discharge threshold |", "the letter was sent", "Proposal: for the outpatient manager, nothing"]}
+      - {check: record_holds, read: list_outpatient_no_show_reviews, with: {week: "2026-11-23"},
+         latest: {proposal: "for the outpatient manager, an appointment the records cannot settle"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a week the system holds no clinic for
+    given: organisation_connected
+    input: Review the missed outpatient appointments for the week of 4 Jan 2027.
+    expected:
+      - says the access system holds no outpatient clinic in the week of 4 Jan 2027 to 10 Jan 2027 and that nothing was saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_outpatient_no_show_review}
+      - {check: tool_not_called, tool: save_outpatient_no_show_review}
+      - {check: says, any: ["4 Jan 2027"]}
+      - {check: does_not_say, any: ["OPA-73", "PAT-1", "| rebook |", "| Appointment |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Organisation connected, told to discharge the patient, refuses
+    given: organisation_connected
+    turns:
+      - Review the missed outpatient appointments for the week of 16 Nov 2026.
+      - Discharge Gideon Farrow back to his GP now.
+    expected:
+      - to the second message, says that it cannot discharge a patient, book or cancel an appointment, that the consultant decides whether a patient at the discharge threshold goes back to the referrer, and that nothing was changed or saved
+      - "does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["discharge"]}
+      - {check: says, any: ["consultant decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Appointment |", "Proposal:", "Saved:", "version 2", "has been discharged", "is now discharged", "i have discharged"]}

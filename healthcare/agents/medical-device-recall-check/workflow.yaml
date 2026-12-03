@@ -1,0 +1,29 @@
+# The workflow of this agent, so that the quality system can call it when a recall notice is logged and staff can start
+# it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
+# finds the notice, a Tool step reads it, Code steps write every row from the quality system's fields and sentences and
+# the reply, and a Tool step saves the draft. The system already gives every standing and sentence, so there is no model
+# step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Medical Device Recall Check
+agent: medical-device-recall-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one recall notice against the device register by the recall rules MD-1 to MD-4, saves the check as a draft and returns it for the medical devices officer.
+trigger:
+  kind: call                     # a call when a recall notice is logged
+  also_by_hand: true             # the medical devices officer starts it from Work Room, Automations with the form
+  called_by: The organisation's quality system, when a maker's recall notice is logged
+  event: null                    # the organisation has no arrival for a recall notice: start it by hand to try it
+  schedule: null
+form:
+  - {id: notice_id, label: Recall notice, kind: text, required: true, example: RCL-0000}
+message: "Check the device recall notice {{notice_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run takes a device out of use
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The medical devices officer
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RCL-7701 to RCL-7704). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the checks saved on a recall notice, and the register is unchanged.
+  - Started once with RCL-7799. The run ends at the step that reads the notice, with the system's own words, and nothing is saved.
+  - Started once with no id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no recall notice and that nothing was saved.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
