@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import d_ago
+from .seed_eng_safety import new_safety_report, safety_reports
 from .seed_operations import aircraft_records
 
 # The deferral categories of the airline's deferral scheme: the interval in calendar days from the day of deferral.
@@ -57,11 +58,22 @@ def build_engineering(today: date) -> dict:
             "en_defects": {r["id"]: r for r in deferred_defects(today)},
             # The engineering file of each aircraft, which holds its review drafts. A list, so the aircraft ids stay
             # the operations system's record set alone.
-            "en_review_files": [{"id": a["id"]} for a in aircraft_records(today)]}
+            "en_review_files": [{"id": a["id"]} for a in aircraft_records(today)],
+            "en_safety_reports": {r["id"]: r for r in safety_reports(today)}}
 
 
 def counts(d: dict) -> dict:
-    return {"open deferred defects": sum(1 for x in d.get("en_defects", {}).values() if x["status"] == "open")}
+    return {"open deferred defects": sum(1 for x in d.get("en_defects", {}).values() if x["status"] == "open"),
+            "safety reports": len(d.get("en_safety_reports", {}))}
 
 
-EVENTS: dict = {}
+def _new_safety_report(store, n: int):
+    reports = store.data.setdefault("en_safety_reports", {})
+    rid = store.next_free("safety-report", 8170, reports, lambda k: f"ASR-{k}")
+    reports[rid] = new_safety_report(store.settings.airline_today, rid)
+    r = reports[rid]
+    return rid, (f"A safety report was received: {rid}, a {r['event_category']} on {r['flight_number']} reported by the "
+                 f"{r['reporter_role']}. Triage it.")
+
+
+EVENTS: dict = {"safety-report": _new_safety_report}

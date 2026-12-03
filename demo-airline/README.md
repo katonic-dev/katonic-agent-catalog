@@ -17,7 +17,7 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 | operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, the flights with their times, status, cause and events, the schedule change requests with their slots, curfews, connections and rotation measured, and the cargo bookings with their weight, load, dangerous goods and documents checked | 17 |
 | passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, and the bags' tracing records | 8 |
 | crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits | 6 |
-| engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days | 4 |
+| engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days, and the safety reports with the triage criteria measured from their fixed fields | 8 |
 | airport | `/airport` | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 8 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description. [SCENARIOS.md](SCENARIOS.md) gives every case the service holds and its right answer.
@@ -98,6 +98,7 @@ These routes need the key.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/baggage-claim` makes one new item arrive in the passenger system and tells every subscriber: `{"message": "...", "event_type": "baggage-claim", "item_id": "...", "system": "passenger", "demo_data": true}`.
 - `POST /admin/simulate/compensation-claim` makes one new item arrive in the passenger system and tells every subscriber: `{"message": "...", "event_type": "compensation-claim", "item_id": "...", "system": "passenger", "demo_data": true}`.
+- `POST /admin/simulate/safety-report` makes one new item arrive in the engineering system and tells every subscriber: `{"message": "...", "event_type": "safety-report", "item_id": "...", "system": "engineering", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform
