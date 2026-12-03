@@ -1,4 +1,4 @@
-"""Hydrocarbons: hydrocarbon accounting for the Tolland Deep field and the company's joint ventures.
+﻿"""Hydrocarbons: hydrocarbon accounting for the Tolland Deep field and the company's joint ventures.
 
 It holds the partners of the Tolland Deep joint venture, the monthly production allocations with the fiscal meter, the well
 tests and the allocation statement, the joint interest billings of the non-operated Harl North venture with its operating
@@ -19,7 +19,7 @@ KEY = "hydrocarbons"
 TITLE = "Hydrocarbons"
 LINE = ("Hydrocarbon accounting: production allocation to wells and partners, joint interest billing, flaring, venting and "
         "fuel records, and cargo nominations with entitlement and the lifting schedule.")
-PARTS = ["hydrocarbons_allocation"]
+PARTS = ["hydrocarbons_allocation", "hydrocarbons_billing"]
 
 
 def build(ctx: Ctx):
