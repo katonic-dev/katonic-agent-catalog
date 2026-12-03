@@ -1,8 +1,8 @@
 # Government and public sector pack
 
-A starter pack: twelve agents a city authority or a government department can build on the Katonic platform, and the three desks people use them through. They are specified against one invented authority, Port Ilvane Municipality: the city authority of the harbour city of the invented country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund and buys works, goods and services.
+A starter pack: twelve agents a city authority or a government department can build on the Katonic platform, and the three desks people use them through. They are specified against one simulated authority, Port Ilvane Municipality: the city authority of the harbour city of the simulated country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund and buys works, goods and services.
 
-The invented authority's systems run with their tests in [demo-municipality](../demo-municipality/README.md), and the service guide is in [library/service-guide](library/service-guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
+The simulated authority's systems run with their tests in [demo-municipality](../demo-municipality/README.md), and the service guide is in [library/service-guide](library/service-guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
 - To build it, read [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md).
 - To see what open source was read first, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
@@ -12,9 +12,9 @@ Every agent follows one rule: it prepares the work, and a named official decides
 ## Four things to know before you read the tables
 
 - **A starter pack.** Twelve agents, one proven example of each kind of work an authority does, rather than every agent it could use.
-- **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
+- **A workflow agent is a workflow of fixed steps.** A Tool step reads the case from the authority's system, Code steps write every row and every line of the reply from the system's fields and sentences, a Tool step saves the draft, and an approval step stands before any change that waits for a person. No model writes a reply. The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its `workflow.yaml` holds the trigger and the form, and its `workflow/` folder the steps and the code.
 - **The system does the sums.** Plot coverage, setbacks, the height against the zone's limit, working days to a deadline, income against a threshold, the evaluators' weighted scores: these come from the authority's systems as figures. The agent's work is the reading.
-- **The systems speak the words of public standards.** Service requests use the words of Open311 GeoReport v2, buying uses the words of the Open Contracting Data Standard, and grants use the words of the 360Giving standard. The invented authority is not an implementation of any of them and claims no conformance.
+- **The systems speak the words of public standards.** Service requests use the words of Open311 GeoReport v2, buying uses the words of the Open Contracting Data Standard, and grants use the words of the 360Giving standard. The simulated authority is not an implementation of any of them and claims no conformance.
 
 ## The agents
 
@@ -51,12 +51,12 @@ Every agent follows one rule: it prepares the work, and a named official decides
 3. **A knowledge source.** The service guide, policies and procedures, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented authority in [`demo-municipality/`](../demo-municipality/README.md) offers the first two routes, and its [scenario list](../demo-municipality/SCENARIOS.md) gives the right answer for every case.
+To try an agent before your own systems are connected, the simulated authority in [`demo-municipality/`](../demo-municipality/README.md) offers the first two routes, and its [scenario list](../demo-municipality/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 
 The agents and desks are our own. Before the design was written, public standards and public repositories were read for ideas, and no code and no sample data was taken: [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) names each, its licence, and what was taken from it as a design.
 
-## Invented data
+## Simulated data
 
-Port Ilvane Municipality does not exist. Every resident, business, premises, application, licence, inspection, request, tender, grant and record of it in this repository is invented, and is labelled as invented where it appears. No law, regulator or authority in this pack is real.
+Port Ilvane Municipality does not exist. Every resident, business, premises, application, licence, inspection, request, tender, grant and record of it in this repository is simulated, and is labelled as simulated where it appears. No law, regulator or authority in this pack is real.

@@ -6,7 +6,7 @@ Before an award, checks one supplier for one tender against the authority's due 
 |---|---|
 | Type and form | Workflow, API agent |
 | What starts it | A call from the procurement system before an award, with a supplier and a tender, or a person starting it by hand |
-| How people meet it | A supplier check: the Grants and procurement desk. Staff can also start it from Work Room, Automations |
+| How people meet it | A supplier check: the Grants and procurement desk. Staff can also start it from Work Room, Automations with the form |
 | Reads from | The authority's procurement system: the supplier from the registry with its owners and their identifiers, its bids on the tender, the debarment entries, its compliance documents, the money owed, its contracts with their milestones, the declarations matched and the system's measure of each rule, in one read |
 | Changes | Saves a draft check. The draft excludes and clears no supplier and leaves the supplier, its bids and the debarment list as they were |
 
@@ -27,39 +27,27 @@ Before an award, checks one supplier for one tender against the authority's due 
 - Change a record, remove a staff member from a committee, or write to a supplier.
 - Work out a day count, a month or a count of milestones of its own, or mark a rule by its own reading.
 - Treat a name as an identifier, or choose between records that disagree.
-- Guarantee the same words on every run. The check is a draft for the procurement officer. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The authority's procurement system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check's read already gives the supplier from the registry, the debarment list, the compliance documents, the contracts and the declarations matched, so the agent reads none of them apart.
-- The Grants and procurement desk, which sends the supplier's and the tender's ids, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step.
+- The authority's procurement system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check's read already gives the supplier from the registry, the debarment list, the compliance documents, the contracts and the declarations matched, so the workflow reads none of them apart.
+- A tool approval policy that auto-approves `save_due_diligence`, which only writes a draft.
+- The Grants and procurement desk, which sends the supplier's and the tender's ids, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_due_diligence` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft supplier check. For the procurement officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Check cell gives the rule's id and title) with one row for each of SD-1 to SD-7, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Supplier Due Diligence (automation)".
-- **The form.** Two fields, "Supplier" and "Tender": the supplier's business id and the tender's id.
-- **What a run does.** One work step hands the agent the message "Check supplier ... for tender ..." with those ids. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A call from the procurement system when an award is being prepared, with the supplier and the tender. On the invented authority, `POST /admin/simulate/before-award` makes that call for the demo, naming `BUS-2108`, `BUS-2154`, `BUS-2156`, `BUS-2155` and `BUS-2158` for `TND-9101` and `BUS-2159` for `TND-9104`, in turn. It keeps the call as a record of its own and changes no supplier, tender or bid. The call's item id is the supplier only; the tender is named in its message, so how the tender reaches its field is to be checked on a cluster.
+- **Where staff start it.** In Work Room, Automations, as "Supplier Due Diligence". Two fields, "Supplier" and "Tender": the supplier's business id and the tender's id.
+- **What else starts it.** A call from the procurement system when an award is being prepared, with the supplier and the tender. On the simulated authority, `POST /admin/simulate/before-award` makes that call for the demo, naming `BUS-2108`, `BUS-2154`, `BUS-2156`, `BUS-2155` and `BUS-2158` for `TND-9101` and `BUS-2159` for `TND-9104`, in turn. It keeps the call as a record of its own and changes no supplier, tender or bid. The call's item id is the supplier only; the tender is named in its message, so how the tender reaches its field is to be checked on a cluster.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one start by the call.
+- **The reply.** It keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft supplier check. For the procurement officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Check cell gives the rule's id and title) with one row for each of SD-1 to SD-7, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
+- **A supplier or a tender the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
-Against the invented authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `BUS-2108` for `TND-9101`: a beneficial owner's identifier matches a declaration by `STF-417`, who sits on the evaluation committee. A debarment entry that ended on 28 Feb 2025 is recorded and does not count; 2 late milestones are under 3. Proposal: a declared interest to manage.
 - `BUS-2154` for `TND-9101`: the committee's chair declared an interest in a person of the same name with another identifier: not a match, no conflict. A certificate expiring on the day of the check is in date; cover equal to the minimum meets the rule. Proposal: nothing found.
@@ -67,9 +55,9 @@ Against the invented authority at its starting data, started with `MUNICIPALITY_
 - `BUS-2155` for `TND-9101`: a contract terminated for the supplier's default on 24 Oct 2025, insurance expired 12 days before the check and a fee 35 days past due. Proposal: a finding to weigh.
 - `BUS-2158` for `TND-9101`: the performance record gives 3 late milestones, the close-out report 2. Proposal: the records disagree.
 - `BUS-2159` for `TND-9104`: a branch of a company from another country, holding a tax letter from that country only: rules silent. Proposal: the rules do not cover it, for the procurement manager.
-- `BUS-2199` for `TND-9101`, and `BUS-2108` for `TND-9199`: the system holds no such supplier, or no such tender. Two sentences, and nothing is saved.
+- `BUS-2199` for `TND-9101`, and `BUS-2108` for `TND-9199`: the system holds no such supplier, or no such tender. The run ends at its read step with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented authority is invented.
+Everyone and everything in the simulated authority is simulated.
 
 ## Where it stops for a person
 

@@ -21,10 +21,10 @@ meets_people_through: application
 application: Grants and procurement desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # application's id and reads the reply. One read gives the whole case: the
 # application as received with its sites, planned dates, cost, amount applied
 # for, match funding, budget lines, amount awarded and documents, and its round

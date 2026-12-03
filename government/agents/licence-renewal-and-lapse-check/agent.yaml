@@ -18,10 +18,10 @@ meets_people_through: application
 application: Licensing desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # month and reads the reply. One read gives the whole month: every issued
 # licence that expires in it and every licence already expired with no renewal
 # received and no lapse recorded, each with the licence as issued and under
