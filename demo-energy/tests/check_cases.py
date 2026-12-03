@@ -36,6 +36,12 @@ CHECKS = {
         "JIB-5103": "for the joint venture accountant, charges to query with the operator",
         "JIB-5104": "for the joint venture accountant, the operating agreement is silent",
     }, "JIB-5199"),
+    "prequalification_check": ("/hse/prequalification/%s/check", {
+        "PQ-6101": "for the contractor HSE adviser, ready for review",
+        "PQ-6102": "for the contractor HSE adviser, items expired, missing or failed",
+        "PQ-6103": "for the contractor HSE adviser, items expired, missing or failed",
+        "PQ-6104": "for the contractor HSE adviser, the requirements are silent",
+    }, "PQ-6199"),
     "scope_review": ("/integrity/shutdowns/%s/scope-review", {
         "TAR-7101": "for the shutdown manager, scope in line with the rules",
         "TAR-7102": "for the shutdown manager, items to challenge",

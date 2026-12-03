@@ -1,4 +1,4 @@
-"""Assembles the service: the company's systems, admin routes, landing page, health."""
+﻿"""Assembles the service: the company's systems, admin routes, landing page, health."""
 
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ from .config import COMPANY_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import hydrocarbons, integrity, operations
+from .systems import hse, hydrocarbons, integrity, operations
 
 log = logging.getLogger("demo-energy")
-SYSTEMS = [operations, integrity, hydrocarbons]
+SYSTEMS = [operations, integrity, hydrocarbons, hse]
 
 
 class DemoHeaderMiddleware:

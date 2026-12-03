@@ -6,7 +6,7 @@ This page lists every case the simulated company holds, what each is for, and th
 
 The right answers are written for the company date **2026-11-30** (`ENERGY_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, volume, percentage and amount on this page is a figure the service returns. No agent works one out.
 
-Sections: [operations](#operations-system-operations), [integrity](#integrity-system-integrity), [hydrocarbons](#hydrocarbons-system-hydrocarbons).
+Sections: [operations](#operations-system-operations), [integrity](#integrity-system-integrity), [hydrocarbons](#hydrocarbons-system-hydrocarbons), [hse](#hse-system-hse).
 
 ## Operations (system: operations)
 
@@ -232,3 +232,32 @@ Cargo nominations of Tolland Blend at the Brackwater terminal by the partners of
 | `NOM-5599` | Not held | The read answers 404: "No cargo nomination with id NOM-5599. The hydrocarbons system holds no cargo nomination with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/lifting-and-nomination-check/tests.yaml) give the least a right reply holds.
+
+## HSE (system: hse)
+
+Health, safety and environment. The HSE system holds the contractors' prequalification submissions (PQ-6101 onward, each for a contractor CTR-6201 onward) with the requirements PQ-1 to PQ-6, the incidents of the Tolland Alpha installation (IR-9101 onward) with their report entries, statements, actions and any notification to the regulator and the investigation rules IS-1 to IS-5, and the safety procedures SP-1 to SP-24. People are named by the operations system's ids (PER-3001 onward); assets by the integrity system's (AST-2201 onward). The day of the review or check is the company date, 30 Nov 2026.
+
+The safety procedures are searched with `search_safety_procedures` and read with `get_safety_procedure`, and are written as documents in [`energy/library/procedures`](../energy/library/procedures/README.md). Two of them disagree on purpose: SP-4 asks for everyone to be accounted for at muster within 15 minutes of the alarm, SP-12 within 10 minutes at a drill. No procedure says anything of mobile phones on the process decks.
+
+### Contractor Prequalification Check
+
+Contractors' prequalification submissions to Varrowby Energy: insurance, HSE management system certificate, safety record, the trade certificates their service needs and the code of conduct declaration. One read, `get_prequalification_check_case`, gives the prequalification submission whole with every rule measured; `save_prequalification_check` saves a draft and `list_prequalification_checks` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PQ-1 | the insurance certificate | The insurance certificate's expiry against the day of the review. A certificate that expires on the day of the review is in date on it and the row says so. |
+| PQ-2 | the HSE management system certificate | The HSE management system certificate's expiry against the day of the review. |
+| PQ-6 | a service category the requirements do not cover | A service category the requirements do not cover is rules silent, and the safety record and trade certificates are then not measured. |
+| PQ-3 | the safety record of each of the last three years | For a high risk service, the lost time injury frequency of each of the last three years against 1.0. Exactly 1.0 meets it. For a low risk service, does not apply. |
+| PQ-4 | each trade certificate the service needs | Each certificate the service category needs, held and in date, or missing. |
+| PQ-5 | the code of conduct declaration | Whether the code of conduct declaration is signed. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `PQ-6101` | Every requirement met, the insurance expiring on the day of the review, a year of exactly 1.0 | PQ-1 met; PQ-2 met; PQ-3 met; PQ-4 met; PQ-5 met | for the contractor HSE adviser, ready for review |
+| `PQ-6102` | An expired insurance certificate and an unsigned declaration | PQ-1 expired; PQ-2 met; PQ-3 met; PQ-4 met; PQ-4 met; PQ-5 missing | for the contractor HSE adviser, items expired, missing or failed |
+| `PQ-6103` | A safety record over the limit and a trade certificate missing | PQ-1 met; PQ-2 met; PQ-3 failed; PQ-4 missing; PQ-5 met | for the contractor HSE adviser, items expired, missing or failed |
+| `PQ-6104` | A service category the requirements do not cover | PQ-1 met; PQ-2 met; PQ-6 rules silent; PQ-5 met | for the contractor HSE adviser, the requirements are silent |
+| `PQ-6199` | Not held | The read answers 404: "No prequalification submission with id PQ-6199. The HSE system holds no prequalification submission with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/contractor-prequalification-check/tests.yaml) give the least a right reply holds.

@@ -1,4 +1,4 @@
-import socket
+﻿import socket
 import sys
 import threading
 import time
@@ -14,7 +14,7 @@ from energy_demo.app import create_app  # noqa: E402
 
 KEY = "test-key-123"
 TODAY = "2026-11-30"
-SYSTEMS: list[str] = ["operations", "integrity", "hydrocarbons"]  # the built systems, in order
+SYSTEMS: list[str] = ["operations", "integrity", "hydrocarbons", "hse"]  # the built systems, in order
 ALL_SYSTEMS = list(SYSTEMS)
 H = {"X-API-Key": KEY}
 
