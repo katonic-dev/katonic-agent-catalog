@@ -69,7 +69,7 @@ QUESTIONS = [
     ("TCQ-9101-1", "TND-9101", "VEN-564", "2026-11-12T09:40",
      "Is the yearly quantity of 60,000 cartons guaranteed, or is it only an estimate?"),
     ("TCQ-9101-2", "TND-9101", "VEN-565", "2026-11-16T14:05",
-     "Can we deliver on a Saturday morning if the warehouse is open?"),
+     "Can we deliver at the weekend if the warehouse is open?"),
     ("TCQ-9101-3", "TND-9101", "VEN-566", "2026-11-20T12:00",
      "How long after the invoice will Tarnwell pay us?"),
     ("TCQ-9101-4", "TND-9101", "VEN-507", "2026-11-18T10:30",
