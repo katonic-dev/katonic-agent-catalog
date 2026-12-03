@@ -17,10 +17,10 @@ from .config import COMPANY_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import cmms, erp, mes, qms
+from .systems import cmms, ehs, erp, mes, qms
 
 log = logging.getLogger("demo-manufacturer")
-SYSTEMS = [erp, qms, cmms, mes]
+SYSTEMS = [erp, qms, cmms, mes, ehs]
 
 
 class DemoHeaderMiddleware:

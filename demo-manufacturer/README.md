@@ -18,6 +18,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 13 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 7 |
 | mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 22 |
+| ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -54,6 +55,12 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - A month is written YYYY-MM; the company date's own month runs to the company date. A scrap rate exactly on the work centre's target is within it; a work centre with no production count for the month cannot be told.
 - A critical step of a batch record signed twice by the same person is unsigned; a lot released on the day of the batch is released; a result exactly on a limit is within.
 - Arrival: `batch-record-closed` (BR-4170 onwards), from two rotating templates.
+
+### EHS
+
+- One read gives each whole review, `get_incident_review`; `get_safety_incident` (the MCP read) gives the report as held.
+- Exactly 24 hours to report is in time; exactly 7 days lost is not reportable; the regulator's report is due up to and on the fifteenth day after the incident.
+- Arrival: `safety-incident-reported` (SIR-2170 onwards), from two rotating templates.
 
 ## Quick start
 
@@ -104,6 +111,7 @@ These routes need the key.
 - `POST /admin/simulate/maintenance-work-order-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-work-order-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/order-planned` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "order-planned", "item_id": "...", "system": "erp", "demo_data": true}`.
+- `POST /admin/simulate/safety-incident-reported` makes one new item arrive in the ehs system and tells every subscriber: `{"message": "...", "event_type": "safety-incident-reported", "item_id": "...", "system": "ehs", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform

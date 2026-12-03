@@ -17,6 +17,7 @@ READ_CALLS = {
     "qms": ("get_non_conformance", {"ncr_id": "NCR-8101"}, "id", "NCR-8101"),
     "cmms": ("get_maintenance_work_order", {"work_order_id": "MWO-5101"}, "id", "MWO-5101"),
     "mes": ("get_downtime_week", {"week": "2026-W48"}, "id", "2026-W48"),
+    "ehs": ("get_safety_incident", {"incident_id": "SIR-2101"}, "id", "SIR-2101"),
 }
 
 

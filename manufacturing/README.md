@@ -25,6 +25,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 6 | [Downtime Cause Review](agents/downtime-cause-review/) | Reviews a week's stoppages cause by cause on each line against the limit, and drafts the review | Workflow, scheduled | Work Room, Automations |
 | 7 | [Scrap and Rework Analysis](agents/scrap-and-rework-analysis/) | Analyses a month's scrap and rework work centre by work centre against each target, and drafts the analysis | Workflow, scheduled | Work Room, Automations |
 | 8 | [Batch Record Check](agents/batch-record-check/) | Checks a closed batch record's signatures, material lots and test results, and drafts the check for release review | Workflow, event-triggered | Work Room, Automations |
+| 9 | [Safety Incident Report Review](agents/safety-incident-report-review/) | Reviews a safety incident report for timeliness, whether it is reportable and by when, statements and actions, and drafts the review | Workflow, event-triggered | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 
