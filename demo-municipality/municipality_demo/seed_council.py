@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import d_ago, d_ahead
+from .seed_council_consultations import build_council_consultations
 
 SPEND, POLICY, RESPOND, NOTE = ("approve spending within the approved budget", "approve a policy for consultation",
                                 "agree a response to a consultation", "note a report")
@@ -124,8 +125,10 @@ def item_records(today: date) -> list[dict]:
 def build_council(today: date) -> dict:
     return {"cn_items": {r["id"]: r for r in item_records(today)},
             "cn_committees": {name: {"name": name, "may_decide": list(kinds)} for name, kinds in COMMITTEES.items()},
-            "cn_paper_rules": {i: {"id": i, "title": t, "rule": text} for i, t, text in PAPER_RULES}}
+            "cn_paper_rules": {i: {"id": i, "title": t, "rule": text} for i, t, text in PAPER_RULES},
+            **build_council_consultations(today)}
 
 
 def counts(d: dict) -> dict:
-    return {"agenda items in preparation": sum(1 for r in d.get("cn_items", {}).values() if r.get("status") == "in preparation")}
+    return {"agenda items in preparation": sum(1 for r in d.get("cn_items", {}).values() if r.get("status") == "in preparation"),
+            "consultations": len(d.get("cn_consultations", {}))}

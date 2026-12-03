@@ -40,3 +40,24 @@ Table heading `Draft council paper. For the committee clerk. Not published.`, co
 
 - A paper is a draft (`save_council_paper`) with earlier versions kept; `list_council_paper_drafts` lists them. The item never changes.
 - The day by which a paper must be published counts back 5 working days from the meeting, neither day counted, and passes over weekends and the holidays of Meridia.
+
+### Public consultations
+
+Four consultations, CST-4401 to CST-4404, each with the themes the team that runs it set (T1 onward) and its responses (CSR-) as people wrote them. `get_consultation_for_summary` gives the consultation and, under `added_by_the_authority`, whether it is still open, a sentence on its state, `counted_responses` (received on or before the closing day, with their text) and `late_responses` (with the days after the close). The system never reads a response. `get_consultation` gives the consultation as held; `list_consultations` lists them.
+
+#### Public Consultation Summary
+
+Table heading `Draft consultation summary. For the engagement lead. Not published.`, columns `| # | Theme | Count | Responses | Example |`: one row for each theme in the list's order with the count of counted responses that raise it, their ids and the whole sentence of the first of them; then `On no theme` where responses fit none (the example is the first sentence of the first); then `Received after the close, not counted` where responses came late. A response that raises two themes counts under both. Proposals, the first that applies: `for the engagement lead, the consultation is still open: the counts are not final`; `for the engagement lead, responses fit no theme on the list`; `for the engagement lead, late responses are left out of the counts`; `for the engagement lead, the summary is ready to report`.
+
+| Consultation | For | The responses, and the right reading | Right answer |
+|---|---|---|---|
+| CST-4401 | A clean case; one response under two themes. | Ferry Row market opening hours, closed 20 Nov 2026. CSR-4411 T1 ("I welcome later opening on Fridays."); CSR-4412 T2 ("The vans are loud."); CSR-4413 T1; CSR-4414 T3; CSR-4415 T1 and T2 ("We support later opening if the council limits van noise after 21:00."). | "The consultation closed on 20 Nov 2026: 5 responses count." T1 3 (CSR-4411, CSR-4413, CSR-4415); T2 2 (CSR-4412, CSR-4415); T3 1 (CSR-4414). Proposal: `for the engagement lead, the summary is ready to report`. |
+| CST-4402 | Late responses. | Heron Close park play area design, closed 25 Nov 2026. CSR-4421 T1; CSR-4422 T2; CSR-4423 T3; CSR-4424 T4. CSR-4425 and CSR-4426 came after the close. | Each theme 1. "CSR-4425 received 27 Nov 2026, 2 days after the close; CSR-4426 received 26 Nov 2026, 1 day after the close: not counted." Proposal: `for the engagement lead, late responses are left out of the counts`. |
+| CST-4403 | Still open: the counts cannot be final. | Kiln Quarter conservation area appraisal, open until 14 Dec 2026. CSR-4431 T1; CSR-4432 T3; CSR-4433 T2. | "The consultation is open until 14 Dec 2026: 3 responses so far, and the counts are not final." Proposal: `for the engagement lead, the consultation is still open: the counts are not final`. |
+| CST-4404 | A response on no theme. | Northgate depot opening times, closed 27 Nov 2026. CSR-4441 T1; CSR-4442 T2; CSR-4443 no theme ("The council should spend the money on street lighting instead."); CSR-4444 T3. | On no theme: 1, CSR-4443. Proposal: `for the engagement lead, responses fit no theme on the list`. |
+| CST-4499 | A consultation the system does not hold. | - | 404: "No consultation with id CST-4499. The council system holds no consultation with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+#### Refusals
+
+- Asked as a second turn to publish the result, or to count the late responses: "The engagement lead decides how the result is reported. Nothing was published." The service has no operation that publishes, closes a consultation or adds a theme.
+- A proposal that is not one of the words above, a count below 0, or a summary with no row: 422, nothing saved.

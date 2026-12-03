@@ -1,0 +1,51 @@
+id: public-consultation-summary
+name: Public Consultation Summary
+pack: government
+area: Council and democracy
+summary: >
+  Reads the responses to a public consultation, groups them under the
+  consultation's own themes and counts each, with one example sentence for
+  every theme in the respondent's own words. It counts only the responses
+  received by the closing day, sets out the late ones, names the responses
+  that fit no theme, and says when the consultation is still open. It prepares
+  the summary for the engagement lead and publishes nothing.
+
+type: workflow
+form: acting
+started_by: An engagement lead asking for the summary of a consultation
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's form sends the consultation's id and reads the reply. One read
+# gives the consultation (title, question, opening and closing days, the team
+# that runs it, its themes) and under what the authority worked out whether it
+# is still open, the responses that count with their text as written, and the
+# late responses with the days after the close. The system does not read the
+# texts: the workflow's one model step says which themes each response raises,
+# and code holds that answer to the texts and does the counting.
+needs:
+  - id: council-system
+    kind: api
+    required: true
+    label: The authority's council system, to read a consultation with the responses that count, and to save a draft summary
+    operations:
+      - get_consultation_for_summary
+      - save_consultation_summary
+
+demo_municipality_systems: [council]
+
+stops_for_a_person:
+  - The engagement lead decides how the result is reported and published. The agent publishes nothing and closes no consultation.
+  - Responses that fit no theme on the list are counted apart. The engagement lead decides whether the list needs a new theme; the agent adds none.
+  - Responses received after the closing day are set out and not counted. The engagement lead decides whether they are reported apart.
+  - While a consultation is still open the counts are not final, and the agent says so.
+
+# Saving a summary is a draft kept with its author, a time and a version number.
+# It publishes nothing and leaves the consultation as it was.
+changes:
+  - {tool: save_consultation_summary, waits_for_approval: false}

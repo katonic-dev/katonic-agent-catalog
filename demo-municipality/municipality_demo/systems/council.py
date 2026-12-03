@@ -18,6 +18,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_council import CLEAR_WORKING_DAYS, FORWARD_PLAN_DAYS, KEY_DECISION_USD, RESERVED
 from ..seed_common import days_between, is_working_day, long_date, usd
+from . import council_consultations
 from .licensing_shared import clean_proposal, flat, join, received_only, words
 from .review_shared import measure, standings_sentence
 
@@ -284,4 +285,5 @@ def build(ctx: Ctx):
                 "message": (f"Paper version {v['version']} is saved on {r['id']} as a draft. The item itself is unchanged "
                             "and nothing was published.")}
 
+    council_consultations.register(app, ctx)
     return app
