@@ -183,8 +183,9 @@ def who(d: dict, ident: str | None) -> str:
 # Each part of the records system gives its record sets from the university date. A part is added to PARTS as it is built.
 from .seed_attendance import build_attendance  # noqa: E402
 from .seed_extensions import build_extensions  # noqa: E402
+from .seed_integrity import build_integrity  # noqa: E402
 
-PARTS: list = [build_register, build_attendance, build_extensions]
+PARTS: list = [build_register, build_attendance, build_extensions, build_integrity]
 
 
 def build_records(today: date) -> dict:

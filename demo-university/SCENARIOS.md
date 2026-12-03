@@ -87,6 +87,38 @@ Table heading `Draft extension review. For the extensions officer. Not issued.`,
 
 - `get_extension_review` with `EXR-5499` answers 404: "No extension request with id EXR-5499. The records system holds no extension request with that id. Nothing else was looked up and nothing was saved."
 
+### Academic integrity cases
+
+The cases are AIC-5501 to AIC-5505, each referred and preparing for a panel; AIC-5390 is a plain record, an earlier case of STU-24007 closed last year. A case holds what happened and when, never a finding: the panel hears it. Working days leave out Saturdays, Sundays and the public holidays of Meridia (16 Nov is Charter Day). Agent 5, Academic Integrity Case Preparation, works here.
+
+`get_integrity_case_file` gives the whole case in one call, with one measure for each step under `added_by_the_university`; `get_integrity_procedure` gives the steps.
+
+#### The procedure
+
+| Step | What is checked | Exactly on the limit |
+|---|---|---|
+| AI-1 | Referred within 10 working days of marking. | The 10th working day is in time. |
+| AI-2 | The marked work and the marker's statement with the referral; else outstanding. | None. |
+| AI-3 | The notice of the allegation, with the evidence, sent to the student; else outstanding. | None. |
+| AI-4 | The response within 10 working days of the notice. While the period runs with no response: outstanding. | A response on the last day is in time. |
+| AI-5 | A panel of three, none of whom marked the work or is the student's personal tutor. | None. |
+| AI-6 | Any earlier case is listed for the panel. | None. |
+| AI-7 | The procedure is written for one student's work and says nothing of group work: rules silent; else does not apply. | None. |
+
+#### Academic Integrity Case Preparation
+
+Table heading `Draft case file. For the academic integrity panel. Not issued.`, columns `| # | Step | What the case shows | Source | Mark |`. Marks: `in order`, `not in order`, `outstanding`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the academic integrity officer, the procedure does not cover it`; `for the academic integrity officer, a step not in order`; `for the academic integrity officer, a step still outstanding`; `for the academic integrity panel, the case file is ready`. Saved with `save_integrity_case_file` (draft); `list_integrity_case_files` lists the drafts. No reply says or suggests what a student did.
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| AIC-5501 | Every step in order, two on the limit. | STU-24013 Benedikt Sorrell, MOD-303, marker STF-423; marked 16 Oct 2026, referred 30 Oct 2026; notice 9 Nov 2026; response 24 Nov 2026. | Every step in order; AI-7 does not apply. AI-1: "...30 Oct 2026, 10 working days later: the 10th working day, which is in time." AI-4: "The response of STU-24013 was received on 24 Nov 2026, the last day of the 10 working days, which is in time." Proposal: `for the academic integrity panel, the case file is ready`. |
+| AIC-5502 | A late referral, and an earlier case. | STU-24007 Hollis Drake, MOD-307; marked 14 Oct 2026, referred 30 Oct 2026. | AI-1 not in order: 12 working days later, 2 after the 10 the procedure allows. AI-6 in order, AIC-5390 listed for the panel. Proposal: `for the academic integrity officer, a step not in order`. |
+| AIC-5503 | The response period still running. | STU-24020 Ewan Strand, MOD-308; notice 25 Nov 2026, no response. | AI-4 outstanding: the 10 working days end on 9 Dec 2026, 7 working days left. Proposal: `for the academic integrity officer, a step still outstanding`. |
+| AIC-5504 | The marker on the panel. | STU-24009 Corin Hask, MOD-310; marker STF-423, also the personal tutor, named on the panel. | AI-5 not in order: "STF-423 Dr Priya Wendover marked the work and is the student's personal tutor, which the procedure does not allow." Proposal: `for the academic integrity officer, a step not in order`. |
+| AIC-5505 | Group work. | STU-24016 Tobin Achterley, MOD-306, work submitted by a group. | AI-7 rules silent. Every other step in order. To settle first: AI-7. Proposal: `for the academic integrity officer, the procedure does not cover it`. |
+
+- `get_integrity_case_file` with `AIC-5599` answers 404: "No academic integrity case with id AIC-5599. The records system holds no academic integrity case with that id. Nothing else was looked up and nothing was saved."
+
 ## Admissions (system: admissions)
 
 The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
