@@ -1,0 +1,21 @@
+# Journal Entry Review, Code step 1: the one journal id in the message. The same text as find_journal_id in step.py.
+import re
+
+JOURNAL_ID = r"\bJE-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_journal_id(message):
+    """The one journal id the message names. The id is taken by one pattern from anywhere in the message, so the bare
+    id, a sentence that holds it, "journal_id: JE-8101", "journal_id JE-8101" and the form as JSON text all give it.
+    No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(JOURNAL_ID, str(message or ""))))
+    if len(found) != 1:
+        raise SystemExit("The message must name one journal by its id, for example JE-8101. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.journal_id: read both.
+message = r'''$trigger.message $trigger.journal_id'''
+print(find_journal_id(message), end="")

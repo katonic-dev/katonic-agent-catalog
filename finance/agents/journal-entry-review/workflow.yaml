@@ -1,8 +1,10 @@
-# The workflow that wraps the tested chat agent, so that a manual journal submitted for posting starts it and the
-# finance controller can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Journal Entry Review (automation)
-wraps: journal-entry-review
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a manual journal that is submitted for posting can start it. It is
+# built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the journal, Code steps write
+# every row from the ledger's fields and sentences and save the draft. The system already gives every finding, so
+# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Journal Entry Review
+agent: journal-entry-review
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run checks one manual journal against the ledger rules GL-1 to GL-9 when it is submitted for posting, saves the review as a draft and returns it for the finance controller at the close and controls desk.
 trigger:
   kind: webhook
@@ -13,22 +15,14 @@ trigger:
   # journal the system's schedule makes is not an arrival: it waits for approval in the same way and is reviewed by hand.
 form:
   - {id: journal_id, label: Journal, kind: text, required: true, example: JE-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: journal-entry-review
-    tier: reasoning
-    message: "Review journal entry {{journal_id}}."
-  # No approval step and no tool step. Nothing in a run posts, approves, corrects or reverses a journal: the finance
-  # controller does that, and no operation of the company does it.
-result: work                 # the workflow's result is the work step's text
+message: "Review journal entry {{journal_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (JE-8101 to JE-8106). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (JE-8101 to JE-8106). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on a journal, and the journal is still submitted. The draft of JE-8103 holds two rows marked control point.
-  - Started once with JE-8199. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started once with JE-8199. The run ends at the step that reads the journal, with the system's own words, and nothing is saved.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/manual-journal on the company starts one run for the journal that arrived (JE-8170 and up). Record what started, when, and the run it made.
   - Journals arrive from three templates in turn, the three entities in turn. The first is an accrual within the approver's limit with its document (proposal ready to post); the second an accrual of USD 8,000.00 entered at 20:15 on a working day (two flags, proposal flags to weigh); the third an adjustment whose approver is its preparer, who holds no limit for manual journals (two control points, proposal a control point first). Those are the right answers for those journals, not faults of the run.
   - Record how the result reached the close and controls desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point or flag shows as a mark of its own.
+  - The workflow's result is the last Code step's text, word for word.

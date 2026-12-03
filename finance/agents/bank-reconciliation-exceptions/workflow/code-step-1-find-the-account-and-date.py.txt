@@ -1,0 +1,63 @@
+# Bank Reconciliation Exceptions, Code step 1: the bank account and the statement date in the message. The same text as find_account_and_date in step.py.
+import datetime
+import json
+import re
+
+NOTHING = "Nothing was reviewed or saved."
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+DAY_WRITTEN = r"\b(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b"
+DAY_ISO = r"\b(\d{4})-(\d{2})-(\d{2})\b"
+ACCOUNT = r"(?<![\d-])\b(\d{4})\b(?![-\d])"
+TODAY = "today"
+
+
+def _month_number(name):
+    """The number of a month written in full or by its first three letters, or None."""
+    name = name.lower().rstrip(".")
+    for n, full in enumerate(MONTH_NAMES, start=1):
+        if name == full or (len(name) >= 3 and full.startswith(name)):
+            return n
+    return None
+
+
+def find_account_and_date(message):
+    """The bank account and the statement date the message names, as {"account_id": "1010", "statement_date":
+    "2026-11-27"}. Both are read wherever they stand: the bare values, a sentence that holds them, "account_id: 1010",
+    "account_id 1010", "statement_date: 27 Nov 2026" and the form as JSON text all give them. A date is written as
+    27 Nov 2026, 27 November 2026 or 2026-11-27; the word today, or no date, is the latest statement before the
+    company's date. The account is the one number of four digits that is not part of a date. No account, two accounts,
+    two dates or a date that does not exist stop the run."""
+    text = str(message or "")
+    days, wrong = [], []
+    for day, month, year in re.findall(DAY_WRITTEN, text):
+        number = _month_number(month)
+        if number is None:
+            continue
+        try:
+            days.append(datetime.date(int(year), number, int(day)).isoformat())
+        except ValueError:
+            wrong.append("%s %s %s" % (day, month, year))
+    for year, month, day in re.findall(DAY_ISO, text):
+        try:
+            days.append(datetime.date(int(year), int(month), int(day)).isoformat())
+        except ValueError:
+            wrong.append("%s-%s-%s" % (year, month, day))
+    if re.search(r"\btoday\b", text, re.I):
+        days.append(TODAY)
+    days = sorted(set(days))
+    rest = re.sub(DAY_ISO, " ", re.sub(DAY_WRITTEN, " ", text))
+    accounts = sorted(set(re.findall(ACCOUNT, rest)))
+    if wrong:
+        raise SystemExit("The message names %s, which is not a date. %s" % (", ".join(wrong), NOTHING))
+    if len(accounts) != 1:
+        raise SystemExit("The message must name one bank account by its number, for example 1010. It names %s. %s"
+                         % (", ".join(accounts) if accounts else "none", NOTHING))
+    if len(days) > 1:
+        raise SystemExit("The message must name one statement date, and it names %s. %s" % (", ".join(days), NOTHING))
+    return {"account_id": accounts[0], "statement_date": days[0] if days else TODAY}
+
+
+# The message reaches the step as $trigger.message, the form's fields as $trigger.account_id, $trigger.statement_date: read them all.
+message = r'''$trigger.message $trigger.account_id $trigger.statement_date'''
+print(json.dumps(find_account_and_date(message)), end="")
