@@ -304,7 +304,8 @@ def rule_text(today: date) -> dict:
     from .seed_people_permits import WP_RULES
     from .seed_people_absence import AB_RULES
     from .seed_people_promotion import PM_RULES
-    return dict(rules_built(today) + LR_RULES + TO_RULES + PC_RULES + TC_RULES + WP_RULES + AB_RULES + PM_RULES)
+    from .seed_people_references import RK_RULES
+    return dict(rules_built(today) + LR_RULES + TO_RULES + PC_RULES + TC_RULES + WP_RULES + AB_RULES + PM_RULES + RK_RULES)
 
 
 def grade_table() -> dict:
