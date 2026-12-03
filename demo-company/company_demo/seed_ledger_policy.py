@@ -6,14 +6,15 @@ word what the rule says: FP-2 from the grades and the approval matrix AL-1 to AL
 AP-7 and AP-9; FP-4 from AP-8; FP-5 from RN-1, RN-2 and RN-4; FP-8, FP-9, FP-10 and FP-12 from the expense policy (its
 table and EX-1 to EX-7); FP-16 from GL-1 to GL-3 and GL-5 to GL-7; FP-17 from GL-4; FP-21 from the close tasks and CK-1 to
 CK-7; FP-25 from CR-1 to CR-7; FP-26 from DN-2, DN-5 and DN-6; FP-27 from DN-2 and DN-8; FP-28 from DN-7; FP-29 from BV-4
-and BV-5; FP-30 from BV-1 to BV-3; FP-39 from GL-9. FP-22 disagrees with FP-10 on purpose (30 days against 60). Sections
-written by their title only say so and give no rule.
+and BV-5; FP-30 from BV-1 to BV-3; FP-39 from GL-9; FP-18 from AC-1 to AC-6. FP-22 disagrees with FP-10 on purpose (30
+days against 60). Sections written by their title only say so and give no rule.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
+from .seed_ledger_accruals import AC_RULES
 from .seed_ledger_close import CK_RULES, TASKS
 from .seed_ledger_journals import GL_RULES
 from .seed_payables_expenses import EX_RULES, POLICY
@@ -22,7 +23,7 @@ from .seed_payables_runs import RN_RULES
 from .seed_receivables_rules import BV_RULES, CR_RULES, DN_RULES
 from .seed_registry import APPROVAL_LIMITS, GRADES
 
-RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES)
+RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES + AC_RULES)
 TITLE_ONLY = "This section is held by its title only. It gives no rule."
 
 # section -> the rules it restates word for word, in order
@@ -34,6 +35,7 @@ COPIES = {
     "FP-25": ["CR-1", "CR-2", "CR-3", "CR-4", "CR-5", "CR-6", "CR-7"], "FP-26": ["DN-2", "DN-5", "DN-6"],
     "FP-27": ["DN-2", "DN-8"], "FP-28": ["DN-7"], "FP-29": ["BV-4", "BV-5"], "FP-30": ["BV-1", "BV-2", "BV-3"],
     "FP-39": ["GL-9"],
+    "FP-18": ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6"],
 }
 # FP-2 restates the approval matrix row by row; FP-8, FP-9 and FP-12 restate rows of the expense policy's table
 MATRIX_ROWS = {"FP-2": [lid for lid, *_ in APPROVAL_LIMITS]}
@@ -105,7 +107,9 @@ def sections() -> list[tuple[str, str, str]]:
          "There are three lock dates: the month lock date, set by the finance controller through close task CL-20 when a "
          "month closes; the year lock date, set after the year's audit; and the tax lock date, moved when a tax return is "
          "filed. " + copied("FP-17")),
-        ("FP-18", "Reversals and recurring journals", TITLE_ONLY),
+        ("FP-18", "Reversals and recurring journals",
+         "A month-end accrual is a journal for goods or services received and not yet invoiced, and it reverses on the "
+         "first day of the next month. These are the ledger's rules for the month-end accruals. " + copied("FP-18")),
         ("FP-19", "Bank reconciliation", TITLE_ONLY),
         ("FP-20", "Intercompany charges", TITLE_ONLY),
         ("FP-21", "Month-end close timetable",

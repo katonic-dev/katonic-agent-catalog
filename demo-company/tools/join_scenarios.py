@@ -16,7 +16,8 @@ OUT = ROOT / "SCENARIOS.md"
 ORDER = ["registry", "payables", "ledger", "receivables", "people", "payroll", "procurement", "sales", "support", "legal"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES: dict = {"payables": ["payables", "payables-bank", "payables-expenses", "payables-runs"],
-                    "ledger": ["ledger", "ledger-bank", "ledger-intercompany", "ledger-close", "ledger-policy"],
+                    "ledger": ["ledger", "ledger-bank", "ledger-intercompany", "ledger-close", "ledger-policy",
+                               "ledger-accruals"],
                     "receivables": ["receivables", "receivables-collections", "receivables-budgets"],
                     "people": ["people", "people-onboarding", "people-relations", "people-handbook", "people-time"],
                     "procurement": ["procurement-sourcing", "procurement-suppliers", "procurement-contracts"],
