@@ -28,37 +28,27 @@ For a cost centre and a closed month, sets out each account line's budget, actua
 - Give a reason for a variance that the records do not give.
 - Work out a variance, a percent, a sum of parts or a remainder of its own, or mark a row by its own reading.
 - Judge a person, or name a motive the records do not show.
-- Guarantee the same words on every run. The commentary is a draft for the finance business partner. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The company's receivables system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The read already gives the cost centre, the budget holder, every line with its explanations and the figures of the commentary, so the agent reads nothing apart.
-- The Receivables and planning desk, which sends the cost centre and the month, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Receivables and planning desk, which sends the cost centre and the month, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_variance_commentary` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft variance commentary. For the finance business partner. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Account line cell is never a dash) with one row for each line and the cost centre total last, the heading "The commentary" with the commentary, and a last line that starts "Proposal:".
-5. The fourteen tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the company's read gives every finding, figure and sentence the reply needs, and code writes the reply in the shape [`instructions.md`](instructions.md) sets. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Budget Variance Commentary (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Budget Variance Commentary".
 - **The form.** Two fields: "Cost centre", its id; and "Month", the month and the year, which may be left empty.
-- **What a run does.** One work step hands the agent the message "Write the variance commentary for cost centre" with the id, "for" and the month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock on the sixth working day of each month, one schedule for each cost centre, each leaving the month empty. The company reads an empty month as the last month ended, so each run covers the month before.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `CC-115`, October 2026: temporary staff USD 7,800.00 over with USD 1,200.00 unexplained, and repairs exactly 10.0% over, not commented. Proposal: unexplained variance to follow up.
 - `CC-117`, October 2026: fuel and repairs fully explained, temporary staff exactly USD 2,000.00 over, not commented, vehicle leasing set to ignore. Proposal: fully explained.
@@ -66,10 +56,10 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `CC-123`, October 2026: a revision memo approved and not entered on the line: disagree. Proposal: the records disagree.
 - `CC-105`, October 2026: an actual on an account with no budget line: rules silent. Proposal: the rules do not cover it.
 - `CC-115` with the month left empty: the last month ended, October 2026, with the same answer as above.
-- `CC-115`, November 2026: the month is not closed. Two sentences, and nothing is saved.
-- `CC-199`, October 2026: no such budget line. Two sentences, and nothing is saved.
+- `CC-115`, November 2026: the month is not closed. The run stops with the system's own words, and nothing is saved.
+- `CC-199`, October 2026: no such budget line. The run stops with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is made up.
 
 ## Where it stops for a person
 

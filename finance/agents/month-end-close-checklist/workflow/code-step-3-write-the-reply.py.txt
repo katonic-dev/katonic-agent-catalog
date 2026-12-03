@@ -1,0 +1,114 @@
+# Month-End Close Checklist, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Month-End Close Checklist (workflow form)"
+PROPOSALS = ((("rules silent",), "for the finance controller, the checklist does not cover it"),
+             (("disagree",), "for the finance controller, the records disagree"),
+             (("control point",), "for the finance controller, a control point first"),
+             (("blocked", "overdue", "evidence missing", "no owner named"), "for the finance controller, tasks to chase"),
+             ((), "for the finance controller, nothing to chase"))
+SHOWN = ("blocked", "overdue", "evidence missing", "no owner named", "disagree", "rules silent")
+DAYS_ITEM = "Days of the close left"
+DECIDES = "Each task's owner marks it done, and the finance controller chases the tasks and sets the lock date."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as
+    {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one plain line, "-" where it is empty, and never starting with a dash otherwise."""
+    text = _plain(value)
+    return text if text and not text.startswith("-") else (text.lstrip("- ") or "-")
+
+
+def proposal(case):
+    """The first proposal whose standing a row holds, in the order the instructions set."""
+    standings = [m["standing"] for m in case["added_by_the_company"]["rule_measures"]]
+    return next(words for marks, words in PROPOSALS if not marks or set(marks) & set(standings))
+
+
+def _task(case, m):
+    """The Task cell: the task's id and its title, or the words Days of the close left."""
+    if m["item"] == DAYS_ITEM:
+        return DAYS_ITEM
+    title = next(t.get("title") for t in case["tasks"] if t.get("id") == m["item"])
+    return "%s, %s" % (m["item"], title)
+
+
+def review_rows(case):
+    """One row for each measure, in the system's order: the task, the system's sentence whole, the system's dependency
+    cell and the standing."""
+    return [{"task": _cell(_task(case, m)), "owner_due_and_state": _cell(m["sentence"]), "dependency": _cell(m["facts"]["dependency"]),
+             "mark": m["standing"]} for m in case["added_by_the_company"]["rule_measures"]]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    measures = case["added_by_the_company"]["rule_measures"]
+    lines = ["%s, %s: the close window runs from %s to the close day, %s. %s" % (
+        case["id"], case["month_written_out"], case["window_start_written_out"], case["close_day_written_out"], measures[-1]["sentence"])]
+    shown = [m for m in measures if m["standing"] in SHOWN]
+    points = [m for m in measures if m["standing"] == "control point"]
+    if shown:
+        lines.append(" ".join("%s, %s: %s" % (_task(case, m), m["standing"], m["sentence"]) for m in shown))
+    else:
+        lines.append("Every %stask is plain done or not yet due." % ("other " if points else ""))
+    if points:
+        lines.append("Control point: " + " ".join("%s: %s" % (_task(case, m), m["sentence"]) for m in points))
+    settle = ["%s, %s" % (m["item"], "where the records disagree and neither is chosen" if m["standing"] == "disagree"
+                          else "which the checklist does not cover") for m in measures if m["standing"] in ("disagree", "rules silent")]
+    lines.append(DECIDES + (" To settle first, for the finance controller: " + "; ".join(settle) + "." if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_close_checklist_review, each given to the Tool step as its own argument: the month as the
+    system read it, which the save takes as its query."""
+    case = _loaded(case)
+    return {"month": case["month"], "rows": review_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the review that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The ledger did not say that the review of %s was saved. No reply was written. %s"
+                         % (case["id"], _plain((saved or {}).get("message", "")) if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("month", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the reviews saved on the checklist before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the close checklist review is saved as a draft. No task was marked done and no lock date was set." % draft["version"],
+        "", "Draft close checklist review. For the finance controller. Not issued.", "",
+        "| # | Task | Owner, due and state | Dependency | Mark |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["task"], r["owner_due_and_state"], r["dependency"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_close_checklist}}
+saved = {{n_save_close_checklist_review}}
+print(render_reply(case, saved), end="")

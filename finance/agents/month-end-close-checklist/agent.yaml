@@ -23,7 +23,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's form, sends one message with the
 # month and reads the reply. One read gives the whole month: the close window
 # and the close day, each task with its title, owner, due working day, state,
 # who marked it done and when, its evidence and its dependencies, and the lock

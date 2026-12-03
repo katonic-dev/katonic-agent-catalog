@@ -27,46 +27,31 @@ For the payment run proposed for a day, sets out each payment named by the vendo
 - Move money, or approve a payment above the finance controller's limit.
 - Work out a discount, a due date, a count of days or a total of its own, or mark a row by its own reading.
 - Judge a person, or name a motive or a risk the records do not show.
-- Guarantee the same words on every run. The review is a draft for the finance controller. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The company's payables system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review read already gives the vendors with their terms, the bank changes and the cash records, so the agent reads neither the register nor the rules apart.
-- The Payables desk, which sends the run's date, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Payables desk, which sends the run's date, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_payment_run_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft payment run review. For the finance controller. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Payment or check cell is never a dash) with one row for each payment, each control point and the run total, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Payment Run Review (automation)".
-- **The form.** One field, "Run date (leave empty for today)", written as day, short month and year.
-- **What a run does.** One work step hands the agent the message "Review the payment run for" with that date. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock, each Tuesday and Thursday at 10:00. A schedule cannot carry the date it runs on, so it leaves the field empty, and the agent asks the payables system for the run of the company's day. On a day with no run proposed the reply is two sentences and nothing is saved.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+The workflow has no model step: the company's read gives every finding, figure and sentence the reply needs, and code writes the reply in the shape [`instructions.md`](instructions.md) sets. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `1 Dec 2026`: an open bank change request, a bank change 19 days before the run and an invoice number entered twice, three control points; a payment USD 36,400.00 over the limit; a discount taken on its last date. Proposal: a control point first.
 - `3 Dec 2026`: a discount of USD 840.00 missed, and the run total USD 51,962.00 short of the forecast. Proposal: findings to clear first.
 - `26 Nov 2026`: a payment of exactly USD 250,000.00 and a bank change 31 days before the run, neither a finding. Proposal: ready to release.
 - `24 Nov 2026`: spare by the treasury's forecast, short by the bank's balance: disagree. Proposal: the records disagree.
 - `19 Nov 2026`: an open credit note from a vendor in the run: rules silent, with the figures both ways. Proposal: the rules do not cover it.
-- An empty date on 30 Nov 2026, a Monday, and `2 Dec 2026`: no run is proposed. Two sentences, and nothing is saved.
+- An empty date on 30 Nov 2026, a Monday, and `2 Dec 2026`: no run is proposed. The run stops with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is made up.
 
 ## Where it stops for a person
 

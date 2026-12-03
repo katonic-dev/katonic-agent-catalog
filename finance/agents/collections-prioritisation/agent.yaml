@@ -24,7 +24,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's form, sends one message with the
 # entity (or all three) and the day, and reads the reply. One read gives the
 # whole list, worked out from the records as they stood at 08:00 that day: the
 # time receipts were last matched to invoices, and under what the company worked
@@ -35,7 +35,7 @@ platform:
 # the rows further down to name; and the proposal the rules give. So the agent
 # holds no other read.
 # The agent never holds the operation that records a letter as sent. In the
-# workflow that wraps the agent, that step comes after the credit controller's
+# workflow of this agent, that step comes after the credit controller's
 # approval.
 needs:
   - id: receivables-system

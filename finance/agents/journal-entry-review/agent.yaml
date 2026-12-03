@@ -24,7 +24,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's form, sends one message with the
 # journal's id and reads the reply. One read gives the whole case: the journal
 # with its entity, type, description, posting date, who or what entered it and
 # when, the approver and when, its lines, each supporting document with the

@@ -29,37 +29,27 @@ For one bank account and one statement date, sets out each bank line the system 
 - Offer an item on amount, date or party alone.
 - Work out a balance, a difference, a last day or a count of working days of its own, or mark a row by its own reading.
 - Judge a person, or name a motive or a risk the records do not show.
-- Guarantee the same words on every run. The review is a draft for the treasury accountant. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The company's ledger, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The reconciliation read already gives the account, the statements held after the date and every rule worked out, so the agent lists neither the accounts nor the statements apart.
-- The Close and controls desk, which sends the account and the date, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Close and controls desk, which sends the account and the date, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_bank_reconciliation_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft bank reconciliation exceptions. For the treasury accountant. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Item cell is never a dash) with one row for each exception and the unexplained difference last, and a last line that starts "Proposal:".
-5. The sixteen tests are in [`tests.yaml`](tests.yaml).
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-## The workflow that wraps it
+The workflow has no model step: the company's read gives every finding, figure and sentence the reply needs, and code writes the reply in the shape [`instructions.md`](instructions.md) sets. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Bank Reconciliation Exceptions (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Bank Reconciliation Exceptions".
 - **The form.** Two fields: "Bank account", one of the five accounts, and "Statement date (leave empty for the latest)", written as day, short month and year.
-- **What a run does.** One work step hands the agent the message "Review bank reconciliation exceptions for account" with the account and "on" with the date. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, each working day at 07:00: five schedules, one for each account, each leaving the date empty. The ledger reads an empty date as the latest statement held before the company's date, so on a Monday the run reviews the Friday before.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-Once the workflow is built, check: one run from Automations for each account test, the draft the company holds after each, one run with the date left empty, and one real start by the clock.
-
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `1010` on `27 Nov 2026`, or the date left empty on 30 Nov 2026: a direct debit USD 45.00 apart, a bank fee with no entry, an unknown receipt and a cheque 4 working days overdue; a cheque within its days. Proposal: items to clear.
 - `1010` on `30 Oct 2026`: a batch matched to two payments and a cheque that cleared early in the next month. Proposal: reconciled.
@@ -67,9 +57,9 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `1015` on `27 Nov 2026`: an unknown receipt and a match made between amounts USD 150.00 apart, USD 150.00 unexplained. Proposal: an unexplained difference to find.
 - `1040` on `27 Nov 2026`: the printed closing balance USD 440.00 away from the lines. Proposal: the records disagree.
 - `1030` on `27 Nov 2026`: a payment the bank returned. Proposal: the rules do not cover it.
-- `1099`, and `1010` on `28 Nov 2026`: not held. Two sentences, and nothing is saved.
+- `1099`, and `1010` on `28 Nov 2026`: not held. The run stops with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is made up.
 
 ## Where it stops for a person
 
