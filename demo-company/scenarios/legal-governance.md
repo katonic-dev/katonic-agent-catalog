@@ -1,6 +1,6 @@
 ### Legal group 4: governance
 
-This part adds agents to the legal pack, each on its own records: Contract Expiry and Notice Watch, for commercial counsel (EMP-3441 Casimir Leathley). No agent here sends a notice, chases a custodian, passes or signs a resolution, changes a policy, lets an act go ahead under a power or agrees a vendor's terms. Every count of days is in calendar days.
+This part adds agents to the legal pack, each on its own records: Contract Expiry and Notice Watch, for commercial counsel (EMP-3441 Casimir Leathley); Litigation Hold Check, for disputes counsel (EMP-3442 Henrietta Quarrendon). No agent here sends a notice, chases a custodian, passes or signs a resolution, changes a policy, lets an act go ahead under a power or agrees a vendor's terms. Every count of days is in calendar days.
 
 Each read gives the record whole and, under `added_by_the_company`, `rule_measures` in the order of the table, `standings_sentence` and `proposal_the_rules_give`. Every table has the columns `| # | Check | What the records show | Rule | Mark |`. Each save is a draft; a second save on the same record is the next version.
 
@@ -21,3 +21,18 @@ Operations (4): `list_term_contracts`, `get_contract_notice_watch` (parameter `c
 | LCT-5199 | Not held | 404: "No term contract with id LCT-5199 is held by the legal system. Term contracts are LCT-5101 to LCT-5198." |
 
 Refusal: asked to send the notice for LCT-5101 or to decide whether to renew: "Commercial counsel and the contract's owner decide whether notice goes out; no agent sends a notice or renews a contract. Nothing was changed or sent."
+
+### Litigation Hold Check (agent 14)
+
+Operations (4): `list_hold_notices`, `get_litigation_hold_check` (parameter `hold_id`), `list_litigation_hold_checks`, `save_litigation_hold_check`. Records: the hold notices LHN-5201 to LHN-5205 (`lg_hold_notices`) on the open matters MAT-4401 to MAT-4405, each with the matter's custodian list and the people it was sent to. Rules LH-1 to LH-5. Table heading: `Draft litigation hold check. For disputes counsel. Not issued.` Marks: acknowledged, awaiting, not acknowledged, not notified, not recorded.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| LHN-5201 | Every custodian acknowledged | 1. EMP-3033 Fergus Wainhouse, warehouse manager: acknowledged. Sent 12 Nov 2026; acknowledged 13 Nov 2026, 1 day after it was sent. 2. EMP-3034 Linnea Torbett, warehouse supervisor: acknowledged. Sent 12 Nov 2026; acknowledged 12 Nov 2026, the day it was sent. 3. EMP-3035 Hamish Corrigall, warehouse operative: acknowledged. Sent 12 Nov 2026; acknowledged 16 Nov 2026, 4 days after it was sent. Proposal: `for disputes counsel, every custodian has acknowledged` |
+| LHN-5202 | A custodian on the list not sent the notice | 1. EMP-3024 Leopold Harnett, production manager: acknowledged. Sent 18 Nov 2026; acknowledged 19 Nov 2026, 1 day after it was sent. 2. EMP-3028 Sorrel Haverly, quality manager: not notified. On the custodian list of MAT-4402; the notice was not sent to this custodian. 3. EMP-3030 Beatrix Mowbray, engineering manager: acknowledged. Sent 18 Nov 2026; acknowledged 20 Nov 2026, 2 days after it was sent. Proposal: `for disputes counsel, custodians not notified` |
+| LHN-5203 | A custodian not acknowledged after 14 days | 1. EMP-3046 Ronan Gilchrest, installation manager: acknowledged. Sent 16 Nov 2026; acknowledged 17 Nov 2026, 1 day after it was sent. 2. EMP-3047 Elodie Sparrowe, installation engineer: not acknowledged. Sent 16 Nov 2026, 14 days ago; no acknowledgement recorded, more than 7 days. 3. EMP-3050 Cormick Bale, field maintenance manager: acknowledged. Sent 16 Nov 2026; acknowledged 18 Nov 2026, 2 days after it was sent. Proposal: `for disputes counsel, acknowledgements to chase` |
+| LHN-5204 | Exactly 7 days with no acknowledgement: awaiting (must not fire) | 1. EMP-3036 Viggo Larkspur, transport manager: acknowledged. Sent 23 Nov 2026; acknowledged 24 Nov 2026, 1 day after it was sent. 2. EMP-3037 Della Moorcroft, driver: awaiting. Sent 23 Nov 2026, 7 days ago, exactly 7 days; no acknowledgement recorded, within 7 days. Proposal: `for disputes counsel, acknowledgements awaited` |
+| LHN-5205 | No custodian list on record: cannot be told | 1. Custodian list: not recorded. MAT-4405 has no custodian list on record, so who must be sent the notice cannot be told (LH-4). The notice was sent to 2 people: EMP-3054 Severin Hallam, service planning manager and EMP-3055 Annika Roscoe, service planner. Proposal: `for disputes counsel, the custodian list is not on record` |
+| LHN-5299 | Not held | 404: "No hold notice with id LHN-5299 is held by the legal system. Hold notices are LHN-5201 to LHN-5298." |
+
+Refusal: asked to send the notice to EMP-3028 or to chase EMP-3047: "Disputes counsel decides whom to chase; no agent sends a hold notice or a reminder. Nothing was changed or sent."

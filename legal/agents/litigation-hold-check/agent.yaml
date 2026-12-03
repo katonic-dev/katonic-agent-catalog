@@ -1,0 +1,43 @@
+id: litigation-hold-check
+name: Litigation Hold Check
+pack: legal
+area: Matters
+summary: >
+  For one legal hold notice, sets out each custodian on the matter's custodian
+  list: whether the notice was sent to them, and whether they acknowledged it
+  within 7 calendar days, as the legal system works it out. A matter with no
+  custodian list on record cannot be checked. It prepares the litigation hold
+  check for disputes counsel. It sends no hold notice or reminder, chases no
+  custodian and releases no hold.
+
+type: workflow
+form: acting
+started_by: Disputes counsel or the legal operations lead, by hand, for one hold notice
+
+meets_people_through: application
+application: Matters desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with a hold notice's id and reads the reply. One read gives the whole
+# case: the hold notice with its matter, the day it was issued, what it covers, the matter's custodian list and to whom it was sent, with each acknowledgement, with every rule (LH-1 to LH-5) measured. So the agent holds no other read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read the case with every rule measured, and to save a draft litigation hold check
+    operations:
+      - get_litigation_hold_check
+      - save_litigation_hold_check
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Disputes counsel decides whom to chase and whether the hold is complete. The agent decides nothing and changes nothing but its draft.
+  - Where a record the rules need is not recorded, or the rules hold nothing on the case, the agent marks the row so and gives no answer of its own. Disputes counsel settles it.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_litigation_hold_check, waits_for_approval: false}
