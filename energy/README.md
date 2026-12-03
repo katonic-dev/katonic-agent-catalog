@@ -1,16 +1,48 @@
-# Energy pack
+﻿# Energy pack
+
+A starter pack: twelve agents an oil, gas and energy company can build on the Katonic platform. They are specified against one simulated company, Varrowby Energy. It operates the Tolland Alpha offshore installation and the Tolland Deep field with two partners, holds a share of the Harl North joint venture operated by another company, exports crude through the Brackwater terminal, and runs a network of service stations supplied from the Brackwater depot.
+
+The simulated company's systems run with their tests in [demo-energy](../demo-energy/README.md), and the safety procedures are in [library/procedures](library/procedures/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
+
+Every agent follows one rule: it prepares the work, and a named role decides. No agent authorises a permit, declares a well, a piece of plant or a job safe or fit for service, approves a change, closes a month, pays or disputes a billing, prequalifies a contractor, freezes a scope, files a return, closes an investigation, notifies a regulator, writes off a loss or accepts a cargo. The last line of every reply names who decides.
+
+## Four things to know before you read the table
+
+- **A starter pack.** Twelve agents, one proven example of each kind of work an energy company does, rather than every agent it could use.
+- **Eleven are workflows of fixed steps.** Each is seven steps: the request, a code step that finds the record's id (or the month) in the message, one read of the company's system, a code step that builds the draft from that read, the save of the draft, a code step that writes the reply, and the result. No step is a model step: the system does the measuring and code does the writing. Each folder holds `workflow.yaml`, the steps under `workflow/` and the generated `workflow.canvas.yaml`.
+- **The system does the sums.** Inspection due dates, allocation shares, budget left, overhead and share of a billing, flared tonnes against the consent, statement time gaps, notification deadlines, entitlement available and wet stock tolerance come from the company's systems as figures with a sentence. A value exactly on a limit meets it, and the sentence says so.
+- **One agent is conversational.** Safety Procedures Q&A answers from the twenty-four numbered safety procedures only, in one of four answer states, and gives both procedures where two disagree.
+
+## The agents
 
 | # | Agent | What it does | Type and form | Who decides |
 |---|---|---|---|---|
+| | **Operations** | | | |
 | 1 | [Permit to Work Review](agents/permit-to-work-review/) | Reads a permit request against isolations, gas tests, competencies and conflicting work, lists what is missing | Workflow, event-triggered | Area authority |
-| 2 | [Well and Equipment Integrity Check](agents/well-and-equipment-integrity-check/) | Reads an asset's inspection and test records against the integrity programme, lists overdue and failed items | Workflow, by-hand | Integrity engineer |
 | 3 | [Management of Change Review](agents/management-of-change-review/) | Reads a change request against the management-of-change procedure, lists the missing reviews and approvals | Workflow, event-triggered | Change authority |
-| 4 | [Production Allocation Reconciliation](agents/production-allocation-reconciliation/) | Reads metered production against the allocation to wells and partners, lists the differences over tolerance | Workflow, by-hand | Hydrocarbon accountant |
+| | **Asset integrity** | | | |
+| 2 | [Well and Equipment Integrity Check](agents/well-and-equipment-integrity-check/) | Reads an asset's inspection and test records against the integrity programme, lists overdue and failed items | Workflow, by hand | Integrity engineer |
+| 7 | [Shutdown Scope Review](agents/shutdown-scope-review/) | Reads the work list for a planned shutdown against the scope rules, lists late additions and items with no justification | Workflow, by hand | Shutdown manager |
+| | **Hydrocarbon accounting** | | | |
+| 4 | [Production Allocation Reconciliation](agents/production-allocation-reconciliation/) | Reads metered production against the allocation to wells and partners, lists the differences over tolerance | Workflow, by hand | Hydrocarbon accountant |
 | 5 | [Joint Venture Billing Check](agents/joint-venture-billing-check/) | Reads a joint interest billing against the operating agreement and the approved budget, lists charges to query | Workflow, API | Joint venture accountant |
-| 6 | [Contractor Prequalification Check](agents/contractor-prequalification-check/) | Reads a contractor's prequalification submission against the requirements, lists what is expired, missing or failed | Workflow, by-hand | Contractor hse adviser |
-| 7 | [Shutdown Scope Review](agents/shutdown-scope-review/) | Reads the work list for a planned shutdown against the scope rules, lists late additions and items with no justification | Workflow, by-hand | Shutdown manager |
-| 8 | [Emissions Return Preparation](agents/emissions-return-preparation/) | Reads a period's flaring, venting and fuel records, drafts the return with the figures and their sources | Workflow, by-hand | Environmental adviser |
-| 9 | [Incident Investigation Summary](agents/incident-investigation-summary/) | Reads an incident's report, statements and actions, drafts the investigation summary with what is missing or overdue | Workflow, event-triggered | Investigation lead |
-| 10 | [Fuel Retail Site Reconciliation](agents/fuel-retail-site-reconciliation/) | Reads a site's week of dips, deliveries and pump sales, lists tanks outside tolerance and deliveries to query | Workflow, API | Area manager |
 | 11 | [Lifting and Nomination Check](agents/lifting-and-nomination-check/) | Reads a cargo nomination against entitlement and the lifting schedule, lists what does not agree | Workflow, event-triggered | Lifting coordinator |
+| | **Health, safety and environment** | | | |
+| 6 | [Contractor Prequalification Check](agents/contractor-prequalification-check/) | Reads a contractor's prequalification submission against the requirements, lists what is expired, missing or failed | Workflow, by hand | Contractor HSE adviser |
+| 8 | [Emissions Return Preparation](agents/emissions-return-preparation/) | Reads a period's flaring, venting and fuel records, drafts the return with the figures and their sources | Workflow, by hand | Environmental adviser |
+| 9 | [Incident Investigation Summary](agents/incident-investigation-summary/) | Reads an incident's report, statements and actions, drafts the investigation summary with what is missing or overdue | Workflow, event-triggered | Investigation lead |
 | 12 | [Safety Procedures Q&A](agents/safety-procedures-qa/) | Answers a question from the safety procedures only, with the procedure after every statement; says where they are silent or disagree | Conversational, answering | Area authority |
+| | **Fuel retail** | | | |
+| 10 | [Fuel Retail Site Reconciliation](agents/fuel-retail-site-reconciliation/) | Reads a site's week of dips, deliveries and pump sales, lists tanks outside tolerance and deliveries to query | Workflow, API | Area manager |
+
+## How an agent reaches the company's systems
+
+1. **An imported API.** The company gives the platform the OpenAPI file of an API it already runs, and each operation becomes a tool.
+2. **An MCP server** from the Catalog, running inside the company's own cluster.
+3. **A knowledge source.** Safety procedures, standards and manuals, indexed with each reader's permissions kept.
+
+To try an agent before your own systems are connected, the simulated company in [`demo-energy/`](../demo-energy/README.md) offers the first two routes, and its [scenario list](../demo-energy/SCENARIOS.md) gives the right answer for every case.
+
+## Simulated data
+
+Varrowby Energy does not exist. Every person, permit, asset, well, partner, billing, cargo, contractor, incident, service station and record of it in this repository is simulated, and is labelled as simulated where it appears. No regulator, field, terminal or company named in this pack is real.
