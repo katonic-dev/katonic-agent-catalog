@@ -39,7 +39,7 @@ In Control Room, Tools, import `<organisation>/<system>/openapi.json` once for e
 | Connection | Tools |
 |---|---|
 | `Halverne demo health: access` | 14 |
-| `Halverne demo health: inpatient` | 17 |
+| `Halverne demo health: inpatient` | 22 |
 | `Halverne demo health: revenue` | 30 |
 | `Halverne demo health: quality` | 21 |
 
@@ -47,7 +47,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-12 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+13 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -62,6 +62,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_audit_check` | Clinical Audit Sample Check |
 | `save_credentialing_check` | Credentialing and Privileges Check |
 | `save_incident_review` | Incident Report Review |
+| `save_medicines_reconciliation_check` | Medication Reconciliation Check |
 | `save_theatre_readiness_check` | Theatre List Readiness Check |
 
 Tools that change a record: `send_patient_letter`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_patient_letter` is a step of one workflow, after that workflow's approval by the billing team leader.
@@ -75,6 +76,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Capacity Huddle Summary](agents/capacity-huddle-summary/) | reasoning | inpatient | `get_capacity_snapshot`, `save_capacity_huddle_summary` | 12 |
 | [Discharge Readiness Review](agents/discharge-readiness-review/) | reasoning | inpatient | `get_discharge_readiness`, `save_discharge_readiness` | 12 |
 | [Theatre List Readiness Check](agents/theatre-list-readiness-check/) | reasoning | inpatient | `get_theatre_list_readiness`, `save_theatre_readiness_check` | 8 |
+| [Medication Reconciliation Check](agents/medication-reconciliation-check/) | reasoning | inpatient | `get_medicines_reconciliation_check`, `save_medicines_reconciliation_check` | 7 |
 | [Referral Triage](agents/referral-triage/) | reasoning | access | `get_referral_triage`, `save_referral_triage` | 12 |
 | [Waiting List Validation](agents/waiting-list-validation/) | reasoning | access | `list_waiting_list_validation`, `get_waiting_list_entry`, `save_waiting_list_validation` | 11 |
 | [Claim Denial Review](agents/claim-denial-review/) | reasoning | revenue | `get_denial_review_case`, `save_denial_review` | 11 |
@@ -99,7 +101,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Patient and Staff Guide Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/guide](library/guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 12 workflows
+## Step 5: the 13 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -108,6 +110,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Capacity Huddle Summary (automation) | a clock (Each day at 07:30, for that day, half an hour after the inpatient system takes the day's snapshot at 07:00. A schedule carries fixed values and cannot carry the day it runs on, so it leaves the form's field empty, and each run asks for the snapshot of the organisation's day. The inpatient system reads the day left empty, or written as today, as the organisation's day and names the day it read), or by hand | Day (leave empty for today) (may be empty) | `Prepare the capacity huddle summary for {{day}}.` |
 | Discharge Readiness Review (automation) | the arrival `nearing-discharge`, or by hand | Admission | `Review discharge readiness for admission {{encounter_id}}.` |
 | Theatre List Readiness Check | a clock (Each day at 14:00, one run for each theatre list of the next day that the inpatient system lists; on 30 Nov 2026 the lists of 1 Dec 2026 are THL-4101 to THL-4105), or by hand | Theatre list | `Check the readiness of theatre list {{list_id}}.` |
+| Medication Reconciliation Check | a call (the pharmacy system, when an admission's list of medicines is recorded), or by hand | Medicines reconciliation | `Check the medicines reconciliation {{reconciliation_id}}.` |
 | Referral Triage (automation) | the arrival `referral`, or by hand | Referral | `Triage referral {{referral_id}}.` |
 | Waiting List Validation (automation) | a clock (Each Monday at 07:00, once for each service the access system lists as having a waiting list (its list of the services with a waiting list gives them, each in words). Each start carries the service's name as the value of the form's field. On 30 Nov 2026 the list gives orthopaedics (9 open entries) and cardiology (3), and the runs are those two), or by hand | Service | `Validate the waiting list for the {{service}} service.` |
 | Claim Denial Review (automation) | a call, or by hand | Claim | `Review the denial on claim {{claim_id}}.` |
