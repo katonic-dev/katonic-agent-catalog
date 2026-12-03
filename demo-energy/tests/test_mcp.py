@@ -15,6 +15,7 @@ from conftest import ALL_SYSTEMS, KEY
 READ_CALLS = {
     "operations": ("get_permit", {"permit_id": "PTW-4101"}, "id", "PTW-4101"),
     "integrity": ("get_asset", {"asset_id": "AST-2201"}, "id", "AST-2201"),
+    "hydrocarbons": ("get_allocation", {"period": "2026-10"}, "id", "2026-10"),
 }
 
 
