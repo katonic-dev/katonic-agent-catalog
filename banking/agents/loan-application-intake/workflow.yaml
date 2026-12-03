@@ -1,0 +1,34 @@
+# The workflow of this agent, so that a new loan application starts it and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the application's id
+# from the message, Tool steps read the application, the list of its documents, the lending policy and six document
+# reads, a Code step checks each required document and compares every figure on the form with each document that
+# gives it, writing every row from the bank's fields, a Tool step saves the draft list and a Code step writes the
+# reply. The documents are read by their lines and the figures compared by fixed rules, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Loan Application Intake
+agent: loan-application-intake
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one loan application's pack against the documents the lending policy requires, compares every figure on the form with the documents, saves the list of missing documents and the figures as a draft, and returns it for the loan officer at the Lending desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: loan-application    # the bank's arrival: POST /admin/simulate/loan-application adds a received application, LAP-8101 onward, with its documents
+  schedule: null
+  # The arrival's message carries the new application's id as its item id. That id fills the form's field.
+form:
+  - {id: application_id, label: Loan application, kind: text, required: true, example: LAP-0000}
+message: "Check the pack for application {{application_id}} against the documents the product requires."   # what the Request step receives; the tests send the desk's message for the case, from which only the id is taken
+steps: []                    # no change waits for a person: the only save is a draft list that sends nothing and changes no status
+result: workflow             # the reply of the last Code step, step 15 of workflow/README.md, given out by step 16
+# The agent is behind the Lending desk. How a run's result reaches the desk (the desk reads the run, or the desk
+# itself sends the message) is set when you build the workflow.
+result_goes_to: The Lending desk
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (LAP-8001, LAP-8002, LAP-8003), with POST /admin/reset/lending on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the bank holds the draft the result says was saved, read with get_loan_application under missing_items_drafts, with the missing document types, the figures with their sources, the notes and the author "Loan Application Intake (workflow form)".
+  - Started once with LAP-8999. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that extracted_figures arrives as a list of objects.
+  - Record that the Tool step that reads the policy runs with no argument, and that the six steps that read a document each call the one tool with their own slot's id.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/loan-application on the bank starts one run for the application that arrived. Record what started, when, and the run it made.
+  - Record how the result reached the Lending desk, or that it did not.

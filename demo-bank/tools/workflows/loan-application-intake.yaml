@@ -1,0 +1,112 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments.
+#
+# Every Tool step is on the bank's lending connection. The six document reads are one tool, get_application_document,
+# named by their own key tool:, each with the id of one slot of the plan of step 4.
+
+name: Loan Application Intake
+connection: lending
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_application
+    kind: code
+    title: Find the application
+    file: code-step-1-find-the-application.py.txt
+    does: the one application id in the message
+    runs: [find_application_id]
+    tail: |
+      # The message and the form's field reach the step on the next line: both are read. A message of many lines is
+      # held whole by the three quotes, so this comment names neither placeholder.
+      message = r'''$trigger.message $trigger.application_id'''
+      print(find_application_id(message), end="")
+  - id: n_get_loan_application
+    kind: tool
+    title: Read the application
+    args: {application_id: $n_find_the_application.result}
+  - id: n_list_application_documents
+    kind: tool
+    title: Read the list of documents
+    args: {application_id: $n_find_the_application.result}
+  - id: n_check_the_application
+    kind: code
+    title: Check the application
+    file: code-step-2-check-the-application.py.txt
+    does: check the reads and print the ids of the six documents the next steps read
+    runs: [checked_application, plan]
+    tail: |
+      application = {{n_get_loan_application}}
+      listed = {{n_list_application_documents}}
+      print(json.dumps(plan(checked_application(application, "$n_find_the_application.result"), listed)), end="")
+  - id: n_get_credit_policy
+    kind: tool
+    title: Read the lending policy
+    args: {}
+  - id: n_get_document_one
+    kind: tool
+    tool: get_application_document
+    title: Read document 1
+    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_1}
+  - id: n_get_document_two
+    kind: tool
+    tool: get_application_document
+    title: Read document 2
+    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_2}
+  - id: n_get_document_three
+    kind: tool
+    tool: get_application_document
+    title: Read document 3
+    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_3}
+  - id: n_get_document_four
+    kind: tool
+    tool: get_application_document
+    title: Read document 4
+    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_4}
+  - id: n_get_document_five
+    kind: tool
+    tool: get_application_document
+    title: Read document 5
+    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_5}
+  - id: n_get_document_six
+    kind: tool
+    tool: get_application_document
+    title: Read document 6
+    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_6}
+  - id: n_build_the_list
+    kind: code
+    title: Build the list
+    file: code-step-3-build-the-list.py.txt
+    does: check every document and compare every figure from the reads, and print every field of the save
+    runs: [save_body]
+    tail: |
+      application = {{n_get_loan_application}}
+      listed = {{n_list_application_documents}}
+      policy = {{n_get_credit_policy}}
+      documents = [{{n_get_document_one}}, {{n_get_document_two}}, {{n_get_document_three}}, {{n_get_document_four}},
+                   {{n_get_document_five}}, {{n_get_document_six}}]
+      print(json.dumps(save_body(application, listed, policy, documents)), end="")
+  - id: n_save_missing_items
+    kind: tool
+    title: Save the draft
+    args: {application_id: $n_find_the_application.result, missing_items: $n_build_the_list.json.missing_items,
+           extracted_figures: $n_build_the_list.json.extracted_figures, notes: $n_build_the_list.json.notes,
+           drafted_by: $n_build_the_list.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-4-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      application = {{n_get_loan_application}}
+      listed = {{n_list_application_documents}}
+      policy = {{n_get_credit_policy}}
+      documents = [{{n_get_document_one}}, {{n_get_document_two}}, {{n_get_document_three}}, {{n_get_document_four}},
+                   {{n_get_document_five}}, {{n_get_document_six}}]
+      saved = {{n_save_missing_items}}
+      print(render_reply(application, listed, policy, documents, saved), end="")
