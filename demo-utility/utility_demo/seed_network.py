@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from . import seed_network_connections
+from . import seed_network_water_balance
 from .seed_common import REGIONS
 
 # --------------------------------------------------------------------- substations and feeders (11 kV)
@@ -153,12 +154,13 @@ def build_network(today: date) -> dict:
     govs = {i: {"id": i, "area_id": a, "place": pl} for i, a, pl in GAS_GOVERNORS}
     return {"nw_substations": subs, "nw_feeders": feeders, "nw_devices": devices, "nw_usage_points": ups,
             "nw_water_zones": zones, "nw_water_mains": mains, "nw_gas_areas": gas, "nw_gas_governors": govs,
-            **seed_network_connections.build_network_connections(today)}
+            **seed_network_connections.build_network_connections(today),
+            **seed_network_water_balance.build_network_water_balance(today)}
 
 
 def counts(d: dict) -> dict:
     return {"feeders": len(d.get("nw_feeders", {})), "network devices": len(d.get("nw_devices", {})),
-            **seed_network_connections.counts(d)}
+            **seed_network_connections.counts(d), **seed_network_water_balance.counts(d)}
 
 
 EVENTS = {**seed_network_connections.EVENTS}

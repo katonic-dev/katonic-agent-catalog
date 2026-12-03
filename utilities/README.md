@@ -37,6 +37,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 12 | [New Connection Application Check](agents/new-connection-application-check/) | Checks a connection application against the checklist, the transformer's headroom and the premises already connected | Workflow, event-triggered | Assets and compliance desk |
 | | **More workflow agents** | | | |
 | 13 | [Vegetation Work Prioritisation](agents/vegetation-work-prioritisation/) | Ranks the spans of a vegetation patrol for cutting from the clearance measured and the tree faults recorded, with the rule for each span | Workflow, event-triggered | Work Room, Automations |
+| 14 | [Leak and Loss Review](agents/leak-and-loss-review/) | For a month's water balance, sets each district meter's inflow against the volume billed and lists the districts with loss the records cannot explain | Workflow, event-triggered | Work Room, Automations |
 
 ## The desks
 

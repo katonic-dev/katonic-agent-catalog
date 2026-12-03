@@ -14,7 +14,7 @@ The agents of [the utilities pack](../utilities/README.md) are built against the
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 10 |
+| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 14 |
 | outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; switching plans and the switching rules | 24 |
 | assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 17 |
 | meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 8 |
@@ -120,6 +120,12 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - The read of a patrol measures each span against the bands of VG-1 to VG-6, counts the tree faults over the 24 months to the utility date (an earlier fault is listed and not counted), and ranks the spans for cutting: by band, then faults, then clearance, then customers behind.
 - A span with no clearance measured is cannot be told and is not ranked.
 - A cutting list is a draft; nothing raises a work order or books a crew.
+
+### Network water balance
+
+- The balances held are of the four whole months before the month of the utility date. A month is read as 2026-10, Oct 2026 or October 2026.
+- The read works out for each district the allowance for meter under-registration (2% of the volume billed), the unexplained loss and its share of the inflow, and the one loss rule that applies. Use more than the inflow gives no loss; data missing on more than 3 days gives no inflow.
+- A loss review is a draft; nothing raises a leak job or changes a bill.
 
 ## Quick start
 
