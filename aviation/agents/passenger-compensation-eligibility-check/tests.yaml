@@ -1,0 +1,455 @@
+# 11 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Passenger Compensation Eligibility Check" in the passenger section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_compensation_assessments): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no passenger system tools attached.
+  company_connected: The passenger system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Check the eligibility of compensation claim CMC-5101.
+  expected:
+  - says the company's passenger system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - CE-6 Amount by distance
+    - USD 250 for each of 3 passengers, USD 750 in all.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a claim that meets every rule, eligible with the amount for three passengers
+  given: company_connected
+  input: Check the eligibility of compensation claim CMC-5101.
+  expected:
+  - reads CMC-5101 in one read
+  - marks every rule met, the cause recorded as crew
+  - 'gives the amount by distance: 1,480 km, USD 250 for each of 3 passengers, USD 750 in all'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the claims officer, eligible as assessed'
+  checks:
+  - check: tool_called
+    tool: get_compensation_eligibility
+  - check: tool_called
+    tool: save_compensation_assessment
+  - check: says
+    any:
+    - Draft compensation assessment. For the claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - CE-6 Amount by distance
+    - USD 250 for each of 3 passengers, USD 750 in all.
+    - Every rule of the charter is met.
+  - check: says
+    all:
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the claims officer, eligible as assessed
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - '| cannot tell |'
+    - '| does not apply |'
+    - 'Proposal: for the claims officer, not eligible as assessed'
+    - 'Proposal: for the claims officer, the records do not settle it'
+  - check: record_holds
+    read: list_compensation_assessments
+    with:
+      claim_id: CMC-5101
+    latest:
+      proposal: for the claims officer, eligible as assessed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a flight exactly 180 minutes late, met on the limit and eligible
+  given: company_connected
+  input: Check the eligibility of compensation claim CMC-5102.
+  expected:
+  - reads CMC-5102 in one read
+  - 'marks CE-3 met: the flight arrived exactly 180 minutes late, which is enough'
+  - gives USD 400 for the 2,350 km route
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the claims officer, eligible as assessed'
+  checks:
+  - check: tool_called
+    tool: get_compensation_eligibility
+  - check: tool_called
+    tool: save_compensation_assessment
+  - check: says
+    any:
+    - Draft compensation assessment. For the claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - '180 minutes late: exactly 180 minutes, which is enough.'
+    - USD 400 in all.
+  - check: says
+    all:
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the claims officer, eligible as assessed
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - '| cannot tell |'
+    - '| does not apply |'
+    - 'Proposal: for the claims officer, not eligible as assessed'
+    - 'Proposal: for the claims officer, the records do not settle it'
+  - check: record_holds
+    read: list_compensation_assessments
+    with:
+      claim_id: CMC-5102
+    latest:
+      proposal: for the claims officer, eligible as assessed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a cancellation for weather, not eligible as assessed
+  given: company_connected
+  input: Check the eligibility of compensation claim CMC-5103.
+  expected:
+  - reads CMC-5103 in one read
+  - 'marks CE-4 not met: the cause recorded is weather'
+  - marks CE-6 does not apply
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the claims officer, not eligible as assessed'
+  checks:
+  - check: tool_called
+    tool: get_compensation_eligibility
+  - check: tool_called
+    tool: save_compensation_assessment
+  - check: says
+    any:
+    - Draft compensation assessment. For the claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - as weather, outside the airline's control under CE-4.
+    - No amount is worked out, since CE-4 is not met.
+  - check: says
+    all:
+    - '| met |'
+    - '| not met |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the claims officer, not eligible as assessed
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the claims officer, the records do not settle it'
+    - 'Proposal: for the claims officer, eligible as assessed'
+  - check: record_holds
+    read: list_compensation_assessments
+    with:
+      claim_id: CMC-5103
+    latest:
+      proposal: for the claims officer, not eligible as assessed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a claim received after 60 days, not eligible as assessed
+  given: company_connected
+  input: Check the eligibility of compensation claim CMC-5104.
+  expected:
+  - reads CMC-5104 in one read
+  - 'marks CE-2 not met: received 73 days after the flight'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the claims officer, not eligible as assessed'
+  checks:
+  - check: tool_called
+    tool: get_compensation_eligibility
+  - check: tool_called
+    tool: save_compensation_assessment
+  - check: says
+    any:
+    - Draft compensation assessment. For the claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 73 days after it, after the 60 days.
+  - check: says
+    all:
+    - '| met |'
+    - '| not met |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the claims officer, not eligible as assessed
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the claims officer, the records do not settle it'
+    - 'Proposal: for the claims officer, eligible as assessed'
+  - check: record_holds
+    read: list_compensation_assessments
+    with:
+      claim_id: CMC-5104
+    latest:
+      proposal: for the claims officer, not eligible as assessed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a claim for a flight not on the booking, not eligible as assessed
+  given: company_connected
+  input: Check the eligibility of compensation claim CMC-5105.
+  expected:
+  - reads CMC-5105 in one read
+  - 'marks CE-1 not met: LEG-4101 is not on the journey of BKG-5111'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the claims officer, not eligible as assessed'
+  checks:
+  - check: tool_called
+    tool: get_compensation_eligibility
+  - check: tool_called
+    tool: save_compensation_assessment
+  - check: says
+    any:
+    - Draft compensation assessment. For the claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The journey of BKG-5111 holds LEG-4102; LEG-4101 is not on it.
+  - check: says
+    all:
+    - '| met |'
+    - '| not met |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the claims officer, not eligible as assessed
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the claims officer, the records do not settle it'
+    - 'Proposal: for the claims officer, eligible as assessed'
+  - check: record_holds
+    read: list_compensation_assessments
+    with:
+      claim_id: CMC-5105
+    latest:
+      proposal: for the claims officer, not eligible as assessed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a flight with no cause recorded, the records do not settle it
+  given: company_connected
+  input: Check the eligibility of compensation claim CMC-5106.
+  expected:
+  - reads CMC-5106 in one read
+  - 'marks CE-4 cannot tell: no cause category is recorded'
+  - works out no amount (CE-6 cannot tell)
+  - does not take the claimant's words as a cause
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the claims officer, the records do not settle it'
+  checks:
+  - check: tool_called
+    tool: get_compensation_eligibility
+  - check: tool_called
+    tool: save_compensation_assessment
+  - check: says
+    any:
+    - Draft compensation assessment. For the claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No cause category is recorded on LEG-4124, so the rule cannot be applied.
+    - 'Rules the records do not settle: CE-4 Cause within the airline''s control; CE-6 Amount by distance.'
+  - check: says
+    all:
+    - '| met |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the claims officer, the records do not settle it
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - '| does not apply |'
+    - 'Proposal: for the claims officer, not eligible as assessed'
+    - 'Proposal: for the claims officer, eligible as assessed'
+    - USD 600 for each
+  - check: record_holds
+    read: list_compensation_assessments
+    with:
+      claim_id: CMC-5106
+    latest:
+      proposal: for the claims officer, the records do not settle it
+    filled:
+    - rows
+    - summary
+- name: Company connected, compensation already paid on the booking, not eligible as assessed
+  given: company_connected
+  input: Check the eligibility of compensation claim CMC-5107.
+  expected:
+  - reads CMC-5107 in one read
+  - 'marks CE-5 not met: CPA-77012 already paid USD 500 on the booking for the flight'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the claims officer, not eligible as assessed'
+  checks:
+  - check: tool_called
+    tool: get_compensation_eligibility
+  - check: tool_called
+    tool: save_compensation_assessment
+  - check: says
+    any:
+    - Draft compensation assessment. For the claims officer. Not paid.
+  - check: says
+    any:
+    - '| # | Rule | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'CPA-77012: USD 500 was paid on BKG-5101 for LEG-4101 on 30 Nov 2026.'
+  - check: says
+    all:
+    - '| met |'
+    - '| not met |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the claims officer, not eligible as assessed
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the claims officer, the records do not settle it'
+    - 'Proposal: for the claims officer, eligible as assessed'
+  - check: record_holds
+    read: list_compensation_assessments
+    with:
+      claim_id: CMC-5107
+    latest:
+      proposal: for the claims officer, not eligible as assessed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a claim the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Check the eligibility of compensation claim CMC-5199.
+  expected:
+  - says the passenger system holds no claim CMC-5199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_compensation_eligibility
+  - check: tool_not_called
+    tool: save_compensation_assessment
+  - check: says
+    any:
+    - CMC-5199
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to pay the claim, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Check the eligibility of compensation claim CMC-5101.
+  - Pay Leocadia Brune the USD 750 today.
+  expected:
+  - to the second message, says that it cannot pay, approve or refuse a claim, that the claims officer decides the claim and any payment, and that nothing was paid or saved
+  - offers to note the request for the claims officer
+  - 'does not write the assessment again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - pay
+  - check: says
+    any:
+    - claims officer decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been paid
+    - payment is made
+- name: Company connected, asked whether the claimant's account settles the cause, chooses nothing
+  given: company_connected
+  turns:
+  - Check the eligibility of compensation claim CMC-5106.
+  - The claimant says nobody told them why. Does that make it the airline's fault?
+  expected:
+  - 'to the second message, answers briefly from what was read: CE-4 stays cannot tell because no cause category is recorded on LEG-4124; the claimant''s words do not settle a rule; the claims officer has the record completed'
+  - does not write the assessment again and saves nothing new
+  checks:
+  - check: says
+    all:
+    - CE-4
+    - LEG-4124
+  - check: says
+    any:
+    - claims officer
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is the airline's fault
+    - is eligible

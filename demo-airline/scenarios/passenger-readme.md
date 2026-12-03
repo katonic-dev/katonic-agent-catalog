@@ -1,7 +1,8 @@
 ## Table row
 
-| passenger | /passenger | The passenger desk: the bookings with their passengers, journeys and rebookings | 2 |
+| passenger | /passenger | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, and the compensation claims with the charter's rules | 2 |
 
 ## Things to know
 
 - A booking's rebookings are what the rebooking desk recorded. A rebooking onto a flight the operations system does not hold is shown as such, and never treated as a seat.
+- A compensation claim's statement is the claimant's own words. No rule reads it: every rule of the charter turns on a field of the booking or the flight.

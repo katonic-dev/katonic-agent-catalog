@@ -136,8 +136,26 @@ def disruption_flights(today: date) -> list[dict]:
     ]
 
 
+def compensation_flights(today: date) -> list[dict]:
+    """Passenger Compensation Eligibility Check: the late flights LEG-4121, LEG-4123 and LEG-4124 its claims name, next
+    to LEG-4101, LEG-4102 and LEG-4104 above."""
+    t = today
+    return [
+        operated(flight(t, "LEG-4121", 512, "STN-15", "STN-11", 3, "10:00", 240, "ACF-302", "delayed",
+                        cause_category="technical",
+                        events=[ev(t, 3, "09:20", "technical", "A fuel quantity indication fault was found before departure "
+                                                               "and the part was changed.")]), 180),
+        operated(flight(t, "LEG-4123", 112, "STN-12", "STN-11", 75, "18:00", 55, "ACF-306", "delayed",
+                        cause_category="technical",
+                        events=[ev(t, 75, "17:30", "technical", "A bird strike inspection was needed after the inbound "
+                                                                "flight.")]), 200),
+        operated(flight(t, "LEG-4124", 612, "STN-16", "STN-11", 4, "09:00", 300, "ACF-303", "delayed",
+                        events=[ev(t, 4, "08:40", "held", "Departure held at the stand.")]), 210),
+    ]
+
+
 def flight_records(today: date) -> list[dict]:
-    return base_flights(today) + disruption_flights(today)
+    return base_flights(today) + disruption_flights(today) + compensation_flights(today)
 
 
 # ------------------------------------------------------------------ build
