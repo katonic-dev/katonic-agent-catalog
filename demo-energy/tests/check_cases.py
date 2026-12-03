@@ -48,4 +48,10 @@ CHECKS = {
         "2026-08": "for the environmental adviser, a flaring limit exceeded to report",
         "2026-07": "for the environmental adviser, the return rules are silent",
     }, "2026-11"),
+    "nomination_check": ("/hydrocarbons/nominations/%s/check", {
+        "NOM-5501": "for the lifting coordinator, in line with entitlement and schedule",
+        "NOM-5502": "for the lifting coordinator, points that do not agree",
+        "NOM-5503": "for the lifting coordinator, points that do not agree",
+        "NOM-5504": "for the lifting coordinator, the lifting agreement is silent",
+    }, "NOM-5599"),
 }

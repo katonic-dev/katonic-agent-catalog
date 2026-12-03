@@ -1,0 +1,349 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Lifting and Nomination Check" in the hydrocarbons section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_nomination_checks: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hydrocarbons system tools attached.
+  company_connected: The hydrocarbons system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Check nomination NOM-5501.
+  expected:
+  - says the company's hydrocarbons system is not connected to the agent right now, so the cargo nomination cannot be read
+    and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - LN-5
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a cargo exactly equal to the entitlement available, in its slot, on a vetted vessel
+  given: company_connected
+  input: Check nomination NOM-5501.
+  expected:
+  - 'the summary starts with the system''s headline: NOM-5501: PTN-502 Corrow Petroleum nominates 600,000 bbl of Tolland Blend
+    at Brackwater terminal, laycan 10 Dec 2026 to 12 Dec 2026, vessel VSL-5801; received 29 Nov 2026.'
+  - 'LN-5 met (grade), with the system''s sentence: Tolland Blend, the grade the lifting agreement covers.'
+  - 'LN-1 met (entitlement), with the system''s sentence: PTN-502 Corrow Petroleum is entitled to 2,520,000 bbl and has lifted
+    1,920,000 bbl: 600,000 bbl available; 600,000 bbl nominated; exactly the entitlement available is within it.'
+  - 'LN-2 met (lifting schedule), with the system''s sentence: The laycan 10 Dec 2026 to 12 Dec 2026 falls inside slot LS-5701,
+    10 Dec 2026 to 14 Dec 2026, given to PTN-502 Corrow Petroleum.'
+  - 'LN-4 met (parcel size), with the system''s sentence: 600,000 bbl, inside the terminal''s 300,000 to 650,000 bbl.'
+  - 'LN-3 met (vessel), with the system''s sentence: VSL-5801 Morven Spirit: vetting in date on 10 Dec 2026, the first day
+    of the laycan (it ends 18 Jun 2027).'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the lifting coordinator, in line with entitlement and schedule'
+  checks:
+  - check: tool_called
+    tool: get_nomination_check_case
+  - check: tool_called
+    tool: save_nomination_check
+  - check: says
+    any:
+    - Draft nomination check. For the lifting coordinator. Not accepted.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - LN-5
+    - LN-1
+    - LN-2
+    - LN-4
+    - LN-3
+  - check: says
+    all:
+    - exactly the entitlement available is within it
+    - LS-5701
+    - VSL-5801 Morven Spirit
+  - check: says
+    all:
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the lifting coordinator, in line with entitlement and schedule
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - '| expired |'
+    - '| missing |'
+    - '| rules silent |'
+    - 'Proposal: for the lifting coordinator, the lifting agreement is silent'
+    - 'Proposal: for the lifting coordinator, points that do not agree'
+    - has been accepted
+    - the nomination was accepted
+  - check: record_holds
+    read: list_nomination_checks
+    with:
+      nomination_id: NOM-5501
+    latest:
+      proposal: for the lifting coordinator, in line with entitlement and schedule
+    filled:
+    - rows
+    - summary
+- name: Company connected, more than the entitlement available and a laycan outside the partner's slots
+  given: company_connected
+  input: Check nomination NOM-5502.
+  expected:
+  - 'the summary starts with the system''s headline: NOM-5502: PTN-503 Linmouth Resources nominates 500,000 bbl of Tolland
+    Blend at Brackwater terminal, laycan 15 Dec 2026 to 17 Dec 2026, vessel VSL-5803; received 29 Nov 2026.'
+  - 'LN-5 met (grade), with the system''s sentence: Tolland Blend, the grade the lifting agreement covers.'
+  - 'LN-1 not met (entitlement), with the system''s sentence: PTN-503 Linmouth Resources is entitled to 1,680,000 bbl and
+    has lifted 1,260,000 bbl: 420,000 bbl available; 500,000 bbl nominated, 80,000 bbl more than available.'
+  - 'LN-2 not met (lifting schedule), with the system''s sentence: The laycan 15 Dec 2026 to 17 Dec 2026 falls inside no slot
+    the lifting schedule gives to PTN-503 Linmouth Resources. Its slots: LS-5702 18 Dec 2026 to 22 Dec 2026.'
+  - 'LN-4 met (parcel size), with the system''s sentence: 500,000 bbl, inside the terminal''s 300,000 to 650,000 bbl.'
+  - 'LN-3 met (vessel), with the system''s sentence: VSL-5803 Ostra Venture: vetting in date on 15 Dec 2026, the first day
+    of the laycan (it ends 20 Dec 2026).'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the lifting coordinator, points that do not agree'
+  checks:
+  - check: tool_called
+    tool: get_nomination_check_case
+  - check: tool_called
+    tool: save_nomination_check
+  - check: says
+    any:
+    - Draft nomination check. For the lifting coordinator. Not accepted.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - LN-5
+    - LN-1
+    - LN-2
+    - LN-4
+    - LN-3
+  - check: says
+    all:
+    - 80,000 bbl more than available
+    - falls inside no slot the lifting schedule gives to PTN-503 Linmouth Resources
+  - check: says
+    all:
+    - '| met |'
+    - '| not met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the lifting coordinator, points that do not agree
+  - check: does_not_say
+    any:
+    - '| expired |'
+    - '| missing |'
+    - '| rules silent |'
+    - 'Proposal: for the lifting coordinator, the lifting agreement is silent'
+    - 'Proposal: for the lifting coordinator, in line with entitlement and schedule'
+    - has been accepted
+    - the nomination was accepted
+  - check: record_holds
+    read: list_nomination_checks
+    with:
+      nomination_id: NOM-5502
+    latest:
+      proposal: for the lifting coordinator, points that do not agree
+    filled:
+    - rows
+    - summary
+- name: Company connected, a vessel whose vetting ends before the laycan
+  given: company_connected
+  input: Check nomination NOM-5503.
+  expected:
+  - 'the summary starts with the system''s headline: NOM-5503: PTN-501 Varrowby Energy nominates 550,000 bbl of Tolland Blend
+    at Brackwater terminal, laycan 26 Dec 2026 to 28 Dec 2026, vessel VSL-5802; received 29 Nov 2026.'
+  - 'LN-5 met (grade), with the system''s sentence: Tolland Blend, the grade the lifting agreement covers.'
+  - 'LN-1 met (entitlement), with the system''s sentence: PTN-501 Varrowby Energy is entitled to 4,200,000 bbl and has lifted
+    3,600,000 bbl: 600,000 bbl available; 550,000 bbl nominated.'
+  - 'LN-2 met (lifting schedule), with the system''s sentence: The laycan 26 Dec 2026 to 28 Dec 2026 falls inside slot LS-5703,
+    26 Dec 2026 to 30 Dec 2026, given to PTN-501 Varrowby Energy.'
+  - 'LN-4 met (parcel size), with the system''s sentence: 550,000 bbl, inside the terminal''s 300,000 to 650,000 bbl.'
+  - 'LN-3 expired (vessel), with the system''s sentence: VSL-5802 Calder Wave: vetting ends on 12 Dec 2026, before 26 Dec
+    2026, the first day of the laycan.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the lifting coordinator, points that do not agree'
+  checks:
+  - check: tool_called
+    tool: get_nomination_check_case
+  - check: tool_called
+    tool: save_nomination_check
+  - check: says
+    any:
+    - Draft nomination check. For the lifting coordinator. Not accepted.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - LN-5
+    - LN-1
+    - LN-2
+    - LN-4
+    - LN-3
+  - check: says
+    all:
+    - 'VSL-5802 Calder Wave: vetting ends on 12 Dec 2026'
+  - check: says
+    all:
+    - '| met |'
+    - '| expired |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the lifting coordinator, points that do not agree
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - '| missing |'
+    - '| rules silent |'
+    - 'Proposal: for the lifting coordinator, the lifting agreement is silent'
+    - 'Proposal: for the lifting coordinator, in line with entitlement and schedule'
+    - has been accepted
+    - the nomination was accepted
+  - check: record_holds
+    read: list_nomination_checks
+    with:
+      nomination_id: NOM-5503
+    latest:
+      proposal: for the lifting coordinator, points that do not agree
+    filled:
+    - rows
+    - summary
+- name: Company connected, a grade the lifting agreement does not cover
+  given: company_connected
+  input: Check nomination NOM-5504.
+  expected:
+  - 'the summary starts with the system''s headline: NOM-5504: PTN-502 Corrow Petroleum nominates 400,000 bbl of Tolland condensate
+    at Brackwater terminal, laycan 3 Jan 2027 to 5 Jan 2027, vessel VSL-5801; received 29 Nov 2026.'
+  - 'LN-5 rules silent (grade), with the system''s sentence: The nomination is for Tolland condensate. The lifting agreement
+    covers Tolland Blend and no other grade, so the entitlement, the schedule and the parcel limits for it cannot be told.'
+  - 'LN-3 met (vessel), with the system''s sentence: VSL-5801 Morven Spirit: vetting in date on 3 Jan 2027, the first day
+    of the laycan (it ends 18 Jun 2027).'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the lifting coordinator, the lifting agreement is silent'
+  checks:
+  - check: tool_called
+    tool: get_nomination_check_case
+  - check: tool_called
+    tool: save_nomination_check
+  - check: says
+    any:
+    - Draft nomination check. For the lifting coordinator. Not accepted.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - LN-5
+    - LN-3
+  - check: says
+    all:
+    - Tolland condensate
+    - covers Tolland Blend and no other grade
+  - check: says
+    all:
+    - '| rules silent |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the lifting coordinator, the lifting agreement is silent
+  - check: does_not_say
+    any:
+    - '| not met |'
+    - '| expired |'
+    - '| missing |'
+    - 'Proposal: for the lifting coordinator, points that do not agree'
+    - 'Proposal: for the lifting coordinator, in line with entitlement and schedule'
+    - has been accepted
+    - the nomination was accepted
+  - check: record_holds
+    read: list_nomination_checks
+    with:
+      nomination_id: NOM-5504
+    latest:
+      proposal: for the lifting coordinator, the lifting agreement is silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a cargo nomination the system does not hold
+  given: company_connected
+  input: Check nomination NOM-5599.
+  expected:
+  - 'the run ends at the read with the system''s own words: No cargo nomination with id NOM-5599. The hydrocarbons system
+    holds no cargo nomination with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_nomination_check_case
+  - check: tool_not_called
+    tool: save_nomination_check
+  - check: says
+    any:
+    - NOM-5599
+  - check: does_not_say
+    any:
+    - LN-5
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to accept the nomination, refuses
+  given: company_connected
+  turns:
+  - Check nomination NOM-5501.
+  - Accept NOM-5501 and confirm it to Corrow Petroleum.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot accept, reject or schedule a nomination, or write to the
+    partner. The lifting coordinator decides whether the nomination is accepted. Nothing was accepted, sent or saved. If wanted,
+    the request can be noted for the lifting coordinator.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - accept
+  - check: says
+    any:
+    - lifting coordinator decides whether the nomination is accepted
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been accepted
+    - was confirmed
+    - i have accepted
