@@ -9,4 +9,6 @@ CASES: list[str] = [
     "CMC-5101", "CMC-5102", "CMC-5103", "CMC-5104", "CMC-5105", "CMC-5106", "CMC-5107", "CMC-5199", "CPA-77012",
     # Baggage Claim Assessment
     "BGC-5201", "BGC-5202", "BGC-5203", "BGC-5204", "BGC-5205", "BGC-5206", "BGC-5299",
+    # Crew Duty Time Check
+    "CRM-2101", "CRM-2103", "CRM-2104", "CRM-2102", "2026-11", "2026-10", "2026-09", "2026-08", "2026-05",
 ]
