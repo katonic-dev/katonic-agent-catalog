@@ -9,6 +9,8 @@
 - Vulnerable Customer Flag Review: one conversation, whole, with whether it was recorded whole and any flag on file for
   the customer, and the indicators VI-1 to VI-6 with the handling step of each (VF-1 to VF-6). Which indicator a line
   holds is read by the workflow's one model step, and code checks that answer against the lines.
+- Macro and Template Audit: one template set, each template's quoted policy values against the values in force and its
+  last review against the 180 days allowed (TPA-1 to TPA-6).
 
 Each agent has one read that gives the whole case with every rule measured, the list of the drafts saved on it and the
 save of a draft, as every other part of the support system has. Nothing here sends, credits, assigns, flags, changes a
@@ -389,6 +391,69 @@ def find_conversation(d: dict, ident, today: str) -> dict:
     return one(d, "su_service_conversations", "conversation", ident)
 
 
+# ================================================================ Macro and Template Audit
+TEMPLATE_MARKS = ("current", "out of date", "review due", "cannot tell")
+TEMPLATE_PROPOSALS = ("for the service quality lead, the templates that cannot be told first",
+                      "for the service quality lead, the out of date templates first",
+                      "for the service quality lead, the reviews due",
+                      "for the service quality lead, every template current")
+REVIEW_DAYS = 180
+WORST = ("cannot tell", "out of date", "review due", "current")
+
+
+def template_row(d: dict, t: dict, today: str) -> dict:
+    policies = d.get("su_policy_values", {})
+    parts, marks = [], []
+    for q in t["quotes"]:
+        pv = policies.get(q["policy"])
+        if pv is None:
+            parts.append(f"quotes {q['policy']}, \"{q['value']}\", a policy the policy list does not hold, so it cannot "
+                         "be told (TPA-3)")
+            marks.append("cannot tell")
+        elif q["value"] == pv["value"]:
+            changed = (f", changed on {long_date(pv['in_force_from'])} from \"{pv['value_before']}\"; the value quoted is "
+                       "the one in force (TPA-4)") if pv.get("value_before") and t.get("last_reviewed") and \
+                pv["in_force_from"] > t["last_reviewed"] else ""
+            parts.append(f"quotes {pv['what']} ({pv['id']}) as \"{q['value']}\", the value in force{changed} (TPA-1)")
+            marks.append("current")
+        else:
+            parts.append(f"quotes {pv['what']} ({pv['id']}) as \"{q['value']}\"; the value in force since "
+                         f"{long_date(pv['in_force_from'])} is \"{pv['value']}\" (TPA-1)")
+            marks.append("out of date")
+    if not t["quotes"]:
+        parts.append("quotes no policy value")
+    if not t.get("last_reviewed"):
+        parts.append("has no review recorded, so whether its review is due cannot be told (TPA-3)")
+        marks.append("cannot tell")
+    else:
+        days = days_between(t["last_reviewed"], today)
+        if days <= REVIEW_DAYS:
+            exact = ", exactly the 180 allowed, which is within them" if days == REVIEW_DAYS else ""
+            parts.append(f"was last reviewed on {long_date(t['last_reviewed'])}, {plural(days, 'day')} before "
+                         f"{long_date(today)}{exact} (TPA-2)")
+            marks.append("current")
+        else:
+            parts.append(f"was last reviewed on {long_date(t['last_reviewed'])}, {plural(days, 'day')} before "
+                         f"{long_date(today)}, more than the 180 allowed, so its review is due (TPA-2)")
+            marks.append("review due")
+    standing = next(w for w in WORST if w in marks)
+    return measure(t["id"], "TPA-1; TPA-2" if standing != "cannot tell" else "TPA-3", standing,
+                   f"{t['id']}, {t['title']}: " + "; ".join(parts) + ".", "su_template_sets", template=t["id"])
+
+
+def template_check(d: dict, x: dict, today: str) -> dict:
+    rows = [template_row(d, t, today) for t in x["templates"]]
+    marks = [r["standing"] for r in rows]
+    proposal = next(p for w, p in zip(WORST, TEMPLATE_PROPOSALS) if w in marks)
+    head = (f"{x['id']}, {x['name']}: {plural(len(x['templates']), 'template')}, owned by "
+            f"{employee_name(d, x['owner'])} ({x['owner']}), audited on {long_date(today)}.")
+    return {"rows": rows, "proposal": proposal, "head_sentence": head}
+
+
+def find_template_set(d: dict, ident, today: str) -> dict:
+    return one(d, "su_template_sets", "template set", ident)
+
+
 # ================================================================ registering
 def register(app, ctx: Ctx) -> None:
     period_operations(
@@ -461,6 +526,23 @@ def register(app, ctx: Ctx) -> None:
                    "show, the rule and a mark (urgent, cannot tell, flag on file, indicator, clear), the proposal and a "
                    "summary with the handling note. No flag is set and the customer is told nothing."),
         decider="The customer service lead decides whether a flag is set.")
+
+    case_operations(
+        app, ctx, base="/template-sets", param="set_id", example="TPS-4951", what="template set",
+        find=find_template_set, check=template_check, drafts=("drafts_template_audit", "template audits"),
+        name="TemplateAudit", name_field="template", name_help="The template's id, as the system gives it (TPL-0000).",
+        marks=TEMPLATE_MARKS, proposals=TEMPLATE_PROPOSALS, read_path="audit", drafts_path="audits",
+        ops=("get_macro_and_template_audit", "list_macro_and_template_audits", "save_macro_and_template_audit"),
+        read_help=("Read one set of reply templates with every template rule worked out (TPA-1 to TPA-6): for each "
+                   "template, each policy value it quotes against the value in force, and its last review against the "
+                   "180 days allowed, with its mark, the worst of its checks: current, out of date, review due, or cannot "
+                   "tell where it quotes a policy the list does not hold or has no review recorded. Under "
+                   "added_by_the_company: head_sentence, rule_measures (one per template, in the set's order), then "
+                   "proposal_the_rules_give."),
+        save_help=("Save the audit as a draft for the service quality lead: one row per template with the template, what "
+                   "the records show, the rule and a mark (current, out of date, review due, cannot tell), the proposal "
+                   "and a summary. No template is changed."),
+        decider="The service quality lead decides each change to a template.")
 
 
 __all__ = ["register", "read_day", "breach_check", "repeat_check", "BREACH_MARKS", "BREACH_PROPOSALS", "REPEAT_MARKS",

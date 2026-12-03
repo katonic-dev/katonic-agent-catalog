@@ -243,3 +243,45 @@ def test_flag_review_is_saved_as_a_draft_and_sets_no_flag(client):
 def test_the_flag_rules_are_listed(client):
     ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "VF-"})["items"]]
     assert ids == ["VF-1", "VF-2", "VF-3", "VF-4", "VF-5", "VF-6"]
+
+
+# ---------------------------------------------------------------- Macro and Template Audit
+def audit(sid):
+    return "/support/template-sets/%s/audit" % sid
+
+
+def test_template_audit_out_of_date_and_current(client):
+    a = get(client, audit("TPS-4951"))
+    assert marks_of(a) == {"TPL-4901": "out of date", "TPL-4902": "current"}
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the service quality lead, the out of date templates first"
+
+
+def test_template_audit_180_days_is_within_and_181_is_due(client):
+    a = get(client, audit("TPS-4952"))
+    assert marks_of(a) == {"TPL-4911": "current", "TPL-4912": "review due"}
+    assert "exactly the 180 allowed" in a["added_by_the_company"]["rule_measures"][0]["sentence"]
+
+
+def test_template_audit_a_value_changed_after_the_review_but_quoted_as_in_force_is_current(client):
+    a = get(client, audit("TPS-4954"))
+    assert marks_of(a) == {"TPL-4931": "current", "TPL-4932": "current"}
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the service quality lead, every template current"
+
+
+def test_template_audit_cannot_tell(client):
+    assert marks_of(get(client, audit("TPS-4953")))["TPL-4922"] == "cannot tell"
+    assert marks_of(get(client, audit("TPS-4955")))["TPL-4942"] == "cannot tell"
+    assert "TPS-4999" in get(client, audit("TPS-4999"), status=404)["detail"]
+
+
+def test_template_audit_is_saved_as_a_draft(client):
+    body = {"rows": [{"template": "TPL-4901", "what_the_records_show": "x", "rule": "TPA-1", "mark": "Out of date"}],
+            "proposal": "Proposal: for the service quality lead, the out of date templates first.", "drafted_by": "t"}
+    saved = client.post("/support/template-sets/TPS-4951/audits", headers=H, json=body).json()
+    assert saved["applied"] is True and saved["draft"]["rows"][0]["mark"] == "out of date"
+    assert client.post("/support/template-sets/TPS-4951/audits", headers=H, json=dict(body, proposal="rewrite")).status_code == 422
+
+
+def test_the_template_rules_are_listed(client):
+    ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "TPA"})["items"]]
+    assert ids == ["TPA-1", "TPA-2", "TPA-3", "TPA-4", "TPA-5", "TPA-6"]
