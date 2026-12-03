@@ -1,0 +1,25 @@
+# The workflow of this agent, so that the financial accountant starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the invoice id from the message and
+# the form, a Tool step reads the capital invoice, Code steps write every row from the ledger's fields and sentences
+# and save the draft. The system already gives every finding, so there is no model step. Written by hand in the plain
+# form of docs/agent-folder-format.md.
+name: Fixed Asset Addition Check
+agent: fixed-asset-addition-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one capital invoice against the capitalisation rules FA-1 to FA-6 before it is posted, saves the check as a draft and returns it for the financial accountant at the close and controls desk.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # the financial accountant starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a capital invoice
+  schedule: null
+form:
+  - {id: invoice_id, label: Capital invoice, kind: text, required: true, example: CAP-0000}
+message: "Check capital invoice {{invoice_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CAP-4101 to CAP-4104). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a capital invoice, and no line is recoded. The draft of CAP-4102 holds two rows marked should be capitalised.
+  - Started once with CAP-4199. The run ends at the step that reads the invoice, with the system's own words, and nothing is saved.
+  - Record how the result reached the close and controls desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.
+  - The workflow's result is the last Code step's text, word for word.

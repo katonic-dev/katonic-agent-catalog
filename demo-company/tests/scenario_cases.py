@@ -17,7 +17,7 @@ CASES: list[str] = [
     'Tarnwell Distribution (ENT-2), 30 Nov 2026', 'All three entities, 30 Nov 2026', 'Tarnwell Services (ENT-3), 30 Nov 2026',
     'Tarnwell Manufacturing (ENT-1), 30 Nov 2026', 'Tarnwell Distribution (ENT-2), 23 Nov 2026', '7 Dec 2026', 'DUN-9240',
     'BUD-CC-115-2026-10', 'BUD-CC-117-2026-10', 'BUD-CC-109-2026-10', 'BUD-CC-123-2026-10', 'BUD-CC-105-2026-10',
-    'BUD-CC-199-2026-10', 'ACW-2026-10', 'ACW-2026-09', 'ACW-2026-08', 'ACW-2026-07', 'June 2026', 'FP-8', 'FP-9', 'FP-10', 'FP-12', 'FP-16', 'FP-22', 'FP-26', 'FP-28',
+    'BUD-CC-199-2026-10', 'ACW-2026-10', 'ACW-2026-09', 'ACW-2026-08', 'ACW-2026-07', 'June 2026', 'CAP-4101', 'CAP-4102', 'CAP-4103', 'CAP-4104', 'CAP-4199', 'FP-8', 'FP-9', 'FP-10', 'FP-12', 'FP-16', 'FP-22', 'FP-26', 'FP-28',
     # HR group 1, people: hiring and onboarding (hr/spec/01-hiring-and-onboarding.md)
     'REQ-5101', 'REQ-5102', 'REQ-5103', 'REQ-5104', 'REQ-5105', 'REQ-5199', 'CAN-5201', 'CAN-5202', 'CAN-5203',
     'CAN-5204', 'CAN-5205', 'CAN-5206', 'CAN-5299', 'OFR-5301', 'OFR-5302', 'OFR-5303', 'OFR-5304', 'OFR-5305',

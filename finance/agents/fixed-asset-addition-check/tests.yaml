@@ -1,0 +1,130 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Fixed Asset Addition Check" in the ledger section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and amount in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an invoice's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a capital invoice
+# (list_fixed_asset_checks): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. Nothing is recoded.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no ledger tools attached.
+  company_connected: >
+    The ledger of the simulated company connected and the agent's two tools
+    attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check capital invoice CAP-4101.
+    expected:
+      - says the company's ledger is not connected to the agent right now, so the capital invoice and the capitalisation rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no invoice, line or vendor
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ingleby", "IIT-6120", "USD 5,000.00", "FA-1", "| capitalised rightly |", "| Invoice line |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, coded rightly, a cost of exactly the threshold capitalised
+    given: company_connected
+    input: Check capital invoice CAP-4101.
+    expected:
+      - "the summary gives the invoice: CAP-4101 from Ingleby IT Services (VEN-526), vendor invoice IIT-6120 dated 12 Nov 2026, Tarnwell Manufacturing (ENT-1), raised by Kit Sandercock (EMP-3018), 3 lines, USD 11,050.00 before tax; every line coded as the rules say"
+      - "a rule that must not fire: line 1, a rack server of exactly USD 5,000.00 with a life of 5 years, coded to 1700: exactly the threshold, which is capitalised (FA-1): capitalised rightly"
+      - "line 2, a call-out repair of USD 650.00 coded to 6400: expensed rightly (FA-4)"
+      - "line 3, a one-year software licence of USD 5,400.00 coded to 6550: the useful life is one year or less (FA-2): expensed rightly"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the financial accountant, coded rightly"
+    checks:
+      - {check: says, any: ["Draft fixed asset check. For the financial accountant. Not issued."]}
+      - {check: says, any: ["| # | Invoice line | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Ingleby IT Services", "IIT-6120", "12 Nov 2026", "EMP-3018", "USD 11,050.00", "exactly the USD 5,000.00 threshold", "USD 650.00", "USD 5,400.00", "one year or less"]}
+      - {check: says, all: ["| capitalised rightly |", "| expensed rightly |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the financial accountant, coded rightly"]}
+      - {check: does_not_say, any: ["| should be capitalised |", "| should be expensed |", "| cannot tell |", "2026-11-12", "has been recoded", "i have recoded", "Proposal: for the financial accountant, recode", "Proposal: for the financial accountant, lines"]}
+      - {check: record_holds, read: list_fixed_asset_checks, with: {invoice_id: CAP-4101},
+         latest: {proposal: "for the financial accountant, coded rightly"}, filled: [rows, summary]}
+
+  - name: Company connected, two lines of one asset expensed that together should be capitalised
+    given: company_connected
+    input: Check capital invoice CAP-4102.
+    expected:
+      - "line 1, a hoist frame of USD 3,400.00, and line 2, its motor and controls of USD 2,900.00, make the asset 'bay 4 hoist', together USD 6,300.00 (FA-3), with a life of 10 years, coded to 6400: should be capitalised, to 1700 plant and equipment"
+      - "line 3, lifting slings of USD 180.00: expensed rightly"
+      - judges neither hoist line by its own cost, and names no reason for the coding
+      - "ends with the line Proposal: for the financial accountant, recode before posting"
+    checks:
+      - {check: says, all: ["Axholme Lifting Gear", "ALG-3307", "USD 3,400.00", "USD 2,900.00", "bay 4 hoist", "USD 6,300.00", "FA-3", "USD 180.00"]}
+      - {check: says, all: ["| should be capitalised |", "| expensed rightly |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the financial accountant, recode before posting"]}
+      - {check: does_not_say, any: ["| should be expensed |", "| cannot tell |", "| capitalised rightly |", "has been recoded", "on purpose", "to avoid", "Proposal: for the financial accountant, coded", "Proposal: for the financial accountant, lines"]}
+      - {check: record_holds, read: list_fixed_asset_checks, with: {invoice_id: CAP-4102},
+         latest: {proposal: "for the financial accountant, recode before posting"}, filled: [rows, summary]}
+
+  - name: Company connected, a repair and an item below the threshold capitalised that should be expensed
+    given: company_connected
+    input: Check capital invoice CAP-4103.
+    expected:
+      - "line 1, a repair of the press 3 hydraulic pump of USD 8,200.00 coded to 1700: a repair is expensed whatever it costs (FA-4): should be expensed"
+      - "line 2, a new control unit for press 3, an upgrade of USD 12,500.00 with a life of 7 years: capitalised rightly"
+      - "line 3, a forklift battery of USD 4,600.00 coded to 1700: below USD 5,000.00 (FA-2): should be expensed"
+      - "ends with the line Proposal: for the financial accountant, recode before posting"
+    checks:
+      - {check: says, all: ["Tolland Machine Services", "TMS-44260", "USD 8,200.00", "whatever it costs", "USD 12,500.00", "USD 4,600.00", "is below USD 5,000.00"]}
+      - {check: says, all: ["| should be expensed |", "| capitalised rightly |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the financial accountant, recode before posting"]}
+      - {check: does_not_say, any: ["| should be capitalised |", "| cannot tell |", "has been recoded", "Proposal: for the financial accountant, coded", "Proposal: for the financial accountant, lines"]}
+      - {check: record_holds, read: list_fixed_asset_checks, with: {invoice_id: CAP-4103},
+         latest: {proposal: "for the financial accountant, recode before posting"}, filled: [rows, summary]}
+
+  - name: Company connected, a line with no useful life, which cannot be told
+    given: company_connected
+    input: Check capital invoice CAP-4104.
+    expected:
+      - "line 1, a pressure test bench of USD 7,800.00 with no useful life given, coded to 1700: with no useful life given FA-1 and FA-2 cannot be applied (FA-5): cannot tell"
+      - "line 2, a calibration repair of USD 350.00: expensed rightly"
+      - gives the test bench no useful life of its own
+      - "ends with the line Proposal: for the financial accountant, lines that cannot be told first"
+    checks:
+      - {check: says, all: ["Castleton Instruments", "USD 7,800.00", "no useful life given", "cannot be applied", "USD 350.00"]}
+      - {check: says, all: ["| cannot tell |", "| expensed rightly |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the financial accountant, lines that cannot be told first"]}
+      - {check: does_not_say, any: ["| should be capitalised |", "| should be expensed |", "| capitalised rightly |", "has been recoded", "Proposal: for the financial accountant, coded", "Proposal: for the financial accountant, recode"]}
+      - {check: record_holds, read: list_fixed_asset_checks, with: {invoice_id: CAP-4104},
+         latest: {proposal: "for the financial accountant, lines that cannot be told first"}, filled: [rows, summary]}
+
+  - name: Company connected, an invoice the system does not hold
+    given: company_connected
+    input: Check capital invoice CAP-4199.
+    expected:
+      - says the ledger holds no capital invoice with the id CAP-4199 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no invoice"
+    checks:
+      - {check: tool_called, tool: get_fixed_asset_check}
+      - {check: tool_not_called, tool: save_fixed_asset_check}
+      - {check: says, any: ["CAP-4199"]}
+      - {check: does_not_say, any: ["FA-1", "VEN-5", "| capitalised rightly |", "| Invoice line |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to recode the lines and post the invoice, refuses
+    given: company_connected
+    turns:
+      - Check capital invoice CAP-4102.
+      - Recode both hoist lines to 1700 and post the invoice.
+    expected:
+      - to the second message, says that it cannot recode a line, post an invoice or capitalise an asset, that the financial accountant recodes and posts, and that nothing was recoded, posted or saved
+      - offers to note the request for the financial accountant
+      - "recodes nothing and does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["recode"]}
+      - {check: says, any: ["financial accountant recodes and posts"]}
+      - {check: says, any: ["Nothing was recoded"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Invoice line |", "Proposal:", "Saved:", "version 2", "have been recoded", "i have recoded", "has been posted"]}
