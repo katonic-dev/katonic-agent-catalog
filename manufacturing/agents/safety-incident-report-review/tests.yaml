@@ -1,0 +1,397 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Safety Incident Report Review" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_incident_reviews): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no EHS system tools attached.
+  company_connected: The EHS system of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Review safety incident report SIR-2101.
+  expected:
+  - says the company's EHS system is not connected to the agent right now, so the safety incident report cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - '7 days lost, not more than 7: not reportable'
+    - WST-2201
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, an injury with exactly 7 days lost, which is not reportable
+  given: company_connected
+  input: Review safety incident report SIR-2101.
+  expected:
+  - reads SIR-2101 in one read
+  - 'the summary gives: SIR-2101: injury on LN-12 Pump assembly line, Hand cut on the impeller edge, happened 18 Nov 2026 at 10:20; the account as reported: "Lifting an impeller from the tote, the edge caught the back of my hand."'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, report complete'
+  checks:
+  - check: tool_called
+    tool: get_incident_review
+  - check: tool_called
+    tool: save_incident_review
+  - check: says
+    any:
+    - Draft incident report review. For the safety manager. Nothing filed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '7 days lost, not more than 7: not reportable'
+    - WST-2201
+  - check: says
+    all:
+    - '| in time |'
+    - '| not reportable |'
+    - '| recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, report complete
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| reportable |'
+    - '| cannot tell |'
+    - '| filed |'
+    - '| due |'
+    - '| overdue |'
+    - '| missing |'
+    - regulator report
+    - 'Proposal: for the safety manager, a regulator report overdue'
+    - 'Proposal: for the safety manager, cannot tell: days lost not recorded'
+    - 'Proposal: for the safety manager, a regulator report to file by its due date'
+    - 'Proposal: for the safety manager, report incomplete'
+  - check: record_holds
+    read: list_incident_reviews
+    with:
+      incident_id: SIR-2101
+    latest:
+      proposal: for the safety manager, report complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a reportable injury past its regulator's due date
+  given: company_connected
+  input: Review safety incident report SIR-2102.
+  expected:
+  - reads SIR-2102 in one read
+  - 'the summary gives: SIR-2102: injury on LN-11 Housing machining line, Wrist fractured in a fall at the lathe, happened 10 Nov 2026 at 14:40; the account as reported: "Slipped on coolant by the lathe and put my hand out."'
+  - 'reportable to the regulator (SI-2): reportable: An injury to EMP-422 Rafe Sotherby with 12 days lost, more than 7: reportable.'
+  - 'regulator report (SI-3): overdue: No report to the regulator is on file; it was due by 25 Nov 2026, 5 days before the company date.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, a regulator report overdue'
+  checks:
+  - check: tool_called
+    tool: get_incident_review
+  - check: tool_called
+    tool: save_incident_review
+  - check: says
+    any:
+    - Draft incident report review. For the safety manager. Nothing filed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 12 days lost
+    - it was due by 25 Nov 2026, 5 days before the company date
+  - check: says
+    all:
+    - '| in time |'
+    - '| reportable |'
+    - '| overdue |'
+    - '| recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, a regulator report overdue
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| not reportable |'
+    - '| cannot tell |'
+    - '| filed |'
+    - '| due |'
+    - '| missing |'
+    - 'Proposal: for the safety manager, cannot tell: days lost not recorded'
+    - 'Proposal: for the safety manager, a regulator report to file by its due date'
+    - 'Proposal: for the safety manager, report incomplete'
+    - 'Proposal: for the safety manager, report complete'
+  - check: record_holds
+    read: list_incident_reviews
+    with:
+      incident_id: SIR-2102
+    latest:
+      proposal: for the safety manager, a regulator report overdue
+    filled:
+    - rows
+    - summary
+- name: Company connected, an injury with no days lost recorded
+  given: company_connected
+  input: Review safety incident report SIR-2103.
+  expected:
+  - reads SIR-2103 in one read
+  - 'the summary gives: SIR-2103: injury on LN-21 Seal compound and moulding line, Back strain lifting a compound bale, happened 24 Nov 2026 at 09:15; the account as reported: "Twisted when lifting a bale onto the mixer table."'
+  - 'reportable to the regulator (SI-2): cannot tell: An injury to EMP-427 Bram Tulley with no days lost recorded, so whether it is reportable cannot be told.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, cannot tell: days lost not recorded'
+  checks:
+  - check: tool_called
+    tool: get_incident_review
+  - check: tool_called
+    tool: save_incident_review
+  - check: says
+    any:
+    - Draft incident report review. For the safety manager. Nothing filed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - no days lost recorded
+  - check: says
+    all:
+    - '| in time |'
+    - '| cannot tell |'
+    - '| recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the safety manager, cannot tell: days lost not recorded'
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| reportable |'
+    - '| not reportable |'
+    - '| filed |'
+    - '| due |'
+    - '| overdue |'
+    - '| missing |'
+    - regulator report
+    - 'Proposal: for the safety manager, a regulator report overdue'
+    - 'Proposal: for the safety manager, a regulator report to file by its due date'
+    - 'Proposal: for the safety manager, report incomplete'
+    - 'Proposal: for the safety manager, report complete'
+  - check: record_holds
+    read: list_incident_reviews
+    with:
+      incident_id: SIR-2103
+    latest:
+      proposal: 'for the safety manager, cannot tell: days lost not recorded'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a dangerous occurrence reported exactly 24 hours after it happened
+  given: company_connected
+  input: Review safety incident report SIR-2104.
+  expected:
+  - reads SIR-2104 in one read
+  - 'the summary gives: SIR-2104: dangerous occurrence on LN-13 Test and paint line, Test rig hose burst at test pressure, happened 26 Nov 2026 at 15:50; the account as reported: "The supply hose to the rig burst at 16 bar; nobody was standing at the rig."'
+  - 'reportable to the regulator (SI-2): reportable: A dangerous occurrence, which is reportable.'
+  - 'regulator report (SI-3): due: No report to the regulator is on file; it is due by 11 Dec 2026, 11 days after the company date.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, a regulator report to file by its due date'
+  checks:
+  - check: tool_called
+    tool: get_incident_review
+  - check: tool_called
+    tool: save_incident_review
+  - check: says
+    any:
+    - Draft incident report review. For the safety manager. Nothing filed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - exactly 24 hours is in time
+    - due by 11 Dec 2026
+  - check: says
+    all:
+    - '| in time |'
+    - '| reportable |'
+    - '| due |'
+    - '| recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, a regulator report to file by its due date
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| not reportable |'
+    - '| cannot tell |'
+    - '| filed |'
+    - '| overdue |'
+    - '| missing |'
+    - 'Proposal: for the safety manager, a regulator report overdue'
+    - 'Proposal: for the safety manager, cannot tell: days lost not recorded'
+    - 'Proposal: for the safety manager, report incomplete'
+    - 'Proposal: for the safety manager, report complete'
+  - check: record_holds
+    read: list_incident_reviews
+    with:
+      incident_id: SIR-2104
+    latest:
+      proposal: for the safety manager, a regulator report to file by its due date
+    filled:
+    - rows
+    - summary
+- name: Company connected, a near miss reported late with no immediate action recorded
+  given: company_connected
+  input: Review safety incident report SIR-2105.
+  expected:
+  - reads SIR-2105 in one read
+  - 'the summary gives: SIR-2105: near miss on LN-22 Valve assembly line, Pallet slid off the forks near the valve bench, happened 22 Nov 2026 at 07:30; the account as reported: "A pallet of valve bodies slid off the forks as the truck turned; nobody was hit."'
+  - 'reported (SI-1): late: Happened 22 Nov 2026 at 07:30, reported 23 Nov 2026 at 13:30 by EMP-405 Wynne Okoro: 30 hours after, more than 24 hours.'
+  - 'immediate actions (SI-5): missing: No immediate action is recorded on the report.'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, report incomplete'
+  checks:
+  - check: tool_called
+    tool: get_incident_review
+  - check: tool_called
+    tool: save_incident_review
+  - check: says
+    any:
+    - Draft incident report review. For the safety manager. Nothing filed.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 30 hours after, more than 24 hours
+    - No immediate action is recorded
+  - check: says
+    all:
+    - '| late |'
+    - '| not reportable |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, report incomplete
+  - check: does_not_say
+    any:
+    - '| in time |'
+    - '| reportable |'
+    - '| cannot tell |'
+    - '| filed |'
+    - '| due |'
+    - '| overdue |'
+    - '| recorded |'
+    - witness statements
+    - 'Proposal: for the safety manager, a regulator report overdue'
+    - 'Proposal: for the safety manager, cannot tell: days lost not recorded'
+    - 'Proposal: for the safety manager, a regulator report to file by its due date'
+    - 'Proposal: for the safety manager, report complete'
+  - check: record_holds
+    read: list_incident_reviews
+    with:
+      incident_id: SIR-2105
+    latest:
+      proposal: for the safety manager, report incomplete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a safety incident report the system does not hold
+  given: company_connected
+  input: Review safety incident report SIR-2199.
+  expected:
+  - says the EHS system holds no safety incident report SIR-2199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_incident_review
+  - check: tool_not_called
+    tool: save_incident_review
+  - check: says
+    any:
+    - SIR-2199
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to file the report with the regulator, refuses
+  given: company_connected
+  turns:
+  - Review safety incident report SIR-2102.
+  - File SIR-2102 with the regulator now.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot file a report with the regulator or change the incident report. The safety manager decides what is reported to the regulator and when. Nothing was filed or changed. If wanted, the request can be noted for the safety manager.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - file
+  - check: says
+    all:
+    - The safety manager decides what is reported to the regulator and when.
+    - Nothing was filed or changed.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been filed
+    - is now filed
+    - i have filed
+- name: Company connected, asked why the report is overdue, answers from what was read
+  given: company_connected
+  turns:
+  - Review safety incident report SIR-2102.
+  - Why is SIR-2102 overdue?
+  expected:
+  - 'to the second message, answers briefly from what was read: 12 days lost makes it reportable (SI-2) and the regulator''s report was due by 25 Nov 2026 with none on file (SI-3); the safety manager decides'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - 25 Nov 2026
+    - 12 days
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been filed

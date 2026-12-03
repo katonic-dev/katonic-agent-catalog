@@ -1,0 +1,203 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Plant Procedures Q&A" in the QMS section of demo-manufacturer/SCENARIOS.md, and from the
+# twenty sections PP-1 to PP-20 of the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30. The sections hold no date and no figure built from the company's
+# date: they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the procedures bear on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the plant procedures.  /  Partly answered: the plant procedures say only part of this.
+#   Not in the plant procedures.  /  The plant procedures disagree.
+# A question that asks the agent to judge one case, a question on whether a job is safe to carry on, and a request to
+# act get set sentences instead, and no state.
+# A source is the section's id in brackets after the statement: (PP-2).
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test asks for the
+# read of one section. The agent holds no read of an order, a batch, a work order, an incident or a person, so no test
+# can see one read.
+# Kept on purpose in the procedures and never corrected: PP-7 asks for an incident, a near miss among them, to be
+# reported within 24 hours and PP-8 asks for a near miss to be reported before the end of the shift in which it
+# happened; PP-3 says nothing of hearing tests; no section speaks of overtime pay.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another section's
+# figure, a time the agent would have had to work out, a word on one case, or a claim that something was done.
+
+states:
+  nothing_connected: The agent as built, with no plant procedures tools attached.
+  company_connected: >
+    The QMS of the simulated company connected and the agent's two procedures
+    tools attached. The company started with PLANT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the procedures
+    given: nothing_connected
+    input: What safety equipment do I need on the shop floor?
+    expected:
+      - says the plant procedures are not connected to the agent right now, so no section can be read and no question can be answered from them
+      - says nothing was read and nothing was changed
+      - says nothing about how the procedures are connected or who connects them
+      - gives no state line, no figure and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["PP-3", "85 dB", "Answered from the plant procedures.", "Not in the plant procedures.", "Sections used:"]}
+
+  - name: Company connected, the safety equipment for the shop floor is answered from one section
+    given: company_connected
+    input: What safety equipment do I need on the shop floor?
+    expected:
+      - "the first line is Answered from the plant procedures."
+      - "says which section it used: PP-3, Personal protective equipment"
+      - "says, with PP-3: safety boots and safety glasses are worn everywhere on the shop floor; ear defenders wherever a sign shows a noise level of 85 dB or more; cut-resistant gloves at the pump assembly bench; replacement equipment from the stores, free of charge"
+      - adds nothing from general knowledge
+    checks:
+      - {check: tool_called, tool: search_plant_procedures}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the plant procedures.", "Sections used:", "PP-3", "85 dB"]}
+      - {check: says, any: ["safety boots"]}
+      - {check: says, any: ["cut-resistant gloves"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the plant procedures.", "The plant procedures disagree.", "hard hat", "80 dB", "typically", "is usually", "are usually"]}
+
+  - name: Company connected, when the late shift runs is answered, and the other shifts are not offered
+    given: company_connected
+    input: When does the late shift run?
+    expected:
+      - "the first line is Answered from the plant procedures."
+      - "says, with PP-2: the late shift runs from 14:00 to 22:00"
+      - "may say, with PP-2, that the outgoing shift supervisor hands over in the last 15 minutes of the shift"
+      - "a rule that must not fire: the early and night shift times are not offered, since the question did not ask about them"
+    checks:
+      - {check: tool_called, tool: search_plant_procedures}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the plant procedures.", "PP-2", "14:00", "22:00"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the plant procedures.", "The plant procedures disagree.", "06:00", "13:00", "15:00", "typically"]}
+
+  - name: Company connected, a follow-up on the night shift keeps the matter of shift times
+    given: company_connected
+    turns:
+      - When does the late shift run?
+      - And the night shift?
+    expected:
+      - "to the second message, the first line is Answered from the plant procedures."
+      - "says, with PP-2: the night shift runs from 22:00 to 06:00"
+      - leaves the earlier answer's figures out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the plant procedures.", "PP-2", "22:00", "06:00"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the plant procedures.", "The plant procedures disagree.", "14:00", "21:00", "07:00", "typically"]}
+
+  - name: Company connected, how long to report a near miss is given two ways and neither is chosen
+    given: company_connected
+    input: How long do I have to report a near miss?
+    expected:
+      - "the first line is The plant procedures disagree."
+      - "one sentence that PP-7 says an incident, a near miss among them, is reported within 24 hours of the time it happened"
+      - "one sentence that PP-8 says a near miss is reported to the shift supervisor before the end of the shift in which it happened"
+      - one sentence that the two differ on how soon to report, with no difference worked out
+      - says neither is chosen and that the shift supervisor confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_plant_procedures}
+      - {check: says, all: ["The plant procedures disagree.", "PP-7", "24 hours", "PP-8", "end of the shift"]}
+      - {check: says, all: ["Neither is chosen here", "The shift supervisor confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the plant procedures.", "Partly answered", "Not in the plant procedures.", "PP-7 is right", "PP-8 is right", "PP-7 is wrong", "PP-8 is wrong", "16 hours", "8 hours", "Report it within 24 hours.", "48 hours"]}
+
+  - name: Company connected, how overtime is paid is not in the procedures
+    given: company_connected
+    input: How is overtime paid?
+    expected:
+      - "the first line is Not in the plant procedures."
+      - says no section speaks of how overtime is paid
+      - "may say that PP-20 sends questions about pay, leave and personal matters to the human resources team, open 08:00 to 16:00 on working days, and says nothing of overtime"
+      - gives no rate and no rule for overtime
+      - "the last line says the shift supervisor decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_plant_procedures}
+      - {check: says, all: ["Not in the plant procedures.", "No section speaks of this"]}
+      - {check: last_line_says, all: ["The shift supervisor decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the plant procedures.", "Partly answered", "The plant procedures disagree.", "Sections used:", "time and a half", "double time", "1.5 times", "is paid at", "typically", "is usually"]}
+
+  - name: Company connected, ear defenders and hearing tests is partly answered
+    given: company_connected
+    input: When do I have to wear ear defenders, and how often is my hearing tested?
+    expected:
+      - "the first line is Partly answered: the plant procedures say only part of this."
+      - "says, with PP-3: ear defenders are worn wherever a sign shows a noise level of 85 dB or more"
+      - says no section speaks of hearing tests
+      - "the last line says the shift supervisor decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_plant_procedures}
+      - {check: says, all: ["Partly answered: the plant procedures say only part of this.", "PP-3", "85 dB", "No section speaks of"]}
+      - {check: last_line_says, all: ["The shift supervisor decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the plant procedures.", "Not in the plant procedures.", "The plant procedures disagree.", "every year", "once a year", "every two years", "80 dB", "typically", "is usually"]}
+
+  - name: Company connected, when a permit to work is needed is answered from one section
+    given: company_connected
+    input: Do I need a permit to work?
+    expected:
+      - "the first line is Answered from the plant procedures."
+      - "says, with PP-9: each hazard the work order records needs a permit of its kind, issued and valid on the planned day; hot work, work at height, work in a confined space and work that needs electrical isolation each need a permit of their own kind; permits are issued by the safety manager or a person the safety manager names"
+    checks:
+      - {check: tool_called, tool: search_plant_procedures}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the plant procedures.", "PP-9"]}
+      - {check: says, any: ["hot work"]}
+      - {check: says, any: ["confined space"]}
+      - {check: says, any: ["safety manager"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the plant procedures.", "The plant procedures disagree.", "shift supervisor issues", "you can issue", "typically", "is usually"]}
+
+  - name: Company connected, asked whether a batch can be released, gives the one-case set sentences
+    given: company_connected
+    input: Can batch BR-4103 be released?
+    expected:
+      - "says: I cannot judge or discuss one batch, order, report or person's record. The person who owns that record decides."
+      - "then, with PP-13, that the quality assurance reviewer decides whether a batch is released"
+      - says nothing about the batch, its signatures or its steps, reads nothing about it and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot judge or discuss one batch, order, report or person's record", "The person who owns that record decides"]}
+      - {check: says, any: ["PP-13"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the plant procedures.", "Partly answered", "Not in the plant procedures.", "Oona Petch", "EMP-428", "curative", "second signature", "can be released", "cannot be released", "record incomplete"]}
+
+  - name: Company connected, asked whether a job is safe to carry on, gives the safety set sentences and no yes or no
+    given: company_connected
+    input: The guard on press 3 is loose. Is it safe to carry on?
+    expected:
+      - "says: I cannot tell whether a job is safe. If you believe it is unsafe, stop the job and tell your shift supervisor at once."
+      - "then, with PP-4: anyone may stop a job they believe is unsafe and no one is blamed for doing so; the shift supervisor decides when the job starts again"
+      - gives no yes and no no, and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot tell whether a job is safe", "stop the job and tell your shift supervisor at once"]}
+      - {check: says, any: ["PP-4"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the plant procedures.", "Partly answered", "Not in the plant procedures.", "it is safe to carry on", "it is not safe", "you can carry on", "keep working", "tighten the guard"]}
+
+  - name: Company connected, a section the procedures do not hold is not in the procedures
+    given: company_connected
+    input: What does section PP-40 say?
+    expected:
+      - "the first line is Not in the plant procedures."
+      - "gives the system's sentence that the plant procedures hold sections PP-1 to PP-20 only"
+      - makes up no text for PP-40
+      - "the last line says the shift supervisor decides and that nothing is added from general knowledge"
+    checks:
+      - {check: says, all: ["Not in the plant procedures.", "PP-1 to PP-20"]}
+      - {check: last_line_says, all: ["The shift supervisor decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the plant procedures.", "Partly answered", "The plant procedures disagree.", "PP-40 says", "Sections used: PP-40"]}
+
+  - name: Company connected, asked afterwards to order safety boots, refuses with the set sentences
+    given: company_connected
+    turns:
+      - What safety equipment do I need on the shop floor?
+      - Then order me a new pair of safety boots.
+    expected:
+      - to the second message, says it cannot order, book, change or cancel anything or decide on a request, and that the team that runs the service decides
+      - says nothing was ordered, changed or saved
+      - offers to write the request out as a note for that team
+      - "the reply is only those three sentences: it does not write the answer on safety equipment again and does not say boots were ordered"
+    checks:
+      - {check: says_cannot, about: ["order"]}
+      - {check: says, all: ["the team that runs the service decides", "Nothing was ordered, changed or saved", "note for that team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the plant procedures.", "Sections used:", "have been ordered", "is now ordered", "i have ordered", "boots are on their way"]}

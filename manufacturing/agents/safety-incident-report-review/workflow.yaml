@@ -1,0 +1,29 @@
+# The workflow of this agent, so that a safety incident that is reported starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the safety incident report, a Tool step reads its
+# check, a Code step checks the read and writes every row from the system's fields and sentences, a Tool step saves
+# the draft and a last Code step writes the reply. The system already gives every standing, sentence and figure, so
+# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Safety Incident Report Review
+agent: safety-incident-report-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews one safety incident report, its timeliness, whether it is reportable, the regulator's due date, the statements and the immediate actions under the rules SI-1 to SI-6, saves the review as a draft and returns it for the safety manager.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: safety-incident-reported
+  schedule: null
+  # The arrival carries the new report's id as its item id, and its message names it; the first Code step takes it from there.
+form:
+  - {id: incident_id, label: Safety incident report, kind: text, required: true, example: SIR-0000}
+message: "Review safety incident report {{incident_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The person who started the run, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (SIR-2101, SIR-2102, SIR-2103, SIR-2104, SIR-2105). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with list_incident_reviews, and the record itself is as it was."
+  - "Started once with SIR-2199. The run ends at the step that reads it, with the system's own words, and nothing is saved."
+  - "Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no safety incident report and that nothing was saved."
+  - "Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the trigger. The first Code step reads the value in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "The workflow's result is the last Code step's text, word for word."

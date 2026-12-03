@@ -1,0 +1,40 @@
+id: safety-incident-report-review
+name: Safety Incident Report Review
+pack: manufacturing
+area: Health and safety
+summary: For a safety incident report, sets out from the EHS system whether it was reported within 24 hours, whether
+  it is reportable to the regulator by its kind and days lost, the regulator's due date when it is, the witness
+  statements and the immediate actions, against the rules SI-1 to SI-6. It drafts the review for the safety manager.
+  It files nothing with the regulator, classifies nothing and names no cause.
+type: workflow
+form: event-triggered
+started_by: A safety incident being reported, or a safety manager starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a safety incident that is reported, sends one message with the safety incident report and
+# reads the reply. One read gives the whole case: the record as held and, under what the company worked out, one row
+# for each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules
+# give. So code writes every row.
+needs:
+- id: ehs-system
+  kind: api
+  required: true
+  label: The company's EHS system, to read a safety incident report with its review worked out, and to save a draft
+    review
+  operations:
+  - get_incident_review
+  - save_incident_review
+demo_manufacturer_systems:
+- ehs
+stops_for_a_person:
+- The safety manager decides what is reported to the regulator and when. The agent files nothing.
+- Where no days lost are recorded, the agent says whether it is reportable cannot be told, and guesses no figure.
+- The agent names no cause of the incident and gives no corrective action.
+- The agent judges no one named in the report.
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_incident_review
+  waits_for_approval: false
