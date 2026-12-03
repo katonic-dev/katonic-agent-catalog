@@ -394,9 +394,10 @@ def test_the_system_has_its_operations_and_no_change_for_an_agent(client):
     assert set(ops) == {"get_customer", "get_account", "list_bills", "get_bill", "get_bill_comparison", "save_bill_explanation",
                         "list_bill_explanations", "list_arrangement_requests", "get_arrangement_request",
                         "save_arrangement_assessment", "list_arrangement_assessments", "get_arrangement_policy",
-                        "search_tariff_sections", "get_tariff_section"}
+                        "search_tariff_sections", "get_tariff_section", "list_disconnection_proposals",
+                        "get_disconnection_proposal", "list_disconnection_reviews", "save_disconnection_review"}
     posts = sorted(n for n, (m, _) in ops.items() if m == "post")
-    assert posts == ["save_arrangement_assessment", "save_bill_explanation"] and all(ops[n][1].endswith("(draft)") for n in posts)
+    assert posts == ["save_arrangement_assessment", "save_bill_explanation", "save_disconnection_review"] and all(ops[n][1].endswith("(draft)") for n in posts)
 
 
 # ------------------------------------------------------------------ reset, arrivals, another date, the scenarios file

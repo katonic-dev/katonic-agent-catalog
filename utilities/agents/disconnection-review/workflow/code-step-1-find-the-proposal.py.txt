@@ -1,0 +1,19 @@
+# Disconnection Review, Code step 1: the one disconnection proposal id in the message. The same text as find_proposal_id in step.py.
+import re
+
+PROPOSAL_ID = r"\bDCN-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_proposal_id(message):
+    """The one disconnection proposal the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(PROPOSAL_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one disconnection proposal by its id, for example DCN-4101. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.proposal_id: read both.
+message = r'''$trigger.message $trigger.proposal_id'''
+print(find_proposal_id(message), end="")

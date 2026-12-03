@@ -42,13 +42,13 @@ In Control Room, Tools, import `<utility>/<system>/openapi.json` once for each s
 | `Quillmoor demo utility: outage` | 24 |
 | `Quillmoor demo utility: assets` | 21 |
 | `Quillmoor demo utility: meter` | 12 |
-| `Quillmoor demo utility: customer` | 14 |
+| `Quillmoor demo utility: customer` | 18 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-15 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+16 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -58,6 +58,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_post_outage_review` | Post-outage Review |
 | `save_switching_review` | Switching Plan and Permit Review |
 | `save_work_order_summary` | Work Order Enrichment |
+| `save_disconnection_review` | Disconnection Review |
 | `save_bill_explanation` | High Bill Explanation |
 | `save_read_exception_review` | Meter Read Exception Review |
 | `save_arrangement_assessment` | Payment Arrangement Assessment |
@@ -91,7 +92,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Tariff and Service Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/tariffs](library/tariffs/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 15 workflows
+## Step 5: the 16 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -103,6 +104,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Post-outage Review | a call, or by hand | Outage | `Prepare the post-outage review of outage {{outage_id}}.` |
 | Switching Plan and Permit Review | the arrival `switching-plan`, or by hand | Switching plan | `Review switching plan {{plan_id}}.` |
 | Work Order Enrichment | the arrival `work-order`, or by hand | Work order | `Prepare the summary of work order {{work_order_id}}.` |
+| Disconnection Review | a call, or by hand | Disconnection proposal | `Review disconnection proposal {{proposal_id}}.` |
 | High Bill Explanation | the arrival `high-bill-enquiry`, or by hand | Bill | `Explain bill {{bill_id}}.` |
 | Meter Read Exception Review | a clock (Every morning at 06:00, after the validation run of 05:30 has made the morning's batch. The schedule leaves the form's field empty, so each run reviews the batch that waits for review), or by hand | Read exception batch (leave empty for the batch awaiting review) (may be empty) | `Review the read exceptions of batch {{batch_id}}.` |
 | Payment Arrangement Assessment | the arrival `arrangement-request`, or by hand | Payment arrangement request | `Assess payment arrangement request {{request_id}}.` |
