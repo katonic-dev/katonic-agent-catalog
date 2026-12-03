@@ -148,8 +148,9 @@ IT_POLICY = [
     ("ITP-14", "Software", "Only software of the approved catalogue is installed on a company device. A seat not used for 90 "
      "days is taken back, after the person's line manager has been told. A renewal is decided on the seats in use."),
     ("ITP-15", "Changes", "Every change to a production system has a change request with its risk, how it was tested, how it "
-     "is backed out and who approved it. Its risk is at least what the risk matrix gives: a change that stops a tier 1 "
-     "service is high; one that works on a tier 1 service and stops nothing, or stops a tier 2 service, is medium; any "
+     "is backed out and who approved it. The request names the configuration items it changes and who carries the work "
+     "out, and nobody approves a change they asked for or carry out. Its risk is at least what the risk matrix gives: a "
+     "change that stops a tier 1 service is high; one that works on a tier 1 service and stops nothing, or stops a tier 2 service, is medium; any "
      "other is low; and a change with no way back out is one step higher. A high-risk change is approved by the change "
      "board, and any other change by the change manager. The work is done inside a maintenance window of each service it "
      "works on, and no two changes work on the same configuration item at the same time. No change is made in a change "

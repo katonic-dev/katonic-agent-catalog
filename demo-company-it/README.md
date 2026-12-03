@@ -14,7 +14,7 @@ The agents of [the IT pack](../it/README.md) are built against these systems.
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| servicedesk | `/servicedesk` | IT service management: the IT services and the configuration items they run on, the support groups, the ticket categories, the priority matrix and the IT policy ITP-1 to ITP-17, and beside them the tickets, incidents, problems, changes, knowledge articles, service levels and the control list the agents read | 10 |
+| servicedesk | `/servicedesk` | IT service management: the IT services and the configuration items they run on, the support groups, the ticket categories, the priority matrix and the IT policy ITP-1 to ITP-17, and beside them the tickets, incidents, problems, changes, knowledge articles, service levels and the control list the agents read | 14 |
 | identity | `/identity` | The directory and identity governance: the copy of the company's register, the employee, admin and service accounts with their sign-in methods, the groups and their members, the business systems with their owners and the role profile of each department, and beside them the reset requests, access requests, joiners, movers, leavers, access reviews and contractor accounts the agents read | 32 |
 | assets | `/assets` | Hardware and software asset management with device management: the device models with their end-of-support dates, the devices with their holder, state, encryption and last check-in, the stock, the approved software with the seats bought and the seats each person holds, and beside them the licence, renewal, register, refresh, patch and compliance records the agents read | 8 |
 | operations | `/operations` | Monitoring and backup: what is monitored on each configuration item and the maintenance windows with their next dates, and beside them the alerts, availability, backup jobs, runs and restore tests the agents read | 3 |
@@ -41,6 +41,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - The IT policy ITP-1 to ITP-17 is what every rule of the IT pack comes from: each rule names its clause. `list_it_policy_clauses` searches the clauses by a word and `get_it_policy_clause` reads one.
 - The priority matrix gives each priority its targets in minutes, hours or working days; the system counts working days and says where a target falls exactly on its limit.
+- `get_change_quality_review` gives one change request whole with each rule IT-CQ-1 to IT-CQ-6 measured. A test that left a fault open has not passed; a contractor's account counts to its end date, or to the end of an extension asked for before the end date and at most 6 months long; an emergency change made before its request was raised, with no test on file, is a case the rules hold nothing for.
 - `get_change_risk_review` gives one change request whole with each rule IT-CK-1 to IT-CK-5 measured. The matrix's risk is the highest over the services the change works on, one step higher with no way back out; work that ends exactly at a window's end keeps to it; a service with no maintenance window on file is a case the rules hold nothing for.
 
 ### Identity and access

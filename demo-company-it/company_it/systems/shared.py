@@ -53,8 +53,9 @@ def clean_choice(value, choices):
 
 
 def received_only(record: dict, draft_sets: dict) -> dict:
-    """A record as held: the saved drafts left out, and only their count given."""
-    return {**{k: v for k, v in record.items() if k not in draft_sets},
+    """A record as held: the saved drafts left out, every agent's (a field ending _drafts), and only the count of this
+    agent's given. Two agents may read the same record, as the quality check and the risk check read a change request."""
+    return {**{k: v for k, v in record.items() if k not in draft_sets and not k.endswith("_drafts")},
             "drafts_on_file": {label: len(record.get(field, [])) for field, label in draft_sets.items()}}
 
 
