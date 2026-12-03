@@ -1,0 +1,43 @@
+id: shutdown-scope-review
+name: Shutdown Scope Review
+pack: energy
+area: Integrity
+summary: >
+  For a planned shutdown, sets out each item of its work list against the scope rules SS-1 to SS-4 as the integrity
+  system measured them: late additions without an approved scope change, items with no justification, justifications
+  that do not stand, and categories the rules do not cover. It lists them for the shutdown manager and removes
+  nothing.
+
+type: workflow
+form: by hand
+started_by: The shutdown manager, after the scope freezes and before the scope review meeting
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the shutdown manager, send one message with the shutdown's id and read the reply. One read gives the
+# whole case: the planned shutdown as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: integrity-system
+    kind: api
+    required: true
+    label: The company's integrity system, to read a planned shutdown with its work list with every rule measured, and to save a draft scope review
+    operations:
+      - get_scope_review_case
+      - save_scope_review
+
+demo_energy_systems: [integrity]
+
+stops_for_a_person:
+  - The shutdown manager decides what stays in the scope. The agent adds, removes and approves nothing.
+  - A late addition, an item with no justification and a justification that does not stand are named for the shutdown manager to challenge.
+  - Where the scope rules do not cover an item's category, the agent says so and the shutdown manager decides.
+
+# Saving is a draft kept with its author, a time and a version number. The work list is unchanged: no item was added, removed or approved.
+changes:
+  - {tool: save_scope_review, waits_for_approval: false}

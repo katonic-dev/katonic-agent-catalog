@@ -1,0 +1,43 @@
+id: production-allocation-reconciliation
+name: Production Allocation Reconciliation
+pack: energy
+area: Hydrocarbon accounting
+summary: >
+  For one closed month of the Tolland Deep field, sets out the fiscal meter against the allocation to wells and
+  partners as the hydrocarbons system measured it against the allocation rules HA-1 to HA-4, with every difference
+  in barrels and percent against its tolerance. It lists the differences over tolerance for the hydrocarbon
+  accountant and corrects nothing.
+
+type: workflow
+form: by hand
+started_by: The hydrocarbon accountant, once a month is closed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the hydrocarbon accountant, send one message with the month, as YYYY-MM and read the reply. One read gives the
+# whole case: the closed allocation as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hydrocarbons-system
+    kind: api
+    required: true
+    label: The company's hydrocarbons system, to read a month's closed allocation with every rule measured, and to save a draft allocation reconciliation
+    operations:
+      - get_allocation_reconciliation_case
+      - save_allocation_reconciliation
+
+demo_energy_systems: [hydrocarbons]
+
+stops_for_a_person:
+  - The hydrocarbon accountant decides what is done about each difference over tolerance. The agent corrects, closes and reopens nothing.
+  - Where a well has no valid well test, the agent says the rules are silent and allocates nothing of its own.
+  - The agent says no figure is right or wrong; it gives each difference as the system worked it out.
+
+# Saving is a draft kept with its author, a time and a version number. The allocation is unchanged: no month was closed or reopened and no statement was corrected.
+changes:
+  - {tool: save_allocation_reconciliation, waits_for_approval: false}

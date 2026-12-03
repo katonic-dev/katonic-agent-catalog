@@ -1,0 +1,43 @@
+id: incident-investigation-summary
+name: Incident Investigation Summary
+pack: energy
+area: HSE
+summary: >
+  For an incident on the Tolland Alpha installation, drafts the investigation summary from the report, statements
+  and actions as the HSE system measured them against the investigation rules IS-1 to IS-5: the timeline, each
+  statement in its own words, the time of the key event, the actions and the notification to the regulator. It saves
+  the draft for the investigation lead and closes nothing.
+
+type: workflow
+form: event-triggered
+started_by: An incident reported, or handed to the investigation lead
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the report of an incident, send one message with the incident's id and read the reply. One read gives the
+# whole case: the incident as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hse-system
+    kind: api
+    required: true
+    label: The company's hse system, to read an incident with every rule measured, and to save a draft investigation summary
+    operations:
+      - get_investigation_summary_case
+      - save_investigation_summary
+
+demo_energy_systems: [hse]
+
+stops_for_a_person:
+  - The investigation lead decides the findings and whether the investigation is closed. The agent closes nothing, names no cause and notifies no one.
+  - A statement not given, an action overdue or a notification past its last day is named with the system's dates.
+  - Where the statements disagree, both stand and the agent chooses neither; where the classification does not cover a type, the agent says so.
+
+# Saving is a draft kept with its author, a time and a version number. The incident is unchanged: the investigation is not closed and nothing was sent to the regulator.
+changes:
+  - {tool: save_investigation_summary, waits_for_approval: false}
