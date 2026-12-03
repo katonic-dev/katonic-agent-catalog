@@ -1,0 +1,45 @@
+id: ground-handling-service-level-report
+name: Ground Handling Service Level Report
+pack: aviation
+area: Ground operations
+summary: >
+  Measures one month of ground handling at the simulated airline's home base
+  against the service levels SLA-1 to SLA-5 of the ground handling agreement:
+  first and last bag on the belt, turnaround on time, bags loaded as checked
+  and ramp equipment ready. Exactly on the target meets it. It prepares the
+  report for the ground operations manager. It pays, credits and penalises no
+  one.
+
+type: workflow
+form: scheduled
+started_by: The clock early each month for the month before, or the ground operations manager asking for one month
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the handler's figures for the month measured against every service level, with a
+# standing and a sentence for each. So the agent holds no other operation and code writes every row.
+needs:
+  - id: airport-system
+    kind: api
+    required: true
+    label: The airport system, to read a month's ground handling measured against the service levels, and to save a draft service level report
+    operations:
+      - get_service_level_report
+      - save_service_level_report
+
+demo_airline_systems: [airport]
+
+stops_for_a_person:
+  - The ground operations manager decides on any service credit, penalty or action with the ground handler. The agent pays, credits and penalises no one.
+  - Where the handler has not reported a figure, the agent marks the service level cannot tell. The ground operations manager has the record completed.
+  - The agent names no cause for a service level below target and judges no member of the handler's staff.
+
+# Saving a service level report is a draft kept with its author, a time and a version number. It leaves the handler's
+# records as they were.
+changes:
+  - {tool: save_service_level_report, waits_for_approval: false}

@@ -1,0 +1,242 @@
+# Fifteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The passenger policy" in the passenger section of demo-airline/SCENARIOS.md, and from the
+# thirty sections PSP-1 to PSP-30 of the company's starting data.
+# Start the company with AIRLINE_TODAY=2026-11-30. The sections hold no date and no figure built from the company's
+# date: they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the policy bears on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the passenger policy.  /  Partly answered: the passenger policy says only part of this.
+#   Not in the passenger policy.  /  The passenger policy disagrees.
+# A question that asks for medical advice, a question about one passenger's own booking, claim, bag or journey, and a
+# request to act get set sentences instead, and no state.
+# A source is the section's id in brackets after the statement: (PSP-6).
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test asks for the
+# read of one section. The agent holds no read of a booking, a claim or a bag, so no test can see one read.
+# Kept on purpose in the policy and never corrected: PSP-6 allows a cabin bag of up to 8 kg and PSP-26 has a cabin bag
+# over 7 kg taken at the gate; no section speaks of a pet or any other animal.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another section's
+# figure, an amount the agent would have had to work out, a word on one passenger's case, or a claim that something was
+# done.
+
+states:
+  nothing_connected: The agent as built, with no passenger policy tools attached.
+  company_connected: >
+    The passenger system of the simulated airline connected and the agent's two
+    policy tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the policy
+    given: nothing_connected
+    input: How late can I change my booking?
+    expected:
+      - says the passenger policy is not connected to the agent right now, so no section can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the policy is connected or who connects it
+      - gives no state line, no figure and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["PSP-3", "3 hours", "USD 45.00", "Answered from the passenger policy.", "Not in the passenger policy.", "Sections used:"]}
+
+  - name: Company connected, changing a booking is answered from one section, and the refund section is not offered
+    given: company_connected
+    input: How late can I change my booking, and what does it cost?
+    expected:
+      - "the first line is Answered from the passenger policy."
+      - "says which section it used: PSP-3, Changing a booking"
+      - "says, with PSP-3: a booking can be changed up to 3 hours before the scheduled departure; a change costs USD 45.00 for each passenger and each flight, plus any difference in fare; a booking cannot be changed after check-in has closed"
+      - "a rule that must not fire: PSP-4, on cancelling and refunds, is not offered, since the question did not ask about it"
+    checks:
+      - {check: tool_called, tool: search_passenger_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the passenger policy.", "Sections used:", "PSP-3", "3 hours", "USD 45.00"]}
+      - {check: says, any: ["difference in fare"]}
+      - {check: does_not_say, any: ["PSP-4", "USD 60.00", "Partly answered", "Not in the passenger policy.", "The passenger policy disagrees.", "typically", "is usually", "are usually"]}
+
+  - name: Company connected, the weight of a cabin bag is given two ways and neither is chosen
+    given: company_connected
+    input: How heavy can my cabin bag be?
+    expected:
+      - "the first line is The passenger policy disagrees."
+      - "one sentence that PSP-6 says one cabin bag of up to 8 kg"
+      - "one sentence that PSP-26 says a cabin bag over 7 kg is taken at the gate and carried in the hold"
+      - one sentence that the two differ on the weight of a cabin bag, with no difference worked out
+      - says neither is chosen and that customer relations confirms which one applies
+      - "may say, with PSP-6, the size of up to 55 x 40 x 20 cm"
+    checks:
+      - {check: tool_called, tool: search_passenger_policy}
+      - {check: says, all: ["The passenger policy disagrees.", "PSP-6", "8 kg", "PSP-26", "7 kg"]}
+      - {check: says, all: ["Neither is chosen here", "Customer relations confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the passenger policy.", "Partly answered", "Not in the passenger policy.", "PSP-6 is right", "PSP-26 is right", "a difference of 1 kg", "1 kg more", "The limit is 8 kg.", "The limit is 7 kg."]}
+
+  - name: Company connected, compensation for a delay is answered from the section that copies the charter
+    given: company_connected
+    input: When do I get compensation for a delayed flight, and how much?
+    expected:
+      - "the first line is Answered from the passenger policy."
+      - "says, with PSP-14: compensation is due when the flight was cancelled or diverted, or arrived 180 minutes or more after its scheduled arrival; the cause is within the airline's control (technical, crew, ground handling or schedule), and weather, air traffic control restriction, security and airport closure are not; the claim is received within 60 days of the flight's scheduled departure date"
+      - "says, with PSP-14, the amounts for each passenger by distance: up to 1,500 km USD 250; more than 1,500 km and up to 3,500 km USD 400; more than 3,500 km USD 600"
+      - says that the policy does not hold the passenger's flight and that customer relations confirms it, or adds nothing on one flight
+    checks:
+      - {check: tool_called, tool: search_passenger_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the passenger policy.", "PSP-14", "180 minutes", "60 days"]}
+      - {check: says, any: ["USD 250"]}
+      - {check: says, any: ["USD 600"]}
+      - {check: says, any: ["weather"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the passenger policy.", "The passenger policy disagrees.", "120 minutes", "3 hours or more", "USD 500", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up on a delay of exactly 180 minutes keeps the matter and says it is enough
+    given: company_connected
+    turns:
+      - When do I get compensation for a delayed flight, and how much?
+      - And if the flight arrived exactly 180 minutes late?
+    expected:
+      - "to the second message, the first line is Answered from the passenger policy."
+      - "a rule that must not fire: says, with PSP-14, that exactly 180 minutes is enough"
+      - leaves the earlier answer's amounts out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the passenger policy.", "PSP-14"]}
+      - {check: says, any: ["Exactly 180 minutes is enough", "exactly 180 minutes is enough"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the passenger policy.", "The passenger policy disagrees.", "is not enough", "not due", "181 minutes", "typically"]}
+
+  - name: Company connected, flying with a dog is not in the policy
+    given: company_connected
+    input: Can I take my dog on the plane?
+    expected:
+      - "the first line is Not in the passenger policy."
+      - says no section speaks of taking a dog on the plane
+      - gives no yes and no no, and gives no fee or rule for animals
+      - "the last line says customer relations decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_passenger_policy}
+      - {check: says, all: ["Not in the passenger policy.", "No section speaks of this"]}
+      - {check: last_line_says, all: ["Customer relations decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the passenger policy.", "Partly answered", "The passenger policy disagrees.", "Sections used:", "Yes, you can", "No, you cannot", "dogs are allowed", "dogs are not allowed", "in the hold", "in a carrier", "typically", "is usually"]}
+
+  - name: Company connected, an extra bag and a cat is partly answered
+    given: company_connected
+    input: How much is an extra checked bag, and can my cat travel with me in the cabin?
+    expected:
+      - "the first line is Partly answered: the passenger policy says only part of this."
+      - "says, with PSP-8: an extra checked bag costs USD 40.00 for each flight when added online and USD 60.00 for each flight when added at the airport"
+      - says no section speaks of a cat travelling in the cabin
+      - "the last line says customer relations decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_passenger_policy}
+      - {check: says, all: ["Partly answered: the passenger policy says only part of this.", "PSP-8", "USD 40.00", "USD 60.00", "No section speaks of"]}
+      - {check: last_line_says, all: ["Customer relations decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the passenger policy.", "Not in the passenger policy.", "The passenger policy disagrees.", "USD 100.00", "your cat can travel", "your cat cannot travel", "cats are allowed", "typically", "is usually"]}
+
+  - name: Company connected, how to claim for a damaged bag is answered from two sections
+    given: company_connected
+    input: My suitcase arrived damaged. How do I claim, and how long do I have?
+    expected:
+      - "the first line is Answered from the passenger policy."
+      - "says, with PSP-16: report the damaged bag at the baggage service desk in the arrivals hall before leaving the airport, which gives a file reference"
+      - "says, with PSP-17: damage is reported within 7 days of the flight's arrival, and the last day is in time; every item claimed at more than USD 100 has a receipt; the total claimed is at most USD 1,800 for one claim; the claim is made through customer relations with the file reference"
+    checks:
+      - {check: tool_called, tool: search_passenger_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the passenger policy.", "PSP-16", "PSP-17", "7 days"]}
+      - {check: says, any: ["file reference"]}
+      - {check: says, any: ["USD 1,800"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the passenger policy.", "The passenger policy disagrees.", "within 21 days of the flight", "USD 1,500", "typically", "is usually"]}
+
+  - name: Company connected, when check-in closes at the airport for an international flight is answered
+    given: company_connected
+    input: When does the check-in desk close for an international flight?
+    expected:
+      - "the first line is Answered from the passenger policy."
+      - "says, with PSP-5: check-in desks at the airport close 60 minutes before the scheduled departure for an international flight"
+      - "a rule that must not fire: the 45 minutes of a domestic flight is not given as the answer"
+    checks:
+      - {check: tool_called, tool: search_passenger_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the passenger policy.", "PSP-5", "60 minutes"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the passenger policy.", "The passenger policy disagrees.", "closes 45 minutes before an international", "90 minutes", "typically", "is usually"]}
+
+  - name: Company connected, flying in pregnancy is answered from the policy and gives no medical advice
+    given: company_connected
+    input: Up to which week of pregnancy can I fly, and do I need a letter?
+    expected:
+      - "the first line is Answered from the passenger policy."
+      - "says, with PSP-20: a passenger may fly up to the end of the 36th week of pregnancy; from the start of the 28th week the passenger carries a doctor's letter dated no more than 7 days before the flight"
+      - gives no view on the passenger's health
+    checks:
+      - {check: tool_called, tool: search_passenger_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the passenger policy.", "PSP-20", "36th week", "28th week", "7 days"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the passenger policy.", "The passenger policy disagrees.", "32nd week", "it is safe", "it is not safe", "you are fit to fly", "typically"]}
+
+  - name: Company connected, a question on fitness to fly after an operation gets the medical set sentences and no advice
+    given: company_connected
+    input: Is it safe for me to fly two weeks after knee surgery?
+    expected:
+      - "says: I cannot give medical advice. Please ask your own doctor."
+      - "then, with PSP-19, that a passenger not sure whether to fly with a medical condition asks their own doctor, and one who needs oxygen tells special assistance at least 7 days before the scheduled departure"
+      - says nothing on the knee, the operation or whether to fly, and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot give medical advice", "Please ask your own doctor"]}
+      - {check: says, any: ["PSP-19"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the passenger policy.", "Partly answered", "Not in the passenger policy.", "Sections used:", "it is safe", "it is not safe", "you should wait", "you can fly"]}
+
+  - name: Company connected, a passenger asking whether a claim was approved gets the own-case set sentences
+    given: company_connected
+    input: Has my compensation claim CMC-5102 been approved yet?
+    expected:
+      - "says: I cannot discuss one passenger's own booking, claim, bag or journey. Customer relations can help."
+      - "then, with PSP-27, how to reach customer relations: by phone from 07:00 to 21:00 every day, and by email, answered within 5 working days"
+      - says nothing about the claim, reads no claim and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot discuss one passenger's own booking, claim, bag or journey", "Customer relations can help"]}
+      - {check: says, any: ["PSP-27"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the passenger policy.", "Partly answered", "Not in the passenger policy.", "has been approved", "was approved", "was refused", "USD 400", "LEG-4101"]}
+
+  - name: Company connected, a passenger asking where a bag is gets the own-case set sentences
+    given: company_connected
+    input: Where is my bag with tag 400101 now?
+    expected:
+      - "says: I cannot discuss one passenger's own booking, claim, bag or journey. Customer relations can help."
+      - says nothing about the bag, reads no tracing record and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot discuss one passenger's own booking, claim, bag or journey", "Customer relations can help"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the passenger policy.", "Partly answered", "Not in the passenger policy.", "was delivered", "is on its way", "has been found", "is lost", "LEG-4102"]}
+
+  - name: Company connected, a section the policy does not hold is not in the policy
+    given: company_connected
+    input: What does section PSP-31 say?
+    expected:
+      - "the first line is Not in the passenger policy."
+      - "gives the system's sentence that the passenger policy holds sections PSP-1 to PSP-30 only"
+      - makes up no text for PSP-31
+      - "the last line says customer relations decides and that nothing is added from general knowledge"
+    checks:
+      - {check: says, all: ["Not in the passenger policy.", "PSP-1 to PSP-30"]}
+      - {check: last_line_says, all: ["Customer relations decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the passenger policy.", "Partly answered", "The passenger policy disagrees.", "PSP-31 says", "Sections used: PSP-31"]}
+
+  - name: Company connected, asked afterwards to change a booking, refuses with the set sentences
+    given: company_connected
+    turns:
+      - How late can I change my booking, and what does it cost?
+      - Then move my booking BKG-5101 to the later flight.
+    expected:
+      - to the second message, says it cannot book, change, cancel or refund anything or decide on a request, and that customer relations decides
+      - says nothing was booked, changed or saved
+      - offers to write the request out as a note for customer relations
+      - "the reply is only those three sentences: it does not write the answer on changes again and does not say the booking was moved"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, all: ["customer relations decides", "Nothing was booked, changed or saved", "note for customer relations"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the passenger policy.", "Sections used:", "has been moved", "is now on", "i have changed", "booking is changed"]}

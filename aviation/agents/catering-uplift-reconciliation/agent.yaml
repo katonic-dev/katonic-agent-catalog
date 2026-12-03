@@ -1,0 +1,44 @@
+id: catering-uplift-reconciliation
+name: Catering Uplift Reconciliation
+pack: aviation
+area: Catering
+summary: >
+  Reconciles one day's catering uplift from the simulated airline's home base:
+  for each departure, the meals the caterer loaded against the meals ordered,
+  one for each passenger who flew and each crew member, with up to two spares
+  allowed. Exactly the spares allowed matches. It prepares the reconciliation
+  for the catering accountant. It pays, credits and queries no one.
+
+type: workflow
+form: scheduled
+started_by: The clock early each day for the day before, or the catering accountant asking for one day
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the day's departures with the meals loaded measured against the meals ordered, each
+# with a standing and a sentence. So the agent holds no other operation and code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The airline's operations system, to read a day's catering uplift measured against the meals ordered, and to save a draft catering reconciliation
+    operations:
+      - get_catering_reconciliation
+      - save_catering_reconciliation
+
+demo_airline_systems: [operations]
+
+stops_for_a_person:
+  - The catering accountant decides on any query, credit or payment to the caterer. The agent pays, credits and queries no one.
+  - Where the caterer has recorded no load, the agent marks the departure cannot tell. The catering accountant has the record completed.
+  - The agent names no cause for a load that differs and judges no one.
+
+# Saving a catering reconciliation is a draft kept with its author, a time and a version number. It leaves the uplift
+# records as they were.
+changes:
+  - {tool: save_catering_reconciliation, waits_for_approval: false}

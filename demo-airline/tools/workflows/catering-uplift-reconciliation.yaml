@@ -1,0 +1,47 @@
+# The steps of the Catering Uplift Reconciliation workflow, for tools/make_workflow_files.py, which writes from them and from
+# aviation/agents/catering-uplift-reconciliation/workflow/step.py the Code step files. The README of that workflow/ folder gives the same
+# steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Catering Uplift Reconciliation
+connection: operations
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_day
+    kind: code
+    title: Find the day
+    file: code-step-1-find-the-day.py.txt
+    does: the one day the message names
+    runs: [find_day]
+    tail: |
+      # The message reaches the step as $trigger.message, with the form's field after it.
+      message = r'''$trigger.message'''
+      print(find_day(message), end="")
+  - id: n_get_catering_reconciliation
+    kind: tool
+    title: Read the day's uplift measured
+    args: {day: $n_find_the_day.result}
+  - id: n_build_the_reconciliation
+    kind: code
+    title: Build the reconciliation
+    file: code-step-2-build-the-reconciliation.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_catering_reconciliation}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_day.result"))), end="")
+  - id: n_save_catering_reconciliation
+    kind: tool
+    title: Save the draft
+    args: {day: $n_build_the_reconciliation.json.day, rows: $n_build_the_reconciliation.json.rows,
+           proposal: $n_build_the_reconciliation.json.proposal, summary: $n_build_the_reconciliation.json.summary,
+           drafted_by: $n_build_the_reconciliation.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_catering_reconciliation}}
+      saved = {{n_save_catering_reconciliation}}
+      print(render_reply(case, saved), end="")

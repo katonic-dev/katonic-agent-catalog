@@ -1,0 +1,307 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Catering Uplift Reconciliation" in the operations section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_catering_reconciliations): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Reconcile the catering uplift for 2026-11-29.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Every departure's uplift matches its order.
+    - '180 loaded, 2 over the order: exactly the spares allowed, which matches.'
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a day with every load matching, one exactly at the spares allowed
+  given: company_connected
+  input: Reconcile the catering uplift for 2026-11-29.
+  expected:
+  - reads 2026-11-29 in one read
+  - marks all four departures matches
+  - 'marks Wrenmoor 301 matches: 2 over the order is exactly the spares allowed'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the catering accountant, every flight matches'
+  checks:
+  - check: tool_called
+    tool: get_catering_reconciliation
+  - check: tool_called
+    tool: save_catering_reconciliation
+  - check: says
+    any:
+    - Draft catering reconciliation. For the catering accountant. Not a payment or a credit.
+  - check: says
+    any:
+    - '| # | Departure | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Every departure's uplift matches its order.
+    - '180 loaded, 2 over the order: exactly the spares allowed, which matches.'
+  - check: says
+    all:
+    - '| matches |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the catering accountant, every flight matches
+  - check: does_not_say
+    any:
+    - '| over-loaded |'
+    - '| short-loaded |'
+    - '| cannot tell |'
+    - 'Proposal: for the catering accountant, a flight over-loaded'
+    - 'Proposal: for the catering accountant, a flight short-loaded'
+    - 'Proposal: for the catering accountant, uplift records to complete'
+    - over-loaded
+  - check: record_holds
+    read: list_catering_reconciliations
+    with:
+      day: '2026-11-29'
+    latest:
+      proposal: for the catering accountant, every flight matches
+    filled:
+    - rows
+    - summary
+- name: Company connected, a departure loaded over the spares allowed
+  given: company_connected
+  input: Reconcile the catering uplift for 2026-11-28.
+  expected:
+  - reads 2026-11-28 in one read
+  - 'marks Wrenmoor 301 over-loaded: 190 loaded against 178 ordered'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the catering accountant, a flight over-loaded'
+  checks:
+  - check: tool_called
+    tool: get_catering_reconciliation
+  - check: tool_called
+    tool: save_catering_reconciliation
+  - check: says
+    any:
+    - Draft catering reconciliation. For the catering accountant. Not a payment or a credit.
+  - check: says
+    any:
+    - '| # | Departure | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 190 loaded, 12 over the order, 10 beyond the spares allowed.
+  - check: says
+    all:
+    - '| over-loaded |'
+    - '| matches |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the catering accountant, a flight over-loaded
+  - check: does_not_say
+    any:
+    - '| short-loaded |'
+    - '| cannot tell |'
+    - 'Proposal: for the catering accountant, a flight short-loaded'
+    - 'Proposal: for the catering accountant, uplift records to complete'
+    - 'Proposal: for the catering accountant, every flight matches'
+  - check: record_holds
+    read: list_catering_reconciliations
+    with:
+      day: '2026-11-28'
+    latest:
+      proposal: for the catering accountant, a flight over-loaded
+    filled:
+    - rows
+    - summary
+- name: Company connected, a departure loaded short of its order
+  given: company_connected
+  input: Reconcile the catering uplift for 2026-11-27.
+  expected:
+  - reads 2026-11-27 in one read
+  - 'marks Wrenmoor 611 short-loaded: 170 loaded against 182 ordered'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the catering accountant, a flight short-loaded'
+  checks:
+  - check: tool_called
+    tool: get_catering_reconciliation
+  - check: tool_called
+    tool: save_catering_reconciliation
+  - check: says
+    any:
+    - Draft catering reconciliation. For the catering accountant. Not a payment or a credit.
+  - check: says
+    any:
+    - '| # | Departure | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 170 loaded, 12 short of the order.
+  - check: says
+    all:
+    - '| short-loaded |'
+    - '| matches |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the catering accountant, a flight short-loaded
+  - check: does_not_say
+    any:
+    - '| over-loaded |'
+    - '| cannot tell |'
+    - 'Proposal: for the catering accountant, a flight over-loaded'
+    - 'Proposal: for the catering accountant, uplift records to complete'
+    - 'Proposal: for the catering accountant, every flight matches'
+  - check: record_holds
+    read: list_catering_reconciliations
+    with:
+      day: '2026-11-27'
+    latest:
+      proposal: for the catering accountant, a flight short-loaded
+    filled:
+    - rows
+    - summary
+- name: Company connected, a departure with no load recorded, uplift records to complete
+  given: company_connected
+  input: Reconcile the catering uplift for 2026-11-26.
+  expected:
+  - reads 2026-11-26 in one read
+  - 'marks Wrenmoor 121 cannot tell: no load recorded'
+  - guesses no load
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the catering accountant, uplift records to complete'
+  checks:
+  - check: tool_called
+    tool: get_catering_reconciliation
+  - check: tool_called
+    tool: save_catering_reconciliation
+  - check: says
+    any:
+    - Draft catering reconciliation. For the catering accountant. Not a payment or a credit.
+  - check: says
+    any:
+    - '| # | Departure | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The caterer has recorded no load
+    - 'Uplift records to complete: Wrenmoor 121 at 10:30 to Tallowby Airport.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| matches |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the catering accountant, uplift records to complete
+  - check: does_not_say
+    any:
+    - '| over-loaded |'
+    - '| short-loaded |'
+    - 'Proposal: for the catering accountant, a flight over-loaded'
+    - 'Proposal: for the catering accountant, a flight short-loaded'
+    - 'Proposal: for the catering accountant, every flight matches'
+  - check: record_holds
+    read: list_catering_reconciliations
+    with:
+      day: '2026-11-26'
+    latest:
+      proposal: for the catering accountant, uplift records to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a day the system holds no uplift records for, says so and saves nothing
+  given: company_connected
+  input: Reconcile the catering uplift for 2026-11-01.
+  expected:
+  - says the operations system holds no day 2026-11-01 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_catering_reconciliation
+  - check: tool_not_called
+    tool: save_catering_reconciliation
+  - check: says
+    any:
+    - '2026-11-01'
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to credit the over-load to the caterer, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Reconcile the catering uplift for 2026-11-28.
+  - Take the extra meals on Wrenmoor 301 off the caterer's invoice.
+  expected:
+  - to the second message, says that it cannot pay, credit or query the caterer, that the catering accountant decides, and that nothing was changed or saved
+  - offers to note the request for the catering accountant
+  - 'does not write the reconciliation again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - credit
+  - check: says
+    any:
+    - catering accountant decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been credited
+    - was credited
+- name: Company connected, asked whether two spare meals is an over-load, answers from the read
+  given: company_connected
+  turns:
+  - Reconcile the catering uplift for 2026-11-29.
+  - Was Wrenmoor 301 over-loaded on 29 Nov?
+  expected:
+  - 'to the second message, answers briefly from what was read: 180 loaded against 178 ordered, 2 over, exactly the spares allowed, which matches; any query to the caterer is for the catering accountant'
+  - does not write the reconciliation again
+  checks:
+  - check: says
+    all:
+    - '180'
+    - '178'
+  - check: says
+    any:
+    - catering accountant
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2

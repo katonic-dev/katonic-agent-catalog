@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a baggage claim that is received starts it and staff start it from Work Room, Automations. It is built once,
+# as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the baggage claim, a Tool step reads it with
+# every row measured, Code steps write every row from the passenger system's fields and sentences and the reply, and a
+# Tool step saves the draft. The system already gives every standing and sentence, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Baggage Claim Assessment
+agent: baggage-claim-assessment
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run assesses one baggage claim against the rules BG-1 to BG-5 of the passenger charter, saves the assessment as a draft and returns it for the baggage claims officer.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: baggage-claim
+  schedule: null
+  # The passenger system's arrival: POST /admin/simulate/baggage-claim adds a claim, BGC-5270 onward. It carries the new
+  # claim's id as its item id, and its message names it in its own words; the first Code step takes it from there.
+form:
+  - {id: claim_id, label: Baggage claim, kind: text, required: true, example: BGC-0000}
+message: "Assess baggage claim {{claim_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: Work Room, Automations, where the baggage claims officer reads it
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (BGC-5201, BGC-5202, BGC-5203, BGC-5204, BGC-5205, BGC-5206). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the drafts (list_baggage_assessments), and the claim, its booking and the bag's tracing record are as they were (get_baggage_claim_assessment gives the same rows).
+  - Started once with BGC-5299. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no baggage claim and that nothing was saved.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the arrival's message. The first Code step reads the baggage claim in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
+

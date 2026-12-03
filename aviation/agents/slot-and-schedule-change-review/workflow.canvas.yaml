@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: change_id
+      type: text
+      label: Schedule change request, for example SCH-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_change
+  title: Find the change request
+  kind: code
+  config:
+    language: python
+    code: "# Slot and Schedule Change Review, Code step 1: the one schedule change the message names. The same text as find_change in step.py.\nimport re\n\nPATTERN = r\"(?i)\\bSCH-\\d+\\b\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef find_change(message):\n    \"\"\"The one schedule change id the message names, wherever it stands: alone, in a sentence, after the form's field id\n    (change_id: SCH-6101 or change_id SCH-6101), in the form as JSON ({\"change_id\": \"SCH-6101\"}), or with the field again\n    after it. An id given twice counts once. No id, or two different ones, stop the run before any read.\"\"\"\n    found = []\n    for ident in re.findall(PATTERN, str(message or \"\")):\n        ident = ident.upper()\n        if ident not in found:\n            found.append(ident)\n    if not found:\n        raise SystemExit(\"The message names no schedule change. Give the schedule change's id, for example SCH-6101. %s\" % NOTHING)\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one schedule change, and it names %s. %s\" % (_and(found), NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_change(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_schedule_change_review
+  title: Read the change with its constraints measured
+  kind: tool
+  config:
+    args: '{"change_id": "$n_find_the_change.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_schedule_change_review (operations connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Slot and Schedule Change Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Slot and Schedule Change Review (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMARKS = (\"kept\", \"broken\", \"cannot tell\", \"does not apply\")\nRULES = (((\"broken\",), (), \"for the network planning manager, a change that breaks a constraint\"), ((\"cannot tell\",), (), \"for the network planning manager, a schedule record to complete\"))\nOTHERWISE = \"for the network planning manager, every constraint kept\"\nOPEN_MARKS = (\"broken\", \"cannot tell\")\nSETTLE_MARKS = (\"cannot tell\",)\nREAD_KEYS = (\"flight_number\", \"new_departure\")\nWORKED_KEYS = (\"day_of_the_review\", \"headline\", \"detail\", \"rows\", \"standing_by_item\")\nROW_KEYS = (\"item\", \"standing\", \"sentence\", \"source\", \"facts\")\nEVERY_ONE = \"Every constraint that applies is kept.\"\nDECIDES = \"The network planning manager decides whether the change goes ahead, and files or gives back any slot.\"\nSETTLE = \"Schedule records to complete\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _rows(case):\n    return case[\"added_by_the_system\"][\"rows\"]\n\n\ndef _agrees(case):\n    \"\"\"The rotation row is marked cannot tell exactly when it gives no turnaround.\"\"\"\n    faults = []\n    for r in _rows(case):\n        if r[\"item\"] != \"Aircraft rotation\":\n            continue\n        measured = isinstance(r.get(\"facts\"), dict) and \"turnaround_minutes\" in r[\"facts\"]\n        if (r[\"standing\"] == \"cannot tell\") == measured:\n            faults.append(\"the rotation row does not agree with its turnaround\")\n    return faults\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read, held to the schedule change asked for and to the parts the schedule change review is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_system\"), dict):\n        raise SystemExit(\"The read did not come back as one schedule change with its constraints measured. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names %s and the read is of %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = case[\"added_by_the_system\"]\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the schedule change review is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    faults = []\n    if not isinstance(_rows(case), list) or not _rows(case):\n        faults.append(\"it holds no row\")\n    else:\n        for r in _rows(case):\n            lacks = [k for k in ROW_KEYS if k not in r] if isinstance(r, dict) else list(ROW_KEYS)\n            if lacks:\n                faults.append(\"a row lacks %s\" % \", \".join(lacks))\n            elif r[\"standing\"] not in MARKS:\n                faults.append('%s has the standing \"%s\", which is not one of: %s' % (r[\"item\"], r[\"standing\"], \", \".join(MARKS)))\n            elif not _plain(r[\"sentence\"]) or not _plain(r[\"item\"]):\n                faults.append(\"a row has no item or no sentence\")\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    items = [r[\"item\"] for r in _rows(case)]\n    if len(items) != len(set(items)):\n        faults.append(\"an item is given twice\")\n    if worked[\"standing_by_item\"] != {r[\"item\"]: r[\"standing\"] for r in _rows(case)}:\n        faults.append(\"the standings by item are not the standings of the rows\")\n    faults += _agrees(case)\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    return case\n\n\ndef _proposal(case):\n    \"\"\"The first rule of the instructions that holds, from the marks. Otherwise the last.\"\"\"\n    for marks, items, proposal in RULES:\n        if any(r[\"standing\"] in marks and (not items or r[\"item\"].split(\" \")[0] in items) for r in _rows(case)):\n            return proposal\n    return OTHERWISE\n\n\ndef table_rows(case):\n    \"\"\"One row for each constraint, in the order the system gives them. The item is the system's, what the records show is\n    the system's sentence whole, the source is the system's and the mark is the system's standing.\"\"\"\n    return [{\"item\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"source\": _plain(r[\"source\"]) or \"-\",\n             \"mark\": r[\"standing\"]} for r in _rows(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line comes after them and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_system\"]\n    lines = [worked[\"headline\"], worked[\"detail\"]]\n    said = [\"%s, %s: %s\" % (r[\"item\"], r[\"standing\"], _plain(r[\"sentence\"])) for r in _rows(case) if r[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else EVERY_ONE)\n    settle = [r[\"item\"] for r in _rows(case) if r[\"standing\"] in SETTLE_MARKS]\n    lines.append(DECIDES + (\" %s: %s.\" % (SETTLE, \"; \".join(settle)) if settle else \"\"))\n    return [_plain(line) for line in lines if _plain(line)]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_schedule_change_review, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"change_id\": case[\"id\"], \"rows\": table_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_schedule_change_review}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_change.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_schedule_change_review
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"change_id": "$n_build_the_review.json.change_id", "rows": "$n_build_the_review.json.rows", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "drafted_by": "$n_build_the_review.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_schedule_change_review (operations connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Slot and Schedule Change Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Slot and Schedule Change Review (workflow form)\"\nRULES = (((\"broken\",), (), \"for the network planning manager, a change that breaks a constraint\"), ((\"cannot tell\",), (), \"for the network planning manager, a schedule record to complete\"))\nOTHERWISE = \"for the network planning manager, every constraint kept\"\nOPEN_MARKS = (\"broken\", \"cannot tell\")\nSETTLE_MARKS = (\"cannot tell\",)\nEVERY_ONE = \"Every constraint that applies is kept.\"\nDECIDES = \"The network planning manager decides whether the change goes ahead, and files or gives back any slot.\"\nSETTLE = \"Schedule records to complete\"\nHEADING = \"Draft schedule change review. For the network planning manager. Not a schedule change or a slot filing.\"\nCOLUMNS = \"| # | Constraint | What the records show | Source | Mark |\"\nSAVED = \"as a draft schedule change review. No flight was moved and no slot was filed or given back.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _rows(case):\n    return case[\"added_by_the_system\"][\"rows\"]\n\n\ndef _proposal(case):\n    \"\"\"The first rule of the instructions that holds, from the marks. Otherwise the last.\"\"\"\n    for marks, items, proposal in RULES:\n        if any(r[\"standing\"] in marks and (not items or r[\"item\"].split(\" \")[0] in items) for r in _rows(case)):\n            return proposal\n    return OTHERWISE\n\n\ndef table_rows(case):\n    \"\"\"One row for each constraint, in the order the system gives them. The item is the system's, what the records show is\n    the system's sentence whole, the source is the system's and the mark is the system's standing.\"\"\"\n    return [{\"item\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"source\": _plain(r[\"source\"]) or \"-\",\n             \"mark\": r[\"standing\"]} for r in _rows(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line comes after them and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_system\"]\n    lines = [worked[\"headline\"], worked[\"detail\"]]\n    said = [\"%s, %s: %s\" % (r[\"item\"], r[\"standing\"], _plain(r[\"sentence\"])) for r in _rows(case) if r[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else EVERY_ONE)\n    settle = [r[\"item\"] for r in _rows(case) if r[\"standing\"] in SETTLE_MARKS]\n    lines.append(DECIDES + (\" %s: %s.\" % (SETTLE, \"; \".join(settle)) if settle else \"\"))\n    return [_plain(line) for line in lines if _plain(line)]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_schedule_change_review, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"change_id\": case[\"id\"], \"rows\": table_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The system did not say that the schedule change review of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"detail\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {\"rows\": body[\"rows\"], \"proposal\": body[\"proposal\"], \"summary\": body[\"summary\"]}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR or draft.get(\"id\") != case[\"id\"]:\n        raise SystemExit(\"The saved schedule change review of %s, version %s, does not hold the schedule change review that was built. No reply was written. \"\n                         \"Read the drafts saved on %s before relying on any of them.\" % (case[\"id\"], draft[\"version\"], case[\"id\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\"Saved: version %s %s\" % (draft[\"version\"], SAVED), \"\", HEADING, \"\", COLUMNS,\n                                               \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"item\"], r[\"what_the_records_show\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_schedule_change_review}}\nsaved = {{n_save_schedule_change_review}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_change
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_change
+  target: n_get_schedule_change_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_schedule_change_review
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_schedule_change_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_schedule_change_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

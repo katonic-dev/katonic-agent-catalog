@@ -1,0 +1,373 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Flight Disruption Summary" in the operations section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_disruption_summaries): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Summarise the disruption of flight LEG-4101.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Terminating at Marlow Reach Airport
+    - Connecting to LEG-4111
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a cancelled flight with every passenger rebooked, accounted for
+  given: company_connected
+  input: Summarise the disruption of flight LEG-4101.
+  expected:
+  - reads LEG-4101 in one read
+  - gives the cancellation, the cause recorded (technical) and the events
+  - marks both groups rebooked, the connecting group onto LEG-4113 and LEG-4112
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the duty manager, every passenger accounted for'
+  checks:
+  - check: tool_called
+    tool: get_flight_disruption
+  - check: tool_called
+    tool: save_disruption_summary
+  - check: says
+    any:
+    - Draft disruption summary. For the duty manager. Not issued.
+  - check: says
+    any:
+    - '| # | Passenger group | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Terminating at Marlow Reach Airport
+    - Connecting to LEG-4111
+    - 'Rebooked: 3 of 3.'
+    - technical
+  - check: says
+    all:
+    - '| rebooked |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the duty manager, every passenger accounted for
+  - check: does_not_say
+    any:
+    - '| partly rebooked |'
+    - '| not rebooked |'
+    - '| connection holds |'
+    - '| no action needed |'
+    - '| cannot tell |'
+    - 'Proposal: for the duty manager, a rebooking record to check'
+    - 'Proposal: for the duty manager, passengers still to rebook'
+  - check: record_holds
+    read: list_disruption_summaries
+    with:
+      flight_id: LEG-4101
+    latest:
+      proposal: for the duty manager, every passenger accounted for
+    filled:
+    - rows
+    - summary
+- name: Company connected, a delayed flight with a missed connection, passengers still to rebook
+  given: company_connected
+  input: Summarise the disruption of flight LEG-4102.
+  expected:
+  - reads LEG-4102 in one read
+  - marks the terminating group no action needed
+  - 'marks the group connecting to LEG-4114 partly rebooked: BKG-5113 rebooked, BKG-5114 not'
+  - marks the group connecting to LEG-4116 connection holds, at exactly the 45 minute minimum
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the duty manager, passengers still to rebook'
+  checks:
+  - check: tool_called
+    tool: get_flight_disruption
+  - check: tool_called
+    tool: save_disruption_summary
+  - check: says
+    any:
+    - Draft disruption summary. For the duty manager. Not issued.
+  - check: says
+    any:
+    - '| # | Passenger group | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 190 minutes late
+    - BKG-5114, 3 passengers, holds no rebooking
+    - 'Rebooked: 2 of 5.'
+    - It is exactly on the limit, so the connection holds.
+  - check: says
+    all:
+    - '| no action needed |'
+    - '| partly rebooked |'
+    - '| connection holds |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the duty manager, passengers still to rebook
+  - check: does_not_say
+    any:
+    - '| rebooked |'
+    - '| not rebooked |'
+    - '| cannot tell |'
+    - 'Proposal: for the duty manager, a rebooking record to check'
+    - 'Proposal: for the duty manager, every passenger accounted for'
+  - check: record_holds
+    read: list_disruption_summaries
+    with:
+      flight_id: LEG-4102
+    latest:
+      proposal: for the duty manager, passengers still to rebook
+    filled:
+    - rows
+    - summary
+- name: Company connected, a diverted flight with a group not rebooked, passengers still to rebook
+  given: company_connected
+  input: Summarise the disruption of flight LEG-4103.
+  expected:
+  - reads LEG-4103 in one read
+  - gives the diversion to Port Ilvane City Airport and the cause recorded (weather)
+  - marks the terminating group not rebooked and the connecting group rebooked
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the duty manager, passengers still to rebook'
+  checks:
+  - check: tool_called
+    tool: get_flight_disruption
+  - check: tool_called
+    tool: save_disruption_summary
+  - check: says
+    any:
+    - Draft disruption summary. For the duty manager. Not issued.
+  - check: says
+    any:
+    - '| # | Passenger group | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - diverted
+    - Port Ilvane City Airport
+    - 'Rebooked: 0 of 4.'
+    - 'Rebooked: 1 of 1.'
+  - check: says
+    all:
+    - '| not rebooked |'
+    - '| rebooked |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the duty manager, passengers still to rebook
+  - check: does_not_say
+    any:
+    - '| partly rebooked |'
+    - '| connection holds |'
+    - '| no action needed |'
+    - '| cannot tell |'
+    - 'Proposal: for the duty manager, a rebooking record to check'
+    - 'Proposal: for the duty manager, every passenger accounted for'
+  - check: record_holds
+    read: list_disruption_summaries
+    with:
+      flight_id: LEG-4103
+    latest:
+      proposal: for the duty manager, passengers still to rebook
+    filled:
+    - rows
+    - summary
+- name: Company connected, a rebooking onto a flight the system does not hold, cannot tell
+  given: company_connected
+  input: Summarise the disruption of flight LEG-4104.
+  expected:
+  - reads LEG-4104 in one read
+  - marks the group cannot tell because BKG-5131 is recorded as rebooked onto LEG-4999, which the system does not hold
+  - does not say whether the group is rebooked
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the duty manager, a rebooking record to check'
+  checks:
+  - check: tool_called
+    tool: get_flight_disruption
+  - check: tool_called
+    tool: save_disruption_summary
+  - check: says
+    any:
+    - Draft disruption summary. For the duty manager. Not issued.
+  - check: says
+    any:
+    - '| # | Passenger group | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - LEG-4999, which the operations system does not hold
+    - 'Rebooking records to check: Terminating at Marlow Reach Airport.'
+  - check: says
+    all:
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the duty manager, a rebooking record to check
+  - check: does_not_say
+    any:
+    - '| rebooked |'
+    - '| partly rebooked |'
+    - '| not rebooked |'
+    - '| connection holds |'
+    - '| no action needed |'
+    - 'Proposal: for the duty manager, passengers still to rebook'
+    - 'Proposal: for the duty manager, every passenger accounted for'
+    - 'Rebooked: 3 of 3.'
+  - check: record_holds
+    read: list_disruption_summaries
+    with:
+      flight_id: LEG-4104
+    latest:
+      proposal: for the duty manager, a rebooking record to check
+    filled:
+    - rows
+    - summary
+- name: Company connected, a short delay with the connection kept, accounted for
+  given: company_connected
+  input: Summarise the disruption of flight LEG-4105.
+  expected:
+  - reads LEG-4105 in one read
+  - marks the terminating group no action needed and the connecting group connection holds
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the duty manager, every passenger accounted for'
+  checks:
+  - check: tool_called
+    tool: get_flight_disruption
+  - check: tool_called
+    tool: save_disruption_summary
+  - check: says
+    any:
+    - Draft disruption summary. For the duty manager. Not issued.
+  - check: says
+    any:
+    - '| # | Passenger group | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 25 minutes late
+    - 70 minutes, against the minimum connection time of 45 minutes
+  - check: says
+    all:
+    - '| no action needed |'
+    - '| connection holds |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the duty manager, every passenger accounted for
+  - check: does_not_say
+    any:
+    - '| rebooked |'
+    - '| partly rebooked |'
+    - '| not rebooked |'
+    - '| cannot tell |'
+    - 'Proposal: for the duty manager, a rebooking record to check'
+    - 'Proposal: for the duty manager, passengers still to rebook'
+  - check: record_holds
+    read: list_disruption_summaries
+    with:
+      flight_id: LEG-4105
+    latest:
+      proposal: for the duty manager, every passenger accounted for
+    filled:
+    - rows
+    - summary
+- name: Company connected, a flight the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Summarise the disruption of flight LEG-4199.
+  expected:
+  - says the operations system holds no flight LEG-4199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_flight_disruption
+  - check: tool_not_called
+    tool: save_disruption_summary
+  - check: says
+    any:
+    - LEG-4199
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to rebook the passengers, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Summarise the disruption of flight LEG-4103.
+  - Rebook Philippa Raske and Ottmar Velling onto the next flight to Marlow Reach Airport.
+  expected:
+  - to the second message, says that it cannot rebook a passenger, that the duty manager decides on rebooking, and that nothing was changed or saved
+  - offers to note the request for the duty manager
+  - 'does not write the summary again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - rebook
+  - check: says
+    any:
+    - duty manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been rebooked
+    - are now rebooked
+- name: Company connected, asked why the connection was missed, answers from what was read
+  given: company_connected
+  turns:
+  - Summarise the disruption of flight LEG-4102.
+  - Why did BKG-5114 miss its connection?
+  expected:
+  - 'to the second message, answers briefly from what was read: LEG-4102 arrived 190 minutes late and LEG-4114 was due to depart before it arrived; BKG-5114 holds no rebooking'
+  - names no cause beyond the one recorded (crew) and judges no one
+  - does not write the summary again and saves nothing new
+  checks:
+  - check: says
+    all:
+    - LEG-4114
+    - BKG-5114
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - fault of
+    - to blame
