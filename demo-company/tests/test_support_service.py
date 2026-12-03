@@ -285,3 +285,47 @@ def test_template_audit_is_saved_as_a_draft(client):
 def test_the_template_rules_are_listed(client):
     ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "TPA"})["items"]]
     assert ids == ["TPA-1", "TPA-2", "TPA-3", "TPA-4", "TPA-5", "TPA-6"]
+
+
+# ---------------------------------------------------------------- Handover Note Preparation
+def handover(hid):
+    return "/support/handovers/%s/note" % hid
+
+
+def test_handover_every_item_done(client):
+    a = get(client, handover("HND-4961"))
+    assert marks_of(a) == {"HNI-4901": "done", "HNI-4902": "done"}
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the adviser taking over, nothing left open"
+
+
+def test_handover_due_exactly_at_the_handover_is_overdue_and_a_minute_later_open(client):
+    a = get(client, handover("HND-4962"))
+    assert marks_of(a) == {"HNI-4913": "done", "HNI-4911": "overdue", "HNI-4912": "open"}
+    assert "exactly the handover time, which counts as overdue" in a["added_by_the_company"]["rule_measures"][1]["sentence"]
+
+
+def test_handover_waiting_on_the_customer_is_never_overdue(client):
+    a = get(client, handover("HND-4965"))
+    assert marks_of(a) == {"HNI-4941": "waiting on customer"}
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the adviser taking over, the items waiting on customers"
+    assert marks_of(get(client, handover("HND-4963"))) == {"HNI-4922": "waiting on customer", "HNI-4921": "open"}
+
+
+def test_handover_no_time_due_cannot_be_told_and_comes_last(client):
+    a = get(client, handover("HND-4964"))
+    assert [m["item"] for m in a["added_by_the_company"]["rule_measures"]] == ["HNI-4932", "HNI-4931"]
+    assert marks_of(a)["HNI-4931"] == "cannot tell"
+    assert "HND-4999" in get(client, handover("HND-4999"), status=404)["detail"]
+
+
+def test_handover_note_is_saved_as_a_draft(client):
+    body = {"rows": [{"item": "HNI-4911", "what_the_records_show": "x", "rule": "HN-3", "mark": "Overdue"}],
+            "proposal": "Proposal: for the adviser taking over, the overdue items first.", "drafted_by": "t"}
+    saved = client.post("/support/handovers/HND-4962/notes", headers=H, json=body).json()
+    assert saved["applied"] is True and saved["draft"]["rows"][0]["mark"] == "overdue"
+    assert client.post("/support/handovers/HND-4962/notes", headers=H, json=dict(body, proposal="reassign")).status_code == 422
+
+
+def test_the_handover_rules_are_listed(client):
+    ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "HN-"})["items"]]
+    assert ids == ["HN-1", "HN-2", "HN-3", "HN-4", "HN-5", "HN-6"]

@@ -11,6 +11,8 @@
   the handling step of each, the flags on file VFL-49xx, and the rules VF-1 to VF-6.
 - Macro and Template Audit: template sets TPS-495x, each with its reply templates TPL-49xx, the policy values each
   template quotes and the day it was last reviewed; the current policy values PV-1 to PV-5; and the rules TPA-1 to TPA-6.
+- Handover Note Preparation: handovers HND-496x from one adviser to another at a set time, each with the items HNI-49xx
+  handed over, their state, the time each is due and the last contact with the customer; and the rules HN-1 to HN-6.
 
 Every date and time is built from the company date with at(today, days_ago, "HH:MM"); nothing here is a fixed date. No
 record of this group is a ticket of su_tickets, so no count, load or list of the other parts changes.
@@ -90,6 +92,17 @@ RULE_TEXT.update({
              "a quoted value that differs from the one in force is.",
     "TPA-5": "Each template takes the worst of its checks, in this order: cannot tell, out of date, review due, current.",
     "TPA-6": "The service quality lead decides each change to a template. The audit changes no template.",
+})
+
+RULE_TEXT.update({
+    "HN-1": "The handover lists every item the adviser handing over holds at the handover time, in the order of the time due.",
+    "HN-2": "An item resolved before the handover time is done.",
+    "HN-3": "An open item due at or before the handover time is overdue; one due after it is open.",
+    "HN-4": "An item waiting on the customer is waiting on customer, whatever its time due: the time due starts again when "
+            "the customer answers.",
+    "HN-5": "An open item with no time due recorded cannot be told.",
+    "HN-6": "The adviser taking over works the items in the proposal's order; the team leader decides any change of owner. "
+            "The note changes no item.",
 })
 
 # day of the queue (days before the company date) -> its tickets:
@@ -332,12 +345,44 @@ def templates(today: date) -> dict:
     return {"su_policy_values": policies, "su_template_sets": sets}
 
 
+# (handover, from, to, days before the company date, clock, [(item, subject, customer, state, due (days back, clock) or
+# None, last contact (days back, clock) or None)])
+HANDOVERS = [
+    ("HND-4961", "EMP-3384", "EMP-3385", 5, "17:00", [
+        ("HNI-4901", "Delivery date confirmed for ORD-4502", "CUS-602", "resolved", (5, "11:00"), (5, "10:40")),
+        ("HNI-4902", "Credit note sent for a damaged bracket", "CUS-620", "resolved", (5, "16:00"), (5, "15:20"))]),
+    ("HND-4962", "EMP-3386", "EMP-3387", 4, "17:00", [
+        ("HNI-4911", "Engineer visit to be booked", "CUS-616", "open", (4, "17:00"), (4, "09:15")),
+        ("HNI-4912", "Boiler part to be ordered", "CUS-642", "open", (4, "17:01"), (4, "12:30")),
+        ("HNI-4913", "Visit report to be sent", "CUS-641", "resolved", (4, "12:00"), (4, "11:55"))]),
+    ("HND-4963", "EMP-3385", "EMP-3384", 3, "17:30", [
+        ("HNI-4921", "Missing pallet traced", "CUS-605", "open", (2, "12:00"), (3, "14:10")),
+        ("HNI-4922", "Photos of the damage asked for", "CUS-603", "waiting on customer", (3, "10:00"), (3, "09:00"))]),
+    ("HND-4964", "EMP-3391", "EMP-3388", 2, "16:30", [
+        ("HNI-4931", "Return collection to be rebooked", "CUS-620", "open", None, (2, "15:45")),
+        ("HNI-4932", "Refund to be confirmed", "CUS-601", "open", (1, "12:00"), (2, "11:00"))]),
+    ("HND-4965", "EMP-3388", "EMP-3391", 1, "17:00", [
+        ("HNI-4941", "Statement copy asked for", "CUS-640", "waiting on customer", (2, "09:00"), (3, "16:00"))]),
+]
+
+
+def handovers(today: date) -> dict:
+    out = {}
+    for hid, by, to, back, clock, items in HANDOVERS:
+        out[hid] = {"id": hid, "from_employee": by, "to_employee": to, "handover_at": at(today, back, clock),
+                    "items": [{"id": iid, "subject": subj, "customer_id": cus, "state": state,
+                               "due_at": at(today, *due) if due else None,
+                               "last_contact_at": at(today, *last) if last else None}
+                              for iid, subj, cus, state, due, last in items]}
+    return {"su_handovers": out}
+
+
 def rules() -> dict:
     return {"su_rules": {rid: {"id": rid, "text": text} for rid, text in RULE_TEXT.items()}}
 
 
 def build_service(today: date) -> dict:
-    out = {**queues(today), **contact_log(today), **goodwill(today), **conversations(today), **templates(today), **rules(), "su_breach_reviews": {}, "su_repeat_analyses": {}}
+    out = {**queues(today), **contact_log(today), **goodwill(today), **conversations(today), **templates(today), **handovers(today), **rules(), "su_breach_reviews": {}, "su_repeat_analyses": {}}
     return out
 
 
@@ -345,7 +390,8 @@ def counts(d: dict) -> dict:
     return {"end-of-day queues": len(d.get("su_queue_days", {})), "contacts logged": len(d.get("su_contact_log", {})),
             "goodwill credits": len(d.get("su_goodwill_credits", {})),
             "conversations for a flag review": len(d.get("su_service_conversations", {})),
-            "template sets": len(d.get("su_template_sets", {}))}
+            "template sets": len(d.get("su_template_sets", {})),
+            "handovers": len(d.get("su_handovers", {}))}
 
 
 EVENTS: dict = {}

@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: handover
+      type: text
+      label: Handover, for example HND-4962
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_handover
+  title: Find the handover
+  kind: code
+  config:
+    language: python
+    code: "# Handover Note Preparation, Code step 1: the one handover in the message and the form. The same text as find_handover in step.py.\nimport re\n\nAUTHOR = \"Handover Note Preparation (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nHANDOVER_ID = r\"\\bHND-\\d{4}\\b\"\nMARKS = (\"done\", \"open\", \"overdue\", \"waiting on customer\", \"cannot tell\")\nPROPOSALS = ((\"cannot tell\", \"for the adviser taking over, the items with no time due first\"),\n             (\"overdue\", \"for the adviser taking over, the overdue items first\"),\n             (\"open\", \"for the adviser taking over, the open items by time due\"),\n             (\"waiting on customer\", \"for the adviser taking over, the items waiting on customers\"),\n             (None, \"for the adviser taking over, nothing left open\"))\nSHOWN = (\"overdue\", \"open\", \"waiting on customer\", \"cannot tell\")\nALL_CLEAR = \"Every item handed over was resolved before the handover.\"\nASKED_KEY = \"id\"\nSAVE_KEY = \"handover_id\"\nREAD_KEYS = (\"id\", \"from_employee\", \"to_employee\", \"handover_at\", \"items\", \"added_by_the_company\")\nWORKED_KEYS = (\"head_sentence\", \"rule_measures\", \"proposal_the_rules_give\")\nROW_KEY = \"item\"\nDECIDES = (\"The adviser taking over works the items in the proposal's order and the team leader decides any change of \"\n           \"owner; no item was changed.\")\nHEADING = \"Draft handover note. For the adviser taking over. No item changed.\"\nCOLUMNS = \"| # | Item | What the records show | Rule | Mark |\"\nSAVED = \"Saved: version %s of the handover note is saved as a draft. No item was changed.\"\n\n\ndef find_handover(message):\n    \"\"\"The one handover id the message names, as HND-4962, taken from anywhere in the message, so the bare id, a\n    sentence that holds it, \"handover: HND-4962\" and the form as JSON text all give it. No id, or two different ids,\n    stops the run.\"\"\"\n    found = set(re.findall(HANDOVER_ID, str(message or \"\").upper()))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one handover, for example HND-4962. It names %s. %s\"\n                         % (\", \".join(sorted(found)) if found else \"none\", NOTHING))\n    return found.pop()\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.handover: read both.\nmessage = r'''$trigger.message $trigger.handover'''\nprint(find_handover(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_handover_note
+  title: Read the handover
+  kind: tool
+  config:
+    args: '{"handover_id": "$n_find_the_handover.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_handover_note (support connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Handover Note Preparation, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nAUTHOR = \"Handover Note Preparation (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nHANDOVER_ID = r\"\\bHND-\\d{4}\\b\"\nMARKS = (\"done\", \"open\", \"overdue\", \"waiting on customer\", \"cannot tell\")\nPROPOSALS = ((\"cannot tell\", \"for the adviser taking over, the items with no time due first\"),\n             (\"overdue\", \"for the adviser taking over, the overdue items first\"),\n             (\"open\", \"for the adviser taking over, the open items by time due\"),\n             (\"waiting on customer\", \"for the adviser taking over, the items waiting on customers\"),\n             (None, \"for the adviser taking over, nothing left open\"))\nSHOWN = (\"overdue\", \"open\", \"waiting on customer\", \"cannot tell\")\nALL_CLEAR = \"Every item handed over was resolved before the handover.\"\nASKED_KEY = \"id\"\nSAVE_KEY = \"handover_id\"\nREAD_KEYS = (\"id\", \"from_employee\", \"to_employee\", \"handover_at\", \"items\", \"added_by_the_company\")\nWORKED_KEYS = (\"head_sentence\", \"rule_measures\", \"proposal_the_rules_give\")\nROW_KEY = \"item\"\nDECIDES = (\"The adviser taking over works the items in the proposal's order and the team leader decides any change of \"\n           \"owner; no item was changed.\")\nHEADING = \"Draft handover note. For the adviser taking over. No item changed.\"\nCOLUMNS = \"| # | Item | What the records show | Rule | Mark |\"\nSAVED = \"Saved: version %s of the handover note is saved as a draft. No item was changed.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standing a row holds, in the order the instructions set.\"\"\"\n    standings = [m[\"standing\"] for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n    return next(words for standing, words in PROPOSALS if standing is None or standing in standings)\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read, held to the one asked for and to the parts the review is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(ASKED_KEY):\n        raise SystemExit(\"The read did not come back as one record. %s %s\" % (_plain((case or {}).get(\"detail\", \"\")) if isinstance(case, dict) else \"\", NOTHING))\n    if asked_for and case.get(ASKED_KEY) != asked_for:\n        raise SystemExit(\"The message names %s and the record that was read is %s. %s\" % (asked_for, case.get(ASKED_KEY), NOTHING))\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get(\"added_by_the_company\") or {})]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the note is written from. %s\" % (case[ASKED_KEY], \", \".join(missing), NOTHING))\n    measures = case[\"added_by_the_company\"][\"rule_measures\"]\n    if not measures:\n        raise SystemExit(\"The read of %s gives no row. %s\" % (case[ASKED_KEY], NOTHING))\n    for m in measures:\n        if m.get(\"standing\") not in MARKS or not _plain(m.get(\"sentence\")) or not _plain(m.get(\"item\")):\n            raise SystemExit(\"The read of %s gives the row %s without a standing in the system's words and a sentence. %s\"\n                             % (case[ASKED_KEY], m.get(\"item\"), NOTHING))\n    if case[\"added_by_the_company\"][\"proposal_the_rules_give\"] != proposal(case):\n        raise SystemExit(\"The read of %s gives the proposal %r, and its rows give %r. %s\"\n                         % (case[ASKED_KEY], case[\"added_by_the_company\"][\"proposal_the_rules_give\"], proposal(case), NOTHING))\n    return case\n\n\ndef table_rows(case):\n    \"\"\"One row for each measure, in the system's order: the item, the system's sentence whole, the rule and the standing.\"\"\"\n    return [{ROW_KEY: _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m.get(\"rule\")),\n             \"mark\": m[\"standing\"]} for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n\n\ndef summary_lines(case):\n    \"\"\"The head sentence, the rows to look at (or the sentence that there is none) and who decides. The Saved line follows\n    once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    shown = [m for m in worked[\"rule_measures\"] if m[\"standing\"] in SHOWN]\n    lines = [worked[\"head_sentence\"]]\n    if shown:\n        lines.append(\" \".join(\"%s, %s: %s\" % (m[\"item\"], m[\"standing\"], m[\"sentence\"]) for m in shown))\n    else:\n        lines.append(ALL_CLEAR)\n    lines.append(DECIDES)\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of the save, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {SAVE_KEY: case[ASKED_KEY], \"rows\": table_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_handover_note}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_handover.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_handover_note
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"handover_id": "$n_find_the_handover.result", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_handover_note (support connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Handover Note Preparation, Code step 3: write the reply from the read and the saved draft. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nAUTHOR = \"Handover Note Preparation (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nHANDOVER_ID = r\"\\bHND-\\d{4}\\b\"\nMARKS = (\"done\", \"open\", \"overdue\", \"waiting on customer\", \"cannot tell\")\nPROPOSALS = ((\"cannot tell\", \"for the adviser taking over, the items with no time due first\"),\n             (\"overdue\", \"for the adviser taking over, the overdue items first\"),\n             (\"open\", \"for the adviser taking over, the open items by time due\"),\n             (\"waiting on customer\", \"for the adviser taking over, the items waiting on customers\"),\n             (None, \"for the adviser taking over, nothing left open\"))\nSHOWN = (\"overdue\", \"open\", \"waiting on customer\", \"cannot tell\")\nALL_CLEAR = \"Every item handed over was resolved before the handover.\"\nASKED_KEY = \"id\"\nSAVE_KEY = \"handover_id\"\nREAD_KEYS = (\"id\", \"from_employee\", \"to_employee\", \"handover_at\", \"items\", \"added_by_the_company\")\nWORKED_KEYS = (\"head_sentence\", \"rule_measures\", \"proposal_the_rules_give\")\nROW_KEY = \"item\"\nDECIDES = (\"The adviser taking over works the items in the proposal's order and the team leader decides any change of \"\n           \"owner; no item was changed.\")\nHEADING = \"Draft handover note. For the adviser taking over. No item changed.\"\nCOLUMNS = \"| # | Item | What the records show | Rule | Mark |\"\nSAVED = \"Saved: version %s of the handover note is saved as a draft. No item was changed.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as\n    {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one plain line, \"-\" where it is empty, and never starting with a dash otherwise.\"\"\"\n    text = _plain(value)\n    return text if text and not text.startswith(\"-\") else (text.lstrip(\"- \") or \"-\")\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standing a row holds, in the order the instructions set.\"\"\"\n    standings = [m[\"standing\"] for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n    return next(words for standing, words in PROPOSALS if standing is None or standing in standings)\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read, held to the one asked for and to the parts the review is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(ASKED_KEY):\n        raise SystemExit(\"The read did not come back as one record. %s %s\" % (_plain((case or {}).get(\"detail\", \"\")) if isinstance(case, dict) else \"\", NOTHING))\n    if asked_for and case.get(ASKED_KEY) != asked_for:\n        raise SystemExit(\"The message names %s and the record that was read is %s. %s\" % (asked_for, case.get(ASKED_KEY), NOTHING))\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get(\"added_by_the_company\") or {})]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the note is written from. %s\" % (case[ASKED_KEY], \", \".join(missing), NOTHING))\n    measures = case[\"added_by_the_company\"][\"rule_measures\"]\n    if not measures:\n        raise SystemExit(\"The read of %s gives no row. %s\" % (case[ASKED_KEY], NOTHING))\n    for m in measures:\n        if m.get(\"standing\") not in MARKS or not _plain(m.get(\"sentence\")) or not _plain(m.get(\"item\")):\n            raise SystemExit(\"The read of %s gives the row %s without a standing in the system's words and a sentence. %s\"\n                             % (case[ASKED_KEY], m.get(\"item\"), NOTHING))\n    if case[\"added_by_the_company\"][\"proposal_the_rules_give\"] != proposal(case):\n        raise SystemExit(\"The read of %s gives the proposal %r, and its rows give %r. %s\"\n                         % (case[ASKED_KEY], case[\"added_by_the_company\"][\"proposal_the_rules_give\"], proposal(case), NOTHING))\n    return case\n\n\ndef table_rows(case):\n    \"\"\"One row for each measure, in the system's order: the item, the system's sentence whole, the rule and the standing.\"\"\"\n    return [{ROW_KEY: _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m.get(\"rule\")),\n             \"mark\": m[\"standing\"]} for m in case[\"added_by_the_company\"][\"rule_measures\"]]\n\n\ndef summary_lines(case):\n    \"\"\"The head sentence, the rows to look at (or the sentence that there is none) and who decides. The Saved line follows\n    once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    shown = [m for m in worked[\"rule_measures\"] if m[\"standing\"] in SHOWN]\n    lines = [worked[\"head_sentence\"]]\n    if shown:\n        lines.append(\" \".join(\"%s, %s: %s\" % (m[\"item\"], m[\"standing\"], m[\"sentence\"]) for m in shown))\n    else:\n        lines.append(ALL_CLEAR)\n    lines.append(DECIDES)\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of the save, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {SAVE_KEY: case[ASKED_KEY], \"rows\": table_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The support system did not say that the note of %s was saved. No reply was written. %s\"\n                         % (case[ASKED_KEY], _plain((saved or {}).get(\"message\", \"\")) if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k in (\"rows\", \"proposal\", \"summary\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved note of %s, version %s, does not hold the note that was built. No reply was \"\n                         \"written. Read the drafts saved on it before relying on any of them.\" % (case[ASKED_KEY], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [SAVED % draft[\"version\"], \"\", HEADING, \"\", COLUMNS, \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[ROW_KEY], r[\"what_the_records_show\"], r[\"rule\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_handover_note}}\nsaved = {{n_save_handover_note}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_handover
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_handover
+  target: n_get_handover_note
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_handover_note
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_handover_note
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_handover_note
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
