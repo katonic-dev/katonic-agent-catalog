@@ -20,6 +20,7 @@ on:
       - "banking/agents/**"
       - "demo-bank/tools/workflows/**"
       - "hr/agents/**"
+      - "finance/agents/**"
       - ".github/workflows/demo-operator-tests.yml"
   pull_request:
     paths:
@@ -39,6 +40,7 @@ on:
       - "banking/agents/**"
       - "demo-bank/tools/workflows/**"
       - "hr/agents/**"
+      - "finance/agents/**"
 
 permissions:
   contents: read

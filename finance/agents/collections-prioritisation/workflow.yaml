@@ -20,7 +20,7 @@ form:
   - {id: entity, label: Entity, kind: choice, choices: ["all three entities", "Tarnwell Manufacturing (ENT-1)", "Tarnwell Distribution (ENT-2)", "Tarnwell Services (ENT-3)"], required: true}
   # The clock writes today. The credit controller writes today, or a day as day, short month and year such as
   # 23 Nov 2026, to have an earlier day worked out. A letter is sent only for today's list.
-  - {id: list_date, label: Day (today, or a day such as 15 Jan 2027), kind: text, required: true, example: 15 Jan 2027}
+  - {id: list_date, label: "Day (today, or a day such as 15 Jan 2027)", kind: text, required: true, example: 15 Jan 2027}
 message: "Prepare the collections list for {{entity}} for {{list_date}}."   # what the Request step receives: the message the tests send
 steps:
   - id: approval
