@@ -22,6 +22,7 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 2 | [Scholarship Eligibility Assessment](agents/scholarship-eligibility-assessment/) | Assesses a scholarship application against the award's criteria and drafts the assessment | Workflow, api |
 | | **Registry and academic** | | |
 | 3 | [Student Attendance Exception Review](agents/attendance-exception-review/) | For a month, every monitored student's attendance against the attendance rules, with the thresholds the system works out | Workflow, api |
+| 4 | [Assessment Extension Request Review](agents/extension-request-review/) | Reads an extension request against the extension rules and the evidence given, and drafts the recommendation | Workflow, api |
 
 ## How an agent reaches the university's systems
 

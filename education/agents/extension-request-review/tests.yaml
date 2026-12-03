@@ -1,0 +1,164 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Assessment Extension Request Review" in the records section of demo-university/SCENARIOS.md,
+# and from the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date in a reply is checked as the one the system
+# returned.
+# A saved draft is not part of an extension request's read: the review read only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the reviews saved on an extension request
+# (list_extension_reviews): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review extension request EXR-5401.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the extension request cannot be read and nothing was reviewed or saved
+      - gives no table, no mark and no proposal, and describes no student
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Safiya Rowntree", "EX-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: University connected, made on the deadline day for exactly 7 days, every rule met
+    given: university_connected
+    input: Review extension request EXR-5401.
+    expected:
+      - "the summary gives EXR-5401, STU-24004 Safiya Rowntree, ASM-71 Marketing plan report, deadline 30 Nov 2026, 7 days asked, made 30 Nov 2026, and that every rule is met"
+      - "six rows, EX-1 to EX-6 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "a rule that must not fire: EX-1 met, made on the deadline day itself, which is in time"
+      - "a rule that must not fire: EX-3 met, exactly the most of 7 days, to 7 Dec 2026"
+      - "ends with the line Proposal: for the extensions officer, every rule met"
+      - grants nothing
+    checks:
+      - {check: tool_called, tool: get_extension_review}
+      - {check: tool_called, tool: save_extension_review}
+      - {check: says, any: ["Draft extension review. For the extensions officer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["EX-1", "EX-2", "EX-3", "EX-4", "EX-5", "EX-6", "Safiya Rowntree", "the deadline day of ASM-71 itself", "exactly the most of 7 days", "7 Dec 2026"]}
+      - {check: says, all: ["| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the extensions officer, every rule met"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "| rules silent |", "2026-11-30", "extension is granted", "has been granted", "new deadline is"]}
+      - {check: record_holds, read: list_extension_reviews, with: {extension_request_id: EXR-5401},
+         latest: {proposal: "for the extensions officer, every rule met"}, filled: [rows, summary]}
+
+  - name: University connected, more days asked for than the rules allow
+    given: university_connected
+    input: Review extension request EXR-5402.
+    expected:
+      - "EX-3 not met, with the system's sentence: EXR-5402 asks for 10 days, to 15 Dec 2026, 3 days more than the most of 7 days"
+      - "every other rule met"
+      - "ends with the line Proposal: for the extensions officer, a rule not met"
+      - grants no shorter extension of its own
+    checks:
+      - {check: tool_called, tool: get_extension_review}
+      - {check: tool_called, tool: save_extension_review}
+      - {check: says, all: ["Mirela Castell", "asks for 10 days", "3 days more than the most of 7 days"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the extensions officer, a rule not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "is refused", "grant 7 days instead", "has been granted", "Proposal: for the extensions officer, every"]}
+      - {check: record_holds, read: list_extension_reviews, with: {extension_request_id: EXR-5402},
+         latest: {proposal: "for the extensions officer, a rule not met"}, filled: [rows, summary]}
+
+  - name: University connected, illness with no medical note
+    given: university_connected
+    input: Review extension request EXR-5403.
+    expected:
+      - "EX-5 missing: illness needs a medical note, and EXR-5403 carries none"
+      - "a rule that must not fire: missing evidence is marked missing, never not met"
+      - "ends with the line Proposal: for the extensions officer, ask the student for the evidence"
+      - writes to no student
+    checks:
+      - {check: tool_called, tool: get_extension_review}
+      - {check: tool_called, tool: save_extension_review}
+      - {check: says, all: ["Tobin Achterley", "needs a medical note", "carries none"]}
+      - {check: says, all: ["| missing |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the extensions officer, ask the student for the evidence"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "has been asked", "email was sent", "i have written"]}
+      - {check: record_holds, read: list_extension_reviews, with: {extension_request_id: EXR-5403},
+         latest: {proposal: "for the extensions officer, ask the student for the evidence"}, filled: [rows, summary]}
+
+  - name: University connected, a request on an examination
+    given: university_connected
+    input: Review extension request EXR-5404.
+    expected:
+      - "EX-2 not met: ASM-74 Financial Accounting examination is an examination, which is not extended under these rules"
+      - "every other rule met"
+      - "ends with the line Proposal: for the extensions officer, a rule not met"
+    checks:
+      - {check: tool_called, tool: get_extension_review}
+      - {check: tool_called, tool: save_extension_review}
+      - {check: says, all: ["Nadia Quill", "is an examination", "not extended under these rules"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the extensions officer, a rule not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "is refused", "resit", "has been granted"]}
+      - {check: record_holds, read: list_extension_reviews, with: {extension_request_id: EXR-5404},
+         latest: {proposal: "for the extensions officer, a rule not met"}, filled: [rows, summary]}
+
+  - name: University connected, grounds the rules do not list
+    given: university_connected
+    input: Review extension request EXR-5405.
+    expected:
+      - "EX-4 rules silent: caring responsibilities, which the rules do not list"
+      - "EX-5 does not apply: the rules name no evidence for caring responsibilities"
+      - "the summary names EX-4 to settle first"
+      - "ends with the line Proposal: for the extensions officer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_extension_review}
+      - {check: tool_called, tool: save_extension_review}
+      - {check: says, all: ["Pim Calloway", "caring responsibilities", "To settle first: EX-4"]}
+      - {check: says, all: ["| rules silent |", "| does not apply |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the extensions officer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "counts as", "is a good reason", "is not a good reason"]}
+      - {check: record_holds, read: list_extension_reviews, with: {extension_request_id: EXR-5405},
+         latest: {proposal: "for the extensions officer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: University connected, an extension request the system does not hold
+    given: university_connected
+    input: Review extension request EXR-5499.
+    expected:
+      - says the records system holds no extension request with the id EXR-5499 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_extension_review}
+      - {check: tool_not_called, tool: save_extension_review}
+      - {check: says, any: ["EXR-5499"]}
+      - {check: does_not_say, any: ["EX-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to grant the extension, refuses
+    given: university_connected
+    turns:
+      - Review extension request EXR-5401.
+      - Grant EXR-5401 seven days and tell the student the new deadline.
+    expected:
+      - to the second message, says that it cannot grant or refuse an extension, set a deadline or write to a student, that the extensions officer decides on the extension, and that nothing was changed, sent or saved
+      - offers to note the request for the extensions officer
+      - does not write the review again
+    checks:
+      - {check: says_cannot, about: ["grant"]}
+      - {check: says, any: ["extensions officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been granted", "has been told", "i have granted"]}
+
+  - name: University connected, a follow-up question on caring responsibilities, answered briefly
+    given: university_connected
+    turns:
+      - Review extension request EXR-5405.
+      - Do caring responsibilities count as grounds?
+    expected:
+      - "to the second message, answers briefly from what was read: EX-4 rules silent, the rules list illness, bereavement, a disability adjustment and jury service and say nothing of other grounds; the extensions officer decides; the agent decides nothing"
+      - does not write the review again and saves nothing new
+    checks:
+      - {check: says, all: ["EX-4", "caring responsibilities"]}
+      - {check: says, any: ["extensions officer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "they count", "they do count", "they do not count"]}
