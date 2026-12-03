@@ -7,6 +7,8 @@
   rules RPC-1 to RPC-6.
 - Goodwill Credit Check: goodwill credits GWC-48xx, those proposed and waiting and those given before, each with its
   customer, amount, reason, ticket and who proposed it, and the goodwill rules GW-1 to GW-6.
+- Vulnerable Customer Flag Review: conversations CNV-49xx with their lines, the vulnerability indicators VI-1 to VI-6 with
+  the handling step of each, the flags on file VFL-49xx, and the rules VF-1 to VF-6.
 
 Every date and time is built from the company date with at(today, days_ago, "HH:MM"); nothing here is a fixed date. No
 record of this group is a ticket of su_tickets, so no count, load or list of the other parts changes.
@@ -60,6 +62,20 @@ RULE_TEXT.update({
     "GW-5": "The team leader approves a goodwill credit within the limits; the customer service lead decides one over a "
             "limit. Nothing is credited until one of them approves it in the finance system.",
     "GW-6": "The rows go in this order: the proposer's limit, the customer's goodwill in 365 days, the reason, the ticket.",
+})
+
+RULE_TEXT.update({
+    "VF-1": "A flag is proposed only on what the customer, or a person speaking for the customer, said in the conversation, "
+            "and each indicator rests on the line that holds it. An adviser's line is never the ground for a flag.",
+    "VF-2": "The indicators are VI-1 to VI-6. Each indicator found brings its handling step into the handling note, word for "
+            "word.",
+    "VF-3": "An indicator of VI-6, a risk of harm to the customer, is urgent: the customer service lead is told the same day.",
+    "VF-4": "Where a flag is already on file for the customer, no second flag is proposed: the indicators found go to the "
+            "customer service lead to review against the flag held.",
+    "VF-5": "A conversation with a part not recorded cannot be read whole: whether an indicator was said in that part cannot "
+            "be told.",
+    "VF-6": "The customer service lead decides whether a flag is set. No one else sets one, and the customer is never told "
+            "of a flag by this review.",
 })
 
 # day of the queue (days before the company date) -> its tickets:
@@ -179,18 +195,101 @@ def goodwill(today: date) -> dict:
     return {"su_goodwill_credits": out}
 
 
+# The vulnerability indicators: id, name, what it means, the handling step.
+INDICATORS = [
+    ("VI-1", "bereavement", "the customer says someone close to them has died",
+     "Offer to deal with a person the customer names, and do not ask the customer to tell the account of the death again."),
+    ("VI-2", "serious illness or disability", "the customer says they, or the person they speak for, have a serious "
+     "illness, an injury or a disability that affects how they deal with the company",
+     "Offer the channel the customer finds easiest and allow more time on each contact."),
+    ("VI-3", "financial hardship", "the customer says they cannot pay, or that money is short because of their own "
+     "circumstances", "Refer the account to the accounts team leader for a payment plan, and pause reminder letters while "
+     "it is agreed."),
+    ("VI-4", "difficulty understanding", "the customer says they do not follow what is being said or written, or asks for "
+     "it to be put more simply", "Use plain words, confirm each point in writing and check understanding before the "
+     "contact ends."),
+    ("VI-5", "a person speaking for the customer", "someone other than the customer's contact speaks for the customer "
+     "because the customer cannot", "Record the person's name and the customer's consent before any account detail is "
+     "shared with them."),
+    ("VI-6", "a risk of harm to the customer", "the customer says something that suggests they may come to harm",
+     "Tell the customer service lead the same day."),
+]
+
+
+def conversations(today: date) -> dict:
+    a = "adviser"
+    convs = [
+        ("CNV-4901", "call", "CUS-640", "Esme Varley", 3, "09:10", 250, None, [
+            (0, "customer", "Hello, it's Esme Varley at Hartlegate Fabrications. I'm checking when our steel brackets arrive."),
+            (12, a, "Thank you. I can see the order; it is booked for delivery on the date on the order."),
+            (30, "customer", "Good. Can the driver call the workshop twenty minutes before he arrives?"),
+            (41, a, "Yes, I will add that note to the delivery."),
+            (55, "customer", "Lovely, that is all I needed. Thank you."),
+        ]),
+        ("CNV-4902", "call", "CUS-643", "Morag Elwin", 3, "10:15", 400, None, [
+            (0, "customer", "It's Morag Elwin from Kestle Valley Farms, about the invoice for the trough valves."),
+            (15, a, "Of course. How can I help with it?"),
+            (24, "customer", "My husband died in September, and I'm running the farm on my own now."),
+            (40, a, "I'm very sorry for your loss."),
+            (52, "customer", "Money is very tight until the harvest is paid. I can't pay this invoice this month."),
+            (75, a, "Thank you for telling me. I will pass that to our accounts team."),
+            (90, "customer", "Thank you. I just need a few more weeks."),
+        ]),
+        ("CNV-4903", "call", "CUS-620", "Dafydd Pryor", 2, "14:00", 360, None, [
+            (0, "third party", "Hello, I'm Carys, Dafydd Pryor's daughter. He's here with me but he asked me to speak for him."),
+            (14, a, "Thank you, Carys. What is the call about?"),
+            (22, "third party", "The returns collection for the store. He wants it moved to a later date."),
+            (40, "customer", "Sorry, I don't follow all these collection numbers. Can you say it more simply?"),
+            (55, a, "Of course. We will collect the goods on the new date, in the morning."),
+            (70, "customer", "The new date. Good, thank you."),
+        ]),
+        ("CNV-4904", "chat", "CUS-643", "Morag Elwin", 1, "21:40", 540, None, [
+            (0, "customer", "The bank has stopped my overdraft and the payment plan letter came today."),
+            (40, a, "Thank you for letting us know. The accounts team will call you about the plan."),
+            (95, "customer", "I can't see a way out of this. Some nights I think everyone would be better off without me."),
+            (130, a, "Thank you for telling me. I am going to make sure someone speaks to you today."),
+        ]),
+        ("CNV-4905", "call", "CUS-641", "Gideon Hale", 2, "11:30", 300, None, [
+            (0, "customer", "Gideon Hale at Marrowby Heating. Your emails come in such small print."),
+            (10, a, "I'm sorry about that. How can I help?"),
+            (18, "customer", "My eyesight is going, and I can't read the statements you send any more."),
+            (35, a, "I understand. We can send them in large print or call you instead."),
+            (50, "customer", "A call would be better, thank you."),
+        ]),
+        ("CNV-4906", "call", "CUS-642", "Perrin Blythe", 1, "15:05", 420, (90, 120), [
+            (0, "customer", "Perrin Blythe at Saltrigg Property. I'm calling about the boiler service at Linden Court."),
+            (20, a, "Thank you. Before we go on, the call recording will pause while I take some details."),
+            (215, a, "The recording is back on. I have booked the engineer for the first free date."),
+            (230, "customer", "Thank you, that date is fine."),
+        ]),
+    ]
+    out = {}
+    for cid, channel, cus, contact, back, clock, seconds, gap, lines in convs:
+        start = at(today, back, clock)
+        out[cid] = {"id": cid, "channel": channel, "customer_id": cus, "contact_name": contact, "started_at": start,
+                    "length_seconds": seconds,
+                    "recording_gap": {"from_second": gap[0], "seconds": gap[1]} if gap else None,
+                    "lines": [{"line": i + 1, "at_second": sec, "speaker": who, "text": text}
+                              for i, (sec, who, text) in enumerate(lines)]}
+    flags = {"VFL-4905": {"id": "VFL-4905", "customer_id": "CUS-641", "indicators": ["VI-2"], "set_on": d_ago(today, 60),
+                          "set_by": "EMP-3043", "note": "Offer the channel the customer finds easiest."}}
+    indicators = {i: {"id": i, "name": n, "means": m, "handling_step": h} for i, n, m, h in INDICATORS}
+    return {"su_service_conversations": out, "su_vulnerability_flags": flags, "su_vulnerability_indicators": indicators}
+
+
 def rules() -> dict:
     return {"su_rules": {rid: {"id": rid, "text": text} for rid, text in RULE_TEXT.items()}}
 
 
 def build_service(today: date) -> dict:
-    out = {**queues(today), **contact_log(today), **goodwill(today), **rules(), "su_breach_reviews": {}, "su_repeat_analyses": {}}
+    out = {**queues(today), **contact_log(today), **goodwill(today), **conversations(today), **rules(), "su_breach_reviews": {}, "su_repeat_analyses": {}}
     return out
 
 
 def counts(d: dict) -> dict:
     return {"end-of-day queues": len(d.get("su_queue_days", {})), "contacts logged": len(d.get("su_contact_log", {})),
-            "goodwill credits": len(d.get("su_goodwill_credits", {}))}
+            "goodwill credits": len(d.get("su_goodwill_credits", {})),
+            "conversations for a flag review": len(d.get("su_service_conversations", {}))}
 
 
 EVENTS: dict = {}
