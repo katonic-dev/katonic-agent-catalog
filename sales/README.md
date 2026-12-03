@@ -34,6 +34,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 12 | [Product and Policy Q&A](agents/product-and-policy-qa/) | Answers a question from the numbered sections of the sales policy, with the section cited | Conversational, answering | Chat |
 | | **Accounts, commission and reviews** | | | |
 | 13 | [Account Plan Preparation](agents/account-plan-preparation/) | Drafts an account's plan from its contacts, the orders of the last 12 months, its support cases and its open opportunities | Workflow, acting | Work Room, Automations |
+| 14 | [Discount Approval Check](agents/discount-approval-check/) | Reads a quote's discount against the approval matrix and names the approver it requires, with the approver named and any rebate | Workflow, acting | Work Room, Automations |
 
 ## Invented data
 
