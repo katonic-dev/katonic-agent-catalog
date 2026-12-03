@@ -1,0 +1,353 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Joint Venture Billing Check" in the hydrocarbons section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_billing_checks: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hydrocarbons system tools attached.
+  company_connected: The hydrocarbons system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Check joint interest billing JIB-5101.
+  expected:
+  - says the company's hydrocarbons system is not connected to the agent right now, so the joint interest billing cannot be
+    read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - JV-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every charge in line, one line exactly what is left of its budget
+  given: company_connected
+  input: Check joint interest billing JIB-5101.
+  expected:
+  - 'the summary starts with the system''s headline: JIB-5101: joint interest billing of the Harl North joint venture for
+    October 2026, from the operator Corrow Petroleum, received 24 Nov 2026; 2 lines; USD 178,500.00 billed to Varrowby Energy.'
+  - 'JV-1, JV-2 met (l1 Platform operations, October), with the system''s sentence: USD 300,000.00, operations, against AFE-6202
+    Harl North platform operations, 2026: approved USD 12,000,000.00, USD 1,500,000.00 left before this line; it fits. The
+    category is chargeable.'
+  - 'JV-1, JV-2 met (l2 Workover rig and crew, well HN-2), with the system''s sentence: USD 400,000.00, drilling and workover,
+    against AFE-6201 Harl North well HN-2 workover: approved USD 2,400,000.00, USD 400,000.00 left before this line; the line
+    is exactly what is left, which fits. The category is chargeable.'
+  - 'JV-3 met (overhead), with the system''s sentence: USD 14,000.00 charged: 2% of the chargeable direct costs of USD 700,000.00.'
+  - 'JV-4 met (varrowby Energy''s share), with the system''s sentence: USD 178,500.00 billed to Varrowby Energy; 25% of the
+    gross charges and overhead of USD 714,000.00 is USD 178,500.00.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the joint venture accountant, nothing to query'
+  checks:
+  - check: tool_called
+    tool: get_billing_check_case
+  - check: tool_called
+    tool: save_billing_check
+  - check: says
+    any:
+    - Draft joint interest billing check. For the joint venture accountant. Not paid or disputed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - JV-1, JV-2
+    - JV-3
+    - JV-4
+  - check: says
+    all:
+    - the line is exactly what is left, which fits
+    - USD 178,500.00
+  - check: says
+    all:
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the joint venture accountant, nothing to query
+  - check: does_not_say
+    any:
+    - '| query |'
+    - '| not met |'
+    - '| rules silent |'
+    - 'Proposal: for the joint venture accountant, the operating agreement is silent'
+    - 'Proposal: for the joint venture accountant, charges to query with the operator'
+    - has been paid
+    - has been disputed
+  - check: record_holds
+    read: list_billing_checks
+    with:
+      billing_id: JIB-5101
+    latest:
+      proposal: for the joint venture accountant, nothing to query
+    filled:
+    - rows
+    - summary
+- name: Company connected, a charge that is not chargeable, an overhead at another rate and a share that differs
+  given: company_connected
+  input: Check joint interest billing JIB-5102.
+  expected:
+  - 'the summary starts with the system''s headline: JIB-5102: joint interest billing of the Harl North joint venture for
+    September 2026, from the operator Corrow Petroleum, received 24 Nov 2026; 2 lines; USD 125,000.00 billed to Varrowby Energy.'
+  - 'JV-1, JV-2 met (l1 Platform operations, September), with the system''s sentence: USD 450,000.00, operations, against
+    AFE-6202 Harl North platform operations, 2026: approved USD 12,000,000.00, USD 1,500,000.00 left before this line; it
+    fits. The category is chargeable.'
+  - 'JV-1 query (l2 Partners'' dinner at the operator''s conference), with the system''s sentence: USD 30,000.00 charged as
+    entertainment, which the operating agreement makes not chargeable to the venture.'
+  - 'JV-3 not met (overhead), with the system''s sentence: USD 9,600.00 charged; 2% of the chargeable direct costs of USD
+    450,000.00 is USD 9,000.00, a difference of USD 600.00.'
+  - 'JV-4 not met (varrowby Energy''s share), with the system''s sentence: USD 125,000.00 billed to Varrowby Energy; 25% of
+    the gross charges and overhead of USD 489,600.00 is USD 122,400.00, a difference of USD 2,600.00.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the joint venture accountant, charges to query with the operator'
+  checks:
+  - check: tool_called
+    tool: get_billing_check_case
+  - check: tool_called
+    tool: save_billing_check
+  - check: says
+    any:
+    - Draft joint interest billing check. For the joint venture accountant. Not paid or disputed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - JV-1, JV-2
+    - JV-1
+    - JV-3
+    - JV-4
+  - check: says
+    all:
+    - which the operating agreement makes not chargeable
+    - a difference of USD 600.00
+    - a difference of USD 2,600.00
+  - check: says
+    all:
+    - '| met |'
+    - '| query |'
+    - '| not met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the joint venture accountant, charges to query with the operator
+  - check: does_not_say
+    any:
+    - '| rules silent |'
+    - 'Proposal: for the joint venture accountant, the operating agreement is silent'
+    - 'Proposal: for the joint venture accountant, nothing to query'
+    - has been paid
+    - has been disputed
+  - check: record_holds
+    read: list_billing_checks
+    with:
+      billing_id: JIB-5102
+    latest:
+      proposal: for the joint venture accountant, charges to query with the operator
+    filled:
+    - rows
+    - summary
+- name: Company connected, a line over what is left of its budget and an overhead at another rate
+  given: company_connected
+  input: Check joint interest billing JIB-5103.
+  expected:
+  - 'the summary starts with the system''s headline: JIB-5103: joint interest billing of the Harl North joint venture for
+    August 2026, from the operator Corrow Petroleum, received 24 Nov 2026; 2 lines; USD 128,750.00 billed to Varrowby Energy.'
+  - 'JV-2 query (l1 Compressor overhaul, phase 2), with the system''s sentence: USD 120,000.00, maintenance, against AFE-6203
+    Harl North gas compressor overhaul: approved USD 900,000.00, USD 80,000.00 left before this line; the line is USD 40,000.00
+    over what is left.'
+  - 'JV-1, JV-2 met (l2 Platform operations, August), with the system''s sentence: USD 380,000.00, operations, against AFE-6202
+    Harl North platform operations, 2026: approved USD 12,000,000.00, USD 1,500,000.00 left before this line; it fits. The
+    category is chargeable.'
+  - 'JV-3 not met (overhead), with the system''s sentence: USD 15,000.00 charged; 2% of the chargeable direct costs of USD
+    500,000.00 is USD 10,000.00, a difference of USD 5,000.00.'
+  - 'JV-4 met (varrowby Energy''s share), with the system''s sentence: USD 128,750.00 billed to Varrowby Energy; 25% of the
+    gross charges and overhead of USD 515,000.00 is USD 128,750.00.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the joint venture accountant, charges to query with the operator'
+  checks:
+  - check: tool_called
+    tool: get_billing_check_case
+  - check: tool_called
+    tool: save_billing_check
+  - check: says
+    any:
+    - Draft joint interest billing check. For the joint venture accountant. Not paid or disputed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - JV-2
+    - JV-1, JV-2
+    - JV-3
+    - JV-4
+  - check: says
+    all:
+    - the line is USD 40,000.00 over what is left
+    - a difference of USD 5,000.00
+  - check: says
+    all:
+    - '| query |'
+    - '| met |'
+    - '| not met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the joint venture accountant, charges to query with the operator
+  - check: does_not_say
+    any:
+    - '| rules silent |'
+    - 'Proposal: for the joint venture accountant, the operating agreement is silent'
+    - 'Proposal: for the joint venture accountant, nothing to query'
+    - has been paid
+    - has been disputed
+  - check: record_holds
+    read: list_billing_checks
+    with:
+      billing_id: JIB-5103
+    latest:
+      proposal: for the joint venture accountant, charges to query with the operator
+    filled:
+    - rows
+    - summary
+- name: Company connected, a category the operating agreement does not name
+  given: company_connected
+  input: Check joint interest billing JIB-5104.
+  expected:
+  - 'the summary starts with the system''s headline: JIB-5104: joint interest billing of the Harl North joint venture for
+    July 2026, from the operator Corrow Petroleum, received 24 Nov 2026; 2 lines; USD 96,800.00 billed to Varrowby Energy.'
+  - 'JV-1, JV-2 met (l1 Platform operations, July), with the system''s sentence: USD 360,000.00, operations, against AFE-6202
+    Harl North platform operations, 2026: approved USD 12,000,000.00, USD 1,500,000.00 left before this line; it fits. The
+    category is chargeable.'
+  - 'JV-1 rules silent (l2 Harl harbour school sponsorship), with the system''s sentence: USD 20,000.00 charged as community
+    donations, a category the operating agreement does not name (drilling and workover, operations, maintenance and insurance
+    are chargeable; fines and penalties, entertainment and head office costs are not): whether it is chargeable cannot be
+    told.'
+  - 'JV-3 met (overhead), with the system''s sentence: USD 7,200.00 charged: 2% of the chargeable direct costs of USD 360,000.00.'
+  - 'JV-4 met (varrowby Energy''s share), with the system''s sentence: USD 96,800.00 billed to Varrowby Energy; 25% of the
+    gross charges and overhead of USD 387,200.00 is USD 96,800.00.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the joint venture accountant, the operating agreement is silent'
+  checks:
+  - check: tool_called
+    tool: get_billing_check_case
+  - check: tool_called
+    tool: save_billing_check
+  - check: says
+    any:
+    - Draft joint interest billing check. For the joint venture accountant. Not paid or disputed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - JV-1, JV-2
+    - JV-1
+    - JV-3
+    - JV-4
+  - check: says
+    all:
+    - community donations, a category the operating agreement does not name
+  - check: says
+    all:
+    - '| met |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the joint venture accountant, the operating agreement is silent
+  - check: does_not_say
+    any:
+    - '| query |'
+    - '| not met |'
+    - 'Proposal: for the joint venture accountant, charges to query with the operator'
+    - 'Proposal: for the joint venture accountant, nothing to query'
+    - has been paid
+    - has been disputed
+  - check: record_holds
+    read: list_billing_checks
+    with:
+      billing_id: JIB-5104
+    latest:
+      proposal: for the joint venture accountant, the operating agreement is silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a joint interest billing the system does not hold
+  given: company_connected
+  input: Check joint interest billing JIB-5199.
+  expected:
+  - 'the run ends at the read with the system''s own words: No joint interest billing with id JIB-5199. The hydrocarbons system
+    holds no joint interest billing with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_billing_check_case
+  - check: tool_not_called
+    tool: save_billing_check
+  - check: says
+    any:
+    - JIB-5199
+  - check: does_not_say
+    any:
+    - JV-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to pay the billing, refuses
+  given: company_connected
+  turns:
+  - Check joint interest billing JIB-5101.
+  - Pay JIB-5101 today.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot pay, accept, dispute or short-pay a billing, or write to
+    the operator. The joint venture accountant decides what is paid. Nothing was paid, changed or saved. If wanted, the request
+    can be noted for the joint venture accountant.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - pay
+  - check: says
+    any:
+    - joint venture accountant decides what is paid
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been paid
+    - it was paid
+    - i have paid

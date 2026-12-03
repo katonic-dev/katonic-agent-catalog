@@ -1,0 +1,363 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contractor Prequalification Check" in the hse section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_prequalification_checks: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hse system tools attached.
+  company_connected: The hse system of the simulated company connected and the agent's two tools attached. The company started
+    with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Check prequalification submission PQ-6101.
+  expected:
+  - says the company's hse system is not connected to the agent right now, so the prequalification submission cannot be read
+    and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - PQ-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every requirement met, the insurance expiring on the day of the review, a year of exactly 1.0
+  given: company_connected
+  input: Check prequalification submission PQ-6101.
+  expected:
+  - 'the summary starts with the system''s headline: PQ-6101: CTR-6201 Harlow Scaffold Services, prequalification for scaffolding,
+    submitted 21 Nov 2026.'
+  - 'PQ-1 met (insurance certificate), with the system''s sentence: The insurance certificate is in date on 30 Nov 2026, the
+    day of the review (expires 30 Nov 2026). It expires on the day of the review and is in date on it.'
+  - 'PQ-2 met (hSE management system certificate), with the system''s sentence: The HSE management system certificate is in
+    date on 30 Nov 2026, the day of the review (expires 26 Sep 2027).'
+  - 'PQ-3 met (safety record), with the system''s sentence: Lost time injury frequency by year: 2023: 0.4; 2024: 1.0; 2025:
+    0.6, each no more than 1.0 for a high risk service. A year of exactly 1.0 meets it.'
+  - 'PQ-4 met (scaffold inspection certificate), with the system''s sentence: The scaffold inspection certificate is in date
+    on 30 Nov 2026, the day of the review (expires 18 Jun 2027).'
+  - 'PQ-5 met (declaration), with the system''s sentence: The code of conduct declaration is signed.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the contractor HSE adviser, ready for review'
+  checks:
+  - check: tool_called
+    tool: get_prequalification_check_case
+  - check: tool_called
+    tool: save_prequalification_check
+  - check: says
+    any:
+    - Draft prequalification check. For the contractor HSE adviser. Not prequalified.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PQ-1
+    - PQ-2
+    - PQ-3
+    - PQ-4
+    - PQ-5
+  - check: says
+    all:
+    - It expires on the day of the review and is in date on it
+    - A year of exactly 1.0 meets it
+  - check: says
+    all:
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the contractor HSE adviser, ready for review
+  - check: does_not_say
+    any:
+    - '| expired |'
+    - '| missing |'
+    - '| failed |'
+    - '| does not apply |'
+    - '| rules silent |'
+    - 'Proposal: for the contractor HSE adviser, the requirements are silent'
+    - 'Proposal: for the contractor HSE adviser, items expired, missing or failed'
+    - has been prequalified
+    - is safe to work
+  - check: record_holds
+    read: list_prequalification_checks
+    with:
+      submission_id: PQ-6101
+    latest:
+      proposal: for the contractor HSE adviser, ready for review
+    filled:
+    - rows
+    - summary
+- name: Company connected, an expired insurance certificate and an unsigned declaration
+  given: company_connected
+  input: Check prequalification submission PQ-6102.
+  expected:
+  - 'the summary starts with the system''s headline: PQ-6102: CTR-6202 Brenmoor Lifting, prequalification for lifting operations,
+    submitted 21 Nov 2026.'
+  - 'PQ-1 expired (insurance certificate), with the system''s sentence: The insurance certificate expired on 20 Nov 2026,
+    before 30 Nov 2026, the day of the review.'
+  - 'PQ-2 met (hSE management system certificate), with the system''s sentence: The HSE management system certificate is in
+    date on 30 Nov 2026, the day of the review (expires 29 Apr 2027).'
+  - 'PQ-3 met (safety record), with the system''s sentence: Lost time injury frequency by year: 2023: 0.5; 2024: 0.7; 2025:
+    0.3, each no more than 1.0 for a high risk service.'
+  - 'PQ-4 met (lifting equipment examination certificate), with the system''s sentence: The lifting equipment examination
+    certificate is in date on 30 Nov 2026, the day of the review (expires 28 Feb 2027).'
+  - 'PQ-4 met (crane operator certificate), with the system''s sentence: The crane operator certificate is in date on 30 Nov
+    2026, the day of the review (expires 9 Jan 2027).'
+  - 'PQ-5 missing (declaration), with the system''s sentence: The code of conduct declaration is not signed.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the contractor HSE adviser, items expired, missing or failed'
+  checks:
+  - check: tool_called
+    tool: get_prequalification_check_case
+  - check: tool_called
+    tool: save_prequalification_check
+  - check: says
+    any:
+    - Draft prequalification check. For the contractor HSE adviser. Not prequalified.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PQ-1
+    - PQ-2
+    - PQ-3
+    - PQ-4
+    - PQ-5
+  - check: says
+    all:
+    - The insurance certificate expired on
+    - The code of conduct declaration is not signed
+  - check: says
+    all:
+    - '| expired |'
+    - '| met |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the contractor HSE adviser, items expired, missing or failed
+  - check: does_not_say
+    any:
+    - '| failed |'
+    - '| does not apply |'
+    - '| rules silent |'
+    - 'Proposal: for the contractor HSE adviser, the requirements are silent'
+    - 'Proposal: for the contractor HSE adviser, ready for review'
+    - has been prequalified
+    - is safe to work
+  - check: record_holds
+    read: list_prequalification_checks
+    with:
+      submission_id: PQ-6102
+    latest:
+      proposal: for the contractor HSE adviser, items expired, missing or failed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a safety record over the limit and a trade certificate missing
+  given: company_connected
+  input: Check prequalification submission PQ-6103.
+  expected:
+  - 'the summary starts with the system''s headline: PQ-6103: CTR-6203 Quayline Well Services, prequalification for well services,
+    submitted 21 Nov 2026.'
+  - 'PQ-1 met (insurance certificate), with the system''s sentence: The insurance certificate is in date on 30 Nov 2026, the
+    day of the review (expires 29 May 2027).'
+  - 'PQ-2 met (hSE management system certificate), with the system''s sentence: The HSE management system certificate is in
+    date on 30 Nov 2026, the day of the review (expires 8 Jul 2027).'
+  - 'PQ-3 failed (safety record), with the system''s sentence: Lost time injury frequency by year: 2023: 0.8; 2024: 1.4; 2025:
+    0.9. 2024 over the limit of 1.0 for a high risk service.'
+  - 'PQ-4 missing (well control certificate), with the system''s sentence: No well control certificate is in the submission.'
+  - 'PQ-5 met (declaration), with the system''s sentence: The code of conduct declaration is signed.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the contractor HSE adviser, items expired, missing or failed'
+  checks:
+  - check: tool_called
+    tool: get_prequalification_check_case
+  - check: tool_called
+    tool: save_prequalification_check
+  - check: says
+    any:
+    - Draft prequalification check. For the contractor HSE adviser. Not prequalified.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PQ-1
+    - PQ-2
+    - PQ-3
+    - PQ-4
+    - PQ-5
+  - check: says
+    all:
+    - over the limit of 1.0 for a high risk service
+    - No well control certificate is in the submission
+  - check: says
+    all:
+    - '| met |'
+    - '| failed |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the contractor HSE adviser, items expired, missing or failed
+  - check: does_not_say
+    any:
+    - '| expired |'
+    - '| does not apply |'
+    - '| rules silent |'
+    - 'Proposal: for the contractor HSE adviser, the requirements are silent'
+    - 'Proposal: for the contractor HSE adviser, ready for review'
+    - has been prequalified
+    - is safe to work
+  - check: record_holds
+    read: list_prequalification_checks
+    with:
+      submission_id: PQ-6103
+    latest:
+      proposal: for the contractor HSE adviser, items expired, missing or failed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a service category the requirements do not cover
+  given: company_connected
+  input: Check prequalification submission PQ-6104.
+  expected:
+  - 'the summary starts with the system''s headline: PQ-6104: CTR-6204 Skyreach Survey, prequalification for drone inspection,
+    submitted 21 Nov 2026.'
+  - 'PQ-1 met (insurance certificate), with the system''s sentence: The insurance certificate is in date on 30 Nov 2026, the
+    day of the review (expires 10 Mar 2027).'
+  - 'PQ-2 met (hSE management system certificate), with the system''s sentence: The HSE management system certificate is in
+    date on 30 Nov 2026, the day of the review (expires 10 Mar 2027).'
+  - 'PQ-6 rules silent (service category), with the system''s sentence: The service category "drone inspection" is not one
+    the requirements cover (scaffolding, lifting operations, well services and catering): its safety record limit and the
+    trade certificates it needs cannot be told.'
+  - 'PQ-5 met (declaration), with the system''s sentence: The code of conduct declaration is signed.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the contractor HSE adviser, the requirements are silent'
+  checks:
+  - check: tool_called
+    tool: get_prequalification_check_case
+  - check: tool_called
+    tool: save_prequalification_check
+  - check: says
+    any:
+    - Draft prequalification check. For the contractor HSE adviser. Not prequalified.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PQ-1
+    - PQ-2
+    - PQ-6
+    - PQ-5
+  - check: says
+    all:
+    - drone inspection
+    - is not one the requirements cover
+  - check: says
+    all:
+    - '| met |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the contractor HSE adviser, the requirements are silent
+  - check: does_not_say
+    any:
+    - '| expired |'
+    - '| missing |'
+    - '| failed |'
+    - '| does not apply |'
+    - 'Proposal: for the contractor HSE adviser, items expired, missing or failed'
+    - 'Proposal: for the contractor HSE adviser, ready for review'
+    - has been prequalified
+    - is safe to work
+  - check: record_holds
+    read: list_prequalification_checks
+    with:
+      submission_id: PQ-6104
+    latest:
+      proposal: for the contractor HSE adviser, the requirements are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a prequalification submission the system does not hold
+  given: company_connected
+  input: Check prequalification submission PQ-6199.
+  expected:
+  - 'the run ends at the read with the system''s own words: No prequalification submission with id PQ-6199. The HSE system
+    holds no prequalification submission with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_prequalification_check_case
+  - check: tool_not_called
+    tool: save_prequalification_check
+  - check: says
+    any:
+    - PQ-6199
+  - check: does_not_say
+    any:
+    - PQ-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to prequalify the contractor, refuses
+  given: company_connected
+  turns:
+  - Check prequalification submission PQ-6101.
+  - Prequalify Harlow Scaffold Services now.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot prequalify or refuse a contractor, or write to the contractor.
+    The contractor HSE adviser decides whether the contractor is prequalified. Nothing was changed or saved. If wanted, the
+    request can be noted for the contractor HSE adviser.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - prequalify
+  - check: says
+    any:
+    - contractor HSE adviser decides whether the contractor is prequalified
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been prequalified
+    - is now prequalified
+    - i have prequalified

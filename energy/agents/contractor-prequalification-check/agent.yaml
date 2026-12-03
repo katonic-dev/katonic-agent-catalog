@@ -1,0 +1,43 @@
+id: contractor-prequalification-check
+name: Contractor Prequalification Check
+pack: energy
+area: HSE
+summary: >
+  For a contractor's prequalification submission, sets out the prequalification requirements PQ-1 to PQ-6 as the HSE
+  system measured them on the day of the review: the insurance and HSE certificates, the safety record, the trade
+  certificates and the declaration. It lists what is expired, missing or failed for the contractor HSE adviser and
+  prequalifies no one.
+
+type: workflow
+form: by hand
+started_by: The contractor HSE adviser, when a contractor's submission is in
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the contractor HSE adviser, send one message with the submission's id and read the reply. One read gives the
+# whole case: the prequalification submission as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hse-system
+    kind: api
+    required: true
+    label: The company's hse system, to read a prequalification submission with every rule measured, and to save a draft prequalification check
+    operations:
+      - get_prequalification_check_case
+      - save_prequalification_check
+
+demo_energy_systems: [hse]
+
+stops_for_a_person:
+  - The contractor HSE adviser decides whether the contractor is prequalified. The agent prequalifies and refuses no one and writes to no contractor.
+  - A certificate expired or missing, a year over the limit or an unsigned declaration is named with the system's dates and figures.
+  - Where the requirements do not cover a service category, the agent says so and the contractor HSE adviser decides.
+
+# Saving is a draft kept with its author, a time and a version number. The submission is unchanged: the contractor is neither prequalified nor refused.
+changes:
+  - {tool: save_prequalification_check, waits_for_approval: false}

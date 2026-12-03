@@ -1,0 +1,3 @@
+## Retail (system: retail)
+
+The fuel retail network: four service stations (SIT-8001 to SIT-8004), each with its area manager, supplied from the Brackwater depot. For each site's week the retail system holds the wet stock reconciliation (FRS-8101 onward): every tank's opening and closing dip and pump sales in litres, and every delivery received with the depot dispatch note it names (DSP-8301 onward). The week of every reconciliation at the starting data is 23 Nov 2026 to 29 Nov 2026. The wet stock rules WS-1 to WS-4 are read with `get_wet_stock_rules`; the tolerance is 0.5% of the week's pump sales and covers unleaded, super unleaded and diesel only.
