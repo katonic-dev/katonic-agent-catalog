@@ -11,6 +11,8 @@
   holds is read by the workflow's one model step, and code checks that answer against the lines.
 - Macro and Template Audit: one template set, each template's quoted policy values against the values in force and its
   last review against the 180 days allowed (TPA-1 to TPA-6).
+- Handover Note Preparation: one handover, each item handed over with its state against the handover time: done, open,
+  overdue, waiting on customer, or cannot tell where no time due is recorded (HN-1 to HN-6).
 
 Each agent has one read that gives the whole case with every rule measured, the list of the drafts saved on it and the
 save of a draft, as every other part of the support system has. Nothing here sends, credits, assigns, flags, changes a
@@ -454,6 +456,56 @@ def find_template_set(d: dict, ident, today: str) -> dict:
     return one(d, "su_template_sets", "template set", ident)
 
 
+# ================================================================ Handover Note Preparation
+HANDOVER_MARKS = ("done", "open", "overdue", "waiting on customer", "cannot tell")
+HANDOVER_PROPOSALS = ("for the adviser taking over, the items with no time due first",
+                      "for the adviser taking over, the overdue items first",
+                      "for the adviser taking over, the open items by time due",
+                      "for the adviser taking over, the items waiting on customers",
+                      "for the adviser taking over, nothing left open")
+HANDOVER_ORDER = ("cannot tell", "overdue", "open", "waiting on customer")
+
+
+def handover_row(d: dict, x: dict, i: dict) -> dict:
+    who = f"{customer_name(d, i['customer_id'])} ({i['customer_id']})"
+    last = (f"; last contact with the customer {long_time(i['last_contact_at'])}" if i.get("last_contact_at")
+            else "; no contact with the customer recorded")
+    head = f"{i['id']}, {i['subject']}, for {who}"
+    if i["state"] == "resolved":
+        return measure(i["id"], "HN-2", "done", f"{head}: resolved before the handover{last} (HN-2).", "su_handovers")
+    if i["state"] == "waiting on customer":
+        due = f", due {long_time(i['due_at'])} before it waited" if i.get("due_at") else ""
+        return measure(i["id"], "HN-4", "waiting on customer",
+                       f"{head}: waiting on the customer{due}; the time due starts again when the customer answers{last} "
+                       "(HN-4).", "su_handovers")
+    if not i.get("due_at"):
+        return measure(i["id"], "HN-5", "cannot tell",
+                       f"{head}: open, with no time due recorded, so whether it is overdue cannot be told{last} (HN-5).",
+                       "su_handovers")
+    if i["due_at"] <= x["handover_at"]:
+        exact = ", exactly the handover time, which counts as overdue" if i["due_at"] == x["handover_at"] else \
+            ", before the handover time"
+        return measure(i["id"], "HN-3", "overdue", f"{head}: open, due {long_time(i['due_at'])}{exact}{last} (HN-3).",
+                       "su_handovers")
+    return measure(i["id"], "HN-3", "open", f"{head}: open, due {long_time(i['due_at'])}, after the handover time{last} "
+                   "(HN-3).", "su_handovers")
+
+
+def handover_check(d: dict, x: dict, today: str) -> dict:
+    items = sorted(x["items"], key=lambda i: (i.get("due_at") is None, i.get("due_at") or "", i["id"]))
+    rows = [handover_row(d, x, i) for i in items]
+    marks = [r["standing"] for r in rows]
+    proposal = next((p for w, p in zip(HANDOVER_ORDER, HANDOVER_PROPOSALS) if w in marks), HANDOVER_PROPOSALS[4])
+    head = (f"{x['id']}: {employee_name(d, x['from_employee'])} ({x['from_employee']}) hands over to "
+            f"{employee_name(d, x['to_employee'])} ({x['to_employee']}) on {long_time(x['handover_at'])}, "
+            f"{plural(len(items), 'item')}.")
+    return {"rows": rows, "proposal": proposal, "head_sentence": head}
+
+
+def find_handover(d: dict, ident, today: str) -> dict:
+    return one(d, "su_handovers", "handover", ident)
+
+
 # ================================================================ registering
 def register(app, ctx: Ctx) -> None:
     period_operations(
@@ -543,6 +595,21 @@ def register(app, ctx: Ctx) -> None:
                    "the records show, the rule and a mark (current, out of date, review due, cannot tell), the proposal "
                    "and a summary. No template is changed."),
         decider="The service quality lead decides each change to a template.")
+
+    case_operations(
+        app, ctx, base="/handovers", param="handover_id", example="HND-4962", what="handover",
+        find=find_handover, check=handover_check, drafts=("drafts_handover_note", "handover notes"), name="HandoverNote",
+        name_field="item", name_help="The item's id, as the system gives it (HNI-0000).",
+        marks=HANDOVER_MARKS, proposals=HANDOVER_PROPOSALS, read_path="note", drafts_path="notes",
+        ops=("get_handover_note", "list_handover_notes", "save_handover_note"),
+        read_help=("Read one handover with every handover rule worked out (HN-1 to HN-6): each item handed over, in the "
+                   "order of its time due, with its customer, its state against the handover time (done, open, overdue, "
+                   "waiting on customer, or cannot tell where no time due is recorded) and the last contact with the "
+                   "customer. Under added_by_the_company: head_sentence, rule_measures, then proposal_the_rules_give."),
+        save_help=("Save the note as a draft for the adviser taking over: one row per item with the item, what the records "
+                   "show, the rule and a mark (done, open, overdue, waiting on customer, cannot tell), the proposal and a "
+                   "summary. No item changes owner."),
+        decider="The adviser taking over works the items; the team leader decides any change of owner.")
 
 
 __all__ = ["register", "read_day", "breach_check", "repeat_check", "BREACH_MARKS", "BREACH_PROPOSALS", "REPEAT_MARKS",
