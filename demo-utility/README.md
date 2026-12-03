@@ -18,7 +18,7 @@ The agents of [the utilities pack](../utilities/README.md) are built against the
 | outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; switching plans and the switching rules | 24 |
 | assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 21 |
 | meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 12 |
-| customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 14 |
+| customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 18 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -137,6 +137,11 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 
 - The read of a batch groups the failed installations by the cause the installer recorded, in the order of the rules, and says for each whether a revisit is needed and what it needs. A cause not recorded cannot be told.
 - An exception review is a draft; nothing books a revisit or contacts a customer.
+
+### Customer disconnection
+
+- The read of a proposal measures each protection rule: life support (a register that has not answered cannot be told), an arrangement kept (a broken one protects nothing), an open dispute, and the notices with the days from the final notice to the proposed date (at least 14).
+- A disconnection review is a draft; nothing disconnects anyone or sends a notice.
 
 ## Quick start
 

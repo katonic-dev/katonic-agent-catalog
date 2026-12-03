@@ -13,6 +13,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date, long_time, usd
 from ..seed_customer import rate_text, twelve_months_before
+from . import customer_disconnection
 
 KEY = "customer"
 TITLE = "Customer care and billing"
@@ -917,4 +918,5 @@ def build(ctx: Ctx):
         return {**s, "added_by_the_utility": {"sentence": f"{s['id']} {s['title']}, for {s['applies_to'] if s['applies_to'] != 'all' else 'every service'}.",
                                               "what_the_sections_do_not_say": SILENCE}}
 
+    customer_disconnection.register(app, ctx)
     return app

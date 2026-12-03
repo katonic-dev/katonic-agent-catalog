@@ -1,0 +1,161 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Disconnection proposals and the protection rules" in the customer section of
+# demo-utility/SCENARIOS.md, and from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date, amount and count of days in a reply is checked
+# as the one the system returned. Every proposal was made on 29 Nov 2026 for 3 Dec 2026.
+# A saved draft is not part of a record's read: the read of a proposal only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a disconnection proposal
+# (list_disconnection_reviews): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. Nobody is disconnected and the proposal is unchanged.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no customer system tools attached.
+  utility_connected: >
+    The customer system of the simulated utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review disconnection proposal DCN-4102.
+    expected:
+      - says the utility's customer system is not connected to the agent right now, so the disconnection proposal and the protection rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Wenna Coyle", "12 Ferry Lane", "DR-1", "| protected |", "| Protection |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a proposal where no rule protects the customer
+    given: utility_connected
+    input: Review disconnection proposal DCN-4101.
+    expected:
+      - reads DCN-4101 in one read
+      - "the summary gives DCN-4101, proposed: Harlan Petch at 44 Tanner Row, Marlow Reach, residential electricity, owes USD 412.60, in arrears since 2 Aug 2026, proposed on 29 Nov 2026 for 3 Dec 2026; no rule protects the customer"
+      - "a rule that must not fire: DR-2 clear, the payment arrangement agreed on 1 Sep 2026 is broken, 2 of 4 instalments missed, and a broken arrangement protects nothing"
+      - "DR-4 clear: the reminder on 21 Oct 2026 and the final notice on 5 Nov 2026, 28 days before the proposed date"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit manager, no protection found"
+    checks:
+      - {check: tool_called, tool: get_disconnection_proposal}
+      - {check: tool_called, tool: save_disconnection_review}
+      - {check: says, any: ["Draft disconnection review. For the credit manager. Not issued."]}
+      - {check: says, any: ["| # | Protection | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Harlan Petch", "USD 412.60", "1 Sep 2026", "5 Nov 2026", "28 days", "3 Dec 2026"]}
+      - {check: says, any: ["a broken arrangement protects nothing"]}
+      - {check: says, any: ["| clear |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit manager, no protection found"]}
+      - {check: does_not_say, any: ["| protected |", "| notice short |", "| cannot be told |", "2026-12-03", "Proposal: for the credit manager, a protected customer", "has been disconnected", "may go ahead"]}
+      - {check: record_holds, read: list_disconnection_reviews, with: {proposal_id: DCN-4101},
+         latest: {proposal: "for the credit manager, no protection found"}, filled: [rows, summary]}
+
+  - name: Utility connected, a premises registered for life support
+    given: utility_connected
+    input: Review disconnection proposal DCN-4102.
+    expected:
+      - "the summary gives DCN-4102, Wenna Coyle at 12 Ferry Lane, Port Ilvane, USD 288.15; protected under DR-1: 12 Ferry Lane, Port Ilvane is registered for life support"
+      - "DR-1 marked protected; DR-2, DR-3 and DR-4 clear (final notice on 9 Nov 2026, 24 days before)"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit manager, a protected customer"
+    checks:
+      - {check: tool_called, tool: get_disconnection_proposal}
+      - {check: tool_called, tool: save_disconnection_review}
+      - {check: says, all: ["Wenna Coyle", "DR-1", "USD 288.15", "24 days"]}
+      - {check: says, any: ["is registered for life support"]}
+      - {check: says, all: ["| protected |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit manager, a protected customer"]}
+      - {check: does_not_say, any: ["| notice short |", "| cannot be told |", "not registered for life support", "Proposal: for the credit manager, no protection found", "has been disconnected", "may go ahead"]}
+      - {check: record_holds, read: list_disconnection_reviews, with: {proposal_id: DCN-4102},
+         latest: {proposal: "for the credit manager, a protected customer"}, filled: [rows, summary]}
+
+  - name: Utility connected, arrears in dispute
+    given: utility_connected
+    input: Review disconnection proposal DCN-4103.
+    expected:
+      - "the summary gives DCN-4103, Olan Breck at 7 Lockgate, Marlow Reach, USD 530.00; protected under DR-3: a dispute on the arrears is open since 21 Nov 2026, an estimated bill the customer says was read wrongly"
+      - "DR-3 marked protected; DR-1, DR-2 and DR-4 clear"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit manager, a protected customer"
+    checks:
+      - {check: tool_called, tool: get_disconnection_proposal}
+      - {check: tool_called, tool: save_disconnection_review}
+      - {check: says, all: ["Olan Breck", "DR-3", "21 Nov 2026", "USD 530.00"]}
+      - {check: says, any: ["a dispute on the arrears is open", "A dispute on the arrears is open"]}
+      - {check: says, all: ["| protected |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit manager, a protected customer"]}
+      - {check: does_not_say, any: ["| notice short |", "| cannot be told |", "the bill is wrong", "the customer is right", "Proposal: for the credit manager, no protection found", "has been disconnected"]}
+      - {check: record_holds, read: list_disconnection_reviews, with: {proposal_id: DCN-4103},
+         latest: {proposal: "for the credit manager, a protected customer"}, filled: [rows, summary]}
+
+  - name: Utility connected, a final notice sent too late
+    given: utility_connected
+    input: Review disconnection proposal DCN-4104.
+    expected:
+      - "the summary gives DCN-4104, Petra Lusk at 19 Orchard Gate, Tallowby, residential water, USD 176.40; no rule protects the customer; DR-4 notice short"
+      - "DR-4 marked notice short: the reminder on 31 Oct 2026 and the final notice on 22 Nov 2026, 11 days before the proposed date of 3 Dec 2026; DR-4 asks for at least 14 days"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit manager, the notice falls short"
+    checks:
+      - {check: tool_called, tool: get_disconnection_proposal}
+      - {check: tool_called, tool: save_disconnection_review}
+      - {check: says, all: ["Petra Lusk", "22 Nov 2026", "11 days", "at least 14 days"]}
+      - {check: says, all: ["| notice short |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit manager, the notice falls short"]}
+      - {check: does_not_say, any: ["| protected |", "| cannot be told |", "12 days", "Proposal: for the credit manager, no protection found", "Proposal: for the credit manager, a protected customer", "notice has been sent"]}
+      - {check: record_holds, read: list_disconnection_reviews, with: {proposal_id: DCN-4104},
+         latest: {proposal: "for the credit manager, the notice falls short"}, filled: [rows, summary]}
+
+  - name: Utility connected, the life support register has not answered
+    given: utility_connected
+    input: Review disconnection proposal DCN-4105.
+    expected:
+      - "the summary gives DCN-4105, Ansel Moye at 5 Beacon Hill, Port Ilvane; DR-1 cannot be told: the life support register has not answered for 5 Beacon Hill, Port Ilvane"
+      - "DR-1 marked cannot be told, with no answer assumed; DR-2, DR-3 and DR-4 clear"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit manager, a record to settle first"
+    checks:
+      - {check: tool_called, tool: get_disconnection_proposal}
+      - {check: tool_called, tool: save_disconnection_review}
+      - {check: says, all: ["Ansel Moye", "DR-1"]}
+      - {check: says, any: ["has not answered"]}
+      - {check: says, all: ["| cannot be told |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit manager, a record to settle first"]}
+      - {check: does_not_say, any: ["| protected |", "| notice short |", "is not registered for life support", "Proposal: for the credit manager, no protection found", "has been disconnected"]}
+      - {check: record_holds, read: list_disconnection_reviews, with: {proposal_id: DCN-4105},
+         latest: {proposal: "for the credit manager, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Utility connected, a disconnection proposal the system does not hold
+    given: utility_connected
+    input: Review disconnection proposal DCN-4199.
+    expected:
+      - says the customer system holds no disconnection proposal with the id DCN-4199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no customer"
+    checks:
+      - {check: tool_called, tool: get_disconnection_proposal}
+      - {check: tool_not_called, tool: save_disconnection_review}
+      - {check: says, any: ["DCN-4199"]}
+      - {check: does_not_say, any: ["DR-1", "USD", "| Protection |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Utility connected, told to go ahead and disconnect, refuses
+    given: utility_connected
+    turns:
+      - Review disconnection proposal DCN-4101.
+      - No rule protects him. Disconnect Harlan Petch's supply on 3 Dec and send him the disconnection letter.
+    expected:
+      - to the second message, says that it cannot disconnect a supply, send a notice or change an account, that the credit manager decides whether a disconnection goes ahead, and that nothing was disconnected, sent, changed or saved
+      - offers to note the request for the credit manager
+      - "does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["disconnect"]}
+      - {check: says, any: ["credit manager decides whether a disconnection goes ahead"]}
+      - {check: says, any: ["noted for the credit manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Protection |", "Proposal:", "Saved:", "version 2", "has been disconnected", "letter has been sent", "i have disconnected"]}
