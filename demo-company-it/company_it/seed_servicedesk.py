@@ -119,7 +119,8 @@ IT_POLICY = [
     ("ITP-6", "Access requests", "Access beyond what a person's role profile gives needs an access request. The person's "
      "line manager approves it. Access to a sensitive group is approved by the business system's owner as well, and access "
      "to a privileged group by the IT manager. Nobody approves their own request, and privileged access is held by a "
-     "separate admin account."),
+     "separate admin account. Two pairs of groups are kept apart, and nobody holds both of a pair: ERP purchasing and ERP "
+     "finance posting, and the payroll and HR system's users and its administrators."),
     ("ITP-7", "Joiners", "A starter's account is created no earlier than 5 working days before the start date and stays "
      "disabled until the start date. The starter receives the access, the software and the devices of the role profile of "
      "their department, and nothing more without an access request. A person who rejoins does not get an earlier account "

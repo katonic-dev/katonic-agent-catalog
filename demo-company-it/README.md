@@ -15,7 +15,7 @@ The agents of [the IT pack](../it/README.md) are built against these systems.
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | servicedesk | `/servicedesk` | IT service management: the IT services and the configuration items they run on, the support groups, the ticket categories, the priority matrix and the IT policy ITP-1 to ITP-17, and beside them the tickets, incidents, problems, changes, knowledge articles, service levels and the control list the agents read | 6 |
-| identity | `/identity` | The directory and identity governance: the copy of the company's register, the employee, admin and service accounts with their sign-in methods, the groups and their members, the business systems with their owners and the role profile of each department, and beside them the reset requests, access requests, joiners, movers, leavers, access reviews and contractor accounts the agents read | 8 |
+| identity | `/identity` | The directory and identity governance: the copy of the company's register, the employee, admin and service accounts with their sign-in methods, the groups and their members, the business systems with their owners and the role profile of each department, and beside them the reset requests, access requests, joiners, movers, leavers, access reviews and contractor accounts the agents read | 12 |
 | assets | `/assets` | Hardware and software asset management with device management: the device models with their end-of-support dates, the devices with their holder, state, encryption and last check-in, the stock, the approved software with the seats bought and the seats each person holds, and beside them the licence, renewal, register, refresh, patch and compliance records the agents read | 4 |
 | operations | `/operations` | Monitoring and backup: what is monitored on each configuration item and the maintenance windows with their next dates, and beside them the alerts, availability, backup jobs, runs and restore tests the agents read | 3 |
 | cloud | `/cloud` | Cloud cost management: the cloud accounts with their owner and default cost centre and the price list, and beside them the resources, daily costs, tags, anomalies and commitments the agents read | 3 |
@@ -46,6 +46,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - The register here is a copy of `demo-company`'s register, with the same ids and values, and the IT staff EMP-3600 to EMP-3616 added. `get_directory_person` reads one person with their accounts.
 - An employee account is USR- and the number of the person's id. A starter whose first day is after the company date has no account yet.
+- `get_access_request_review` gives one access request whole with each rule IT-AR-1 to IT-AR-7 measured. A privileged group goes only to a separate admin account; an approval from the person the access is for counts for nothing; where the owner of a sensitive group's business system is also the line manager and gave one approval, the rules hold nothing on whether it stands for both.
 - `get_reset_request_review` gives one credential reset request whole with each rule IT-CR-1 to IT-CR-6 measured. A text message as a stopgap for exactly 30 days keeps to the most; security questions, an email from an address not on record and a phone number not on record never confirm a person; a service account has an owner and no holder, so the rules hold nothing on who may ask for it.
 
 ### IT assets
@@ -105,6 +106,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/access-request` makes one new item arrive in the identity system and tells every subscriber: `{"message": "...", "event_type": "access-request", "item_id": "...", "system": "identity", "demo_data": true}`.
 - `POST /admin/simulate/reset-request` makes one new item arrive in the identity system and tells every subscriber: `{"message": "...", "event_type": "reset-request", "item_id": "...", "system": "identity", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
