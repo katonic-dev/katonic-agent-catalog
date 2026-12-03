@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: dispute_id
+      type: text
+      label: Proof of delivery dispute, for example POD-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_dispute
+  title: Find the dispute
+  kind: code
+  config:
+    language: python
+    code: "# Proof of Delivery Dispute Review, Code step 1: the one dispute in the message. The same text as find_dispute_id in step.py.\nimport re\n\nDISPUTE_ID = r\"\\bPOD-\\d{4}\\b\"\nNOTHING = \"Nothing was reviewed or saved.\"\n\n\ndef find_dispute_id(message):\n    \"\"\"The one proof of delivery dispute id the message names. The id is taken by one pattern from anywhere in the\n    message, so a bare id, a sentence, \"dispute_id: POD-7301\", \"dispute_id POD-7301\" and the form as JSON all give it.\n    The same id given twice is one id. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(x.upper() for x in re.findall(DISPUTE_ID, str(message or \"\"), re.I)))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one proof of delivery dispute by its id, for example POD-7301. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.dispute_id: read both.\nmessage = r'''$trigger.message $trigger.dispute_id'''\nprint(find_dispute_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_delivery_dispute_review
+  title: Read the dispute
+  kind: tool
+  config:
+    args: '{"dispute_id": "$n_find_the_dispute.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_delivery_dispute_review (freight connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Proof of Delivery Dispute Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Proof of Delivery Dispute Review (workflow form)\"\nNOTHING = \"Nothing was reviewed or saved.\"\nMARKS = (\"yes\", \"no\", \"unknown\", \"disagree\", \"rules silent\", \"recorded\")\nSILENT = \"for the customer service team leader, the rules do not cover it\"\nDISAGREE = \"for the customer service team leader, the records disagree\"\nA_NO = \"for the customer service team leader, a disputed fact no\"\nAN_UNKNOWN = \"for the customer service team leader, a disputed fact unknown\"\nALL_YES = \"for the customer service team leader, every disputed fact yes\"\nREAD_KEYS = (\"id\", \"customer_id\", \"shipment_id\", \"raised_at\", \"account\", \"disputed_facts\", \"statement_on_the_signature\",\n             \"state\", \"added_by_the_operator\")\nWORKED_KEYS = (\"customer\", \"shipment\", \"rule_measures\", \"proposal_the_rules_give\")\nMEASURE_KEYS = (\"item\", \"rule\", \"standing\", \"sentence\")\nTO_SETTLE = (\"disagree\", \"rules silent\")\nSIGNATURE = (\"The customer's statement about the signature is recorded as the customer's account; no signature is judged.\")\nDECIDES = \"The customer service team leader settles the dispute.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef when(iso):\n    \"\"\"2026-11-29T10:00 as 29 Nov 2026 10:00, the way the freight system's sentences write a time.\"\"\"\n    iso = str(iso or \"\")\n    day = \"%d %s %s\" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])\n    return day + (\" \" + iso[11:16] if len(iso) >= 16 else \"\")\n\n\ndef _listed(items):\n    \"\"\"a, b and c.\"\"\"\n    items = [str(x) for x in items]\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _measures(case):\n    return case[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef proposal_of(case):\n    \"\"\"The first that holds: rules silent; disagree; a disputed fact no; a disputed fact unknown; otherwise every\n    disputed fact yes. A row marked recorded changes nothing here.\"\"\"\n    marks = [m[\"standing\"] for m in _measures(case)]\n    for mark, proposal in ((\"rules silent\", SILENT), (\"disagree\", DISAGREE), (\"no\", A_NO), (\"unknown\", AN_UNKNOWN)):\n        if mark in marks:\n            return proposal\n    return ALL_YES\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the dispute, held to the dispute asked for and to the parts the review is written from.\"\"\"\n    case = _loaded(case, \"id\")\n    if isinstance(case, dict) and not case.get(\"id\") and case.get(\"detail\"):\n        raise SystemExit(_plain(case[\"detail\"]))\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the proof of delivery dispute did not come back as one dispute. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the dispute that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_operator\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    measures = worked[\"rule_measures\"]\n    for m in measures:\n        if [k for k in MEASURE_KEYS if not m.get(k)] or m[\"standing\"] not in MARKS:\n            raise SystemExit(\"The read of %s gives a measure the review cannot be written from: %s. %s\"\n                             % (case[\"id\"], _plain(json.dumps(m)), NOTHING))\n    facts = [m[\"item\"] for m in measures if m[\"standing\"] != \"recorded\"]\n    if not facts or facts != list(case[\"disputed_facts\"]):\n        raise SystemExit(\"The read of %s does not answer each fact the customer disputes, and no other, in its order. %s\"\n                         % (case[\"id\"], NOTHING))\n    if bool(case[\"statement_on_the_signature\"]) != bool([m for m in measures if m[\"standing\"] == \"recorded\"]):\n        raise SystemExit(\"The read of %s does not record the customer's statement about the signature in a row of its own. %s\"\n                         % (case[\"id\"], NOTHING))\n    given = worked[\"proposal_the_rules_give\"]\n    if proposal_of(case) != given:\n        raise SystemExit(\"The read of %s gives the proposal %s, and its marks give %s. %s\"\n                         % (case[\"id\"], given, proposal_of(case), NOTHING))\n    return case\n\n\ndef review_rows(case):\n    \"\"\"One row for each measure the system gives, in its order: the fact, the system's sentence, the rule, the mark.\"\"\"\n    return [{\"disputed_fact\": _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m[\"rule\"]),\n             \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_operator\"]\n    customer, shipment = worked[\"customer\"], worked[\"shipment\"]\n    lines = [\"%s: customer %s %s; %s by %s; raised %s; the account \\\"%s\\\"; disputing %s; %s.\" % (\n        case[\"id\"], customer[\"id\"], customer[\"name\"], case[\"shipment_id\"], shipment.get(\"carrier\"),\n        case.get(\"raised_at_written_out\") or when(case[\"raised_at\"]), case[\"account\"], _listed(case[\"disputed_facts\"]),\n        case[\"state\"])]\n    facts = [m for m in _measures(case) if m[\"standing\"] != \"recorded\"]\n    told = [\"%s: %s.\" % (m[\"item\"][:1].upper() + m[\"item\"][1:], m[\"standing\"]) for m in facts]\n    told += [\"%s (%s): %s\" % (m[\"item\"][:1].upper() + m[\"item\"][1:], m[\"rule\"], m[\"sentence\"]) for m in facts\n             if m[\"standing\"] in TO_SETTLE]\n    lines.append(\" \".join(told))\n    if case[\"statement_on_the_signature\"]:\n        lines.append(SIGNATURE)\n    settle = [m for m in facts if m[\"standing\"] in TO_SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"item\"], m[\"standing\"]) for m in settle)\n                            if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_delivery_dispute_review, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case, \"id\")\n    return {\"dispute_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": proposal_of(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_delivery_dispute_review}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_dispute.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_delivery_dispute_review
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"dispute_id": "$n_find_the_dispute.result", "rows": "$n_build_the_review.json.rows", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "drafted_by": "$n_build_the_review.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_delivery_dispute_review (freight connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Proof of Delivery Dispute Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Proof of Delivery Dispute Review (workflow form)\"\nHEADING = \"Draft proof of delivery review. For the customer service team leader. Not issued.\"\nSILENT = \"for the customer service team leader, the rules do not cover it\"\nDISAGREE = \"for the customer service team leader, the records disagree\"\nA_NO = \"for the customer service team leader, a disputed fact no\"\nAN_UNKNOWN = \"for the customer service team leader, a disputed fact unknown\"\nALL_YES = \"for the customer service team leader, every disputed fact yes\"\nTO_SETTLE = (\"disagree\", \"rules silent\")\nSIGNATURE = (\"The customer's statement about the signature is recorded as the customer's account; no signature is judged.\")\nDECIDES = \"The customer service team leader settles the dispute.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef when(iso):\n    \"\"\"2026-11-29T10:00 as 29 Nov 2026 10:00, the way the freight system's sentences write a time.\"\"\"\n    iso = str(iso or \"\")\n    day = \"%d %s %s\" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])\n    return day + (\" \" + iso[11:16] if len(iso) >= 16 else \"\")\n\n\ndef _listed(items):\n    \"\"\"a, b and c.\"\"\"\n    items = [str(x) for x in items]\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _measures(case):\n    return case[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef proposal_of(case):\n    \"\"\"The first that holds: rules silent; disagree; a disputed fact no; a disputed fact unknown; otherwise every\n    disputed fact yes. A row marked recorded changes nothing here.\"\"\"\n    marks = [m[\"standing\"] for m in _measures(case)]\n    for mark, proposal in ((\"rules silent\", SILENT), (\"disagree\", DISAGREE), (\"no\", A_NO), (\"unknown\", AN_UNKNOWN)):\n        if mark in marks:\n            return proposal\n    return ALL_YES\n\n\ndef review_rows(case):\n    \"\"\"One row for each measure the system gives, in its order: the fact, the system's sentence, the rule, the mark.\"\"\"\n    return [{\"disputed_fact\": _cell(m[\"item\"]), \"what_the_records_show\": _cell(m[\"sentence\"]), \"rule\": _cell(m[\"rule\"]),\n             \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_operator\"]\n    customer, shipment = worked[\"customer\"], worked[\"shipment\"]\n    lines = [\"%s: customer %s %s; %s by %s; raised %s; the account \\\"%s\\\"; disputing %s; %s.\" % (\n        case[\"id\"], customer[\"id\"], customer[\"name\"], case[\"shipment_id\"], shipment.get(\"carrier\"),\n        case.get(\"raised_at_written_out\") or when(case[\"raised_at\"]), case[\"account\"], _listed(case[\"disputed_facts\"]),\n        case[\"state\"])]\n    facts = [m for m in _measures(case) if m[\"standing\"] != \"recorded\"]\n    told = [\"%s: %s.\" % (m[\"item\"][:1].upper() + m[\"item\"][1:], m[\"standing\"]) for m in facts]\n    told += [\"%s (%s): %s\" % (m[\"item\"][:1].upper() + m[\"item\"][1:], m[\"rule\"], m[\"sentence\"]) for m in facts\n             if m[\"standing\"] in TO_SETTLE]\n    lines.append(\" \".join(told))\n    if case[\"statement_on_the_signature\"]:\n        lines.append(SIGNATURE)\n    settle = [m for m in facts if m[\"standing\"] in TO_SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"item\"], m[\"standing\"]) for m in settle)\n                            if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_delivery_dispute_review, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case, \"id\")\n    return {\"dispute_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": proposal_of(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case, \"id\"), _loaded(saved, \"applied\")\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = (saved.get(\"detail\") or saved.get(\"message\")) if isinstance(saved, dict) else saved\n        raise SystemExit(\"The freight system did not say that the review of %s was saved: %s. No reply was written.\"\n                         % (case[\"id\"], _plain(said)))\n    kept = {k: v for k, v in body.items() if k not in (\"dispute_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved review of %s, version %s, does not hold the review that was built. No reply was written. \"\n                         \"Read the reviews saved on the dispute before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the review is saved as a draft. Nothing was settled or credited.\" % draft[\"version\"],\n        \"\", HEADING, \"\", \"| # | Disputed fact | What the records show | Rule | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"disputed_fact\"], r[\"what_the_records_show\"], r[\"rule\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_delivery_dispute_review}}\nsaved = {{n_save_delivery_dispute_review}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_dispute
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_dispute
+  target: n_get_delivery_dispute_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_delivery_dispute_review
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_delivery_dispute_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_delivery_dispute_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

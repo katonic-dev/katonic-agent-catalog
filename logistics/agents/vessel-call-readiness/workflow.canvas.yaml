@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: call_id
+      type: text
+      label: Vessel call, for example VC-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_call
+  title: Find the call
+  kind: code
+  config:
+    language: python
+    code: "# Vessel Call Readiness, Code step 1: the one call in the message. The same text as find_call_id in step.py.\nimport re\n\nCALL_ID = r\"\\bVC-\\d{4}\\b\"\nNOTHING = \"Nothing was checked or saved.\"\n\n\ndef find_call_id(message):\n    \"\"\"The one vessel call id the message names. The id is taken by one pattern from anywhere in the message, so a bare\n    id, a sentence, \"call_id: VC-5101\", \"call_id VC-5101\" and the form as JSON all give it. The same id given twice is\n    one id. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(x.upper() for x in re.findall(CALL_ID, str(message or \"\"), re.I)))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one vessel call by its id, for example VC-5101. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.call_id: read both.\nmessage = r'''$trigger.message $trigger.call_id'''\nprint(find_call_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_vessel_call_readiness
+  title: Read the call
+  kind: tool
+  config:
+    args: '{"call_id": "$n_find_the_call.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_vessel_call_readiness (terminal connection)
+  badge: null
+- id: n_build_the_check
+  title: Build the check
+  kind: code
+  config:
+    language: python
+    code: "# Vessel Call Readiness, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Vessel Call Readiness (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"met\", \"not met\", \"does not apply\", \"disagree\", \"rules silent\", \"safety point\")\nALL_MET = \"for the harbour master's office, every rule met\"\nDOCUMENTS = \"back to the shipping line for documents\"\nNOT_MET = \"for the harbour master's office, a rule not met\"\nDISAGREE = \"for the harbour master's office, the records disagree\"\nSILENT = \"for the harbour master's office, the rules do not cover it\"\nRULES = (\"BR-1\", \"BR-2\", \"BR-3\", \"BR-4\", \"BR-5\", \"BR-6\", \"BR-7\", \"BR-8\", \"BR-9\")\nREAD_KEYS = (\"id\", \"vessel_id\", \"line_id\", \"berth_id\", \"previous_port\", \"added_by_the_operator\")\nWORKED_KEYS = (\"vessel\", \"line\", \"berth\", \"window_written_out\", \"notice_received_written_out\", \"rule_measures\",\n               \"proposal_the_rules_give\")\nMEASURE_KEYS = (\"rule\", \"standing\", \"sentence\", \"source\")\nTOLD = (\"not met\", \"disagree\", \"rules silent\")\nTO_SETTLE = (\"disagree\", \"rules silent\")\nALL_WELL = \"Every rule is met or does not apply.\"\nDECIDES = \"The harbour master's office clears the vessel and allocates the berth.\"\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef _measures(case):\n    return case[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef _rules(case):\n    \"\"\"The measures of the nine rules, without the rows of the manifest's containers.\"\"\"\n    return [m for m in _measures(case) if m[\"standing\"] != \"safety point\"]\n\n\ndef proposal_of(case):\n    \"\"\"The first that holds: rules silent; disagree; BR-1 to BR-4 or BR-9 not met; BR-5 to BR-8 not met; otherwise\n    every rule met. A row marked does not apply or safety point changes nothing here.\"\"\"\n    standing = {m[\"rule\"]: m[\"standing\"] for m in _rules(case)}\n    if \"rules silent\" in standing.values():\n        return SILENT\n    if \"disagree\" in standing.values():\n        return DISAGREE\n    if [r for r in (\"BR-1\", \"BR-2\", \"BR-3\", \"BR-4\", \"BR-9\") if standing.get(r) == \"not met\"]:\n        return NOT_MET\n    if [r for r in (\"BR-5\", \"BR-6\", \"BR-7\", \"BR-8\") if standing.get(r) == \"not met\"]:\n        return DOCUMENTS\n    return ALL_MET\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the call, held to the call asked for and to the parts the check is written from.\"\"\"\n    case = _loaded(case, \"id\")\n    if isinstance(case, dict) and not case.get(\"id\") and case.get(\"detail\"):\n        raise SystemExit(_plain(case[\"detail\"]))\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the vessel call did not come back as one call. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the call that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_operator\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the check is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    measures = worked[\"rule_measures\"]\n    for m in measures:\n        if [k for k in MEASURE_KEYS if not m.get(k)] or m[\"standing\"] not in MARKS or (m[\"standing\"] == \"safety point\"\n                                                                                         and not m.get(\"item\")):\n            raise SystemExit(\"The read of %s gives a measure the check cannot be written from: %s. %s\"\n                             % (case[\"id\"], _plain(json.dumps(m)), NOTHING))\n    rules = [m[\"rule\"] for m in measures if m[\"standing\"] != \"safety point\"]\n    containers = [m for m in measures if m[\"standing\"] == \"safety point\"]\n    if rules != list(RULES) or measures[:9] != _rules(case):\n        raise SystemExit(\"The read of %s does not give the rules BR-1 to BR-9 in order, then the manifest's containers. %s\"\n                         % (case[\"id\"], NOTHING))\n    if len(set(m[\"item\"] for m in containers)) != len(containers):\n        raise SystemExit(\"The read of %s gives a container of the manifest twice. %s\" % (case[\"id\"], NOTHING))\n    given = worked[\"proposal_the_rules_give\"]\n    if proposal_of(case) != given:\n        raise SystemExit(\"The read of %s gives the proposal %s, and its marks give %s. %s\"\n                         % (case[\"id\"], given, proposal_of(case), NOTHING))\n    return case\n\n\ndef readiness_rows(case):\n    \"\"\"One row for each measure the system gives, in its order: the rule, or for a container of the manifest its number,\n    the system's sentence, the source, the mark.\"\"\"\n    return [{\"rule\": _cell(m[\"item\"] if m[\"standing\"] == \"safety point\" else m[\"rule\"]), \"what_the_call_shows\": _cell(m[\"sentence\"]),\n             \"source\": _cell(m[\"source\"]), \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_operator\"]\n    vessel, berth = worked[\"vessel\"], worked[\"berth\"]\n    port = (\"from %s\" % case[\"previous_port\"]) if case[\"previous_port\"] else \"no previous port\"\n    lines = [\"%s: vessel %s %s; line %s; berth %s %s; window %s; %s; the notice received on %s.\" % (\n        case[\"id\"], vessel[\"id\"], vessel[\"name\"], worked[\"line\"], berth[\"id\"], berth[\"name\"], worked[\"window_written_out\"], port,\n        worked[\"notice_received_written_out\"])]\n    shown = [m for m in _rules(case) if m[\"standing\"] in TOLD]\n    lines.append(\" \".join(\"%s, %s: %s\" % (m[\"rule\"], m[\"standing\"], m[\"sentence\"]) for m in shown) if shown else ALL_WELL)\n    containers = [m for m in _measures(case) if m[\"standing\"] == \"safety point\"]\n    if containers:\n        lines.append(\"Dangerous goods on the manifest: %s.\" % \"; \".join(\n            \"%s (%s), declaration %s\" % (m[\"item\"], (m.get(\"facts\") or {}).get(\"dangerous_goods_class\") or \"class not given\",\n                                         (m.get(\"facts\") or {}).get(\"declaration_id\") or \"none held\") for m in containers))\n    settle = [m for m in _rules(case) if m[\"standing\"] in TO_SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"rule\"], m[\"standing\"]) for m in settle)\n                            if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_vessel_call_readiness, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case, \"id\")\n    return {\"call_id\": case[\"id\"], \"rows\": readiness_rows(case), \"proposal\": proposal_of(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_vessel_call_readiness}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_call.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_vessel_call_readiness
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"call_id": "$n_find_the_call.result", "rows": "$n_build_the_check.json.rows", "proposal": "$n_build_the_check.json.proposal", "summary": "$n_build_the_check.json.summary", "drafted_by": "$n_build_the_check.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_vessel_call_readiness (terminal connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Vessel Call Readiness, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Vessel Call Readiness (workflow form)\"\nHEADING = \"Draft vessel call readiness check. For the harbour master's office. Not issued.\"\nALL_MET = \"for the harbour master's office, every rule met\"\nDOCUMENTS = \"back to the shipping line for documents\"\nNOT_MET = \"for the harbour master's office, a rule not met\"\nDISAGREE = \"for the harbour master's office, the records disagree\"\nSILENT = \"for the harbour master's office, the rules do not cover it\"\nTOLD = (\"not met\", \"disagree\", \"rules silent\")\nTO_SETTLE = (\"disagree\", \"rules silent\")\nALL_WELL = \"Every rule is met or does not apply.\"\nDECIDES = \"The harbour master's office clears the vessel and allocates the berth.\"\nTEXT_KEYS = (\"text\", \"result\", \"output\", \"content\", \"response\")\n\n\ndef _loaded(value, key):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text\n    holds the JSON: that is unwrapped until a dict that has key is found.\"\"\"\n    if isinstance(value, str):\n        try:\n            value = json.loads(value)\n        except ValueError:\n            return value\n    if isinstance(value, dict) and key not in value:\n        for name in TEXT_KEYS:\n            if isinstance(value.get(name), str):\n                inner = _loaded(value[name], key)\n                if isinstance(inner, dict) and key in inner:\n                    return inner\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _cell(value):\n    \"\"\"A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell.\"\"\"\n    text = _plain(value).lstrip(\"-\").strip()\n    return text or \"-\"\n\n\ndef _measures(case):\n    return case[\"added_by_the_operator\"][\"rule_measures\"]\n\n\ndef _rules(case):\n    \"\"\"The measures of the nine rules, without the rows of the manifest's containers.\"\"\"\n    return [m for m in _measures(case) if m[\"standing\"] != \"safety point\"]\n\n\ndef proposal_of(case):\n    \"\"\"The first that holds: rules silent; disagree; BR-1 to BR-4 or BR-9 not met; BR-5 to BR-8 not met; otherwise\n    every rule met. A row marked does not apply or safety point changes nothing here.\"\"\"\n    standing = {m[\"rule\"]: m[\"standing\"] for m in _rules(case)}\n    if \"rules silent\" in standing.values():\n        return SILENT\n    if \"disagree\" in standing.values():\n        return DISAGREE\n    if [r for r in (\"BR-1\", \"BR-2\", \"BR-3\", \"BR-4\", \"BR-9\") if standing.get(r) == \"not met\"]:\n        return NOT_MET\n    if [r for r in (\"BR-5\", \"BR-6\", \"BR-7\", \"BR-8\") if standing.get(r) == \"not met\"]:\n        return DOCUMENTS\n    return ALL_MET\n\n\ndef readiness_rows(case):\n    \"\"\"One row for each measure the system gives, in its order: the rule, or for a container of the manifest its number,\n    the system's sentence, the source, the mark.\"\"\"\n    return [{\"rule\": _cell(m[\"item\"] if m[\"standing\"] == \"safety point\" else m[\"rule\"]), \"what_the_call_shows\": _cell(m[\"sentence\"]),\n             \"source\": _cell(m[\"source\"]), \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_operator\"]\n    vessel, berth = worked[\"vessel\"], worked[\"berth\"]\n    port = (\"from %s\" % case[\"previous_port\"]) if case[\"previous_port\"] else \"no previous port\"\n    lines = [\"%s: vessel %s %s; line %s; berth %s %s; window %s; %s; the notice received on %s.\" % (\n        case[\"id\"], vessel[\"id\"], vessel[\"name\"], worked[\"line\"], berth[\"id\"], berth[\"name\"], worked[\"window_written_out\"], port,\n        worked[\"notice_received_written_out\"])]\n    shown = [m for m in _rules(case) if m[\"standing\"] in TOLD]\n    lines.append(\" \".join(\"%s, %s: %s\" % (m[\"rule\"], m[\"standing\"], m[\"sentence\"]) for m in shown) if shown else ALL_WELL)\n    containers = [m for m in _measures(case) if m[\"standing\"] == \"safety point\"]\n    if containers:\n        lines.append(\"Dangerous goods on the manifest: %s.\" % \"; \".join(\n            \"%s (%s), declaration %s\" % (m[\"item\"], (m.get(\"facts\") or {}).get(\"dangerous_goods_class\") or \"class not given\",\n                                         (m.get(\"facts\") or {}).get(\"declaration_id\") or \"none held\") for m in containers))\n    settle = [m for m in _rules(case) if m[\"standing\"] in TO_SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(\"%s, %s\" % (m[\"rule\"], m[\"standing\"]) for m in settle)\n                            if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_vessel_call_readiness, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case, \"id\")\n    return {\"call_id\": case[\"id\"], \"rows\": readiness_rows(case), \"proposal\": proposal_of(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case, \"id\"), _loaded(saved, \"applied\")\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        said = (saved.get(\"detail\") or saved.get(\"message\")) if isinstance(saved, dict) else saved\n        raise SystemExit(\"The terminal system did not say that the readiness check of %s was saved: %s. No reply was written.\"\n                         % (case[\"id\"], _plain(said)))\n    kept = {k: v for k, v in body.items() if k not in (\"call_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved readiness check of %s, version %s, does not hold the check that was built. No reply was \"\n                         \"written. Read the readiness checks saved on the call before relying on any of them.\"\n                         % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the readiness check is saved as a draft. The call and the berth plan are unchanged.\" % draft[\"version\"],\n        \"\", HEADING, \"\", \"| # | Rule | What the call shows | Source | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"rule\"], r[\"what_the_call_shows\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_vessel_call_readiness}}\nsaved = {{n_save_vessel_call_readiness}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_call
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_call
+  target: n_get_vessel_call_readiness
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_vessel_call_readiness
+  target: n_build_the_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_check
+  target: n_save_vessel_call_readiness
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_vessel_call_readiness
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
