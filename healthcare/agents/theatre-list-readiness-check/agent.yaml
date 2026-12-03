@@ -1,0 +1,50 @@
+id: theatre-list-readiness-check
+name: Theatre List Readiness Check
+pack: healthcare
+area: Patient access and flow
+summary: >
+  For each theatre list of the next day, checks every case against the theatre
+  readiness rules TR-1 to TR-3: a signed consent form for the procedure, a
+  pre-assessment that found the patient fit no more than 84 days before the
+  list, and every item of equipment the case lists confirmed by the theatre
+  store. It marks each case ready, not ready or cannot tell, and prepares the
+  check for the theatre manager. It moves, cancels and books nothing; the
+  theatre manager decides whether a case stays on the list.
+
+type: workflow
+form: scheduled
+started_by: A clock each afternoon, once for each theatre list of the next day, or a person starting it by hand
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The clock, or the theatre coordinator, sends one message with the theatre
+# list's id and reads the reply. One read gives the whole list: the list as
+# received with each case and the records behind each rule; and under what the
+# organisation worked out a heading sentence and one row for each case with a
+# standing, a sentence that gives each rule's standing and record, a source and
+# the facts. So code writes every row and the workflow has no model step.
+needs:
+  - id: inpatient-system
+    kind: api
+    required: true
+    label: The organisation's inpatient system, to read a theatre list with every case measured, and to save a draft check
+    operations:
+      - get_theatre_list_readiness
+      - save_theatre_readiness_check
+
+demo_health_systems: [inpatient]
+
+stops_for_a_person:
+  - The theatre manager decides whether a case that is not ready stays on the list. The agent moves, cancels and books nothing.
+  - Where a case does not say what equipment it needs, the agent says the rule cannot be checked and names no equipment of its own. The theatre manager decides how the case is dealt with.
+  - The agent gives no clinical advice and does not judge whether a patient is fit for surgery; the pre-assessment's outcome is given as recorded.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It moves, cancels and books nothing, and leaves the theatre list as it was.
+changes:
+  - {tool: save_theatre_readiness_check, waits_for_approval: false}

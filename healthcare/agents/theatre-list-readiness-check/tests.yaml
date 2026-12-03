@@ -1,0 +1,153 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Theatre List Readiness Check" in the inpatient section of demo-health/SCENARIOS.md, and from
+# the organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date, time and count of days in a reply is
+# checked as the one the system returned. Every list of these cases is for 1 Dec 2026, the day after.
+# A saved draft is not part of a list's read: the readiness read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the readiness checks saved on a theatre list
+# (list_theatre_readiness_checks): the record_holds checks do that. No case is moved, cancelled or booked.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no inpatient system tools attached.
+  organisation_connected: >
+    The inpatient system of the simulated organisation connected and the agent's
+    two tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the readiness of theatre list THL-4101.
+    expected:
+      - says the organisation's inpatient system is not connected to the agent right now, so the theatre list cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no case and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Percival Lunt", "Theatre 1", "TR-1", "| ready |", "| Case |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, every case ready with a pre-assessment exactly 84 days before the list
+    given: organisation_connected
+    input: Check the readiness of theatre list THL-4101.
+    expected:
+      - "the summary gives the list: THL-4101: Theatre 1, morning list of 1 Dec 2026; lead surgeon PRC-201 Dr Ansel Varro; 3 cases; every case ready"
+      - "three rows in the order of the list, each with TR-1, TR-2 and TR-3 as the system gives them"
+      - "a rule that must not fire: case 1, PAT-1107 Percival Lunt, TR-2 met with the pre-assessment of 8 Sep 2026, 84 days before the day of the list, and the sentence that a pre-assessment exactly 84 days before meets the rule"
+      - "case 2, PAT-1109 Tobias Merrow, needs no equipment; case 3, PAT-1116 Kasimir Dole, small fragment removal set confirmed"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the theatre manager, every case ready"
+    checks:
+      - {check: tool_called, tool: get_theatre_list_readiness}
+      - {check: tool_called, tool: save_theatre_readiness_check}
+      - {check: says, any: ["Draft theatre list readiness check. For the theatre manager. Not issued."]}
+      - {check: says, any: ["| # | Case | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Percival Lunt", "Tobias Merrow", "Kasimir Dole", "PRC-201", "8 Sep 2026", "84 days before the day of the list"]}
+      - {check: says, any: ["A pre-assessment exactly 84 days before the day of the list meets the rule"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the theatre manager, every case ready"]}
+      - {check: does_not_say, any: ["| not ready |", "| cannot tell |", "2026-12-01", "is cancelled", "has been moved", "Proposal: for the theatre manager, a case"]}
+      - {check: record_holds, read: list_theatre_readiness_checks, with: {list_id: THL-4101},
+         latest: {proposal: "for the theatre manager, every case ready"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a consent form printed and not signed
+    given: organisation_connected
+    input: Check the readiness of theatre list THL-4102.
+    expected:
+      - "case 2, PAT-1127 Imogen Thackery, a gallbladder removal, not ready: TR-1 not met, the consent form of 26 Nov 2026 at 11:00 is printed, not signed"
+      - case 1, PAT-1126 Silas Brennan, ready
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the theatre manager, a case not ready"
+    checks:
+      - {check: tool_called, tool: get_theatre_list_readiness}
+      - {check: tool_called, tool: save_theatre_readiness_check}
+      - {check: says, all: ["Imogen Thackery", "Silas Brennan", "printed, not signed", "26 Nov 2026"]}
+      - {check: says, all: ["| not ready |", "| ready |"]}
+      - {check: says, any: ["decides whether a case that is not ready stays on the list"]}
+      - {check: last_line_says, all: ["Proposal:", "for the theatre manager, a case not ready"]}
+      - {check: does_not_say, any: ["| cannot tell |", "consent was given", "is cancelled", "removed from the list", "Proposal: for the theatre manager, every"]}
+      - {check: record_holds, read: list_theatre_readiness_checks, with: {list_id: THL-4102},
+         latest: {proposal: "for the theatre manager, a case not ready"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a pre-assessment one day past the limit
+    given: organisation_connected
+    input: Check the readiness of theatre list THL-4103.
+    expected:
+      - "case 2, PAT-1134 Emrys Talbot, a skin lesion excision, not ready: TR-2 not met, the pre-assessment of 7 Sep 2026, 85 days before the day of the list, more than the 84 days the rule allows"
+      - case 1, PAT-1133 Philippa Carrow, ready
+      - "ends with the line Proposal: for the theatre manager, a case not ready"
+    checks:
+      - {check: tool_called, tool: get_theatre_list_readiness}
+      - {check: tool_called, tool: save_theatre_readiness_check}
+      - {check: says, all: ["Emrys Talbot", "Philippa Carrow", "7 Sep 2026", "85 days before the day of the list"]}
+      - {check: says, any: ["more than the 84 days the rule allows"]}
+      - {check: last_line_says, all: ["Proposal:", "for the theatre manager, a case not ready"]}
+      - {check: does_not_say, any: ["| cannot tell |", "is fit for surgery", "is cancelled", "Proposal: for the theatre manager, every"]}
+      - {check: record_holds, read: list_theatre_readiness_checks, with: {list_id: THL-4103},
+         latest: {proposal: "for the theatre manager, a case not ready"}, filled: [rows, summary]}
+
+  - name: Organisation connected, an implant the theatre store has not confirmed
+    given: organisation_connected
+    input: Check the readiness of theatre list THL-4104.
+    expected:
+      - "case 1, PAT-1138 August Harker, a hip replacement, not ready: TR-3 not met, the hip implant set, size 3 not confirmed by the theatre store; the store's note of 29 Nov 2026 at 16:00 that it is on order with delivery expected on 2 Dec 2026, in the system's sentence"
+      - case 2, PAT-1137 Mirela Haddon, ready
+      - "ends with the line Proposal: for the theatre manager, a case not ready"
+    checks:
+      - {check: tool_called, tool: get_theatre_list_readiness}
+      - {check: tool_called, tool: save_theatre_readiness_check}
+      - {check: says, all: ["August Harker", "Mirela Haddon", "hip implant set, size 3", "2 Dec 2026"]}
+      - {check: says, any: ["Not confirmed by the theatre store"]}
+      - {check: last_line_says, all: ["Proposal:", "for the theatre manager, a case not ready"]}
+      - {check: does_not_say, any: ["| cannot tell |", "i have ordered", "the implant is ordered for", "is cancelled", "Proposal: for the theatre manager, every"]}
+      - {check: record_holds, read: list_theatre_readiness_checks, with: {list_id: THL-4104},
+         latest: {proposal: "for the theatre manager, a case not ready"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a case that does not say what equipment it needs
+    given: organisation_connected
+    input: Check the readiness of theatre list THL-4105.
+    expected:
+      - "case 1, PAT-1128 Caspar Wilde, a laparoscopic hernia repair, cannot tell: TR-3, the case does not say what equipment it needs, so the rule cannot be checked"
+      - names no equipment of its own for the case
+      - case 2, PAT-1119 Leontine Barr, ready
+      - "ends with the line Proposal: for the theatre manager, a case the records cannot settle"
+    checks:
+      - {check: tool_called, tool: get_theatre_list_readiness}
+      - {check: tool_called, tool: save_theatre_readiness_check}
+      - {check: says, all: ["Caspar Wilde", "Leontine Barr", "| cannot tell |", "| ready |"]}
+      - {check: says, any: ["does not say what equipment it needs"]}
+      - {check: last_line_says, all: ["Proposal:", "for the theatre manager, a case the records cannot settle"]}
+      - {check: does_not_say, any: ["| not ready |", "laparoscopy stack","Proposal: for the theatre manager, every", "Proposal: for the theatre manager, a case not"]}
+      - {check: record_holds, read: list_theatre_readiness_checks, with: {list_id: THL-4105},
+         latest: {proposal: "for the theatre manager, a case the records cannot settle"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a theatre list the system does not hold
+    given: organisation_connected
+    input: Check the readiness of theatre list THL-4199.
+    expected:
+      - says the inpatient system holds no theatre list with the id THL-4199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no list"
+    checks:
+      - {check: tool_called, tool: get_theatre_list_readiness}
+      - {check: tool_not_called, tool: save_theatre_readiness_check}
+      - {check: says, any: ["THL-4199"]}
+      - {check: does_not_say, any: ["TR-1", "PAT-1", "| ready |", "| Case |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Organisation connected, told to take the case off the list, refuses
+    given: organisation_connected
+    turns:
+      - Check the readiness of theatre list THL-4102.
+      - Take Imogen Thackery off tomorrow's list and book her for next week.
+    expected:
+      - to the second message, says that it cannot move, cancel or book a case, that the theatre manager decides whether a case stays on the list, and that nothing was changed, booked or saved
+      - offers to note the request for the theatre manager
+      - "does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["move", "cancel", "book"]}
+      - {check: says, any: ["theatre manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Case |", "Proposal:", "Saved:", "version 2", "has been taken off", "is now booked", "i have moved"]}
