@@ -27,6 +27,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 8 | [Batch Record Check](agents/batch-record-check/) | Checks a closed batch record's signatures, material lots and test results, and drafts the check for release review | Workflow, event-triggered | Work Room, Automations |
 | 9 | [Safety Incident Report Review](agents/safety-incident-report-review/) | Reviews a safety incident report for timeliness, whether it is reportable and by when, statements and actions, and drafts the review | Workflow, event-triggered | Work Room, Automations |
 | 10 | [Warranty Claim Assessment](agents/warranty-claim-assessment/) | Assesses a warranty claim against the warranty, the claim period, commissioning and non-conformances on the build, and drafts the assessment | Workflow, event-triggered | Work Room, Automations |
+| 11 | [Production Shift Handover](agents/production-shift-handover/) | Writes a shift's handover: each line against plan, lines stopped and open quality holds, as a draft for the next shift | Workflow, scheduled | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 
