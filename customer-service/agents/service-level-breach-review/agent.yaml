@@ -1,0 +1,47 @@
+id: service-level-breach-review
+name: Service Level Breach Review
+pack: customer-service
+area: Resolutions
+summary: >
+  For one day, reads the open queue the ticketing system recorded at the close
+  of that day and sets out each ticket's first response and resolution against
+  their targets, as the support system works them out: the tickets breached,
+  the tickets about to breach on that day or the next, and the reason for each.
+  A ticket with no priority cannot be told. It escalates and assigns nothing:
+  the team leader decides what to do about each ticket.
+
+type: workflow
+form: acting
+started_by: The team leader, with the day to review
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the day and reads the reply. One
+# read gives the whole case: the day's end-of-day queue and, under what the
+# company worked out, one measure for each ticket with its targets, a standing
+# and a sentence that gives the reason, then the proposal the rules give. So
+# the agent holds no other operation.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a day's end-of-day queue with every service level rule worked out, and to save a draft review
+    operations:
+      - get_service_level_breach_review
+      - save_service_level_breach_review
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The team leader decides what to do about each breached ticket and each ticket about to breach. The agent escalates, assigns and changes nothing.
+  - A ticket with no priority recorded has no target. The agent says it cannot be told and sets no priority of its own; the team leader has the priority recorded.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It escalates, assigns and changes no ticket.
+changes:
+  - {tool: save_service_level_breach_review, waits_for_approval: false}
