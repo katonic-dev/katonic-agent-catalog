@@ -133,8 +133,8 @@ IT_POLICY = [
      "within 5 working days of the last working day. Software seats are taken back for others. The mailbox is kept for 90 "
      "days under the line manager and then removed."),
     ("ITP-10", "Contractors", "A contractor's account has a sponsor, who is an employee, and an end date at most 6 months "
-     "ahead. It is disabled on its end date unless the sponsor has extended it before then, and an extension is again at "
-     "most 6 months."),
+     "ahead. The sponsor is asked 10 working days before the end date whether to extend it. The account is disabled on its "
+     "end date unless the sponsor has extended it before then, and an extension is again at most 6 months."),
     ("ITP-11", "Access reviews", "Every quarter the owner of each business system reviews who holds its sensitive and "
      "privileged groups, and the IT manager reviews the owner's own access. An account with no sign-in for 90 days, an "
      "account of a leaver, access that neither the role profile nor an approved access request gives, and a person who "
