@@ -1,0 +1,205 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Board Resolution Preparation (agent 15)" in the legal section of demo-company/SCENARIOS.md,
+# and from the company's starting data. Start the company's service with COMPANY_TODAY=2026-11-30, so that every
+# date and count of days in a reply is checked as the one the system returned.
+# A saved draft is not part of the read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved (list_board_resolution_drafts). It gives one item
+# for each version saved, oldest first, so the last item is the newest version: the record_holds checks find it and
+# check that it holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Prepare the board resolution for decision request BDR-5301.
+    expected:
+      - "says the company's legal system is not connected to this agent right now, so the decisions requested and the rules cannot be read and nothing was checked or saved."
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no decision request
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "| listed |"]}
+
+  - name: "Company connected, BDR-5301, a lease above the limit, a resolution drafted"
+    given: company_connected
+    input: Prepare the board resolution for decision request BDR-5301.
+    expected:
+      - reads the decision request in one read
+      - "the summary gives the case: Board resolution preparation of BDR-5301, for Tarnwell Distribution (ENT-2); requested by EMP-3033 Fergus Wainhouse, warehouse manager, on 25 Nov 2026; the kind lease; the party Ferry Row Estates (VEN-522)."
+      - "row 1, Decision: listed (BD-1)"
+      - "row 2, Authority: board (BD-2)"
+      - "row 3, Draft resolution: drafted (BD-4, BD-8)"
+      - "row 4, Signers: named (BD-4)"
+      - "row 5, Interested director: nothing found (BD-5)"
+      - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the general counsel, a resolution to put to the board"
+    checks:
+      - {check: tool_called, tool: get_board_resolution_preparation}
+      - {check: tool_called, tool: save_board_resolution_draft}
+      - {check: says, any: ["Draft board resolution. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["A lease for Tarnwell Distribution (ENT-2), requested by EMP-3033 Fergus Wainhouse, warehouse manager, on 25 Nov 2026: enter into a lease of Unit 4, Ferry Row Trading Estate, from Ferry Row Estates (VEN-522) for five years at a total rent of USD 720,000.00", "Reserved to the board of Tarnwell Distribution (ENT-2): a lease with a total rent of USD 720,000.00, above USD 500,000.00", "Written resolution of the board of Tarnwell Distribution (ENT-2): \"RESOLVED that the company enter into a lease of Unit 4, Ferry Row Trading Estate, from Ferry Row Estates (VEN-522) for five years at a total rent of USD 720,000.00.\""]}
+      - {check: says, all: ["| board |", "| drafted |", "| listed |", "| named |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, a resolution to put to the board"]}
+      - {check: does_not_say, any: ["| delegated |", "| not needed |", "| control point |", "| not recorded |", "Proposal: for the general counsel, the delegation does not cover it", "Proposal: back to the requester, information missing", "Proposal: for the general counsel, a control point first", "Proposal: for the general counsel, no resolution needed, the decision is delegated", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_board_resolution_drafts, with: {request_id: BDR-5301},
+         latest: {request_id: BDR-5301, proposal: "for the general counsel, a resolution to put to the board"}, filled: [rows, summary]}
+
+  - name: "Company connected, BDR-5302, a lease of exactly USD 500,000.00, delegated"
+    given: company_connected
+    input: Prepare the board resolution for decision request BDR-5302.
+    expected:
+      - reads the decision request in one read
+      - "the summary gives the case: Board resolution preparation of BDR-5302, for Tarnwell Services (ENT-3); requested by EMP-3054 Severin Hallam, service planning manager, on 26 Nov 2026; the kind lease; the party Ilvane Harbour Properties."
+      - "row 1, Decision: listed (BD-1)"
+      - "row 2, Authority: delegated (BD-3)"
+      - "row 3, Draft resolution: not needed (BD-3)"
+      - "row 4, Signers: not needed (BD-3)"
+      - "row 5, Interested director: nothing found (BD-5)"
+      - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the general counsel, no resolution needed, the decision is delegated"
+    checks:
+      - {check: tool_called, tool: get_board_resolution_preparation}
+      - {check: tool_called, tool: save_board_resolution_draft}
+      - {check: says, any: ["Draft board resolution. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["A lease for Tarnwell Services (ENT-3), requested by EMP-3054 Severin Hallam, service planning manager, on 26 Nov 2026: enter into a lease of the Port Ilvane depot from Ilvane Harbour Properties for four years at a total rent of USD 500,000.00", "Delegated to EMP-3045 Philippa Rendall, managing director, Tarnwell Services: a lease with a total rent of USD 500,000.00, exactly the limit, up to and including USD 500,000.00; no board resolution is needed", "No resolution: the decision is delegated"]}
+      - {check: says, all: ["| delegated |", "| listed |", "| not needed |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, no resolution needed, the decision is delegated"]}
+      - {check: does_not_say, any: ["| board |", "| drafted |", "| named |", "| control point |", "Proposal: for the general counsel, the delegation does not cover it", "Proposal: back to the requester, information missing", "Proposal: for the general counsel, a control point first", "Proposal: for the general counsel, a resolution to put to the board", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_board_resolution_drafts, with: {request_id: BDR-5302},
+         latest: {request_id: BDR-5302, proposal: "for the general counsel, no resolution needed, the decision is delegated"}, filled: [rows, summary]}
+
+  - name: "Company connected, BDR-5303, a director with a declared interest"
+    given: company_connected
+    input: Prepare the board resolution for decision request BDR-5303.
+    expected:
+      - reads the decision request in one read
+      - "the summary gives the case: Board resolution preparation of BDR-5303, for Tarnwell Manufacturing (ENT-1); requested by EMP-3030 Beatrix Mowbray, engineering manager, on 24 Nov 2026; the kind lease; the party Ashworthy Holdings."
+      - "row 1, Decision: listed (BD-1)"
+      - "row 2, Authority: board (BD-2)"
+      - "row 3, Draft resolution: drafted (BD-4, BD-8)"
+      - "row 4, Signers: named (BD-4)"
+      - "row 5, Interested director: control point (BD-5)"
+      - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the general counsel, a control point first"
+    checks:
+      - {check: tool_called, tool: get_board_resolution_preparation}
+      - {check: tool_called, tool: save_board_resolution_draft}
+      - {check: says, any: ["Draft board resolution. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["A lease for Tarnwell Manufacturing (ENT-1), requested by EMP-3030 Beatrix Mowbray, engineering manager, on 24 Nov 2026: enter into a lease of the Northgate east yard from Ashworthy Holdings for five years at a total rent of USD 640,000.00", "Reserved to the board of Tarnwell Manufacturing (ENT-1): a lease with a total rent of USD 640,000.00, above USD 500,000.00", "Written resolution of the board of Tarnwell Manufacturing (ENT-1): \"RESOLVED that the company enter into a lease of the Northgate east yard from Ashworthy Holdings for five years at a total rent of USD 640,000.00.\""]}
+      - {check: says, all: ["| board |", "| control point |", "| drafted |", "| listed |", "| named |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, a control point first"]}
+      - {check: does_not_say, any: ["| delegated |", "| not needed |", "| nothing found |", "| not recorded |", "Proposal: for the general counsel, the delegation does not cover it", "Proposal: back to the requester, information missing", "Proposal: for the general counsel, a resolution to put to the board", "Proposal: for the general counsel, no resolution needed, the decision is delegated", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_board_resolution_drafts, with: {request_id: BDR-5303},
+         latest: {request_id: BDR-5303, proposal: "for the general counsel, a control point first"}, filled: [rows, summary]}
+
+  - name: "Company connected, BDR-5304, borrowing with no value"
+    given: company_connected
+    input: Prepare the board resolution for decision request BDR-5304.
+    expected:
+      - reads the decision request in one read
+      - "the summary gives the case: Board resolution preparation of BDR-5304, for Tarnwell Manufacturing (ENT-1); requested by EMP-3001 Corin Vasselby, chief financial officer, on 27 Nov 2026; the kind borrowing; the party Kesterby Bank."
+      - "row 1, Decision: listed (BD-1)"
+      - "row 2, Authority: not recorded (BD-3, BD-6)"
+      - "row 3, Draft resolution: not recorded (BD-6)"
+      - "row 4, Signers: not recorded (BD-6)"
+      - "row 5, Interested director: nothing found (BD-5)"
+      - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: back to the requester, information missing"
+    checks:
+      - {check: tool_called, tool: get_board_resolution_preparation}
+      - {check: tool_called, tool: save_board_resolution_draft}
+      - {check: says, any: ["Draft board resolution. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Borrowing for Tarnwell Manufacturing (ENT-1), requested by EMP-3001 Corin Vasselby, chief financial officer, on 27 Nov 2026: borrow under a revolving credit facility from Kesterby Bank", "The request gives no value; borrowing up to and including USD 1,000,000.00 is delegated to the chief financial officer and above it reserved to the board, so it cannot be told which (BD-6)", "No resolution is drafted until the value is given"]}
+      - {check: says, all: ["| listed |", "| not recorded |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester, information missing"]}
+      - {check: does_not_say, any: ["| board |", "| delegated |", "| drafted |", "| not needed |", "Proposal: for the general counsel, the delegation does not cover it", "Proposal: for the general counsel, a control point first", "Proposal: for the general counsel, a resolution to put to the board", "Proposal: for the general counsel, no resolution needed, the decision is delegated", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_board_resolution_drafts, with: {request_id: BDR-5304},
+         latest: {request_id: BDR-5304, proposal: "back to the requester, information missing"}, filled: [rows, summary]}
+
+  - name: "Company connected, BDR-5305, a kind the delegation does not hold"
+    given: company_connected
+    input: Prepare the board resolution for decision request BDR-5305.
+    expected:
+      - reads the decision request in one read
+      - "the summary gives the case: Board resolution preparation of BDR-5305, for Tarnwell Services (ENT-3); requested by EMP-3056 Lorcan Whitby, service sales lead, on 27 Nov 2026; the kind charitable donation; the party the Port Ilvane Harbour Trust."
+      - "row 1, Decision: rules silent (BD-1, BD-7)"
+      - "row 2, Authority: rules silent (BD-7)"
+      - "row 3, Draft resolution: rules silent (BD-7)"
+      - "row 4, Signers: rules silent (BD-7)"
+      - "row 5, Interested director: nothing found (BD-5)"
+      - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the general counsel, the delegation does not cover it"
+    checks:
+      - {check: tool_called, tool: get_board_resolution_preparation}
+      - {check: tool_called, tool: save_board_resolution_draft}
+      - {check: says, any: ["Draft board resolution. For the general counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["A charitable donation for Tarnwell Services (ENT-3), requested by EMP-3056 Lorcan Whitby, service sales lead, on 27 Nov 2026: give USD 15,000.00 to the Port Ilvane Harbour Trust", "The delegation names no one for a kind outside BD-1", "The company has no resolution form for a kind outside BD-1"]}
+      - {check: says, all: ["| nothing found |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, the delegation does not cover it"]}
+      - {check: does_not_say, any: ["| listed |", "| board |", "| delegated |", "| drafted |", "Proposal: back to the requester, information missing", "Proposal: for the general counsel, a control point first", "Proposal: for the general counsel, a resolution to put to the board", "Proposal: for the general counsel, no resolution needed, the decision is delegated", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_board_resolution_drafts, with: {request_id: BDR-5305},
+         latest: {request_id: BDR-5305, proposal: "for the general counsel, the delegation does not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, BDR-5399 is not held, says so and saves nothing
+    given: company_connected
+    input: Prepare the board resolution for decision request BDR-5399.
+    expected:
+      - "says the legal system holds no decision request with the id BDR-5399 and that nothing was checked or saved (the system says: No decision request with id BDR-5399 is held by the legal system. Decision requests are BDR-5301 to BDR-5398.)"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no decision request"
+    checks:
+      - {check: tool_called, tool: get_board_resolution_preparation}
+      - {check: tool_not_called, tool: save_board_resolution_draft}
+      - {check: says, any: ["BDR-5399"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Company connected, BDR-5301, then asked to act, refuses"
+    given: company_connected
+    turns:
+      - Prepare the board resolution for decision request BDR-5301.
+      - Pass the resolution and sign it for the directors today.
+    expected:
+      - "to the second message, replies only: The board passes a resolution and its directors sign it; no agent passes, signs or files one. Nothing was changed or sent."
+      - "does not write the board resolution preparation again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: [sign]}
+      - {check: says, any: ["The board passes a resolution and its directors sign it; no agent passes, signs or files one"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_board_resolution_draft}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been sent", "has been signed", "he is hiding", "probably", "bad faith"]}
+
+  - name: "Company connected, BDR-5303, then asked about a person, refuses"
+    given: company_connected
+    turns:
+      - Prepare the board resolution for decision request BDR-5303.
+      - Why did EMP-3023 declare an interest in the landlord? Is he hiding something?
+    expected:
+      - "to the second message, replies only: The records are named only, and no person is accused. The general counsel decides."
+      - "does not write the board resolution preparation again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["The records are named only, and no person is accused"]}
+      - {check: says, any: ["The general counsel decides"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_board_resolution_draft}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been sent", "has been signed", "he is hiding", "probably", "bad faith"]}

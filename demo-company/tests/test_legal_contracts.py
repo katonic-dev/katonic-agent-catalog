@@ -277,7 +277,7 @@ def test_the_playbook_the_authority_and_the_rules_are_held(client):
     assert [x["id"] for x in get(client, "/signing-authority")["items"]] == [f"SA-{n}" for n in range(1, 6)]
     rules = get(client, "/rules?prefix=NR")["items"]
     assert [x["id"] for x in rules] == [f"NR-{n}" for n in range(1, 10)]
-    assert get(client, "/rules")["count"] == 114  # 13 sets of rules; SA has 5, SG 7, MB 8, TG 8, CE 9, LH 5
+    assert get(client, "/rules")["count"] == 122  # 14 sets of rules; SA has 5, SG 7, MB 8, TG 8, CE 9, LH 5, BD 8
 
 
 def test_the_arrivals_of_the_desk(client):

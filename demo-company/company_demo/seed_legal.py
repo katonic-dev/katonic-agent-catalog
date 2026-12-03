@@ -3,7 +3,8 @@
 - seed_legal_contracts (group 1): the playbook, NDAs, customer agreements and markups, signature packets, obligations.
 - seed_legal_matters (group 2): matters with their files and budgets, review batches, engagements and law firm invoices.
 - seed_legal_front (group 3): requests to legal, requests for personal data, the IP register and the legal policy.
-- group 4, one part for each agent: seed_legal_notices (term contracts) and seed_legal_holds (hold notices).
+- group 4, one part for each agent: seed_legal_notices (term contracts), seed_legal_holds (hold notices) and
+  seed_legal_boards (decisions requested and the boards).
 
 The rules of every part are kept in one set, lg_rules, under keys starting LG- (LG-NR-3 holds NR-3), so no key of the legal
 system meets an id another system holds. An id held by two parts in one record set stops the build. The legal team and the
@@ -17,13 +18,14 @@ from datetime import date
 
 from . import seed_legal_contracts as contracts
 from . import seed_legal_front as front
+from . import seed_legal_boards as boards
 from . import seed_legal_holds as holds
 from . import seed_legal_notices as notices
 from . import seed_legal_matters as matters
 from .seed_legal_common import rules_table
 
 PARTS = [(contracts, contracts.build_contracts), (matters, matters.build_matters), (front, front.build_front), (notices,
-         notices.build_notices), (holds, holds.build_holds)]
+         notices.build_notices), (holds, holds.build_holds), (boards, boards.build_boards)]
 
 
 def build_legal(today: date) -> dict:
