@@ -1,6 +1,6 @@
 # HR department pack
 
-A department starter pack: fifteen agents an HR team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: about 1,200 staff in three legal entities in the invented country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
+A department starter pack: sixteen agents an HR team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: about 1,200 staff in three legal entities in the invented country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
 
 The invented company's HR systems run with their tests in [demo-company](../demo-company/README.md), and the employee handbook is in [library/handbook](library/handbook/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -11,7 +11,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 
 ## Four things to know before you read the tables
 
-- **A department pack.** Fifteen agents, one proven example of each kind of work an HR team does, for a customer in any industry.
+- **A department pack.** Sixteen agents, one proven example of each kind of work an HR team does, for a customer in any industry.
 - **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
 - **The system does the sums.** Salary bands, leave balances, hours, overtime, pay differences, notice periods and working days come from the company's systems as figures. The agent's work is the reading.
 - **Fair by design.** A candidate or an employee is compared only with the criteria the record names. No protected trait is used or mentioned, a question that asks for one is refused, interview scores are the panel's own, and a medical or family detail is given only as its category.
@@ -39,6 +39,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 13 | [Training Compliance Check](agents/training-compliance-check/) | Each month, the mandatory courses overdue and falling due in the month, with the due dates the system works out | Workflow, scheduled | Work Room, Automations |
 | 14 | [Visa and Work Permit Expiry Watch](agents/visa-and-work-permit-expiry-watch/) | Each week, the work permits and visas expiring in the next 90 days, with the renewal lead time and the latest date to apply | Workflow, scheduled | Work Room, Automations |
 | 15 | [Absence Pattern Review](agents/absence-pattern-review/) | Each month, who has reached an absence trigger over the 26 weeks and which one, with the spells and working days the system counts | Workflow, scheduled | Work Room, Automations |
+| 16 | [Promotion Case Preparation](agents/promotion-case-preparation/) | Sets out a promotion nomination against the promotion criteria, met and not met, for the promotion panel; recommends no outcome | Workflow, acting | Work Room, Automations |
 
 ## The desks
 
