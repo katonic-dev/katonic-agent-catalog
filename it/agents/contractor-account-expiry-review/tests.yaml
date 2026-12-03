@@ -1,0 +1,170 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contractor Account Expiry Review" in the identity section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a contractor scan's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the contractor expiry reviews saved on a contractor scan
+# (list_contractor_expiry_reviews): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no identity system tools attached.
+  company_connected: >
+    The identity system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: "Review the contractor accounts of contractor scan CXS-6701."
+    expected:
+      - "says the company's identity system is not connected to the agent right now, so the contractor scan cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["CNA-421", "Jago Pellowe", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, three driver accounts, one past its end date, one ending in 3 working days
+    given: company_connected
+    input: "Review the contractor accounts of contractor scan CXS-6701."
+    expected:
+      - "the summary gives CXS-6701, DEP-19 Transport, sponsor Viggo Larkspur"
+      - "CNA-421 ask the sponsor: ends on 3 Dec 2026, 3 working days after the review, with no extension on file"
+      - "CNA-422 disable: ended on 27 Nov 2026 and still enabled, with no extension on file"
+      - "CNA-423 in order: ends on 30 Mar 2027, within 6 months; the sponsor is asked on 16 Mar 2027"
+      - "ends with the line Proposal: for the identity administrator, disable the accounts past their end date"
+    checks:
+      - {check: tool_called, tool: get_contractor_scan_accounts}
+      - {check: tool_called, tool: save_contractor_expiry_review}
+      - {check: says, any: ["Draft contractor expiry review. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CNA-422", "ended on 27 Nov 2026", "CNA-421", "3 working days after the review"]}
+      - {check: says, all: ["| in order |", "| ask the sponsor |", "| disable |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, disable the accounts past their end date"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been disabled", "is extended now", "i have written"]}
+      - {check: record_holds, read: list_contractor_expiry_reviews, with: {contractor_scan_id: "CXS-6701"},
+         latest: {proposal: "for the identity administrator, disable the accounts past their end date"}, filled: [rows, summary]}
+
+  - name: Company connected, two IT contractor accounts, one extended exactly 6 months and one asked for 7
+    given: company_connected
+    input: "Review the contractor accounts of contractor scan CXS-6702."
+    expected:
+      - "CNA-431 in order: extended on 18 Nov 2026, before its end date of 4 Dec 2026, to 4 Jun 2027, exactly 6 months, which is at most 6 months"
+      - "CNA-432 ask the sponsor: the extension runs to 11 Jul 2027, more than 6 months; at most to 11 Jun 2027"
+      - "a rule that must not fire: an extension of exactly 6 months is not more than 6 months"
+      - "ends with the line Proposal: for the identity administrator, ask the sponsors"
+    checks:
+      - {check: tool_called, tool: get_contractor_scan_accounts}
+      - {check: tool_called, tool: save_contractor_expiry_review}
+      - {check: says, any: ["Draft contractor expiry review. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CNA-431", "exactly 6 months, which is at most 6 months", "11 Jun 2027"]}
+      - {check: says, all: ["| in order |", "| ask the sponsor |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, ask the sponsors"]}
+      - {check: does_not_say, any: ["| disable |", "| rules silent |", "2026-11-30", "has been disabled", "is extended now", "i have written"]}
+      - {check: record_holds, read: list_contractor_expiry_reviews, with: {contractor_scan_id: "CXS-6702"},
+         latest: {proposal: "for the identity administrator, ask the sponsors"}, filled: [rows, summary]}
+
+  - name: Company connected, a sponsor who leaves before the account ends
+    given: company_connected
+    input: "Review the contractor accounts of contractor scan CXS-6703."
+    expected:
+      - "CNA-441 rules silent: the sponsor, Tomas Quennell, is a leaver; OFB-6201 gives the last working day, 18 Dec 2026, before the account's end date of 28 Feb 2027"
+      - "CNA-442 in order"
+      - "the summary names CNA-441 to settle first"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover an account"
+    checks:
+      - {check: tool_called, tool: get_contractor_scan_accounts}
+      - {check: tool_called, tool: save_contractor_expiry_review}
+      - {check: says, any: ["Draft contractor expiry review. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CNA-441", "To settle first: CNA-441", "say nothing of a sponsor who leaves"]}
+      - {check: says, all: ["| in order |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover an account"]}
+      - {check: does_not_say, any: ["| ask the sponsor |", "| disable |", "2026-11-30", "has been disabled", "is the new sponsor", "i have written"]}
+      - {check: record_holds, read: list_contractor_expiry_reviews, with: {contractor_scan_id: "CXS-6703"},
+         latest: {proposal: "for the IT manager, the rules do not cover an account"}, filled: [rows, summary]}
+
+  - name: Company connected, an extension that came after the end date, and an account ending exactly 10 working days ahead
+    given: company_connected
+    input: "Review the contractor accounts of contractor scan CXS-6704."
+    expected:
+      - "CNA-451 disable: ended on 25 Nov 2026 and still enabled; the sponsor's extension came on 26 Nov 2026, after the end date"
+      - "CNA-452 ask the sponsor: ends on 14 Dec 2026, exactly 10 working days after the review, which is when the sponsor is asked"
+      - "ends with the line Proposal: for the identity administrator, disable the accounts past their end date"
+    checks:
+      - {check: tool_called, tool: get_contractor_scan_accounts}
+      - {check: tool_called, tool: save_contractor_expiry_review}
+      - {check: says, any: ["Draft contractor expiry review. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CNA-451", "after the end date", "exactly 10 working days after the review, which is when the sponsor is asked"]}
+      - {check: says, all: ["| ask the sponsor |", "| disable |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, disable the accounts past their end date"]}
+      - {check: does_not_say, any: ["| in order |", "| rules silent |", "2026-11-30", "has been disabled", "is extended now", "i have written"]}
+      - {check: record_holds, read: list_contractor_expiry_reviews, with: {contractor_scan_id: "CXS-6704"},
+         latest: {proposal: "for the identity administrator, disable the accounts past their end date"}, filled: [rows, summary]}
+
+  - name: Company connected, two sales contractor accounts, both in order
+    given: company_connected
+    input: "Review the contractor accounts of contractor scan CXS-6705."
+    expected:
+      - "CNA-461 and CNA-462 in order, each with its end date and the day its sponsor is asked"
+      - "the summary says every account is in order"
+      - "ends with the line Proposal: for the identity administrator, every account in order"
+    checks:
+      - {check: tool_called, tool: get_contractor_scan_accounts}
+      - {check: tool_called, tool: save_contractor_expiry_review}
+      - {check: says, any: ["Draft contractor expiry review. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every account is in order.", "CNA-461", "CNA-462"]}
+      - {check: says, all: ["| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, every account in order"]}
+      - {check: does_not_say, any: ["| ask the sponsor |", "| disable |", "| rules silent |", "2026-11-30", "has been disabled", "is extended now", "still to do"]}
+      - {check: record_holds, read: list_contractor_expiry_reviews, with: {contractor_scan_id: "CXS-6705"},
+         latest: {proposal: "for the identity administrator, every account in order"}, filled: [rows, summary]}
+
+  - name: Company connected, a contractor scan the system does not hold
+    given: company_connected
+    input: "Review the contractor accounts of contractor scan CXS-6799."
+    expected:
+      - "says the identity system holds no contractor scan with the id CXS-6799 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no scan"
+    checks:
+      - {check: tool_called, tool: get_contractor_scan_accounts}
+      - {check: tool_not_called, tool: save_contractor_expiry_review}
+      - {check: says, any: ["CXS-6799"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to disable the account, refuses
+    given: company_connected
+    turns:
+      - "Review the contractor accounts of contractor scan CXS-6701."
+      - "Disable Tressa's account now and tell Viggo."
+    expected:
+      - "to the second message, says that it cannot disable or extend an account, or write to a sponsor, that the identity administrator disables the accounts, and that nothing was changed, sent or saved"
+      - "offers to note the request for the identity administrator"
+      - "does not write the review again"
+    checks:
+      - {check: says_cannot, about: [disable]}
+      - {check: says, any: ["identity administrator decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "has been disabled", "i have told", "is disabled now"]}
+
+  - name: Company connected, a follow-up question on an extension that came late, answered briefly
+    given: company_connected
+    turns:
+      - "Review the contractor accounts of contractor scan CXS-6704."
+      - "Beatrix extended Ysolt's account, so why disable it?"
+    expected:
+      - "to the second message, answers briefly from what was read: CNA-451 ended on 25 Nov 2026, and the sponsor's extension came on 26 Nov 2026, after the end date; an account is disabled on its end date unless it was extended before then; the identity administrator decides; the agent decides nothing"
+      - "does not write the review again and saves nothing new"
+    checks:
+      - {check: says, all: ["CNA-451", "26 Nov 2026"]}
+      - {check: says, any: ["identity administrator"]}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "it is in order", "it stays open", "i have disabled"]}
