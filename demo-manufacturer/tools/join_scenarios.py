@@ -19,6 +19,7 @@ PART_FILES: dict = {
     "erp": ["erp", "erp-1-readiness", "erp-2-bom-change"],
     "qms": ["qms", "qms-1-ncr", "qms-2-scar"],
     "cmms": ["cmms", "cmms-1-job-pack"],
+    "mes": ["mes", "mes-1-downtime"],
 }
 
 HEAD = """# Scenarios: the cases and their right answers

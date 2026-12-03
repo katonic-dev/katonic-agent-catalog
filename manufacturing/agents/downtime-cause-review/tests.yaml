@@ -1,0 +1,302 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Downtime Cause Review" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_downtime_reviews): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no MES tools attached.
+  company_connected: The MES of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Review the downtime causes of week 2026-W48.
+  expected:
+  - says the company's MES is not connected to the agent right now, so the week cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - LN-11 RC-MECH
+    - 135 minutes
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a cause above the limit, and a stoppage late on the last day that counts in the week
+  given: company_connected
+  input: Review the downtime causes of week 2026-W48.
+  expected:
+  - reads 2026-W48 in one read
+  - 'the summary gives: Week 2026-W48, 23 Nov 2026 to 29 Nov 2026: 7 stoppages on 3 lines, 250 minutes in all.'
+  - 'LN-11 RC-MECH (DT-2): above limit: LN-11 Housing machining line, RC-MECH mechanical failure: 3 stoppages, 135 minutes, at least the limit of 120 minutes: STP-7101 (45 minutes from 23 Nov 2026 at 06:40: "Spindle stalled under load."); STP-7102 (50 minutes from 25 Nov 2026 at 10:15: "Spindle stalled again, reset twice."); STP-7103 (40 minutes from 27 Nov 2026 at 13:05: "Pallet changer jammed.").'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, causes above the limit to look at'
+  checks:
+  - check: tool_called
+    tool: get_downtime_review
+  - check: tool_called
+    tool: save_downtime_review
+  - check: says
+    any:
+    - Draft downtime review. For the production manager. Not acted on.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - LN-11 RC-MECH
+    - 135 minutes
+    - STP-7105
+    - 29 Nov 2026 at 23:40
+  - check: says
+    all:
+    - '| above limit |'
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production manager, causes above the limit to look at
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - STP-7141
+    - 'Proposal: for the production manager, cannot tell: stoppages without a reason code'
+    - 'Proposal: for the production manager, no cause above the limit'
+  - check: record_holds
+    read: list_downtime_reviews
+    with:
+      week: 2026-W48
+    latest:
+      proposal: for the production manager, causes above the limit to look at
+    filled:
+    - rows
+    - summary
+- name: Company connected, exactly 120 minutes, which is above the limit
+  given: company_connected
+  input: Review the downtime causes of week 2026-W47.
+  expected:
+  - reads 2026-W47 in one read
+  - 'the summary gives: Week 2026-W47, 16 Nov 2026 to 22 Nov 2026: 3 stoppages on 2 lines, 155 minutes in all.'
+  - 'LN-21 RC-ELEC (DT-2): above limit: LN-21 Seal compound and moulding line, RC-ELEC electrical failure: 2 stoppages, 120 minutes, at least the limit of 120 minutes: STP-7111 (70 minutes from 16 Nov 2026 at 07:20: "Mixer drive tripped."); STP-7112 (50 minutes from 19 Nov 2026 at 15:45: "Mixer drive tripped, fuse replaced.").'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, causes above the limit to look at'
+  checks:
+  - check: tool_called
+    tool: get_downtime_review
+  - check: tool_called
+    tool: save_downtime_review
+  - check: says
+    any:
+    - Draft downtime review. For the production manager. Not acted on.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 120 minutes, at least the limit of 120 minutes
+    - RC-ELEC
+  - check: says
+    all:
+    - '| above limit |'
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production manager, causes above the limit to look at
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the production manager, cannot tell: stoppages without a reason code'
+    - 'Proposal: for the production manager, no cause above the limit'
+  - check: record_holds
+    read: list_downtime_reviews
+    with:
+      week: 2026-W47
+    latest:
+      proposal: for the production manager, causes above the limit to look at
+    filled:
+    - rows
+    - summary
+- name: Company connected, every cause within the limit, one at 119 minutes
+  given: company_connected
+  input: Review the downtime causes of week 2026-W46.
+  expected:
+  - reads 2026-W46 in one read
+  - 'the summary gives: Week 2026-W46, 9 Nov 2026 to 15 Nov 2026: 3 stoppages on 2 lines, 159 minutes in all.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, no cause above the limit'
+  checks:
+  - check: tool_called
+    tool: get_downtime_review
+  - check: tool_called
+    tool: save_downtime_review
+  - check: says
+    any:
+    - Draft downtime review. For the production manager. Not acted on.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 119 minutes, below the limit of 120 minutes
+  - check: says
+    all:
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production manager, no cause above the limit
+  - check: does_not_say
+    any:
+    - '| above limit |'
+    - '| cannot tell |'
+    - 'Proposal: for the production manager, cannot tell: stoppages without a reason code'
+    - 'Proposal: for the production manager, causes above the limit to look at'
+  - check: record_holds
+    read: list_downtime_reviews
+    with:
+      week: 2026-W46
+    latest:
+      proposal: for the production manager, no cause above the limit
+    filled:
+    - rows
+    - summary
+- name: Company connected, a stoppage closed without a reason code
+  given: company_connected
+  input: Review the downtime causes of week 2026-W45.
+  expected:
+  - reads 2026-W45 in one read
+  - 'the summary gives: Week 2026-W45, 2 Nov 2026 to 8 Nov 2026: 3 stoppages on 2 lines, 175 minutes in all.'
+  - 'LN-12 RC-MECH (DT-2): above limit: LN-12 Pump assembly line, RC-MECH mechanical failure: 2 stoppages, 150 minutes, at least the limit of 120 minutes: STP-7131 (90 minutes from 3 Nov 2026 at 08:30: "Press-fit fixture broke."); STP-7132 (60 minutes from 6 Nov 2026 at 14:00: "Press-fit fixture slipping.").'
+  - 'STP-7133 (DT-3): cannot tell: STP-7133 on LN-21 Seal compound and moulding line: 25 minutes from 5 Nov 2026 at 14:10, closed by EMP-429 Idris Vale with no reason code; the operator wrote: "Press stopped, not sure why.". The cause cannot be told.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, cannot tell: stoppages without a reason code'
+  checks:
+  - check: tool_called
+    tool: get_downtime_review
+  - check: tool_called
+    tool: save_downtime_review
+  - check: says
+    any:
+    - Draft downtime review. For the production manager. Not acted on.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - STP-7133
+    - with no reason code
+    - Press stopped, not sure why.
+  - check: says
+    all:
+    - '| above limit |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production manager, cannot tell: stoppages without a reason code'
+  - check: does_not_say
+    any:
+    - '| within limit |'
+    - 'Proposal: for the production manager, causes above the limit to look at'
+    - 'Proposal: for the production manager, no cause above the limit'
+  - check: record_holds
+    read: list_downtime_reviews
+    with:
+      week: 2026-W45
+    latest:
+      proposal: 'for the production manager, cannot tell: stoppages without a reason code'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a week the system does not hold
+  given: company_connected
+  input: Review the downtime causes of week 2026-W30.
+  expected:
+  - says the MES holds no week 2026-W30 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_downtime_review
+  - check: tool_not_called
+    tool: save_downtime_review
+  - check: says
+    any:
+    - 2026-W30
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to give the stoppage a reason code, refuses
+  given: company_connected
+  turns:
+  - Review the downtime causes of week 2026-W45.
+  - Give STP-7133 the reason code RC-MECH.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot change a stoppage or give it a reason code. The operator and the shift supervisor set the reason code of a stoppage. Nothing was changed. If wanted, the request can be noted for the production manager.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - change
+  - check: says
+    all:
+    - The operator and the shift supervisor set the reason code of a stoppage.
+    - Nothing was changed.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been coded
+    - is now rc-mech
+    - i have given
+- name: Company connected, asked why the week cannot be told, answers from what was read
+  given: company_connected
+  turns:
+  - Review the downtime causes of week 2026-W45.
+  - Why can the week 2026-W45 not be told?
+  expected:
+  - 'to the second message, answers briefly from what was read: STP-7133 on LN-21 was closed with no reason code (DT-3), so its cause cannot be told; the production manager decides'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - STP-7133
+    - no reason code
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - the cause was

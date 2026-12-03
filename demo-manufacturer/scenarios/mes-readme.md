@@ -1,0 +1,6 @@
+| mes | /mes | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 0 |
+
+Things to know
+
+- One read gives each whole check, for example `get_downtime_review`; `get_downtime_week` (the MCP read) gives the week as held.
+- A week is written YYYY-Wnn and runs seven days from its first day; a stoppage counts in the week it starts. Exactly 120 minutes of one cause on one line is above the limit.

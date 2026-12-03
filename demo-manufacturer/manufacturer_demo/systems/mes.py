@@ -1,0 +1,24 @@
+"""MES: the company's manufacturing execution system. Each agent that works on MES records registers its operations from
+a module of its own (mes_<part>.py), listed in PARTS."""
+
+from __future__ import annotations
+
+from ..common import Ctx, make_subapp
+from . import mes_downtime
+
+KEY = "mes"
+TITLE = "MES"
+LINE = "Manufacturing execution: stoppages with their reason codes, and the other shop-floor records the agents read."
+
+PARTS: list = [mes_downtime]
+
+
+def build(ctx: Ctx):
+    app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
+        "The manufacturing execution system of the simulated manufacturer. It holds the stoppages of each line with their "
+        "start, minutes, reason code and the operator's words, and the other shop-floor records the agents read. It reads "
+        "the ERP's master data and changes none of it. For each case one read gives the whole case with every rule worked "
+        "out under added_by_the_company. The saves are drafts. Nothing here changes a stoppage, a count or a record."))
+    for part in PARTS:
+        part.register(app, ctx)
+    return app
