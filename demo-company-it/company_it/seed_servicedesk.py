@@ -165,6 +165,12 @@ IT_POLICY = [
     ("ITP-17", "Cloud", "Every cloud resource carries three tags: its cost centre, its owner and its environment. A resource "
      "without them is reported to its account's owner. Cloud costs are shown to each cost centre every month. A commitment "
      "to buy capacity ahead is proposed by the cloud cost lead and approved by the IT finance manager."),
+    ("ITP-18", "Service desk", "Every ticket is given a priority from its impact and its urgency by the priority matrix, "
+     "and its first response and its resolution are due within the targets of its priority. The clock of a P1 or P2 "
+     "ticket runs every hour of every day; the clock of a P3 or P4 ticket runs in working hours, 08:00 to 18:00 on "
+     "working days. The clock stops while a ticket waits on the person who raised it. A ticket with a quarter of a "
+     "target's time or less left is at risk, and the service desk lead decides what is done about a ticket at risk or "
+     "past its target."),
 ]
 
 
