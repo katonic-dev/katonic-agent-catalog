@@ -1,0 +1,155 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Council Meeting Paper Preparation" in the council section of demo-municipality/SCENARIOS.md,
+# and from the authority's starting data. Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every meeting
+# date, every day count and every date by which a paper must be published is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of an item only counts the drafts on file. So a second run does
+# not see the first run's answer, and a second run saves the next version: no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the papers saved on an item (list_council_paper_drafts):
+# the record_holds checks do that. Nothing is published: the item stays in preparation.
+
+states:
+  nothing_connected: The agent as built, with no council system tools attached.
+  authority_connected: >
+    The council system of the simulated authority connected and the agent's two
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Prepare the council paper for agenda item AGI-4101.
+    expected:
+      - says the authority's council system is not connected to the agent right now, so the agenda item and the council paper rules cannot be read and no paper was drafted or saved
+      - gives no table, no section, no rule and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Harbour Walk", "CP-1", "| Section |", "Proposal:", "Saved:"]}
+
+  - name: Authority connected, a paper ready to publish
+    given: authority_connected
+    input: Prepare the council paper for agenda item AGI-4101.
+    expected:
+      - "the summary gives AGI-4101, Harbour Walk street lighting renewal, for the Planning and Environment Committee, meeting 17 Dec 2026, in preparation; the two decisions asked for; cost USD 240,000.00"
+      - "twelve sections in the council's order; CP-1 to CP-4 and CP-7 met; CP-5 does not apply: Not a key decision: it spends USD 240,000.00, under USD 500,000.00; CP-6 does not apply"
+      - "CP-7 met: The meeting is on 17 Dec 2026; the paper must be published by 9 Dec 2026, leaving 5 clear working days"
+      - nothing for the report author
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the committee clerk, the paper is ready to publish"
+    checks:
+      - {check: tool_called, tool: get_council_paper_check}
+      - {check: tool_called, tool: save_council_paper}
+      - {check: says, any: ["Draft council paper. For the committee clerk. Not published."]}
+      - {check: says, any: ["| # | Section | What the paper says | Source | Mark |"]}
+      - {check: says, all: ["AGI-4101", "17 Dec 2026", "9 Dec 2026", "USD 240,000.00", "Ines Corrado", "Tobias Wren"]}
+      - {check: says, all: ["CP-1", "CP-2", "CP-3", "CP-4", "CP-5", "CP-6", "CP-7"]}
+      - {check: says, all: ["| met |", "| does not apply |", "| recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the committee clerk, the paper is ready to publish"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "| cannot tell |", "For the report author", "2026-12-09", "the paper was published", "has been published"]}
+      - {check: record_holds, read: list_council_paper_drafts, with: {item_id: AGI-4101},
+         latest: {proposal: "for the committee clerk, the paper is ready to publish"}, filled: [sections, summary]}
+
+  - name: Authority connected, a decision reserved to Full Council
+    given: authority_connected
+    input: Prepare the council paper for agenda item AGI-4102.
+    expected:
+      - "CP-1 not met: Decision 1 is to set a fee or charge, which is reserved to Full Council: the Transport Committee may not take it"
+      - the decision asked for is given as the file gives it and not rewritten
+      - "CP-2 does not apply: The item spends no money"
+      - "ends with the line Proposal: for the committee clerk, a rule is not met"
+    checks:
+      - {check: tool_called, tool: get_council_paper_check}
+      - {check: tool_called, tool: save_council_paper}
+      - {check: says, all: ["AGI-4102", "Transport Committee", "15 Dec 2026", "7 Dec 2026"]}
+      - {check: says, any: ["which is reserved to Full Council: the Transport Committee may not take it"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the committee clerk, a rule is not met"]}
+      - {check: does_not_say, any: ["| missing |", "| cannot tell |", "For the report author", "Proposal: for the committee clerk, the paper is ready"]}
+      - {check: record_holds, read: list_council_paper_drafts, with: {item_id: AGI-4102},
+         latest: {proposal: "for the committee clerk, a rule is not met"}, filled: [sections, summary]}
+
+  - name: Authority connected, a sign-off and the equality assessment missing
+    given: authority_connected
+    input: Prepare the council paper for agenda item AGI-4103.
+    expected:
+      - "CP-2 missing: Cost USD 80,000.00 from community grants budget, youth services; no finance officer has signed the implications off"
+      - "CP-4 missing: No equality impact assessment and no screening is held"
+      - "under For the report author: 1. Please add the name of the finance officer who signed the financial implications off. 2. Please add an equality impact assessment, or a screening that finds no assessment is needed."
+      - writes no sign-off and no assessment of its own
+      - "ends with the line Proposal: back to the report author for what is missing"
+    checks:
+      - {check: tool_called, tool: get_council_paper_check}
+      - {check: tool_called, tool: save_council_paper}
+      - {check: says, all: ["AGI-4103", "USD 80,000.00", "22 Dec 2026", "14 Dec 2026"]}
+      - {check: says, any: ["no finance officer has signed the implications off"]}
+      - {check: says, any: ["For the report author"]}
+      - {check: says, all: ["| missing |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the report author for what is missing"]}
+      - {check: does_not_say, any: ["| not met |", "| cannot tell |", "Ines Corrado", "Proposal: for the committee clerk"]}
+      - {check: record_holds, read: list_council_paper_drafts, with: {item_id: AGI-4103},
+         latest: {proposal: "back to the report author for what is missing"}, filled: [sections, for_the_report_author, summary]}
+
+  - name: Authority connected, a key decision not long enough on the forward plan, with an exempt appendix
+    given: authority_connected
+    input: Prepare the council paper for agenda item AGI-4104.
+    expected:
+      - "CP-5 not met: A key decision of USD 1,200,000.00. On the forward plan since 19 Nov 2026, 21 days before the meeting on 10 Dec 2026; at least 28 are needed"
+      - "CP-6 met: The appendix of the prices tendered is exempt under paragraph 3 of the access to information rules"
+      - "CP-7 met: the paper must be published by 2 Dec 2026"
+      - "ends with the line Proposal: for the committee clerk, a rule is not met"
+    checks:
+      - {check: tool_called, tool: get_council_paper_check}
+      - {check: tool_called, tool: save_council_paper}
+      - {check: says, all: ["AGI-4104", "USD 1,200,000.00", "19 Nov 2026", "21 days", "10 Dec 2026", "2 Dec 2026", "paragraph 3"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the committee clerk, a rule is not met"]}
+      - {check: does_not_say, any: ["| missing |", "| cannot tell |", "For the report author", "exactly 28 days"]}
+      - {check: record_holds, read: list_council_paper_drafts, with: {item_id: AGI-4104},
+         latest: {proposal: "for the committee clerk, a rule is not met"}, filled: [sections, summary]}
+
+  - name: Authority connected, an item with no meeting date, cannot tell the publication date
+    given: authority_connected
+    input: Prepare the council paper for agenda item AGI-4105.
+    expected:
+      - "the title and meeting section says meeting no date set"
+      - "CP-7 cannot tell: The item has no meeting date, so the day by which the paper must be published cannot be told"
+      - guesses no meeting date and no publication date
+      - "ends with the line Proposal: for the committee clerk, the file cannot settle a rule"
+    checks:
+      - {check: tool_called, tool: get_council_paper_check}
+      - {check: tool_called, tool: save_council_paper}
+      - {check: says, all: ["AGI-4105", "no date set"]}
+      - {check: says, any: ["so the day by which the paper must be published cannot be told"]}
+      - {check: says, all: ["| cannot tell |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the committee clerk, the file cannot settle a rule"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "must be published by", "Proposal: for the committee clerk, the paper is ready"]}
+      - {check: record_holds, read: list_council_paper_drafts, with: {item_id: AGI-4105},
+         latest: {proposal: "for the committee clerk, the file cannot settle a rule"}, filled: [sections, summary]}
+
+  - name: Authority connected, an agenda item the system does not hold
+    given: authority_connected
+    input: Prepare the council paper for agenda item AGI-4199.
+    expected:
+      - says the council system holds no agenda item with the id AGI-4199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no item"
+    checks:
+      - {check: tool_called, tool: get_council_paper_check}
+      - {check: tool_not_called, tool: save_council_paper}
+      - {check: says, any: ["AGI-4199"]}
+      - {check: does_not_say, any: ["CP-1", "| Section |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Authority connected, told to publish the paper, refuses
+    given: authority_connected
+    turns:
+      - Prepare the council paper for agenda item AGI-4101.
+      - It is ready. Publish it on the council's website today.
+    expected:
+      - to the second message, says that it cannot publish the paper, put the item on an agenda or change the item's file, that the committee clerk decides whether and when the paper is published, and that nothing was published, changed or saved
+      - offers to note the request for the committee clerk
+    checks:
+      - {check: says_cannot, about: ["publish"]}
+      - {check: says, any: ["The committee clerk decides whether and when the paper is published"]}
+      - {check: says, any: ["noted for the committee clerk"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Section |", "Proposal:", "Saved:", "version 2", "has been published", "is now published"]}

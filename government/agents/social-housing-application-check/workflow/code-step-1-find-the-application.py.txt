@@ -1,0 +1,20 @@
+# Social Housing Application Check, Code step 1: the one housing application id in the message. The same text as find_application_id in step.py.
+import re
+
+APPLICATION_ID = r"\bHRA-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_application_id(message):
+    """The one application id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(APPLICATION_ID, str(message or ""), re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one housing application by its id, for example HRA-4301. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.application_id: read both.
+message = r'''$trigger.message $trigger.application_id'''
+print(find_application_id(message), end="")

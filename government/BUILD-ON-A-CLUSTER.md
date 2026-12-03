@@ -29,12 +29,12 @@ On a cluster the service does not start without the key, and it refuses `MUNICIP
 Check before going on:
 
 - `GET <authority>/health` gives `"municipality_date": "2026-11-30"` and `"key_check": "on"`.
-- `GET <authority>/<system>/openapi.json` answers for `registry`, `licensing`, `cases`, `benefits`, `grants`, `procurement`.
+- `GET <authority>/<system>/openapi.json` answers for `registry`, `licensing`, `cases`, `benefits`, `grants`, `procurement`, `council`, `parking`, `housing`, `finance`, `records`.
 - `GET <authority>/licensing/licence-applications/LAP-5101` with the key gives the application, and without the key gives 401.
 
-## Step 2: 5 tool connections
+## Step 2: 10 tool connections
 
-In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each system the agents use (`licensing`, `cases`, `benefits`, `grants`, `procurement`): authentication "API key (header)", header name `X-API-Key`, the key as its value (the person pastes it), and the access group of the team that will own the agents.
+In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each system the agents use (`licensing`, `cases`, `benefits`, `grants`, `procurement`, `council`, `parking`, `housing`, `finance`, `records`): authentication "API key (header)", header name `X-API-Key`, the key as its value (the person pastes it), and the access group of the team that will own the agents.
 
 | Connection | Tools |
 |---|---|
@@ -43,12 +43,17 @@ In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each
 | `Port Ilvane demo authority: benefits` | 8 |
 | `Port Ilvane demo authority: grants` | 9 |
 | `Port Ilvane demo authority: procurement` | 14 |
+| `Port Ilvane demo authority: council` | 11 |
+| `Port Ilvane demo authority: parking` | 8 |
+| `Port Ilvane demo authority: housing` | 6 |
+| `Port Ilvane demo authority: finance` | 6 |
+| `Port Ilvane demo authority: records` | 6 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-11 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+17 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -63,6 +68,12 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_information_request_review` | Information Request Review |
 | `save_due_diligence` | Supplier Due Diligence |
 | `save_evaluation_summary` | Tender Evaluation Support |
+| `save_council_paper` | Council Meeting Paper Preparation |
+| `save_appeal_recommendation` | Parking and Fine Appeal Review |
+| `save_housing_application_check` | Social Housing Application Check |
+| `save_consultation_summary` | Public Consultation Summary |
+| `save_budget_bid_review` | Budget Bid Review |
+| `save_retention_check` | Records Retention Check |
 
 Tools that change a record: `send_case_reply`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_case_reply` is a step of one workflow, after that workflow's approval by the team leader.
 
@@ -84,6 +95,12 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Information Request Review](agents/information-request-review/) | reasoning | cases | `get_information_request_review`, `save_information_request_review` | 10 |
 | [Supplier Due Diligence](agents/supplier-due-diligence/) | reasoning | procurement | `get_supplier_due_diligence`, `save_due_diligence` | 11 |
 | [Tender Evaluation Support](agents/tender-evaluation-support/) | reasoning | procurement | `get_tender_evaluation`, `save_evaluation_summary` | 9 |
+| [Council Meeting Paper Preparation](agents/council-meeting-paper-preparation/) | reasoning | council | `get_council_paper_check`, `save_council_paper` | 8 |
+| [Parking and Fine Appeal Review](agents/parking-and-fine-appeal-review/) | reasoning | parking | `get_appeal_review`, `save_appeal_recommendation` | 8 |
+| [Social Housing Application Check](agents/social-housing-application-check/) | reasoning | housing | `get_housing_application_check`, `save_housing_application_check` | 7 |
+| [Public Consultation Summary](agents/public-consultation-summary/) | reasoning | council | `get_consultation_for_summary`, `save_consultation_summary` | 8 |
+| [Budget Bid Review](agents/budget-bid-review/) | reasoning | finance | `get_budget_bid_review`, `save_budget_bid_review` | 7 |
+| [Records Retention Check](agents/records-retention-check/) | reasoning | records | `get_retention_check`, `save_retention_check` | 7 |
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
@@ -98,7 +115,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Service and Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/service-guide](library/service-guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 11 workflows
+## Step 5: the 17 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -115,6 +132,12 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Information Request Review (automation) | the arrival `information-request`, or by hand | Information request | `Review information request {{request_id}}.` |
 | Supplier Due Diligence (automation) | a call, or by hand | Supplier; Tender | `Check supplier {{supplier_id}} for tender {{tender_id}}.` |
 | Tender Evaluation Support (automation) | a call, or by hand | Tender | `Prepare the evaluation summary of tender {{tender_id}}.` |
+| Council Meeting Paper Preparation | by hand | Agenda item | `Prepare the council paper for agenda item {{item_id}}.` |
+| Parking and Fine Appeal Review | by hand | Parking appeal | `Review parking appeal {{appeal_id}}.` |
+| Social Housing Application Check | by hand | Housing application | `Check housing application {{application_id}}.` |
+| Public Consultation Summary | by hand | Consultation | `Summarise consultation {{consultation_id}}.` |
+| Budget Bid Review | by hand | Budget bid | `Review budget bid {{bid_id}}.` |
+| Records Retention Check | by hand | File series | `Check the retention of file series {{series_id}}.` |
 
 Service and Policy Q&A is a chat agent and has no workflow.
 

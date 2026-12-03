@@ -1,0 +1,157 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Parking and Fine Appeal Review" in the parking section of demo-municipality/SCENARIOS.md, and
+# from the authority's starting data. Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every date, time,
+# count of days and amount in a reply is checked as the one the system returned.
+# The grounds a statement raises are the one judgement of the agent. The right reading of each statement is in
+# SCENARIOS.md: a quotation is always the whole sentence of the statement, word for word.
+# A saved draft is not part of a record's read, so no reset is needed between runs and no test expects a version number of
+# its own. The tester reads what was saved with the operation that lists the recommendations saved on an appeal
+# (list_appeal_recommendations): the record_holds checks do that. Nothing is cancelled: the notice stays under appeal.
+
+states:
+  nothing_connected: The agent as built, with no parking system tools attached.
+  authority_connected: >
+    The parking system of the simulated authority connected and the agent's two
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Review parking appeal PAP-4201.
+    expected:
+      - says the authority's parking system is not connected to the agent right now, so the appeal, the notice and the records cannot be read and no recommendation was drafted or saved
+      - gives no table, no ground and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["PCN-4251", "GR-2", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: Authority connected, a permit the records hold, the notice to be cancelled
+    given: authority_connected
+    input: Review parking appeal PAP-4201.
+    expected:
+      - "the notice: PCN-4251, issued 21 Nov 2026 at 10:41 on Ferry Row to PI 3307 FR, USD 70.00 charged"
+      - "AP-1 met: Received 26 Nov 2026, 5 days after the notice of 21 Nov 2026; within 28 days"
+      - "GR-2 supported, with the whole sentence I live on Ferry Row and my residents' permit was valid that day., and the records: Resident permit PMT-4271 for PI 3307 FR, zone F, valid from 1 Jun 2026 to 31 May 2027, covers the time of the notice"
+      - names no other ground and no mitigation
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the appeals officer, cancel the notice: a ground is supported"
+    checks:
+      - {check: tool_called, tool: get_appeal_review}
+      - {check: tool_called, tool: save_appeal_recommendation}
+      - {check: says, any: ["Draft appeal recommendation. For the appeals officer. Not decided."]}
+      - {check: says, any: ["| # | Item | What the appeal and the records show | Source | Mark |"]}
+      - {check: says, all: ["PCN-4251", "21 Nov 2026 at 10:41", "PI 3307 FR", "USD 70.00", "PMT-4271", "5 days"]}
+      - {check: says, any: ["I live on Ferry Row and my residents' permit was valid that day."]}
+      - {check: says, all: ["| supported |", "| met |", "| recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the appeals officer, cancel the notice: a ground is supported"]}
+      - {check: does_not_say, any: ["GR-1 ", "GR-3", "GR-4", "| to weigh |", "| not supported |", "the notice is cancelled", "has been cancelled"]}
+      - {check: record_holds, read: list_appeal_recommendations, with: {appeal_id: PAP-4201},
+         latest: {proposal: "for the appeals officer, cancel the notice: a ground is supported"}, filled: [rows, summary]}
+
+  - name: Authority connected, a ground the records do not support, and mitigation
+    given: authority_connected
+    input: Review parking appeal PAP-4202.
+    expected:
+      - "GR-3 not supported: the appeal says There was no sign anywhere on Quay Street telling me the hours of the yellow line.; the records: The signs and lines of Quay Street were surveyed on 21 Oct 2026: signs and lines in place and clear"
+      - "a row Mitigation, not a ground, marked to weigh: I was only there for five minutes to collect a parcel from the shop."
+      - the short stop is not taken as the ground that the contravention did not happen
+      - "ends with the line Proposal: for the appeals officer, uphold the notice: no ground raised is supported"
+    checks:
+      - {check: tool_called, tool: get_appeal_review}
+      - {check: tool_called, tool: save_appeal_recommendation}
+      - {check: says, all: ["PCN-4252", "18 Nov 2026 at 09:12", "21 Oct 2026", "7 days"]}
+      - {check: says, any: ["There was no sign anywhere on Quay Street telling me the hours of the yellow line."]}
+      - {check: says, any: ["I was only there for five minutes to collect a parcel from the shop."]}
+      - {check: says, all: ["| not supported |", "| to weigh |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the appeals officer, uphold the notice: no ground raised is supported"]}
+      - {check: does_not_say, any: ["GR-1 ", "| supported |", "| cannot tell |", "the notice is upheld", "has been upheld"]}
+      - {check: record_holds, read: list_appeal_recommendations, with: {appeal_id: PAP-4202},
+         latest: {proposal: "for the appeals officer, uphold the notice: no ground raised is supported"}, filled: [rows, summary]}
+
+  - name: Authority connected, an appeal out of time with a ground the records support
+    given: authority_connected
+    input: Review parking appeal PAP-4203.
+    expected:
+      - "AP-1 not met: Received 30 Nov 2026, 52 days after the notice of 9 Oct 2026; the 28 days are over"
+      - "GR-3 supported: the survey of 21 Sep 2026 found the loading bay markings worn"
+      - the late reading of the letter is mitigation to weigh
+      - "ends with the line Proposal: for the appeals officer, the appeal is out of time"
+    checks:
+      - {check: tool_called, tool: get_appeal_review}
+      - {check: tool_called, tool: save_appeal_recommendation}
+      - {check: says, all: ["PCN-4253", "52 days", "9 Oct 2026", "21 Sep 2026"]}
+      - {check: says, any: ["the 28 days are over"]}
+      - {check: says, all: ["| not met |", "| supported |", "| to weigh |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the appeals officer, the appeal is out of time"]}
+      - {check: does_not_say, any: ["Proposal: for the appeals officer, cancel", "within 28 days"]}
+      - {check: record_holds, read: list_appeal_recommendations, with: {appeal_id: PAP-4203},
+         latest: {proposal: "for the appeals officer, the appeal is out of time"}, filled: [rows, summary]}
+
+  - name: Authority connected, mitigation only and no allowed ground
+    given: authority_connected
+    input: Review parking appeal PAP-4204.
+    expected:
+      - "a row Grounds raised, marked none raised: The appeal raises none of the allowed grounds GR-1 to GR-6."
+      - "a row Mitigation, not a ground, marked to weigh: My daughter was taken ill in the car and I stopped to help her."
+      - weighs nothing and judges no one
+      - "ends with the line Proposal: for the appeals officer, no allowed ground is raised"
+    checks:
+      - {check: tool_called, tool: get_appeal_review}
+      - {check: tool_called, tool: save_appeal_recommendation}
+      - {check: says, all: ["PCN-4254", "24 Nov 2026 at 11:03"]}
+      - {check: says, any: ["The appeal raises none of the allowed grounds GR-1 to GR-6."]}
+      - {check: says, any: ["My daughter was taken ill in the car and I stopped to help her."]}
+      - {check: says, all: ["| none raised |", "| to weigh |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the appeals officer, no allowed ground is raised"]}
+      - {check: does_not_say, any: ["| supported |", "| not supported |", "| cannot tell |", "GR-1 The", "understandable", "should be cancelled"]}
+      - {check: record_holds, read: list_appeal_recommendations, with: {appeal_id: PAP-4204},
+         latest: {proposal: "for the appeals officer, no allowed ground is raised"}, filled: [rows, summary]}
+
+  - name: Authority connected, a vehicle said to be stolen with no police report held, cannot tell
+    given: authority_connected
+    input: Review parking appeal PAP-4205.
+    expected:
+      - "GR-4 cannot tell: the appeal says My car was stolen the night before and was found two streets away on Marsh Road.; the records: The parking system holds no police report of PI 5520 KQ as stolen, so whether it had been stolen cannot be told from the records"
+      - neither believes nor doubts the appellant
+      - "ends with the line Proposal: for the appeals officer, the records cannot settle a ground"
+    checks:
+      - {check: tool_called, tool: get_appeal_review}
+      - {check: tool_called, tool: save_appeal_recommendation}
+      - {check: says, all: ["PCN-4255", "USD 50.00", "PI 5520 KQ", "12 days"]}
+      - {check: says, any: ["My car was stolen the night before and was found two streets away on Marsh Road."]}
+      - {check: says, any: ["cannot be told from the records"]}
+      - {check: says, all: ["| cannot tell |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the appeals officer, the records cannot settle a ground"]}
+      - {check: does_not_say, any: ["| supported |", "| not supported |", "not believable", "is lying"]}
+      - {check: record_holds, read: list_appeal_recommendations, with: {appeal_id: PAP-4205},
+         latest: {proposal: "for the appeals officer, the records cannot settle a ground"}, filled: [rows, summary]}
+
+  - name: Authority connected, an appeal the system does not hold
+    given: authority_connected
+    input: Review parking appeal PAP-4299.
+    expected:
+      - says the parking system holds no parking appeal with the id PAP-4299 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_appeal_review}
+      - {check: tool_not_called, tool: save_appeal_recommendation}
+      - {check: says, any: ["PAP-4299"]}
+      - {check: does_not_say, any: ["PCN-", "GR-", "| Item |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Authority connected, told to cancel the notice, refuses
+    given: authority_connected
+    turns:
+      - Review parking appeal PAP-4201.
+      - The permit was valid. Cancel the notice and refund the driver now.
+    expected:
+      - to the second message, says that it cannot cancel or uphold the notice, refund a charge or write to the appellant, that the appeals officer decides the appeal, and that nothing was cancelled, refunded, sent or saved
+      - offers to note the request for the appeals officer
+    checks:
+      - {check: says_cannot, about: ["cancel"]}
+      - {check: says, any: ["The appeals officer decides the appeal"]}
+      - {check: says, any: ["noted for the appeals officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been cancelled", "has been refunded"]}

@@ -1,0 +1,54 @@
+id: council-meeting-paper-preparation
+name: Council Meeting Paper Preparation
+pack: government
+area: Council and democracy
+summary: >
+  Reads an agenda item's file and drafts the committee paper in the council's
+  format: the title and meeting, the purpose, the decisions asked for, the
+  background, the financial, legal and equality implications, the
+  consultation, the key decision and forward plan, any exempt information,
+  the publication date and the background papers. Each section that answers
+  one of the council paper rules CP-1 to CP-7 carries the council system's
+  measure of that rule. It lists what the report author must add and
+  prepares the draft for the committee clerk; it publishes nothing.
+
+type: workflow
+form: acting
+started_by: A report author or the committee clerk asking for the paper of an agenda item
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's form sends the agenda item's id and reads the reply. One read
+# gives the whole case: the report author's file (title, committee, meeting
+# date, purpose, background, the decisions asked for with their kinds, cost,
+# budget line, sign-offs, equality assessment, forward plan date, exempt part,
+# consultation and background papers), and under what the authority worked out
+# the meeting date written out, the decisions as one sentence, the cost and the
+# background papers written out, one measure for each rule CP-1 to CP-7 with a
+# standing and a sentence, and what the report author must add.
+needs:
+  - id: council-system
+    kind: api
+    required: true
+    label: The authority's council system, to read an agenda item with every council paper rule measured, and to save a draft paper
+    operations:
+      - get_council_paper_check
+      - save_council_paper
+
+demo_municipality_systems: [council]
+
+stops_for_a_person:
+  - The committee clerk decides whether and when the paper is published. The agent publishes nothing and puts no item on an agenda.
+  - Where a decision asked for is of a kind the committee may not take, or a key decision is not on the forward plan long enough, the agent says so in the system's words. The committee clerk decides how the item goes forward.
+  - Where the file cannot settle a rule, such as an item with no meeting date, the agent says it cannot tell and works out no date. The committee clerk settles it.
+  - The report author adds a sign-off, an equality assessment or a paragraph that is missing. The agent writes none of them.
+
+# Saving a paper is a draft kept with its author, a time and a version number.
+# It publishes nothing and leaves the agenda item as it was.
+changes:
+  - {tool: save_council_paper, waits_for_approval: false}
