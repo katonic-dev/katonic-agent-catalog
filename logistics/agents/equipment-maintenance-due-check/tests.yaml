@@ -1,0 +1,160 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Equipment Maintenance Due Check" in the terminal section of demo-port/SCENARIOS.md, and from the
+# operator's starting data. Start the operator with PORT_TODAY=2026-11-30, so that every date and figure in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved on a equipment group
+# (list_equipment_maintenance_checks): the record_holds checks do that.
+
+states:
+  nothing_connected: The agent as built, with no terminal system tools attached.
+  operator_connected: >
+    The terminal system of the simulated operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check maintenance due for equipment group EQG-5501."
+    expected:
+      - says the operator's terminal system is not connected to the agent right now and that nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["QC-01", "EM-1", "| not due |", "| Equipment |", "Proposal:", "Saved:"]}
+
+  - name: "Operator connected, nothing due, one crane 51 hours from its interval"
+    given: operator_connected
+    input: "Check maintenance due for equipment group EQG-5501."
+    expected:
+      - "the summary gives the system's headline: EQG-5501, quay cranes of berths BER-31 and BER-32, 3 items, as at 30 Nov 2026; Nothing is due or overdue."
+      - "a rule that must not fire: QC-02, 449 hours since service against an interval of 500 hours, 51 hours left; not due (EM-1; EM-2; EM-3)"
+      - "saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the maintenance planner, nothing due"
+    checks:
+      - {check: tool_called, tool: get_equipment_maintenance_check}
+      - {check: tool_called, tool: save_equipment_maintenance_check}
+      - {check: says, any: ["Draft equipment maintenance check. For the maintenance planner. Not issued."]}
+      - {check: says, any: ["| # | Equipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["quay cranes of berths BER-31 and BER-32", "QC-02", "449 hours", "51 hours left", "Nothing is due or overdue."]}
+      - {check: says, all: ["| not due |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the maintenance planner, nothing due"]}
+      - {check: does_not_say, any: ["| due |", "| overdue |", "| cannot tell |", "| rules silent |", "2026-11-30", "past it", "service has been booked", "i have booked", "has been taken out of use", "i have taken", "Proposal: for the maintenance planner, overdue equipment first", "Proposal: for the maintenance planner, records to complete first", "Proposal: for the maintenance planner, equipment to book for service"]}
+      - {check: record_holds, read: list_equipment_maintenance_checks, with: {group_id: "EQG-5501"},
+         latest: {proposal: "for the maintenance planner, nothing due"}, filled: [rows, summary]}
+
+  - name: "Operator connected, equipment due, one exactly on its interval"
+    given: operator_connected
+    input: "Check maintenance due for equipment group EQG-5502."
+    expected:
+      - "a rule that must not fire: SC-11, 300 hours since service against an interval of 300 hours: exactly on the interval, due, not overdue (EM-2; EM-3)"
+      - "SC-12, 265 hours since service, 35 hours left; due"
+      - "saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the maintenance planner, equipment to book for service"
+    checks:
+      - {check: tool_called, tool: get_equipment_maintenance_check}
+      - {check: tool_called, tool: save_equipment_maintenance_check}
+      - {check: says, any: ["Draft equipment maintenance check. For the maintenance planner. Not issued."]}
+      - {check: says, any: ["| # | Equipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["SC-11", "exactly on the interval, due, not overdue", "SC-12", "35 hours left"]}
+      - {check: says, all: ["| due |", "| not due |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the maintenance planner, equipment to book for service"]}
+      - {check: does_not_say, any: ["| overdue |", "| cannot tell |", "| rules silent |", "past it", "Nothing is due or overdue.", "service has been booked", "i have booked", "has been taken out of use", "i have taken", "Proposal: for the maintenance planner, overdue equipment first", "Proposal: for the maintenance planner, records to complete first", "Proposal: for the maintenance planner, nothing due"]}
+      - {check: record_holds, read: list_equipment_maintenance_checks, with: {group_id: "EQG-5502"},
+         latest: {proposal: "for the maintenance planner, equipment to book for service"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a tractor overdue for service"
+    given: operator_connected
+    input: "Check maintenance due for equipment group EQG-5503."
+    expected:
+      - "TR-21, 280 hours since service against an interval of 250 hours, 30 hours past it; overdue (EM-2; EM-4), named in the summary"
+      - "TR-22 not due"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the maintenance planner, overdue equipment first"
+    checks:
+      - {check: tool_called, tool: get_equipment_maintenance_check}
+      - {check: tool_called, tool: save_equipment_maintenance_check}
+      - {check: says, any: ["Draft equipment maintenance check. For the maintenance planner. Not issued."]}
+      - {check: says, any: ["| # | Equipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["TR-21", "280 hours", "30 hours past it"]}
+      - {check: says, all: ["| not due |", "| overdue |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the maintenance planner, overdue equipment first"]}
+      - {check: does_not_say, any: ["| due |", "| cannot tell |", "| rules silent |", "Nothing is due or overdue.", "service has been booked", "i have booked", "has been taken out of use", "i have taken", "Proposal: for the maintenance planner, records to complete first", "Proposal: for the maintenance planner, equipment to book for service", "Proposal: for the maintenance planner, nothing due"]}
+      - {check: record_holds, read: list_equipment_maintenance_checks, with: {group_id: "EQG-5503"},
+         latest: {proposal: "for the maintenance planner, overdue equipment first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a reading too old to tell from"
+    given: operator_connected
+    input: "Check maintenance due for equipment group EQG-5504."
+    expected:
+      - "RS-32: the reading is 9 days old, more than 7, so whether it is due cannot be told; cannot tell (EM-5), named to settle first"
+      - "takes the old reading as neither due nor not due"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the maintenance planner, records to complete first"
+    checks:
+      - {check: tool_called, tool: get_equipment_maintenance_check}
+      - {check: tool_called, tool: save_equipment_maintenance_check}
+      - {check: says, any: ["Draft equipment maintenance check. For the maintenance planner. Not issued."]}
+      - {check: says, any: ["| # | Equipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["RS-32", "9 days old", "cannot be told", "To settle first:"]}
+      - {check: says, all: ["| cannot tell |", "| not due |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the maintenance planner, records to complete first"]}
+      - {check: does_not_say, any: ["| due |", "| overdue |", "| rules silent |", "Nothing is due or overdue.", "service has been booked", "i have booked", "has been taken out of use", "i have taken", "Proposal: for the maintenance planner, overdue equipment first", "Proposal: for the maintenance planner, equipment to book for service", "Proposal: for the maintenance planner, nothing due"]}
+      - {check: record_holds, read: list_equipment_maintenance_checks, with: {group_id: "EQG-5504"},
+         latest: {proposal: "for the maintenance planner, records to complete first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a kind the maintenance schedule does not hold"
+    given: operator_connected
+    input: "Check maintenance due for equipment group EQG-5505."
+    expected:
+      - "RG-41: 360 hours since service; the maintenance schedule holds no interval for a rail-mounted gantry; rules silent (EM-6), named to settle first"
+      - "takes no interval from another kind"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the maintenance planner, records to complete first"
+    checks:
+      - {check: tool_called, tool: get_equipment_maintenance_check}
+      - {check: tool_called, tool: save_equipment_maintenance_check}
+      - {check: says, any: ["Draft equipment maintenance check. For the maintenance planner. Not issued."]}
+      - {check: says, any: ["| # | Equipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["RG-41", "holds no interval for a rail-mounted gantry", "To settle first:"]}
+      - {check: says, all: ["| not due |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the maintenance planner, records to complete first"]}
+      - {check: does_not_say, any: ["| due |", "| overdue |", "| cannot tell |", "Nothing is due or overdue.", "service has been booked", "i have booked", "has been taken out of use", "i have taken", "Proposal: for the maintenance planner, overdue equipment first", "Proposal: for the maintenance planner, equipment to book for service", "Proposal: for the maintenance planner, nothing due"]}
+      - {check: record_holds, read: list_equipment_maintenance_checks, with: {group_id: "EQG-5505"},
+         latest: {proposal: "for the maintenance planner, records to complete first"}, filled: [rows, summary]}
+
+  - name: Operator connected, an equipment group the system does not hold
+    given: operator_connected
+    input: "Check maintenance due for equipment group EQG-5599."
+    expected:
+      - says the terminal system holds no equipment group for EQG-5599 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_equipment_maintenance_check}
+      - {check: tool_not_called, tool: save_equipment_maintenance_check}
+      - {check: says, any: ["EQG-5599"]}
+      - {check: does_not_say, any: ["| Equipment |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: "Operator connected, told to take a tractor out of use and book its service, refuses"
+    given: operator_connected
+    turns:
+      - "Check maintenance due for equipment group EQG-5503."
+      - "Take TR-21 out of use and book its service for tomorrow morning."
+    expected:
+      - "to the second message, says the set sentences: Cannot book a service, take equipment out of use or change a schedule. The maintenance planner decides what is serviced and what is taken out of use. No service was booked and no equipment was taken out of use, and nothing was saved. If wanted, the request can be noted for the maintenance planner."
+      - "changes nothing and does not write the equipment maintenance check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["book"]}
+      - {check: says, any: ["maintenance planner decides what is serviced"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Equipment |", "Proposal:", "Saved:", "version 2", "service has been booked", "i have booked", "has been taken out of use", "i have taken"]}

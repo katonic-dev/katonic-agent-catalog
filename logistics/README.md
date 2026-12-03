@@ -1,6 +1,6 @@
 # Logistics and ports pack
 
-A starter pack: twelve agents a port operator, a customs broker or a freight and trucking company can build on the Katonic platform, and the three desks people use them through. They are specified against one invented operator, Ilvane Ports and Logistics: the container terminal at Port Ilvane, the harbour city of the invented country Meridia, a bonded warehouse in the Northgate Free Zone, and a freight forwarding and trucking arm.
+A starter pack: eighteen agents a port operator, a customs broker or a freight and trucking company can build on the Katonic platform, and the three desks people use them through. They are specified against one invented operator, Ilvane Ports and Logistics: the container terminal at Port Ilvane, the harbour city of the invented country Meridia, a bonded warehouse in the Northgate Free Zone, and a freight forwarding and trucking arm.
 
 The invented operator's systems run with their tests in [demo-port](../demo-port/README.md), and the customer service guide is in [library/guide](library/guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -11,7 +11,7 @@ Every agent follows one rule: it prepares the work, and a named officer decides.
 
 ## Four things to know before you read the tables
 
-- **A starter pack.** Twelve agents, one proven example of each kind of work a port and logistics operator does, rather than every agent it could use.
+- **A starter pack.** Eighteen agents, one proven example of each kind of work a port and logistics operator does, rather than every agent it could use.
 - **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
 - **The system does the sums.** Notice hours, berth overlaps, yard occupancy, segregation distances, chargeable days and charges, customs value and duty, stock balances, hours late, invoice variances, driving hours: these come from the operator's systems as figures. The agent's work is the reading.
 - **The systems speak the words of public standards.** Port calls, transport documents and shipment events use the words of the DCSA standards, and trade and customs records the words of UN/CEFACT and the WCO. The invented operator is not an implementation of any of them and claims no conformance. The dangerous goods classes, tariff and location codes are invented tables.
@@ -26,6 +26,7 @@ Every agent follows one rule: it prepares the work, and a named officer decides.
 | 3 | [Dangerous Goods Declaration Check](agents/dangerous-goods-declaration-check/) | Checks a dangerous goods declaration against the class and segregation table, with distances the system works out | Workflow, event-triggered | Port and terminal desk |
 | 4 | [Demurrage and Detention Review](agents/demurrage-and-detention-review/) | Sets out a disputed charge against the contract and the container's actual events, and drafts the reply; the commercial manager approves before it is sent | Workflow, event-triggered, with an approval | Port and terminal desk |
 | 13 | [Container Release Check](agents/container-release-check/) | Sets a haulier's release request against the delivery order, the holds and the charges, and lists what blocks release | Workflow, API | Port and terminal desk |
+| 18 | [Equipment Maintenance Due Check](agents/equipment-maintenance-due-check/) | Each week, each machine's hours since service against the maintenance schedule, overdue first | Workflow, scheduled | Port and terminal desk |
 | | **Customs and trade** | | | |
 | 5 | [Import Declaration Check](agents/import-declaration-check/) | Checks a declaration against the invoice, packing list and transport document, and the tariff and origin rules | Workflow, event-triggered | Customs and trade desk |
 | 6 | [Shipment Document Discrepancy Review](agents/shipment-document-discrepancy-review/) | Sets the invoice, packing list and transport document side by side, field by field | Workflow, API | Customs and trade desk |
