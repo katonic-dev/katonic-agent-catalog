@@ -1,0 +1,29 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a clock starts it each working day.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the case, a Tool step
+# reads it with every rule measured, a Code step holds that read to the rules' order and builds the draft, a Tool step
+# saves the draft and a Code step writes the reply. There is no model step. It is not a chat agent with a workflow that
+# wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Contract Expiry and Notice Watch
+agent: contract-expiry-and-notice-watch
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: "A run lists the term contracts whose notice is due, whose last day to give notice has passed, or that expire, with the last day the system works out, under the rules CE-1 to CE-9, saves the contract notice watch as a draft and returns it for commercial counsel."
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a contract's notice day
+  schedule:
+    in_words: Each working day at 07:30, for today. The schedule carries today as the value of the form's field.
+    cron: "30 7 * * 1-5"
+form:
+  - {id: contract, label: Term contract (its id) or today, kind: text, required: true, example: today}
+message: "Watch the contract notices for {{contract}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (LCT-5101, LCT-5102, LCT-5103, LCT-5104, LCT-5105, LCT-5106, LCT-5107, today). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with list_contract_notice_watches, with its rows and the proposal of the result.
+  - Started once with LCT-5199. The run ends at the step that reads, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - One real start by the clock. Record what started, when, the value it gave the form's field and the run it made.
+  - Record how the result reached the Legal contracts desk, or that it did not. The table has five columns.

@@ -1,0 +1,23 @@
+# Contract Expiry and Notice Watch, Code step 1: the one record the message names. The same text as step.py, cut to what this step needs.
+import re
+
+CONTRACT_ID = r"\bLCT-\d{4}\b"
+TODAY = "today"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_contract(message):
+    """The one term contract id the message names, or today where it names none and asks for today. It reads the bare
+    value, a sentence, the form's field and its value, and the form as JSON. Two different ids, or none and no today,
+    stops the run."""
+    found = sorted(set(re.findall(CONTRACT_ID, message or "")))
+    if len(found) == 1:
+        return found[0]
+    if not found and re.search(r"\btoday\b", message or "", re.I):
+        return TODAY
+    raise SystemExit("The message must name one term contract by its id, for example LCT-0000, or today. It names %s. %s"
+                     % (", ".join(found) or "none", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_contract(message), end="")

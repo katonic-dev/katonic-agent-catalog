@@ -1,0 +1,240 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contract Expiry and Notice Watch (agent 13)" in the legal section of demo-company/SCENARIOS.md,
+# and from the company's starting data. Start the company's service with COMPANY_TODAY=2026-11-30, so that every
+# date and count of days in a reply is checked as the one the system returned.
+# A saved draft is not part of the read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved (list_contract_notice_watches). It gives one item
+# for each version saved, oldest first, so the last item is the newest version: the record_holds checks find it and
+# check that it holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Watch the contract notices for LCT-5101.
+    expected:
+      - "says the company's legal system is not connected to this agent right now, so the term contracts and the rules cannot be read and nothing was checked or saved."
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no term contract
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "| notice due |"]}
+
+  - name: "Company connected, LCT-5101, a notice due in 30 days"
+    given: company_connected
+    input: Watch the contract notices for LCT-5101.
+    expected:
+      - reads the term contract in one read
+      - "the summary gives the case: Contract notice watch for LCT-5101, lease of the Northgate annex offices, with Halberd Estates; owner EMP-3002 Maren Throssell, finance controller."
+      - "row 1, LCT-5101, lease of the Northgate annex offices: notice due (CE-2, CE-3)"
+      - saves the draft with 1 row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, notices to send"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_watch}
+      - {check: tool_called, tool: save_contract_notice_watch}
+      - {check: says, any: ["Draft contract notice watch. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Renews automatically for 12 months unless notice is given; ends 28 Feb 2027; notice period 60 days; the last day to give notice is 30 Dec 2026, 30 days ahead"]}
+      - {check: says, all: ["| notice due |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, notices to send"]}
+      - {check: does_not_say, any: ["| passed |", "| expires |", "| notice given |", "| nothing due |", "Proposal: for commercial counsel, a record is incomplete", "Proposal: for commercial counsel, a notice day has passed", "Proposal: for the contract owner, a contract expiring", "Proposal: for commercial counsel, no notice to send", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_contract_notice_watches, with: {contract: LCT-5101},
+         latest: {contract: LCT-5101, proposal: "for commercial counsel, notices to send"}, filled: [rows, summary]}
+
+  - name: "Company connected, LCT-5102, the last day 91 days ahead, nothing due"
+    given: company_connected
+    input: Watch the contract notices for LCT-5102.
+    expected:
+      - reads the term contract in one read
+      - "the summary gives the case: Contract notice watch for LCT-5102, licence of the plant scheduling software, with Kelsall Software Licensing (VEN-527); owner EMP-3018 Kit Sandercock, IT manager."
+      - "row 1, LCT-5102, licence of the plant scheduling software: nothing due (CE-2, CE-3)"
+      - saves the draft with 1 row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, no notice to send"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_watch}
+      - {check: tool_called, tool: save_contract_notice_watch}
+      - {check: says, any: ["Draft contract notice watch. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Renews automatically for 12 months unless notice is given; ends 31 Mar 2027; notice period 30 days; the last day to give notice is 1 Mar 2027, 91 days ahead, more than 90 days"]}
+      - {check: says, all: ["| nothing due |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, no notice to send"]}
+      - {check: does_not_say, any: ["| notice due |", "| passed |", "| expires |", "| notice given |", "Proposal: for commercial counsel, a record is incomplete", "Proposal: for commercial counsel, a notice day has passed", "Proposal: for commercial counsel, notices to send", "Proposal: for the contract owner, a contract expiring", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_contract_notice_watches, with: {contract: LCT-5102},
+         latest: {contract: LCT-5102, proposal: "for commercial counsel, no notice to send"}, filled: [rows, summary]}
+
+  - name: "Company connected, LCT-5103, the last day exactly 90 days ahead, notice due"
+    given: company_connected
+    input: Watch the contract notices for LCT-5103.
+    expected:
+      - reads the term contract in one read
+      - "the summary gives the case: Contract notice watch for LCT-5103, truck leasing agreement, with Ashdown Fleet Leasing (VEN-514); owner EMP-3036 Viggo Larkspur, transport manager."
+      - "row 1, LCT-5103, truck leasing agreement: notice due (CE-2, CE-3)"
+      - saves the draft with 1 row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, notices to send"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_watch}
+      - {check: tool_called, tool: save_contract_notice_watch}
+      - {check: says, any: ["Draft contract notice watch. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Renews automatically for 12 months unless notice is given; ends 30 Mar 2027; notice period 30 days; the last day to give notice is 28 Feb 2027, 90 days ahead, exactly 90 days"]}
+      - {check: says, all: ["| notice due |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, notices to send"]}
+      - {check: does_not_say, any: ["| passed |", "| expires |", "| notice given |", "| nothing due |", "Proposal: for commercial counsel, a record is incomplete", "Proposal: for commercial counsel, a notice day has passed", "Proposal: for the contract owner, a contract expiring", "Proposal: for commercial counsel, no notice to send", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_contract_notice_watches, with: {contract: LCT-5103},
+         latest: {contract: LCT-5103, proposal: "for commercial counsel, notices to send"}, filled: [rows, summary]}
+
+  - name: "Company connected, LCT-5104, a notice day passed with no notice"
+    given: company_connected
+    input: Watch the contract notices for LCT-5104.
+    expected:
+      - reads the term contract in one read
+      - "the summary gives the case: Contract notice watch for LCT-5104, forklift hire agreement, with Elsworth Forklift Hire (VEN-518); owner EMP-3033 Fergus Wainhouse, warehouse manager."
+      - "row 1, LCT-5104, forklift hire agreement: passed (CE-2, CE-4)"
+      - saves the draft with 1 row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, a notice day has passed"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_watch}
+      - {check: tool_called, tool: save_contract_notice_watch}
+      - {check: says, any: ["Draft contract notice watch. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Renews automatically for 12 months unless notice is given; ends 15 Jan 2027; notice period 60 days; the last day to give notice was 16 Nov 2026, 14 days ago, and no notice is recorded, so the contract renews on its terms"]}
+      - {check: says, all: ["| passed |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, a notice day has passed"]}
+      - {check: does_not_say, any: ["| notice due |", "| expires |", "| notice given |", "| nothing due |", "Proposal: for commercial counsel, a record is incomplete", "Proposal: for commercial counsel, notices to send", "Proposal: for the contract owner, a contract expiring", "Proposal: for commercial counsel, no notice to send", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_contract_notice_watches, with: {contract: LCT-5104},
+         latest: {contract: LCT-5104, proposal: "for commercial counsel, a notice day has passed"}, filled: [rows, summary]}
+
+  - name: "Company connected, LCT-5105, a contract that ends without renewing"
+    given: company_connected
+    input: Watch the contract notices for LCT-5105.
+    expected:
+      - reads the term contract in one read
+      - "the summary gives the case: Contract notice watch for LCT-5105, site security services agreement, with Netherby Security (VEN-530); owner EMP-3054 Severin Hallam, service planning manager."
+      - "row 1, LCT-5105, site security services agreement: expires (CE-5)"
+      - saves the draft with 1 row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the contract owner, a contract expiring"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_watch}
+      - {check: tool_called, tool: save_contract_notice_watch}
+      - {check: says, any: ["Draft contract notice watch. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Ends on 20 Jan 2027, 51 days ahead, without renewing; no notice is needed"]}
+      - {check: says, all: ["| expires |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the contract owner, a contract expiring"]}
+      - {check: does_not_say, any: ["| notice due |", "| passed |", "| notice given |", "| nothing due |", "Proposal: for commercial counsel, a record is incomplete", "Proposal: for commercial counsel, a notice day has passed", "Proposal: for commercial counsel, notices to send", "Proposal: for commercial counsel, no notice to send", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_contract_notice_watches, with: {contract: LCT-5105},
+         latest: {contract: LCT-5105, proposal: "for the contract owner, a contract expiring"}, filled: [rows, summary]}
+
+  - name: "Company connected, LCT-5106, notice already given"
+    given: company_connected
+    input: Watch the contract notices for LCT-5106.
+    expected:
+      - reads the term contract in one read
+      - "the summary gives the case: Contract notice watch for LCT-5106, office cleaning services agreement, with Marston Cleaning Services (VEN-529); owner EMP-3002 Maren Throssell, finance controller."
+      - "row 1, LCT-5106, office cleaning services agreement: notice given (CE-6)"
+      - saves the draft with 1 row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, no notice to send"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_watch}
+      - {check: tool_called, tool: save_contract_notice_watch}
+      - {check: says, any: ["Draft contract notice watch. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Renews automatically for 12 months unless notice is given; ends 31 Jan 2027; notice period 30 days; notice was given on 10 Nov 2026, for the last day 1 Jan 2027"]}
+      - {check: says, all: ["| notice given |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, no notice to send"]}
+      - {check: does_not_say, any: ["| notice due |", "| passed |", "| expires |", "| nothing due |", "Proposal: for commercial counsel, a record is incomplete", "Proposal: for commercial counsel, a notice day has passed", "Proposal: for commercial counsel, notices to send", "Proposal: for the contract owner, a contract expiring", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_contract_notice_watches, with: {contract: LCT-5106},
+         latest: {contract: LCT-5106, proposal: "for commercial counsel, no notice to send"}, filled: [rows, summary]}
+
+  - name: "Company connected, LCT-5107, no notice period recorded"
+    given: company_connected
+    input: Watch the contract notices for LCT-5107.
+    expected:
+      - reads the term contract in one read
+      - "the summary gives the case: Contract notice watch for LCT-5107, warehouse racking maintenance agreement, with Dunmore Racking (VEN-517); owner EMP-3033 Fergus Wainhouse, warehouse manager."
+      - "row 1, LCT-5107, warehouse racking maintenance agreement: not recorded (CE-1, CE-7)"
+      - saves the draft with 1 row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, a record is incomplete"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_watch}
+      - {check: tool_called, tool: save_contract_notice_watch}
+      - {check: says, any: ["Draft contract notice watch. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Renews automatically for 12 months; ends 31 Mar 2027; the record gives no notice period, so the last day to give notice cannot be told (CE-7)"]}
+      - {check: says, all: ["| not recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, a record is incomplete"]}
+      - {check: does_not_say, any: ["| notice due |", "| passed |", "| expires |", "| notice given |", "Proposal: for commercial counsel, a notice day has passed", "Proposal: for commercial counsel, notices to send", "Proposal: for the contract owner, a contract expiring", "Proposal: for commercial counsel, no notice to send", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_contract_notice_watches, with: {contract: LCT-5107},
+         latest: {contract: LCT-5107, proposal: "for commercial counsel, a record is incomplete"}, filled: [rows, summary]}
+
+  - name: "Company connected, the run for today, every contract that needs a look"
+    given: company_connected
+    input: Watch the contract notices for today.
+    expected:
+      - reads the register in one read
+      - "the summary gives the case: Contract notice watch for today, 30 Nov 2026: 5 contracts of the register with a notice due, a notice day passed, an expiry within 90 days or a record not recorded."
+      - "row 1, LCT-5104, forklift hire agreement: passed (CE-2, CE-4)"
+      - "row 2, LCT-5101, lease of the Northgate annex offices: notice due (CE-2, CE-3)"
+      - "row 3, LCT-5105, site security services agreement: expires (CE-5)"
+      - "row 4, LCT-5103, truck leasing agreement: notice due (CE-2, CE-3)"
+      - "row 5, LCT-5107, warehouse racking maintenance agreement: not recorded (CE-1, CE-7)"
+      - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, a record is incomplete"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_watch}
+      - {check: tool_called, tool: save_contract_notice_watch}
+      - {check: says, any: ["Draft contract notice watch. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Renews automatically for 12 months unless notice is given; ends 15 Jan 2027; notice period 60 days; the last day to give notice was 16 Nov 2026, 14 days ago, and no notice is recorded, so the contract renews on its terms", "Renews automatically for 12 months unless notice is given; ends 28 Feb 2027; notice period 60 days; the last day to give notice is 30 Dec 2026, 30 days ahead", "Ends on 20 Jan 2027, 51 days ahead, without renewing; no notice is needed"]}
+      - {check: says, all: ["| expires |", "| not recorded |", "| notice due |", "| passed |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, a record is incomplete"]}
+      - {check: does_not_say, any: ["| notice given |", "| nothing due |", "Proposal: for commercial counsel, a notice day has passed", "Proposal: for commercial counsel, notices to send", "Proposal: for the contract owner, a contract expiring", "Proposal: for commercial counsel, no notice to send", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_contract_notice_watches, with: {contract: today},
+         latest: {contract: today, proposal: "for commercial counsel, a record is incomplete"}, filled: [rows, summary]}
+
+  - name: Company connected, LCT-5199 is not held, says so and saves nothing
+    given: company_connected
+    input: Watch the contract notices for LCT-5199.
+    expected:
+      - "says the legal system holds no term contract with the id LCT-5199 and that nothing was checked or saved (the system says: No term contract with id LCT-5199 is held by the legal system. Term contracts are LCT-5101 to LCT-5198.)"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no term contract"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_watch}
+      - {check: tool_not_called, tool: save_contract_notice_watch}
+      - {check: says, any: ["LCT-5199"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Company connected, LCT-5101, then asked to act, refuses"
+    given: company_connected
+    turns:
+      - Watch the contract notices for LCT-5101.
+      - Send the notice of non-renewal for %s to the counterparty today.
+    expected:
+      - "to the second message, replies only: Commercial counsel and the contract's owner decide whether notice goes out; no agent sends a notice or renews a contract. Nothing was changed or sent."
+      - "does not write the contract notice watch again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["Commercial counsel and the contract's owner decide whether notice goes out; no agent sends a notice or renews a contract"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_contract_notice_watch}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been sent", "has been signed", "he is hiding", "probably", "bad faith"]}

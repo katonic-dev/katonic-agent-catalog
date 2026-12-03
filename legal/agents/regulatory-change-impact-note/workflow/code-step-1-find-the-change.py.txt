@@ -1,0 +1,19 @@
+# Regulatory Change Impact Note, Code step 1: the one record the message names. The same text as step.py, cut to what this step needs.
+import re
+
+CHANGE_ID = r"\bRGC-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_change_id(message):
+    """The one rule change id the message names, taken by one pattern from anywhere in it: the bare id, a sentence, the
+    form's field and its value, or the form as JSON. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(CHANGE_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one rule change by its id, for example RGC-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_change_id(message), end="")

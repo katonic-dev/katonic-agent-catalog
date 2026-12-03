@@ -138,7 +138,25 @@ def save_draft(store, record: dict, field: str, body, ident_name: str, ident: st
             "message": f"{what} version {ver['version']} is saved on {ident}. {unchanged}"}
 
 
-__all__ = ["first_up", "RULES_HOLD_NOTHING", "LIMIT_SENTENCE", "NOTE", "upper", "named", "short_name", "today_of", "iso", "plus",
+ROW_COLUMNS = [("check", "The check, as the read gives it."), ("what_the_records_show", "What the records show."),
+               ("rule", "The rule.")]
+
+
+def held_record(d: dict, record_set: str, ident, kind: str, hint: str) -> dict:
+    """The record of the set with this id, or 404 with the id written out."""
+    rid = upper(ident)
+    rec = d.get(record_set, {}).get(rid)
+    if rec is None:
+        raise not_held(kind, rid, hint)
+    return rec
+
+
+def written_out(added: dict, **dates) -> dict:
+    """The worked-out part of a read with each date given also as it is written: issued -> issued_written_out."""
+    return {**added, **{f"{k}_written_out": long_date(v) for k, v in dates.items() if v}}
+
+
+__all__ = ["first_up", "ROW_COLUMNS", "held_record", "written_out", "RULES_HOLD_NOTHING", "LIMIT_SENTENCE", "NOTE", "upper", "named", "short_name", "today_of", "iso", "plus",
            "ahead", "ahead_words", "not_held", "refused", "read_answer", "draft_model", "save_draft", "amt", "c", "money",
            "money_c", "percent", "clean_proposal", "flat", "join", "measure", "plural", "words", "any_word",
            "drafts_listing", "first_that_applies", "received_only", "add_working_days", "days_between", "long_date",
