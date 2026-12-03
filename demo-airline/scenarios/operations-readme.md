@@ -1,6 +1,6 @@
 ## Table row
 
-| operations | /operations | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, and the flights with their times, status, cause and events | 6 |
+| operations | /operations | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, the flights with their times, status, cause and events, and the schedule change requests with their slots, curfews, connections and rotation measured | 6 |
 
 ## Things to know
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, plus_minutes
+from .seed_ops_schedule import schedule_changes
 
 HOME = "STN-11"
 
@@ -174,6 +175,7 @@ def build_operations(today: date) -> dict:
         "op_stations": _keyed(station_records(today)),
         "op_aircraft": _keyed(aircraft_records(today)),
         "op_flights": _keyed(flight_records(today)),
+        "op_schedule_changes": _keyed(schedule_changes(today)),
     }
 
 
