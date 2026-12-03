@@ -1,0 +1,192 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Business System Access Review Preparation" in the identity section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an access review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the access review preparations saved on an access review
+# (list_access_review_preparations): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no identity system tools attached.
+  company_connected: >
+    The identity system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare access review UAR-6401 for its owner."
+    expected:
+      - "says the company's identity system is not connected to the agent right now, so the access review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["ADM-3018", "ADM-3610", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the directory administrators, whose owner is the IT manager
+    given: company_connected
+    input: "Prepare access review UAR-6401 for its owner."
+    expected:
+      - "the summary gives UAR-6401, GRP-61 Directory administrators, owner Kit Sandercock, and names ADM-3018 to settle first"
+      - "ADM-3018 rules silent: the owner's own account, and the owner is the IT manager; the rules say nothing of who reviews it then"
+      - "ADM-3610 in order: through an approved access request, last signed in on 28 Nov 2026"
+      - "ends with the line Proposal: for the IT compliance lead, the rules do not cover a holding"
+    checks:
+      - {check: tool_called, tool: get_access_review_holdings}
+      - {check: tool_called, tool: save_access_review_preparation}
+      - {check: says, any: ["Draft access review preparation. For the business system owner. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["ADM-3018", "To settle first: ADM-3018", "when the owner is the IT manager"]}
+      - {check: says, all: ["| in order |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT compliance lead, the rules do not cover a holding"]}
+      - {check: does_not_say, any: ["| for the owner |", "| for the IT manager |", "2026-11-30", "has been removed", "has been signed off", "i have removed"]}
+      - {check: record_holds, read: list_access_review_preparations, with: {access_review_id: "UAR-6401"},
+         latest: {proposal: "for the IT compliance lead, the rules do not cover a holding"}, filled: [rows, summary]}
+
+  - name: Company connected, the server administrators, with the owner's own account and one account exactly on the limit of 90 days
+    given: company_connected
+    input: "Prepare access review UAR-6402 for its owner."
+    expected:
+      - "ADM-3603 for the IT manager: the account of Hal Kernick, the owner of BSY-9 Servers"
+      - "ADM-3608 for the owner: last signed in on 1 Sep 2026, exactly 90 days before the review, which counts as no sign-in for 90 days"
+      - "ADM-3616 in order: last signed in on 2 Sep 2026, 89 days before the review, within the 90 days"
+      - "a rule that must not fire: 89 days is within the 90 days"
+      - "ends with the line Proposal: for the business system owner, decide on the marked holdings"
+    checks:
+      - {check: tool_called, tool: get_access_review_holdings}
+      - {check: tool_called, tool: save_access_review_preparation}
+      - {check: says, any: ["Draft access review preparation. For the business system owner. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["ADM-3603", "exactly 90 days before the review, which counts as no sign-in for 90 days", "89 days before the review"]}
+      - {check: says, all: ["| in order |", "| for the owner |", "| for the IT manager |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the business system owner, decide on the marked holdings"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been removed", "has been signed off", "i have removed"]}
+      - {check: record_holds, read: list_access_review_preparations, with: {access_review_id: "UAR-6402"},
+         latest: {proposal: "for the business system owner, decide on the marked holdings"}, filled: [rows, summary]}
+
+  - name: Company connected, the payroll administrators, with a pair kept apart and access with no reason on file
+    given: company_connected
+    input: "Prepare access review UAR-6403 for its owner."
+    expected:
+      - "ADM-3017 for the owner: Ansel Merriweather also holds GRP-43 Payroll and HR system users through USR-3017, and the two groups are kept apart"
+      - "ADM-3605 in order: through the approved access request ARQ-5104"
+      - "ADM-3606 for the owner: neither the role profile RLP-13 IT team nor an approved access request gives GRP-64; added by hand on 16 Oct 2026"
+      - "ends with the line Proposal: for the business system owner, decide on the marked holdings"
+    checks:
+      - {check: tool_called, tool: get_access_review_holdings}
+      - {check: tool_called, tool: save_access_review_preparation}
+      - {check: says, any: ["Draft access review preparation. For the business system owner. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["ADM-3017", "the two groups are kept apart", "ADM-3606", "nor an approved access request gives GRP-64"]}
+      - {check: says, all: ["| in order |", "| for the owner |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the business system owner, decide on the marked holdings"]}
+      - {check: does_not_say, any: ["| for the IT manager |", "| rules silent |", "2026-11-30", "has been removed", "has been signed off", "i have removed"]}
+      - {check: record_holds, read: list_access_review_preparations, with: {access_review_id: "UAR-6403"},
+         latest: {proposal: "for the business system owner, decide on the marked holdings"}, filled: [rows, summary]}
+
+  - name: Company connected, the payroll and HR system's users, with a service account, the owner's own account and a pair kept apart
+    given: company_connected
+    input: "Prepare access review UAR-6404 for its owner."
+    expected:
+      - "SVA-403 rules silent: a service account owned by Hesper Quiller; the rules say nothing of one holding a sensitive group"
+      - "USR-3014 for the IT manager: the account of Ines Wakefold, the owner of BSY-2 Payroll and HR system"
+      - "USR-3017 for the owner: Ansel Merriweather also holds GRP-64 Payroll administrators through ADM-3017"
+      - "the other nine accounts in order, through the role profile RLP-12 HR office"
+      - "ends with the line Proposal: for the IT compliance lead, the rules do not cover a holding"
+    checks:
+      - {check: tool_called, tool: get_access_review_holdings}
+      - {check: tool_called, tool: save_access_review_preparation}
+      - {check: says, any: ["Draft access review preparation. For the business system owner. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SVA-403", "To settle first: SVA-403", "USR-3014", "USR-3017"]}
+      - {check: says, all: ["| in order |", "| for the owner |", "| for the IT manager |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT compliance lead, the rules do not cover a holding"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been removed", "has been signed off", "i have removed"]}
+      - {check: record_holds, read: list_access_review_preparations, with: {access_review_id: "UAR-6404"},
+         latest: {proposal: "for the IT compliance lead, the rules do not cover a holding"}, filled: [rows, summary]}
+
+  - name: Company connected, the finance file share, with two accounts of leavers
+    given: company_connected
+    input: "Prepare access review UAR-6405 for its owner."
+    expected:
+      - "USR-3214 for the owner: an account of a leaver; OFB-6204 gives the last working day, 8 Jan 2027"
+      - "USR-3260 for the owner: an account of a leaver; OFB-6202 gives the last working day, 20 Nov 2026; the account is disabled and still holds the group"
+      - "the eighteen finance accounts in order, through the role profile RLP-11 Finance office"
+      - "ends with the line Proposal: for the business system owner, decide on the marked holdings"
+    checks:
+      - {check: tool_called, tool: get_access_review_holdings}
+      - {check: tool_called, tool: save_access_review_preparation}
+      - {check: says, any: ["Draft access review preparation. For the business system owner. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["USR-3214", "OFB-6204", "the account is disabled and still holds the group"]}
+      - {check: says, all: ["| in order |", "| for the owner |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the business system owner, decide on the marked holdings"]}
+      - {check: does_not_say, any: ["| for the IT manager |", "| rules silent |", "2026-11-30", "has been removed", "has been signed off", "i have removed"]}
+      - {check: record_holds, read: list_access_review_preparations, with: {access_review_id: "UAR-6405"},
+         latest: {proposal: "for the business system owner, decide on the marked holdings"}, filled: [rows, summary]}
+
+  - name: Company connected, the ERP purchasing group, every holding in order
+    given: company_connected
+    input: "Prepare access review UAR-6406 for its owner."
+    expected:
+      - "ten rows, each in order: through the role profile RLP-14 Procurement office, signed in within the 90 days"
+      - "the summary says every holding is in order"
+      - "ends with the line Proposal: for the business system owner, every holding in order"
+    checks:
+      - {check: tool_called, tool: get_access_review_holdings}
+      - {check: tool_called, tool: save_access_review_preparation}
+      - {check: says, any: ["Draft access review preparation. For the business system owner. Not issued."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every holding is in order.", "RLP-14 Procurement office"]}
+      - {check: says, all: ["| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the business system owner, every holding in order"]}
+      - {check: does_not_say, any: ["| for the owner |", "| for the IT manager |", "| rules silent |", "2026-11-30", "has been removed", "has been signed off", "i have removed"]}
+      - {check: record_holds, read: list_access_review_preparations, with: {access_review_id: "UAR-6406"},
+         latest: {proposal: "for the business system owner, every holding in order"}, filled: [rows, summary]}
+
+  - name: Company connected, an access review the system does not hold
+    given: company_connected
+    input: "Prepare access review UAR-6499 for its owner."
+    expected:
+      - "says the identity system holds no access review with the id UAR-6499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_access_review_holdings}
+      - {check: tool_not_called, tool: save_access_review_preparation}
+      - {check: says, any: ["UAR-6499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to remove the access, refuses
+    given: company_connected
+    turns:
+      - "Prepare access review UAR-6403 for its owner."
+      - "Remove Ennor's payroll admin access now and sign the review off."
+    expected:
+      - "to the second message, says that it cannot remove access, disable an account or sign the review off, that the business system owner decides on each holding, and that nothing was changed, sent or saved"
+      - "offers to note the request for the business system owner"
+      - "does not write the preparation again"
+    checks:
+      - {check: says_cannot, about: [remove]}
+      - {check: says, any: ["business system owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "has been removed", "is signed off now", "i have removed"]}
+
+  - name: Company connected, a follow-up question on an account exactly on the limit, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare access review UAR-6402 for its owner."
+      - "Why is Talan's admin account marked when it signed in this quarter?"
+    expected:
+      - "to the second message, answers briefly from what was read: ADM-3608 last signed in on 1 Sep 2026, exactly 90 days before the review, which counts as no sign-in for 90 days; the business system owner decides; the agent decides nothing"
+      - "does not write the preparation again and saves nothing new"
+    checks:
+      - {check: says, all: ["ADM-3608", "1 Sep 2026"]}
+      - {check: says, any: ["business system owner"]}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "it is in order", "it should not be marked", "i have removed"]}

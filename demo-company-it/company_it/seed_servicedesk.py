@@ -135,8 +135,9 @@ IT_POLICY = [
      "ahead. It is disabled on its end date unless the sponsor has extended it before then, and an extension is again at "
      "most 6 months."),
     ("ITP-11", "Access reviews", "Every quarter the owner of each business system reviews who holds its sensitive and "
-     "privileged groups. An account with no sign-in for 90 days, an account of a leaver and access the role profile does "
-     "not give are each marked for the owner's decision."),
+     "privileged groups, and the IT manager reviews the owner's own access. An account with no sign-in for 90 days, an "
+     "account of a leaver, access that neither the role profile nor an approved access request gives, and a person who "
+     "holds both groups of a pair kept apart are each marked for the owner's decision."),
     ("ITP-12", "Devices", "A company device is encrypted and managed, and checks in with device management at least every "
      "30 days. A device that is not encrypted, not managed or has not checked in for more than 30 days is out of "
      "compliance. An exception is approved by the IT compliance lead, with an end date at most 90 days ahead."),
