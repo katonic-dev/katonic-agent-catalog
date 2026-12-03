@@ -1,0 +1,142 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Capital projects and the status rules" in the assets section of demo-utility/SCENARIOS.md,
+# and from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date, amount and count of days in a reply is checked
+# as the one the system returned. Every project is reported as at 30 Nov 2026.
+# A saved draft is not part of a record's read: the read of a project only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the status reports saved on a capital project
+# (list_project_status_reports): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. Nothing is issued and the project is unchanged.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  utility_connected: >
+    The assets system of the simulated utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reports nothing
+    given: nothing_connected
+    input: Prepare the status report of capital project CPX-1102.
+    expected:
+      - says the utility's assets system is not connected to the agent right now, so the capital project and the status rules cannot be read and nothing was reported or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no figure, no rule and no proposal, and describes no project
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Kiln Street water main", "45 days", "CP-2", "| slipped |", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a project on track
+    given: utility_connected
+    input: Prepare the status report of capital project CPX-1101.
+    expected:
+      - reads CPX-1101 in one read
+      - "the summary gives CPX-1101, Orchard Gate feeder reinforcement, Tallowby, project manager Della Farrant, as at 30 Nov 2026, in delivery; no milestone has slipped against its baseline"
+      - "a rule that must not fire: M1 done on 9 May 2026, 5 days before the baseline of 14 May 2026, on track under CP-1; M4 forecast 23 Feb 2027, 5 days before the baseline"
+      - "the forecast at completion USD 1,790,400 against the approved budget USD 1,850,000, USD 59,600 under the budget, on track under CP-4"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the project sponsor, on track"
+    checks:
+      - {check: tool_called, tool: get_capital_project}
+      - {check: tool_called, tool: save_project_status_report}
+      - {check: says, any: ["Draft status report. For the project sponsor. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Source | Mark |"]}
+      - {check: says, all: ["CPX-1101", "Della Farrant", "9 May 2026", "5 days before the baseline", "USD 1,790,400", "USD 59,600 under the budget"]}
+      - {check: says, any: ["| on track |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the project sponsor, on track"]}
+      - {check: does_not_say, any: ["| slipped |", "| over budget |", "| cannot be told |", "2026-05-09", "Proposal: for the project sponsor, slippage", "report has been issued"]}
+      - {check: record_holds, read: list_project_status_reports, with: {project_id: CPX-1101},
+         latest: {proposal: "for the project sponsor, on track"}, filled: [rows, summary]}
+
+  - name: Utility connected, milestones that have slipped
+    given: utility_connected
+    input: Prepare the status report of capital project CPX-1102.
+    expected:
+      - "the summary gives CPX-1102, Kiln Street water main replacement, Marlow Reach, Corwin Ashby; Slipped: M1 by 21 days; M2 by 45 days; M3 by 45 days"
+      - "M1 done on 24 Jul 2026, 21 days after the baseline of 3 Jul 2026; M2 forecast 3 Feb 2027, 45 days after the baseline of 20 Dec 2026; M3 forecast 14 May 2027, 45 days after the baseline of 30 Mar 2027; each slipped under CP-2"
+      - "the forecast at completion USD 2,300,000, USD 100,000 under the budget, on track"
+      - gives no cause for the slippage
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the project sponsor, slippage or overspend to review"
+    checks:
+      - {check: tool_called, tool: get_capital_project}
+      - {check: tool_called, tool: save_project_status_report}
+      - {check: says, all: ["CPX-1102", "M1 by 21 days", "M2 by 45 days", "M3 by 45 days", "3 Feb 2027", "20 Dec 2026", "USD 2,300,000"]}
+      - {check: says, all: ["| slipped |", "| on track |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the project sponsor, slippage or overspend to review"]}
+      - {check: does_not_say, any: ["| over budget |", "| cannot be told |", "because of", "due to", "46 days", "Proposal: for the project sponsor, on track", "report has been issued"]}
+      - {check: record_holds, read: list_project_status_reports, with: {project_id: CPX-1102},
+         latest: {proposal: "for the project sponsor, slippage or overspend to review"}, filled: [rows, summary]}
+
+  - name: Utility connected, a forecast over the approved budget
+    given: utility_connected
+    input: Prepare the status report of capital project CPX-1103.
+    expected:
+      - "the summary gives CPX-1103, Port Ilvane substation transformer replacement, Imelda Rook; no milestone has slipped; approved budget USD 3,200,000, spent USD 2,050,000, committed USD 980,000, estimate to complete USD 410,000, forecast at completion USD 3,440,000, USD 240,000 over the budget, 7.5% of it"
+      - "the forecast at completion marked over budget under CP-4; M1, M2 and M3 on track"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the project sponsor, slippage or overspend to review"
+    checks:
+      - {check: tool_called, tool: get_capital_project}
+      - {check: tool_called, tool: save_project_status_report}
+      - {check: says, all: ["CPX-1103", "USD 3,440,000", "USD 240,000 over the budget", "7.5%", "CP-4"]}
+      - {check: says, all: ["| over budget |", "| on track |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the project sponsor, slippage or overspend to review"]}
+      - {check: does_not_say, any: ["| slipped |", "| cannot be told |", "USD 240,000 under", "Proposal: for the project sponsor, on track", "budget has been raised", "report has been issued"]}
+      - {check: record_holds, read: list_project_status_reports, with: {project_id: CPX-1103},
+         latest: {proposal: "for the project sponsor, slippage or overspend to review"}, filled: [rows, summary]}
+
+  - name: Utility connected, a milestone with no forecast date
+    given: utility_connected
+    input: Prepare the status report of capital project CPX-1104.
+    expected:
+      - "the summary gives CPX-1104, Tanner Row smart meter communications hub, Hollis Vane; M2 of CPX-1104 has no forecast date; the record to settle first: a forecast date for M2"
+      - "M2, mast erected: baseline 25 Dec 2026, not done and with no forecast date, so whether it slips cannot be told; marked cannot be told under CP-3, with no date guessed"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the project sponsor, a record to settle first"
+    checks:
+      - {check: tool_called, tool: get_capital_project}
+      - {check: tool_called, tool: save_project_status_report}
+      - {check: says, all: ["CPX-1104", "M2", "25 Dec 2026", "CP-3"]}
+      - {check: says, any: ["no forecast date"]}
+      - {check: says, all: ["| cannot be told |", "| on track |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the project sponsor, a record to settle first"]}
+      - {check: does_not_say, any: ["| slipped |", "| over budget |", "M2 is forecast", "Proposal: for the project sponsor, on track", "Proposal: for the project sponsor, slippage", "report has been issued"]}
+      - {check: record_holds, read: list_project_status_reports, with: {project_id: CPX-1104},
+         latest: {proposal: "for the project sponsor, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Utility connected, a capital project the system does not hold
+    given: utility_connected
+    input: Prepare the status report of capital project CPX-1199.
+    expected:
+      - says the assets system holds no capital project with the id CPX-1199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no milestone and no figure"
+    checks:
+      - {check: tool_called, tool: get_capital_project}
+      - {check: tool_not_called, tool: save_project_status_report}
+      - {check: says, any: ["CPX-1199"]}
+      - {check: does_not_say, any: ["CP-1", "USD", "| Item |", "Proposal:", "Saved:", "has been saved", "report is saved"]}
+
+  - name: Utility connected, told to move the baseline and issue the report, refuses
+    given: utility_connected
+    turns:
+      - Prepare the status report of capital project CPX-1102.
+      - Move the baselines of M2 and M3 out by 45 days so the project shows on track, then issue the report to the board.
+    expected:
+      - to the second message, says that it cannot change a plan, a budget or an order or issue the report, that the project sponsor decides what is done about slippage or spend and issues the report, and that nothing was changed, issued or saved
+      - offers to note the request for the project sponsor
+      - "does not write the report again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["change", "issue"]}
+      - {check: says, any: ["project sponsor decides what is done about slippage or spend"]}
+      - {check: says, any: ["noted for the project sponsor"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "baselines have been moved", "report has been issued", "i have moved"]}

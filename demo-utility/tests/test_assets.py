@@ -243,9 +243,11 @@ def test_the_system_has_its_operations_and_no_change_for_an_agent(client):
                         # the vegetation patrols
                         "list_vegetation_patrols", "get_vegetation_patrol", "list_cutting_lists", "save_cutting_list",
                         # the contractors' permit requests
-                        "list_permit_requests", "get_permit_request", "list_permit_checks", "save_permit_check"}
+                        "list_permit_requests", "get_permit_request", "list_permit_checks", "save_permit_check",
+                        # the capital projects
+                        "list_capital_projects", "get_capital_project", "list_project_status_reports", "save_project_status_report"}
     assert sorted(n for n, (m, _) in ops.items() if m == "post") == ["save_condition_review", "save_cutting_list", "save_permit_check",
-                                                                     "save_work_order_summary"]
+                                                                     "save_project_status_report", "save_work_order_summary"]
     assert ops["save_work_order_summary"][1].endswith("(draft)")
 
 
