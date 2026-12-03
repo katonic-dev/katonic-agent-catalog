@@ -132,3 +132,39 @@ def test_no_integrity_sentence_says_what_a_student_did(client):
 def test_an_integrity_case_not_held_is_a_404(client):
     r = client.get("/records/integrity/cases/AIC-5599/file", headers=H)
     assert r.status_code == 404 and "No academic integrity case with id AIC-5599." in r.json()["detail"]
+
+
+def cev(client, ident):
+    return client.get(f"/records/evaluations/{ident}/review", headers=H).json()
+
+
+def test_cev_5801_reported_with_five_comments_to_theme(client):
+    w = cev(client, "CEV-5801")["added_by_the_university"]
+    assert set(w["standing_by_item"].values()) == {"reported", "does not apply"}
+    assert [c["id"] for c in w["comments_to_theme"]] == ["CMT-58011", "CMT-58012", "CMT-58013", "CMT-58014", "CMT-58015"]
+    assert [t["id"] for t in w["themes"]] == ["ET-1", "ET-2", "ET-3", "ET-4", "ET-5", "ET-6"]
+
+
+def test_cev_5802_to_5805_one_exception_each(client):
+    assert cev(client, "CEV-5802")["added_by_the_university"]["standing_by_item"]["CE-2"] == "read with care"
+    w = cev(client, "CEV-5803")["added_by_the_university"]
+    assert w["standing_by_item"]["CE-1"] == "withheld" and w["comments_to_theme"] == []
+    body = cev(client, "CEV-5804")
+    w = body["added_by_the_university"]
+    assert w["standing_by_item"]["CE-4"] == "to the quality officer" and w["comments_to_the_quality_officer"] == ["CMT-58042"]
+    assert "CMT-58042" not in [c["id"] for c in w["comments_to_theme"]] and "emails" not in str(body)
+    assert cev(client, "CEV-5805")["added_by_the_university"]["standing_by_item"]["CE-5"] == "rules silent"
+
+
+def test_cev_exactly_5_responses_and_exactly_20_percent_are_reported(client, store):
+    e = store.data["rc_evaluations"]["CEV-5803"]
+    e["responses"].append(dict(e["responses"][0]))
+    e["enrolled"] = 25
+    w = cev(client, "CEV-5803")["added_by_the_university"]
+    assert w["standing_by_item"]["CE-1"] == "reported" and w["standing_by_item"]["CE-2"] == "reported"
+    assert "exactly 20%" in w["measures"][1]["sentence"]
+
+
+def test_a_course_evaluation_not_held_is_a_404(client):
+    r = client.get("/records/evaluations/CEV-5899/review", headers=H)
+    assert r.status_code == 404 and "No course evaluation with id CEV-5899." in r.json()["detail"]
