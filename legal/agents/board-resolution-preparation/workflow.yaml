@@ -1,0 +1,26 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the case, a Tool step
+# reads it with every rule measured, a Code step holds that read to the rules' order and builds the draft, a Tool step
+# saves the draft and a Code step writes the reply. There is no model step. It is not a chat agent with a workflow that
+# wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Board Resolution Preparation
+agent: board-resolution-preparation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: "A run places a decision requested against the delegation of authority, drafts the resolution on the company's form where the board must decide, and names the directors who sign and any director with a declared interest, under the rules BD-1 to BD-8, saves the board resolution preparation as a draft and returns it for the general counsel."
+trigger:
+  kind: by_hand
+  also_by_hand: true         # staff start it from Work Room, Automations with the form, or from the desk
+  event: null                # the company raises no arrival for this record
+  schedule: null
+form:
+  - {id: request_id, label: Decision requested, kind: text, required: true, example: BDR-0000}
+message: "Prepare the board resolution for decision request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (BDR-5301, BDR-5302, BDR-5303, BDR-5304, BDR-5305). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with list_board_resolution_drafts, with its rows and the proposal of the result.
+  - Started once with BDR-5399. The run ends at the step that reads, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - Record how the result reached the Legal front door desk, or that it did not. The table has five columns.
