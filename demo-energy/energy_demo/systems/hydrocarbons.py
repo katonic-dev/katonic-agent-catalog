@@ -19,7 +19,7 @@ KEY = "hydrocarbons"
 TITLE = "Hydrocarbons"
 LINE = ("Hydrocarbon accounting: production allocation to wells and partners, joint interest billing, flaring, venting and "
         "fuel records, and cargo nominations with entitlement and the lifting schedule.")
-PARTS = ["hydrocarbons_allocation", "hydrocarbons_billing"]
+PARTS = ["hydrocarbons_allocation", "hydrocarbons_billing", "hydrocarbons_emissions"]
 
 
 def build(ctx: Ctx):

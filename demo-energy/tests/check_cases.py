@@ -42,4 +42,10 @@ CHECKS = {
         "TAR-7103": "for the shutdown manager, items to challenge",
         "TAR-7104": "for the shutdown manager, the scope rules are silent",
     }, "TAR-7199"),
+    "emissions_return": ("/hydrocarbons/emissions/%s/return", {
+        "2026-10": "for the environmental adviser, return ready to review",
+        "2026-09": "for the environmental adviser, records missing before the return",
+        "2026-08": "for the environmental adviser, a flaring limit exceeded to report",
+        "2026-07": "for the environmental adviser, the return rules are silent",
+    }, "2026-11"),
 }
