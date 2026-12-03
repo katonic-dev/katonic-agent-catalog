@@ -63,3 +63,40 @@ def test_2026_11_registers_missing_and_exactly_a_quarter(client):
 def test_a_month_not_held_is_a_404_that_names_the_months_held(client):
     r = client.get("/records/attendance/2026-12/review", headers=H)
     assert r.status_code == 404 and "2026-09, 2026-10, 2026-11" in r.json()["detail"]
+
+
+def exr(client, ident):
+    return client.get(f"/records/extensions/requests/{ident}/review", headers=H).json()["added_by_the_university"]
+
+
+def test_the_extension_rules_and_the_assessments(client):
+    body = client.get("/records/extensions/rules", headers=H).json()
+    assert body["count"] == 6 and len(body["assessments"]) == 5 and body["evidence"]["illness"] == "a medical note"
+
+
+def test_exr_5401_the_deadline_day_and_exactly_seven_days(client):
+    w = exr(client, "EXR-5401")
+    assert set(w["standing_by_item"].values()) == {"met"}
+    assert "the deadline day of ASM-71 itself" in w["measures"][0]["sentence"]
+    assert "exactly the most of 7 days" in w["measures"][2]["sentence"]
+
+
+def test_exr_5402_to_5405_one_exception_each(client):
+    assert exr(client, "EXR-5402")["standing_by_item"]["EX-3"] == "not met"
+    assert exr(client, "EXR-5403")["standing_by_item"]["EX-5"] == "missing"
+    assert exr(client, "EXR-5404")["standing_by_item"]["EX-2"] == "not met"
+    w = exr(client, "EXR-5405")["standing_by_item"]
+    assert w["EX-4"] == "rules silent" and w["EX-5"] == "does not apply"
+
+
+def test_a_request_made_the_day_after_the_deadline_is_late(client, store):
+    from datetime import date, timedelta
+    r = store.data["rc_extension_requests"]["EXR-5401"]
+    r["made_at"] = (date(2026, 11, 30) + timedelta(days=1)).isoformat() + "T09:40:00"
+    w = exr(client, "EXR-5401")
+    assert w["standing_by_item"]["EX-1"] == "not met" and "1 day after the deadline" in w["measures"][0]["sentence"]
+
+
+def test_an_extension_request_not_held_is_a_404(client):
+    r = client.get("/records/extensions/requests/EXR-5499/review", headers=H)
+    assert r.status_code == 404 and "No extension request with id EXR-5499." in r.json()["detail"]

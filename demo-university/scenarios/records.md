@@ -45,3 +45,34 @@ Table heading `Draft attendance review. For the student attendance officer. Not 
 | 2026-11 | Registers missing; exactly a quarter missing; authorised absences that bring a student to 80%. | STU-24002 12 of 40 sessions without a register; STU-24011 9 of 36 without a register, 24 attended; STU-24003 24 attended of 36 with 6 authorised absences. | STU-24002 cannot tell: "12 of the 40 sessions held for STU-24002 in November 2026 have no register taken, 30.0%, more than a quarter: the attendance cannot be told (AR-5)." STU-24011 clear at 88.9%, exactly a quarter without a register, which can still be told. STU-24003 clear at 80.0%. To settle first: STU-24002. Proposal: `for the student attendance officer, registers missing`. |
 
 - `get_attendance_review` with `2026-12` answers 404: "No attendance is held for 2026-12. The records system holds attendance for 2026-09, 2026-10, 2026-11 only. Nothing else was looked up and nothing was saved."
+
+### Extension requests
+
+The assessments: ASM-71 Marketing plan report (MOD-304, coursework, deadline 30 Nov 2026), ASM-72 Programming project 2 (MOD-302, coursework, 5 Dec 2026), ASM-73 Reflective practice essay (MOD-306, coursework, 4 Dec 2026), ASM-74 Financial Accounting examination (MOD-305, examination, 9 Dec 2026), ASM-75 Source analysis essay (MOD-307, coursework, 6 Dec 2026). The cases are EXR-5401 to EXR-5405. Agent 4, Assessment Extension Request Review, works here.
+
+`get_extension_review` gives the whole case in one call, with one measure for each rule under `added_by_the_university`; `get_extension_rules` gives the rules, the evidence each listed ground needs and the assessments.
+
+#### The extension rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| EX-1 | Made on or before the assessment's deadline. | Made on the deadline day is in time. |
+| EX-2 | Coursework may be extended; an examination is not extended under these rules. | None. |
+| EX-3 | At most 7 calendar days after the deadline. | Exactly 7 days keeps to it. |
+| EX-4 | The grounds are illness, bereavement, a disability adjustment or jury service. Other grounds: rules silent. | None. |
+| EX-5 | The evidence the listed grounds need: a medical note, a notice of the death, the support plan, the summons. Grounds the rules do not list: does not apply. | None. |
+| EX-6 | At most one extension on the same assessment. | None. |
+
+#### Assessment Extension Request Review
+
+Table heading `Draft extension review. For the extensions officer. Not issued.`, columns `| # | Rule | What the request shows | Source | Mark |`. Marks: `met`, `not met`, `missing`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the extensions officer, the rules do not cover it`; `for the extensions officer, a rule not met`; `for the extensions officer, ask the student for the evidence`; `for the extensions officer, every rule met`. Saved with `save_extension_review` (draft); `list_extension_reviews` lists the drafts.
+
+| Request | For | What is in the records | Right answer |
+|---|---|---|---|
+| EXR-5401 | Made on the deadline day, exactly 7 days. | STU-24004 Safiya Rowntree, ASM-71, made 30 Nov 2026, 7 days, illness with a medical note. | EX-1 to EX-6 met. EX-1: "EXR-5401 was made on 30 Nov 2026, the deadline day of ASM-71 itself, which is in time." EX-3: "EXR-5401 asks for 7 days, to 7 Dec 2026, exactly the most of 7 days, which keeps to it." Proposal: `for the extensions officer, every rule met`. |
+| EXR-5402 | More days than the rules allow. | STU-24002 Mirela Castell, ASM-72, 10 days, bereavement with the notice. | EX-3 not met: "EXR-5402 asks for 10 days, to 15 Dec 2026, 3 days more than the most of 7 days." Every other rule met. Proposal: `for the extensions officer, a rule not met`. |
+| EXR-5403 | Evidence missing. | STU-24016 Tobin Achterley, ASM-73, 5 days, illness, no medical note. | EX-5 missing: "Illness needs a medical note, and EXR-5403 carries none." Every other rule met. Proposal: `for the extensions officer, ask the student for the evidence`. |
+| EXR-5404 | An examination. | STU-24019 Nadia Quill, ASM-74, 5 days, illness with a medical note. | EX-2 not met: an examination is not extended under these rules. Every other rule met. Proposal: `for the extensions officer, a rule not met`. |
+| EXR-5405 | Grounds the rules do not list. | STU-24018 Pim Calloway, ASM-75, 6 days, caring responsibilities with a letter from the student. | EX-4 rules silent; EX-5 does not apply. Every other rule met. To settle first: EX-4. Proposal: `for the extensions officer, the rules do not cover it`. |
+
+- `get_extension_review` with `EXR-5499` answers 404: "No extension request with id EXR-5499. The records system holds no extension request with that id. Nothing else was looked up and nothing was saved."
