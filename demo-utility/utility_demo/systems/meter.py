@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_time
 from . import meter_reads
+from . import meter_rollout
 
 KEY = "meter"
 TITLE = "Meter data"
@@ -104,4 +105,5 @@ def build(ctx: Ctx):
                                         else f"Looked for: {looked}. The meter system holds no event that matches."))
 
     meter_reads.register(app, ctx)
+    meter_rollout.register(app, ctx)
     return app

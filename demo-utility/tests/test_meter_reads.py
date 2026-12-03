@@ -205,7 +205,7 @@ def test_the_meter_system_has_its_read_operations_and_one_draft(client):
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert {"list_meter_reads", "list_read_exception_batches", "get_read_exception_batch", "save_read_exception_review",
             "list_read_exception_reviews"} <= set(ops)
-    assert [n for n, (m, _) in ops.items() if m == "post"] == ["save_read_exception_review"]
+    assert sorted(n for n, (m, _) in ops.items() if m == "post") == ["save_read_exception_review", "save_rollout_exception_review"]
     assert ops["save_read_exception_review"][1].endswith("(draft)")
 
 

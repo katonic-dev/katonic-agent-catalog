@@ -1,0 +1,94 @@
+# Smart Meter Rollout Exception Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Smart Meter Rollout Exception Review (workflow form)"
+NOTHING = "Nothing was reviewed or saved."
+NONE_NEEDED = "for the rollout manager, no revisit needed"
+TO_BOOK = "for the rollout manager, revisits to book"
+SETTLE = "for the rollout manager, a record to settle first"
+MARKS = ("revisit", "no revisit", "cannot be told")
+READ_KEYS = ("id", "area", "region", "installer", "status", "planned", "installed", "failed_installations", "added_by_the_utility")
+WORKED_KEYS = ("week_written_out", "counts_sentence", "installation_measures", "groups_sentence", "revisits_sentence",
+               "causes_not_recorded", "records_to_settle_sentence")
+MEASURE_KEYS = ("job_id", "rule", "standing", "sentence", "rule_sentence", "source")
+DECIDES = "The rollout manager decides which revisits are booked and when."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _join(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def checked_read(case, asked_for=""):
+    """The read of the batch, held to the batch asked for and to one measure for each failed installation."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the rollout batch did not come back as one batch. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the batch that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    measures = case["added_by_the_utility"]["installation_measures"]
+    if sorted(m.get("job_id") for m in measures) != sorted(j["job_id"] for j in case["failed_installations"]):
+        raise SystemExit("The read of %s does not give one measure for each failed installation. %s" % (case["id"], NOTHING))
+    for m in measures:
+        if [k for k in MEASURE_KEYS if not m.get(k)] or m["standing"] not in MARKS or not re.fullmatch(r"SM-\d", m["rule"]):
+            raise SystemExit("The read gives %s no measure the review can use. %s" % (m.get("job_id"), NOTHING))
+    return case
+
+
+def review_rows(case):
+    """One row for each failed installation, in the system's order by cause; one row for the batch where none failed."""
+    worked = case["added_by_the_utility"]
+    if not worked["installation_measures"]:
+        return [{"job_id": case["id"], "what_the_records_show": _plain(worked["counts_sentence"]), "rule": "-",
+                 "source": case["id"], "mark": "no revisit"}]
+    return [{"job_id": m["job_id"], "what_the_records_show": _plain(m["sentence"] + " " + m["rule_sentence"]), "rule": m["rule"],
+             "source": _plain(m["source"]), "mark": m["standing"]} for m in worked["installation_measures"]]
+
+
+def proposal(case):
+    standings = [m["standing"] for m in case["added_by_the_utility"]["installation_measures"]]
+    if "cannot be told" in standings:
+        return SETTLE
+    if "revisit" in standings:
+        return TO_BOOK
+    return NONE_NEEDED
+
+
+def summary_lines(case):
+    """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    unknown = worked["causes_not_recorded"]
+    lines = ["%s, the smart meter rollout of %s, %s, by %s, %s. Status: %s." % (
+        case["id"], case["area"], case["region"], case["installer"], worked["week_written_out"], str(case["status"]).replace("_", " ")),
+        worked["counts_sentence"] + " " + worked["groups_sentence"],
+        worked["revisits_sentence"],
+        worked["records_to_settle_sentence"]]
+    lines.append(DECIDES + (" The record to settle first: the cause of %s." % _join(unknown) if unknown else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_rollout_exception_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"batch_id": case["id"], "rows": review_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_rollout_batch}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_batch.result"))), end="")

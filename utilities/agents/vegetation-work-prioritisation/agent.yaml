@@ -1,0 +1,49 @@
+id: vegetation-work-prioritisation
+name: Vegetation Work Prioritisation
+pack: utilities
+area: Assets and compliance
+summary: >
+  For a vegetation patrol of an overhead feeder, ranks the spans for cutting
+  from the clearance measured on each span and the tree faults recorded on it,
+  under the vegetation rules the utility's assets system applies, with the
+  reason for each span. It prepares the cutting list for the vegetation
+  manager. It raises no work order and books no crew.
+
+type: workflow
+form: event-triggered
+started_by: A vegetation patrol being closed, or a member of the vegetation team
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow sends one message with the patrol's id and reads the reply. One
+# read gives the whole patrol: each span as the patroller measured it, and for
+# each the system's measures with a sentence: its clearance, its tree faults
+# counted over the 24 months to the utility date, the one vegetation rule that
+# applies with its standing, and its rank in the cutting order. So the agent
+# holds no operation of the outage system and does not read the vegetation
+# rules apart: each measure already carries its rule.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The utility's assets system, to read a vegetation patrol with each span measured and ranked, and to save a draft cutting list
+    operations:
+      - get_vegetation_patrol
+      - save_cutting_list
+
+demo_utility_systems: [assets]
+
+stops_for_a_person:
+  - The vegetation manager decides what is cut and when, and raises the work. The agent raises no work order and books no crew.
+  - Where a span has no clearance measured, the agent names it as the span to measure first and gives it no rank. The vegetation manager has it measured.
+  - The rank is the system's, from the rules. The agent moves no span up or down by its own reading of a species, a note or a fault.
+
+# Saving a cutting list is a draft kept with its author, a time and a version
+# number. It raises no work order and leaves the patrol as it was.
+changes:
+  - {tool: save_cutting_list, waits_for_approval: false}

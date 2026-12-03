@@ -1,0 +1,47 @@
+id: capital-project-status-report
+name: Capital Project Status Report
+pack: utilities
+area: Assets and compliance
+summary: >
+  For a capital project in delivery, sets out each milestone against its
+  baseline with the slippage the utility's assets system works out, and the
+  forecast at completion against the approved budget, and drafts the status
+  report with the slippage shown. It prepares the report for the project
+  sponsor. It changes no plan, budget or order and issues nothing.
+
+type: workflow
+form: api
+started_by: A call from the project office's monthly reporting, or a member of the capital programme team
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow sends one message with the project's id and reads the reply.
+# One read gives the whole project: as reported, and one measure for each
+# milestone against its baseline and one for the forecast at completion
+# against the budget, each with its rule, a standing and a sentence. So the
+# agent works out no slippage and no forecast of its own.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The utility's assets system, to read a capital project with its milestones and spend measured, and to save a draft status report
+    operations:
+      - get_capital_project
+      - save_project_status_report
+
+demo_utility_systems: [assets]
+
+stops_for_a_person:
+  - The project sponsor decides what is done about slippage or spend and issues the report. The agent changes no plan, budget or order.
+  - Where a milestone has no forecast date, the agent says whether it slips cannot be told and names it as the record to settle first. It guesses no date.
+  - The slippage and the forecast at completion are the system's. The agent works out no figure of its own and explains no cause.
+
+# Saving a status report is a draft kept with its author, a time and a version
+# number. It issues nothing and leaves the project as it was.
+changes:
+  - {tool: save_project_status_report, waits_for_approval: false}

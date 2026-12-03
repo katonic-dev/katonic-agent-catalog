@@ -1,0 +1,95 @@
+# Contractor Permit to Work Check, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Contractor Permit to Work Check (workflow form)"
+NOTHING = "Nothing was checked or saved."
+NO_GAP = "for the permit issuer, no gap found"
+GAP = "for the permit issuer, a gap to close before issue"
+SETTLE = "for the permit issuer, a record to settle first"
+MARKS = ("in place", "gap", "cannot be told")
+READ_KEYS = ("id", "status", "contractor", "work", "place", "voltage", "points_of_isolation", "worker_ids", "added_by_the_utility")
+WORKED_KEYS = ("received_written_out", "planned_start_written_out", "check_measures", "standings_sentence")
+MEASURE_KEYS = ("rule", "check", "standing", "sentence", "source")
+DECIDES = "The permit issuer decides whether the permit is issued; this check issues no permit and applies no isolation."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _join(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def checked_read(case, asked_for=""):
+    """The read of the request, held to the request asked for and to the checks the system must give."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the permit request did not come back as one request. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    measures = case["added_by_the_utility"]["check_measures"]
+    rules = [m.get("rule") for m in measures]
+    wanted = ["PW-1"] * len(case["points_of_isolation"]) + ["PW-2"] + ["PW-3"] * len(case["worker_ids"]) + ["PW-4"]
+    if rules != wanted:
+        raise SystemExit("The read of %s does not give one check for each point of isolation, the permit holder, each worker "
+                         "and the method statement, in that order. %s" % (case["id"], NOTHING))
+    for m in measures:
+        if [k for k in MEASURE_KEYS if not m.get(k)] or m["standing"] not in MARKS:
+            raise SystemExit("The read gives a check of %s that the check cannot use. %s" % (case["id"], NOTHING))
+    return case
+
+
+def check_rows(case):
+    return [{"check": _plain(m["check"]), "what_the_records_show": _plain(m["sentence"]), "rule": m["rule"],
+             "source": _plain(m["source"]), "mark": m["standing"]} for m in case["added_by_the_utility"]["check_measures"]]
+
+
+def proposal(case):
+    standings = [m["standing"] for m in case["added_by_the_utility"]["check_measures"]]
+    if "gap" in standings:
+        return GAP
+    if "cannot be told" in standings:
+        return SETTLE
+    return NO_GAP
+
+
+def summary_lines(case):
+    """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    gaps = [m for m in worked["check_measures"] if m["standing"] == "gap"]
+    unknown = [m for m in worked["check_measures"] if m["standing"] == "cannot be told"]
+    lines = ["%s, %s: %s, %s, %s, received %s, planned start %s. Status: %s." % (
+        case["id"], case["contractor"], case["work"], case["place"], case["voltage"], worked["received_written_out"],
+        worked["planned_start_written_out"], str(case["status"]).replace("_", " "))]
+    lines.append(worked["standings_sentence"])
+    lines.append(" ".join("%s: %s" % (m["check"], m["sentence"]) for m in gaps) if gaps else "No check has a gap.")
+    lines.append(" ".join("%s: %s" % (m["check"], m["sentence"]) for m in unknown) if unknown else "Every check can be told from the records.")
+    tail = {GAP: " The gaps to close before issue: %s." % _join([m["check"] for m in gaps]) if gaps else "",
+            SETTLE: " The record to settle first: %s." % _join([m["check"] for m in unknown]) if unknown else "",
+            NO_GAP: ""}[proposal(case)]
+    lines.append(DECIDES + tail)
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_permit_check, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"request_id": case["id"], "rows": check_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_permit_request}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_request.result"))), end="")
