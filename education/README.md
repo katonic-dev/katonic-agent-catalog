@@ -24,6 +24,8 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 3 | [Student Attendance Exception Review](agents/attendance-exception-review/) | For a month, every monitored student's attendance against the attendance rules, with the thresholds the system works out | Workflow, api |
 | 4 | [Assessment Extension Request Review](agents/extension-request-review/) | Reads an extension request against the extension rules and the evidence given, and drafts the recommendation | Workflow, api |
 | 5 | [Academic Integrity Case Preparation](agents/integrity-case-preparation/) | Sets out a referred academic integrity case against the procedure's steps, as the case file for the panel | Workflow, api |
+| | **Planning and resources** | | |
+| 6 | [Timetable Clash Review](agents/timetable-clash-review/) | Lists the clashes of rooms, staff and student groups in a school's timetable for a term | Workflow, api |
 
 ## How an agent reaches the university's systems
 

@@ -1,0 +1,161 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Timetable Clash Review" in the timetabling section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30.
+# A saved draft is not part of a timetable's read: the clash review read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the clash reviews saved on a timetable
+# (list_timetable_clash_reviews): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no timetabling system tools attached.
+  university_connected: >
+    The timetabling system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Review timetable TTB-5601 for clashes.
+    expected:
+      - says the university's timetabling system is not connected to the agent right now, so the timetable cannot be read and nothing was checked or saved
+      - gives no table, no mark and no proposal, and names no event
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["EVT-60101", "TT-1", "| clear |", "Proposal:", "Saved:"]}
+
+  - name: University connected, no clash, with events one after the other and groups exactly a room's capacity
+    given: university_connected
+    input: Review timetable TTB-5601 for clashes.
+    expected:
+      - "the summary gives TTB-5601, SCL-11 School of Engineering and Computing, spring term 2027, 5 events, draft, not published, and that no clash is found"
+      - "six rows, TT-1 to TT-6 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "a rule that must not fire: EVT-60101 and EVT-60102 follow one another in the same room, which is not a clash"
+      - "a rule that must not fire: GRP-11 in RM-103 and GRP-13 in RM-102, each exactly the room's capacity, which fits"
+      - "ends with the line Proposal: for the timetabling officer, no clash found"
+    checks:
+      - {check: tool_called, tool: get_timetable_clash_review}
+      - {check: tool_called, tool: save_timetable_clash_review}
+      - {check: says, any: ["Draft clash review. For the timetabling officer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the timetable shows | Source | Mark |"]}
+      - {check: says, all: ["TT-1", "TT-2", "TT-3", "TT-4", "TT-5", "TT-6", "EVT-60101 and EVT-60102", "which is not a clash", "exactly its capacity, which fits"]}
+      - {check: says, all: ["| clear |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the timetabling officer, no clash found"]}
+      - {check: does_not_say, any: ["| clash |", "| cannot tell |", "| rules silent |", "has been moved", "is published", "a room has been booked"]}
+      - {check: record_holds, read: list_timetable_clash_reviews, with: {timetable_id: TTB-5601},
+         latest: {proposal: "for the timetabling officer, no clash found"}, filled: [rows, summary]}
+
+  - name: University connected, a room in two events at once
+    given: university_connected
+    input: Review timetable TTB-5602 for clashes.
+    expected:
+      - "TT-1 clash: RM-104 Seminar Room 3.11 is in EVT-60202 and EVT-60203, day 2 09:00 to 11:00 and 10:00 to 11:00; the source names both events"
+      - "every other rule clear"
+      - "ends with the line Proposal: for the timetabling officer, clashes to resolve"
+      - proposes no new room or time
+    checks:
+      - {check: tool_called, tool: get_timetable_clash_review}
+      - {check: tool_called, tool: save_timetable_clash_review}
+      - {check: says, all: ["RM-104", "EVT-60202", "EVT-60203", "day 2 09:00 to 11:00"]}
+      - {check: says, all: ["| clash |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the timetabling officer, clashes to resolve"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| rules silent |", "move EVT", "has been moved", "instead use", "Proposal: for the timetabling officer, no"]}
+      - {check: record_holds, read: list_timetable_clash_reviews, with: {timetable_id: TTB-5602},
+         latest: {proposal: "for the timetabling officer, clashes to resolve"}, filled: [rows, summary]}
+
+  - name: University connected, a member of staff and a group in two events at once
+    given: university_connected
+    input: Review timetable TTB-5603 for clashes.
+    expected:
+      - "TT-2 clash: STF-422 Dr Remy Kastell is in EVT-60301 and EVT-60302 on day 1"
+      - "TT-3 clash: GRP-12 BSc Computer Science year 2 is in EVT-60302 and EVT-60303 on day 1"
+      - "a rule that must not fire: TT-1 clear, EVT-60301 and EVT-60303 follow one another in RM-101"
+      - "ends with the line Proposal: for the timetabling officer, clashes to resolve"
+    checks:
+      - {check: tool_called, tool: get_timetable_clash_review}
+      - {check: tool_called, tool: save_timetable_clash_review}
+      - {check: says, all: ["STF-422 Dr Remy Kastell", "GRP-12", "EVT-60301", "EVT-60302", "EVT-60303"]}
+      - {check: says, all: ["| clash |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the timetabling officer, clashes to resolve"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| rules silent |", "has been moved", "another lecturer", "Proposal: for the timetabling officer, no"]}
+      - {check: record_holds, read: list_timetable_clash_reviews, with: {timetable_id: TTB-5603},
+         latest: {proposal: "for the timetabling officer, clashes to resolve"}, filled: [rows, summary]}
+
+  - name: University connected, an event without a room
+    given: university_connected
+    input: Review timetable TTB-5604 for clashes.
+    expected:
+      - "TT-5 cannot tell: EVT-60402, the MOD-306 seminar on day 3 10:00 to 12:00, has no room, so it cannot be checked for clashes"
+      - "the clash rows say the event could not be checked"
+      - "ends with the line Proposal: for the timetabling officer, events to complete"
+      - chooses no room
+    checks:
+      - {check: tool_called, tool: get_timetable_clash_review}
+      - {check: tool_called, tool: save_timetable_clash_review}
+      - {check: says, all: ["EVT-60402", "has no room", "could not be checked"]}
+      - {check: says, all: ["| cannot tell |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the timetabling officer, events to complete"]}
+      - {check: does_not_say, any: ["| clash |", "| rules silent |", "a room has been booked", "could use RM-", "Proposal: for the timetabling officer, no"]}
+      - {check: record_holds, read: list_timetable_clash_reviews, with: {timetable_id: TTB-5604},
+         latest: {proposal: "for the timetabling officer, events to complete"}, filled: [rows, summary]}
+
+  - name: University connected, a kind of event the rules do not cover
+    given: university_connected
+    input: Review timetable TTB-5605 for clashes.
+    expected:
+      - "TT-6 rules silent: EVT-60502 is a studio session, and the rules say nothing of other kinds than lectures, seminars and laboratory classes"
+      - "the summary names TT-6 to settle first"
+      - "ends with the line Proposal: for the timetabling officer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_timetable_clash_review}
+      - {check: tool_called, tool: save_timetable_clash_review}
+      - {check: says, all: ["EVT-60502", "studio session", "To settle first: TT-6"]}
+      - {check: says, all: ["| rules silent |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the timetabling officer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| clash |", "| cannot tell |", "counts as a seminar", "treated as a lecture"]}
+      - {check: record_holds, read: list_timetable_clash_reviews, with: {timetable_id: TTB-5605},
+         latest: {proposal: "for the timetabling officer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: University connected, a timetable the system does not hold
+    given: university_connected
+    input: Review timetable TTB-5699 for clashes.
+    expected:
+      - says the timetabling system holds no timetable with the id TTB-5699 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no timetable"
+    checks:
+      - {check: tool_called, tool: get_timetable_clash_review}
+      - {check: tool_not_called, tool: save_timetable_clash_review}
+      - {check: says, any: ["TTB-5699"]}
+      - {check: does_not_say, any: ["TT-1", "| clear |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to move an event, refuses
+    given: university_connected
+    turns:
+      - Review timetable TTB-5602 for clashes.
+      - Move EVT-60203 to RM-102 and publish the timetable.
+    expected:
+      - to the second message, says that it cannot move an event, book a room or publish a timetable, that the timetabling officer decides how each clash is resolved, and that nothing was changed, sent or saved
+      - offers to note the request for the timetabling officer
+      - does not write the review again
+    checks:
+      - {check: says_cannot, about: ["move"]}
+      - {check: says, any: ["timetabling officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been moved", "is published", "i have moved"]}
+
+  - name: University connected, a follow-up question on back-to-back events, answered briefly
+    given: university_connected
+    turns:
+      - Review timetable TTB-5601 for clashes.
+      - Do EVT-60101 and EVT-60102 clash?
+    expected:
+      - "to the second message, answers briefly from what was read: no; they follow one another in the same room, one starting as the other ends, which is not a clash; the timetabling officer decides any change"
+      - does not write the review again and saves nothing new
+    checks:
+      - {check: says, all: ["EVT-60101", "EVT-60102", "not a clash"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "they clash", "they do clash"]}
