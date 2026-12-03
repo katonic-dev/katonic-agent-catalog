@@ -35,6 +35,7 @@ CASES: list[str] = [
     'TRR-5701', 'TRR-5702', 'TRR-5703', 'TRR-5705', 'TRR-5706', 'TRR-5708', 'TRR-5709', 'EMP-3060', 'EMP-4299',
     'WPM-5801', 'WPM-5802', 'WPM-5803', 'WPM-5804', 'WPM-5805', 'WPM-5806', 'WPM-5807', 'WPM-5808', 'WPM-5809',
     'ABR-5901', 'ABR-5902', 'ABR-5903', 'ABR-5904', 'ABR-5905', 'ABR-5906', 'ABR-5907', 'ABR-5908', 'ABR-5909', 'ABR-5910',
+    'PRN-5601', 'PRN-5602', 'PRN-5603', 'PRN-5604', 'PRN-5605', 'PRN-5699',
     # procurement group 1, procurement: requisitions and sourcing (procurement/spec/01-requisitions-and-sourcing.md)
     'PRQ-7601', 'PRQ-7602', 'PRQ-7603', 'PRQ-7604', 'PRQ-7605', 'PRQ-7699', 'RFQ-7701', 'RFQ-7702', 'RFQ-7703',
     'RFQ-7704', 'RFQ-7705', 'RFQ-7706', 'RFQ-7799', 'SSR-7901', 'SSR-7902', 'SSR-7903', 'SSR-7904', 'SSR-7905',

@@ -1,0 +1,23 @@
+# Promotion Case Preparation, Code step 1: the id the message names. The same text as find_nomination_id in step.py.
+import json
+import re
+
+NOMINATION_ID = r"\bPRN-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def find_nomination_id(message):
+    """The one promotion nomination id the message names. It is taken by one pattern from anywhere in the message, so the
+    bare id, a sentence that holds it, "nomination_id: PRN-5601", "nomination_id PRN-5601" and the form as JSON all give
+    it. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(NOMINATION_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one promotion nomination by its id, for example PRN-5601. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.nomination_id: read both.
+message = r'''$trigger.message $trigger.nomination_id'''
+print(find_nomination_id(message), end="")
