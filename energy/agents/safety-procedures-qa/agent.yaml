@@ -1,0 +1,54 @@
+id: safety-procedures-qa
+name: Safety Procedures Q&A
+pack: energy
+area: HSE
+summary: >
+  Answers a question from an employee, a contractor or a visitor from the
+  company's twenty-four numbered safety procedures only, with the procedure
+  after every statement. Every reply is in one of four answer states:
+  answered, partly answered, not in the procedures, or the procedures
+  disagree, and its last line names who decides: the area authority. It never
+  says that a particular job, place or piece of plant is safe and never
+  discusses a particular permit, incident or person: for each it gives a set
+  sentence. It issues, authorises and decides nothing.
+
+type: conversational
+form: answering
+started_by: A question from an employee, a contractor or a visitor
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A company keeps its safety procedures as documents in a knowledge source.
+# Here the simulated company's HSE system serves each of the twenty-four
+# procedures as a numbered record, so that the agent can be tried before any
+# document store is connected. The same texts are kept as documents in
+# energy/library/procedures/. The README says how to try the agent with them.
+# The search matches any word and returns each matching procedure whole, with
+# its id, title and text; with no words it lists every procedure. The read of
+# one procedure gives it by its id. The agent holds no read of a permit, an
+# incident, a prequalification submission or a person.
+needs:
+  - id: hse-system
+    kind: api
+    required: true
+    label: The company's HSE system, to search the safety procedures and to read one procedure by its id
+    operations:
+      - search_safety_procedures
+      - get_safety_procedure
+
+demo_energy_systems: [hse]
+
+stops_for_a_person:
+  - It never says that a particular job, place or piece of plant is safe. The area authority for the work decides.
+  - It discusses no particular permit, incident or person. The area authority, or the HSE adviser, can help.
+  - Where two procedures give different figures for the same thing, the agent gives both with their ids and chooses neither. The area authority confirms which one applies.
+  - Where no procedure speaks of what is asked, the agent says so and adds nothing from general knowledge. The area authority decides.
+  - It issues, authorises and changes nothing. The area authority decides on every permit and request.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
