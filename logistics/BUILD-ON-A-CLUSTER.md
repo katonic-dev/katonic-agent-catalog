@@ -38,7 +38,7 @@ In Control Room, Tools, import `<operator>/<system>/openapi.json` once for each 
 
 | Connection | Tools |
 |---|---|
-| `Ilvane demo port: terminal` | 27 |
+| `Ilvane demo port: terminal` | 33 |
 | `Ilvane demo port: customs` | 21 |
 | `Ilvane demo port: freight` | 27 |
 
@@ -46,11 +46,12 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-11 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+12 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
 | `save_berth_and_yard_plan_review` | Berth and Yard Plan Review |
+| `save_container_release_check` | Container Release Check |
 | `save_dangerous_goods_check` | Dangerous Goods Declaration Check |
 | `save_dispute_review` | Demurrage and Detention Review |
 | `save_vessel_call_readiness` | Vessel Call Readiness |
@@ -71,6 +72,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
 | [Berth and Yard Plan Review](agents/berth-and-yard-plan-review/) | reasoning | terminal | `get_berth_and_yard_plan`, `save_berth_and_yard_plan_review` | 11 |
+| [Container Release Check](agents/container-release-check/) | reasoning | terminal | `get_container_release_check`, `save_container_release_check` | 9 |
 | [Dangerous Goods Declaration Check](agents/dangerous-goods-declaration-check/) | reasoning | terminal | `get_dangerous_goods_check`, `save_dangerous_goods_check` | 10 |
 | [Demurrage and Detention Review](agents/demurrage-and-detention-review/) | reasoning | terminal | `get_dispute_review`, `save_dispute_review` | 10 |
 | [Vessel Call Readiness](agents/vessel-call-readiness/) | reasoning | terminal | `get_vessel_call_readiness`, `save_vessel_call_readiness` | 10 |
@@ -96,23 +98,24 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Customer Shipment Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/guide](library/guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 11 workflows
+## Step 5: the 12 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
 | Workflow | Starts by | Form field | Message the work step builds |
 |---|---|---|---|
-| Berth and Yard Plan Review (automation) | a clock (Each day at 06:00, for that day's plan, half an hour after the terminal builds the plan at 05:30. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and each run asks for the plan of the operator's day. The terminal system reads a date left empty, or written as today, as the operator's date and names the plan it read), or by hand | Plan date (leave empty for today) (may be empty) | `Review the berth and yard plan for {{plan_date}}.` |
-| Dangerous Goods Declaration Check (automation) | the arrival `dg-declaration`, or by hand | Dangerous goods declaration | `Check dangerous goods declaration {{declaration_id}}.` |
-| Demurrage and Detention Review (automation) | the arrival `dd-dispute`, or by hand | Demurrage and detention case | `Review demurrage and detention case {{case_id}}.` Then the commercial manager's approval, then the send step. |
-| Vessel Call Readiness (automation) | the arrival `pre-arrival-notice`, or by hand | Vessel call | `Check readiness for vessel call {{call_id}}.` |
-| Free Zone Stock Reconciliation (automation) | a clock (On the first working day of each month at 07:00, for the month before, written as its name and year in the form's field: on 1 Dec 2026, November 2026. The count of a month falls before its end, so the month before is counted by then. A schedule carries fixed values, and the customs system's month read takes only a named month: whether the platform's schedule can put the month before in the field is to be checked on a cluster, among the checks below), or by hand | Month | `Reconcile free zone stock for {{month}}.` |
-| Import Declaration Check (automation) | the arrival `declaration-drafted`, or by hand | Import declaration | `Check import declaration {{declaration_id}}.` |
-| Shipment Document Discrepancy Review (automation) | a call, or by hand | Document set | `Review document set {{set_id}}.` |
-| Carrier Invoice Audit (automation) | a call, or by hand | Carrier invoice | `Audit carrier invoice {{invoice_id}}.` |
-| Driver Hours and Vehicle Check (automation) | a clock (Each day at 05:00, for that day's plan, as the records stand at 05:00. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and each run asks for the check of the operator's day. The freight system reads a date left empty, or written as today, as the operator's date and names the day it read), or by hand | Day or duty record (leave empty for today) (may be empty) | `Check driver hours and vehicles for {{check_day}}.` |
-| Proof of Delivery Dispute Review (automation) | the arrival `pod-dispute`, or by hand | Proof of delivery dispute | `Review proof of delivery dispute {{dispute_id}}.` |
-| Shipment Exception Triage (automation) | the arrival `shipment-exception`, or by hand | Shipment | `Triage shipment exception on {{shipment_id}}.` |
+| Berth and Yard Plan Review | a clock (Each day at 06:00, for that day's plan, half an hour after the terminal builds the plan at 05:30. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and each run asks for the plan of the operator's day. The terminal system reads a date left empty, or written as today, as the operator's date and names the plan it read), or by hand | Plan date (leave empty for today) (may be empty) | `Review the berth and yard plan for {{plan_date}}.` |
+| Container Release Check | a call, or by hand | Release request | `Check container release request {{request_id}}.` |
+| Dangerous Goods Declaration Check | the arrival `dg-declaration`, or by hand | Dangerous goods declaration | `Check dangerous goods declaration {{declaration_id}}.` |
+| Demurrage and Detention Review | the arrival `dd-dispute`, or by hand | Demurrage and detention case | `Review demurrage and detention case {{case_id}}.` Then the commercial manager's approval, then the send step. |
+| Vessel Call Readiness | the arrival `pre-arrival-notice`, or by hand | Vessel call | `Check readiness for vessel call {{call_id}}.` |
+| Free Zone Stock Reconciliation | a clock (On the first working day of each month at 07:00, for the month before, written as its name and year in the form's field: on 1 Dec 2026, November 2026. The count of a month falls before its end, so the month before is counted by then. A schedule carries fixed values, and the customs system's month read takes only a named month: whether the platform's schedule can put the month before in the field is to be checked on a cluster, among the checks below), or by hand | Month | `Reconcile free zone stock for {{month}}.` |
+| Import Declaration Check | the arrival `declaration-drafted`, or by hand | Import declaration | `Check import declaration {{declaration_id}}.` |
+| Shipment Document Discrepancy Review | a call, or by hand | Document set | `Review document set {{set_id}}.` |
+| Carrier Invoice Audit | a call, or by hand | Carrier invoice | `Audit carrier invoice {{invoice_id}}.` |
+| Driver Hours and Vehicle Check | a clock (Each day at 05:00, for that day's plan, as the records stand at 05:00. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and each run asks for the check of the operator's day. The freight system reads a date left empty, or written as today, as the operator's date and names the day it read), or by hand | Day or duty record (leave empty for today) (may be empty) | `Check driver hours and vehicles for {{check_day}}.` |
+| Proof of Delivery Dispute Review | the arrival `pod-dispute`, or by hand | Proof of delivery dispute | `Review proof of delivery dispute {{dispute_id}}.` |
+| Shipment Exception Triage | the arrival `shipment-exception`, or by hand | Shipment | `Triage shipment exception on {{shipment_id}}.` |
 
 Customer Shipment Q&A is a chat agent and has no workflow.
 
