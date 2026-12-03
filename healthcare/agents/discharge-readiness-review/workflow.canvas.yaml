@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: encounter_id
+      type: text
+      label: Admission, for example ENC-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_admission
+  title: Find the admission
+  kind: code
+  config:
+    language: python
+    code: "# Discharge Readiness Review, Code step 1: the one admission id the message names. The same text as find_encounter in step.py.\nimport re\n\nENCOUNTER = r\"(?i)\\bENC-\\d+\\b(?!-\\d)\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef find_encounter(message):\n    \"\"\"The one admission id the message names, wherever it stands: alone, in a sentence, after the form's field id\n    (encounter_id: ENC-7101 or encounter_id ENC-7101), in the form as JSON ({\"encounter_id\": \"ENC-7101\"}), or with the\n    field again after it. An id given twice counts once. No id, or two different ones, stop the run before any read.\"\"\"\n    found = []\n    for encounter_id in re.findall(ENCOUNTER, str(message or \"\")):\n        encounter_id = encounter_id.upper()\n        if encounter_id not in found:\n            found.append(encounter_id)\n    if not found:\n        raise SystemExit(\"The message names no admission. Give the admission's id, for example ENC-7101. %s\" % NOTHING)\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one admission, and it names %s. %s\" % (_and(found), NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_encounter(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_discharge_readiness
+  title: Read the admission
+  kind: tool
+  config:
+    args: '{"encounter_id": "$n_find_the_admission.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_discharge_readiness (inpatient connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Discharge Readiness Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Discharge Readiness Review (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nCRITERIA = (\"DC-1\", \"DC-2\", \"DC-3\", \"DC-4\", \"DC-5\", \"DC-6\", \"DC-7\", \"DC-8\", \"DC-9\")\nSTANDINGS = (\"met\", \"not met\", \"not needed\", \"disagree\", \"rules silent\")\nOPEN = (\"not met\", \"disagree\", \"rules silent\")\nSILENT = \"for the ward manager, the rules do not cover it\"\nDISAGREE = \"for the ward manager, the records disagree\"\nSTILL_OPEN = \"for the ward manager, criteria still open\"\nMET_ALL = \"for the consultant, every criterion met\"\nDELAY = \"delay on record\"\nFLAG = \"flag on record\"\nDELAY_OPENS = \"Delay on record: \"\nNO_REASON = \"No record gives a reason for the stay since, and none is named.\"\nON_THE_DAY = \"The start is on the expected date of discharge, which meets the rule.\"\nNEITHER = \"neither is chosen\"\nREAD_KEYS = (\"id\", \"patient_id\", \"ward_id\", \"bed_id\", \"reason_for_admission\", \"consultant_responsible_id\",\n             \"expected_discharge_on\", \"destination\", \"destination_in_words\", \"transport\", \"delay_records\",\n             \"added_by_the_organisation\")\nWORKED_KEYS = (\"patient\", \"ward\", \"consultant_responsible\", \"admitted_written_out\", \"length_of_stay_days\",\n               \"days_to_expected_discharge\", \"expected_discharge_sentence\", \"delay_records\", \"delay_sentence\", \"flag\",\n               \"criterion_measures\", \"standing_by_criterion\")\nMEASURE_KEYS = (\"criterion\", \"title\", \"standing\", \"sentence\", \"source\")\nDECIDES = \"The consultant decides discharge.\"\nSETTLES = \"The consultant decides discharge and the ward manager settles what is open.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _worked(case):\n    return case[\"added_by_the_organisation\"]\n\n\ndef _measures(case):\n    return _worked(case)[\"criterion_measures\"]\n\n\ndef _measure(case, criterion):\n    return [m for m in _measures(case) if m[\"criterion\"] == criterion][0]\n\n\ndef _measure_faults(case):\n    \"\"\"Each standing held to the record beside it, where the read gives the record.\"\"\"\n    faults, worked = [], _worked(case)\n    edd = case[\"expected_discharge_on\"]\n    dc1 = _measure(case, \"DC-1\")\n    by = (dc1.get(\"facts\") or {}).get(\"by\")\n    if dc1[\"standing\"] == \"met\" and by != case[\"consultant_responsible_id\"]:\n        faults.append(\"DC-1 is met by an entry of %s, who is not the consultant responsible\" % by)\n    if dc1[\"standing\"] == \"not met\" and by and by == case[\"consultant_responsible_id\"]:\n        faults.append(\"DC-1 is not met with an entry by the consultant responsible\")\n    for m in _measures(case):\n        if m[\"standing\"] == \"disagree\" and NEITHER not in m[\"sentence\"]:\n            faults.append(\"%s is disagree without both records standing and neither chosen\" % m[\"criterion\"])\n        if m[\"standing\"] == \"rules silent\" and m[\"criterion\"] != \"DC-4\":\n            faults.append(\"%s is rules silent, and only the destination under DC-4 can be\" % m[\"criterion\"])\n    dc4 = _measure(case, \"DC-4\")\n    if (dc4[\"standing\"] == \"rules silent\") is not (case[\"destination\"] is None):\n        faults.append(\"DC-4 is %s for the destination %s\" % (dc4[\"standing\"], case[\"destination\"] or case[\"destination_in_words\"]))\n    start = (dc4.get(\"facts\") or {}).get(\"starts_on\")\n    if start and (dc4[\"standing\"] == \"met\") is not (start <= edd):\n        faults.append(\"DC-4 is %s with a start on %s and the expected date of discharge on %s\" % (dc4[\"standing\"], start, edd))\n    if start and start == edd and ON_THE_DAY not in dc4[\"sentence\"]:\n        faults.append(\"DC-4 starts on the expected date of discharge and its sentence does not say that meets the rule\")\n    transport = case[\"transport\"] or {}\n    dc3 = _measure(case, \"DC-3\")\n    if transport.get(\"kind\") == \"booked\" and (dc3[\"standing\"] == \"met\") is not (str(transport.get(\"at\"))[:10] <= edd):\n        faults.append(\"DC-3 is %s with transport booked for %s and the expected date of discharge on %s\" % (\n            dc3[\"standing\"], transport.get(\"at\"), edd))\n    flag = worked[\"flag\"]\n    dc6 = _measure(case, \"DC-6\")\n    if (dc6[\"standing\"] == \"not needed\") is not (not flag or flag.get(\"kind\") != \"safeguarding\"):\n        faults.append(\"DC-6 is %s and the register's flag is %s\" % (dc6[\"standing\"], (flag or {}).get(\"kind\") or \"none\"))\n    if flag and (flag.get(\"patient_id\") != case[\"patient_id\"] or not _plain(flag.get(\"sentence\"))\n                 or not _plain(flag.get(\"reason\")) or flag.get(\"reason\") not in flag.get(\"sentence\")):\n        faults.append(\"the flag is not the register's flag of %s with its reason in its sentence\" % case[\"patient_id\"])\n    delays = worked[\"delay_records\"]\n    if len(delays) != len(case[\"delay_records\"]):\n        faults.append(\"the read gives %d delay records and the encounter holds %d\" % (len(delays), len(case[\"delay_records\"])))\n    elif delays:\n        if not worked[\"delay_sentence\"].startswith(DELAY_OPENS) or any(\n                not _plain(x.get(\"source\")) or not _plain(x.get(\"sentence\")) or x[\"sentence\"] not in worked[\"delay_sentence\"]\n                for x in delays):\n            faults.append(\"the delay sentence does not give each delay record with its source\")\n    elif worked[\"delay_sentence\"].startswith(DELAY_OPENS):\n        faults.append(\"the delay sentence names a delay and no record gives one\")\n    elif worked[\"days_to_expected_discharge\"] < 0 and NO_REASON not in worked[\"delay_sentence\"]:\n        faults.append(\"the expected date of discharge has passed and the delay sentence does not say no record gives a reason\")\n    return faults\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read of the admission's discharge readiness, held to the admission asked for and to the parts the review is\n    written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_organisation\"), dict):\n        raise SystemExit(\"The read of the admission did not come back as one discharge readiness read. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names %s and the admission that was read is %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = _worked(case)\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    if not worked[\"criterion_measures\"] or not (worked[\"patient\"] or {}).get(\"id\"):\n        raise SystemExit(\"The inpatient system gives no measure or no patient for %s, so there is nothing to review. %s\"\n                         % (case[\"id\"], NOTHING))\n    faults = []\n    for m in worked[\"criterion_measures\"]:\n        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)\n        if lacks:\n            faults.append(\"a measure lacks %s\" % \", \".join(lacks))\n        elif m[\"standing\"] not in STANDINGS:\n            faults.append('%s has the standing \"%s\", which is not one of: %s' % (m[\"criterion\"], m[\"standing\"], \", \".join(STANDINGS)))\n        elif not _plain(m[\"title\"]) or not _plain(m[\"sentence\"]) or not _plain(m[\"source\"]):\n            faults.append(\"the measure of %s has no title, sentence or source\" % m[\"criterion\"])\n    if not faults and tuple(m[\"criterion\"] for m in worked[\"criterion_measures\"]) != CRITERIA:\n        faults.append(\"the measures are of %s and a review gives %s\" % (\n            \", \".join(m[\"criterion\"] for m in worked[\"criterion_measures\"]), \", \".join(CRITERIA)))\n    if not faults and worked[\"standing_by_criterion\"] != {m[\"criterion\"]: m[\"standing\"] for m in worked[\"criterion_measures\"]}:\n        faults.append(\"the standing of each criterion is not the standing of its measure\")\n    if not faults:\n        faults += _measure_faults(case)\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    return case\n\n\ndef _proposal(case):\n    \"\"\"Step 8 of the instructions: the first of the four that holds. A delay row or a flag row changes nothing here.\"\"\"\n    marks = [m[\"standing\"] for m in _measures(case)]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    if \"not met\" in marks:\n        return STILL_OPEN\n    return MET_ALL\n\n\ndef review_rows(case):\n    \"\"\"One row for each criterion, DC-1 to DC-9: the criterion's id and title, the system's sentence whole, its source\n    and its standing. Then one delay row where a record gives a reason, and one row of its own for a flagged patient.\"\"\"\n    worked = _worked(case)\n    rows = [{\"criterion\": _plain(\"%s %s\" % (m[\"criterion\"], m[\"title\"])), \"what_the_records_show\": _plain(m[\"sentence\"]),\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n    if worked[\"delay_records\"]:\n        sources = []\n \
+      \       for x in worked[\"delay_records\"]:\n            if _plain(x[\"source\"]) not in sources:\n                sources.append(_plain(x[\"source\"]))\n        rows.append({\"criterion\": \"Delay\", \"what_the_records_show\": _plain(worked[\"delay_sentence\"]),\n                     \"source\": \"; \".join(sources), \"mark\": DELAY})\n    flag = worked[\"flag\"]\n    if flag:\n        rows.append({\"criterion\": _plain(\"%s %s flag\" % (flag[\"patient_id\"], flag.get(\"name\") or worked[\"patient\"].get(\"name\"))),\n                     \"what_the_records_show\": _plain(flag[\"sentence\"]), \"source\": flag[\"patient_id\"], \"mark\": FLAG})\n    return rows\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = _worked(case)\n    p, ward = worked[\"patient\"], worked[\"ward\"]\n    destination = case[\"destination\"] or case[\"destination_in_words\"]\n    lines = [\"%s: %s %s; %s %s, %s; consultant responsible %s; admitted %s, reason for admission: %s; destination: %s.\" % (\n        case[\"id\"], p[\"id\"], p.get(\"name\"), ward.get(\"id\"), ward.get(\"name\"), case[\"bed_id\"], worked[\"consultant_responsible\"],\n        worked[\"admitted_written_out\"], case[\"reason_for_admission\"], destination)]\n    stay = \"Length of stay: %s days.\" % worked[\"length_of_stay_days\"]\n    if worked[\"delay_sentence\"].startswith(worked[\"expected_discharge_sentence\"]):\n        lines.append(\"%s %s\" % (stay, worked[\"delay_sentence\"]))\n    else:\n        lines.append(\"%s %s %s\" % (stay, worked[\"expected_discharge_sentence\"], worked[\"delay_sentence\"]))\n    points = [\"%s %s, %s: %s\" % (m[\"criterion\"], m[\"title\"], m[\"standing\"], _plain(m[\"sentence\"]))\n              for m in _measures(case) if m[\"standing\"] in OPEN]\n    lines.append(\" \".join(points) if points else \"Every criterion is met or not needed, by the system's measure.\")\n    if worked[\"flag\"]:\n        lines.append(worked[\"flag\"][\"sentence\"])\n    first = []\n    for m in _measures(case):\n        if m[\"standing\"] == \"rules silent\":\n            first.append(\"the ward manager decides how %s %s is dealt with where the rules are silent\" % (m[\"criterion\"], m[\"title\"]))\n        elif m[\"standing\"] == \"disagree\":\n            first.append(\"the ward manager settles the two records of %s %s\" % (m[\"criterion\"], m[\"title\"]))\n    settles = SETTLES if _proposal(case) != MET_ALL else DECIDES\n    lines.append(settles + (\" First: %s.\" % \"; \".join(first) if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_discharge_readiness, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"encounter_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_discharge_readiness}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_admission.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_discharge_readiness
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"encounter_id": "$n_build_the_review.json.encounter_id", "rows": "$n_build_the_review.json.rows", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "drafted_by": "$n_build_the_review.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_discharge_readiness (inpatient connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Discharge Readiness Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Discharge Readiness Review (workflow form)\"\nOPEN = (\"not met\", \"disagree\", \"rules silent\")\nSILENT = \"for the ward manager, the rules do not cover it\"\nDISAGREE = \"for the ward manager, the records disagree\"\nSTILL_OPEN = \"for the ward manager, criteria still open\"\nMET_ALL = \"for the consultant, every criterion met\"\nDELAY = \"delay on record\"\nFLAG = \"flag on record\"\nDECIDES = \"The consultant decides discharge.\"\nSETTLES = \"The consultant decides discharge and the ward manager settles what is open.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _worked(case):\n    return case[\"added_by_the_organisation\"]\n\n\ndef _measures(case):\n    return _worked(case)[\"criterion_measures\"]\n\n\ndef _proposal(case):\n    \"\"\"Step 8 of the instructions: the first of the four that holds. A delay row or a flag row changes nothing here.\"\"\"\n    marks = [m[\"standing\"] for m in _measures(case)]\n    if \"rules silent\" in marks:\n        return SILENT\n    if \"disagree\" in marks:\n        return DISAGREE\n    if \"not met\" in marks:\n        return STILL_OPEN\n    return MET_ALL\n\n\ndef review_rows(case):\n    \"\"\"One row for each criterion, DC-1 to DC-9: the criterion's id and title, the system's sentence whole, its source\n    and its standing. Then one delay row where a record gives a reason, and one row of its own for a flagged patient.\"\"\"\n    worked = _worked(case)\n    rows = [{\"criterion\": _plain(\"%s %s\" % (m[\"criterion\"], m[\"title\"])), \"what_the_records_show\": _plain(m[\"sentence\"]),\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n    if worked[\"delay_records\"]:\n        sources = []\n        for x in worked[\"delay_records\"]:\n            if _plain(x[\"source\"]) not in sources:\n                sources.append(_plain(x[\"source\"]))\n        rows.append({\"criterion\": \"Delay\", \"what_the_records_show\": _plain(worked[\"delay_sentence\"]),\n                     \"source\": \"; \".join(sources), \"mark\": DELAY})\n    flag = worked[\"flag\"]\n    if flag:\n        rows.append({\"criterion\": _plain(\"%s %s flag\" % (flag[\"patient_id\"], flag.get(\"name\") or worked[\"patient\"].get(\"name\"))),\n                     \"what_the_records_show\": _plain(flag[\"sentence\"]), \"source\": flag[\"patient_id\"], \"mark\": FLAG})\n    return rows\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = _worked(case)\n    p, ward = worked[\"patient\"], worked[\"ward\"]\n    destination = case[\"destination\"] or case[\"destination_in_words\"]\n    lines = [\"%s: %s %s; %s %s, %s; consultant responsible %s; admitted %s, reason for admission: %s; destination: %s.\" % (\n        case[\"id\"], p[\"id\"], p.get(\"name\"), ward.get(\"id\"), ward.get(\"name\"), case[\"bed_id\"], worked[\"consultant_responsible\"],\n        worked[\"admitted_written_out\"], case[\"reason_for_admission\"], destination)]\n    stay = \"Length of stay: %s days.\" % worked[\"length_of_stay_days\"]\n    if worked[\"delay_sentence\"].startswith(worked[\"expected_discharge_sentence\"]):\n        lines.append(\"%s %s\" % (stay, worked[\"delay_sentence\"]))\n    else:\n        lines.append(\"%s %s %s\" % (stay, worked[\"expected_discharge_sentence\"], worked[\"delay_sentence\"]))\n    points = [\"%s %s, %s: %s\" % (m[\"criterion\"], m[\"title\"], m[\"standing\"], _plain(m[\"sentence\"]))\n              for m in _measures(case) if m[\"standing\"] in OPEN]\n    lines.append(\" \".join(points) if points else \"Every criterion is met or not needed, by the system's measure.\")\n    if worked[\"flag\"]:\n        lines.append(worked[\"flag\"][\"sentence\"])\n    first = []\n    for m in _measures(case):\n        if m[\"standing\"] == \"rules silent\":\n            first.append(\"the ward manager decides how %s %s is dealt with where the rules are silent\" % (m[\"criterion\"], m[\"title\"]))\n        elif m[\"standing\"] == \"disagree\":\n            first.append(\"the ward manager settles the two records of %s %s\" % (m[\"criterion\"], m[\"title\"]))\n    settles = SETTLES if _proposal(case) != MET_ALL else DECIDES\n    lines.append(settles + (\" First: %s.\" % \"; \".join(first) if first else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_discharge_readiness, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"encounter_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The inpatient system did not say that the review of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"drafted_by\", \"encounter_id\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR \\\n            or draft.get(\"encounter_id\", case[\"id\"]) != case[\"id\"]:\n        raise SystemExit(\"The saved review of %s, version %s, does not hold the review that was built. No reply was written. \"\n                         \"Read the reviews saved on the admission before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the review is saved as a draft. The admission is unchanged.\" % draft[\"version\"],\n        \"\", \"Draft discharge readiness review. For the ward manager. Not issued.\", \"\",\n        \"| # | Criterion | What the records show | Source | Mark |\",\n        \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"criterion\"], r[\"what_the_records_show\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_discharge_readiness}}\nsaved = {{n_save_discharge_readiness}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_admission
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_admission
+  target: n_get_discharge_readiness
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_discharge_readiness
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_discharge_readiness
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_discharge_readiness
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
