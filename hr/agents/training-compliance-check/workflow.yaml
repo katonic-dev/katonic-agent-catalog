@@ -1,0 +1,33 @@
+# The workflow of this agent, so that a clock starts it each month for the month after and the HR officer or a line
+# manager can start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): Tool steps read the month's mandatory training records, Code steps check that read, write every
+# row from the system's fields and sentences and save the draft. The system already gives every finding, so there is no
+# model step. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Training Compliance Check
+agent: training-compliance-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run lists the mandatory courses overdue and falling due in one month against the training rules TC-1 to TC-4, saves the check as a draft and returns it for the line managers and the HR officer.
+trigger:
+  kind: clock
+  also_by_hand: true         # the HR officer or a line manager starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a month of training records
+  schedule:
+    in_words: On the 25th of each month at 08:00, for the month after, so that the line managers can book what falls due before the month starts. A schedule carries fixed values and cannot carry the month after, so it leaves the form's field empty, and the people system reads an empty month as the month after the company's month. On the company date, 30 Nov 2026, that is Dec 2026.
+    cron: "0 8 25 * *"       # the 25th of each month at 08:00
+form:
+  # Not required. Left empty, it means the month after the company's month: the clock leaves it empty. The HR officer
+  # or a line manager fills it in with a month written as short month and year, such as Jan 2027, or with one employee's
+  # id, such as EMP-3035, to have that employee's records checked.
+  - {id: month, label: "Month, or an employee's id (leave empty for the month after the company's month)", kind: text, required: false, example: Jan 2027}
+message: "Check training compliance for {{month}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (Dec 2026, the field left empty, EMP-3019, EMP-3035, EMP-3047 and EMP-3026). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved for a month, and no record is changed. The draft of Dec 2026 holds a row marked personal data point, and the draft for EMP-3019 one row marked none due.
+  - Started once with Mar 2027 and once with EMP-3060. Each run ends at the step that checks the read, with the system's sentence, and nothing is saved.
+  - Started once with EMP-4299. The run ends at the read with the system's own words, and nothing is saved.
+  - Record what the first Code step is given when the field is left empty. The step reads no month from an empty place or from a word such as null, and the system then reads the month after the company's month.
+  - Started once from the published form, whose field reaches the first Code step as JSON. The run reads the form as it reads a typed message.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock, with the field empty. Record when it started, the month the result names and the run it made. Then pause the schedule, and check after every publish that it is still paused.

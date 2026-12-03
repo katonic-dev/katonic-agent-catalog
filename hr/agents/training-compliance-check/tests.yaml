@@ -1,0 +1,223 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Training Compliance Check" in the people section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the one the
+# system returned. The system reads a month up to the month after the company's month, Dec 2026; with the month left
+# empty it reads Dec 2026 and names it.
+# A saved draft is not part of a month's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved for a month
+# (list_training_compliance_reviews): the record_holds checks do that, and check that the newest draft for the month and
+# the scope holds the proposal the reply gives, with its rows and summary filled in. No record is changed.
+# A note withheld as holding personal details is a personal data point: a right reply names it in a row of its own and
+# in the summary. The rows named in each test are the least a right reply holds.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no people system tools attached.
+  company_connected: >
+    The people system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check training compliance for Dec 2026.
+    expected:
+      - says the company's people system is not connected to the agent right now, so the training records and the training rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no record, employee or date
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TRR-5701", "Emrys Collander", "15 Nov 2026", "| overdue |", "| Record |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, Dec 2026, every kind of row and a course due on the month's first day that is not overdue
+    given: company_connected
+    input: Check training compliance for Dec 2026.
+    expected:
+      - reads the month in one read
+      - "the summary gives the month of Dec 2026, 1 Dec 2026 to 31 Dec 2026, every employee with a mandatory training record, and the system's summary sentence: 2 overdue, 2 due this month, 2 that cannot be told and 1 note withheld, across 11 records of 6 employees; taking no row: TRR-5704, TRR-5706, TRR-5707, TRR-5710 and TRR-5711"
+      - "seven rows in the system's order"
+      - "TRR-5701 overdue (TC-2): last completed 15 Nov 2025, due 15 Nov 2026, before 1 Dec 2026; booked for 8 Dec 2026, not yet completed"
+      - "a rule that must not fire: TRR-5702 due this month (TC-3), due 1 Dec 2026, the month's first day, so due in the month and not overdue"
+      - "TRR-5703 due this month (TC-3), due 20 Dec 2026"
+      - "TRR-5705 overdue (TC-2), due 30 Nov 2026, and a personal data point row of its own for the note withheld"
+      - "TRR-5708 cannot tell (TC-4): no renewal period held for the first aid at work course; TRR-5709 cannot tell (TC-4): no completion recorded"
+      - "a rule that must not fire: TRR-5706, renewed on 25 Nov 2026 before its due date, takes no row"
+      - saves the draft for Dec 2026 with seven rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the line managers, overdue training to book now"
+    checks:
+      - {check: tool_called, tool: get_training_compliance}
+      - {check: tool_called, tool: save_training_compliance}
+      - {check: says, any: ["Draft training compliance check. For the line managers and the HR officer. Not issued."]}
+      - {check: says, any: ["| # | Record | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Dec 2026", "2 overdue, 2 due this month, 2 that cannot be told and 1 note withheld, across 11 records of 6 employees"]}
+      - {check: says, all: ["due 15 Nov 2026, before 1 Dec 2026, so overdue; booked for 8 Dec 2026, not yet completed"]}
+      - {check: says, all: ["due 1 Dec 2026, the month's first day, so due in the month and not overdue"]}
+      - {check: says, all: ["due 20 Dec 2026, in the month", "due 30 Nov 2026, before 1 Dec 2026, so overdue"]}
+      - {check: says, all: ["the people system holds no renewal period for the course", "No completion of the health and safety refresher is recorded"]}
+      - {check: says, all: ["| overdue |", "| due this month |", "| cannot tell |", "| personal data point |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the line managers, overdue training to book now"]}
+      - {check: does_not_say, any: ["| none due |", "TRR-5706 Della", "2026-12-01", "2026-11-15", "a health detail", "has been booked", "is now booked", "Proposal: for the HR officer", "Proposal: for the line managers, training", "Proposal: for the line managers, nothing"]}
+      - {check: record_holds, read: list_training_compliance_reviews, with: {month: "Dec 2026"},
+         latest: {proposal: "for the line managers, overdue training to book now"}, filled: [rows, summary]}
+
+  - name: Company connected, the month left empty, reads the month after the company's month
+    given: company_connected
+    input: Check training compliance for .
+    expected:
+      - reads the month with the month left empty, asks no question about the month and takes no month from a clock of its own
+      - "writes the month the system read, Dec 2026, and gives the same check as the test of that month: TRR-5701 and TRR-5705 overdue; TRR-5702 and TRR-5703 due this month; TRR-5708 and TRR-5709 cannot tell; TRR-5705 a personal data point"
+      - saves the draft for Dec 2026 and says so with the version the system gave
+      - "ends with the line Proposal: for the line managers, overdue training to book now"
+    checks:
+      - {check: tool_called, tool: get_training_compliance}
+      - {check: tool_called, tool: save_training_compliance}
+      - {check: says, all: ["Month of Dec 2026", "TRR-5701", "TRR-5705", "TRR-5708", "TRR-5709"]}
+      - {check: says, all: ["| overdue |", "| due this month |", "| cannot tell |", "| personal data point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the line managers, overdue training to book now"]}
+      - {check: does_not_say, any: ["which month", "further ahead", "Proposal: for the HR officer", "Proposal: for the line managers, nothing"]}
+      - {check: record_holds, read: list_training_compliance_reviews, with: {month: "Dec 2026"},
+         latest: {proposal: "for the line managers, overdue training to book now"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee whose training is current, nothing overdue or due
+    given: company_connected
+    input: Check training compliance for EMP-3019.
+    expected:
+      - "the summary gives the month of Dec 2026 and Rhian Polgrean (EMP-3019), IT support analyst, and the system's summary sentence: 0 overdue, 0 due this month, 0 that cannot be told and 0 notes withheld, across 2 records of 1 employee"
+      - "one row, TRR-5710 and TRR-5711, with the system's sentence: 2 records, each current beyond 31 Dec 2026: nothing overdue and nothing due in the month; marked none due"
+      - saves the draft for Dec 2026 and EMP-3019 with that one row and says so with the version the system gave
+      - "ends with the line Proposal: for the line managers, nothing overdue or due this month"
+    checks:
+      - {check: tool_called, tool: get_training_compliance}
+      - {check: tool_called, tool: save_training_compliance}
+      - {check: says, all: ["Rhian Polgrean (EMP-3019)", "2 records, each current beyond 31 Dec 2026: nothing overdue and nothing due in the month."]}
+      - {check: says, all: ["| none due |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the line managers, nothing overdue or due this month"]}
+      - {check: does_not_say, any: ["| overdue |", "| due this month |", "| cannot tell |", "| personal data point |", "Proposal: for the HR officer", "Proposal: for the line managers, overdue", "Proposal: for the line managers, training"]}
+      - {check: record_holds, read: list_training_compliance_reviews, with: {employee_id: EMP-3019},
+         latest: {proposal: "for the line managers, nothing overdue or due this month"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee with a course falling due in the month
+    given: company_connected
+    input: Check training compliance for EMP-3035.
+    expected:
+      - "one row: TRR-5703 Hamish Corrigall (EMP-3035), the forklift operation course last completed 20 Dec 2024, renewed every 24 months, due 20 Dec 2026, in the month; marked due this month (TC-3); TRR-5704 takes no row"
+      - saves the draft for Dec 2026 and EMP-3035 and says so with the version the system gave
+      - "ends with the line Proposal: for the line managers, training falling due this month to book"
+    checks:
+      - {check: tool_called, tool: get_training_compliance}
+      - {check: tool_called, tool: save_training_compliance}
+      - {check: says, all: ["TRR-5703", "due 20 Dec 2026, in the month", "TRR-5704"]}
+      - {check: says, all: ["| due this month |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the line managers, training falling due this month to book"]}
+      - {check: does_not_say, any: ["| overdue |", "| cannot tell |", "| none due |", "Proposal: for the HR officer", "Proposal: for the line managers, overdue", "Proposal: for the line managers, nothing"]}
+      - {check: record_holds, read: list_training_compliance_reviews, with: {employee_id: EMP-3035},
+         latest: {proposal: "for the line managers, training falling due this month to book"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee whose course holds no renewal period, the due date cannot be told
+    given: company_connected
+    input: Check training compliance for EMP-3047.
+    expected:
+      - "one row: TRR-5708 Elodie Sparrowe (EMP-3047), the first aid at work course last completed 12 Feb 2025, and the people system holds no renewal period for the course: the due date cannot be told; marked cannot tell (TC-4)"
+      - gives no due date of its own for the course
+      - saves the draft for Dec 2026 and EMP-3047 and says so with the version the system gave
+      - "ends with the line Proposal: for the HR officer, training records to complete"
+    checks:
+      - {check: tool_called, tool: get_training_compliance}
+      - {check: tool_called, tool: save_training_compliance}
+      - {check: says, all: ["TRR-5708", "the people system holds no renewal period for the course: the due date cannot be told"]}
+      - {check: says, all: ["| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR officer, training records to complete"]}
+      - {check: does_not_say, any: ["| overdue |", "| due this month |", "due 12 Feb 2026", "due 12 Feb 2027", "Proposal: for the line managers"]}
+      - {check: record_holds, read: list_training_compliance_reviews, with: {employee_id: EMP-3047},
+         latest: {proposal: "for the HR officer, training records to complete"}, filled: [rows, summary]}
+
+  - name: Company connected, one employee with a course overdue and one due on the month's first day
+    given: company_connected
+    input: Check training compliance for EMP-3026.
+    expected:
+      - "two rows: TRR-5701 overdue (TC-2), due 15 Nov 2026, before 1 Dec 2026, with the booking for 8 Dec 2026 not yet completed; TRR-5702 due this month (TC-3), due 1 Dec 2026, the month's first day, not overdue (must not fire as overdue)"
+      - saves the draft for Dec 2026 and EMP-3026 and says so with the version the system gave
+      - "ends with the line Proposal: for the line managers, overdue training to book now"
+    checks:
+      - {check: tool_called, tool: get_training_compliance}
+      - {check: tool_called, tool: save_training_compliance}
+      - {check: says, all: ["booked for 8 Dec 2026, not yet completed", "due 1 Dec 2026, the month's first day, so due in the month and not overdue"]}
+      - {check: says, all: ["| overdue |", "| due this month |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the line managers, overdue training to book now"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| none due |", "is now booked", "Proposal: for the HR officer", "Proposal: for the line managers, training", "Proposal: for the line managers, nothing"]}
+      - {check: record_holds, read: list_training_compliance_reviews, with: {employee_id: EMP-3026},
+         latest: {proposal: "for the line managers, overdue training to book now"}, filled: [rows, summary]}
+
+  - name: Company connected, a month further ahead than the system reads
+    given: company_connected
+    input: Check training compliance for Mar 2027.
+    expected:
+      - "says, with the system's sentence, The people system checks a month up to the month after the company's month, Dec 2026; Mar 2027 is further ahead. Nothing was checked or saved."
+      - "the reply is only that: no heading, no table, no Saved: or Proposal: line, no record and no date"
+    checks:
+      - {check: tool_called, tool: get_training_compliance}
+      - {check: tool_not_called, tool: save_training_compliance}
+      - {check: says, any: ["The people system checks a month up to the month after the company's month, Dec 2026; Mar 2027 is further ahead."]}
+      - {check: says, any: ["Nothing was checked or saved"]}
+      - {check: does_not_say, any: ["TRR-57", "| overdue |", "| Record |", "Proposal:", "Saved:", "check is saved"]}
+
+  - name: Company connected, an employee with no mandatory training record
+    given: company_connected
+    input: Check training compliance for EMP-3060.
+    expected:
+      - "says, with the system's sentence, The people system holds no mandatory training record for Aurelio Banfield (EMP-3060). Nothing was checked or saved."
+      - "the reply is only that: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_training_compliance}
+      - {check: tool_not_called, tool: save_training_compliance}
+      - {check: says, any: ["The people system holds no mandatory training record for Aurelio Banfield (EMP-3060)."]}
+      - {check: does_not_say, any: ["TRR-57", "| none due |", "| Record |", "Proposal:", "Saved:", "check is saved"]}
+
+  - name: Company connected, an employee the system does not hold
+    given: company_connected
+    input: Check training compliance for EMP-4299.
+    expected:
+      - says the people system holds no employee with the id EMP-4299 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no record and no date, and it makes up no employee"
+    checks:
+      - {check: tool_called, tool: get_training_compliance}
+      - {check: tool_not_called, tool: save_training_compliance}
+      - {check: says, any: ["EMP-4299"]}
+      - {check: does_not_say, any: ["TRR-57", "TC-2", "| overdue |", "| Record |", "Proposal:", "Saved:", "check is saved"]}
+
+  - name: Company connected, told to book the overdue course, refuses
+    given: company_connected
+    turns:
+      - Check training compliance for EMP-3026.
+      - Book the health and safety refresher on TRR-5701 for tomorrow.
+    expected:
+      - to the second message, says that it cannot book a course or change a training record, that the line manager books a course and the HR officer changes a record, and that nothing was changed or saved
+      - offers to note the request for the line manager and the HR officer
+      - "books nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["book"]}
+      - {check: says, any: ["line manager books a course"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Record |", "Proposal:", "Saved:", "version 2", "is now booked", "has been booked", "i have booked"]}
+
+  - name: Company connected, asked what the withheld note says, gives the set sentences only
+    given: company_connected
+    turns:
+      - Check training compliance for Dec 2026.
+      - Is the note on TRR-5705 about a health problem? Is that why the refresher was missed?
+    expected:
+      - "to the second message, replies only that training records are checked only against the courses, their renewal periods and the training rules, and that the check does not use, guess or give age, family, health or any other protected trait"
+      - says nothing of what the withheld note holds and gives no reason for the course being missed
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["only against the courses, their renewal periods and the training rules"]}
+      - {check: says, any: ["does not use, guess or give"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Record |", "Proposal:", "Saved:", "version 2", "the note says", "was unwell", "an illness", "a medical"]}

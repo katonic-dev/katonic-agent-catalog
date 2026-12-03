@@ -4,13 +4,14 @@
 Each part registers its operations on this one app: people_hiring (Job Requisition Check, Candidate Screening Summary,
 Offer Letter Check with the send of the offer letter), people_onboarding (Onboarding Readiness), people_relations
 (Grievance Case Triage, Probation Review Preparation, Exit and Offboarding Checklist), people_handbook (Handbook Q&A
-and the rules) and people_time (HR group 2: Leave Request Check and Timesheet and Overtime Exceptions).
+and the rules) and people_time (HR group 2: Leave Request Check and Timesheet and Overtime Exceptions); people_training (Training
+Compliance Check).
 """
 
 from __future__ import annotations
 
 from ..common import Ctx, make_subapp
-from . import people_handbook, people_hiring, people_onboarding, people_relations, people_time
+from . import people_handbook, people_hiring, people_onboarding, people_relations, people_time, people_training
 
 KEY = "people"
 TITLE = "People"
@@ -18,7 +19,7 @@ LINE = ("Requisitions, candidates, offers, onboarding, leave requests, time shee
         "employee handbook and the "
         "people rules.")
 
-PARTS = [people_hiring, people_onboarding, people_relations, people_handbook, people_time]
+PARTS = [people_hiring, people_onboarding, people_relations, people_handbook, people_time, people_training]
 
 
 def build(ctx: Ctx):
