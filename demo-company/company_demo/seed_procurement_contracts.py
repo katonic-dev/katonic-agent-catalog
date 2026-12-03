@@ -19,6 +19,7 @@ from datetime import date
 
 from .seed_common import at, d_ago, long_date
 from .seed_ledger_policy import matrix_row
+from .seed_procurement_receipts import RULES as RECEIPT_RULES
 from .seed_procurement_sourcing import YEAR_RULES
 from .seed_procurement_suppliers import RULES as SUPPLIER_RULES
 from .seed_procurement_suppliers import last_twelve_months
@@ -523,12 +524,13 @@ def categories(today: date) -> tuple[dict, dict]:
 
 
 # ------------------------------------------------------------------ the procurement policy
-RULE_TEXT = dict(YEAR_RULES + SUPPLIER_RULES + RULES)
+RULE_TEXT = dict(YEAR_RULES + SUPPLIER_RULES + RULES + RECEIPT_RULES)
 TITLE_ONLY = "This section is held by its title only. It gives no rule."
 COPIES = {
     "PP-3": ["PU-5", "PU-6"], "PP-5": ["PU-3"], "PP-6": ["PU-1", "PU-2"], "PP-7": ["PU-7"], "PP-8": ["PU-4"],
     "PP-9": ["SO-1", "SO-3"], "PP-10": ["SO-4", "SO-5", "SO-6", "SO-7"],
     "PP-12": ["SS-1", "SS-2", "SS-3", "SS-4", "SS-5", "SS-6"], "PP-14": ["CO-2", "CO-3", "CO-4", "CO-5"],
+    "PP-15": ["GD-2", "GD-3", "GD-4"],
     "PP-18": ["OC-1", "OC-5"], "PP-19": ["OC-2", "OC-3", "OC-6"], "PP-20": ["OB-1", "OB-2", "OB-3", "OB-4", "OB-5"],
     "PP-21": ["OB-6"], "PP-22": ["OB-7"], "PP-24": ["SP-2", "SP-3", "SP-4", "SP-5", "SP-6"],
     "PP-25": ["SR-1", "SR-2", "SR-3", "SR-4", "SR-5", "SR-6", "SR-7"], "PP-26": ["CP-3", "CP-4", "CP-5"],
@@ -586,7 +588,7 @@ def policy_sections() -> list[tuple[str, str, str]]:
         ("PP-14", "Changing a purchase order",
          "A change to a purchase order is requested from the buyer; no one decides a change they asked for. "
          + copied("PP-14")),
-        ("PP-15", "Receiving goods", "Record a goods receipt when the goods arrive, counted at the site."),
+        ("PP-15", "Receiving goods", "Record a goods receipt when the goods arrive, counted at the site. " + copied("PP-15")),
         ("PP-16", "Purchasing cards",
          "The procurement lead gives a purchasing card to a named employee for small purchases for the employee's cost "
          "centre. Each transaction is at most USD 2,500.00. Do not split a purchase across days or transactions to stay "

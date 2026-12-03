@@ -1,0 +1,26 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the receiving system can call it when
+# a goods receipt note is posted. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step
+# reads the receipt, Code steps write every row from the procurement system's fields and sentences and save the draft.
+# The system already gives every finding, so there is no model step. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Goods Receipt Discrepancy Review
+agent: goods-receipt-discrepancy-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one goods receipt note against its purchase order when it is posted, saves the review as a draft and returns it for the buyer.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  called_by: The receiving system at a site, when a goods receipt note is posted, with the note's id
+  event: null                # the simulated company raises no arrival for a goods receipt note
+  schedule: null
+form:
+  - {id: receipt_id, label: Goods receipt note, kind: text, required: true, example: GRN-0000}
+message: "Review goods receipt {{receipt_id}} against its order."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (GRN-8901 to GRN-8905). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the discrepancy reviews saved on a receipt, and the receipt and its order are as they were.
+  - Started once with GRN-8999. The run ends at the step that reads the receipt, with the system's own words, and nothing is saved.
+  - Record how the receiving system's call reaches the workflow, or that it cannot. Until it does, the runs are started by hand.
+  - The workflow's result is the last Code step's text, word for word.
