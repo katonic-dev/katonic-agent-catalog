@@ -17,13 +17,11 @@ application: Regulatory change desk
 
 platform:
   kind: workflow
-  tier: balanced                # the platform's tier label. The digest step pins one model by name
-  steps:
-    - fetch each feed (HTTP GET)
-    - tidy each feed to one line per publication (code)
-    - compare each with the copy the last run saved (compare_last)
-    - write the digest (one model step)
+  tier: reasoning
 
+# A workflow of fixed steps (workflow/README.md). For each feed an HTTP step fetches it, a Code step writes one line
+# per publication and a compare_last step keeps the copy of the last run and says which lines are new; a last Code
+# step writes the whole digest. There is no model step: the feeds hold no free text that has to be judged.
 needs: []
 # None of the four kinds apply. The two feeds are public addresses that need no
 # sign-in, and the platform's HTTP step reads them without a connector, a
@@ -46,3 +44,5 @@ feeds:
   - name: European Central Bank (ECB), press, speeches and interviews
     url: https://www.ecb.europa.eu/rss/press.xml
     note: RSS, about 6 KB, 15 items, all on a few long lines
+# For tests, the simulated bank serves a test copy of each, in the same layout, at /feeds/<series>/fca.xml and
+# /feeds/<series>/ecb.xml (demo-bank/README.md, "Regulator test feeds").
