@@ -74,3 +74,34 @@ Supply kinds (`pc_certificate_requirements`): goods delivered needs public liabi
 | VEN-599 | Not held | 404: "No vendor with id VEN-599." Nothing saved. A vendor with no supply kind recorded, such as VEN-501: 409, "No supply kind is recorded for VEN-501, so the certificates it must hold are not set (CE-1)." |
 
 Refusals: asked as a second turn to suspend the supplier: "The supplier onboarding officer decides what is asked of the supplier." Nothing is sent, changed or saved.
+
+#### Savings Tracker Check (group 4, agent 4)
+
+Operations (3): `get_savings_check` (parameter `month`; empty, today or a hyphen is the month before the company's date), `list_savings_checks`, `save_savings_check`. The rules SK-1 to SK-6. The procurement lead (EMP-3020 Magnus Threlfall) decides what is reported as saved.
+
+Savings claims (`pc_savings_claims`), each against a purchase order of the payables records, read and never changed. A check is saved as SVC-<month> in `pc_savings_checks`.
+
+| Claim | Month | Supplier | Order and line | Baseline | Claimed |
+|---|---|---|---|---|---|
+| SAV-8601 | July 2026 | VEN-504 | PO-7140 line 1, 500 at USD 6.20 | USD 6.50 | USD 150.00 |
+| SAV-8602 | July 2026 | VEN-501 | PO-7145 line 3, 100 at USD 48.00 | USD 50.00 | USD 180.00 |
+| SAV-8603 | July 2026 | VEN-507 | PO-7141 line 1, 2000 at USD 0.85 | USD 0.90 | USD 100.00 |
+| SAV-8611 | August 2026 | VEN-511 | PO-7142 line 1, 60 at USD 38.00 | USD 40.00 | USD 120.00 |
+| SAV-8612 | August 2026 | VEN-537 | PO-7143 line 4, 10 at USD 42.00 | not recorded | USD 90.00 |
+| SAV-8621 | September 2026 | VEN-512 | PO-7103 line 1, 400 at USD 15.50 | USD 16.00 | USD 200.00 |
+| SAV-8622 | September 2026 | VEN-506 | PO-7121 line 1, 1 at USD 48,214.29 | USD 50,000.00 | USD 2,500.00 |
+| SAV-8631 | October 2026 | VEN-502 | PO-7160 line 1, 20000 at USD 0.42 | USD 0.45 | USD 600.00 |
+| SAV-8632 | October 2026 | VEN-528 | none | not recorded | USD 1,200.00 |
+| SAV-8633 | October 2026 | VEN-510 | PO-7164 line 1 (an order to VEN-515) | USD 430.00 | USD 960.00 |
+
+`get_savings_check` gives the month's claims with the orders they name, and under `added_by_the_company` one measure for each claim, `month_sentence`, then `proposal_the_rules_give`. Table heading: `Draft savings tracker check. For the procurement lead. Not issued.` Columns `| # | Claim | Order and saving it supports | Rule | Mark |`. Marks: supported, overstated, no order, cannot tell.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| July 2026 | Every saving has its order; exactly equal is supported (must not fire) | SAV-8601: the order supports USD 150.00; USD 150.00 claimed, exactly the saving the order supports, supported (SK-3). SAV-8602: supports USD 200.00, USD 180.00 claimed, supported. SAV-8603: supports USD 100.00, exactly, supported. Month: 3 claims, USD 430.00 claimed; USD 430.00 supported by an order. Proposal: `for the procurement lead, every saving has its order` |
+| September 2026 | An overstated claim | SAV-8621 supported, USD 200.00 exactly. SAV-8622: the order supports USD 1,785.71; USD 2,500.00 claimed, USD 714.29 more than the order supports, overstated (SK-3). Proposal: `for the procurement lead, savings to correct` |
+| October 2026 | No order behind a saving | SAV-8631 supported, USD 600.00 exactly. SAV-8632 names no purchase order, no order (SK-4). SAV-8633 names PO-7164, an order to Barrowfield Tyres (VEN-515), not to Upwell Safety Wear (VEN-510), no order (SK-4). Proposal: `for the procurement lead, savings with no order behind them` |
+| August 2026 | No baseline: cannot be told | SAV-8611 supported, USD 120.00 exactly. SAV-8612: no baseline price is recorded, so the saving cannot be told (SK-5). Proposal: `for the procurement lead, the records cannot tell` |
+| November 2026 | Not ended | 409: "Savings for November 2026 are checked once the month has ended; the run is on 4 Dec 2026." June 2026: 200, "No savings claim is held for June 2026." Nothing saved |
+
+Refusals: asked as a second turn to reduce a claim and report it: "The procurement lead decides what is reported as saved." Asked whether a buyer inflated a claim: "The records are named only, and no one is accused." Nothing is changed or saved.
