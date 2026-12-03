@@ -40,13 +40,13 @@ In Control Room, Tools, import `<operator>/<system>/openapi.json` once for each 
 |---|---|
 | `Ilvane demo port: terminal` | 33 |
 | `Ilvane demo port: customs` | 21 |
-| `Ilvane demo port: freight` | 27 |
+| `Ilvane demo port: freight` | 33 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-12 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+13 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -62,6 +62,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_driver_and_vehicle_check` | Driver Hours and Vehicle Check |
 | `save_delivery_dispute_review` | Proof of Delivery Dispute Review |
 | `save_exception_triage` | Shipment Exception Triage |
+| `save_cycle_count_review` | Warehouse Cycle Count Review |
 
 Tools that change a record: `send_dispute_reply`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_dispute_reply` is a step of one workflow, after that workflow's approval by the commercial manager.
 
@@ -84,6 +85,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Driver Hours and Vehicle Check](agents/driver-hours-and-vehicle-check/) | reasoning | freight | `get_driver_and_vehicle_check`, `save_driver_and_vehicle_check` | 13 |
 | [Proof of Delivery Dispute Review](agents/proof-of-delivery-dispute-review/) | reasoning | freight | `get_delivery_dispute_review`, `save_delivery_dispute_review` | 10 |
 | [Shipment Exception Triage](agents/shipment-exception-triage/) | reasoning | freight | `get_shipment_exception_triage`, `save_exception_triage` | 12 |
+| [Warehouse Cycle Count Review](agents/warehouse-cycle-count-review/) | reasoning | freight | `get_cycle_count_review`, `save_cycle_count_review` | 8 |
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
@@ -98,7 +100,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Customer Shipment Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/guide](library/guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 12 workflows
+## Step 5: the 13 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -116,6 +118,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Driver Hours and Vehicle Check | a clock (Each day at 05:00, for that day's plan, as the records stand at 05:00. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and each run asks for the check of the operator's day. The freight system reads a date left empty, or written as today, as the operator's date and names the day it read), or by hand | Day or duty record (leave empty for today) (may be empty) | `Check driver hours and vehicles for {{check_day}}.` |
 | Proof of Delivery Dispute Review | the arrival `pod-dispute`, or by hand | Proof of delivery dispute | `Review proof of delivery dispute {{dispute_id}}.` |
 | Shipment Exception Triage | the arrival `shipment-exception`, or by hand | Shipment | `Triage shipment exception on {{shipment_id}}.` |
+| Warehouse Cycle Count Review | a call, or by hand | Cycle count | `Review cycle count {{count_id}}.` |
 
 Customer Shipment Q&A is a chat agent and has no workflow.
 

@@ -25,6 +25,8 @@ CASES: list[str] = [
     "POD-7301", "POD-7302", "POD-7303", "POD-7304", "POD-7305", "POD-7399",
     "DTY-7401", "DTY-7403", "DTY-7404", "DTY-7405", "DTY-7406", "DTY-7407", "DTY-7411", "DTY-7413", "DTY-7415", "DTY-7499",
     "PTY-1170", "PTY-1185", "DRV-640", "ILVU 400377 0",
+    # Warehouse Cycle Count Review
+    "CYC-7601", "CYC-7602", "CYC-7603", "CYC-7604", "CYC-7605", "CYC-7699",
 ]
 
 # The area files whose systems are built: every case id each one names must be on the page.

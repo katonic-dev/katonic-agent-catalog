@@ -248,6 +248,7 @@ def build_freight(today: date) -> dict:
     from . import seed_freight_fleet as fleet
     from . import seed_freight_invoices as invoices
     from . import seed_freight_pod as pod
+    from . import seed_freight_counts as stock_counts
 
     ships = triage_shipments(today) + invoices.invoice_shipments(today) + pod.pod_shipments(today) + fleet_shipments(today)
     data = {
@@ -257,6 +258,7 @@ def build_freight(today: date) -> dict:
         **invoices.build_invoices(today),
         **pod.build_pod(today),
         **fleet.build_fleet(today),
+        **stock_counts.build_counts(today),
     }
     return json.loads(json.dumps(data))  # no record shares an object with another
 

@@ -36,6 +36,7 @@ Every agent follows one rule: it prepares the work, and a named officer decides.
 | 10 | [Carrier Invoice Audit](agents/carrier-invoice-audit/) | Checks each invoice line against the rate card in force, accessorials and duplicates | Workflow, API | Freight and fleet desk |
 | 11 | [Proof of Delivery Dispute Review](agents/proof-of-delivery-dispute-review/) | Sets out each disputed delivery fact as yes, no or unknown from the records | Workflow, event-triggered | Freight and fleet desk |
 | 12 | [Driver Hours and Vehicle Check](agents/driver-hours-and-vehicle-check/) | Each morning, each driver's hours and each vehicle's inspection against the fleet rules | Workflow, scheduled | Freight and fleet desk |
+| 14 | [Warehouse Cycle Count Review](agents/warehouse-cycle-count-review/) | Sets a cycle count against the book stock and lists each variance over tolerance, both ways | Workflow, event-triggered | Freight and fleet desk |
 
 ## The desks
 
