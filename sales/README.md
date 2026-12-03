@@ -37,6 +37,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 14 | [Discount Approval Check](agents/discount-approval-check/) | Reads a quote's discount against the approval matrix and names the approver it requires, with the approver named and any rebate | Workflow, acting | Work Room, Automations |
 | 15 | [Commission Statement Check](agents/commission-statement-check/) | Reads the deals a payee closed won in the month against the commission plan and names each line that differs from the statement | Workflow, acting | Work Room, Automations |
 | 16 | [Win and Loss Review](agents/win-and-loss-review/) | For a month that has ended, the closed deals grouped by outcome and recorded reason, with the deals that hold no reason | Workflow, scheduled | Work Room, Automations |
+| 17 | [Territory Coverage Check](agents/territory-coverage-check/) | For a territory, each account against its owner and its last activity, with the accounts with no owner or no activity in 90 days | Workflow, scheduled | Work Room, Automations |
 
 ## Invented data
 
