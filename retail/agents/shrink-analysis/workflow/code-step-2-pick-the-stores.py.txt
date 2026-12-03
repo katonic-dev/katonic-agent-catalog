@@ -1,0 +1,60 @@
+# Shrink Analysis, Code step 2: the stores whose rows the Loop reads. The same text as step.py.
+import json
+from fractions import Fraction
+
+NOTHING = "No analysis was written and nothing was saved."
+
+
+def _f(x):
+    return Fraction(str(x))
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _beyond(row, tol):
+    """Beyond tolerance: the loss value is more than the tolerance, as a percent of the sales value. Exactly on is within."""
+    return _f(row["loss_value"]) * 100 > _f(tol) * _f(row["sales_value"])
+
+
+def checked_counts(asked, tolerance, by_store, by_line=None):
+    """The reads of the tolerance and of the counts, held to the period asked for and to the parts the analysis is
+    written from. Each read of the counts must be whole and of the period. A store the message names must be counted."""
+    asked, tolerance, by_store = _loaded(asked), _loaded(tolerance), _loaded(by_store)
+    period = asked["period"]
+    if not isinstance(tolerance, dict) or tolerance.get("store_tolerance_percent") is None or tolerance.get("line_tolerance_percent") is None:
+        raise SystemExit("The tolerance was not read. %s" % NOTHING)
+    reads = [("by store", by_store)] + ([("by line", _loaded(by_line))] if by_line is not None else [])
+    for view, read in reads:
+        if not isinstance(read, dict) or not isinstance(read.get("items"), list) or not read["items"]:
+            raise SystemExit("The counts of %s %s were not read. %s" % (period, view, NOTHING))
+        if read.get("period") != period:
+            raise SystemExit("The message names %s and the counts read %s are of %s. %s" % (period, view, read.get("period"), NOTHING))
+        if read.get("total") is not None and int(read["total"]) != len(read["items"]):
+            raise SystemExit("Only %d of %s counts of %s %s were read. %s" % (len(read["items"]), read["total"], period, view, NOTHING))
+    site = asked.get("site_id") or ""
+    if site and site not in [r["site_id"] for r in by_store["items"]]:
+        raise SystemExit("The stock counts of %s hold no count for %s. The stores counted are %s. %s"
+                         % (period, site, ", ".join(sorted(r["site_id"] for r in by_store["items"])), NOTHING))
+    return asked, tolerance, by_store, _loaded(by_line)
+
+
+def pick_stores(asked, tolerance, by_store):
+    """The stores whose rows the Loop reads, as JSON text: each store beyond tolerance, highest percent first, and the
+    store the message names. Each entry holds the period and the store, for the arguments of the read."""
+    asked, tolerance, by_store, _ = checked_counts(asked, tolerance, by_store)
+    beyond = sorted((r for r in by_store["items"] if _beyond(r, tolerance["store_tolerance_percent"])),
+                    key=lambda r: (-_f(r["loss_percent"]), r["site_id"]))
+    sites = [r["site_id"] for r in beyond]
+    if asked.get("site_id") and asked["site_id"] not in sites:
+        sites.append(asked["site_id"])
+    return json.dumps([{"period": asked["period"], "site_id": s} for s in sites])
+
+
+true, false, null = True, False, None
+asked = r'''$n_find_the_period.result'''
+tolerance = {{n_get_shrink_tolerance}}
+by_store = {{n_read_the_counts_by_store}}
+print(pick_stores(asked, tolerance, by_store), end="")

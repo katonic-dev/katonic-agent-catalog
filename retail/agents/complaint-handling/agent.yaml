@@ -16,7 +16,10 @@ started_by: A new complaint arriving in the customer care system. A person can a
 meets_people_through: application
 application: Customer care desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, one model step marks what the customer's words
+# describe, Code steps check its quotes, take the classes in the procedure's order, count the due date, write what
+# happened and the response from the records and fixed sentences, save both drafts and write the reply in the shape
+# instructions.md sets.
 platform:
   kind: chat
   tier: reasoning
@@ -27,7 +30,6 @@ needs:
     required: true
     label: The company's customer care system, to read a complaint with its contact history and the complaints procedure, and to save a classification and a response as drafts
     operations:
-      - list_complaints
       - get_complaint
       - get_complaints_procedure
       - save_complaint_classification

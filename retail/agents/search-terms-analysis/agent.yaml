@@ -16,7 +16,9 @@ started_by: "A clock, once a month, for the period just ended. A person can also
 meets_people_through: company-system
 application: null
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read the log and the listings, one model
+# step groups the terms that found nothing, Code steps hold the groups to the log, save the analysis and write
+# the reply in the shape instructions.md sets.
 platform:
   kind: chat
   tier: reasoning

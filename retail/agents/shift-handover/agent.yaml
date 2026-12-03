@@ -16,7 +16,9 @@ started_by: "A clock, at the end of the trading day, for each site. A person can
 meets_people_through: company-system
 application: null
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: a Tool step reads the log, one model step marks each entry finished
+# or still open with the words that show it, Code steps check that answer, write the note from the log's own words,
+# save it and write the reply in the shape instructions.md sets. A clock starts it for each site.
 platform:
   kind: chat
   tier: reasoning

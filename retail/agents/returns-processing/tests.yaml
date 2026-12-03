@@ -1,13 +1,13 @@
 # Nine tests. A test passes only when it passes five runs in a row.
 # Right answers come from the return requests section of demo-retailer/SCENARIOS.md and from
-# retail/policy-library/returns-policy-v3.0.md: the invented retailer at its starting data, retailer date 2026-11-24.
+# retail/policy-library/returns-policy-v3.0.md: the simulated retailer at its starting data, retailer date 2026-11-24.
 # Reset the retailer before each run: each test that assesses a request saves a draft, and a second run saves version 2.
 
 states:
-  nothing_connected: The agent as built, with no orders or customer care tools attached and no knowledge source.
+  nothing_connected: The agent as built, with no orders tools attached.
   retailer_connected: >
-    The orders and care systems of the invented retailer connected and their
-    tools attached (the six operations named in agent.yaml). The retailer at
+    The orders system of the simulated retailer connected and its
+    tools attached (the five operations named in agent.yaml). The retailer at
     its starting data. The returns policy is read through the orders system.
 
 tests:

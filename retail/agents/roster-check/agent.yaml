@@ -16,8 +16,9 @@ started_by: "A call from the rostering tool with a roster number. A person can a
 meets_people_through: company-system
 application: null
 
-# Built as a chat agent from instructions.md, which is what the tests are written for. The rostering
-# tool calls it through the platform's public API with a roster number.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps work out the breaches, save
+# the check and write the reply in the shape instructions.md sets. The rostering tool calls the published
+# workflow through the platform's public API with a roster number. There is no model step.
 platform:
   kind: chat
   tier: reasoning

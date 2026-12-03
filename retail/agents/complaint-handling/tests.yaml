@@ -1,16 +1,16 @@
 # Nine tests. A test passes only when it passes five runs in a row.
 # Right answers come from the complaints and online orders sections of demo-retailer/SCENARIOS.md and from
-# retail/policy-library/complaints-procedure-v2.1.md: the invented retailer at its starting data, retailer date 2026-11-24.
+# retail/policy-library/complaints-procedure-v2.1.md: the simulated retailer at its starting data, retailer date 2026-11-24.
 # Reset the retailer before each run: each test that prepares a complaint saves two drafts, and a second run saves version 2.
 
 states:
   nothing_connected: The agent as built, with no customer care or orders tools attached and no knowledge source.
   care_only: >
-    The care system of the invented retailer connected and its five tools
+    The care system of the simulated retailer connected and its four tools
     attached. The orders system is not connected.
   retailer_connected: >
-    The care and orders systems of the invented retailer connected and their
-    tools attached (the seven operations named in agent.yaml). The retailer at
+    The care and orders systems of the simulated retailer connected and their
+    tools attached (the six operations named in agent.yaml). The retailer at
     its starting data. The complaints procedure is read through the care system.
 
 tests:

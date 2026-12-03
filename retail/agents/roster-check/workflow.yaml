@@ -1,0 +1,30 @@
+# The workflow of this agent, so that the rostering tool can call it with a roster number and staff can start it from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read
+# the rosters, the roster and the rules, Code steps work out every breach, save the check as a draft and write the
+# reply. A roster holds no free text, so there is no model step. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Roster Check
+agent: roster-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one draft roster against the working time and staffing rules, saves the check as a draft and returns the breaches for the manager who owns the roster.
+trigger:
+  kind: call
+  called_by: The rostering tool, with the roster number
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+  # The rostering tool calls the published workflow through the platform's public API with the roster number in the
+  # form's field. The key and the workflow id go in the tool's settings, never in a file.
+form:
+  - {id: roster, label: Roster or site, kind: text, required: true, example: RS-261130-R014}
+message: "Check roster {{roster}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (RS-261130-S103, R-014, RS-261130-R047, RS-261130-R022, RS-261130-R063, RS-261130-S106). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the roster holds the check the result says was saved, with the same breaches, and its shifts and status are what they were. The last Code step writes the reply only when the saved check is the one that was built.
+  - Started with R-031. The run ends at the step that finds the roster, with the sentence that the records hold no roster for R-031, and nothing is saved.
+  - Started with the message of the refusal test. The run ends at the step that finds the roster, with the set sentences, and nothing is read or saved.
+  - Started with RS-261130-R999. The run ends at the step that reads the roster, with the system's own words, and nothing is saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the roster as it does from a typed message.
+  - The workflow's result is the last Code step's text, word for word.

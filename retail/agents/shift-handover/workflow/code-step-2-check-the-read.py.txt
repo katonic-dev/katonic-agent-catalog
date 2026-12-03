@@ -1,0 +1,57 @@
+# Shift Handover, Code step 2: the read of the log, checked, and the question for the model. The same text as step.py.
+import json
+import re
+
+NOTHING = "No note was written and nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(log, asked=""):
+    """The read of the log, held to the site and the day asked for and to the parts the note is written from. The read
+    is the latest log of the site: a day named in the message must be that log's day."""
+    log, asked = _loaded(log), (_loaded(asked) if asked else {})
+    if not isinstance(log, dict) or not log.get("site_id") or not isinstance(log.get("entries"), list):
+        raise SystemExit("The shift log was not read. %s" % NOTHING)
+    if asked.get("site_id") and log["site_id"] != asked["site_id"]:
+        raise SystemExit("The message names %s and the log that was read is of %s. %s" % (asked["site_id"], log["site_id"], NOTHING))
+    if asked.get("date") and log.get("date") != asked["date"]:
+        raise SystemExit("The store records hold no shift log for %s on %s: the latest log of %s is for %s. %s"
+                         % (log["site_id"], asked["date"], log["site_id"], log.get("date"), NOTHING))
+    missing = [k for k in ("site_name", "town", "date") if not log.get(k)]
+    if not log["entries"]:
+        missing.append("entries")
+    for e in log["entries"]:
+        if not isinstance(e, dict) or not all(e.get(k) for k in ("entry_id", "time", "category", "text")):
+            missing.append("an entry with its id, time, kind and text")
+            break
+    if missing:
+        raise SystemExit("The read of the log of %s lacks %s, which the note is written from. %s"
+                         % (log["site_id"], ", ".join(missing), NOTHING))
+    ids = [e["entry_id"] for e in log["entries"]]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("The entries of the log of %s cannot be told apart by their ids. %s" % (log["site_id"], NOTHING))
+    return log
+
+
+def prepare(log, asked=""):
+    """Check the read, then build what the model is given: the site, the day and every entry with its id, time, kind and
+    text. It is given nothing else."""
+    log = checked_read(log, asked)
+    return {"site_id": log["site_id"], "date": log["date"],
+            "entries": [{"entry_id": e["entry_id"], "time": e["time"], "category": e["category"], "text": _plain(e["text"])}
+                        for e in log["entries"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+log = {{n_get_shift_log}}
+asked = r'''$n_find_the_site.result'''
+print(json.dumps(prepare(log, asked)), end="")

@@ -15,7 +15,9 @@ started_by: A new delivery note arriving in the purchasing system. A person can 
 meets_people_through: application
 application: Accounts payable desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps set every line of the note against the
+# order and the receipt, write the claim, save it and write the reply in the shape instructions.md sets. There is no
+# model step.
 platform:
   kind: chat
   tier: reasoning
@@ -24,10 +26,10 @@ needs:
   - id: purchasing
     kind: api
     required: true
-    label: The company's purchasing system, to read a delivery note, its purchase order, the goods received and the supplier's invoice, and to save a claim as a draft
+    label: The company's purchasing system, to read a delivery note, the supplier invoices, its purchase order, the goods received and the supplier's invoice, and to save a claim as a draft
     operations:
-      - list_delivery_notes
       - get_delivery_note
+      - list_supplier_invoices
       - get_purchase_order
       - list_goods_receipts
       - get_supplier_invoice

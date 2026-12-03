@@ -1,0 +1,57 @@
+# Customer Service, Code step 2: the reads checked, and the question for the model. The same text as step.py.
+import json
+
+NOTHING = "No reply was drafted and nothing was saved."
+TICKET_KEYS = ("ticket_id", "received_on", "channel", "customer_name", "subject", "message", "status")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(ticket, asked_for=""):
+    """The read of the ticket as a Python value, or a stop: it must be the ticket asked for and hold every part the
+    reply is written from."""
+    ticket = _loaded(ticket)
+    if not isinstance(ticket, dict) or not ticket.get("ticket_id"):
+        raise SystemExit("The ticket was not read. %s" % NOTHING)
+    if asked_for and ticket["ticket_id"] != asked_for:
+        raise SystemExit("The message names %s and the ticket that was read is %s. %s" % (asked_for, ticket["ticket_id"], NOTHING))
+    missing = [key for key in TICKET_KEYS if not ticket.get(key)]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so no reply can be written from it. %s"
+                         % (ticket["ticket_id"], ", ".join(missing), NOTHING))
+    return ticket
+
+
+def checked_articles(articles):
+    """The read of the help articles as a dict by article id, or a stop: every article has its id, title and text."""
+    articles = _loaded(articles)
+    items = articles.get("items") if isinstance(articles, dict) else None
+    if not isinstance(items, list) or not items:
+        raise SystemExit("The help articles were not read. %s" % NOTHING)
+    out = {}
+    for a in items:
+        if not isinstance(a, dict) or not a.get("article_id") or not a.get("title") or not a.get("body"):
+            raise SystemExit("A help article of the read has no id, title or text. %s" % NOTHING)
+        if a["article_id"] in out:
+            raise SystemExit("The help article %s is read twice. %s" % (a["article_id"], NOTHING))
+        out[a["article_id"]] = a
+    if articles.get("count") is not None and int(articles["count"]) != len(items):
+        raise SystemExit("Only %d of %s help articles were read. %s" % (len(items), articles["count"], NOTHING))
+    return out
+
+
+def prepare(ticket, articles, asked_for=""):
+    """Check the reads, then build what the model is given: the ticket's subject and the customer's own words, and every
+    help article with its number, title and text. It is given nothing else: no name, no email and no order."""
+    ticket, by_id = checked_read(ticket, asked_for), checked_articles(articles)
+    return {"ticket_id": ticket["ticket_id"], "subject": ticket["subject"], "message": ticket["message"],
+            "articles": [{"article_id": a["article_id"], "title": a["title"], "text": a["body"]} for a in by_id.values()]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+ticket = {{n_get_customer_ticket}}
+articles = {{n_search_help_articles}}
+print(json.dumps(prepare(ticket, articles, r'''$n_find_the_ticket.result''')), end="")

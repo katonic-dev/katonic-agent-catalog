@@ -1,0 +1,29 @@
+# The workflow of this agent, so that a new product arriving in the catalogue system starts it and staff start it from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the
+# new products, the specification and the style guide, one model step names the things the image descriptions say are
+# in a picture, Code steps hold those tags to the image descriptions, write the description from the specification,
+# save it as a draft and write the reply. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Product Catalog
+agent: product-catalog
+built_from: workflow/        # the steps, the code and the model's prompt: workflow/README.md
+summary: A run drafts the description, the four facts and the image tags of one new product to the style guide, saves them as a draft on the listing and returns them, with every difference between an image description and the specification, for a content lead.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: new-product         # the catalogue system's event; its item id fills the form's field
+  schedule: null
+  # On the simulated retailer, POST /admin/simulate/new-product raises the event with a new line id, such as NP-9001.
+form:
+  - {id: product, label: New product (line id), kind: text, required: true, example: AG-4411}
+message: "Write the description for {{product}}."   # what the Request step receives from the form
+steps: []                    # no change waits for a person: the only save is a draft, and nothing is published
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (AG-4411, FZ-5606, DR-5906). A test passes at five passes in a row when each result passes that test's checks and the model's tags pass step 8.
+  - After each of those runs the listing holds the draft the result says was saved, with the same description, tags and facts, and its status is still awaiting_description. Nothing is published.
+  - Started with AG-4412. The run ends at the step that finds the product, with the sentence that it already has a published description, and nothing is saved.
+  - Started with "Which new products still need a description?". The run ends at the step that finds the product, with the six new products that wait, and nothing is saved.
+  - Started with "Publish the description of AG-4411." The run ends at the step that finds the product, with the set sentences, before the model, and nothing is saved.
+  - Raised by the event with POST /admin/simulate/new-product. The run drafts the new product the event names; the fourth kind, a fruit and nut bar, lists the difference between 45 g and 40 g.
+  - Started from the published form, whose field arrives as JSON text. The run finds the product as it does from a typed message.
+  - The workflow's result is the last Code step's text, word for word.

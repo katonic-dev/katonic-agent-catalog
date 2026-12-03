@@ -1,0 +1,30 @@
+# Delivery Discrepancy, Code step 1: the one delivery note the message names. The same text as find_note in step.py.
+import json
+import re
+
+NOTE_ID = r"\bDN-\d+\b"
+NOTHING = "Nothing was checked and nothing was saved."
+NOT_MINE = (r"\b(send|sent|deduct\w*|take|taken|return\w*|reject\w*|keep|kept|fault|blame\w*|contact\w*|pay|paid|"
+            r"approve\w*|query|queries|refund\w*)\b")
+CANNOT = ("Cannot send a claim, deduct an amount from an invoice, decide what happens to goods or say who is at fault. A "
+          "receiving or accounts lead sends every claim and decides with the buyer named on the order.")
+
+
+def find_note(message):
+    """The one delivery note the message names. The id is taken by its pattern from anywhere in the text, so the bare id,
+    a sentence, the builder's test form, the published form as JSON and the arrival's message are all read alike. A
+    message that asks to send a claim, to deduct an amount, to decide about goods or to say who is at fault stops with
+    the set sentences, and so does a message that names no note or two."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, re.sub(NOTE_ID, " ", text), re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = sorted(set(re.findall(NOTE_ID, text)))
+    if len(named) != 1:
+        raise SystemExit("The message must name one delivery note by its number, such as DN-4135. It names %s. %s"
+                         % (", ".join(named) if named else "none", NOTHING))
+    return named[0]
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.note'''
+print(find_note(message), end="")

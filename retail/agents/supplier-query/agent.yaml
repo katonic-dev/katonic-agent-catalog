@@ -15,7 +15,9 @@ started_by: A new supplier question arriving in the purchasing system. A person 
 meets_people_through: application
 application: Accounts payable desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps write what the records the question
+# names hold and the reply to the supplier, save it and write the reply in the shape instructions.md sets. There is
+# no model step.
 platform:
   kind: chat
   tier: reasoning
@@ -24,14 +26,11 @@ needs:
   - id: purchasing
     kind: api
     required: true
-    label: The company's purchasing system, to read a supplier's question, the payments, invoices, purchase orders, goods received and delivery notes that answer it, and to save a reply as a draft
+    label: The company's purchasing system, to read a supplier's question, the payments, invoices, goods received and delivery notes that answer it, and to save a reply as a draft
     operations:
-      - list_supplier_questions
       - get_supplier_question
       - list_supplier_payments
-      - get_supplier_payment
-      - get_supplier_invoice
-      - get_purchase_order
+      - list_supplier_invoices
       - list_goods_receipts
       - get_delivery_note
       - save_supplier_reply

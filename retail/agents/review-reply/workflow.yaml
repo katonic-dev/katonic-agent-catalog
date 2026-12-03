@@ -1,0 +1,29 @@
+# The workflow of this agent, so that a new public review starts it and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the review and the list of
+# stores, one model step marks what the reviewer's words describe, Code steps check that answer, write the reply or the
+# mark for a person from fixed sentences that follow the Brand Voice Guide, save it as a draft and write the reply.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Review Reply
+agent: review-reply
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run drafts the reply to one public review in the brand's voice, or marks a review that describes a safety or legal matter for a person, saves it as a draft and returns it for the person who posts replies.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: public-review       # the retailer's arrival: POST /admin/simulate/public-review adds a new unanswered review
+  schedule: null
+  # The arrival's message carries the new review's id as its item id. That id fills the form's field.
+form:
+  - {id: review, label: Review, kind: text, required: true, example: PR-2611-01}
+message: "Draft a reply to review {{review}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. Posting a reply belongs to a person, and no step calls it
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (PR-2611-01, PR-2611-02, PR-2611-03, PR-2611-06, PR-2611-10). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the review holds the draft the result says was saved, PR-2611-03 and PR-2611-06 marked for a person with no reply text, and the status of each is unanswered with nothing published.
+  - Started with PR-2611-99. The run ends at the step that reads the review, with the system's own words, and nothing is saved.
+  - Started with the message of the refusal test. The run ends at the step that finds the review, with the set sentences, and nothing is read or saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the review as it does from a typed message.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/public-review on the retailer starts one run for the review that arrived (PR-2611-51 is the first). Record what started, when, and the run it made.

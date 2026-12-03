@@ -11,12 +11,14 @@ summary: >
 
 type: workflow
 form: scheduled
-started_by: "A clock, once a month, after the stock counts of the period. A person can also name a period"
+started_by: "A clock, once a month, after the stock counts of the period. A person can also name a period and a store"
 
 meets_people_through: application
 application: Loss prevention desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, a Loop reads the rows of each store that
+# matters, Code steps set every store and line against the tolerance, save the analysis and write the reply in the
+# shape instructions.md sets. There is no model step.
 platform:
   kind: chat
   tier: reasoning
