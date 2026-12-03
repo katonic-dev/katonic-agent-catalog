@@ -1,0 +1,54 @@
+# Payment Run Review, Code step 1: the one run date in the message, or today. The same text as find_run_date in step.py.
+import datetime
+import re
+
+NOTHING = "Nothing was reviewed or saved."
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+DAY_WRITTEN = r"\b(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b"
+DAY_ISO = r"\b(\d{4})-(\d{2})-(\d{2})\b"
+TODAY = "today"
+
+
+def _month_number(name):
+    """The number of a month written in full or by its first three letters, or None."""
+    name = name.lower().rstrip(".")
+    for n, full in enumerate(MONTH_NAMES, start=1):
+        if name == full or (len(name) >= 3 and full.startswith(name)):
+            return n
+    return None
+
+
+def find_run_date(message):
+    """The one run date the message names, as 2026-12-01, or today where it names none. A date is read wherever it
+    stands: the bare date, a sentence that holds it, "run_date: 1 Dec 2026", "run_date 1 Dec 2026" and the form as JSON
+    text all give it, written as 1 Dec 2026, 1 December 2026 or 2026-12-01. The word today, or nothing, is the
+    company's day. Two different dates, or a date that does not exist, stop the run."""
+    text = str(message or "")
+    found, wrong = [], []
+    for day, month, year in re.findall(DAY_WRITTEN, text):
+        number = _month_number(month)
+        if number is None:
+            continue
+        try:
+            found.append(datetime.date(int(year), number, int(day)).isoformat())
+        except ValueError:
+            wrong.append("%s %s %s" % (day, month, year))
+    for year, month, day in re.findall(DAY_ISO, text):
+        try:
+            found.append(datetime.date(int(year), int(month), int(day)).isoformat())
+        except ValueError:
+            wrong.append("%s-%s-%s" % (year, month, day))
+    if re.search(r"\btoday\b", text, re.I):
+        found.append(TODAY)
+    found = sorted(set(found))
+    if wrong:
+        raise SystemExit("The message names %s, which is not a date. %s" % (", ".join(wrong), NOTHING))
+    if len(found) > 1:
+        raise SystemExit("The message must name one run date, and it names %s. %s" % (", ".join(found), NOTHING))
+    return found[0] if found else TODAY
+
+
+# The message reaches the step as $trigger.message, the form's fields as $trigger.run_date: read them all.
+message = r'''$trigger.message $trigger.run_date'''
+print(find_run_date(message), end="")
