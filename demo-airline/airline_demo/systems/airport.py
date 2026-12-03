@@ -17,12 +17,13 @@ from fastapi import Path
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, long_month, month_back
+from . import ap_billing
 from .shared import as_received, register_drafts, row, tally
 
 KEY = "airport"
 TITLE = "Airport"
 LINE = "The home base: ground handling service levels with the handler's monthly records, and the tenants' billing."
-PARTS: list = []  # the modules that register an agent's operations on this app
+PARTS: list = [ap_billing]  # the modules that register an agent's operations on this app
 OWN = {"report_drafts": "service_level_reports"}
 MARKS = ("met target", "below target", "cannot tell")
 PROPOSALS = ("for the ground operations manager, a service level below target",

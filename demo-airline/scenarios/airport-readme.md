@@ -1,6 +1,6 @@
 ## Table row
 
-| airport | /airport | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets | 4 |
+| airport | /airport | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 4 |
 
 ## Things to know
 
