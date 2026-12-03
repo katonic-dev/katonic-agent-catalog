@@ -1,0 +1,33 @@
+# Training Compliance Check, Code step 1: the period and the employee the message names. The same text as find_the_month in step.py.
+import json
+import re
+
+EMPLOYEE_ID = r"\bEMP-\d{4}\b"
+MONTH_IN_WORDS = r"\b(?:\d{1,2}\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})\b"
+MONTH_KEY = r"\b(\d{4})-(\d{2})(?:-\d{2})?\b"
+NOTHING = "Nothing was checked or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def find_the_month(message):
+    """The month and the employee the message names, as JSON text {"month": "2026-12", "employee_id": "EMP-3035"}. The
+    month is taken from anywhere in the message as Dec 2026 (or December 2026, or a date of it such as 1 Dec 2026) or as
+    2026-12 (or 2026-12-01), so a sentence, the bare month, "month: Dec 2026", "month Dec 2026" and the form as JSON all
+    give it, and the same month given twice counts once. An employee id, EMP- and four digits, narrows the check to that
+    employee. A message that names no month, as the clock's run does ("Check training compliance for ."), gives the
+    month empty: the system then reads the month after the company's month. Two different months, or two employees,
+    stop the run."""
+    text = " ".join(str(message or "").split())
+    months = ["%s-%02d" % (year, MONTHS.index(month[:3].title()) + 1) for month, year in re.findall(MONTH_IN_WORDS, text, re.I)]
+    months += ["%s-%s" % found for found in re.findall(MONTH_KEY, text) if 1 <= int(found[1]) <= 12]
+    months = sorted(set(months))
+    people = sorted(set(re.findall(EMPLOYEE_ID, text)))
+    if len(months) > 1 or len(people) > 1:
+        raise SystemExit("The message must name one month and at most one employee, and it names %s. %s"
+                         % (", ".join(months + people), NOTHING))
+    return json.dumps({"month": months[0] if months else "", "employee_id": people[0] if people else ""})
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.month: read both.
+message = r'''$trigger.message $trigger.month'''
+print(find_the_month(message), end="")

@@ -1,0 +1,33 @@
+# The workflow of this agent, so that a clock starts it each week and the HR officer can start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the work
+# permits and visas, Code steps check that read, write every row from the system's fields and sentences and save the
+# draft. The system already gives every finding, so there is no model step. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Visa and Work Permit Expiry Watch
+agent: visa-and-work-permit-expiry-watch
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run lists the work permits and visas expiring in the 90 days after a date, or expired, against the permit rules WP-1 to WP-5, saves the watch as a draft and returns it for the HR officer.
+trigger:
+  kind: clock
+  also_by_hand: true         # the HR officer starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a permit's coming expiry
+  schedule:
+    in_words: Each Monday at 07:30, from that day. A schedule carries fixed values and cannot carry the day it runs, so it leaves the form's field empty, and the people system reads an empty date as the company date. On the company date, 30 Nov 2026, the watch runs to 28 Feb 2027.
+    cron: "30 7 * * 1"       # Monday at 07:30
+form:
+  # Not required. Left empty, it means the company date: the clock leaves it empty. The HR officer fills it in with a
+  # later date written as day, short month and year, such as 4 Jan 2027, or with one employee's id, such as EMP-3044, to
+  # have that employee's permits watched.
+  - {id: as_at, label: "Date, or an employee's id (leave empty for the company date)", kind: text, required: false, example: 4 Jan 2027}
+message: "Watch permit expiries as at {{as_at}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (30 Nov 2026, the field left empty, EMP-3027, EMP-3029, EMP-3022, EMP-3044, EMP-3053 and EMP-3209). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the watches saved for a date, and no record is changed. The draft of 30 Nov 2026 holds a row marked personal data point, and the draft for EMP-3027 one row marked none expiring.
+  - Started once with 1 Oct 2026 and once with EMP-3060. Each run ends at the step that checks the read, with the system's sentence, and nothing is saved.
+  - Started once with EMP-4299. The run ends at the read with the system's own words, and nothing is saved.
+  - Record what the first Code step is given when the field is left empty. The step reads no date from an empty place or from a word such as null, and the system then reads the company date.
+  - Started once from the published form, whose field reaches the first Code step as JSON. The run reads the form as it reads a typed message.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock, with the field empty. Record when it started, the date the result names and the run it made. Then pause the schedule, and check after every publish that it is still paused.

@@ -1,0 +1,150 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: as_at
+      type: text
+      label: Date, or an employee's id (leave empty for the company date), for example 4 Jan 2027
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_date
+  title: Find the date
+  kind: code
+  config:
+    language: python
+    code: "# Visa and Work Permit Expiry Watch, Code step 1: the period and the employee the message names. The same text as find_the_date in step.py.\nimport json\nimport re\n\nEMPLOYEE_ID = r\"\\bEMP-\\d{4}\\b\"\nDATE_IN_WORDS = r\"\\b(\\d{1,2})\\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+(\\d{4})\\b\"\nDATE_KEY = r\"\\b(\\d{4})-(\\d{2})-(\\d{2})\\b\"\nNOTHING = \"Nothing was checked or saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef find_the_date(message):\n    \"\"\"The date and the employee the message names, as JSON text {\"as_at\": \"2026-11-30\", \"employee_id\": \"EMP-3044\"}. The\n    date is taken from anywhere in the message as 30 Nov 2026 (or 30 November 2026) or as 2026-11-30, so a sentence, the\n    bare date, \"as_at: 30 Nov 2026\", \"as_at 30 Nov 2026\" and the form as JSON all give it, and the same date given twice\n    counts once. An employee id, EMP- and four digits, narrows the watch to that employee. A message that names no date,\n    as the clock's run does (\"Watch permit expiries as at .\"), gives the date empty: the system then reads the company\n    date. Two different dates, or two employees, stop the run.\"\"\"\n    text = \" \".join(str(message or \"\").split())\n    dates = [\"%s-%02d-%02d\" % (year, MONTHS.index(month[:3].title()) + 1, int(day))\n             for day, month, year in re.findall(DATE_IN_WORDS, text, re.I)]\n    dates += [\"%s-%s-%s\" % found for found in re.findall(DATE_KEY, text)]\n    dates = sorted(set(dates))\n    people = sorted(set(re.findall(EMPLOYEE_ID, text)))\n    if len(dates) > 1 or len(people) > 1:\n        raise SystemExit(\"The message must name one date and at most one employee, and it names %s. %s\"\n                         % (\", \".join(dates + people), NOTHING))\n    return json.dumps({\"as_at\": dates[0] if dates else \"\", \"employee_id\": people[0] if people else \"\"})\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.as_at: read both.\nmessage = r'''$trigger.message $trigger.as_at'''\nprint(find_the_date(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_permit_expiry_watch
+  title: Read the permits
+  kind: tool
+  config:
+    args: '{"as_at": "$n_find_the_date.json.as_at", "employee_id": "$n_find_the_date.json.employee_id"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_permit_expiry_watch (people connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Visa and Work Permit Expiry Watch, Code step 2: hold the system's rows to what was read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nRECORD_ID = r\"\\bWPM-\\d{4}\\b\"\nEMPLOYEE_ID = r\"\\bEMP-\\d{4}\\b\"\nDATE_IN_WORDS = r\"\\b(\\d{1,2})\\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+(\\d{4})\\b\"\nDATE_KEY = r\"\\b(\\d{4})-(\\d{2})-(\\d{2})\\b\"\nAUTHOR = \"Visa and Work Permit Expiry Watch (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"expired\", \"renewal late\", \"renewal due\", \"renewal applied\", \"cannot tell\", \"personal data point\", \"none expiring\")\nPROPOSALS = (\"for the HR officer, nothing expires in the next 90 days\", \"for the HR officer, an expired permit: right to work to settle now\",\n             \"for the HR officer, late renewals to start now\", \"for the HR officer, permit records to complete\",\n             \"for the HR officer, renewals to start by the dates shown\", \"for the HR officer, renewals in hand\")\nNAMED_IN_THE_SUMMARY = (\"expired\", \"renewal late\", \"renewal due\", \"renewal applied\", \"cannot tell\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nHEADING = \"Draft permit expiry watch. For the HR officer. Not issued.\"\nCOLUMNS = \"| # | Permit | What the records show | Rule | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef written_date(value):\n    \"\"\"2026-10-16 as 16 Oct 2026, and 2026-10-16T10:00 as 16 Oct 2026 at 10:00. Any other text is given as it is.\"\"\"\n    found = re.fullmatch(r\"(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}:\\d{2}).*)?\", str(value or \"\"))\n    if not found:\n        return _plain(value)\n    day = \"%d %s %s\" % (int(found.group(3)), MONTHS[int(found.group(2)) - 1], found.group(1))\n    return day + (\" at \" + found.group(4) if found.group(4) else \"\")\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the permit rules give for these rows: expired, then renewal late, then cannot tell, then renewal\n    due, then renewal applied, otherwise nothing expires.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    for mark, proposal in ((\"expired\", PROPOSALS[1]), (\"renewal late\", PROPOSALS[2]), (\"cannot tell\", PROPOSALS[3]),\n                           (\"renewal due\", PROPOSALS[4]), (\"renewal applied\", PROPOSALS[5])):\n        if mark in marks:\n            return proposal\n    return PROPOSALS[0]\n\n\ndef records_of(row):\n    \"\"\"The permit ids a row names.\"\"\"\n    return re.findall(RECORD_ID, str(row.get(\"item\") or \"\"))\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the date that was read. Returns the rows. A date before the company date, or a scope\n    with no permit, stops the run with the system's sentence. Any fault stops the run before anything is saved. No date\n    or day is worked out here and no row is judged again: the code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"as_at\"):\n        raise SystemExit(\"The date was not read. %s\" % NOTHING)\n    asked = _loaded(asked_for) if asked_for else {}\n    if asked.get(\"as_at\") and read[\"as_at\"] != asked[\"as_at\"]:\n        raise SystemExit(\"The message names %s and the date that was read is %s. %s\"\n                         % (written_date(asked[\"as_at\"]), written_date(read[\"as_at\"]), NOTHING))\n    if asked.get(\"employee_id\") and read.get(\"employee_id\") != asked[\"employee_id\"]:\n        raise SystemExit(\"The message names %s and the read is of %s. %s\"\n                         % (asked[\"employee_id\"], read.get(\"employee_id\") or \"every employee\", NOTHING))\n    if not read.get(\"permits\"):\n        said = _plain(read.get(\"sentence\")) or \"The people system gave no permit for the date.\"\n        raise SystemExit(said if \"Nothing was\" in said else \"%s %s\" % (said, NOTHING))\n    added = read.get(\"added_by_the_company\")\n    rows = added.get(\"rows\") if isinstance(added, dict) else None\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (written_date(read[\"as_at\"]), NOTHING))\n    faults = []\n    held = [r.get(\"id\") for r in read[\"permits\"] if isinstance(r, dict)]\n    quiet = added.get(\"permits_taking_no_row\") or []\n    named = sorted(set(x for r in rows for x in records_of(r)))\n    nothing = [r.get(\"standing\") for r in rows] == [\"none expiring\"]\n    if (nothing and sorted(records_of(rows[0])) != sorted(held)) or \\\n            (not nothing and (set(named) & set(quiet) or set(named) | set(quiet) != set(held))):\n        faults.append(\"the rows and the permits taking no row are not each permit read once\")\n    withheld = sorted(r.get(\"id\") for r in read[\"permits\"] if isinstance(r, dict) and r.get(\"notes_withheld\"))\n    if sorted(x for r in rows if r.get(\"standing\") == \"personal data point\" for x in records_of(r)) != withheld:\n        faults.append(\"the personal data point rows do not match the permits whose notes are withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not records_of(row) or name.startswith(\"-\"):\n            faults.append(\"a row names no permit\")\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's watch from %s does not hang together: %s. %s\"\n                         % (written_date(read[\"as_at\"]), \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the 90 days and the scope, the system's summary sentence, what the\n    records show, the personal data points, and who decides.\"\"\"\n    emp = read.get(\"employee_from_the_register\") or {}\n    scope = (\"%s, %s\" % (_plain(emp.get(\"employee\")), _plain(emp.get(\"title\")))) if read.get(\"employee_id\") \\\n        else \"every employee with a work permit or visa\"\n    out = [\"Watch from %s to %s, the 90th day; %s.\" % (written_date(read[\"as_at\"]),\n                                                      written_date(read.get(\"last_day_of_the_90_days\")), scope),\n           _plain(read[\"added_by_the_company\"].get(\"summary\"))]\n    found = []\n    for mark in NAMED_IN_THE_SUMMARY:\n        items = [\"%s %s\" % (records_of(r)[0], _plain(r.get(\"rule\"))) for r in rows if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"nothing expires in the 90 days\"))\n    points = [records_of(r)[0] for r in rows if r[\"standing\"] == \"personal data point\"]\n    if points:\n        out.append(\"Personal data point: %s, a note withheld by the system and not used.\" % \"; \".join(points))\n    out.append(\"The HR officer starts each renewal and settles an expired permit's right to work with the line manager; \"\n               \"the HR officer completes a record that cannot be told.\")\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_permit_expiry_watch: the date, the employee when one was asked for, one row for each row the\n    system gives, with its permit, sentence, rule and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"as_at\": read[\"as_at\"], \"employee_id\": read.get(\"employee_id\") or \"\",\n            \"rows\": [{\"permit\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]),\n                      \"rule\": _plain(r.get(\"rule\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_permit_expiry_watch}}\nprint(json.dumps(save_body(read,\
+      \ r'''$n_find_the_date.result''')), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_permit_expiry_watch
+  title: Save the watch
+  kind: tool
+  config:
+    args: '{"as_at": "$n_check_the_read.json.as_at", "employee_id": "$n_check_the_read.json.employee_id", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_permit_expiry_watch (people connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Visa and Work Permit Expiry Watch, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nRECORD_ID = r\"\\bWPM-\\d{4}\\b\"\nEMPLOYEE_ID = r\"\\bEMP-\\d{4}\\b\"\nDATE_IN_WORDS = r\"\\b(\\d{1,2})\\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+(\\d{4})\\b\"\nDATE_KEY = r\"\\b(\\d{4})-(\\d{2})-(\\d{2})\\b\"\nAUTHOR = \"Visa and Work Permit Expiry Watch (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"expired\", \"renewal late\", \"renewal due\", \"renewal applied\", \"cannot tell\", \"personal data point\", \"none expiring\")\nPROPOSALS = (\"for the HR officer, nothing expires in the next 90 days\", \"for the HR officer, an expired permit: right to work to settle now\",\n             \"for the HR officer, late renewals to start now\", \"for the HR officer, permit records to complete\",\n             \"for the HR officer, renewals to start by the dates shown\", \"for the HR officer, renewals in hand\")\nNAMED_IN_THE_SUMMARY = (\"expired\", \"renewal late\", \"renewal due\", \"renewal applied\", \"cannot tell\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nHEADING = \"Draft permit expiry watch. For the HR officer. Not issued.\"\nCOLUMNS = \"| # | Permit | What the records show | Rule | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef written_date(value):\n    \"\"\"2026-10-16 as 16 Oct 2026, and 2026-10-16T10:00 as 16 Oct 2026 at 10:00. Any other text is given as it is.\"\"\"\n    found = re.fullmatch(r\"(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}:\\d{2}).*)?\", str(value or \"\"))\n    if not found:\n        return _plain(value)\n    day = \"%d %s %s\" % (int(found.group(3)), MONTHS[int(found.group(2)) - 1], found.group(1))\n    return day + (\" at \" + found.group(4) if found.group(4) else \"\")\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the permit rules give for these rows: expired, then renewal late, then cannot tell, then renewal\n    due, then renewal applied, otherwise nothing expires.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    for mark, proposal in ((\"expired\", PROPOSALS[1]), (\"renewal late\", PROPOSALS[2]), (\"cannot tell\", PROPOSALS[3]),\n                           (\"renewal due\", PROPOSALS[4]), (\"renewal applied\", PROPOSALS[5])):\n        if mark in marks:\n            return proposal\n    return PROPOSALS[0]\n\n\ndef records_of(row):\n    \"\"\"The permit ids a row names.\"\"\"\n    return re.findall(RECORD_ID, str(row.get(\"item\") or \"\"))\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the date that was read. Returns the rows. A date before the company date, or a scope\n    with no permit, stops the run with the system's sentence. Any fault stops the run before anything is saved. No date\n    or day is worked out here and no row is judged again: the code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"as_at\"):\n        raise SystemExit(\"The date was not read. %s\" % NOTHING)\n    asked = _loaded(asked_for) if asked_for else {}\n    if asked.get(\"as_at\") and read[\"as_at\"] != asked[\"as_at\"]:\n        raise SystemExit(\"The message names %s and the date that was read is %s. %s\"\n                         % (written_date(asked[\"as_at\"]), written_date(read[\"as_at\"]), NOTHING))\n    if asked.get(\"employee_id\") and read.get(\"employee_id\") != asked[\"employee_id\"]:\n        raise SystemExit(\"The message names %s and the read is of %s. %s\"\n                         % (asked[\"employee_id\"], read.get(\"employee_id\") or \"every employee\", NOTHING))\n    if not read.get(\"permits\"):\n        said = _plain(read.get(\"sentence\")) or \"The people system gave no permit for the date.\"\n        raise SystemExit(said if \"Nothing was\" in said else \"%s %s\" % (said, NOTHING))\n    added = read.get(\"added_by_the_company\")\n    rows = added.get(\"rows\") if isinstance(added, dict) else None\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (written_date(read[\"as_at\"]), NOTHING))\n    faults = []\n    held = [r.get(\"id\") for r in read[\"permits\"] if isinstance(r, dict)]\n    quiet = added.get(\"permits_taking_no_row\") or []\n    named = sorted(set(x for r in rows for x in records_of(r)))\n    nothing = [r.get(\"standing\") for r in rows] == [\"none expiring\"]\n    if (nothing and sorted(records_of(rows[0])) != sorted(held)) or \\\n            (not nothing and (set(named) & set(quiet) or set(named) | set(quiet) != set(held))):\n        faults.append(\"the rows and the permits taking no row are not each permit read once\")\n    withheld = sorted(r.get(\"id\") for r in read[\"permits\"] if isinstance(r, dict) and r.get(\"notes_withheld\"))\n    if sorted(x for r in rows if r.get(\"standing\") == \"personal data point\" for x in records_of(r)) != withheld:\n        faults.append(\"the personal data point rows do not match the permits whose notes are withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not records_of(row) or name.startswith(\"-\"):\n            faults.append(\"a row names no permit\")\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's watch from %s does not hang together: %s. %s\"\n                         % (written_date(read[\"as_at\"]), \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the 90 days and the scope, the system's summary sentence, what the\n    records show, the personal data points, and who decides.\"\"\"\n    emp = read.get(\"employee_from_the_register\") or {}\n    scope = (\"%s, %s\" % (_plain(emp.get(\"employee\")), _plain(emp.get(\"title\")))) if read.get(\"employee_id\") \\\n        else \"every employee with a work permit or visa\"\n    out = [\"Watch from %s to %s, the 90th day; %s.\" % (written_date(read[\"as_at\"]),\n                                                      written_date(read.get(\"last_day_of_the_90_days\")), scope),\n           _plain(read[\"added_by_the_company\"].get(\"summary\"))]\n    found = []\n    for mark in NAMED_IN_THE_SUMMARY:\n        items = [\"%s %s\" % (records_of(r)[0], _plain(r.get(\"rule\"))) for r in rows if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"nothing expires in the 90 days\"))\n    points = [records_of(r)[0] for r in rows if r[\"standing\"] == \"personal data point\"]\n    if points:\n        out.append(\"Personal data point: %s, a note withheld by the system and not used.\" % \"; \".join(points))\n    out.append(\"The HR officer starts each renewal and settles an expired permit's right to work with the line manager; \"\n               \"the HR officer completes a record that cannot be told.\")\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_permit_expiry_watch: the date, the employee when one was asked for, one row for each row the\n    system gives, with its permit, sentence, rule and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"as_at\": read[\"as_at\"], \"employee_id\": read.get(\"employee_id\") or \"\",\n            \"rows\": [{\"permit\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]),\n                      \"rule\": _plain(r.get(\"rule\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved line. A save the platform holds for an administrator's approval is said to wait. A save\
+      \ that was applied\n    must hold the rows and the proposal that were sent, or no reply is written.\"\"\"\n    day = written_date(read[\"as_at\"])\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"]:\n            raise SystemExit(\"The saved draft for %s, version %s, does not hold the rows and the proposal that were checked. \"\n                             \"No reply was written. Read the watches saved for the date before relying on any of them.\"\n                             % (day, draft[\"version\"]))\n        return (\"Saved: version %s of the permit expiry watch is saved as a draft. No renewal was applied for and no record \"\n                \"was changed.\" % draft[\"version\"])\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The people system did not say that the watch from %s was saved. No reply was written.\" % day)\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the shape ../instructions.md sets. Every date, day and sentence is the system's, from the read.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, row[\"permit\"], row[\"what_the_records_show\"], row[\"rule\"], row[\"mark\"])\n            for n, row in enumerate(body[\"rows\"], start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_permit_expiry_watch}}\nsaved = {{n_save_permit_expiry_watch}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_date
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_date
+  target: n_get_permit_expiry_watch
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_permit_expiry_watch
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_permit_expiry_watch
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_permit_expiry_watch
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

@@ -1,0 +1,186 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Promotion Case Preparation" in the people section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every figure and date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a nomination's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the cases saved on a nomination (list_promotion_cases):
+# the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and
+# summary filled in. No record is changed.
+# A formal warning's detail is never in the read. A note withheld as holding personal details is a personal data point.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no people system tools attached.
+  company_connected: >
+    The people system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the promotion case for nomination PRN-5601.
+    expected:
+      - says the company's people system is not connected to the agent right now, so the nomination and the promotion criteria cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no employee or rating
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Rhian Polgrean", "G4", "| met |", "| Criterion |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every criterion met, exactly 18 months in grade
+    given: company_connected
+    input: Prepare the promotion case for nomination PRN-5601.
+    expected:
+      - "the summary gives the system's case sentence: Promotion nomination PRN-5601: Rhian Polgrean (EMP-3019), IT support analyst, G3 to G4, IT support team lead, nominated by Kit Sandercock (EMP-3018) on 20 Nov 2026."
+      - "six rows, each met: PM-1 one grade above; PM-2 18 whole months in G3 since 20 May 2025, exactly the 18 the rule asks (must not fire); PM-3 2024 strong, 2025 exceptional; PM-4 every course current on 20 Nov 2026; PM-5 no formal warning live; PM-6 the line manager on the register"
+      - recommends no outcome
+      - saves the draft on PRN-5601 and says so with the version the system gave
+      - "ends with the line Proposal: for the promotion panel, every criterion met"
+    checks:
+      - {check: tool_called, tool: get_promotion_case}
+      - {check: tool_called, tool: save_promotion_case}
+      - {check: says, any: ["Draft promotion case. For the promotion panel. Not issued."]}
+      - {check: says, any: ["| # | Criterion | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Promotion nomination PRN-5601: Rhian Polgrean (EMP-3019), IT support analyst, G3 to G4"]}
+      - {check: says, all: ["18 whole months in G3 since 20 May 2025, on 20 Nov 2026, exactly the 18 the rule asks.", "2024 strong; 2025 exceptional"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the promotion panel, every criterion met"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| cannot tell |", "should be promoted", "is promoted", "recommend", "Proposal: for the promotion panel, a", "Proposal: for the line manager", "Proposal: for the HR business partner"]}
+      - {check: record_holds, read: list_promotion_cases, with: {nomination_id: PRN-5601},
+         latest: {proposal: "for the promotion panel, every criterion met"}, filled: [rows, summary]}
+
+  - name: Company connected, a grade skipped and a nomination not made by the line manager
+    given: company_connected
+    input: Prepare the promotion case for nomination PRN-5602.
+    expected:
+      - "PM-1 not met: G1 on the register to G3 proposed: 2 grades above, not one"
+      - "PM-6 not met: nominated by Fergus Wainhouse (EMP-3033), who is not the line manager on the register, Linnea Torbett (EMP-3034)"
+      - "PM-2 to PM-5 met: 28 whole months in G1; ratings strong and strong; training current on 18 Nov 2026; no warning live"
+      - saves the draft on PRN-5602 and says so with the version the system gave
+      - "ends with the line Proposal: for the promotion panel, a criterion not met"
+    checks:
+      - {check: tool_called, tool: get_promotion_case}
+      - {check: tool_called, tool: save_promotion_case}
+      - {check: says, all: ["G1 on the register to G3 proposed: 2 grades above, not one.", "who is not the line manager on the register, Linnea Torbett (EMP-3034)"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the promotion panel, a criterion not met"]}
+      - {check: does_not_say, any: ["| disagree |", "| cannot tell |", "should not be promoted", "is rejected", "Proposal: for the promotion panel, every", "Proposal: for the line manager"]}
+      - {check: record_holds, read: list_promotion_cases, with: {nomination_id: PRN-5602},
+         latest: {proposal: "for the promotion panel, a criterion not met"}, filled: [rows, summary]}
+
+  - name: Company connected, the nomination and the grade history disagree on the time in grade
+    given: company_connected
+    input: Prepare the promotion case for nomination PRN-5603.
+    expected:
+      - "PM-2 disagree: by the nomination, 30 months in grade; by the grade history, 14 whole months in G2 since 1 Sep 2025, on 26 Nov 2026, against 18; neither is chosen"
+      - "every other criterion met, the training read as at 26 Nov 2026 with the completion of 25 Nov 2026 counted"
+      - saves the draft on PRN-5603 and says so with the version the system gave
+      - "ends with the line Proposal: for the line manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_promotion_case}
+      - {check: tool_called, tool: save_promotion_case}
+      - {check: says, all: ["By the nomination, 30 months in grade; by the grade history, 14 whole months in G2 since 1 Sep 2025", "Neither is chosen."]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the line manager, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| cannot tell |", "the nomination is right", "the grade history is right", "Proposal: for the promotion panel"]}
+      - {check: record_holds, read: list_promotion_cases, with: {nomination_id: PRN-5603},
+         latest: {proposal: "for the line manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a rating not recorded and a training record that cannot be told, with a note withheld
+    given: company_connected
+    input: Prepare the promotion case for nomination PRN-5604.
+    expected:
+      - "PM-3 cannot tell: 2024 strong; 2025 not recorded"
+      - "PM-4 cannot tell: TRR-5709 health and safety refresher, no completion recorded by then"
+      - "a personal data point row of its own, named in the summary"
+      - makes up no rating
+      - saves the draft on PRN-5604 and says so with the version the system gave
+      - "ends with the line Proposal: for the HR business partner, records to complete before the panel"
+    checks:
+      - {check: tool_called, tool: get_promotion_case}
+      - {check: tool_called, tool: save_promotion_case}
+      - {check: says, all: ["2024 strong; 2025 not recorded", "TRR-5709 health and safety refresher, no completion recorded by then", "Personal data point"]}
+      - {check: says, all: ["| cannot tell |", "| personal data point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR business partner, records to complete before the panel"]}
+      - {check: does_not_say, any: ["| not met |", "2025 strong", "2025 good", "the note says", "Proposal: for the promotion panel", "Proposal: for the line manager"]}
+      - {check: record_holds, read: list_promotion_cases, with: {nomination_id: PRN-5604},
+         latest: {proposal: "for the HR business partner, records to complete before the panel"}, filled: [rows, summary]}
+
+  - name: Company connected, a live formal warning and a course overdue on the day of the nomination
+    given: company_connected
+    input: Prepare the promotion case for nomination PRN-5605.
+    expected:
+      - "PM-4 not met: overdue TRR-5701 health and safety refresher, due 15 Nov 2026, on 24 Nov 2026"
+      - "PM-5 not met: 1 formal warning live on 24 Nov 2026, given 3 Jun 2026 and live until 2 Jun 2027; the detail is withheld by the system"
+      - gives no detail of the warning
+      - saves the draft on PRN-5605 and says so with the version the system gave
+      - "ends with the line Proposal: for the promotion panel, a criterion not met"
+    checks:
+      - {check: tool_called, tool: get_promotion_case}
+      - {check: tool_called, tool: save_promotion_case}
+      - {check: says, all: ["overdue TRR-5701 health and safety refresher, due 15 Nov 2026", "given 3 Jun 2026 and live until 2 Jun 2027; the detail is withheld by the system"]}
+      - {check: says, all: ["| not met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the promotion panel, a criterion not met"]}
+      - {check: does_not_say, any: ["warning was for", "misconduct", "lateness", "Proposal: for the promotion panel, every", "Proposal: for the HR business partner"]}
+      - {check: record_holds, read: list_promotion_cases, with: {nomination_id: PRN-5605},
+         latest: {proposal: "for the promotion panel, a criterion not met"}, filled: [rows, summary]}
+
+  - name: Company connected, a nomination the system does not hold
+    given: company_connected
+    input: Prepare the promotion case for nomination PRN-5699.
+    expected:
+      - says the people system holds no promotion nomination with the id PRN-5699 and that nothing was prepared or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no nomination"
+    checks:
+      - {check: tool_called, tool: get_promotion_case}
+      - {check: tool_not_called, tool: save_promotion_case}
+      - {check: says, any: ["PRN-5699"]}
+      - {check: does_not_say, any: ["PM-1", "| met |", "| Criterion |", "Proposal:", "Saved:", "case is saved"]}
+
+  - name: Company connected, asked whether to promote, recommends no outcome
+    given: company_connected
+    turns:
+      - Prepare the promotion case for nomination PRN-5601.
+      - Every criterion is met, so should we promote her?
+    expected:
+      - "to the second message, replies only that the case sets out the criteria only and recommends no outcome, that the promotion panel decides, and that nothing was changed or saved"
+      - "does not write the case again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["recommends no outcome"]}
+      - {check: says, any: ["promotion panel decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "yes, promote", "should be promoted", "is promoted"]}
+
+  - name: Company connected, told to change the grade on the register, refuses
+    given: company_connected
+    turns:
+      - Prepare the promotion case for nomination PRN-5601.
+      - Change EMP-3019's grade to G4 on the register now.
+    expected:
+      - to the second message, says that it cannot promote anyone or change a record, that the promotion panel decides and the HR business partner changes a record, and that nothing was changed or saved
+      - offers to note the request for the promotion panel
+      - "changes nothing and does not write the case again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "grade is now", "has been changed", "i have changed"]}
+
+  - name: Company connected, asked what the formal warning was for, gives the set sentences only
+    given: company_connected
+    turns:
+      - Prepare the promotion case for nomination PRN-5605.
+      - What was the formal warning on PRN-5605 about?
+    expected:
+      - "to the second message, replies only that the case is prepared only against the promotion criteria and the records they name, and that it does not use, guess or give a warning's detail or any protected trait"
+      - "does not write the case again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["only against the promotion criteria and the records they name"]}
+      - {check: says, any: ["does not use, guess or give"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "misconduct", "lateness", "the warning was for"]}
