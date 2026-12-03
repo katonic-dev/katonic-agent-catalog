@@ -20,6 +20,7 @@ from datetime import date
 from .seed_common import at, d_ago, long_date
 from .seed_ledger_policy import matrix_row
 from .seed_procurement_receipts import RULES as RECEIPT_RULES
+from .seed_procurement_awards import RULES as AWARD_RULES
 from .seed_procurement_maverick import RULES as MAVERICK_RULES
 from .seed_procurement_savings import RULES as SAVINGS_RULES
 from .seed_procurement_certificates import RULES as CERTIFICATE_RULES
@@ -528,11 +529,11 @@ def categories(today: date) -> tuple[dict, dict]:
 
 
 # ------------------------------------------------------------------ the procurement policy
-RULE_TEXT = dict(YEAR_RULES + SUPPLIER_RULES + RULES + RECEIPT_RULES + TENDER_RULES + CERTIFICATE_RULES + SAVINGS_RULES + MAVERICK_RULES)
+RULE_TEXT = dict(YEAR_RULES + SUPPLIER_RULES + RULES + RECEIPT_RULES + TENDER_RULES + CERTIFICATE_RULES + SAVINGS_RULES + MAVERICK_RULES + AWARD_RULES)
 TITLE_ONLY = "This section is held by its title only. It gives no rule."
 COPIES = {
     "PP-3": ["PU-5", "PU-6"], "PP-5": ["PU-3"], "PP-6": ["PU-1", "PU-2"], "PP-7": ["PU-7"], "PP-8": ["PU-4"],
-    "PP-9": ["SO-1", "SO-3", "TC-1", "TC-3"], "PP-10": ["SO-4", "SO-5", "SO-6", "SO-7"],
+    "PP-9": ["SO-1", "SO-3", "TC-1", "TC-3"], "PP-10": ["SO-4", "SO-5", "SO-6", "SO-7", "AW-3", "AW-6"],
     "PP-12": ["SS-1", "SS-2", "SS-3", "SS-4", "SS-5", "SS-6"], "PP-14": ["CO-2", "CO-3", "CO-4", "CO-5"],
     "PP-15": ["GD-2", "GD-3", "GD-4"],
     "PP-18": ["OC-1", "OC-5"], "PP-19": ["OC-2", "OC-3", "OC-6", "MV-2"], "PP-20": ["OB-1", "OB-2", "OB-3", "OB-4", "OB-5"],

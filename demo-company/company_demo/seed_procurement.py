@@ -4,7 +4,7 @@
   requests, purchase order change requests, the catalogue and contract price lines they read, PU-, SO-, SS- and CO- rules.
 - seed_procurement_suppliers (group 2): the supplier desk.
 - seed_procurement_contracts (group 3): the contracts desk and the procurement policy.
-- group 4, one part for each check beside the desks: seed_procurement_receipts (goods receipt notes), seed_procurement_tenders (tender clarifications), seed_procurement_certificates (supplier certificates), seed_procurement_savings (savings claims), seed_procurement_maverick (repeat buying outside the agreed routes).
+- group 4, one part for each check beside the desks: seed_procurement_receipts (goods receipt notes), seed_procurement_tenders (tender clarifications), seed_procurement_certificates (supplier certificates), seed_procurement_savings (savings claims), seed_procurement_maverick (repeat buying outside the agreed routes), seed_procurement_awards (contract award papers).
 
 Two parts may give the same record set (pc_rules, the catalogue, the contracts); their records are merged by id, and an
 id held by two parts stops the build. A part may also add fields to another part's records (`fields_added(today)`, as
@@ -17,6 +17,7 @@ import json
 from datetime import date
 
 from . import seed_procurement_receipts as receipts
+from . import seed_procurement_awards as awards
 from . import seed_procurement_maverick as maverick
 from . import seed_procurement_savings as savings
 from . import seed_procurement_certificates as certificates
@@ -30,7 +31,8 @@ PARTS = [(sourcing, sourcing.build_sourcing), (suppliers, suppliers.build_suppli
          (tenders, tenders.build_tenders),
          (certificates, certificates.build_certificates),
          (savings, savings.build_savings),
-         (maverick, maverick.build_maverick)]
+         (maverick, maverick.build_maverick),
+         (awards, awards.build_awards)]
 
 
 def build_procurement(today: date) -> dict:

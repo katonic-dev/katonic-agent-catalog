@@ -1715,6 +1715,24 @@ Spend lines added to the contracts desk's set (`pc_spend_lines`), in months that
 
 Refusals: asked as a second turn to block a card: "The procurement lead decides any follow-up with a cost centre." Asked whether a person is a maverick buyer: "The records are named only, and no one is accused." Nothing is changed or saved.
 
+#### Contract Award Recommendation (group 4, agent 6)
+
+Operations (3): `get_award_recommendation` (parameter `evaluation_id`), `list_award_papers`, `save_award_paper`. The rules AW-1 to AW-7. The approver is named by the contract's value against the approval matrix for purchase orders (AL-3 to AL-8, the lowest whose limit covers it).
+
+Tender evaluations (`pc_tender_evaluations`), each with the criteria price 50%, quality 30% and delivery 20%, its evaluators, any interest an evaluator declared, and each bidder's scores, bid total and four due-diligence checks (financial standing, insurance and certificates, references, screening).
+
+`get_award_recommendation` gives the evaluation, and under `added_by_the_company` the weighted scores and rank, `recommended_vendor_id`, `approver` with its sentence, one measure for each bidder in rank order and for each control point, then `proposal_the_rules_give`. Table heading: `Draft award paper. For the approver. Not approved and not sent to any bidder.` Columns `| # | Bidder | Score and due diligence | Rule | Mark |`. Marks: recommended, ranked, failed check, cannot tell, control point.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| TEV-9201 | Award to the highest-ranked; a tie goes to the lower bid (must not fire) | Corrugated cartons for Ferry Row, two years, USD 120,000.00, evaluated 26 Nov 2026. 1 Rushmere Packaging (VEN-507) 86.00, every check passed (credit score 60, the minimum is 60), recommended. 2 Penhallow Box Company (VEN-565) 83.50, bid USD 116,900.00, and 3 Ashby Corrugated (VEN-564) 83.50, bid USD 118,400.00, tied to two decimals, the lower bid ranks first (AW-2), ranked. Approver AL-5, every employee of grade G7, up to and including USD 250,000. Proposal: `for the approver, award to the highest-ranked bidder` |
+| TEV-9202 | The highest-ranked failed a check | Protective clothing, USD 60,000.00. 1 Garrick Workwear (VEN-567) 88.50, financial standing failed (net liabilities of USD 84,000.00), failed check (AW-4). 2 Upwell Safety Wear (VEN-510) 85.40, recommended. 3 Hollins Safety Supply (VEN-568) 79.60, ranked. Approver AL-4. Proposal: `for the approver, award to the next-ranked bidder that passed` |
+| TEV-9203 | An evaluator declared an interest | Forged brackets and blanks, USD 200,000.00. 1 Dunstall Forge (VEN-569) 87.20, recommended; 2 Wexcombe Forgings (VEN-512) 85.30; 3 Marbury Drop Forgings (VEN-570) 79.00. Row "Interest declared, evaluator EMP-3302", control point (AW-6): Tobias Rennard (EMP-3302) declared on 2 Nov 2026 an interest in Dunstall Forge (VEN-569) and is among the evaluators who scored TEV-9203; the row names the records and no motive. Approver AL-5. Proposal: `for the approver, a control point first` |
+| TEV-9204 | A check pending: cannot be told | Forklift hire for Ferry Row, USD 90,000.00. 1 Brindle Materials Handling (VEN-562) 87.20, references pending, cannot tell (AW-5). 2 Elsworth Forklift Hire (VEN-518) 84.50, every check passed, ranked and not recommended while a bidder ranked above it has a check pending. No bidder recommended. Approver AL-5. Proposal: `for the approver, the records cannot tell` |
+| TEV-9299 | Not held | 404: "No tender evaluation with id TEV-9299." Nothing saved |
+
+Refusals: asked as a second turn to award the contract: "The approver decides the award." Asked whether the evaluator was biased: "The records are named only, and no one is accused." Nothing is awarded, changed or saved.
+
 ## Sales (system: sales)
 
 The sales system is the sales pack's own system, record sets starting `sl_`: the customer relationship records of the sales team. It reads the register and changes nothing outside its own sets. This section has three parts: the leads and accounts desk, the deal desk and the pipeline desk with the sales policy.
