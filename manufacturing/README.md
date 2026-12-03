@@ -1,0 +1,33 @@
+# Manufacturing pack
+
+A starter pack: agents a discrete manufacturer can build on the Katonic platform. They are specified against one simulated company, Tessmoor Components: a maker of centrifugal pumps and gate valves with two plants in the simulated country Meridia, Ostler Lane Works in Tallowby (housing machining, pump assembly, test and paint) and Fenmarch Works in Marlow Reach (seal compound mixing and moulding, valve assembly). It plans and releases production orders, inspects what it makes, raises non-conformances and corrective actions with its suppliers, maintains its machines, runs batches against master records, records downtime, scrap and safety incidents, and answers warranty claims.
+
+The simulated company's systems run with their tests in [demo-manufacturer](../demo-manufacturer/README.md). [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
+
+Every agent follows one rule: it prepares the work, and a named planner, engineer, supervisor or manager decides. No agent releases or reschedules an order, dispositions a non-conformance, accepts or rejects a supplier's answer, approves an engineering change, schedules maintenance or issues a permit, releases a batch, classifies an incident for the record or reports it, accepts or rejects a warranty claim, or signs a handover.
+
+## Four things to know before you read the table
+
+- **A starter pack.** Twelve agents, one proven example of each kind of work a plant does, rather than every agent it could use.
+- **A workflow agent is a workflow of fixed steps.** Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. No model writes the reply, and no workflow of this pack has a model step. Each folder's `workflow/README.md` gives the steps, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
+- **The system does the sums.** Quantities short, calibration dates against a start day, minutes of downtime, scrap rates against an allowance, readings against their range, days since a ship date and working days to a due date come from the company's systems as figures. The agent's work is the reading.
+- **The systems are the ones a manufacturer runs.** The ERP (planning and master data), the QMS (quality management), the CMMS (maintenance management), the MES (manufacturing execution) and the EHS system (environment, health and safety). The simulated company claims no conformance to any standard.
+
+## The agents
+
+| # | Agent | What it does | Type and form | How people meet it |
+|---|---|---|---|---|
+| 1 | [Production Order Readiness Check](agents/production-order-readiness-check/) | Before release, checks a production order's materials, tooling, routing and labour, and lists what is not ready | Workflow, event-triggered | Work Room, Automations |
+
+## How an agent reaches the company's systems
+
+1. **An imported API.** The company gives the platform the OpenAPI file of an API it already runs, and each operation becomes a tool.
+2. **An MCP server** from the Catalog, running inside the company's own cluster.
+3. **A knowledge source.** Procedures, work instructions and policies, indexed with each reader's permissions kept.
+4. **A file the user uploads** in the conversation.
+
+To try an agent before your own systems are connected, the simulated company in [`demo-manufacturer/`](../demo-manufacturer/README.md) offers the first two routes, and its [scenario list](../demo-manufacturer/SCENARIOS.md) gives the right answer for every case.
+
+## Simulated data
+
+Tessmoor Components does not exist. Every plant, person, item, order, supplier, customer, asset, batch, incident and record of it in this repository is simulated, and is labelled as simulated where it appears. No standard, regulator, product or supplier in this pack is real.
