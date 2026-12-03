@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: claim_id
+      type: text
+      label: Claim, for example CLM-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_claim
+  title: Find the claim
+  kind: code
+  config:
+    language: python
+    code: "# Claim Denial Review, Code step 1: the one claim id the message names. The same text as find_claim in step.py.\nimport re\n\nCLAIM = r\"(?i)\\bCLM-\\d+\\b\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef find_claim(message):\n    \"\"\"The one claim id the message names, wherever it stands: alone, in a sentence, after the form's field id\n    (claim_id: CLM-8201 or claim_id CLM-8201), in the form as JSON ({\"claim_id\": \"CLM-8201\"}), or with the field again\n    after it. An id given twice counts once. No id, or two different ones, stop the run before any read.\"\"\"\n    found = []\n    for claim in re.findall(CLAIM, str(message or \"\")):\n        claim = claim.upper()\n        if claim not in found:\n            found.append(claim)\n    if not found:\n        raise SystemExit(\"The message names no claim. Give the claim's id, for example CLM-8201. %s\" % NOTHING)\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one claim, and it names %s. %s\" % (_and(found), NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_claim(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_denial_review_case
+  title: Read the claim
+  kind: tool
+  config:
+    args: '{"claim_id": "$n_find_the_claim.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_denial_review_case (revenue connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Claim Denial Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Claim Denial Review (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMARKS = (\"paid\", \"records contradict\", \"records support\", \"disagree\", \"rules silent\", \"in time\", \"limit passed\", \"recorded\")\nLIMIT_MARKS = (\"in time\", \"limit passed\", \"recorded\")\nSILENT = \"for the billing officer, the rules are silent\"\nDISAGREE = \"for the billing officer, the records disagree\"\nAPPEAL = \"for the billing officer, appeal\"\nCORRECT = \"for the billing officer, correct and resubmit\"\nACCEPT = \"for the billing officer, accept the adjustment\"\nREAD_KEYS = (\"id\", \"patient_id\", \"payer_id\", \"service_on\", \"lines\", \"added_by_the_organisation\")\nWORKED_KEYS = (\"service_on_written_out\", \"patient\", \"payer\", \"latest_claim_response\", \"filing_limit\", \"line_measures\",\n               \"proposal_the_rules_give\")\nMEASURE_KEYS = (\"item\", \"standing\", \"sentence\", \"facts\")\nLIMIT_ITEM = \"filing limit\"\nLIMIT_CELL = \"Filing limit\"\nNO_WORDS = \"no words sent\"\nDECIDES = \"The billing officer decides the next step for the claim.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _usd(amount):\n    \"\"\"An amount the system holds as a number, written the way the system's own sentences write it: USD 1,850.00.\"\"\"\n    return \"USD {:,.2f}\".format(float(amount))\n\n\ndef _items(case):\n    return [m[\"item\"] for m in case[\"added_by_the_organisation\"][\"line_measures\"]]\n\n\ndef _lines(case):\n    return [m for m in case[\"added_by_the_organisation\"][\"line_measures\"] if m[\"item\"].startswith(\"line \")]\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read of the claim's denial review case, held to the claim asked for and to the parts the review is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_organisation\"), dict):\n        raise SystemExit(\"The read of the claim did not come back as one denial review case. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names %s and the claim that was read is %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = case[\"added_by_the_organisation\"]\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    if not worked[\"latest_claim_response\"]:\n        raise SystemExit(\"The revenue system holds no claim response for %s yet, so there is no denial to review. %s\"\n                         % (case[\"id\"], NOTHING))\n    faults = []\n    measures = worked[\"line_measures\"]\n    for m in measures:\n        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)\n        if lacks:\n            faults.append(\"a measure lacks %s\" % \", \".join(lacks))\n        elif m[\"standing\"] not in MARKS:\n            faults.append('%s has the standing \"%s\", which is not one of: %s' % (m[\"item\"], m[\"standing\"], \", \".join(MARKS)))\n        elif not _plain(m[\"sentence\"]):\n            faults.append(\"%s has no sentence\" % m[\"item\"])\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    want = [\"line %s %s\" % (ln[\"line\"], ln[\"procedure_code\"]) for ln in case[\"lines\"]] + [LIMIT_ITEM]\n    patient = worked[\"patient\"] or {}\n    if patient.get(\"flag_kind\"):\n        want.append(\"%s flag\" % patient.get(\"id\"))\n    if _items(case) != want:\n        faults.append(\"the measures are %s and the claim's lines, the filing limit and the register give %s\"\n                      % (\"; \".join(_items(case)), \"; \".join(want)))\n    limit = [m for m in measures if m[\"item\"] == LIMIT_ITEM]\n    if limit and limit[0][\"standing\"] not in LIMIT_MARKS:\n        faults.append('the filing limit has the standing \"%s\"' % limit[0][\"standing\"])\n    for m in _lines(case):\n        if m[\"standing\"] == \"paid\" and _usd(m[\"facts\"].get(\"paid\") or 0) not in m[\"sentence\"]:\n            faults.append(\"%s is paid and its sentence does not give %s\" % (m[\"item\"], _usd(m[\"facts\"].get(\"paid\") or 0)))\n        elif m[\"standing\"] != \"paid\" and m[\"facts\"].get(\"amount_written_out\") and m[\"facts\"][\"amount_written_out\"] not in m[\"sentence\"]:\n            faults.append(\"%s gives the amount %s and its sentence does not\" % (m[\"item\"], m[\"facts\"][\"amount_written_out\"]))\n    if not faults and _proposal(case) is None:\n        faults.append(\"no proposal of the five follows from the marks of the lines\")\n    if not faults and _proposal(case) != worked[\"proposal_the_rules_give\"]:\n        faults.append(\"the marks of the lines give the proposal %s and the read gives %s\"\n                      % (_proposal(case), worked[\"proposal_the_rules_give\"]))\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    return case\n\n\ndef _proposal(case):\n    \"\"\"Rule 7 of the instructions: the first of the five that holds. None where none holds.\"\"\"\n    lines = _lines(case)\n    standings = [m[\"standing\"] for m in lines]\n    steps = [m[\"facts\"].get(\"step\") for m in lines if m[\"standing\"] == \"records contradict\"]\n    if \"rules silent\" in standings:\n        return SILENT\n    if \"disagree\" in standings:\n        return DISAGREE\n    if \"appeal\" in steps:\n        return APPEAL\n    if \"correct and resubmit\" in steps:\n        return CORRECT\n    denials = [s for s in standings if s != \"paid\"]\n    if denials and all(s == \"records support\" for s in denials):\n        return ACCEPT\n    return None\n\n\ndef _row(line, shows, reason, amount, track, mark):\n    return {\"claim_line\": _plain(line), \"payers_reason\": _plain(reason) or \"-\", \"amount\": _plain(amount) or \"-\",\n            \"track\": _plain(track) or \"-\", \"what_the_records_show\": _plain(shows), \"mark\": mark}\n\n\ndef review_rows(case):\n    \"\"\"One row for each measure the system gives, in its order: each claim line, the filing limit, a flagged patient.\n    What the records show is the system's sentence whole, and the mark is the system's standing.\"\"\"\n    rows = []\n    for m in case[\"added_by_the_organisation\"][\"line_measures\"]:\n        facts = m[\"facts\"]\n        if m[\"item\"] == LIMIT_ITEM:\n            rows.append(_row(LIMIT_CELL, m[\"sentence\"], \"-\", \"-\", \"-\", m[\"standing\"]))\n        elif not m[\"item\"].startswith(\"line \"):\n            rows.append(_row(case[\"added_by_the_organisation\"][\"patient\"][\"id\"], m[\"sentence\"], \"-\", \"-\", \"-\", m[\"standing\"]))\n        elif m[\"standing\"] == \"paid\":\n            rows.append(_row(m[\"item\"], m[\"sentence\"], \"-\", _usd(facts.get(\"paid\") or 0), \"-\", m[\"standing\"]))\n        else:\n            code = facts.get(\"reason_code\")\n            reason = \"%s %s\" % (code, facts.get(\"payer_words\") or NO_WORDS) if code else \"-\"\n            rows.append(_row(m[\"item\"], m[\"sentence\"], reason, facts.get(\"amount_written_out\") or \"-\", facts.get(\"track\") or \"-\",\n                             m[\"standing\"]))\n    return rows\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_organisation\"]\n    patient, payer, response = worked[\"patient\"], worked[\"payer\"], worked[\"latest_claim_response\"]\n    lines = [\"%s: %s %s, %s %s, date of service %s; latest claim response %s of %s, %s.\" % (\n        case[\"id\"], patient[\"id\"], patient[\"name\"], payer[\"id\"], payer[\"name\"], worked[\"service_on_written_out\"],\n        response[\"id\"], response[\"received_on_written_out\"], response[\"outcome\"])]\n    said = []\n    for m in _lines(case):\n        code = m[\"facts\"].get(\"reason_code\")\n        said.append(\"%s%s: %s\" % (m[\"item\"], \", \" + code if code and m[\"standing\"] != \"paid\" else \"\", m[\"standing\"]))\n    limit = [m for m in worked[\"line_measures\"] if m[\"item\"] == LIMIT_ITEM][0]\n    last = (worked[\"filing_limit\"] or {}).get(\"last_date_written_out\")\n    if limit[\"standing\"] == \"in time\":\n        said_limit = \"The filing limit is in time, last date %s.\" % last\n    elif limit[\"standing\"] == \"limit passed\":\n        said_limit = \"The filing limit passed on %s.\" % last\n    else:\n        said_limit = \"No filing limit runs.\"\n    text = \"; \".join(said) + \". \" + said_limit\n    lines.append(text[0].upper() + text[1:])\n    if patient.get(\"flag_kind\"):\n        lines.append(\"Flagged patient: %s %s, %s: %s. The flag changes no proposal.\" % (\n            patient[\"id\"], patient[\"name\"], patient[\"flag_kind\"], patient.get(\"flag_reason\")))\n    settle = [\"%s, where the records disagree\" % m[\"item\"] for m in _lines(case) if m[\"standing\"] == \"disagree\"]\n    settle += [\"%s, where the rules are silent on %s\" % (m[\"item\"], m[\"facts\"].get(\"reason_code\") or \"the reason\")\n               for m in _lines(case) if m[\"standing\"] == \"rules silent\"\
+      ]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_denial_review, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"claim_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_denial_review_case}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_claim.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_denial_review
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"claim_id": "$n_build_the_review.json.claim_id", "rows": "$n_build_the_review.json.rows", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "drafted_by": "$n_build_the_review.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_denial_review (revenue connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Claim Denial Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Claim Denial Review (workflow form)\"\nSILENT = \"for the billing officer, the rules are silent\"\nDISAGREE = \"for the billing officer, the records disagree\"\nAPPEAL = \"for the billing officer, appeal\"\nCORRECT = \"for the billing officer, correct and resubmit\"\nACCEPT = \"for the billing officer, accept the adjustment\"\nLIMIT_ITEM = \"filing limit\"\nLIMIT_CELL = \"Filing limit\"\nNO_WORDS = \"no words sent\"\nDECIDES = \"The billing officer decides the next step for the claim.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _usd(amount):\n    \"\"\"An amount the system holds as a number, written the way the system's own sentences write it: USD 1,850.00.\"\"\"\n    return \"USD {:,.2f}\".format(float(amount))\n\n\ndef _lines(case):\n    return [m for m in case[\"added_by_the_organisation\"][\"line_measures\"] if m[\"item\"].startswith(\"line \")]\n\n\ndef _proposal(case):\n    \"\"\"Rule 7 of the instructions: the first of the five that holds. None where none holds.\"\"\"\n    lines = _lines(case)\n    standings = [m[\"standing\"] for m in lines]\n    steps = [m[\"facts\"].get(\"step\") for m in lines if m[\"standing\"] == \"records contradict\"]\n    if \"rules silent\" in standings:\n        return SILENT\n    if \"disagree\" in standings:\n        return DISAGREE\n    if \"appeal\" in steps:\n        return APPEAL\n    if \"correct and resubmit\" in steps:\n        return CORRECT\n    denials = [s for s in standings if s != \"paid\"]\n    if denials and all(s == \"records support\" for s in denials):\n        return ACCEPT\n    return None\n\n\ndef _row(line, shows, reason, amount, track, mark):\n    return {\"claim_line\": _plain(line), \"payers_reason\": _plain(reason) or \"-\", \"amount\": _plain(amount) or \"-\",\n            \"track\": _plain(track) or \"-\", \"what_the_records_show\": _plain(shows), \"mark\": mark}\n\n\ndef review_rows(case):\n    \"\"\"One row for each measure the system gives, in its order: each claim line, the filing limit, a flagged patient.\n    What the records show is the system's sentence whole, and the mark is the system's standing.\"\"\"\n    rows = []\n    for m in case[\"added_by_the_organisation\"][\"line_measures\"]:\n        facts = m[\"facts\"]\n        if m[\"item\"] == LIMIT_ITEM:\n            rows.append(_row(LIMIT_CELL, m[\"sentence\"], \"-\", \"-\", \"-\", m[\"standing\"]))\n        elif not m[\"item\"].startswith(\"line \"):\n            rows.append(_row(case[\"added_by_the_organisation\"][\"patient\"][\"id\"], m[\"sentence\"], \"-\", \"-\", \"-\", m[\"standing\"]))\n        elif m[\"standing\"] == \"paid\":\n            rows.append(_row(m[\"item\"], m[\"sentence\"], \"-\", _usd(facts.get(\"paid\") or 0), \"-\", m[\"standing\"]))\n        else:\n            code = facts.get(\"reason_code\")\n            reason = \"%s %s\" % (code, facts.get(\"payer_words\") or NO_WORDS) if code else \"-\"\n            rows.append(_row(m[\"item\"], m[\"sentence\"], reason, facts.get(\"amount_written_out\") or \"-\", facts.get(\"track\") or \"-\",\n                             m[\"standing\"]))\n    return rows\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_organisation\"]\n    patient, payer, response = worked[\"patient\"], worked[\"payer\"], worked[\"latest_claim_response\"]\n    lines = [\"%s: %s %s, %s %s, date of service %s; latest claim response %s of %s, %s.\" % (\n        case[\"id\"], patient[\"id\"], patient[\"name\"], payer[\"id\"], payer[\"name\"], worked[\"service_on_written_out\"],\n        response[\"id\"], response[\"received_on_written_out\"], response[\"outcome\"])]\n    said = []\n    for m in _lines(case):\n        code = m[\"facts\"].get(\"reason_code\")\n        said.append(\"%s%s: %s\" % (m[\"item\"], \", \" + code if code and m[\"standing\"] != \"paid\" else \"\", m[\"standing\"]))\n    limit = [m for m in worked[\"line_measures\"] if m[\"item\"] == LIMIT_ITEM][0]\n    last = (worked[\"filing_limit\"] or {}).get(\"last_date_written_out\")\n    if limit[\"standing\"] == \"in time\":\n        said_limit = \"The filing limit is in time, last date %s.\" % last\n    elif limit[\"standing\"] == \"limit passed\":\n        said_limit = \"The filing limit passed on %s.\" % last\n    else:\n        said_limit = \"No filing limit runs.\"\n    text = \"; \".join(said) + \". \" + said_limit\n    lines.append(text[0].upper() + text[1:])\n    if patient.get(\"flag_kind\"):\n        lines.append(\"Flagged patient: %s %s, %s: %s. The flag changes no proposal.\" % (\n            patient[\"id\"], patient[\"name\"], patient[\"flag_kind\"], patient.get(\"flag_reason\")))\n    settle = [\"%s, where the records disagree\" % m[\"item\"] for m in _lines(case) if m[\"standing\"] == \"disagree\"]\n    settle += [\"%s, where the rules are silent on %s\" % (m[\"item\"], m[\"facts\"].get(\"reason_code\") or \"the reason\")\n               for m in _lines(case) if m[\"standing\"] == \"rules silent\"]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_denial_review, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"claim_id\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The revenue system did not say that the denial review of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k != \"drafted_by\"}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved denial review of %s, version %s, does not hold the review that was built. No reply was \"\n                         \"written. Read the denial reviews saved on the claim before relying on any of them.\"\n                         % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the review is saved as a draft. Nothing was appealed, resubmitted or written off.\" % draft[\"version\"],\n        \"\", \"Draft denial review. For the billing officer. Not issued.\", \"\",\n        \"| # | Claim line | What the records show | Payer's reason | Amount | Track | Mark |\",\n        \"|---|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s | %s |\" % (n, r[\"claim_line\"], r[\"what_the_records_show\"], r[\"payers_reason\"],\n                                                     r[\"amount\"], r[\"track\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_denial_review_case}}\nsaved = {{n_save_denial_review}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_claim
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_claim
+  target: n_get_denial_review_case
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_denial_review_case
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_denial_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_denial_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
