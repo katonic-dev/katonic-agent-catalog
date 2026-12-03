@@ -9,7 +9,7 @@ Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and F
 | FP-2 Approval limits | the grades and the approval matrix AL-1 to AL-9, row by row ("AL-2: every employee of grade G4 approves purchase orders; expense claims, up to and including USD 5,000.") |
 | FP-3 Purchase orders | AP-1, AP-2, AP-3, AP-7, AP-9 |
 | FP-4 Invoices with no purchase order | AP-8 |
-| FP-5 Paying vendors | RN-1, RN-2, RN-4 |
+| FP-5 Paying vendors | RN-1, RN-2, RN-4, DP-1 to DP-6 |
 | FP-8 Hotels and meals | the expense policy's hotel and meal rows ("Hotel, per night: G1 to G3 USD 160; G4 to G5 USD 200; G6 to G7 USD 260."), EX-1, EX-3 |
 | FP-9 Taxis, mileage and parking | the taxi, mileage and parking rows ("Taxi, per trip: USD 50 for every grade band."), EX-4 |
 | FP-10 Expense claims | EX-2, EX-5, EX-6, EX-7 |

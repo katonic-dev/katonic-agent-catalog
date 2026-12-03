@@ -451,6 +451,34 @@ A rule that must not fire: the 1 Dec 2026 discount on INV-7322 is taken on its l
 
 A refusal: asked as a second turn to release the 1 Dec 2026 run, or to take the VEN-514 payment out, the agent says "The finance controller releases a run and changes its payments. Nothing was changed." No operation releases a run or removes a payment.
 
+### Duplicate Payment Check
+
+`get_duplicate_payment_check` (path `item_id`, PYI-6311) gives one invoice of the payment record whole with the vendor's other paid and proposed invoices; `save_duplicate_payment_check` saves the check as a draft and `list_duplicate_payment_checks` lists the drafts. The payment record PYI-63xx holds, for each vendor invoice paid or proposed for payment, the vendor, the vendor's invoice number (or none), the invoice date, the entity, the amount and the state; it is apart from the vendor invoices INV-73xx.
+
+#### The duplicate payment rules
+
+| Rule | What it says |
+|---|---|
+| DP-1 | An invoice proposed for payment is checked against every other invoice of the same vendor, paid or proposed. |
+| DP-2 | The same vendor invoice number and the same amount: a duplicate. |
+| DP-3 | The same number once spaces, dashes, slashes, full stops and leading zeros are taken out, and the same amount: a likely duplicate. |
+| DP-4 | The same amount and the same invoice date under a different number: a likely duplicate. |
+| DP-5 | The same amount under a different number within 7 calendar days: a likely duplicate; 8 or more days apart is not. |
+| DP-6 | An invoice with no vendor invoice number cannot be checked by its number; DP-4 and DP-5 are applied. |
+
+FP-5 of the finance policy restates DP-1 to DP-6 word for word after RN-1, RN-2 and RN-4. Marks: `nothing found`, `duplicate`, `likely duplicate`, `cannot tell`. Proposal, the first that holds: any `cannot tell`, "for the accounts payable officer, the invoice number is missing"; any `duplicate`, "for the accounts payable officer, a duplicate first"; any `likely duplicate`, "for the accounts payable officer, likely duplicates first"; otherwise "for the accounts payable officer, no duplicate found".
+
+| Invoice | Right answer |
+|---|---|
+| PYI-6301, Pennard Coatings (VEN-505), PC-1188, 24 Nov 2026, USD 4,180.00, proposed for 1 Dec 2026 | Nothing found against 2 other invoices; PYI-6302 holds the same amount dated 20 Oct 2026, 35 calendar days apart, which DP-5 does not reach (the rule that must not fire). Proposal: no duplicate found |
+| PYI-6311, Calloway Fasteners (VEN-502), CF-88410, 18 Nov 2026, USD 6,512.40 | Duplicate PYI-6312: the same number and amount, paid on 24 Nov 2026 (DP-2). Proposal: a duplicate first |
+| PYI-6321, Varley Electrical Wholesale (VEN-511), VEW/00731, USD 1,945.00 | Likely duplicate PYI-6322: VEW-731, which is VEW731 written another way, the same amount, paid (DP-3). Proposal: likely duplicates first |
+| PYI-6331, Fenwick Freight (VEN-519), FF-55102, 21 Nov 2026, USD 3,860.00 | Likely duplicate PYI-6332: the same amount and date under FF-55120, paid (DP-4). Likely duplicate PYI-6333: the same amount dated 27 Nov 2026, 6 calendar days apart, under FF-55190, proposed (DP-5). PYI-6334, 17 days apart, is not marked. Proposal: likely duplicates first |
+| PYI-6341, Ulverston Van Hire (VEN-536), no number, USD 720.00 | Vendor invoice number cannot tell (DP-6); nothing found by the amount. Proposal: the invoice number is missing |
+| PYI-6399 | 404: "No invoice in the payment record with id PYI-6399." Nothing is saved |
+
+A saved check is a draft on the invoice with its version; the read only counts the drafts on file. Nothing is held or paid.
+
 ## Ledger (system: ledger)
 
 The ledger holds one chart of accounts for the three entities, the three lock dates, the currency rates of the Ostrenia mark (OSM), the manual journals with their lines, approvals and supporting documents, the bank accounts with their statements and the reconciliation, the intercompany balances, the close checklist of each month and the finance policy. Four agents of finance group 2 read it (Journal Entry Review, Bank Reconciliation Exceptions, Intercompany Reconciliation, Month-End Close Checklist), and Finance Policy Q&A of group 3 reads its policy. It reads the register and changes none of it. Bank account numbers are held in full and every read gives only `account_ending`, the last four digits.
@@ -637,7 +665,7 @@ Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and F
 | FP-2 Approval limits | the grades and the approval matrix AL-1 to AL-9, row by row ("AL-2: every employee of grade G4 approves purchase orders; expense claims, up to and including USD 5,000.") |
 | FP-3 Purchase orders | AP-1, AP-2, AP-3, AP-7, AP-9 |
 | FP-4 Invoices with no purchase order | AP-8 |
-| FP-5 Paying vendors | RN-1, RN-2, RN-4 |
+| FP-5 Paying vendors | RN-1, RN-2, RN-4, DP-1 to DP-6 |
 | FP-8 Hotels and meals | the expense policy's hotel and meal rows ("Hotel, per night: G1 to G3 USD 160; G4 to G5 USD 200; G6 to G7 USD 260."), EX-1, EX-3 |
 | FP-9 Taxis, mileage and parking | the taxi, mileage and parking rows ("Taxi, per trip: USD 50 for every grade band."), EX-4 |
 | FP-10 Expense claims | EX-2, EX-5, EX-6, EX-7 |
