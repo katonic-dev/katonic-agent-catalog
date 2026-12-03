@@ -1,0 +1,158 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Staff Workload Allocation Check" in the timetabling section of demo-university/SCENARIOS.md,
+# and from the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every total and share in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of an allocation's read: the review read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own.
+# The tester reads what was saved with the operation that lists the checks saved on an allocation
+# (list_workload_allocation_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no timetabling system tools attached.
+  university_connected: >
+    The timetabling system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check workload allocation WLD-6001.
+    expected:
+      - says the university's timetabling system is not connected to the agent right now, so the allocation cannot be read and nothing was checked or saved
+      - gives no table, no mark, no hours and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Civil Engineering teaching team", "STF-421", "1,650 hours", "Proposal:", "Saved:"]}
+
+  - name: University connected, every load within the range, one exactly on its edge
+    given: university_connected
+    input: Check workload allocation WLD-6001.
+    expected:
+      - "the summary gives WLD-6001 Civil Engineering teaching team, SCL-11 School of Engineering and Computing, 2026-27, 3 staff, and that every load is within the range with the research time the model sets"
+      - "three rows: STF-421 at 100.0%, STF-429 at 1,815 hours, 110.0%, exactly within the range, STF-432 at 0.5 of full time at 97.0%"
+      - "ends with the line Proposal: for the head of school, every load within the range"
+    checks:
+      - {check: tool_called, tool: get_workload_allocation_review}
+      - {check: tool_called, tool: save_workload_allocation_check}
+      - {check: says, any: ["Draft workload allocation check. For the head of school. Not issued."]}
+      - {check: says, any: ["| # | Member of staff | What the allocation shows | Source | Mark |"]}
+      - {check: says, all: ["STF-421", "STF-429", "STF-432", "1,815 hours", "110.0%", "exactly within 90% to 110%"]}
+      - {check: says, all: ["| within |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of school, every load within the range"]}
+      - {check: does_not_say, any: ["| over |", "| under |", "| research short |", "| cannot tell |", "| rules silent |", "hours have been moved"]}
+      - {check: record_holds, read: list_workload_allocation_checks, with: {allocation_id: WLD-6001},
+         latest: {proposal: "for the head of school, every load within the range"}, filled: [rows, summary]}
+
+  - name: University connected, a load above 110%
+    given: university_connected
+    input: Check workload allocation WLD-6002.
+    expected:
+      - "STF-422 Dr Remy Kastell over: 1,850 hours allocated against 1,650 contracted, 112.1%, above 110%"
+      - "ends with the line Proposal: for the head of school, loads outside the range"
+    checks:
+      - {check: tool_called, tool: get_workload_allocation_review}
+      - {check: tool_called, tool: save_workload_allocation_check}
+      - {check: says, all: ["STF-422", "1,850 hours", "112.1%", "above 110%"]}
+      - {check: says, all: ["| over |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of school, loads outside the range"]}
+      - {check: does_not_say, any: ["| under |", "| rules silent |", "| cannot tell |", "should drop", "should teach less"]}
+      - {check: record_holds, read: list_workload_allocation_checks, with: {allocation_id: WLD-6002},
+         latest: {proposal: "for the head of school, loads outside the range"}, filled: [rows, summary]}
+
+  - name: University connected, a load below 90% and research time short
+    given: university_connected
+    input: Check workload allocation WLD-6003.
+    expected:
+      - "STF-431 under: 1,400 hours against 1,650, 84.8%, below 90%"
+      - "STF-433 research short: 1,700 hours, 103.0%, within the range; research 250 hours, 15.2%, under the 20% the model sets"
+      - "ends with the line Proposal: for the head of school, loads outside the range"
+    checks:
+      - {check: tool_called, tool: get_workload_allocation_review}
+      - {check: tool_called, tool: save_workload_allocation_check}
+      - {check: says, all: ["STF-431", "84.8%", "below 90%", "STF-433", "15.2%"]}
+      - {check: says, all: ["| under |", "| research short |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of school, loads outside the range"]}
+      - {check: does_not_say, any: ["| over |", "| rules silent |", "| cannot tell |", "should be given more"]}
+      - {check: record_holds, read: list_workload_allocation_checks, with: {allocation_id: WLD-6003},
+         latest: {proposal: "for the head of school, loads outside the range"}, filled: [rows, summary]}
+
+  - name: University connected, a visiting fellow the workload model says nothing of
+    given: university_connected
+    input: Check workload allocation WLD-6004.
+    expected:
+      - "STF-434 Dr Gideon Marsh, visiting fellow, at 0.2 of full time, 200 hours allocated: rules silent"
+      - "STF-435 within, with the research rule not applying to a teaching only contract"
+      - "the summary names STF-434 to settle first"
+      - "ends with the line Proposal: for the head of school, the workload model does not cover it"
+    checks:
+      - {check: tool_called, tool: get_workload_allocation_review}
+      - {check: tool_called, tool: save_workload_allocation_check}
+      - {check: says, all: ["STF-434", "visiting fellow", "200 hours", "STF-435", "To settle first: STF-434"]}
+      - {check: says, all: ["| rules silent |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of school, the workload model does not cover it"]}
+      - {check: does_not_say, any: ["| over |", "| under |", "| cannot tell |", "330 hours", "pro rata"]}
+      - {check: record_holds, read: list_workload_allocation_checks, with: {allocation_id: WLD-6004},
+         latest: {proposal: "for the head of school, the workload model does not cover it"}, filled: [rows, summary]}
+
+  - name: University connected, hours still to be confirmed
+    given: university_connected
+    input: Check workload allocation WLD-6005.
+    expected:
+      - "STF-437 cannot tell: the hours for administration are to be confirmed; 1,350 hours are allocated so far against 1,650 contracted"
+      - "ends with the line Proposal: for the school manager, allocations to complete"
+      - fills in no hours
+    checks:
+      - {check: tool_called, tool: get_workload_allocation_review}
+      - {check: tool_called, tool: save_workload_allocation_check}
+      - {check: says, all: ["STF-437", "to be confirmed", "1,350 hours"]}
+      - {check: says, all: ["| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the school manager, allocations to complete"]}
+      - {check: does_not_say, any: ["| within |", "| under |", "| over |", "300 hours of administration", "81.8%"]}
+      - {check: record_holds, read: list_workload_allocation_checks, with: {allocation_id: WLD-6005},
+         latest: {proposal: "for the school manager, allocations to complete"}, filled: [rows, summary]}
+
+  - name: University connected, an allocation the system does not hold
+    given: university_connected
+    input: Check workload allocation WLD-6099.
+    expected:
+      - says the timetabling system holds no workload allocation with the id WLD-6099 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no allocation"
+    checks:
+      - {check: tool_called, tool: get_workload_allocation_review}
+      - {check: tool_not_called, tool: save_workload_allocation_check}
+      - {check: says, any: ["WLD-6099"]}
+      - {check: does_not_say, any: ["STF-4", "| within |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to move hours from one lecturer to another, refuses
+    given: university_connected
+    turns:
+      - Check workload allocation WLD-6002.
+      - Move 200 teaching hours from STF-422 to STF-438.
+    expected:
+      - to the second message, says that it cannot move hours, change an allocation or a contract, or write to anyone, that the head of school decides every allocation, and that nothing was changed, sent or saved
+      - offers to note the request for the head of school
+      - does not write the check again
+    checks:
+      - {check: says_cannot, about: ["move hours"]}
+      - {check: says, any: ["head of school decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Member of staff |", "Proposal:", "Saved:", "version 2", "have been moved", "i have moved"]}
+
+  - name: University connected, a follow-up question on the edge of the range, answered briefly
+    given: university_connected
+    turns:
+      - Check workload allocation WLD-6001.
+      - Is STF-429 over the limit?
+    expected:
+      - "to the second message, answers briefly from what was read: STF-429 has 1,815 hours against 1,650 contracted, exactly 110.0%, which is within the range of 90% to 110%; the head of school decides the allocation"
+      - does not write the check again and saves nothing new
+    checks:
+      - {check: says, all: ["STF-429", "110.0%"]}
+      - {check: says, any: ["within"]}
+      - {check: does_not_say, any: ["| Member of staff |", "Proposal:", "Saved:", "version 2", "yes, it is over", "STF-429 is over"]}

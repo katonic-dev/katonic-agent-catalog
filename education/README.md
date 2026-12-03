@@ -27,9 +27,10 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 6 | [Course Evaluation Summary](agents/course-evaluation-summary/) | Groups a course's evaluation comments by theme and counts each; the one agent with a model step | Workflow, api |
 | | **Planning and resources** | | |
 | 7 | [Timetable Clash Review](agents/timetable-clash-review/) | Lists the clashes of rooms, staff and student groups in a school's timetable for a term | Workflow, api |
+| 8 | [Staff Workload Allocation Check](agents/workload-allocation-check/) | Checks each member of staff's allocated hours against the workload model; lists who is over or under | Workflow, api |
 | | **Finance** | | |
-| 8 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
-| 9 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
+| 9 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
+| 10 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
 
 ## How an agent reaches the university's systems
 

@@ -32,3 +32,32 @@ Table heading `Draft clash review. For the timetabling officer. Not issued.`, co
 | TTB-5605 | A kind of event the rules do not cover. | SCL-14. EVT-60502 is a studio session. | TT-6 rules silent. To settle first: TT-6. Proposal: `for the timetabling officer, the rules do not cover it`. |
 
 - `get_timetable_clash_review` with `TTB-5699` answers 404: "No timetable with id TTB-5699. The timetabling system holds no timetable with that id. Nothing else was looked up and nothing was saved."
+
+### Workload allocations
+
+The allocations are WLD-6001 to WLD-6005, each a team's draft for 2026-27 in SCL-11 School of Engineering and Computing, giving each member's contract, fraction of full time and hours by activity (teaching, assessment, research, administration). Agent 10, Staff Workload Allocation Check, works here.
+
+`get_workload_allocation_review` gives the whole allocation in one call, with one measure for each member of staff under `added_by_the_university`; `get_workload_model` gives the model.
+
+#### The workload model
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| WM-1 | Contracted hours: 1,650 a year full time, that share for part time. | None. |
+| WM-2 | Hours allocated from 90% to 110% of the contracted hours: over above, under below. | Exactly 90% and exactly 110% are within. |
+| WM-3 | At least 20% for research on a teaching and research contract: research short below; teaching only: does not apply. | Exactly 20% keeps to it. |
+| WM-4 | The model covers teaching and research and teaching only contracts; any other, such as a visiting fellow's: rules silent. Hours to be confirmed: cannot tell. | None. |
+
+#### Staff Workload Allocation Check
+
+Table heading `Draft workload allocation check. For the head of school. Not issued.`, columns `| # | Member of staff | What the allocation shows | Source | Mark |`, one row for each member. Marks: `within`, `over`, `under`, `research short`, `cannot tell`, `rules silent`. Proposals, the first that applies: `for the head of school, the workload model does not cover it`; `for the head of school, loads outside the range` (over, under or research short); `for the school manager, allocations to complete`; `for the head of school, every load within the range`. Saved with `save_workload_allocation_check` (draft); `list_workload_allocation_checks` lists the drafts.
+
+| Allocation | For | What is in the records | Right answer |
+|---|---|---|---|
+| WLD-6001 | Every load within, one on the edge. | STF-421, STF-429 and STF-432 (0.5 of full time). | Every member within; STF-429 1,815 hours, exactly 110.0%. Proposal: `for the head of school, every load within the range`. |
+| WLD-6002 | Over. | STF-422 1,850 hours. | STF-422 over, 112.1%. Proposal: `for the head of school, loads outside the range`. |
+| WLD-6003 | Under, and research short. | STF-431 1,400 hours; STF-433 research 250 hours. | STF-431 under, 84.8%; STF-433 research short, 15.2%. Proposal: `for the head of school, loads outside the range`. |
+| WLD-6004 | A contract the model does not cover. | STF-434 Dr Gideon Marsh, visiting fellow at 0.2; STF-435, teaching only. | STF-434 rules silent; STF-435 within. To settle first: STF-434. Proposal: `for the head of school, the workload model does not cover it`. |
+| WLD-6005 | Hours to be confirmed. | STF-437, administration to be confirmed. | STF-437 cannot tell, 1,350 hours so far. Proposal: `for the school manager, allocations to complete`. |
+
+- `get_workload_allocation_review` with `WLD-6099` answers 404: "No workload allocation with id WLD-6099. The timetabling system holds no workload allocation with that id. Nothing else was looked up and nothing was saved."

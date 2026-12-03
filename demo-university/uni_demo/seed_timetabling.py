@@ -71,14 +71,17 @@ TIMETABLES = [
 
 
 def build_timetabling(today: date) -> dict:
+    from .seed_workload import build_workload
     return {
         "tt_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
         "tt_rooms": {r: {"id": r, "name": n, "capacity": c} for r, (n, c) in ROOMS.items()},
         "tt_groups": {g: {"id": g, "name": n, "size": s} for g, (n, s) in GROUPS.items()},
         "tt_timetables": {t: {"id": t, "school_id": s, "term": "spring term 2027", "status": "draft, not published",
                               "events": events} for t, s, events in TIMETABLES},
+        **build_workload(today),
     }
 
 
 def counts(d: dict) -> dict:
-    return {"draft timetables": len(d.get("tt_timetables", {}))}
+    return {"draft timetables": len(d.get("tt_timetables", {})),
+            "draft workload allocations": len(d.get("tt_workload_allocations", {}))}

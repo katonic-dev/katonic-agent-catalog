@@ -25,7 +25,9 @@ KINDS = ("lecture", "seminar", "laboratory class")
 DAYS = ("day 1", "day 2", "day 3", "day 4", "day 5")  # the days of the teaching week
 
 # The parts of the timetabling system after the timetables, each a module with install(app, ctx).
-PARTS: list = []
+from . import timetabling_workload  # noqa: E402
+
+PARTS: list = [timetabling_workload]
 
 
 def _overlap(a: dict, b: dict) -> bool:
