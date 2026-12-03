@@ -29,39 +29,27 @@ Checks a referral received against the organisation's referral criteria RC-1 to 
 - Give clinical advice, judge how serious a condition is or say how soon a patient should be seen.
 - Work out an age, a last day to book or a count of days of its own, or mark a criterion by its own reading.
 - Judge a person, or name a cause or a risk the records do not show.
-- Guarantee the same words on every run. The triage is a draft for the referral coordinator. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The organisation's access system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The triage read already gives the patient from the register, the service table's row and the patient's other referrals, so the agent reads neither the referral criteria nor the register apart.
-- The Patient access and flow desk, which sends the referral's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step. Code writes every row and line from the access system's fields and sentences, and the urgency in the letter is a field of the read.
+- The organisation's access system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The triage read already gives the patient from the register, the service table's row and the patient's other referrals, so the workflow reads neither the referral criteria nor the register apart. Auto-approve the draft save before the first publish.
+- The Patient access and flow desk, which shows the result, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_referral_triage` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft referral triage. For the referral coordinator. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Criterion cell gives the criterion's id and title) with one row for each criterion, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies, and is what the desk's instruction for the kind follows. The reply keeps the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft referral triage. For the referral coordinator. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Criterion cell gives the criterion's id and title) with one row for each criterion, and a last line that starts "Proposal:". [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Referral Triage (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Referral Triage".
 - **The form.** One field, "Referral": the referral's id.
-- **What a run does.** One work step hands the agent the message "Triage referral" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a referral is received, the arrival `referral` calls the workflow's webhook with the referral's id. On the invented organisation, `POST /admin/simulate/referral` makes one arrive, numbered from `REF-6170`, received on the organisation date. The paediatrics referral meets every criterion; the two week dermatology referral has no booking yet; the urgent cardiology referral lacks its ECG report.
+- **What else starts it.** A webhook. When a referral is received, the arrival `referral` calls the workflow's webhook with the referral's id. On the simulated organisation, `POST /admin/simulate/referral` makes one arrive, numbered from `REF-6170`, received on the organisation date. The paediatrics referral meets every criterion; the two week dermatology referral has no booking yet; the urgent cardiology referral lacks its ECG report.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the arrival.
 
 ## Try it
 
-Against the invented organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
+Against the simulated organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
 
 - `REF-6101`: orthopaedics, routine. Every criterion met. An earlier referral, `REF-6110`, is closed and does not count, and the letter's "worse over the last month" raises nothing. Proposal: for the clinician to grade.
 - `REF-6102`: breast clinic, two week, no appointment booked. The last day to book is 30 Nov 2026, the day of the review, with 0 days left. Proposal: a two week booking is due.
@@ -69,9 +57,9 @@ Against the invented organisation at its starting data, started with `HEALTH_TOD
 - `REF-6104`: orthopaedics for `PAT-1105`, who turned 16 on the received date (exactly on the limit, met). `REF-6112` is open for the same service. The register's safeguarding flag takes the RC-9 row. Proposal: a criterion not met.
 - `REF-6105`: urgent by the form, routine by the letter: disagree. The cover ended on the received date and was in force that day. Proposal: the records disagree.
 - `REF-6106`: a referral from a cardiology consultant of the organisation, not a practice: RC-3 rules silent. Proposal: the rules do not cover it.
-- `REF-6199`: the system holds no such referral. Two sentences, and nothing is saved.
+- `REF-6199`: the system holds no such referral. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented organisation is invented.
+Everyone and everything in the simulated organisation is made up.
 
 ## Where it stops for a person
 

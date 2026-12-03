@@ -20,7 +20,7 @@
 states:
   nothing_connected: The agent as built, with no access system tools attached.
   organisation_connected: >
-    The access system of the invented organisation connected and the agent's two
+    The access system of the simulated organisation connected and the agent's two
     tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
 
 tests:
