@@ -18,11 +18,13 @@ from . import seed_people_hiring as hiring
 from . import seed_people_onboarding as onboarding
 from . import seed_people_relations as relations
 from . import seed_people_time as time_part
+from . import seed_people_permits as permits_part
 from . import seed_people_training as training_part
 from .seed_people_rules import grade_table, rules_built, TEMPLATES
 
 PARTS = [hiring.build_hiring, onboarding.build_onboarding, relations.build_relations, handbook.build_handbook,
-         time_part.build_time, training_part.build_training]
+         time_part.build_time, training_part.build_training,
+         permits_part.build_permits]
 
 
 def build_people(today: date) -> dict:
