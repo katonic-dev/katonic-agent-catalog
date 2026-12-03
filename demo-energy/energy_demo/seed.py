@@ -1,16 +1,17 @@
-"""Builds the whole starting data set. The same company date gives the same data."""
+﻿"""Builds the whole starting data set. The same company date gives the same data."""
 
 from __future__ import annotations
 
 from datetime import date
 
-from . import seed_hydrocarbons, seed_integrity, seed_operations
+from . import seed_hse, seed_hydrocarbons, seed_integrity, seed_operations
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
 SEEDS = {
     "operations": (seed_operations, seed_operations.build_operations),
     "integrity": (seed_integrity, seed_integrity.build_integrity),
     "hydrocarbons": (seed_hydrocarbons, seed_hydrocarbons.build_hydrocarbons),
+    "hse": (seed_hse, seed_hse.build_hse),
 }
 
 

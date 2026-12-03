@@ -1,4 +1,4 @@
-"""MCP doors: asked through a real client, over both transports."""
+﻿"""MCP doors: asked through a real client, over both transports."""
 
 import asyncio
 import json
@@ -16,6 +16,7 @@ READ_CALLS = {
     "operations": ("get_permit", {"permit_id": "PTW-4101"}, "id", "PTW-4101"),
     "integrity": ("get_asset", {"asset_id": "AST-2201"}, "id", "AST-2201"),
     "hydrocarbons": ("get_allocation", {"period": "2026-10"}, "id", "2026-10"),
+    "hse": ("get_submission", {"submission_id": "PQ-6101"}, "id", "PQ-6101"),
 }
 
 
