@@ -1,0 +1,21 @@
+# Customs Hold Summary, Code step 1: the one hold account in the message. The same text as find_account_id in step.py.
+import re
+
+RECORD_ID = r"\bCSA-\d{4}\b"
+NOTHING = "Nothing was summarised or saved."
+
+
+def find_account_id(message):
+    """The one hold account id the message names. The id is taken by one pattern from anywhere in the message, so a bare id, a
+    sentence, "account_id: CSA-6401", "account_id CSA-6401" and the form as JSON all give it. The same id given twice is
+    one id. No id, or two different ids, stops the run."""
+    found = sorted(set(x.upper() for x in re.findall(RECORD_ID, str(message or ""), re.I)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one hold account by its id, for example CSA-6401. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.account_id: read both.
+message = r'''$trigger.message $trigger.account_id'''
+print(find_account_id(message), end="")

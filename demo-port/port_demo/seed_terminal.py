@@ -11,6 +11,8 @@ from . import seed_terminal_calls as calls
 from . import seed_terminal_dg as dg
 from . import seed_terminal_dnd as dnd
 from . import seed_terminal_plan as plan
+from . import seed_terminal_release as release
+from . import seed_terminal_equipment as equipment
 
 
 def build_terminal(today: date) -> dict:
@@ -20,6 +22,8 @@ def build_terminal(today: date) -> dict:
         data["tm_containers"][c["id"]] = c
     data.update(part)
     data.update(plan.build_plans(today, data))
+    data.update(release.build_release(today))
+    data.update(equipment.build_equipment(today))
     return json.loads(json.dumps(data))  # no record shares an object with another, or with the tables above
 
 

@@ -1,0 +1,45 @@
+# The steps of one logistics workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Warehouse Cycle Count Review
+connection: freight
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_count
+    kind: code
+    title: Find the count
+    file: code-step-1-find-the-count.py.txt
+    does: the one cycle count in the message
+    runs: [find_count_id]
+    tail: |
+      # The message reaches the step as $trigger.message, the form's field as $trigger.count_id: read both.
+      message = r'''$trigger.message $trigger.count_id'''
+      print(find_count_id(message), end="")
+  - id: n_get_cycle_count_review
+    kind: tool
+    title: Read the count
+    args: {count_id: $n_find_the_count.result}
+  - id: n_build_the_review
+    kind: code
+    title: Build the review
+    file: code-step-2-build-the-review.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_cycle_count_review}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_count.result"))), end="")
+  - id: n_save_cycle_count_review
+    kind: tool
+    title: Save the draft
+    args: {count_id: $n_find_the_count.result, rows: $n_build_the_review.json.rows, proposal: $n_build_the_review.json.proposal, summary: $n_build_the_review.json.summary, drafted_by: $n_build_the_review.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_cycle_count_review}}
+      saved = {{n_save_cycle_count_review}}
+      print(render_reply(case, saved), end="")

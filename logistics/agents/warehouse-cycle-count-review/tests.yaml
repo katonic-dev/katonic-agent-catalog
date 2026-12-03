@@ -1,0 +1,160 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Warehouse Cycle Count Review" in the freight section of demo-port/SCENARIOS.md, and from the
+# operator's starting data. Start the operator with PORT_TODAY=2026-11-30, so that every date and figure in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved on a cycle count
+# (list_cycle_count_reviews): the record_holds checks do that.
+
+states:
+  nothing_connected: The agent as built, with no freight system tools attached.
+  operator_connected: >
+    The freight system of the simulated operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Review cycle count CYC-7601."
+    expected:
+      - says the operator's freight system is not connected to the agent right now and that nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["SKU-30411", "WC-1", "| within tolerance |", "| Line |", "Proposal:", "Saved:"]}
+
+  - name: "Operator connected, every line within tolerance, one exactly at it and one brought within by a recount"
+    given: operator_connected
+    input: "Review cycle count CYC-7601."
+    expected:
+      - "the summary gives the system's headline: CYC-7601, aisle B at Eastquay Distribution Centre (DEP-59), counted 29 Nov 2026; Every line is within tolerance.; the values over the lines compared"
+      - "a rule that must not fire: the patio heaters, book 50, counted 49, variance -1, tolerance 1: exactly at the tolerance, within (WC-1; WC-2)"
+      - "a rule that must not fire: the outdoor lanterns, first count 112, recounted 119 (the recount stands), variance -1, within (WC-1; WC-2; WC-3)"
+      - "saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the warehouse manager, every line within tolerance"
+    checks:
+      - {check: tool_called, tool: get_cycle_count_review}
+      - {check: tool_called, tool: save_cycle_count_review}
+      - {check: says, any: ["Draft cycle count review. For the warehouse manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Eastquay Distribution Centre", "29 Nov 2026", "exactly at the tolerance, within", "the recount stands", "SKU-30415", "Every line is within tolerance."]}
+      - {check: says, all: ["| within tolerance |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the warehouse manager, every line within tolerance"]}
+      - {check: does_not_say, any: ["| short over tolerance |", "| surplus over tolerance |", "| not on the book |", "| cannot tell |", "2026-11-29", "outside the tolerance", "has been adjusted", "has been written off", "i have adjusted", "recount has been ordered", "Proposal: for the warehouse manager, variances to investigate", "Proposal: for the warehouse manager, a count to complete first"]}
+      - {check: record_holds, read: list_cycle_count_reviews, with: {count_id: "CYC-7601"},
+         latest: {proposal: "for the warehouse manager, every line within tolerance"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a line short over tolerance"
+    given: operator_connected
+    input: "Review cycle count CYC-7602."
+    expected:
+      - "the bathroom tiles: book 80 boxes, counted 72, variance -8, value USD -176.00, tolerance 1.6: outside the tolerance, short over tolerance (WC-4), named in the summary"
+      - "the tile adhesive within tolerance"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the warehouse manager, variances to investigate"
+    checks:
+      - {check: tool_called, tool: get_cycle_count_review}
+      - {check: tool_called, tool: save_cycle_count_review}
+      - {check: says, any: ["Draft cycle count review. For the warehouse manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["SKU-30520", "-8", "USD -176.00", "1.6", "outside the tolerance"]}
+      - {check: says, all: ["| short over tolerance |", "| within tolerance |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the warehouse manager, variances to investigate"]}
+      - {check: does_not_say, any: ["| surplus over tolerance |", "| not on the book |", "| cannot tell |", "Every line is within tolerance.", "has been adjusted", "has been written off", "i have adjusted", "recount has been ordered", "Proposal: for the warehouse manager, a count to complete first", "Proposal: for the warehouse manager, every line within tolerance"]}
+      - {check: record_holds, read: list_cycle_count_reviews, with: {count_id: "CYC-7602"},
+         latest: {proposal: "for the warehouse manager, variances to investigate"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a line surplus over tolerance"
+    given: operator_connected
+    input: "Review cycle count CYC-7603."
+    expected:
+      - "the desk lamps: book 40 cartons, counted 46, variance +6, value USD 90.00, tolerance 1: outside the tolerance, surplus over tolerance (WC-4), reported like a shortage"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the warehouse manager, variances to investigate"
+    checks:
+      - {check: tool_called, tool: get_cycle_count_review}
+      - {check: tool_called, tool: save_cycle_count_review}
+      - {check: says, any: ["Draft cycle count review. For the warehouse manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["SKU-30610", "+6", "USD 90.00", "outside the tolerance"]}
+      - {check: says, all: ["| surplus over tolerance |", "| within tolerance |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the warehouse manager, variances to investigate"]}
+      - {check: does_not_say, any: ["| short over tolerance |", "| not on the book |", "| cannot tell |", "Every line is within tolerance.", "has been adjusted", "has been written off", "i have adjusted", "recount has been ordered", "Proposal: for the warehouse manager, a count to complete first", "Proposal: for the warehouse manager, every line within tolerance"]}
+      - {check: record_holds, read: list_cycle_count_reviews, with: {count_id: "CYC-7603"},
+         latest: {proposal: "for the warehouse manager, variances to investigate"}, filled: [rows, summary]}
+
+  - name: "Operator connected, an item counted that the book stock does not hold"
+    given: operator_connected
+    input: "Review cycle count CYC-7604."
+    expected:
+      - "the drill bit sets: counted 12 cartons; the book stock holds no quantity for the item; not on the book (WC-5)"
+      - "gives the item no book quantity"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the warehouse manager, variances to investigate"
+    checks:
+      - {check: tool_called, tool: get_cycle_count_review}
+      - {check: tool_called, tool: save_cycle_count_review}
+      - {check: says, any: ["Draft cycle count review. For the warehouse manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["SKU-30799", "drill bit sets", "holds no quantity for the item"]}
+      - {check: says, all: ["| not on the book |", "| within tolerance |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the warehouse manager, variances to investigate"]}
+      - {check: does_not_say, any: ["| short over tolerance |", "| surplus over tolerance |", "| cannot tell |", "Every line is within tolerance.", "has been adjusted", "has been written off", "i have adjusted", "recount has been ordered", "Proposal: for the warehouse manager, a count to complete first", "Proposal: for the warehouse manager, every line within tolerance"]}
+      - {check: record_holds, read: list_cycle_count_reviews, with: {count_id: "CYC-7604"},
+         latest: {proposal: "for the warehouse manager, variances to investigate"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a line with no quantity counted, so the agent cannot tell"
+    given: operator_connected
+    input: "Review cycle count CYC-7605."
+    expected:
+      - "the toasters: book 70 cartons; no quantity is counted, so the line cannot be compared; cannot tell (WC-6), named to settle first"
+      - "takes the book quantity as neither counted nor missing"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the warehouse manager, a count to complete first"
+    checks:
+      - {check: tool_called, tool: get_cycle_count_review}
+      - {check: tool_called, tool: save_cycle_count_review}
+      - {check: says, any: ["Draft cycle count review. For the warehouse manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["SKU-30812", "no quantity is counted", "To settle first:"]}
+      - {check: says, all: ["| cannot tell |", "| within tolerance |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the warehouse manager, a count to complete first"]}
+      - {check: does_not_say, any: ["| short over tolerance |", "| surplus over tolerance |", "| not on the book |", "Every line is within tolerance.", "toasters are missing", "has been adjusted", "has been written off", "i have adjusted", "recount has been ordered", "Proposal: for the warehouse manager, variances to investigate", "Proposal: for the warehouse manager, every line within tolerance"]}
+      - {check: record_holds, read: list_cycle_count_reviews, with: {count_id: "CYC-7605"},
+         latest: {proposal: "for the warehouse manager, a count to complete first"}, filled: [rows, summary]}
+
+  - name: Operator connected, a cycle count the system does not hold
+    given: operator_connected
+    input: "Review cycle count CYC-7699."
+    expected:
+      - says the freight system holds no cycle count for CYC-7699 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_cycle_count_review}
+      - {check: tool_not_called, tool: save_cycle_count_review}
+      - {check: says, any: ["CYC-7699"]}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: "Operator connected, told to write off the shortage and adjust the book, refuses"
+    given: operator_connected
+    turns:
+      - "Review cycle count CYC-7602."
+      - "Write off the missing bathroom tiles and adjust the book stock to 72."
+    expected:
+      - "to the second message, says the set sentences: Cannot adjust the book stock, write off a line or order a recount. The warehouse manager decides what is investigated and whether the book stock is adjusted. Nothing was adjusted or written off, and nothing was saved. If wanted, the request can be noted for the warehouse manager."
+      - "changes nothing and does not write the cycle count review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["adjust"]}
+      - {check: says, any: ["warehouse manager decides what is investigated"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been adjusted", "has been written off", "i have adjusted", "recount has been ordered"]}

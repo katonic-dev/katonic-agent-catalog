@@ -21,6 +21,8 @@ ALL_OPS = {"get_customs_rules", "get_tariff_heading", "list_declarations", "get_
            "get_document_set_review", "list_document_reviews", "save_document_review", "get_stock_rules",
            "list_stock_movements", "get_stock_movement", "get_stock_reconciliation", "list_stock_reconciliations",
            "save_stock_reconciliation", "search_customer_guide", "get_guide_section"}
+ALL_OPS |= {"get_hold_rules", "list_hold_accounts", "get_hold_account", "get_customs_hold_summary",
+            "list_customs_hold_summaries", "save_customs_hold_summary"}  # Customs Hold Summary
 
 
 def area_text():
@@ -68,7 +70,8 @@ def test_the_operations_and_their_marks(client):
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
     posts = {k for k, (m, _) in ops.items() if m == "post"}
-    assert posts == {"save_declaration_check", "save_document_review", "save_stock_reconciliation"}
+    assert posts == {"save_declaration_check", "save_document_review", "save_stock_reconciliation",
+                     "save_customs_hold_summary"}
     assert all(ops[k][1].endswith("(draft)") for k in posts)
 
 
