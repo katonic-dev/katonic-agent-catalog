@@ -1,0 +1,25 @@
+# The workflow of this agent, so that the accounts payable officer starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the invoice id from the message and
+# the form, a Tool step reads the invoice in the payment record, Code steps write every row from the payables system's fields and sentences
+# and save the draft. The system already gives every finding, so there is no model step. Written by hand in the plain
+# form of docs/agent-folder-format.md.
+name: Duplicate Payment Check
+agent: duplicate-payment-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one invoice proposed for payment against the vendor's other paid and proposed invoices by the duplicate rules DP-1 to DP-6, saves the check as a draft and returns it for the accounts payable officer at the payables desk.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # the accounts payable officer starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for an invoice proposed for payment
+  schedule: null
+form:
+  - {id: item_id, label: Invoice in the payment record, kind: text, required: true, example: PYI-0000}
+message: "Check invoice {{item_id}} for duplicate payments."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (PYI-6301, PYI-6311, PYI-6321, PYI-6331 and PYI-6341). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on an invoice, and no invoice is held or paid. The draft of PYI-6331 holds two rows marked likely duplicate.
+  - Started once with PYI-6399. The run ends at the step that reads the invoice, with the system's own words, and nothing is saved.
+  - Record how the result reached the payables desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.
+  - The workflow's result is the last Code step's text, word for word.

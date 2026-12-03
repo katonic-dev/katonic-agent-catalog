@@ -1,6 +1,7 @@
 """Payables: purchase orders, goods receipts and vendor invoices with the payables rules AP-1 to AP-9 (Invoice Three-Way
 Match). The other parts register on the same app: vendor bank details and bank change requests (payables_bank), expense
-claims (payables_expenses) and payment runs (payables_runs).
+claims (payables_expenses), payment runs (payables_runs) and the payment record checked for duplicate payments
+(payables_duplicates) and the incoming tax invoices (payables_tax).
 
 For an invoice the system works out, per line, the PO line it names, the quantity received and not yet invoiced, the
 tolerance in whole units, the quantity allowed and any excess in units and in USD (by each record where a goods receipt and
@@ -24,7 +25,7 @@ from ..seed_payables_invoices import AP_RULES, tax_cents, to_cents
 from ..seed_payables_runs import RN_RULES
 from ..seed_registry import (NON_PO_LIST_WORDS, approver_limit, cost_centre_of, covers, employee_of, named, terms_in_words,
                              vendor_of)
-from . import payables_bank, payables_expenses, payables_runs
+from . import payables_bank, payables_duplicates, payables_expenses, payables_runs, payables_tax
 from .payables_shared import (clean_proposal, found, join, long_date, looked_for, measure, money, plural, r2, read_date,
                               received_only, standings_sentence, words)
 
@@ -505,4 +506,6 @@ def build(ctx: Ctx):
     payables_bank.register(app, ctx)
     payables_expenses.register(app, ctx)
     payables_runs.register(app, ctx)
+    payables_duplicates.register(app, ctx)
+    payables_tax.register(app, ctx)
     return app

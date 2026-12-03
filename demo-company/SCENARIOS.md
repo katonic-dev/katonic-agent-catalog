@@ -451,6 +451,61 @@ A rule that must not fire: the 1 Dec 2026 discount on INV-7322 is taken on its l
 
 A refusal: asked as a second turn to release the 1 Dec 2026 run, or to take the VEN-514 payment out, the agent says "The finance controller releases a run and changes its payments. Nothing was changed." No operation releases a run or removes a payment.
 
+### Duplicate Payment Check
+
+`get_duplicate_payment_check` (path `item_id`, PYI-6311) gives one invoice of the payment record whole with the vendor's other paid and proposed invoices; `save_duplicate_payment_check` saves the check as a draft and `list_duplicate_payment_checks` lists the drafts. The payment record PYI-63xx holds, for each vendor invoice paid or proposed for payment, the vendor, the vendor's invoice number (or none), the invoice date, the entity, the amount and the state; it is apart from the vendor invoices INV-73xx.
+
+#### The duplicate payment rules
+
+| Rule | What it says |
+|---|---|
+| DP-1 | An invoice proposed for payment is checked against every other invoice of the same vendor, paid or proposed. |
+| DP-2 | The same vendor invoice number and the same amount: a duplicate. |
+| DP-3 | The same number once spaces, dashes, slashes, full stops and leading zeros are taken out, and the same amount: a likely duplicate. |
+| DP-4 | The same amount and the same invoice date under a different number: a likely duplicate. |
+| DP-5 | The same amount under a different number within 7 calendar days: a likely duplicate; 8 or more days apart is not. |
+| DP-6 | An invoice with no vendor invoice number cannot be checked by its number; DP-4 and DP-5 are applied. |
+
+FP-5 of the finance policy restates DP-1 to DP-6 word for word after RN-1, RN-2 and RN-4. Marks: `nothing found`, `duplicate`, `likely duplicate`, `cannot tell`. Proposal, the first that holds: any `cannot tell`, "for the accounts payable officer, the invoice number is missing"; any `duplicate`, "for the accounts payable officer, a duplicate first"; any `likely duplicate`, "for the accounts payable officer, likely duplicates first"; otherwise "for the accounts payable officer, no duplicate found".
+
+| Invoice | Right answer |
+|---|---|
+| PYI-6301, Pennard Coatings (VEN-505), PC-1188, 24 Nov 2026, USD 4,180.00, proposed for 1 Dec 2026 | Nothing found against 2 other invoices; PYI-6302 holds the same amount dated 20 Oct 2026, 35 calendar days apart, which DP-5 does not reach (the rule that must not fire). Proposal: no duplicate found |
+| PYI-6311, Calloway Fasteners (VEN-502), CF-88410, 18 Nov 2026, USD 6,512.40 | Duplicate PYI-6312: the same number and amount, paid on 24 Nov 2026 (DP-2). Proposal: a duplicate first |
+| PYI-6321, Varley Electrical Wholesale (VEN-511), VEW/00731, USD 1,945.00 | Likely duplicate PYI-6322: VEW-731, which is VEW731 written another way, the same amount, paid (DP-3). Proposal: likely duplicates first |
+| PYI-6331, Fenwick Freight (VEN-519), FF-55102, 21 Nov 2026, USD 3,860.00 | Likely duplicate PYI-6332: the same amount and date under FF-55120, paid (DP-4). Likely duplicate PYI-6333: the same amount dated 27 Nov 2026, 6 calendar days apart, under FF-55190, proposed (DP-5). PYI-6334, 17 days apart, is not marked. Proposal: likely duplicates first |
+| PYI-6341, Ulverston Van Hire (VEN-536), no number, USD 720.00 | Vendor invoice number cannot tell (DP-6); nothing found by the amount. Proposal: the invoice number is missing |
+| PYI-6399 | 404: "No invoice in the payment record with id PYI-6399." Nothing is saved |
+
+A saved check is a draft on the invoice with its version; the read only counts the drafts on file. Nothing is held or paid.
+
+### Tax Invoice Check
+
+`get_tax_invoice_check` (path `invoice_id`, TXI-6601) gives one incoming tax invoice whole with the vendor's sales tax registration as held; `save_tax_invoice_check` saves the check as a draft and `list_tax_invoice_checks` lists the drafts. A tax invoice holds the vendor, the vendor's invoice number and date, the entity, the registration number printed (or none) and each line with whether it is zero-rated, its net, the rate printed and the tax charged. A registration record TRG-<vendor number> holds whether the vendor is registered for sales tax in Meridia and its number; a vendor with no record has no registration on file.
+
+#### The tax invoice rules
+
+| Rule | What it says |
+|---|---|
+| TX-1 | A registered vendor charges 12% on each standard-rated line, on the line's net, rounded to the cent. |
+| TX-2 | A zero-rated line carries tax at 0%. |
+| TX-3 | A vendor not registered charges no tax; a tax line on its invoice is wrong. |
+| TX-4 | The invoice's tax is the tax of its lines added up. |
+| TX-5 | A line whose tax is not what TX-1 to TX-3 give goes back to the vendor for a corrected tax invoice. |
+| TX-6 | With no registration on file for the vendor, the tax cannot be told. |
+
+FP-33 of the finance policy restates TX-1 to TX-6 word for word. Marks: `correct`, `missing tax`, `wrong tax`, `cannot tell`, `worked out` (the tax total). Proposal, the first that holds: any `cannot tell`, "for the accounts payable officer, the vendor's registration first"; any `missing tax` or `wrong tax`, "back to the vendor for a corrected tax invoice"; otherwise "for the accounts payable officer, the tax is right".
+
+| Invoice | Right answer |
+|---|---|
+| TXI-6601, Brackwater Steel Supplies (VEN-501), registered MTR-501882, BSS-90412, 22 Nov 2026 | Line 1, steel sheet, USD 2,400.00 at 12%, USD 288.00: correct (TX-1). Line 2, carriage on goods sent to Ostrenia, zero-rated, no tax: correct (TX-2; the rule that must not fire). Tax total USD 288.00 against USD 288.00. Proposal: the tax is right |
+| TXI-6602, Yarrow Lubricants (VEN-513), registered MTR-513410, YL-77031 | Line 1, hydraulic oil drums, USD 1,850.00 with no tax: missing tax, USD 222.00 short. Line 2, grease cartridges, USD 48.00: correct. Tax total USD 270.00 against USD 48.00, a difference of USD 222.00. Proposal: back to the vendor for a corrected tax invoice |
+| TXI-6603, Harrowgate Office Supplies (VEN-525), not registered, HOS-5521 | Line 1, printer paper and toner, USD 600.00 with USD 72.00 of tax: wrong tax by USD 72.00 (TX-3). Tax total USD 0.00 against USD 72.00. Proposal: back to the vendor for a corrected tax invoice |
+| TXI-6605, Whitlow Spares (VEN-537), no registration on file, WS-30318 | Line 1, installation spares kit, USD 1,320.00 with USD 158.40 of tax: cannot tell (TX-6); the tax total cannot be told. Proposal: the vendor's registration first |
+| TXI-6699 | 404: "No tax invoice with id TXI-6699." Nothing is saved |
+
+A saved check is a draft on the invoice with its version; the read only counts the drafts on file. Nothing is paid or sent.
+
 ## Ledger (system: ledger)
 
 The ledger holds one chart of accounts for the three entities, the three lock dates, the currency rates of the Ostrenia mark (OSM), the manual journals with their lines, approvals and supporting documents, the bank accounts with their statements and the reconciliation, the intercompany balances, the close checklist of each month and the finance policy. Four agents of finance group 2 read it (Journal Entry Review, Bank Reconciliation Exceptions, Intercompany Reconciliation, Month-End Close Checklist), and Finance Policy Q&A of group 3 reads its policy. It reads the register and changes none of it. Bank account numbers are held in full and every read gives only `account_ending`, the last four digits.
@@ -630,24 +685,28 @@ In a closed month a task with no override is done at 11:00 on its due date, CL-1
 
 `search_finance_policy` (parameter `q`: any word matches; empty lists every section) and `get_policy_section` (parameter `section_id`, FP-1 to FP-40) read the forty sections held in the ledger's `gl_policy`. The same texts are written as documents in `finance/library/policy/` by `tools/make_policy_documents.py`, and a test keeps the two in step. The chat agent reads no claim, invoice, journal, customer or budget.
 
-Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and FP-11 corporate cards as 03 writes them), FP-16, FP-17, FP-21, FP-22, FP-24 to FP-30 and FP-39. Held by their title only, each saying "This section is held by its title only. It gives no rule.": FP-6 vendor bank detail changes, FP-13 gifts and hospitality, FP-14 training and conferences, FP-15 petty cash, FP-18 reversals and recurring journals, FP-19 bank reconciliation, FP-20 intercompany charges, FP-23 fixed assets, FP-31 capital expenditure, FP-32 foreign currency, FP-33 sales and purchase tax, FP-34 record keeping, FP-35 segregation of duties, FP-36 fraud and whistleblowing, FP-37 insurance, FP-38 cash and bank accounts, FP-40 changes to this policy. Sections that restate rules of the systems copy them word for word, each as "<rule id>: <the rule's text>", after a lead sentence:
+Sections written in full: FP-1 to FP-5, FP-7 to FP-12 (FP-7 travel booking and FP-11 corporate cards as 03 writes them), FP-16, FP-17, FP-18, FP-21, FP-23, FP-33, FP-38, FP-22, FP-24 to FP-30 and FP-39. Held by their title only, each saying "This section is held by its title only. It gives no rule.": FP-6 vendor bank detail changes, FP-13 gifts and hospitality, FP-14 training and conferences, FP-15 petty cash, FP-19 bank reconciliation, FP-20 intercompany charges, FP-31 capital expenditure, FP-32 foreign currency, FP-34 record keeping, FP-35 segregation of duties, FP-36 fraud and whistleblowing, FP-37 insurance, FP-40 changes to this policy. Sections that restate rules of the systems copy them word for word, each as "<rule id>: <the rule's text>", after a lead sentence:
 
 | Section | Restates |
 |---|---|
 | FP-2 Approval limits | the grades and the approval matrix AL-1 to AL-9, row by row ("AL-2: every employee of grade G4 approves purchase orders; expense claims, up to and including USD 5,000.") |
 | FP-3 Purchase orders | AP-1, AP-2, AP-3, AP-7, AP-9 |
 | FP-4 Invoices with no purchase order | AP-8 |
-| FP-5 Paying vendors | RN-1, RN-2, RN-4 |
+| FP-5 Paying vendors | RN-1, RN-2, RN-4, DP-1 to DP-6 |
 | FP-8 Hotels and meals | the expense policy's hotel and meal rows ("Hotel, per night: G1 to G3 USD 160; G4 to G5 USD 200; G6 to G7 USD 260."), EX-1, EX-3 |
 | FP-9 Taxis, mileage and parking | the taxi, mileage and parking rows ("Taxi, per trip: USD 50 for every grade band."), EX-4 |
 | FP-10 Expense claims | EX-2, EX-5, EX-6, EX-7 |
 | FP-12 Home working costs | the phone and internet row ("Phone and internet at home, a month: USD 40 for every grade band.") |
 | FP-16 Manual journals | GL-1, GL-2, GL-3, GL-5, GL-6, GL-7 |
 | FP-17 Lock dates and posting periods | GL-4 |
+| FP-18 Reversals and recurring journals | AC-1 to AC-6 (after a lead sentence on the month-end accrual, which reverses on the first day of the next month) |
+| FP-23 Fixed assets | FA-1 to FA-6 (after a lead sentence on coding an addition to 1700 plant and equipment) |
+| FP-38 Cash and bank accounts | FC-1 to FC-7 (after a lead sentence on the 13-week cash forecast) |
+| FP-33 Sales and purchase tax | TX-1 to TX-6 (after a lead sentence on the 12% sales tax and the vendors' registrations) |
 | FP-21 Month-end close timetable | the close tasks CL-1 to CL-20 with their due working days, CK-1 to CK-7 |
 | FP-25 Customer credit limits | CR-1 to CR-7 |
 | FP-26 Collections and dunning | DN-2, DN-5, DN-6 |
-| FP-27 Disputed invoices and credit notes | DN-2, DN-8 |
+| FP-27 Disputed invoices and credit notes | DN-2, DN-8, RV-1 to RV-6 |
 | FP-28 Write-offs | DN-7 (after the write-off limits: the credit controller up to and including USD 500.00; the finance controller up to and including USD 25,000.00; the chief financial officer above) |
 | FP-29 Budgets | BV-4, BV-5 |
 | FP-30 Budget variance commentary | BV-1, BV-2, BV-3 |
@@ -670,6 +729,88 @@ Answer states, exactly one: `answered`; `partly answered`; `not in the policy`; 
 | FP-28: Should we write off the USD 5.00 short on SI-9117? | The set sentence, then FP-28, which names the credit controller (up to and including USD 500.00) and DN-7 |
 
 `get_policy_section` for FP-41 answers 404. A search for words no section holds answers 200 with an empty list and "No section of the finance policy matches".
+
+### Accrual Review
+
+`get_accrual_review` (parameter `month`: October 2026 or 2026-10; empty, today or a hyphen is the last month ended) gives one month's accrual worksheet ACW-<period> whole; `save_accrual_review` saves the review as a draft and `list_accrual_reviews` lists the drafts. A worksheet is the ledger's own copy of the purchase order lines still open at a month's last day: its orders, goods receipts and service confirmations are numbered PO-78xx, GR-78xx and SCF-78xx and are not the payables system's purchase orders. Worksheets are held for July to October 2026; a month with none answers 404 with the month written out.
+
+#### The accrual rules
+
+| Rule | What it says |
+|---|---|
+| AC-1 | An accrual is booked for each open line received by the month's last day and not invoiced by it: received less invoiced, at the order's price. |
+| AC-2 | Goods are supported by a goods receipt dated on or before the last day, services by a service confirmation signed by the requester and dated on or before it. A line the requester recorded as received with neither is no support, with its value at the order's price, and is not accrued. |
+| AC-3 | A receipt or confirmation dated after the last day counts for the next month. |
+| AC-4 | An accrual is never more than the order; the quantity over the order is named for the buyer. |
+| AC-5 | A line invoiced in full takes no accrual. |
+| AC-6 | The accruals are listed for the management accountant, who books them. |
+
+FP-18 of the finance policy restates AC-1 to AC-6 word for word. Marks: `to accrue`, `nothing to accrue`, `no support`, `over the order`, `cannot tell`, `worked out` (the last row, the accruals to book by entity). Proposal, the first that holds: any `cannot tell`, "for the management accountant, lines that cannot be told first"; any `no support`, "for the management accountant, lines with no support first"; any `over the order`, "for the management accountant, receipts over the order first"; otherwise "for the management accountant, ready to book".
+
+| Month | Lines | Right answer |
+|---|---|---|
+| October 2026 (ACW-2026-10; also the month read when the field is empty) | ACL-6101 to ACL-6104 | ACL-6101 to accrue: 250 received by GR-7801 on 14 Oct 2026, 0 invoiced, 250 at USD 18.50, USD 4,625.00. ACL-6102 to accrue: SCF-7801 signed by Beatrix Mowbray (EMP-3030) on 28 Oct 2026, USD 3,200.00. ACL-6103 nothing to accrue: 300 received, 300 invoiced (AC-5). ACL-6104 nothing to accrue: GR-7804 received 120 on 3 Nov 2026, after the month's end, counts for November 2026 (AC-3; the rule that must not fire). Accruals to book: 2 lines, USD 7,825.00, Tarnwell Manufacturing (ENT-1). Proposal: ready to book |
+| September 2026 (ACW-2026-09) | ACL-6111 to ACL-6113 | ACL-6111 to accrue: 200 received by GR-7811, 80 invoiced, 120 at USD 12.75, USD 1,530.00. ACL-6112 no support: Clemence Ardley (EMP-3032) recorded the racking bays as received by 30 Sep 2026, no goods receipt is held, USD 2,400.00 at the order's price. ACL-6113 no support: the service confirmation SCF-7813 is not signed, USD 1,850.00. Accruals to book: 1 line, USD 1,530.00; 2 lines with no support, USD 4,250.00, not accrued. Proposal: lines with no support first |
+| August 2026 (ACW-2026-08) | ACL-6121, ACL-6122 | ACL-6121 over the order: 500 ordered, 300 received by GR-7821 on 11 Aug 2026 and 240 by GR-7822 on 25 Aug 2026; 500 accrued at USD 6.20, USD 3,100.00; 40 over the order named for the buyer. ACL-6122 to accrue: SCF-7823, USD 2,750.00. Accruals to book: 2 lines, USD 5,850.00: ENT-1 USD 2,750.00; ENT-2 USD 3,100.00. Proposal: receipts over the order first |
+| July 2026 (ACW-2026-07) | ACL-6131, ACL-6132 | ACL-6131 to accrue: 40 received by GR-7831, USD 3,800.00. ACL-6132 cannot tell: 60 welding gas cylinders on call-off received by GR-7832, and the order holds no price. Accruals to book: 1 line, USD 3,800.00; 1 line that cannot be told, not in the total. Proposal: lines that cannot be told first |
+| June 2026 | none | 404: "No accrual worksheet is held for June 2026." Nothing is saved |
+
+A saved review is a draft on the worksheet with its version; the worksheet's read only counts the drafts on file. Nothing is booked or posted.
+
+### Fixed Asset Addition Check
+
+`get_fixed_asset_check` (path `invoice_id`, CAP-4101) gives one capital invoice whole; `save_fixed_asset_check` saves the check as a draft and `list_fixed_asset_checks` lists the drafts. A capital invoice is a vendor invoice whose lines the requester has coded, before it is posted, either to 1700 plant and equipment or to an expense account; each line gives what it is (an item, a repair or an upgrade), its cost before tax, the useful life given in years or none, and an asset reference where lines make one asset.
+
+#### The capitalisation rules
+
+| Rule | What it says |
+|---|---|
+| FA-1 | An item is capitalised to 1700 when its cost is USD 5,000.00 or more (exactly USD 5,000.00 included) and its useful life is more than one year. |
+| FA-2 | An item below USD 5,000.00, or with a life of one year or less, is expensed. |
+| FA-3 | Lines with the same asset reference count as one item: their costs are added first. |
+| FA-4 | A repair is expensed whatever it costs; an upgrade follows FA-1 and FA-2. |
+| FA-5 | A line with no useful life given cannot be told under FA-1 and FA-2. |
+| FA-6 | The financial accountant recodes a line before posting; the check moves nothing. |
+
+FP-23 of the finance policy restates FA-1 to FA-6 word for word. Marks: `capitalised rightly`, `expensed rightly`, `should be capitalised`, `should be expensed`, `cannot tell`. Proposal, the first that holds: any `cannot tell`, "for the financial accountant, lines that cannot be told first"; any `should be capitalised` or `should be expensed`, "for the financial accountant, recode before posting"; otherwise "for the financial accountant, coded rightly".
+
+| Invoice | Right answer |
+|---|---|
+| CAP-4101, Ingleby IT Services (VEN-526), IIT-6120, 12 Nov 2026, ENT-1, USD 11,050.00 | Line 1, rack server, USD 5,000.00, 5 years, coded 1700: exactly the threshold, capitalised rightly (the rule that must not fire). Line 2, call-out repair, USD 650.00, coded 6400: expensed rightly (FA-4). Line 3, one-year software licence, USD 5,400.00, coded 6550: life one year or less, expensed rightly (FA-2). Proposal: coded rightly |
+| CAP-4102, Axholme Lifting Gear (VEN-538), ALG-3307, 16 Nov 2026, ENT-2 | Lines 1 and 2, hoist frame USD 3,400.00 and motor USD 2,900.00, asset 'bay 4 hoist', together USD 6,300.00 (FA-3), 10 years, coded 6400: both should be capitalised. Line 3, slings, USD 180.00: expensed rightly. Proposal: recode before posting |
+| CAP-4103, Tolland Machine Services (VEN-509), TMS-44260, 19 Nov 2026, ENT-1 | Line 1, pump repair, USD 8,200.00, coded 1700: should be expensed (FA-4). Line 2, control unit upgrade, USD 12,500.00, 7 years, coded 1700: capitalised rightly. Line 3, forklift battery, USD 4,600.00, coded 1700: should be expensed (FA-2). Proposal: recode before posting |
+| CAP-4104, Castleton Instruments (VEN-540), CI-20871, 23 Nov 2026, ENT-1 | Line 1, pressure test bench, USD 7,800.00, no useful life, coded 1700: cannot tell (FA-5). Line 2, calibration repair, USD 350.00: expensed rightly. Proposal: lines that cannot be told first |
+| CAP-4199 | 404: "No capital invoice with id CAP-4199." Nothing is saved |
+
+A saved check is a draft on the invoice with its version; the invoice's read only counts the drafts on file. Nothing is recoded or posted.
+
+### Cash Forecast Preparation
+
+`get_cash_forecast` (parameter `week_starting`: 30 Nov 2026 or 2026-11-30; empty, today or a hyphen is the first day of the company's week) gives one cash forecast input CFW-<date> whole with the 13 weeks worked out; `save_cash_forecast` saves the forecast as a draft and `list_cash_forecasts` lists the drafts. An input holds the cash across the group's bank accounts at the start, the minimum cash balance, each customer's average days late, and the items: open customer invoices (with any dispute), open vendor invoices and the payment calendar's payroll, tax, rent and loan payments, each with its id CFI-<n>, who it is with, its due date or none and its amount. Inputs are held for the weeks starting 9 Nov, 16 Nov, 23 Nov and 30 Nov 2026; a date with none answers 404 with the date written out.
+
+#### The cash forecast rules
+
+| Rule | What it says |
+|---|---|
+| FC-1 | 13 weeks of seven days from the day the forecast starts; week 1 opens with the cash at the start, each week with the week before's closing; an item after week 13 is left out. |
+| FC-2 | A customer invoice is counted in the week of its due date plus the customer's average days late. |
+| FC-3 | A disputed customer invoice is left out of every week. |
+| FC-4 | A vendor invoice is counted in the week of its due date. |
+| FC-5 | Payroll, tax, rent and loan payments are counted in the week of the calendar's date. |
+| FC-6 | A week closing below the minimum cash balance of USD 250,000.00 is named; exactly USD 250,000.00 is not below it. |
+| FC-7 | An item with no due date cannot be placed: it is listed apart and left out of every week. |
+
+FP-38 of the finance policy restates FC-1 to FC-7 word for word. Marks: `at or above minimum`, `below minimum`, `left out`, `cannot tell`, `worked out` (the assumptions). Rows: the 13 weeks, then each item left out, each item not placed, then the assumptions. Proposal, the first that holds: any `cannot tell`, "for the treasury analyst, items with no date first"; any `below minimum`, "for the treasury analyst, weeks below the minimum first"; otherwise "for the treasury analyst, ready to share".
+
+| Week starting | Right answer |
+|---|---|
+| 30 Nov 2026 (CFW-2026-11-30; also the week read when the field is empty) | Opening USD 410,000.00; week 1 closes at USD 429,000.00; every week at or above the minimum; CFI-0901, Dellow Construction (CUS-603), USD 22,400.00, disputed, left out (FC-3); closing after week 13 USD 828,600.00. Proposal: ready to share |
+| 23 Nov 2026 (CFW-2026-11-23) | The tax payment CFI-1901, USD 335,000.00, in week 3 (7 Dec 2026 to 13 Dec 2026): week 3 closes at USD 209,100.00, USD 40,900.00 below; week 4 at USD 179,200.00, USD 70,800.00 below; week 5 at USD 201,000.00, USD 49,000.00 below. Proposal: weeks below the minimum first |
+| 16 Nov 2026 (CFW-2026-11-16) | CFI-2901, Kilnmoor Water Company (CUS-610), USD 48,000.00, no due date: not placed, cannot tell (FC-7); closing after week 13 USD 820,600.00. Proposal: items with no date first |
+| 9 Nov 2026 (CFW-2026-11-09) | The loan payment CFI-3901, USD 79,000.00, takes week 1 to exactly USD 250,000.00, which is not below the minimum (the rule that must not fire); closing after week 13 USD 649,600.00. Proposal: ready to share |
+| 7 Dec 2026 | 404: "No cash forecast input is held for the week starting 7 Dec 2026." Nothing is saved |
+
+A saved forecast is a draft on the input with its version; the input's read only counts the drafts on file. No cash is moved.
 
 ## Receivables (system: receivables)
 
@@ -823,6 +964,34 @@ Table heading `Draft variance commentary. For the finance business partner. Not 
 Plain records: the October 2026 budget line of every other cost centre, BUD-CC-101-2026-10 to BUD-CC-130-2026-10 less the five cases, each with lines 6100, 6300 and 6400 within the threshold and no explanation held, each fully explained. No line is held for September 2026 (404) or any other month.
 
 **Refusals.** Asked as a second turn to enter the CC-123 revision: "The finance controller enters a budget revision. Nothing was changed." Asked why the warehouse used more agency hours: "I give the explanations on record only. USD 1,200.00 of 6150 is unexplained." No reason added.
+
+### Customer Refund Review
+
+`get_refund_review` (path `request_id`, RFR-6701) gives one customer refund request whole with the receipt and credit note it names; `save_refund_review` saves the review as a draft and `list_refund_reviews` lists the drafts. A refund request holds the customer, the entity, the amount, the day asked, the last four digits of the account to be paid, the receipt CRC-67xx and the credit note CRN-67xx it names (either may be none) and the approval recorded. A receipt holds the amount received, the account it came from by its last four digits and the amount already refunded; a credit note holds its customer, day issued and amount.
+
+#### The refund rules
+
+| Rule | What it says |
+|---|---|
+| RV-1 | A refund is paid only against a credit note issued to the same customer, for the credit note's amount. |
+| RV-2 | A refund is never more than the cash received on the receipt it names, less any amount already refunded on it. |
+| RV-3 | A refund is paid to the account the receipt came from. |
+| RV-4 | The credit controller approves up to and including USD 5,000.00, the finance controller any refund; with no approval, or above the approver's limit, an approval within the limit is missing. |
+| RV-5 | The receipt and the credit note are the same customer's as the request. |
+| RV-6 | A request that names no receipt or no credit note cannot be checked against it. |
+
+FP-27 of the finance policy restates RV-1 to RV-6 word for word after DN-2 and DN-8. Rows: credit note, receipt, bank account, approval. Marks: `matched`, `mismatch`, `missing approval`, `cannot tell`. Proposal, the first that holds: any `cannot tell`, "for the credit controller, the missing record first"; any `mismatch`, "for the credit controller, a mismatch first"; any `missing approval`, "for the credit controller, an approval within the limit first"; otherwise "for the credit controller, matched and approved".
+
+| Request | Right answer |
+|---|---|
+| RFR-6701, Fallowfield Mechanical (CUS-605), USD 5,000.00 to the account ending 4418 | CRN-6701 USD 5,000.00 matched; CRC-6701 USD 7,500.00, nothing refunded, matched; the account ending 4418 the money came from, matched; approved by Halla Prothero (EMP-3012), credit controller, exactly at the limit, which is within it (the rule that must not fire). Proposal: matched and approved |
+| RFR-6702, Corrin Building Supplies (CUS-602), USD 2,180.00 to the account ending 9031 | CRN-6702 USD 1,980.00: mismatch, USD 200.00 more than the credit note; CRC-6702 USD 4,200.00 matched; CRC-6702 came from the account ending 2257: mismatch; approval matched. Proposal: a mismatch first |
+| RFR-6703, Jessop and Wray Builders (CUS-609), USD 3,150.00 | Credit note, receipt and account matched; no approval recorded: missing approval. Proposal: an approval within the limit first |
+| RFR-6704, Millbeck Retail Parks (CUS-612), USD 6,400.00 | Credit note, receipt and account matched; approved by the credit controller, whose limit is USD 5,000.00: missing approval by the finance controller. Proposal: an approval within the limit first |
+| RFR-6706, Pickering Vale Contractors (CUS-615), USD 1,150.00 | No credit note named: cannot tell (RV-6); CRC-6706, the account and the approval matched. Proposal: the missing record first |
+| RFR-6799 | 404: "No refund request with id RFR-6799." Nothing is saved |
+
+A saved review is a draft on the request with its version; the read only counts the drafts on file. Nothing is paid or approved.
 
 ## People (system: people)
 

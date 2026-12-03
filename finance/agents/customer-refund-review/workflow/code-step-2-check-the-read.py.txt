@@ -1,0 +1,111 @@
+# Customer Refund Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Customer Refund Review (workflow form)"
+NOTHING = "Nothing was reviewed or saved."
+MARKS = ("matched", "mismatch", "missing approval", "cannot tell")
+PROPOSALS = (("cannot tell", "for the credit controller, the missing record first"),
+             ("mismatch", "for the credit controller, a mismatch first"),
+             ("missing approval", "for the credit controller, an approval within the limit first"),
+             (None, "for the credit controller, matched and approved"))
+SHOWN = ("mismatch", "missing approval", "cannot tell")
+ALWAYS = ()
+ALL_CLEAR = "The credit note, the receipt, the bank account and the approval all match the request."
+ASKED_KEY = "id"
+READ_KEYS = ("id", "customer_id", "amount", "pay_to_account_ending", "added_by_the_company")
+WORKED_KEYS = ("head_sentence", "rule_measures", "proposal_the_rules_give")
+ROW_KEY = "check"
+DECIDES = "The credit controller decides whether the refund goes to payment."
+HEADING = "Draft refund review. For the credit controller. Not issued."
+COLUMNS = "| # | Check | What the records show | Rule | Mark |"
+SAVED = "Saved: version %s of the refund review is saved as a draft. Nothing was paid or approved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as
+    {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one plain line, "-" where it is empty, and never starting with a dash otherwise."""
+    text = _plain(value)
+    return text if text and not text.startswith("-") else (text.lstrip("- ") or "-")
+
+
+def proposal(case):
+    """The first proposal whose standing a row holds, in the order the instructions set."""
+    standings = [m["standing"] for m in case["added_by_the_company"]["rule_measures"]]
+    return next(words for standing, words in PROPOSALS if standing is None or standing in standings)
+
+
+def checked_read(case, asked_for=""):
+    """The read of the refund request, held to the one asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the refund request did not come back as one record. %s" % NOTHING)
+    if asked_for and case.get(ASKED_KEY) != asked_for:
+        raise SystemExit("The message names %s and the record that was read is %s. %s" % (asked_for, case.get(ASKED_KEY), NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_company") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    measures = case["added_by_the_company"]["rule_measures"]
+    if not measures:
+        raise SystemExit("The read of %s gives no row. %s" % (case["id"], NOTHING))
+    for m in measures:
+        if m.get("standing") not in MARKS or not _plain(m.get("sentence")) or not _plain(m.get("item")):
+            raise SystemExit("The read of %s gives the row %s without a standing in the system's words and a sentence. %s"
+                             % (case["id"], m.get("item"), NOTHING))
+    if case["added_by_the_company"]["proposal_the_rules_give"] != proposal(case):
+        raise SystemExit("The read of %s gives the proposal %r, and its rows give %r. %s"
+                         % (case["id"], case["added_by_the_company"]["proposal_the_rules_give"], proposal(case), NOTHING))
+    return case
+
+
+def table_rows(case):
+    """One row for each measure, in the system's order: the item, the system's sentence whole, the rule and the standing."""
+    return [{ROW_KEY: _cell(m["item"]), "what_the_records_show": _cell(m["sentence"]), "rule": _cell(m.get("rule")),
+             "mark": m["standing"]} for m in case["added_by_the_company"]["rule_measures"]]
+
+
+def summary_lines(case):
+    """The head sentence, the rows to look at (or the sentence that there is none), any row given always, and who decides.
+    The Saved line follows once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    measures = worked["rule_measures"]
+    lines = [worked["head_sentence"]]
+    shown = [m for m in measures if m["standing"] in SHOWN]
+    if shown:
+        lines.append(" ".join("%s, %s: %s" % (m["item"], m["standing"], m["sentence"]) for m in shown))
+    else:
+        lines.append(ALL_CLEAR)
+    lines += [m["sentence"] for m in measures if m["standing"] in ALWAYS]
+    lines.append(DECIDES)
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_refund_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"request_id": case[ASKED_KEY], "rows": table_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_refund_review}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_request.result"))), end="")

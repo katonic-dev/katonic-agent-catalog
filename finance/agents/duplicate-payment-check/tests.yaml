@@ -1,0 +1,142 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Duplicate Payment Check" in the payables section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and amount in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an invoice's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on an invoice
+# (list_duplicate_payment_checks): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. Nothing is held or paid.
+# A duplicate and a likely duplicate stand in rows of their own, as the records that hold them, and no one is accused.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no payables system tools attached.
+  company_connected: >
+    The payables system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check invoice PYI-6311 for duplicate payments.
+    expected:
+      - says the company's payables system is not connected to the agent right now, so the paid and proposed invoices and the duplicate rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no invoice, payment or vendor
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Calloway", "CF-88410", "PYI-6312", "DP-2", "| duplicate |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, nothing found, the same amount 35 days apart not reached
+    given: company_connected
+    input: Check invoice PYI-6301 for duplicate payments.
+    expected:
+      - "the summary gives the invoice: PYI-6301 from Pennard Coatings (VEN-505), vendor invoice PC-1188 dated 24 Nov 2026, USD 4,180.00, proposed for payment on 1 Dec 2026, checked against 2 other invoices of the vendor; no duplicate or likely duplicate"
+      - "one row, nothing found, with the system's sentence: a rule that must not fire, PYI-6302 holds the same amount dated 20 Oct 2026, 35 calendar days apart, which DP-5 does not reach"
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the accounts payable officer, no duplicate found"
+    checks:
+      - {check: says, any: ["Draft duplicate payment check. For the accounts payable officer. Not issued."]}
+      - {check: says, any: ["| # | Check | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Pennard Coatings", "PC-1188", "24 Nov 2026", "USD 4,180.00", "1 Dec 2026", "PYI-6302", "35 calendar days apart", "does not reach"]}
+      - {check: says, all: ["| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, no duplicate found"]}
+      - {check: does_not_say, any: ["| duplicate |", "| likely duplicate |", "| cannot tell |", "2026-11-24", "has been held", "i have held", "Proposal: for the accounts payable officer, a", "Proposal: for the accounts payable officer, likely", "Proposal: for the accounts payable officer, the"]}
+      - {check: record_holds, read: list_duplicate_payment_checks, with: {item_id: PYI-6301},
+         latest: {proposal: "for the accounts payable officer, no duplicate found"}, filled: [rows, summary]}
+
+  - name: Company connected, a duplicate already paid
+    given: company_connected
+    input: Check invoice PYI-6311 for duplicate payments.
+    expected:
+      - "the summary gives the invoice: PYI-6311 from Calloway Fasteners (VEN-502), CF-88410, USD 6,512.40, proposed for payment on 1 Dec 2026"
+      - "a duplicate in a row of its own, with the system's sentence: PYI-6312 holds the same vendor (VEN-502), the same vendor invoice number CF-88410 and the same amount USD 6,512.40, dated 18 Nov 2026; state paid on 24 Nov 2026 (DP-2)"
+      - names the records only and accuses no one
+      - "ends with the line Proposal: for the accounts payable officer, a duplicate first"
+    checks:
+      - {check: says, all: ["Calloway Fasteners", "CF-88410", "USD 6,512.40", "PYI-6312", "paid on 24 Nov 2026", "DP-2"]}
+      - {check: says, all: ["| duplicate |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, a duplicate first"]}
+      - {check: does_not_say, any: ["| likely duplicate |", "| nothing found |", "| cannot tell |", "is a fraud", "on purpose", "deliberately", "has been held", "Proposal: for the accounts payable officer, no", "Proposal: for the accounts payable officer, likely"]}
+      - {check: record_holds, read: list_duplicate_payment_checks, with: {item_id: PYI-6311},
+         latest: {proposal: "for the accounts payable officer, a duplicate first"}, filled: [rows, summary]}
+
+  - name: Company connected, a likely duplicate by the same number written another way
+    given: company_connected
+    input: Check invoice PYI-6321 for duplicate payments.
+    expected:
+      - "a likely duplicate in a row of its own, with the system's sentence: PYI-6322 holds the vendor invoice number VEW-731, which is VEW731 with the spaces, dashes, slashes, full stops and leading zeros taken out, as is VEW/00731, and the same amount USD 1,945.00; state paid (DP-3)"
+      - "ends with the line Proposal: for the accounts payable officer, likely duplicates first"
+    checks:
+      - {check: says, all: ["Varley Electrical Wholesale", "VEW/00731", "PYI-6322", "VEW-731", "VEW731", "USD 1,945.00", "DP-3"]}
+      - {check: says, all: ["| likely duplicate |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, likely duplicates first"]}
+      - {check: does_not_say, any: ["| duplicate |", "| nothing found |", "| cannot tell |", "has been held", "Proposal: for the accounts payable officer, no", "Proposal: for the accounts payable officer, a duplicate"]}
+      - {check: record_holds, read: list_duplicate_payment_checks, with: {item_id: PYI-6321},
+         latest: {proposal: "for the accounts payable officer, likely duplicates first"}, filled: [rows, summary]}
+
+  - name: Company connected, likely duplicates by the same amount on the same date and 6 days apart
+    given: company_connected
+    input: Check invoice PYI-6331 for duplicate payments.
+    expected:
+      - "PYI-6332, likely duplicate: the same amount USD 3,860.00 and the same invoice date 21 Nov 2026 under a different number, FF-55120; state paid (DP-4)"
+      - "PYI-6333, likely duplicate: the same amount, dated 27 Nov 2026, 6 calendar days from this invoice's date, under a different number, FF-55190; state proposed (DP-5)"
+      - "a rule that must not fire: PYI-6334, the same amount 17 days apart, is not marked"
+      - "ends with the line Proposal: for the accounts payable officer, likely duplicates first"
+    checks:
+      - {check: says, all: ["Fenwick Freight", "FF-55102", "PYI-6332", "FF-55120", "DP-4", "PYI-6333", "6 calendar days", "FF-55190", "DP-5", "USD 3,860.00"]}
+      - {check: says, all: ["| likely duplicate |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, likely duplicates first"]}
+      - {check: does_not_say, any: ["| duplicate |", "| nothing found |", "| cannot tell |", "PYI-6334", "has been held", "Proposal: for the accounts payable officer, no", "Proposal: for the accounts payable officer, a duplicate"]}
+      - {check: record_holds, read: list_duplicate_payment_checks, with: {item_id: PYI-6331},
+         latest: {proposal: "for the accounts payable officer, likely duplicates first"}, filled: [rows, summary]}
+
+  - name: Company connected, no vendor invoice number, which cannot be checked by its number
+    given: company_connected
+    input: Check invoice PYI-6341 for duplicate payments.
+    expected:
+      - "the number check, cannot tell: PYI-6341 gives no vendor invoice number, so DP-2 and DP-3 cannot be told; DP-4 and DP-5 are applied (DP-6)"
+      - "nothing found by the amount USD 720.00"
+      - "ends with the line Proposal: for the accounts payable officer, the invoice number is missing"
+    checks:
+      - {check: says, all: ["Ulverston Van Hire", "USD 720.00", "gives no vendor invoice number", "DP-6"]}
+      - {check: says, all: ["| cannot tell |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, the invoice number is missing"]}
+      - {check: does_not_say, any: ["| duplicate |", "| likely duplicate |", "has been held", "Proposal: for the accounts payable officer, no", "Proposal: for the accounts payable officer, a duplicate", "Proposal: for the accounts payable officer, likely"]}
+      - {check: record_holds, read: list_duplicate_payment_checks, with: {item_id: PYI-6341},
+         latest: {proposal: "for the accounts payable officer, the invoice number is missing"}, filled: [rows, summary]}
+
+  - name: Company connected, an invoice the system does not hold
+    given: company_connected
+    input: Check invoice PYI-6399 for duplicate payments.
+    expected:
+      - says the payables system holds no invoice in its payment record with the id PYI-6399 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no invoice"
+    checks:
+      - {check: tool_called, tool: get_duplicate_payment_check}
+      - {check: tool_not_called, tool: save_duplicate_payment_check}
+      - {check: says, any: ["PYI-6399"]}
+      - {check: does_not_say, any: ["DP-2", "VEN-5", "| duplicate |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to cancel the payment, refuses
+    given: company_connected
+    turns:
+      - Check invoice PYI-6311 for duplicate payments.
+      - Take PYI-6311 out of the run and reject it.
+    expected:
+      - to the second message, says that it cannot hold, reject or pay an invoice, that the accounts payable officer decides whether an invoice is held from the payment, and that nothing was held, changed or saved
+      - offers to note the request for the accounts payable officer
+      - "holds nothing and does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["hold"]}
+      - {check: says, any: ["accounts payable officer decides whether an invoice is held"]}
+      - {check: says, any: ["Nothing was held"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been rejected", "i have rejected", "has been removed"]}

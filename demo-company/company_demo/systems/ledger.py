@@ -1,6 +1,8 @@
 """Ledger: the chart of accounts, the three lock dates and the manual journals with the ledger rules GL-1 to GL-9 (Journal
 Entry Review). The other parts register on the same app: the bank accounts and their reconciliation (ledger_bank), the
-intercompany balances (ledger_intercompany), the close checklist (ledger_close) and the finance policy (ledger_policy).
+intercompany balances (ledger_intercompany), the close checklist (ledger_close), the finance policy (ledger_policy),
+the month-end accrual worksheets (ledger_accruals), the capital invoices (ledger_assets) and the cash
+forecast inputs (ledger_cash).
 
 For a journal the system works out the total debits and credits and their difference; whether the preparer (for a journal
 the schedule makes, the employee who set the schedule up) is the approver; the approver's AL-9 limit on the date approved
@@ -22,7 +24,7 @@ from ..common import Ctx, ForgivingModel, make_subapp, not_found, reg
 from ..seed_common import is_working_day
 from ..seed_ledger_journals import AUTOMATIC_ONLY, GL_RULES, TAX_ACCOUNTS
 from ..seed_registry import approver_limit, covers, employee_of, named
-from . import ledger_bank, ledger_close, ledger_intercompany, ledger_policy
+from . import ledger_accruals, ledger_assets, ledger_bank, ledger_cash, ledger_close, ledger_intercompany, ledger_policy
 from .ledger_shared import (amt, c, clean_proposal, found, join, long_date, long_time, looked_for, masked, measure, money,
                             money_c, plural, read_date)
 from .payables_shared import received_only, standings_sentence
@@ -440,6 +442,9 @@ def build(ctx: Ctx):
     ledger_intercompany.register(app, ctx)
     ledger_close.register(app, ctx)
     ledger_policy.register(app, ctx)
+    ledger_accruals.register(app, ctx)
+    ledger_assets.register(app, ctx)
+    ledger_cash.register(app, ctx)
     return app
 
 

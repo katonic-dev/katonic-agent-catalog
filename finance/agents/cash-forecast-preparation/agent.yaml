@@ -1,0 +1,52 @@
+id: cash-forecast-preparation
+name: Cash Forecast Preparation
+pack: finance
+area: Receivables and planning
+summary: >
+  Reads the open customer invoices, the open vendor invoices and the payment
+  calendar, and drafts the 13-week cash view: each week's opening balance, the
+  items in and out with their ids, and the closing balance against the
+  minimum cash balance, with the assumptions shown. A week below the minimum
+  is named, a disputed invoice is left out, and an item with no due date
+  cannot be placed. It prepares the forecast for the treasury analyst. It
+  pays, moves and borrows nothing.
+
+type: workflow
+form: scheduled
+started_by: A clock at the start of each week, for that week, or the treasury analyst
+
+meets_people_through: application
+application: Receivables and planning desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow's form, sends one message with the date the
+# forecast starts and reads the reply. One read gives the whole case: the cash
+# held at the start, the minimum cash balance, each customer's average days
+# late, and the open customer and vendor invoices and the calendar's payments;
+# and under what the company worked out one measure for each of the 13 weeks,
+# each item left out or not placed and the assumptions, each with a standing
+# and a sentence. So the agent reads the receivables and the payables through
+# the forecast input and holds no other operation.
+needs:
+  - id: ledger
+    kind: api
+    required: true
+    label: The company's ledger, to read a week's cash forecast input with every forecast rule worked out, and to save a draft forecast
+    operations:
+      - get_cash_forecast
+      - save_cash_forecast
+
+demo_company_systems: [ledger]
+
+stops_for_a_person:
+  - The treasury analyst decides what the forecast leads to and with whom it is shared. The agent pays, moves and borrows nothing.
+  - A week whose closing balance is below the minimum cash balance is named with the amount below it. The agent proposes no payment to move and no borrowing.
+  - An item with no due date cannot be placed in a week. The agent says so and leaves it out of every week; the treasury analyst asks for the date.
+
+# Saving a forecast is a draft kept with its author, a time and a version number.
+# It pays, moves and borrows nothing.
+changes:
+  - {tool: save_cash_forecast, waits_for_approval: false}
