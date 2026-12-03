@@ -1,6 +1,6 @@
 # Finance department pack
 
-A department starter pack: seventeen agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: three legal entities in the invented country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
+A department starter pack: eighteen agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: three legal entities in the invented country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
 
 The invented company's finance systems run with their tests in [demo-company](../demo-company/README.md), and the finance policy is in [library/policy](library/policy/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -11,7 +11,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 
 ## Four things to know before you read the tables
 
-- **A department pack.** Seventeen agents, one proven example of each kind of work a finance team does, for a customer in any industry.
+- **A department pack.** Eighteen agents, one proven example of each kind of work a finance team does, for a customer in any industry.
 - **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
 - **The system does the sums.** Tolerances, duplicates, limits, balances, differences, ageing, variances and working days come from the company's systems as figures. The agent's work is the reading.
 - **A control point stands on its own row.** A bank detail changed shortly before a payment, a split claim, a preparer who is also the approver: each is given as the record that holds it, in a row of its own, and no one is accused.
@@ -37,9 +37,10 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | | **Receivables and planning** | | | |
 | 13 | [Credit Limit Review](agents/credit-limit-review/) | Sets out a request for credit against the credit rules, payment history and exposure | Workflow, event-triggered | Receivables and planning desk |
 | 14 | [Collections Prioritisation](agents/collections-prioritisation/) | Orders the overdue accounts by the system's priority and drafts the dunning letter; the credit controller approves before it is sent | Workflow, scheduled, with an approval | Receivables and planning desk |
-| 15 | [Budget Variance Commentary](agents/budget-variance-commentary/) | For a cost centre and month, the variance and the parts that explain it, with what is left unexplained | Workflow, scheduled | Receivables and planning desk |
-| 16 | [Cash Forecast Preparation](agents/cash-forecast-preparation/) | From the receivables, the payables and the payment calendar, the 13-week cash view with each week against the minimum and the assumptions shown | Workflow, scheduled | Receivables and planning desk |
-| 17 | [Finance Policy Q&A](agents/finance-policy-qa/) | Answers a question from the numbered sections of the finance policy, with the section cited | Conversational, answering | Chat |
+| 15 | [Customer Refund Review](agents/customer-refund-review/) | Checks a refund request against its receipt, its credit note and the approval, and names a mismatch or a missing approval | Workflow, acting | Receivables and planning desk |
+| 16 | [Budget Variance Commentary](agents/budget-variance-commentary/) | For a cost centre and month, the variance and the parts that explain it, with what is left unexplained | Workflow, scheduled | Receivables and planning desk |
+| 17 | [Cash Forecast Preparation](agents/cash-forecast-preparation/) | From the receivables, the payables and the payment calendar, the 13-week cash view with each week against the minimum and the assumptions shown | Workflow, scheduled | Receivables and planning desk |
+| 18 | [Finance Policy Q&A](agents/finance-policy-qa/) | Answers a question from the numbered sections of the finance policy, with the section cited | Conversational, answering | Chat |
 
 ## The desks
 

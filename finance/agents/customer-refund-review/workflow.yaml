@@ -1,0 +1,25 @@
+# The workflow of this agent, so that the credit controller starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the request id from the message and
+# the form, a Tool step reads the refund request, Code steps write every row from the receivables system's fields and sentences
+# and save the draft. The system already gives every finding, so there is no model step. Written by hand in the plain
+# form of docs/agent-folder-format.md.
+name: Customer Refund Review
+agent: customer-refund-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews one customer refund request against its receipt, its credit note and the refund rules RV-1 to RV-6, saves the review as a draft and returns it for the credit controller at the receivables and planning desk.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # the credit controller starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a refund request
+  schedule: null
+form:
+  - {id: request_id, label: Refund request, kind: text, required: true, example: RFR-0000}
+message: "Review refund request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (RFR-6701, RFR-6702, RFR-6703, RFR-6704 and RFR-6706). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on a refund request, and no refund is paid or approved. The draft of RFR-6702 holds two rows marked mismatch.
+  - Started once with RFR-6799. The run ends at the step that reads the request, with the system's own words, and nothing is saved.
+  - Record how the result reached the receivables and planning desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.
+  - The workflow's result is the last Code step's text, word for word.
