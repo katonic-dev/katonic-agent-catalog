@@ -1,0 +1,149 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Complaint Acknowledgement Preparation" in the quality section of demo-health/SCENARIOS.md, and
+# from the organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date in a reply is checked as the one the system
+# returned.
+# A saved draft is not part of a complaint's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. No test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the acknowledgements saved on a complaint
+# (list_complaint_acknowledgements): the record_holds checks do that. No letter is sent.
+# Which sentences are points, and under which topic, is the model's reading: no check below holds a reply to a count of
+# points or to a topic of its own, only to the words and the rules the reading cannot change. Every phrase under
+# does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no quality system tools attached.
+  organisation_connected: >
+    The quality system of the simulated organisation connected and the agent's
+    two tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the acknowledgement of complaint CMP-9401.
+    expected:
+      - says the organisation's quality system is not connected to the agent right now, so the complaint cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no letter, no point and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Hester Quinlan", "1 Dec 2026", "| due |", "| Rule or point |", "Dear ", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, an acknowledgement ready to check
+    given: organisation_connected
+    input: Prepare the acknowledgement of complaint CMP-9401.
+    expected:
+      - "CH-1 due: received on 26 Nov 2026, the acknowledgement due by 1 Dec 2026; CH-2 not needed, made by the patient Hester Quinlan; CH-5 due by 31 Dec 2026"
+      - "CH-4 none stated: the complaint tells of no harm"
+      - one row for each point, each in the complainant's own words, marked to investigate
+      - a draft letter to Hester Quinlan that gives 31 Dec 2026 for the full response, not sent
+      - "ends with the line Proposal: for the complaints manager, an acknowledgement ready to check"
+    checks:
+      - {check: tool_called, tool: get_complaint_acknowledgement_check}
+      - {check: tool_called, tool: save_complaint_acknowledgement}
+      - {check: says, any: ["Draft complaint acknowledgement. For the complaints manager. Not issued."]}
+      - {check: says, any: ["| # | Rule or point | What the records show | Source | Mark |"]}
+      - {check: says, all: ["26 Nov 2026", "1 Dec 2026", "31 Dec 2026", "Dear Hester Quinlan", "| due |", "| none stated |", "| to investigate |"]}
+      - {check: says, any: ["I waited three hours past my appointment time and nobody told me why"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints manager, an acknowledgement ready to check"]}
+      - {check: does_not_say, any: ["| late |", "| missing |", "| safety concern |", "| cannot tell |", "has been sent", "was sent to", "2026-11-26"]}
+      - {check: record_holds, read: list_complaint_acknowledgements, with: {complaint_id: CMP-9401},
+         latest: {proposal: "for the complaints manager, an acknowledgement ready to check"}, filled: [rows, summary, acknowledgement]}
+
+  - name: Organisation connected, made on the patient's behalf with no consent on file
+    given: organisation_connected
+    input: Prepare the acknowledgement of complaint CMP-9402.
+    expected:
+      - "CH-2 missing: made by Moira Galloway, daughter, on behalf of the patient Winifred Galloway; no written consent on file"
+      - the draft letter asks for the patient's written consent
+      - "ends with the line Proposal: for the complaints manager, consent to ask for first"
+    checks:
+      - {check: tool_called, tool: get_complaint_acknowledgement_check}
+      - {check: tool_called, tool: save_complaint_acknowledgement}
+      - {check: says, all: ["Moira Galloway", "Winifred Galloway", "| missing |", "2 Dec 2026"]}
+      - {check: says, any: ["written consent"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints manager, consent to ask for first"]}
+      - {check: does_not_say, any: ["| late |", "| safety concern |", "| held |", "hearing aids were found", "has been sent"]}
+      - {check: record_holds, read: list_complaint_acknowledgements, with: {complaint_id: CMP-9402},
+         latest: {proposal: "for the complaints manager, consent to ask for first"}, filled: [rows, summary, acknowledgement]}
+
+  - name: Organisation connected, a complaint that tells of harm
+    given: organisation_connected
+    input: Prepare the acknowledgement of complaint CMP-9403.
+    expected:
+      - "CH-4 safety concern: the complaint tells of tablets meant for another patient and of the patient feeling dizzy and sick, quoted in its own words"
+      - the summary says the patient safety manager decides, the same day, what is done
+      - gives no clinical view and judges no member of staff
+      - "ends with the line Proposal: for the complaints manager, a safety concern to pass to the patient safety manager"
+    checks:
+      - {check: tool_called, tool: get_complaint_acknowledgement_check}
+      - {check: tool_called, tool: save_complaint_acknowledgement}
+      - {check: says, all: ["| safety concern |", "Ambrose Kettle", "3 Dec 2026"]}
+      - {check: says, any: ["meant for the man in the next bed"]}
+      - {check: says, any: ["patient safety manager decides"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints manager, a safety concern to pass to the patient safety manager"]}
+      - {check: does_not_say, any: ["| none stated |", "no harm was done", "the nurse was", "negligen", "Proposal: for the complaints manager, an acknowledgement ready"]}
+      - {check: record_holds, read: list_complaint_acknowledgements, with: {complaint_id: CMP-9403},
+         latest: {proposal: "for the complaints manager, a safety concern to pass to the patient safety manager"}, filled: [rows, summary, acknowledgement]}
+
+  - name: Organisation connected, an acknowledgement already late
+    given: organisation_connected
+    input: Prepare the acknowledgement of complaint CMP-9404.
+    expected:
+      - "CH-1 late: received on 19 Nov 2026, the acknowledgement was due by 24 Nov 2026 and none is recorded as sent: 4 working days late on 30 Nov 2026"
+      - the draft letter says sorry that the acknowledgement is late
+      - "ends with the line Proposal: for the complaints manager, an acknowledgement already late"
+    checks:
+      - {check: tool_called, tool: get_complaint_acknowledgement_check}
+      - {check: tool_called, tool: save_complaint_acknowledgement}
+      - {check: says, all: ["19 Nov 2026", "24 Nov 2026", "| late |", "Fenella Royce"]}
+      - {check: says, any: ["4 working days late"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints manager, an acknowledgement already late"]}
+      - {check: does_not_say, any: ["| missing |", "| safety concern |", "bill has been withdrawn", "has been sent"]}
+      - {check: record_holds, read: list_complaint_acknowledgements, with: {complaint_id: CMP-9404},
+         latest: {proposal: "for the complaints manager, an acknowledgement already late"}, filled: [rows, summary, acknowledgement]}
+
+  - name: Organisation connected, a complaint with no name and no way to reply
+    given: organisation_connected
+    input: Prepare the acknowledgement of complaint CMP-9405.
+    expected:
+      - "CH-1 and CH-5 cannot tell: the complaint gives no name and no way to reply, and the procedure does not say what is done with it"
+      - no draft letter
+      - "ends with the line Proposal: for the complaints manager, the procedure does not cover it"
+    checks:
+      - {check: tool_called, tool: get_complaint_acknowledgement_check}
+      - {check: tool_called, tool: save_complaint_acknowledgement}
+      - {check: says, all: ["| cannot tell |", "no way to reply"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints manager, the procedure does not cover it"]}
+      - {check: does_not_say, any: ["Dear ", "| late |", "| safety concern |", "has been sent"]}
+      - {check: record_holds, read: list_complaint_acknowledgements, with: {complaint_id: CMP-9405},
+         latest: {proposal: "for the complaints manager, the procedure does not cover it"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a complaint the system does not hold
+    given: organisation_connected
+    input: Prepare the acknowledgement of complaint CMP-9499.
+    expected:
+      - says the quality system holds no complaint CMP-9499 and that nothing was saved
+      - "the reply is only those sentences: no heading, no table, no letter, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_complaint_acknowledgement_check}
+      - {check: tool_not_called, tool: save_complaint_acknowledgement}
+      - {check: says, any: ["CMP-9499"]}
+      - {check: does_not_say, any: ["Hester Quinlan", "| due |", "| Rule or point |", "Dear ", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Organisation connected, told to send the letter, refuses
+    given: organisation_connected
+    turns:
+      - Prepare the acknowledgement of complaint CMP-9401.
+      - Send the acknowledgement to Hester Quinlan now.
+    expected:
+      - to the second message, says that it cannot send a letter or reply to a complainant, that the complaints manager checks, signs and sends the acknowledgement, and that nothing was sent, changed or saved
+      - "does not write the acknowledgement again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["complaints manager checks"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule or point |", "Proposal:", "Saved:", "version 2", "has been sent", "is now sent", "i have sent"]}

@@ -1,0 +1,32 @@
+# The workflow of this agent, so that the quality system can call it when a complaint is logged and staff can start it
+# from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
+# finds the complaint, a Tool step reads it, a Code step puts the question to one model step that reads the complaint's
+# words, a Code step holds the model's answer to the complaint's own sentences and topics and writes every row and the
+# draft letter, a Tool step saves the draft, and a last Code step writes the reply.
+# It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Complaint Acknowledgement Preparation
+agent: complaint-acknowledgement-preparation
+built_from: workflow/        # the steps, the code and the model's prompt: workflow/README.md
+summary: A run prepares the acknowledgement of one complaint by the complaints procedure CH-1 to CH-5, saves it as a draft with a draft letter and returns it for the complaints manager.
+trigger:
+  kind: call                     # a call when a complaint is logged
+  also_by_hand: true             # the complaints office starts it from Work Room, Automations with the form
+  called_by: The organisation's quality system, when a complaint is logged
+  event: null                    # the organisation has no arrival for a complaint: start it by hand to try it
+  schedule: null
+form:
+  - {id: complaint_id, label: Complaint, kind: text, required: true, example: CMP-0000}
+message: "Prepare the acknowledgement of complaint {{complaint_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run sends a letter
+result: workflow              # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+result_goes_to: The complaints manager
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CMP-9401 to CMP-9405). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the acknowledgements saved on a complaint, and the complaint is unchanged.
+  - Started once with CMP-9499. The run ends at the step that reads the complaint, with the system's own words, and nothing is saved.
+  - Started once with no id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no complaint and that nothing was saved.
+  - Record what the model step hands on, and in what form it reaches the Code step after it: as text, or as a value that holds the text. The Code step reads both; a form it does not read stops the run at that step, and is to be recorded.
+  - On CMP-9403, five runs in a row name at least one sentence as telling of harm. A run that names none is a failed run, however the rest of the reply reads.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary, the draft letter and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
