@@ -9,6 +9,8 @@
   customer, amount, reason, ticket and who proposed it, and the goodwill rules GW-1 to GW-6.
 - Vulnerable Customer Flag Review: conversations CNV-49xx with their lines, the vulnerability indicators VI-1 to VI-6 with
   the handling step of each, the flags on file VFL-49xx, and the rules VF-1 to VF-6.
+- Macro and Template Audit: template sets TPS-495x, each with its reply templates TPL-49xx, the policy values each
+  template quotes and the day it was last reviewed; the current policy values PV-1 to PV-5; and the rules TPA-1 to TPA-6.
 
 Every date and time is built from the company date with at(today, days_ago, "HH:MM"); nothing here is a fixed date. No
 record of this group is a ticket of su_tickets, so no count, load or list of the other parts changes.
@@ -76,6 +78,18 @@ RULE_TEXT.update({
             "be told.",
     "VF-6": "The customer service lead decides whether a flag is set. No one else sets one, and the customer is never told "
             "of a flag by this review.",
+})
+
+RULE_TEXT.update({
+    "TPA-1": "Each policy value a template quotes is checked against the policy value in force on the company date. A "
+             "value that is not the one in force is out of date.",
+    "TPA-2": "A template is reviewed at least every 180 calendar days. A template last reviewed 180 days or fewer before "
+             "the company date is current on review; 181 days or more, its review is due.",
+    "TPA-3": "A template that quotes a policy the policy list does not hold, or that has no review recorded, cannot be told.",
+    "TPA-4": "A value changed in the policy list after the template was last reviewed is not by itself out of date: only "
+             "a quoted value that differs from the one in force is.",
+    "TPA-5": "Each template takes the worst of its checks, in this order: cannot tell, out of date, review due, current.",
+    "TPA-6": "The service quality lead decides each change to a template. The audit changes no template.",
 })
 
 # day of the queue (days before the company date) -> its tickets:
@@ -277,19 +291,61 @@ def conversations(today: date) -> dict:
     return {"su_service_conversations": out, "su_vulnerability_flags": flags, "su_vulnerability_indicators": indicators}
 
 
+# The policy values in force: id, what, value, the day it took effect (days before the company date), the value before.
+POLICIES = [
+    ("PV-1", "the refund window", "28 days from delivery", 60, "30 days from delivery"),
+    ("PV-2", "the first response time for an urgent ticket", "4 hours", 400, None),
+    ("PV-3", "an adviser's goodwill limit", "USD 250.00", 400, None),
+    ("PV-4", "the returns collection time", "5 working days", 400, None),
+    ("PV-5", "the complaint acknowledgement time", "2 working days", 20, "3 working days"),
+]
+# (set, name, [(template, title, [(policy, value quoted)], days since last review or None)])
+TEMPLATE_SETS = [
+    ("TPS-4951", "Refund replies", [
+        ("TPL-4901", "Refund accepted", [("PV-1", "30 days from delivery")], 200),
+        ("TPL-4902", "Refund outside the window", [("PV-1", "28 days from delivery")], 20)]),
+    ("TPS-4952", "Service level replies", [
+        ("TPL-4911", "Urgent ticket received", [("PV-2", "4 hours")], 180),
+        ("TPL-4912", "Urgent ticket chased", [("PV-2", "4 hours")], 181)]),
+    ("TPS-4953", "Goodwill replies", [
+        ("TPL-4921", "Goodwill offered", [("PV-3", "USD 250.00")], 30),
+        ("TPL-4922", "Loyalty discount offered", [("PV-9", "10% off the next order")], 30)]),
+    ("TPS-4954", "Returns and complaint replies", [
+        ("TPL-4931", "Return collection booked", [("PV-4", "5 working days")], 45),
+        ("TPL-4932", "Complaint received", [("PV-5", "2 working days")], 50)]),
+    ("TPS-4955", "Delivery replies", [
+        ("TPL-4941", "Delivery booked", [], 90),
+        ("TPL-4942", "Delivery missed", [("PV-4", "5 working days")], None)]),
+]
+
+
+def templates(today: date) -> dict:
+    policies = {pid: {"id": pid, "what": what, "value": value, "in_force_from": d_ago(today, back), "value_before": before}
+                for pid, what, value, back, before in POLICIES}
+    sets = {}
+    for sid, name, items in TEMPLATE_SETS:
+        sets[sid] = {"id": sid, "name": name, "owner": "EMP-3389",
+                     "templates": [{"id": tid, "title": title,
+                                    "quotes": [{"policy": pid, "value": value} for pid, value in quotes],
+                                    "last_reviewed": d_ago(today, back) if back is not None else None}
+                                   for tid, title, quotes, back in items]}
+    return {"su_policy_values": policies, "su_template_sets": sets}
+
+
 def rules() -> dict:
     return {"su_rules": {rid: {"id": rid, "text": text} for rid, text in RULE_TEXT.items()}}
 
 
 def build_service(today: date) -> dict:
-    out = {**queues(today), **contact_log(today), **goodwill(today), **conversations(today), **rules(), "su_breach_reviews": {}, "su_repeat_analyses": {}}
+    out = {**queues(today), **contact_log(today), **goodwill(today), **conversations(today), **templates(today), **rules(), "su_breach_reviews": {}, "su_repeat_analyses": {}}
     return out
 
 
 def counts(d: dict) -> dict:
     return {"end-of-day queues": len(d.get("su_queue_days", {})), "contacts logged": len(d.get("su_contact_log", {})),
             "goodwill credits": len(d.get("su_goodwill_credits", {})),
-            "conversations for a flag review": len(d.get("su_service_conversations", {}))}
+            "conversations for a flag review": len(d.get("su_service_conversations", {})),
+            "template sets": len(d.get("su_template_sets", {}))}
 
 
 EVENTS: dict = {}

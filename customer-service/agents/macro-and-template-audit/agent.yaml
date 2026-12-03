@@ -1,0 +1,46 @@
+id: macro-and-template-audit
+name: Macro and Template Audit
+pack: customer-service
+area: Quality and knowledge
+summary: >
+  For one set of reply templates, reads every template and sets out, as the
+  support system works them out, each policy value the template quotes against
+  the value in force and its last review against the 180 days allowed. A
+  template that quotes a policy the list does not hold, or has no review
+  recorded, cannot be told. It changes no template: the service quality lead
+  decides each change.
+
+type: workflow
+form: acting
+started_by: The service quality lead or the knowledge base owner, with the template set to audit
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the set and reads the reply. One
+# read gives the whole case: under what the company worked out, one measure for
+# each template, with a standing and a sentence, then the proposal the rules
+# give. So the agent holds no other operation.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a template set with every template rule worked out, and to save a draft audit
+    operations:
+      - get_macro_and_template_audit
+      - save_macro_and_template_audit
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The service quality lead decides each change to a template. The agent changes no template and writes no new wording.
+  - A template that quotes a policy the policy list does not hold, or has no review recorded, cannot be told. The agent says so and gives no value of its own.
+
+# Saving an audit is a draft kept with its author, a time and a version
+# number. It changes no template.
+changes:
+  - {tool: save_macro_and_template_audit, waits_for_approval: false}
