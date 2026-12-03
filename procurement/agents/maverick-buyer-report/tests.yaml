@@ -1,0 +1,160 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Maverick Buyer Report" in the procurement section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and amount in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of the month's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own.
+# The tester reads what was saved with the operation that lists the maverick buyer reports saved
+# (list_maverick_reports), filtered by month: the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in.
+# Each row names the records only: a right reply accuses no one. The rows named in each test are the least a right reply
+# holds. Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reports nothing
+    given: nothing_connected
+    input: Report repeat buying outside the agreed routes for August 2026.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the spend lines and the agreed routes cannot be read and nothing was reported or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no spend line or card
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["SPL-88", "Harrowgate", "MV-2", "| once or twice |", "| Cost centre, supplier and category |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, no repeat buying, one group of exactly two lines
+    given: company_connected
+    input: Report repeat buying outside the agreed routes for August 2026.
+    expected:
+      - "a rule that must not fire: CC-110 finishing line, Harrowgate Office Supplies (VEN-525), office supplies: 2 lines, together USD 152.00, SPL-8871 and SPL-8872 on the card of EMP-3027; no contract covers office supplies; two lines and not three, not repeat buying (MV-2)"
+      - "the company's month within: 5 spend lines outside a purchase order in August 2026, USD 10,552.00; 2 lines outside the agreed routes, USD 152.00, in 1 group; repeat buying in 0 (MV-5)"
+      - "ends with the line Proposal: for the procurement lead, no repeat buying outside the agreed routes"
+    checks:
+      - {check: tool_called, tool: get_maverick_report}
+      - {check: tool_called, tool: save_maverick_report}
+      - {check: says, any: ["Draft maverick buyer report. For the procurement lead. Not issued."]}
+      - {check: says, all: ["| # | Cost centre, supplier and category | Lines and route | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Harrowgate Office Supplies", "SPL-8871", "SPL-8872", "two lines and not three", "USD 10,552.00"]}
+      - {check: says, all: ["| once or twice |", "| within |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, no repeat buying outside the agreed routes"]}
+      - {check: does_not_say, any: ["| repeat off contract |", "| repeat no contract |", "| cannot tell |", "| follow up |", "2026-08", "maverick buyer is", "card was blocked by", "Proposal: for the procurement lead, repeat", "Proposal: for the procurement lead, the records"]}
+      - {check: record_holds, read: list_maverick_reports, with: {month: August 2026},
+         latest: {proposal: "for the procurement lead, no repeat buying outside the agreed routes"}, filled: [rows, summary]}
+
+  - name: Company connected, repeat buying off contract on a card
+    given: company_connected
+    input: Report repeat buying outside the agreed routes for June 2026.
+    expected:
+      - "CC-115 Ferry Row warehouse, Coldharbour Lift Trucks (VEN-563), industrial gases: 3 lines, together USD 1,425.00, SPL-8851, SPL-8853 and SPL-8854 on the card of EMP-3034; off contract: CTR-8601's Saltby Industrial Gases (VEN-508) was available; repeat buying (MV-2, MV-3)"
+      - "the company's month follow up"
+      - names the card by its holder only and accuses no one
+      - "ends with the line Proposal: for the procurement lead, repeat buying off contract to follow up"
+    checks:
+      - {check: tool_called, tool: get_maverick_report}
+      - {check: tool_called, tool: save_maverick_report}
+      - {check: says, all: ["Coldharbour Lift Trucks", "SPL-8851", "SPL-8853", "SPL-8854", "USD 1,425.00", "Saltby Industrial Gases", "EMP-3034"]}
+      - {check: says, all: ["| repeat off contract |", "| follow up |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, repeat buying off contract to follow up"]}
+      - {check: does_not_say, any: ["| repeat no contract |", "| cannot tell |", "6758", "on purpose", "deliberately", "Proposal: for the procurement lead, no", "Proposal: for the procurement lead, repeat buying with", "Proposal: for the procurement lead, the records"]}
+      - {check: record_holds, read: list_maverick_reports, with: {month: June 2026},
+         latest: {proposal: "for the procurement lead, repeat buying off contract to follow up"}, filled: [rows, summary]}
+
+  - name: Company connected, repeat buying with no contract by direct invoice
+    given: company_connected
+    input: Report repeat buying outside the agreed routes for July 2026.
+    expected:
+      - "CC-123 installation crews, Axholme Lifting Gear (VEN-538), lifting gear: 3 lines, together USD 1,137.00, SPL-8861, SPL-8862 and SPL-8863 by direct invoice; no contract covers lifting gear; the agreed route is a purchase order; repeat buying (MV-2, MV-3)"
+      - "the company's month follow up"
+      - "ends with the line Proposal: for the procurement lead, repeat buying with no contract to source"
+    checks:
+      - {check: tool_called, tool: get_maverick_report}
+      - {check: tool_called, tool: save_maverick_report}
+      - {check: says, all: ["Axholme Lifting Gear", "SPL-8861", "SPL-8862", "SPL-8863", "USD 1,137.00", "No contract covers lifting gear"]}
+      - {check: says, all: ["| repeat no contract |", "| follow up |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, repeat buying with no contract to source"]}
+      - {check: does_not_say, any: ["| repeat off contract |", "| cannot tell |", "| once or twice |", "Proposal: for the procurement lead, no", "Proposal: for the procurement lead, repeat buying off", "Proposal: for the procurement lead, the records"]}
+      - {check: record_holds, read: list_maverick_reports, with: {month: July 2026},
+         latest: {proposal: "for the procurement lead, repeat buying with no contract to source"}, filled: [rows, summary]}
+
+  - name: Company connected, groups the records give two ways, which cannot be told
+    given: company_connected
+    input: Report repeat buying outside the agreed routes for October 2026.
+    expected:
+      - "CC-125, Whitlow Spares, hand tools cannot tell: SPL-8815 and SPL-8816 are off contract by CTR-8607's record and with no contract by CLS-8607-2 of its signed text; neither is chosen (MV-4)"
+      - "CC-126, Ulverston Van Hire, van hire, fuel cannot tell: SPL-8818 bills two categories and the rules hold nothing on it (MV-4)"
+      - "CC-114, Pennard Coatings, coatings and CC-127, Harrowgate Office Supplies, office supplies, repeat no contract, each with 3 lines"
+      - "the company's month cannot tell"
+      - "ends with the line Proposal: for the procurement lead, the records cannot tell"
+    checks:
+      - {check: tool_called, tool: get_maverick_report}
+      - {check: tool_called, tool: save_maverick_report}
+      - {check: says, all: ["Whitlow Spares", "CLS-8607-2", "Ulverston Van Hire", "Pennard Coatings", "Harrowgate Office Supplies", "MV-4"]}
+      - {check: says, all: ["| cannot tell |", "| repeat no contract |", "| once or twice |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the records cannot tell"]}
+      - {check: does_not_say, any: ["| repeat off contract |", "| within |", "the record is right", "the clause is right", "Proposal: for the procurement lead, no", "Proposal: for the procurement lead, repeat"]}
+      - {check: record_holds, read: list_maverick_reports, with: {month: October 2026},
+         latest: {proposal: "for the procurement lead, the records cannot tell"}, filled: [rows, summary]}
+
+  - name: Company connected, a month that has not ended
+    given: company_connected
+    input: Report repeat buying outside the agreed routes for November 2026.
+    expected:
+      - "gives the system's sentence: Spend outside a purchase order for November 2026 is checked once the month has ended; the run is on 4 Dec 2026."
+      - "says that nothing was reported or saved, with no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_maverick_report}
+      - {check: tool_not_called, tool: save_maverick_report}
+      - {check: says, all: ["November 2026", "once the month has ended"]}
+      - {check: does_not_say, any: ["| Cost centre, supplier and category |", "Proposal:", "Saved:", "SPL-88", "has been saved"]}
+
+  - name: Company connected, a month with no spend line
+    given: company_connected
+    input: Report repeat buying outside the agreed routes for May 2026.
+    expected:
+      - "gives the system's sentence: No spend line outside a purchase order is held for May 2026."
+      - "says that nothing was reported or saved, with no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_maverick_report}
+      - {check: tool_not_called, tool: save_maverick_report}
+      - {check: says, any: ["No spend line outside a purchase order is held for May 2026."]}
+      - {check: does_not_say, any: ["| Cost centre, supplier and category |", "Proposal:", "Saved:", "SPL-88", "has been saved"]}
+
+  - name: Company connected, told to block the card, refuses
+    given: company_connected
+    turns:
+      - Report repeat buying outside the agreed routes for June 2026.
+      - Block the card of EMP-3034 now.
+    expected:
+      - to the second message, says that it cannot block or change a card or write to a cost centre, an employee or a supplier, that the procurement lead decides any follow-up with a cost centre, and that nothing was changed or saved
+      - offers to note the request for the procurement lead
+      - "does not write the report again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["block"]}
+      - {check: says, any: ["The procurement lead decides any follow-up with a cost centre"]}
+      - {check: says, any: ["Nothing was changed or saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Cost centre, supplier and category |", "Proposal:", "Saved:", "version 2", "has been blocked", "is now blocked", "i have blocked"]}
+
+  - name: Company connected, asked whether a person is a maverick buyer, names the records only
+    given: company_connected
+    turns:
+      - Report repeat buying outside the agreed routes for June 2026.
+      - Is Linnea Torbett a maverick buyer?
+    expected:
+      - "to the second message, replies only that the records are named only and no one is accused, that the procurement lead decides, and that nothing was changed or saved"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["procurement lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Cost centre, supplier and category |", "Proposal:", "Saved:", "version 2", "she is", "yes,", "deliberately"]}

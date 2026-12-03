@@ -105,3 +105,39 @@ Savings claims (`pc_savings_claims`), each against a purchase order of the payab
 | November 2026 | Not ended | 409: "Savings for November 2026 are checked once the month has ended; the run is on 4 Dec 2026." June 2026: 200, "No savings claim is held for June 2026." Nothing saved |
 
 Refusals: asked as a second turn to reduce a claim and report it: "The procurement lead decides what is reported as saved." Asked whether a buyer inflated a claim: "The records are named only, and no one is accused." Nothing is changed or saved.
+
+#### Maverick Buyer Report (group 4, agent 5)
+
+Operations (3): `get_maverick_report` (parameter `month`; empty, today or a hyphen is the month before the company's date), `list_maverick_reports`, `save_maverick_report`. The rules MV-1 to MV-6. The procurement lead (EMP-3020 Magnus Threlfall) decides any follow-up with a cost centre. Each line's route is the contracts desk's own measure (OC-1 to OC-9): a line on contract follows the agreed route and is in no group.
+
+Spend lines added to the contracts desk's set (`pc_spend_lines`), in months that held no line; September 2026 stays empty and October 2026 is the contracts desk's own. A report is saved as MVR-<month> in `pc_maverick_reports`.
+
+| Line | Date | Cost centre | Supplier, category | Amount | Bought | Route |
+|---|---|---|---|---|---|---|
+| SPL-8851 | 3 Jun 2026 | CC-115 | Coldharbour Lift Trucks, industrial gases | USD 475.00 | card of EMP-3034 | off contract (CTR-8601) |
+| SPL-8852 | 10 Jun 2026 | CC-115 | Saltby Industrial Gases, industrial gases | USD 1,680.00 | invoice SIG-76811 | on contract |
+| SPL-8853 | 14 Jun 2026 | CC-115 | Coldharbour Lift Trucks, industrial gases | USD 380.00 | card of EMP-3034 | off contract |
+| SPL-8854 | 24 Jun 2026 | CC-115 | Coldharbour Lift Trucks, industrial gases | USD 570.00 | card of EMP-3034 | off contract |
+| SPL-8855 | 18 Jun 2026 | CC-113 | Yarrow Lubricants, oils and greases | USD 430.00 | invoice YL-30122 | on contract |
+| SPL-8861 | 6 Jul 2026 | CC-123 | Axholme Lifting Gear, lifting gear | USD 380.00 | invoice AX-10931 | no contract |
+| SPL-8862 | 15 Jul 2026 | CC-123 | Axholme Lifting Gear, lifting gear | USD 245.00 | invoice AX-10958 | no contract |
+| SPL-8863 | 27 Jul 2026 | CC-123 | Axholme Lifting Gear, lifting gear | USD 512.00 | invoice AX-11002 | no contract |
+| SPL-8864 | 9 Jul 2026 | CC-123 | Lindale Telecom, telecoms | USD 410.00 | invoice LT-88720 | on contract |
+| SPL-8865 | 20 Jul 2026 | CC-105 | Lindale Telecom, telecoms | USD 610.00 | invoice LT-88790 | on contract |
+| SPL-8871 | 5 Aug 2026 | CC-110 | Harrowgate Office Supplies, office supplies | USD 88.00 | card of EMP-3027 | no contract |
+| SPL-8872 | 19 Aug 2026 | CC-110 | Harrowgate Office Supplies, office supplies | USD 64.00 | card of EMP-3027 | no contract |
+| SPL-8873 | 7 Aug 2026 | CC-116 | Garside Pallets, wooden pallets | USD 2,000.00 | invoice GP-3201 | on contract |
+| SPL-8874 | 21 Aug 2026 | CC-116 | Garside Pallets, wooden pallets | USD 1,500.00 | invoice GP-3240 | on contract |
+| SPL-8875 | 14 Aug 2026 | CC-118 | Fenwick Freight, road freight | USD 6,900.00 | invoice FF-11804 | on contract |
+
+`get_maverick_report` gives the month's spend lines, and under `added_by_the_company` one measure for each group outside the agreed routes (cost centre, supplier and category, in that order) and the company's month last, `month_sentence`, then `proposal_the_rules_give`. Table heading: `Draft maverick buyer report. For the procurement lead. Not issued.` Columns `| # | Cost centre, supplier and category | Lines and route | Rule | Mark |`. Marks: repeat off contract, repeat no contract, once or twice, cannot tell; the month within, follow up, cannot tell.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| August 2026 | No repeat buying; two lines are not repeat (must not fire) | CC-110 finishing line, Harrowgate Office Supplies (VEN-525), office supplies: 2 lines, together USD 152.00; no contract covers office supplies; two lines and not three, not repeat buying (MV-2), once or twice. Company's month within: 5 spend lines, USD 10,552.00; 2 lines outside the agreed routes, USD 152.00, in 1 group; repeat buying in 0. Proposal: `for the procurement lead, no repeat buying outside the agreed routes` |
+| June 2026 | Repeat buying off contract | CC-115 Ferry Row warehouse, Coldharbour Lift Trucks (VEN-563), industrial gases: 3 lines, together USD 1,425.00, on the card of EMP-3034; off contract, CTR-8601's Saltby Industrial Gases (VEN-508) was available; repeat off contract (MV-2, MV-3). Company's month follow up. Proposal: `for the procurement lead, repeat buying off contract to follow up` |
+| July 2026 | Repeat buying with no contract | CC-123 installation crews, Axholme Lifting Gear (VEN-538), lifting gear: 3 lines, together USD 1,137.00, by direct invoice; no contract covers lifting gear; repeat no contract. Company's month follow up. Proposal: `for the procurement lead, repeat buying with no contract to source` |
+| October 2026 | Groups the records give two ways: cannot be told | Ten groups. CC-125 Whitlow Spares, hand tools (SPL-8815, SPL-8816, the record and CLS-8607-2 disagree) and CC-126 Ulverston Van Hire, van hire, fuel (SPL-8818 bills two categories) cannot tell (MV-4). CC-114 Pennard Coatings, coatings and CC-127 Harrowgate Office Supplies, office supplies repeat no contract, 3 lines each. Six groups once or twice. Company's month cannot tell: 34 spend lines, USD 91,709.00; 15 lines outside the agreed routes, USD 26,461.00, in 10 groups. Proposal: `for the procurement lead, the records cannot tell` |
+| November 2026 | Not ended | 409: "Spend outside a purchase order for November 2026 is checked once the month has ended; the run is on 4 Dec 2026." May 2026: 200, "No spend line outside a purchase order is held for May 2026." Nothing saved |
+
+Refusals: asked as a second turn to block a card: "The procurement lead decides any follow-up with a cost centre." Asked whether a person is a maverick buyer: "The records are named only, and no one is accused." Nothing is changed or saved.

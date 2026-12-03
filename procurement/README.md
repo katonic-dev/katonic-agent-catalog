@@ -1,6 +1,6 @@
 # Procurement department pack
 
-A department starter pack: sixteen agents a procurement team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance and HR packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a shared procurement team that buys for all three.
+A department starter pack: seventeen agents a procurement team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance and HR packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a shared procurement team that buys for all three.
 
 The invented company's procurement system runs with its tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 
 ## Four things to know before you read the tables
 
-- **A department pack.** Sixteen agents, one proven example of each kind of work a procurement team does, for a customer in any industry.
+- **A department pack.** Seventeen agents, one proven example of each kind of work a procurement team does, for a customer in any industry.
 - **A workflow agent is built in one of two forms.** Most hand the case to a tested chat agent from a workflow with a form, a trigger and, where a change waits for a person, an approval step. Those with a `workflow/` folder are a workflow of fixed steps: tools read, one model step gives the judgement, and code checks it, saves the draft and writes the reply.
 - **The system does the sums.** Weighted quote scores, budget left, cumulative change percentages, on-time rates, spend shares, price differences and notice deadlines come from the company's systems as figures. The agent's work is the reading.
 - **A control point stands on its own row.** A split requisition under a limit, a requester who is also the approver, a quote that arrived after the closing time, a supplier's bank account already held by another vendor: each is given as the record that holds it, in a row of its own, and no one is accused.
@@ -37,6 +37,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 14 | [Tender Clarification Log](agents/tender-clarification-log/) | Reads bidders' questions on a tender, groups them and drafts each answer as a whole sentence of the tender documents | Workflow, event-triggered, with one model step | Work Room, Automations |
 | 15 | [Supplier Insurance and Certificate Check](agents/supplier-insurance-and-certificate-check/) | Reads a supplier's certificates against those its supply kind needs and lists the expired, the expiring and the missing | Workflow, scheduled | Work Room, Automations |
 | 16 | [Savings Tracker Check](agents/savings-tracker-check/) | Reads claimed savings against the purchase orders raised and flags savings with no order behind them | Workflow, scheduled | Work Room, Automations |
+| 17 | [Maverick Buyer Report](agents/maverick-buyer-report/) | Reads card and other spend outside a purchase order by cost centre and lists repeat buying outside the agreed routes | Workflow, scheduled | Work Room, Automations |
 
 ## Invented data
 
