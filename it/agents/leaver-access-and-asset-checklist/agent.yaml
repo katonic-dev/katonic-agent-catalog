@@ -1,0 +1,46 @@
+id: leaver-access-and-asset-checklist
+name: Leaver Access and Asset Checklist
+pack: it
+area: Identity and access
+summary: >
+  Reads one leaver record and every item of the leaver against the leaver
+  rules IT-LV-1 to IT-LV-5, one row for each account, each account the
+  leaver owns, each device, each seat and the mailbox: done, to do, overdue
+  or rules silent, with the day each item is due, so that the identity
+  administrator acts from a complete picture. It disables nothing and takes
+  nothing back.
+
+type: workflow
+form: event-triggered
+started_by: The identity system, when HR's notice of a leaver arrives
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The identity system, or staff, send one message with the leaver record's id and read the reply. One read gives the
+# whole case: the record as received, and under what the company worked out one measure for each item of the leaver
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: identity-system
+    kind: api
+    required: true
+    label: The company's identity system, to read a leaver record with every item measured, and to save a draft checklist
+    operations:
+      - get_leaver_record_review
+      - save_leaver_checklist
+
+demo_company_it_systems: [identity]
+
+stops_for_a_person:
+  - The identity administrator disables the accounts and moves the mailbox. The agent disables nothing.
+  - The IT asset manager takes the devices and seats back. The agent takes nothing back.
+  - Where the leaver owns a service account, the rules hold nothing on who owns it next, and the IT manager decides.
+  - The agent weighs nothing of why a person leaves.
+
+# Saving a leaver checklist is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_leaver_checklist, waits_for_approval: false}
