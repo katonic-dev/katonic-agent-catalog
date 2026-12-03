@@ -199,3 +199,47 @@ def test_goodwill_check_is_saved_as_a_draft_and_changes_nothing(client):
 def test_the_goodwill_rules_are_listed(client):
     ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "GW-"})["items"]]
     assert ids == ["GW-1", "GW-2", "GW-3", "GW-4", "GW-5", "GW-6"]
+
+
+# ---------------------------------------------------------------- Vulnerable Customer Flag Review
+def flag(cid):
+    return "/support/conversations/%s/flag-review" % cid
+
+
+def test_flag_review_reads_the_conversation_whole_with_the_indicators(client):
+    a = get(client, flag("CNV-4902"))
+    assert [x["speaker"] for x in a["lines"]] == ["customer", "adviser", "customer", "adviser", "customer", "adviser", "customer"]
+    assert marks_of(a) == {"Conversation": "clear", "Flag on file": "clear"}
+    ind = a["added_by_the_company"]["indicators"]
+    assert [i["id"] for i in ind] == ["VI-1", "VI-2", "VI-3", "VI-4", "VI-5", "VI-6"] and all(i["handling_step"] for i in ind)
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the customer service lead, no flag proposed"
+
+
+def test_flag_review_a_flag_on_file_and_a_part_not_recorded(client):
+    a = get(client, flag("CNV-4905"))
+    assert marks_of(a)["Flag on file"] == "flag on file" and "VFL-4905" in a["added_by_the_company"]["rule_measures"][1]["sentence"]
+    b = get(client, flag("CNV-4906"))
+    assert marks_of(b)["Conversation"] == "cannot tell"
+    assert b["added_by_the_company"]["proposal_the_rules_give"] == "for the customer service lead, the part not recorded first"
+
+
+def test_flag_review_a_third_party_line_is_marked_as_such(client):
+    assert get(client, flag("CNV-4903"))["lines"][0]["speaker"] == "third party"
+
+
+def test_flag_review_not_held(client):
+    assert "CNV-4999" in get(client, flag("CNV-4999"), status=404)["detail"]
+
+
+def test_flag_review_is_saved_as_a_draft_and_sets_no_flag(client):
+    body = {"rows": [{"item": "VI-6 at line 3", "what_the_records_show": "x", "rule": "VF-3", "mark": "Urgent"}],
+            "proposal": "Proposal: for the customer service lead today, a risk of harm.", "drafted_by": "t"}
+    saved = client.post("/support/conversations/CNV-4904/flag-reviews", headers=H, json=body).json()
+    assert saved["applied"] is True and saved["draft"]["rows"][0]["mark"] == "urgent"
+    assert marks_of(get(client, flag("CNV-4904")))["Flag on file"] == "clear"
+    assert client.post("/support/conversations/CNV-4904/flag-reviews", headers=H, json=dict(body, proposal="set the flag")).status_code == 422
+
+
+def test_the_flag_rules_are_listed(client):
+    ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "VF-"})["items"]]
+    assert ids == ["VF-1", "VF-2", "VF-3", "VF-4", "VF-5", "VF-6"]

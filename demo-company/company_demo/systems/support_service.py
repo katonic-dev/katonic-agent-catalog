@@ -6,6 +6,9 @@
   and the reason recorded, the month's repeat rate against its target (RPC-1 to RPC-6).
 - Goodwill Credit Check: a proposed goodwill credit against the proposer's limit, the customer's goodwill in 365 days,
   the reasons the rule allows and the ticket it names (GW-1 to GW-6).
+- Vulnerable Customer Flag Review: one conversation, whole, with whether it was recorded whole and any flag on file for
+  the customer, and the indicators VI-1 to VI-6 with the handling step of each (VF-1 to VF-6). Which indicator a line
+  holds is read by the workflow's one model step, and code checks that answer against the lines.
 
 Each agent has one read that gives the whole case with every rule measured, the list of the drafts saved on it and the
 save of a draft, as every other part of the support system has. Nothing here sends, credits, assigns, flags, changes a
@@ -329,6 +332,63 @@ def find_goodwill(d: dict, ident, today: str) -> dict:
     return x
 
 
+# ================================================================ Vulnerable Customer Flag Review
+FLAG_READ_MARKS = ("clear", "cannot tell", "flag on file")
+FLAG_MARKS = ("urgent", "cannot tell", "flag on file", "indicator", "clear")
+FLAG_PROPOSALS = ("for the customer service lead today, a risk of harm",
+                  "for the customer service lead, the part not recorded first",
+                  "for the customer service lead, against the flag on file",
+                  "for the customer service lead, a flag to decide",
+                  "for the customer service lead, no flag proposed")
+
+
+def length_words(seconds: int) -> str:
+    m, sec = divmod(int(seconds), 60)
+    parts = ([plural(m, "minute")] if m else []) + ([plural(sec, "second")] if sec else [])
+    return " ".join(parts) or "0 seconds"
+
+
+def flag_check(d: dict, x: dict, today: str) -> dict:
+    who = f"{x['contact_name']} of {customer_name(d, x['customer_id'])} ({x['customer_id']})"
+    head = (f"{x['id']}: a {x['channel']} with {who} on {long_time(x['started_at'])}, {length_words(x['length_seconds'])}, "
+            f"{plural(len(x['lines']), 'line')}.")
+    gap = x.get("recording_gap")
+    if gap:
+        rows = [measure("Conversation", "VF-5", "cannot tell",
+                        f"The recording of {x['id']} paused from {length_words(gap['from_second'])} in for "
+                        f"{length_words(gap['seconds'])}, so whether an indicator was said in that part cannot be told "
+                        "(VF-5).", "su_service_conversations", from_second=gap["from_second"], seconds=gap["seconds"])]
+    else:
+        rows = [measure("Conversation", "VF-5", "clear",
+                        f"{x['id']} was recorded whole: {plural(len(x['lines']), 'line')} over "
+                        f"{length_words(x['length_seconds'])} (VF-5).", "su_service_conversations")]
+    held = [f for f in d.get("su_vulnerability_flags", {}).values() if f["customer_id"] == x["customer_id"]]
+    names = d.get("su_vulnerability_indicators", {})
+    if held:
+        f = held[0]
+        rows.append(measure("Flag on file", "VF-4", "flag on file",
+                            f"{f['id']} is on file for {customer_name(d, x['customer_id'])} ({x['customer_id']}), set on "
+                            f"{long_date(f['set_on'])} by {employee_name(d, f['set_by'])} ({f['set_by']}), for "
+                            + join(f"{i}, {names[i]['name']}" for i in f["indicators"])
+                            + ". No second flag is proposed (VF-4).", "su_vulnerability_flags", flag=f["id"]))
+    else:
+        rows.append(measure("Flag on file", "VF-4", "clear",
+                            f"No flag is on file for {customer_name(d, x['customer_id'])} ({x['customer_id']}) (VF-4).",
+                            "su_vulnerability_flags"))
+    marks = [r["standing"] for r in rows]
+    proposal = (FLAG_PROPOSALS[1] if "cannot tell" in marks else FLAG_PROPOSALS[2] if "flag on file" in marks
+                else FLAG_PROPOSALS[4])
+    indicators = [{"id": i["id"], "name": i["name"], "means": i["means"], "handling_step": i["handling_step"]}
+                  for i in sorted(names.values(), key=lambda i: int(i["id"].split("-")[1]))]
+    return {"rows": rows, "proposal": proposal, "head_sentence": head, "indicators": indicators,
+            "speakers_who_count": ["customer", "third party"],
+            "flag_on_file": held[0]["id"] if held else None}
+
+
+def find_conversation(d: dict, ident, today: str) -> dict:
+    return one(d, "su_service_conversations", "conversation", ident)
+
+
 # ================================================================ registering
 def register(app, ctx: Ctx) -> None:
     period_operations(
@@ -383,6 +443,24 @@ def register(app, ctx: Ctx) -> None:
         save_help=("Save the check as a draft for the team leader: one row per check with what the records show, the rule "
                    "and a mark (within, over the limit, cannot tell), the proposal and a summary. Nothing is credited."),
         decider="The team leader approves a credit within the limits and the customer service lead decides one over a limit.")
+
+    case_operations(
+        app, ctx, base="/conversations", param="conversation_id", example="CNV-4902", what="conversation",
+        find=find_conversation, check=flag_check, drafts=("drafts_flag_review", "flag reviews"), name="FlagReview",
+        name_field="item", name_help="The row's item: Conversation, Flag on file, or an indicator found, as VI-3 at line 5.",
+        marks=FLAG_MARKS, proposals=FLAG_PROPOSALS, read_path="flag-review", drafts_path="flag-reviews",
+        ops=("get_vulnerable_customer_flag_review", "list_vulnerable_customer_flag_reviews",
+             "save_vulnerable_customer_flag_review"),
+        read_help=("Read one conversation whole, line by line with who spoke each line (customer, third party, adviser), "
+                   "with the rules of a vulnerable customer flag worked out where the records settle them (VF-1 to VF-6): "
+                   "whether the conversation was recorded whole, and any flag already on file for the customer. Under "
+                   "added_by_the_company: head_sentence, rule_measures, proposal_the_rules_give (from those two rows "
+                   "only), the indicators VI-1 to VI-6 with what each means and its handling step, and the speakers whose "
+                   "lines count. Which indicator a line holds is not worked out here: that is read from the lines."),
+        save_help=("Save the review as a draft for the customer service lead: one row per item with what the records "
+                   "show, the rule and a mark (urgent, cannot tell, flag on file, indicator, clear), the proposal and a "
+                   "summary with the handling note. No flag is set and the customer is told nothing."),
+        decider="The customer service lead decides whether a flag is set.")
 
 
 __all__ = ["register", "read_day", "breach_check", "repeat_check", "BREACH_MARKS", "BREACH_PROPOSALS", "REPEAT_MARKS",

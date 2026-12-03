@@ -1,0 +1,25 @@
+# The workflow of this agent, so that a team leader or the customer service lead starts it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the conversation from the
+# message and the form, a Tool step reads it whole, a Code step writes the question for the one model step, the model
+# reads which indicator a line holds, a Code step holds that answer to the lines and writes every row from the system's
+# texts, the draft is saved and a last Code step writes the reply. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Vulnerable Customer Flag Review
+agent: vulnerable-customer-flag-review
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run reads one conversation against the vulnerable customer rules VF-1 to VF-6, proposes a flag for the customer service lead to decide, saves the review as a draft and returns it.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # started from Work Room, Automations with the form
+  event: null                # the company sends no event when a conversation ends
+  schedule: null
+form:
+  - {id: conversation, label: Conversation, kind: text, required: true, example: CNV-4902}
+message: "Review the conversation {{conversation}} for a vulnerable customer flag."   # what the Request step receives
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CNV-4901 to CNV-4906). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on a conversation, and no flag is set. The draft of CNV-4904 holds a row marked urgent.
+  - Started once with CNV-4999. The run ends at the step that reads the conversation, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
