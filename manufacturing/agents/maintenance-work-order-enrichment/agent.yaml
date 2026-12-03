@@ -1,0 +1,42 @@
+id: maintenance-work-order-enrichment
+name: Maintenance Work Order Enrichment
+pack: manufacturing
+area: Maintenance
+summary: 'For a maintenance work order, sets out from the CMMS the job pack: the asset with its criticality, the
+  earlier work orders with the same failure code, each spare part against the stock, a permit for each hazard valid
+  on the planned day, and the isolation points, against the rules MW-1 to MW-6. It drafts the job pack for the maintenance
+  planner. It schedules nothing, issues no permit and reserves no part.'
+type: workflow
+form: event-triggered
+started_by: A maintenance work order being raised, or a maintenance planner starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a maintenance work order that is raised, sends one message with the maintenance work order
+# and reads the reply. One read gives the whole case: the record as held and, under what the company worked out, one
+# row for each point of the check with a standing and a sentence, the headline, who decides, and the proposal the
+# rules give. So code writes every row.
+needs:
+- id: cmms-system
+  kind: api
+  required: true
+  label: The company's CMMS, to read a maintenance work order with its job pack worked out, and to save a draft
+    job pack
+  operations:
+  - get_job_pack
+  - save_job_pack
+demo_manufacturer_systems:
+- cmms
+stops_for_a_person:
+- The maintenance planner decides when the job is scheduled and who does it. The agent does neither.
+- A permit is issued by the person who issues permits, never by the agent. Where a permit is not issued, the agent
+  says so and nothing more.
+- Where the CMMS records no isolation point for the asset, the agent says the isolation cannot be told and names
+  none.
+- The agent names no cause of the fault and gives no repair method.
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_job_pack
+  waits_for_approval: false

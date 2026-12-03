@@ -15,6 +15,7 @@ from conftest import ALL_SYSTEMS, KEY
 READ_CALLS = {
     "erp": ("get_item", {"item_id": "ITM-2201"}, "id", "ITM-2201"),
     "qms": ("get_non_conformance", {"ncr_id": "NCR-8101"}, "id", "NCR-8101"),
+    "cmms": ("get_maintenance_work_order", {"work_order_id": "MWO-5101"}, "id", "MWO-5101"),
 }
 
 

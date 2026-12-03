@@ -21,6 +21,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 2 | [Quality Non-Conformance Review](agents/quality-non-conformance-review/) | Reads a non-conformance report against the specification, gauges and inspection records, and drafts the disposition paper | Workflow, event-triggered | Work Room, Automations |
 | 3 | [Supplier Corrective Action Follow-Up](agents/supplier-corrective-action-follow-up/) | Reads a supplier's open corrective action requests, and lists the overdue and the answered but unverified | Workflow, scheduled | Work Room, Automations |
 | 4 | [Bill of Materials Change Review](agents/bill-of-materials-change-review/) | Reads an engineering change against the bill of materials, the open orders and the stock, and lists what it affects | Workflow, event-triggered | Work Room, Automations |
+| 5 | [Maintenance Work Order Enrichment](agents/maintenance-work-order-enrichment/) | Reads a maintenance work order with the asset's history, parts and permits, and drafts the job pack | Workflow, event-triggered | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

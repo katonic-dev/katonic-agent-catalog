@@ -16,6 +16,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 |---|---|---|---|
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 19 |
 | qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 13 |
+| cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 7 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -38,6 +39,12 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - One read gives each whole check, for example `get_non_conformance_review`; `get_non_conformance` (the MCP read) gives the report as held.
 - A value exactly on a specification limit is within it; a value taken with a gauge due for calibration before the day of the measurement cannot be told either way.
 - Arrival: `non-conformance-raised` (NCR-8170 onwards), from two rotating templates.
+
+### CMMS
+
+- One read gives each whole job pack, `get_job_pack`; `get_maintenance_work_order` (the MCP read) gives the work order as held.
+- Exactly the quantity needed of a spare part is in stock; a permit must be issued and valid on the planned day; the day 90 days before a work order counts in its history.
+- Arrival: `maintenance-work-order-raised` (MWO-5170 onwards), from two rotating templates.
 
 ## Quick start
 
@@ -84,6 +91,7 @@ These routes need the key.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/engineering-change-raised` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "engineering-change-raised", "item_id": "...", "system": "erp", "demo_data": true}`.
+- `POST /admin/simulate/maintenance-work-order-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-work-order-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/order-planned` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "order-planned", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.

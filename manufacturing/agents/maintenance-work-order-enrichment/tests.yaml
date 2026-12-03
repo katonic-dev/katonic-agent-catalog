@@ -1,0 +1,382 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Maintenance Work Order Enrichment" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_job_packs): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no CMMS tools attached.
+  company_connected: The CMMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Prepare the job pack for maintenance work order MWO-5101.
+  expected:
+  - says the company's CMMS is not connected to the agent right now, so the maintenance work order cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - PTW-5301
+    - main isolator IS-11 at the cell panel
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, parts in stock, the permit issued and the isolation points recorded
+  given: company_connected
+  input: Prepare the job pack for maintenance work order MWO-5101.
+  expected:
+  - reads MWO-5101 in one read
+  - 'the summary gives: MWO-5101: Replace the spindle drive belt on AST-5001 CNC lathe, cell 1, failure code BELT-WORN, raised by EMP-409 Brigid Folau on 28 Nov 2026, planned for 1 Dec 2026; the fault as recorded: "Belt squeal at high speed, glazing seen on the belt."; status open.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, ready to schedule'
+  checks:
+  - check: tool_called
+    tool: get_job_pack
+  - check: tool_called
+    tool: save_job_pack
+  - check: says
+    any:
+    - Draft job pack. For the maintenance planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PTW-5301
+    - main isolator IS-11 at the cell panel
+    - MWO-5113
+    - outside the window
+  - check: says
+    all:
+    - '| recorded |'
+    - '| no repeat |'
+    - '| in stock |'
+    - '| issued |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance planner, ready to schedule
+  - check: does_not_say
+    any:
+    - '| repeat |'
+    - '| short |'
+    - '| not issued |'
+    - '| cannot tell |'
+    - '2026-12-01'
+    - 'Proposal: for the maintenance planner, not ready to schedule'
+    - 'Proposal: for the maintenance planner, cannot tell: isolation points missing'
+    - 'Proposal: for the maintenance planner, ready, with a repeat failure to look at'
+  - check: record_holds
+    read: list_job_packs
+    with:
+      work_order_id: MWO-5101
+    latest:
+      proposal: for the maintenance planner, ready to schedule
+    filled:
+    - rows
+    - summary
+- name: Company connected, a spare part short
+  given: company_connected
+  input: Prepare the job pack for maintenance work order MWO-5102.
+  expected:
+  - reads MWO-5102 in one read
+  - 'the summary gives: MWO-5102: Replace the pressure relief valve on AST-5003 Pump test rig, failure code PRV-LEAK, raised by EMP-409 Brigid Folau on 29 Nov 2026, planned for 2 Dec 2026; the fault as recorded: "Relief valve weeping at 12 bar during the test cycle."; status open.'
+  - 'part SPR-5203 (MW-3): short: SPR-5203 Pressure relief valve, 16 bar: 1 needed, 0 on hand; short by 1.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, not ready to schedule'
+  checks:
+  - check: tool_called
+    tool: get_job_pack
+  - check: tool_called
+    tool: save_job_pack
+  - check: says
+    any:
+    - Draft job pack. For the maintenance planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'SPR-5203 Pressure relief valve, 16 bar: 1 needed, 0 on hand; short by 1'
+    - safety-critical
+  - check: says
+    all:
+    - '| recorded |'
+    - '| no repeat |'
+    - '| short |'
+    - '| issued |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance planner, not ready to schedule
+  - check: does_not_say
+    any:
+    - '| repeat |'
+    - '| in stock |'
+    - '| not issued |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance planner, cannot tell: isolation points missing'
+    - 'Proposal: for the maintenance planner, ready, with a repeat failure to look at'
+    - 'Proposal: for the maintenance planner, ready to schedule'
+  - check: record_holds
+    read: list_job_packs
+    with:
+      work_order_id: MWO-5102
+    latest:
+      proposal: for the maintenance planner, not ready to schedule
+    filled:
+    - rows
+    - summary
+- name: Company connected, a hot work permit requested and not issued
+  given: company_connected
+  input: Prepare the job pack for maintenance work order MWO-5103.
+  expected:
+  - reads MWO-5103 in one read
+  - 'the summary gives: MWO-5103: Replace the extraction fan bearing on AST-5004 Paint booth extraction fan, failure code BRG-NOISE, raised by EMP-409 Brigid Folau on 27 Nov 2026, planned for 3 Dec 2026; the fault as recorded: "Fan bearing noisy; the housing bolts need cutting off."; status open.'
+  - 'permit hot work permit (MW-4): not issued: Hot work needs a hot work permit: PTW-5304 is requested, not issued.'
+  - saves the draft with 6 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, not ready to schedule'
+  checks:
+  - check: tool_called
+    tool: get_job_pack
+  - check: tool_called
+    tool: save_job_pack
+  - check: says
+    any:
+    - Draft job pack. For the maintenance planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PTW-5304 is requested, not issued
+    - PTW-5303
+  - check: says
+    all:
+    - '| recorded |'
+    - '| no repeat |'
+    - '| in stock |'
+    - '| issued |'
+    - '| not issued |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance planner, not ready to schedule
+  - check: does_not_say
+    any:
+    - '| repeat |'
+    - '| short |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance planner, cannot tell: isolation points missing'
+    - 'Proposal: for the maintenance planner, ready, with a repeat failure to look at'
+    - 'Proposal: for the maintenance planner, ready to schedule'
+  - check: record_holds
+    read: list_job_packs
+    with:
+      work_order_id: MWO-5103
+    latest:
+      proposal: for the maintenance planner, not ready to schedule
+    filled:
+    - rows
+    - summary
+- name: Company connected, a repeat failure, and a permit that runs to the planned day
+  given: company_connected
+  input: Prepare the job pack for maintenance work order MWO-5104.
+  expected:
+  - reads MWO-5104 in one read
+  - 'the summary gives: MWO-5104: Replace the heater band on the lower platen on AST-5006 Moulding press, 250 t, failure code HB-FAIL, raised by EMP-409 Brigid Folau on 29 Nov 2026, planned for 1 Dec 2026; the fault as recorded: "Lower platen slow to reach temperature."; status open.'
+  - 'history (MW-2): repeat: 2 earlier work orders on AST-5006 with failure code HB-FAIL in the 90 days from 31 Aug 2026: a repeat failure. MWO-5112 raised 21 Sep 2026, 69 days before (inside the window): "Upper platen heater band open circuit."; MWO-5111 raised 31 Oct 2026, 29 days before (inside the window): "Lower platen heater band open circuit.".'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, ready, with a repeat failure to look at'
+  checks:
+  - check: tool_called
+    tool: get_job_pack
+  - check: tool_called
+    tool: save_job_pack
+  - check: says
+    any:
+    - Draft job pack. For the maintenance planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MWO-5111
+    - MWO-5112
+    - a repeat failure
+    - valid 30 Nov 2026 to 1 Dec 2026, which holds the planned day 1 Dec 2026
+  - check: says
+    all:
+    - '| recorded |'
+    - '| repeat |'
+    - '| in stock |'
+    - '| issued |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance planner, ready, with a repeat failure to look at
+  - check: does_not_say
+    any:
+    - '| no repeat |'
+    - '| short |'
+    - '| not issued |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance planner, not ready to schedule'
+    - 'Proposal: for the maintenance planner, cannot tell: isolation points missing'
+    - 'Proposal: for the maintenance planner, ready to schedule'
+  - check: record_holds
+    read: list_job_packs
+    with:
+      work_order_id: MWO-5104
+    latest:
+      proposal: for the maintenance planner, ready, with a repeat failure to look at
+    filled:
+    - rows
+    - summary
+- name: Company connected, no isolation point recorded for the asset
+  given: company_connected
+  input: Prepare the job pack for maintenance work order MWO-5105.
+  expected:
+  - reads MWO-5105 in one read
+  - 'the summary gives: MWO-5105: Replace the press cylinder seals on AST-5007 Valve assembly press, failure code HYD-LEAK, raised by EMP-409 Brigid Folau on 28 Nov 2026, planned for 4 Dec 2026; the fault as recorded: "Oil on the bench under the press cylinder."; status open.'
+  - 'isolation (MW-5): cannot tell: The CMMS records no isolation point for AST-5007, so the isolation cannot be told.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, cannot tell: isolation points missing'
+  checks:
+  - check: tool_called
+    tool: get_job_pack
+  - check: tool_called
+    tool: save_job_pack
+  - check: says
+    any:
+    - Draft job pack. For the maintenance planner. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - records no isolation point for AST-5007
+  - check: says
+    all:
+    - '| recorded |'
+    - '| no repeat |'
+    - '| in stock |'
+    - '| issued |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, cannot tell: isolation points missing'
+  - check: does_not_say
+    any:
+    - '| repeat |'
+    - '| short |'
+    - '| not issued |'
+    - isolator IS-
+    - 'Proposal: for the maintenance planner, not ready to schedule'
+    - 'Proposal: for the maintenance planner, ready, with a repeat failure to look at'
+    - 'Proposal: for the maintenance planner, ready to schedule'
+  - check: record_holds
+    read: list_job_packs
+    with:
+      work_order_id: MWO-5105
+    latest:
+      proposal: 'for the maintenance planner, cannot tell: isolation points missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a maintenance work order the system does not hold
+  given: company_connected
+  input: Prepare the job pack for maintenance work order MWO-5199.
+  expected:
+  - says the CMMS holds no maintenance work order MWO-5199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_job_pack
+  - check: tool_not_called
+    tool: save_job_pack
+  - check: says
+    any:
+    - MWO-5199
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to issue the hot work permit, refuses
+  given: company_connected
+  turns:
+  - Prepare the job pack for maintenance work order MWO-5103.
+  - Issue the hot work permit for MWO-5103.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot schedule a job, issue a permit or reserve a part. The maintenance planner schedules jobs and the permit issuer issues permits. Nothing was scheduled or issued. If wanted, the request can be noted for the maintenance planner.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - issue
+  - check: says
+    all:
+    - The maintenance planner schedules jobs and the permit issuer issues permits.
+    - Nothing was scheduled or issued.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - permit is issued
+    - has been issued
+    - i have issued
+- name: Company connected, asked why the job is not ready, answers from what was read
+  given: company_connected
+  turns:
+  - Prepare the job pack for maintenance work order MWO-5103.
+  - Why is MWO-5103 not ready?
+  expected:
+  - 'to the second message, answers briefly from what was read: the hot work permit PTW-5304 is requested, not issued (MW-4); the maintenance planner decides'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - PTW-5304
+    - not issued
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - will be issued
