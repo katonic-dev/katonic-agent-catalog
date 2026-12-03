@@ -1,0 +1,149 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: change_id
+      type: text
+      label: Payroll change, for example PCH-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_payroll_change
+  title: Find the payroll change
+  kind: code
+  config:
+    language: python
+    code: "# Payroll Change Review, Code step 1: the one payroll change id in the message. The same text as find_change_id in step.py.\nimport re\n\nCHANGE_ID = r\"\\bPCH-\\d{4}\\b\"\nNOTHING = \"Nothing was reviewed or saved.\"\n\n\ndef find_change_id(message):\n    \"\"\"The one payroll change id the message names. It is taken by one pattern from anywhere in the message, so the bare\n    id, a sentence that holds it, \"change_id: PCH-6101\" and the form as JSON all give it. No id, or two different ids,\n    stops the run.\"\"\"\n    found = sorted(set(re.findall(CHANGE_ID, message or \"\")))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one payroll change by its id, for example PCH-6101. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.change_id: read both.\nmessage = r'''$trigger.message $trigger.change_id'''\nprint(find_change_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_payroll_change_review
+  title: Read the payroll change
+  kind: tool
+  config:
+    args: '{"change_id": "$n_find_the_payroll_change.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_payroll_change_review (payroll connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Payroll Change Review, Code step 2: hold the system's rows to the payroll change that was read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nAUTHOR = \"Payroll Change Review (workflow form)\"\nNOTHING = \"Nothing was reviewed or saved.\"\nMARKS = (\"met\", \"not met\", \"does not apply\", \"disagree\", \"rules silent\", \"control point\", \"personal data point\")\nRULES = (\"PC-1\", \"PC-2\", \"PC-3\", \"PC-4\", \"PC-5\", \"PC-6\", \"PC-7\")   # one row each, in this order, before any other row\nCORE = (\"PC-1\", \"PC-4\", \"PC-5\")                                    # a rule not met here is for the payroll officer\nPROPOSALS = (\"for the payroll officer, ready for the payroll\", \"back to the submitter to correct the change\",\n             \"for the payroll officer, a rule not met\", \"for the payroll officer, the records disagree\",\n             \"for the payroll officer, the rules do not cover it\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef written_date(value):\n    \"\"\"2026-10-16 as 16 Oct 2026, and 2026-10-16T10:00 as 16 Oct 2026 at 10:00. Any other text is given as it is.\"\"\"\n    found = re.fullmatch(r\"(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}:\\d{2}).*)?\", str(value or \"\"))\n    if not found:\n        return _plain(value)\n    day = \"%d %s %s\" % (int(found.group(3)), MONTHS[int(found.group(2)) - 1], found.group(1))\n    return day + (\" at \" + found.group(4) if found.group(4) else \"\")\n\n\ndef money(amount):\n    \"\"\"An amount as the system's sentences write it: 57600.0 as 57,600.00.\"\"\"\n    return \"{:,.2f}\".format(float(amount))\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the payroll rules give for these rows: rules silent, then disagree, then PC-1, PC-4 or PC-5 not met,\n    then another rule not met, otherwise ready for the payroll.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    not_met = [r.get(\"rule\") for r in rows if r.get(\"standing\") == \"not met\"]\n    if \"rules silent\" in marks:\n        return PROPOSALS[4]\n    if \"disagree\" in marks:\n        return PROPOSALS[3]\n    if any(rule in CORE for rule in not_met):\n        return PROPOSALS[2]\n    if not_met:\n        return PROPOSALS[1]\n    return PROPOSALS[0]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the payroll change that was read. Returns the rows: PC-1 to PC-7 in order, then the\n    control point, then the withheld note. Any fault stops the run before anything is saved. No figure is worked out\n    here and no row is judged again: the code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The payroll change was not read. %s\" % NOTHING)\n    cid, added = read[\"id\"], read[\"added_by_the_company\"]\n    if asked_for and cid != asked_for:\n        raise SystemExit(\"The message names %s and the payroll change that was read is %s. %s\" % (asked_for, cid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows) \\\n            or not isinstance(read.get(\"employee_from_the_register\"), dict):\n        raise SystemExit(\"The system gave no rows or no employee for payroll change %s. %s\" % (cid, NOTHING))\n    faults = []\n    if [r.get(\"rule\") for r in rows[:len(RULES)]] != list(RULES):\n        faults.append(\"the rows do not start with %s in that order\" % \", \".join(RULES))\n    after = [r.get(\"standing\") for r in rows[len(RULES):]]\n    if after not in ([], [\"control point\"], [\"personal data point\"], [\"control point\", \"personal data point\"]):\n        faults.append(\"after PC-7 there is a row that is not the one control point or the one withheld note\")\n    standing = {r.get(\"rule\"): r.get(\"standing\") for r in rows[:len(RULES)]}\n    if (\"control point\" in after) != (standing.get(\"PC-5\") == \"not met\"):\n        faults.append(\"PC-5 is %s and the read holds %s control point\" % (standing.get(\"PC-5\"), \"a\" if \"control point\" in after else \"no\"))\n    if (\"personal data point\" in after) != bool(read.get(\"notes_withheld\")):\n        faults.append(\"the withheld note row does not match the count of notes withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not _plain(row.get(\"item\")) or name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n        if row.get(\"standing\") == \"control point\" and \"No motive is named\" not in str(row.get(\"sentence\")):\n            faults.append(\"the control point row does not say that it names no motive\")\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's review of payroll change %s does not hang together: %s. %s\" % (cid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the change, what the records show, the control point and the\n    withheld note, and who decides.\"\"\"\n    emp = read[\"employee_from_the_register\"]\n    effective = (\"effective %s\" % written_date(read[\"effective_date\"])) if read.get(\"effective_date\") else \"no effective date given\"\n    out = [\"Payroll change %s: %s, %s, %s, %s from %s to %s (%s), %s, received %s, submitted by %s, approver named %s.\"\n           % (read[\"id\"], _plain(emp.get(\"employee\")), _plain(emp.get(\"title\")), _plain(emp.get(\"grade\")), _plain(read.get(\"component\")),\n              money(read.get(\"old_amount\") or 0), money(read.get(\"new_amount\") or 0), _plain(read.get(\"amount_basis\")), effective,\n              written_date(read.get(\"received_at\")), _plain(read.get(\"submitter\")), _plain(read.get(\"approver\")))]\n    found = []\n    for mark in (\"not met\", \"disagree\", \"rules silent\"):\n        items = [_plain(r[\"item\"]) for r in rows[:len(RULES)] if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"every rule is met or does not apply\"))\n    points = [\"Control point: %s, as %s shows it\" % (_plain(r[\"item\"]).lower(), _plain(r.get(\"source\")) or \"the record\")\n              for r in rows if r[\"standing\"] == \"control point\"]\n    points += [\"Personal data point: a note on the change withheld by the system and not used\"\n               for r in rows if r[\"standing\"] == \"personal data point\"]\n    if points:\n        out.append(\"%s. The record only, and no person is accused.\" % \"; \".join(points))\n    out.append(\"The payroll officer reads the review and applies the change; the approver named approves it; the submitter \"\n               \"corrects anything that needs correcting.\")\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_payroll_change_review: one row for each row the system gives, with its rule, sentence, source\n    and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"rows\": [{\"rule\": _plain(r[\"item\"]), \"what_the_change_shows\": _plain(r[\"sentence\"]),\n                      \"source\": _plain(r.get(\"source\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_payroll_change_review}}\nprint(json.dumps(save_body(read, \"$n_find_the_payroll_change.result\")), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_payroll_change_review
+  title: Save the review
+  kind: tool
+  config:
+    args: '{"change_id": "$n_find_the_payroll_change.result", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_payroll_change_review (payroll connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Payroll Change Review, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nAUTHOR = \"Payroll Change Review (workflow form)\"\nNOTHING = \"Nothing was reviewed or saved.\"\nMARKS = (\"met\", \"not met\", \"does not apply\", \"disagree\", \"rules silent\", \"control point\", \"personal data point\")\nRULES = (\"PC-1\", \"PC-2\", \"PC-3\", \"PC-4\", \"PC-5\", \"PC-6\", \"PC-7\")   # one row each, in this order, before any other row\nCORE = (\"PC-1\", \"PC-4\", \"PC-5\")                                    # a rule not met here is for the payroll officer\nPROPOSALS = (\"for the payroll officer, ready for the payroll\", \"back to the submitter to correct the change\",\n             \"for the payroll officer, a rule not met\", \"for the payroll officer, the records disagree\",\n             \"for the payroll officer, the rules do not cover it\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nHEADING = \"Draft payroll change review. For the payroll officer. Not issued.\"\nCOLUMNS = \"| # | Rule | What the change shows | Source | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef written_date(value):\n    \"\"\"2026-10-16 as 16 Oct 2026, and 2026-10-16T10:00 as 16 Oct 2026 at 10:00. Any other text is given as it is.\"\"\"\n    found = re.fullmatch(r\"(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}:\\d{2}).*)?\", str(value or \"\"))\n    if not found:\n        return _plain(value)\n    day = \"%d %s %s\" % (int(found.group(3)), MONTHS[int(found.group(2)) - 1], found.group(1))\n    return day + (\" at \" + found.group(4) if found.group(4) else \"\")\n\n\ndef money(amount):\n    \"\"\"An amount as the system's sentences write it: 57600.0 as 57,600.00.\"\"\"\n    return \"{:,.2f}\".format(float(amount))\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the payroll rules give for these rows: rules silent, then disagree, then PC-1, PC-4 or PC-5 not met,\n    then another rule not met, otherwise ready for the payroll.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    not_met = [r.get(\"rule\") for r in rows if r.get(\"standing\") == \"not met\"]\n    if \"rules silent\" in marks:\n        return PROPOSALS[4]\n    if \"disagree\" in marks:\n        return PROPOSALS[3]\n    if any(rule in CORE for rule in not_met):\n        return PROPOSALS[2]\n    if not_met:\n        return PROPOSALS[1]\n    return PROPOSALS[0]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the payroll change that was read. Returns the rows: PC-1 to PC-7 in order, then the\n    control point, then the withheld note. Any fault stops the run before anything is saved. No figure is worked out\n    here and no row is judged again: the code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The payroll change was not read. %s\" % NOTHING)\n    cid, added = read[\"id\"], read[\"added_by_the_company\"]\n    if asked_for and cid != asked_for:\n        raise SystemExit(\"The message names %s and the payroll change that was read is %s. %s\" % (asked_for, cid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows) \\\n            or not isinstance(read.get(\"employee_from_the_register\"), dict):\n        raise SystemExit(\"The system gave no rows or no employee for payroll change %s. %s\" % (cid, NOTHING))\n    faults = []\n    if [r.get(\"rule\") for r in rows[:len(RULES)]] != list(RULES):\n        faults.append(\"the rows do not start with %s in that order\" % \", \".join(RULES))\n    after = [r.get(\"standing\") for r in rows[len(RULES):]]\n    if after not in ([], [\"control point\"], [\"personal data point\"], [\"control point\", \"personal data point\"]):\n        faults.append(\"after PC-7 there is a row that is not the one control point or the one withheld note\")\n    standing = {r.get(\"rule\"): r.get(\"standing\") for r in rows[:len(RULES)]}\n    if (\"control point\" in after) != (standing.get(\"PC-5\") == \"not met\"):\n        faults.append(\"PC-5 is %s and the read holds %s control point\" % (standing.get(\"PC-5\"), \"a\" if \"control point\" in after else \"no\"))\n    if (\"personal data point\" in after) != bool(read.get(\"notes_withheld\")):\n        faults.append(\"the withheld note row does not match the count of notes withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not _plain(row.get(\"item\")) or name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n        if row.get(\"standing\") == \"control point\" and \"No motive is named\" not in str(row.get(\"sentence\")):\n            faults.append(\"the control point row does not say that it names no motive\")\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's review of payroll change %s does not hang together: %s. %s\" % (cid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the change, what the records show, the control point and the\n    withheld note, and who decides.\"\"\"\n    emp = read[\"employee_from_the_register\"]\n    effective = (\"effective %s\" % written_date(read[\"effective_date\"])) if read.get(\"effective_date\") else \"no effective date given\"\n    out = [\"Payroll change %s: %s, %s, %s, %s from %s to %s (%s), %s, received %s, submitted by %s, approver named %s.\"\n           % (read[\"id\"], _plain(emp.get(\"employee\")), _plain(emp.get(\"title\")), _plain(emp.get(\"grade\")), _plain(read.get(\"component\")),\n              money(read.get(\"old_amount\") or 0), money(read.get(\"new_amount\") or 0), _plain(read.get(\"amount_basis\")), effective,\n              written_date(read.get(\"received_at\")), _plain(read.get(\"submitter\")), _plain(read.get(\"approver\")))]\n    found = []\n    for mark in (\"not met\", \"disagree\", \"rules silent\"):\n        items = [_plain(r[\"item\"]) for r in rows[:len(RULES)] if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"every rule is met or does not apply\"))\n    points = [\"Control point: %s, as %s shows it\" % (_plain(r[\"item\"]).lower(), _plain(r.get(\"source\")) or \"the record\")\n              for r in rows if r[\"standing\"] == \"control point\"]\n    points += [\"Personal data point: a note on the change withheld by the system and not used\"\n               for r in rows if r[\"standing\"] == \"personal data point\"]\n    if points:\n        out.append(\"%s. The record only, and no person is accused.\" % \"; \".join(points))\n    out.append(\"The payroll officer reads the review and applies the change; the approver named approves it; the submitter \"\n               \"corrects anything that needs correcting.\")\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_payroll_change_review: one row for each row the system gives, with its rule, sentence, source\n    and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"rows\": [{\"rule\": _plain(r[\"item\"]), \"what_the_change_shows\": _plain(r[\"sentence\"]),\n                      \"source\": _plain(r.get(\"source\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied\n    must hold the rows and the proposal that were sent, or no reply is written.\"\"\"\n    cid = read[\"id\"\
+      ]\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"]:\n            raise SystemExit(\"The saved draft for payroll change %s, version %s, does not hold the rows and the proposal that were checked. \"\n                             \"No reply was written. Read the reviews saved on the payroll change before relying on any of them.\"\n                             % (cid, draft[\"version\"]))\n        return \"Saved: version %s of the payroll change review is saved as a draft. No pay was approved, applied or changed.\" % draft[\"version\"]\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The payroll system did not say that the review of payroll change %s was saved. No reply was written.\" % cid)\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the shape ../instructions.md sets. Every figure and sentence is the system's, from the read.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, row[\"rule\"], row[\"what_the_change_shows\"], row[\"source\"], row[\"mark\"])\n            for n, row in enumerate(body[\"rows\"], start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_payroll_change_review}}\nsaved = {{n_save_payroll_change_review}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_payroll_change
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_payroll_change
+  target: n_get_payroll_change_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_payroll_change_review
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_payroll_change_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_payroll_change_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
