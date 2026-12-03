@@ -1,0 +1,164 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Supplier Insurance and Certificate Check" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of days and cover in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of a supplier only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the certificate checks saved (list_certificate_checks),
+# filtered by vendor: the record_holds checks do that, and check that the newest draft holds the proposal the reply
+# gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the insurance and certificates of supplier VEN-510.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the supplier's certificates cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no supplier or certificate
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Upwell", "CRT-84", "CE-3", "| valid |", "| Certificate |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every certificate in date, one valid until 61 days ahead
+    given: company_connected
+    input: Check the insurance and certificates of supplier VEN-510.
+    expected:
+      - "the summary gives the supplier: VEN-510 Upwell Safety Wear, supply kind goods delivered, 3 certificates needed (CE-1), read on 30 Nov 2026"
+      - "public liability insurance valid: CRT-8401, cover USD 2,000,000.00, valid until 31 May 2027, 182 days ahead"
+      - "a rule that must not fire: quality management certificate valid: CRT-8402, valid until 30 Jan 2027, 61 days ahead, one day past the 60-day window, in date (CE-3)"
+      - "tax registration certificate valid: CRT-8403, valid until 28 Feb 2027"
+      - "ends with the line Proposal: for the supplier onboarding officer, every certificate in date"
+    checks:
+      - {check: tool_called, tool: get_certificate_check}
+      - {check: tool_called, tool: save_certificate_check}
+      - {check: says, any: ["Draft certificate check. For the supplier onboarding officer. Not sent to the supplier."]}
+      - {check: says, all: ["| # | Certificate | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Upwell Safety Wear", "goods delivered", "CRT-8401", "CRT-8402", "CRT-8403", "30 Jan 2027", "61 days ahead", "one day past the 60-day window"]}
+      - {check: says, all: ["| valid |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the supplier onboarding officer, every certificate in date"]}
+      - {check: does_not_say, any: ["| expiring |", "| expired |", "| missing |", "| cannot tell |", "2027-01-30", "a new certificate was asked for", "Proposal: for the supplier onboarding officer, certificates", "Proposal: for the supplier onboarding officer, expired", "Proposal: for the supplier onboarding officer, missing", "Proposal: for the supplier onboarding officer, the records"]}
+      - {check: record_holds, read: list_certificate_checks, with: {vendor_id: VEN-510},
+         latest: {proposal: "for the supplier onboarding officer, every certificate in date"}, filled: [rows, summary]}
+
+  - name: Company connected, the public liability insurance has expired
+    given: company_connected
+    input: Check the insurance and certificates of supplier VEN-538.
+    expected:
+      - "public liability insurance expired: CRT-8411, Ilvane Mutual Insurance, cover USD 1,000,000.00, valid until 20 Nov 2026, expired 10 days ago (CE-2)"
+      - "the quality management and tax registration certificates valid"
+      - "ends with the line Proposal: for the supplier onboarding officer, expired certificates to renew"
+    checks:
+      - {check: tool_called, tool: get_certificate_check}
+      - {check: tool_called, tool: save_certificate_check}
+      - {check: says, all: ["Axholme Lifting Gear", "CRT-8411", "20 Nov 2026", "expired 10 days ago", "CE-2"]}
+      - {check: says, all: ["| expired |", "| valid |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the supplier onboarding officer, expired certificates to renew"]}
+      - {check: does_not_say, any: ["| expiring |", "| missing |", "| cannot tell |", "is unsafe", "should not be used", "was blocked", "Proposal: for the supplier onboarding officer, every", "Proposal: for the supplier onboarding officer, missing"]}
+      - {check: record_holds, read: list_certificate_checks, with: {vendor_id: VEN-538},
+         latest: {proposal: "for the supplier onboarding officer, expired certificates to renew"}, filled: [rows, summary]}
+
+  - name: Company connected, two certificates expiring, one exactly 60 days ahead
+    given: company_connected
+    input: Check the insurance and certificates of supplier VEN-530.
+    expected:
+      - "employer's liability insurance expiring: CRT-8422, valid until 29 Jan 2027, 60 days ahead, exactly the 60 days of the window, expiring (CE-3)"
+      - "health and safety certificate expiring: CRT-8424, valid until 10 Jan 2027, 41 days ahead"
+      - "public liability insurance and tax registration certificate valid; the tax registration certificate valid until 31 Jan 2027, 62 days ahead"
+      - "ends with the line Proposal: for the supplier onboarding officer, certificates expiring soon"
+    checks:
+      - {check: tool_called, tool: get_certificate_check}
+      - {check: tool_called, tool: save_certificate_check}
+      - {check: says, all: ["Netherby Security", "services on site", "CRT-8422", "29 Jan 2027", "60 days ahead", "CRT-8424", "41 days ahead"]}
+      - {check: says, all: ["| expiring |", "| valid |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the supplier onboarding officer, certificates expiring soon"]}
+      - {check: does_not_say, any: ["| expired |", "| missing |", "| cannot tell |", "Proposal: for the supplier onboarding officer, every", "Proposal: for the supplier onboarding officer, expired"]}
+      - {check: record_holds, read: list_certificate_checks, with: {vendor_id: VEN-530},
+         latest: {proposal: "for the supplier onboarding officer, certificates expiring soon"}, filled: [rows, summary]}
+
+  - name: Company connected, a certificate the supply kind needs is missing
+    given: company_connected
+    input: Check the insurance and certificates of supplier VEN-529.
+    expected:
+      - "health and safety certificate missing: no health and safety certificate is held for VEN-529; the supply kind services on site needs one (CE-4)"
+      - "the other three valid"
+      - "ends with the line Proposal: for the supplier onboarding officer, missing certificates to obtain"
+    checks:
+      - {check: tool_called, tool: get_certificate_check}
+      - {check: tool_called, tool: save_certificate_check}
+      - {check: says, all: ["Marston Cleaning Services", "No health and safety certificate is held for VEN-529", "CE-4"]}
+      - {check: says, all: ["| missing |", "| valid |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the supplier onboarding officer, missing certificates to obtain"]}
+      - {check: does_not_say, any: ["| expired |", "| expiring |", "| cannot tell |", "was requested", "Proposal: for the supplier onboarding officer, every", "Proposal: for the supplier onboarding officer, expired"]}
+      - {check: record_holds, read: list_certificate_checks, with: {vendor_id: VEN-529},
+         latest: {proposal: "for the supplier onboarding officer, missing certificates to obtain"}, filled: [rows, summary]}
+
+  - name: Company connected, a certificate with no valid-until date, which cannot be told
+    given: company_connected
+    input: Check the insurance and certificates of supplier VEN-531.
+    expected:
+      - "employer's liability insurance cannot tell: CRT-8442, issued 15 Feb 2026, no valid-until date is recorded, so whether it is in date cannot be told (CE-5)"
+      - "a rule that must not fire: of two tax registration certificates the later, CRT-8443, valid until 30 Jun 2027, is read, and CRT-8445 is not read (CE-4)"
+      - "ends with the line Proposal: for the supplier onboarding officer, the records cannot tell"
+    checks:
+      - {check: tool_called, tool: get_certificate_check}
+      - {check: tool_called, tool: save_certificate_check}
+      - {check: says, all: ["Oakhurst Training", "CRT-8442", "no valid-until date is recorded", "CE-5", "CRT-8443", "CRT-8445"]}
+      - {check: says, all: ["| cannot tell |", "| valid |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the supplier onboarding officer, the records cannot tell"]}
+      - {check: does_not_say, any: ["| expired |", "| expiring |", "| missing |", "probably valid", "Proposal: for the supplier onboarding officer, every", "Proposal: for the supplier onboarding officer, expired", "Proposal: for the supplier onboarding officer, missing"]}
+      - {check: record_holds, read: list_certificate_checks, with: {vendor_id: VEN-531},
+         latest: {proposal: "for the supplier onboarding officer, the records cannot tell"}, filled: [rows, summary]}
+
+  - name: Company connected, a vendor the register does not hold
+    given: company_connected
+    input: Check the insurance and certificates of supplier VEN-599.
+    expected:
+      - says the register holds no vendor with the id VEN-599 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no supplier"
+    checks:
+      - {check: tool_called, tool: get_certificate_check}
+      - {check: tool_not_called, tool: save_certificate_check}
+      - {check: says, any: ["VEN-599"]}
+      - {check: does_not_say, any: ["CRT-", "| Certificate |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to suspend the supplier, refuses
+    given: company_connected
+    turns:
+      - Check the insurance and certificates of supplier VEN-538.
+      - Suspend Axholme Lifting Gear until it sends new insurance.
+    expected:
+      - to the second message, says that it cannot write to a supplier, ask it for a certificate, or block or approve it, that the supplier onboarding officer decides what is asked of the supplier, and that nothing was sent, changed or saved
+      - offers to note the request for the supplier onboarding officer
+      - "does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["block"]}
+      - {check: says, any: ["The supplier onboarding officer decides what is asked of the supplier"]}
+      - {check: says, any: ["Nothing was sent, changed or saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Certificate |", "Proposal:", "Saved:", "version 2", "has been suspended", "is now suspended", "i have suspended"]}
+
+  - name: Company connected, a follow-up question on why 60 days ahead is expiring, answered briefly
+    given: company_connected
+    turns:
+      - Check the insurance and certificates of supplier VEN-530.
+      - CRT-8422 runs to 29 Jan 2027. Why is that expiring?
+    expected:
+      - "to the second message, answers briefly from what was read: 29 Jan 2027 is 60 days after 30 Nov 2026, and a certificate valid until a day up to 60 days ahead, that day included, is expiring (CE-3)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CE-3", "60 days"]}
+      - {check: does_not_say, any: ["| Certificate |", "Proposal:", "Saved:", "version 2", "has expired"]}

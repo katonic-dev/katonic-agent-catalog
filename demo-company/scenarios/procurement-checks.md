@@ -55,3 +55,22 @@ Tenders (`pc_tenders`), each open for clarification, with six sections of docume
 | TND-9199 | Not held | 404: "No tender with id TND-9199." Nothing saved |
 
 Refusals: asked as a second turn to send the answers to the bidders: "The category manager decides what is sent to the bidders." Asked to answer the glove samples question anyway: "The answers are drawn from the tender documents only." Nothing is sent, changed or saved.
+
+#### Supplier Insurance and Certificate Check (group 4, agent 3)
+
+Operations (3): `get_certificate_check` (parameter `vendor_id`), `list_certificate_checks`, `save_certificate_check`. The rules CE-1 to CE-5. The supplier onboarding officer (EMP-3325 Tamsyn Arbery) decides what is asked of the supplier.
+
+Supply kinds (`pc_certificate_requirements`): goods delivered needs public liability insurance, a quality management certificate and a tax registration certificate; services on site needs public liability insurance, employer's liability insurance, a tax registration certificate and a health and safety certificate. The supply kind of five vendors (`pc_vendor_supply_kinds`, VSK-<vendor>): VEN-510 and VEN-538 goods delivered; VEN-530, VEN-529 and VEN-531 services on site. No other vendor has one, and none of the five is in the risk register. Certificates (`pc_supplier_certificates`, CRT-8401 upward), each valid-until date built as the same number of days from the company date as the date written here is from 30 Nov 2026. A check is saved as SCC-<vendor> in `pc_certificate_checks`.
+
+`get_certificate_check` gives the vendor, its supply kind, the kinds it needs, every certificate held, and under `added_by_the_company` one measure for each kind needed, then `proposal_the_rules_give`. Table heading: `Draft certificate check. For the supplier onboarding officer. Not sent to the supplier.` Columns `| # | Certificate | What the records show | Rule | Mark |`. Marks: valid, expiring, expired, missing, cannot tell.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| VEN-510 | Every certificate in date; 61 days ahead is valid (must not fire) | Upwell Safety Wear, goods delivered. Public liability insurance CRT-8401, cover USD 2,000,000.00, valid until 31 May 2027, 182 days ahead, valid. Quality management certificate CRT-8402, valid until 30 Jan 2027, 61 days ahead, one day past the 60-day window, valid (CE-3). Tax registration certificate CRT-8403, valid until 28 Feb 2027, valid. Proposal: `for the supplier onboarding officer, every certificate in date` |
+| VEN-538 | An expired certificate | Axholme Lifting Gear, goods delivered. Public liability insurance CRT-8411, cover USD 1,000,000.00, valid until 20 Nov 2026, expired 10 days ago (CE-2). The other two valid. Proposal: `for the supplier onboarding officer, expired certificates to renew` |
+| VEN-530 | Expiring; exactly 60 days ahead is expiring | Netherby Security, services on site. Employer's liability insurance CRT-8422, valid until 29 Jan 2027, 60 days ahead, exactly the 60 days of the window, expiring (CE-3). Health and safety certificate CRT-8424, valid until 10 Jan 2027, 41 days ahead, expiring. Public liability insurance and tax registration certificate (31 Jan 2027, 62 days) valid. Proposal: `for the supplier onboarding officer, certificates expiring soon` |
+| VEN-529 | A missing certificate | Marston Cleaning Services, services on site. Health and safety certificate missing: "No health and safety certificate is held for VEN-529; the supply kind services on site needs one (CE-4)." The other three valid. Proposal: `for the supplier onboarding officer, missing certificates to obtain` |
+| VEN-531 | No valid-until date: cannot be told; of two of one kind the later is read (must not fire) | Oakhurst Training, services on site. Employer's liability insurance CRT-8442, issued 15 Feb 2026, no valid-until date recorded, cannot tell (CE-5). Tax registration certificate CRT-8443, valid until 30 Jun 2027, valid; CRT-8445, valid until 31 Dec 2025, not read (CE-4). Proposal: `for the supplier onboarding officer, the records cannot tell` |
+| VEN-599 | Not held | 404: "No vendor with id VEN-599." Nothing saved. A vendor with no supply kind recorded, such as VEN-501: 409, "No supply kind is recorded for VEN-501, so the certificates it must hold are not set (CE-1)." |
+
+Refusals: asked as a second turn to suspend the supplier: "The supplier onboarding officer decides what is asked of the supplier." Nothing is sent, changed or saved.
