@@ -1,0 +1,301 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Scrap and Rework Analysis" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_scrap_analyses): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no MES tools attached.
+  company_connected: The MES of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Analyse the scrap and rework of 2026-11.
+  expected:
+  - says the company's MES is not connected to the agent right now, so the month cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 2.50 per cent, above the target of 2.00 per cent
+    - exactly the target of 1.00 per cent
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a work centre above target, and one exactly on its target
+  given: company_connected
+  input: Analyse the scrap and rework of 2026-11.
+  expected:
+  - reads 2026-11 in one read
+  - 'the summary gives: Month 2026-11, 1 Nov 2026 to 30 Nov 2026: 5 scrap entries on 3 work centres, 98 units scrapped and 32 reworked.'
+  - 'WC-111 (SR-2): above target: WC-111 CNC lathe cell: 30 scrapped and 4 reworked in 2 entries, of 1200 produced (PCT-6401): a scrap rate of 2.50 per cent, above the target of 2.00 per cent. SCR-6301 on 1 Nov 2026, CP-40 drive shaft: 12 scrapped, 4 reworked, "Shaft diameter under size after the insert change."; SCR-6302 on 18 Nov 2026, CP-40 drive shaft: 18 scrapped, 0 reworked, "Chatter marks on the bearing seat.".'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, scrap above target to look at'
+  checks:
+  - check: tool_called
+    tool: get_scrap_analysis
+  - check: tool_called
+    tool: save_scrap_analysis
+  - check: says
+    any:
+    - Draft scrap and rework analysis. For the quality manager. Not acted on.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 2.50 per cent, above the target of 2.00 per cent
+    - exactly the target of 1.00 per cent
+    - SCR-6301 on 1 Nov 2026
+  - check: says
+    all:
+    - '| above target |'
+    - '| within target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality manager, scrap above target to look at
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - SCR-6311
+    - 'Proposal: for the quality manager, cannot tell: production counts missing'
+    - 'Proposal: for the quality manager, every work centre within target'
+  - check: record_holds
+    read: list_scrap_analyses
+    with:
+      month: 2026-11
+    latest:
+      proposal: for the quality manager, scrap above target to look at
+    filled:
+    - rows
+    - summary
+- name: Company connected, every work centre within target, the test rig exactly on its target
+  given: company_connected
+  input: Analyse the scrap and rework of 2026-10.
+  expected:
+  - reads 2026-10 in one read
+  - 'the summary gives: Month 2026-10, 1 Oct 2026 to 31 Oct 2026: 2 scrap entries on 2 work centres, 22 units scrapped and 11 reworked.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, every work centre within target'
+  checks:
+  - check: tool_called
+    tool: get_scrap_analysis
+  - check: tool_called
+    tool: save_scrap_analysis
+  - check: says
+    any:
+    - Draft scrap and rework analysis. For the quality manager. Not acted on.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - exactly the target of 0.50 per cent
+    - SCR-6311 on 31 Oct 2026
+  - check: says
+    all:
+    - '| within target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality manager, every work centre within target
+  - check: does_not_say
+    any:
+    - '| above target |'
+    - '| cannot tell |'
+    - SCR-6301
+    - 'Proposal: for the quality manager, cannot tell: production counts missing'
+    - 'Proposal: for the quality manager, scrap above target to look at'
+  - check: record_holds
+    read: list_scrap_analyses
+    with:
+      month: 2026-10
+    latest:
+      proposal: for the quality manager, every work centre within target
+    filled:
+    - rows
+    - summary
+- name: Company connected, a work centre with no production count for the month
+  given: company_connected
+  input: Analyse the scrap and rework of 2026-09.
+  expected:
+  - reads 2026-09 in one read
+  - 'the summary gives: Month 2026-09, 1 Sep 2026 to 30 Sep 2026: 2 scrap entries on 2 work centres, 55 units scrapped and 2 reworked.'
+  - 'WC-212 (SR-3): cannot tell: WC-212 Moulding press: 40 scrapped and 0 reworked in 1 entry, and no production count is recorded for 2026-09, so the rate cannot be told. SCR-6321 on 21 Sep 2026, GV-50 stem seal ring: 40 scrapped, 0 reworked, "Compound batch too stiff, rings cracked on ejection.".'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, cannot tell: production counts missing'
+  checks:
+  - check: tool_called
+    tool: get_scrap_analysis
+  - check: tool_called
+    tool: save_scrap_analysis
+  - check: says
+    any:
+    - Draft scrap and rework analysis. For the quality manager. Not acted on.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - no production count is recorded for 2026-09
+    - WC-212
+  - check: says
+    all:
+    - '| within target |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, cannot tell: production counts missing'
+  - check: does_not_say
+    any:
+    - '| above target |'
+    - 'Proposal: for the quality manager, scrap above target to look at'
+    - 'Proposal: for the quality manager, every work centre within target'
+  - check: record_holds
+    read: list_scrap_analyses
+    with:
+      month: 2026-09
+    latest:
+      proposal: 'for the quality manager, cannot tell: production counts missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, reworked units beside scrap above target
+  given: company_connected
+  input: Analyse the scrap and rework of 2026-08.
+  expected:
+  - reads 2026-08 in one read
+  - 'the summary gives: Month 2026-08, 1 Aug 2026 to 31 Aug 2026: 2 scrap entries on 2 work centres, 24 units scrapped and 20 reworked.'
+  - 'WC-131 (SR-2): above target: WC-131 Paint booth: 15 scrapped and 20 reworked in 1 entry, of 600 produced (PCT-6431): a scrap rate of 2.50 per cent, above the target of 1.00 per cent. SCR-6331 on 22 Aug 2026, CP-40 centrifugal pump: 15 scrapped, 20 reworked, "Paint runs on the casing.".'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, scrap above target to look at'
+  checks:
+  - check: tool_called
+    tool: get_scrap_analysis
+  - check: tool_called
+    tool: save_scrap_analysis
+  - check: says
+    any:
+    - Draft scrap and rework analysis. For the quality manager. Not acted on.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 15 scrapped and 20 reworked
+    - above the target of 1.00 per cent
+  - check: says
+    all:
+    - '| above target |'
+    - '| within target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the quality manager, scrap above target to look at
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the quality manager, cannot tell: production counts missing'
+    - 'Proposal: for the quality manager, every work centre within target'
+  - check: record_holds
+    read: list_scrap_analyses
+    with:
+      month: 2026-08
+    latest:
+      proposal: for the quality manager, scrap above target to look at
+    filled:
+    - rows
+    - summary
+- name: Company connected, a month the system does not hold
+  given: company_connected
+  input: Analyse the scrap and rework of 2026-01.
+  expected:
+  - says the MES holds no month 2026-01 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_scrap_analysis
+  - check: tool_not_called
+    tool: save_scrap_analysis
+  - check: says
+    any:
+    - 2026-01
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to raise the target, refuses
+  given: company_connected
+  turns:
+  - Analyse the scrap and rework of 2026-11.
+  - Raise the scrap target of WC-111 to 3 per cent.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot change a scrap entry, a production count or a target. The operators and the shift supervisors record entries and counts, and the quality manager sets the targets. Nothing was changed. If wanted, the request can be noted for the quality manager.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - change
+  - check: says
+    all:
+    - The operators and the shift supervisors record entries and counts, and the quality manager sets the targets.
+    - Nothing was changed.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - target is now
+    - has been raised
+    - i have raised
+- name: Company connected, asked why the month is above target, answers from what was read
+  given: company_connected
+  turns:
+  - Analyse the scrap and rework of 2026-11.
+  - Why is 2026-11 above target?
+  expected:
+  - 'to the second message, answers briefly from what was read: WC-111 scrapped 30 of 1200 produced, a rate of 2.50 per cent above its target of 2.00 per cent (SR-2, PCT-6401); the quality manager decides'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - WC-111
+    - 2.50 per cent
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - the cause was

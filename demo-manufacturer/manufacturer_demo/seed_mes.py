@@ -6,8 +6,9 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_mes_downtime import build_downtime
+from .seed_mes_scrap import build_scrap
 
-PARTS: list = [build_downtime]
+PARTS: list = [build_downtime, build_scrap]
 EVENTS: dict = {}
 
 
@@ -19,4 +20,5 @@ def build_mes(today: date) -> dict:
 
 
 def counts(d: dict) -> dict:
-    return {"stoppages recorded": len(d.get("mes_stoppages", {}))}
+    return {"stoppages recorded": len(d.get("mes_stoppages", {})),
+            "scrap entries recorded": len(d.get("mes_scrap_entries", {}))}

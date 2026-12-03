@@ -1,0 +1,32 @@
+# Scrap and Rework Analysis, Code step 1: the one month the message names. The same text as find_month in step.py.
+import re
+
+MONTH = r"\b(20\d{2})-(0[1-9]|1[0-2])\b(?!-\d)"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_month(message):
+    """The one month the message names, written YYYY-MM, wherever it stands: alone, in a sentence, after the form's field
+    id (month: 2026-11 or month 2026-11), in the form as JSON ({"month": "2026-11"}), or with the
+    field again after it. A whole date such as 2026-11-30 is not a month and is passed over. A month given twice counts
+    once. No month, or two different ones, stop the run before any read."""
+    found = []
+    for year, number in re.findall(MONTH, str(message or "")):
+        month = "%s-%s" % (year, number)
+        if month not in found:
+            found.append(month)
+    if not found:
+        raise SystemExit("The message names no month. Give it as year and month, for example 2026-11. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one month, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_month(message), end="")

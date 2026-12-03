@@ -23,6 +23,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 4 | [Bill of Materials Change Review](agents/bill-of-materials-change-review/) | Reads an engineering change against the bill of materials, the open orders and the stock, and lists what it affects | Workflow, event-triggered | Work Room, Automations |
 | 5 | [Maintenance Work Order Enrichment](agents/maintenance-work-order-enrichment/) | Reads a maintenance work order with the asset's history, parts and permits, and drafts the job pack | Workflow, event-triggered | Work Room, Automations |
 | 6 | [Downtime Cause Review](agents/downtime-cause-review/) | Reviews a week's stoppages cause by cause on each line against the limit, and drafts the review | Workflow, scheduled | Work Room, Automations |
+| 7 | [Scrap and Rework Analysis](agents/scrap-and-rework-analysis/) | Analyses a month's scrap and rework work centre by work centre against each target, and drafts the analysis | Workflow, scheduled | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

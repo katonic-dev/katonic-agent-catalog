@@ -72,3 +72,53 @@ def test_a_review_is_a_draft_that_changes_no_stoppage(client):
     assert get(client, "/downtime-weeks/2026-W45")["drafts_on_file"] == {"downtime_reviews": 1}
     assert get(client, "/stoppages") == before
     post(client, "/downtime-weeks/2026-W45/reviews", {**body, "proposal": "replace the fixture"}, 422)
+
+
+# ---------------------------------------------------------------- Scrap and Rework Analysis
+
+def month(client, m):
+    return worked(client, f"/scrap-months/{m}/check")
+
+
+def test_each_month_and_its_proposal(client):
+    assert [month(client, m)["proposal_the_rules_give"] for m in ("2026-11", "2026-10", "2026-09", "2026-08")] == [
+        "for the quality manager, scrap above target to look at", "for the quality manager, every work centre within target",
+        "for the quality manager, cannot tell: production counts missing",
+        "for the quality manager, scrap above target to look at"]
+    assert marks(client, "/scrap-months/2026-11/check") == {"WC-111": "above target", "WC-212": "within target",
+                                                             "WC-221": "within target"}
+    lathe = month(client, "2026-11")["check_rows"][0]
+    assert lathe["facts"]["rate_percent"] == 2.5 and lathe["facts"]["produced"] == 1200 and lathe["source"] == "PCT-6401"
+
+
+def test_the_limits_of_the_rate_and_the_month(client):
+    edge = month(client, "2026-11")["check_rows"][2]
+    assert edge["standing"] == "within target" and "exactly the target of 1.00 per cent" in edge["sentence"]
+    assert month(client, "2026-10")["check_rows"][1]["standing"] == "within target"  # 2 of 400 against 0.50 per cent
+    assert "SCR-6311" in month(client, "2026-10")["check_rows"][0]["facts"]["ids"]  # recorded 31 Oct
+    assert "SCR-6301" in month(client, "2026-11")["check_rows"][0]["facts"]["ids"]  # recorded 1 Nov
+    missing = month(client, "2026-09")["check_rows"][1]
+    assert missing["standing"] == "cannot tell" and missing["facts"]["produced"] is None
+    paint = month(client, "2026-08")["check_rows"][0]
+    assert paint["facts"]["scrapped"] == 15 and paint["facts"]["reworked"] == 20 and paint["standing"] == "above target"
+
+
+def test_scrap_lists_and_a_month_not_held(client):
+    assert [x["id"] for x in get(client, "/sr-rules")["items"]] == [f"SR-{n}" for n in range(1, 5)]
+    assert get(client, "/scrap-targets")["count"] == 8
+    assert get(client, "/scrap-entries")["count"] == 11
+    assert get(client, "/production-counts")["count"] == 8
+    assert get(client, "/scrap-months/2026-01/check", 404)["detail"] == (
+        "No scrap month with id 2026-01. The MES holds no scrap month with that id. Nothing else was looked up and "
+        "nothing was saved.")
+
+
+def test_an_analysis_is_a_draft_that_changes_no_entry(client):
+    before = get(client, "/scrap-entries")
+    body = {"rows": [{"point": "WC-111", "what_the_records_show": "2.50 per cent.", "mark": "above target"}],
+            "proposal": "for the quality manager, scrap above target to look at"}
+    saved = post(client, "/scrap-months/2026-11/analyses", body)
+    assert saved["applied"] is True and saved["draft"]["version"] == 1
+    assert get(client, "/scrap-months/2026-11")["drafts_on_file"] == {"scrap_analyses": 1}
+    assert get(client, "/scrap-entries") == before
+    post(client, "/scrap-months/2026-11/analyses", {**body, "proposal": "change the insert supplier"}, 422)
