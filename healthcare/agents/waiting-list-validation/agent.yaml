@@ -19,11 +19,11 @@ meets_people_through: application
 application: Patient access and flow desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
-# service, or with one entry's id, and reads the reply. One read gives the
+# The desk, or the workflow's clock, sends one message with the service, or
+# with one entry's id, and reads the reply. One read gives the
 # whole list: every open entry with the patient, the referral and its received
 # date, the clock start held on the entry, each pause, each appointment with
 # its state, the patient's flag, and under what the organisation worked out the
@@ -31,9 +31,11 @@ platform:
 # figures by each record where the entry and the referral differ, the figures
 # with and without a pause the patient did not ask for, the figures a restart
 # would give, the last activity and the action the rules give. The read of one
-# entry gives the same row. So the agent holds no operation of the register and
-# does not read the waiting list rules apart. The clock's list of the services
-# with a waiting list belongs to the workflow, not to the agent.
+# entry gives the same row. So the agent holds no operation of the register,
+# does not read the waiting list rules apart, and code writes every row. The two
+# reads take different arguments, so the agent is built as two workflows: a
+# service's list and one entry. The list of the services with a waiting list
+# is for setting up the clock's schedules, not for a step of either workflow.
 needs:
   - id: access-system
     kind: api

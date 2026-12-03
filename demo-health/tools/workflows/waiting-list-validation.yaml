@@ -1,0 +1,69 @@
+# The steps of the two Waiting List Validation workflows, for tools/make_workflow_files.py, which writes from them and
+# from healthcare/agents/waiting-list-validation/workflow/step.py the Code step files. The README of that workflow/
+# folder gives the steps of each workflow as a table, in words. Node ids are the placeholders the Code steps use:
+# n_<the step>.
+#
+# Two workflows share this folder: the run of a service's list (the clock's) and the run of one entry. A Tool step calls
+# one operation and there is no Branch step, so each has its own first Code step (code-step-1 for a service, code-step-2
+# for an entry) and its own read. Both name their first step n_find_what_is_asked and their read n_read_the_waiting_list,
+# so that Code steps 3 and 4 are the same text in both.
+
+name: Waiting List Validation
+connection: access
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_what_is_asked
+    kind: code
+    title: Find the service
+    file: code-step-1-find-the-service.py.txt
+    does: the service the message names, for the run of a service's list
+    runs: [find_service]
+    tail: |
+      # The message reaches the step as $trigger.message, with the form's field after it.
+      message = r'''$trigger.message'''
+      print(find_service(message), end="")
+  - id: n_find_what_is_asked
+    kind: code
+    title: Find the entry
+    file: code-step-2-find-the-entry.py.txt
+    does: the one waiting list entry id the message names, for the run of one entry
+    runs: [find_entry]
+    tail: |
+      # The message reaches the step as $trigger.message, with the form's field after it.
+      message = r'''$trigger.message'''
+      print(find_entry(message), end="")
+  - id: n_read_the_waiting_list
+    kind: tool
+    title: Read the waiting list (the run of a service's list)
+    tool: list_waiting_list_validation
+    args: {service: $n_find_what_is_asked.result}
+  - id: n_read_the_waiting_list
+    kind: tool
+    title: Read the entry (the run of one entry)
+    tool: get_waiting_list_entry
+    args: {entry_id: $n_find_what_is_asked.result}
+  - id: n_build_the_validation
+    kind: code
+    title: Build the validation
+    file: code-step-3-build-the-validation.py.txt
+    does: check the read and print every field of the save, in both runs
+    runs: [checked_read, save_body]
+    tail: |
+      read = {{n_read_the_waiting_list}}
+      print(json.dumps(save_body(checked_read(read, "$n_find_what_is_asked.result"))), end="")
+  - id: n_save_waiting_list_validation
+    kind: tool
+    title: Save the draft
+    args: {service: $n_build_the_validation.json.service, entry_id: $n_build_the_validation.json.entry_id,
+           rows: $n_build_the_validation.json.rows, proposal: $n_build_the_validation.json.proposal,
+           summary: $n_build_the_validation.json.summary, drafted_by: $n_build_the_validation.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-4-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved, in both runs
+    runs: [render_reply]
+    tail: |
+      read = {{n_read_the_waiting_list}}
+      saved = {{n_save_waiting_list_validation}}
+      print(render_reply(read, saved), end="")

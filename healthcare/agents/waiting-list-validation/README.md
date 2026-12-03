@@ -29,48 +29,36 @@ For one service's waiting list, or one entry of it, sets out each open entry's c
 - Count a day, a week or a breach date of its own.
 - Choose between the entry's clock start and the referral's received date, or choose one set of figures for a pause the rules do not cover.
 - Judge a person, or name a cause or a risk the records do not show.
-- Guarantee the same words on every run. The validation is a draft for the waiting list coordinator. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The organisation's access system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The list read already gives each patient's flag and every figure, so the agent reads neither the waiting list rules nor the register apart. The list of the services with a waiting list is for the workflow's clock, not for the agent.
-- The Patient access and flow desk, which sends the service, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflows have no model step. Code writes every row and line from the access system's fields and sentences.
+- The organisation's access system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The list read already gives each patient's flag and every figure, so the workflows read neither the waiting list rules nor the register apart. The list of the services with a waiting list is for setting up the clock's schedules, not for a step. Auto-approve the draft save before the first publish.
+- The Patient access and flow desk, which shows the result, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is two workflows of fixed steps: one for a service's list, which the clock starts, and one for a single entry. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests they answer and how to build them by hand. [`workflow.yaml`](workflow.yaml) gives the triggers, the forms and what to check once the workflows are built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_waiting_list_validation` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft waiting list validation. For the waiting list coordinator. Not issued.", a seven-column table (the first column is # and the seventh is called Mark and holds the action) with one row for each entry and a row of its own for each flagged patient, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies, and is what the desk's instruction for the kind follows. The reply keeps the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft waiting list validation. For the waiting list coordinator. Not issued.", a seven-column table (the first column is # and the seventh is called Mark and holds the action) with one row for each entry and a row of its own for each flagged patient, and a last line that starts "Proposal:". [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Waiting List Validation (automation)".
-- **The form.** One field, "Service": the service in words, such as orthopaedics.
-- **What a run does.** One work step hands the agent the message "Validate the waiting list for the ... service" with the service. It is the same message the service tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word. A single entry is asked in a chat with "Validate waiting list entry" and its id.
-- **What else starts it.** A clock, each Monday at 07:00, once for each service the access system lists as having a waiting list. On the invented organisation's date that is orthopaedics and cardiology.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each service test, the draft the organisation holds after each, and one real start by the clock, with one run for each listed service.
+- **Where staff start it.** In Work Room, Automations, as "Waiting List Validation" for a service's list and "Waiting List Validation, one entry" for one entry.
+- **The forms.** For a service's list, one field, "Service": the service in words, such as orthopaedics. For one entry, one field: the entry's id, such as WLE-6305.
+- **What else starts it.** A clock, each Monday at 07:00, one run for each service the access system lists as having a waiting list, each schedule carrying its service. On the simulated organisation's date that is orthopaedics and cardiology.
+- **No approval step.** A run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
+Against the simulated organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
 
 - Orthopaedics: nine entries. `WLE-6301` no action; `WLE-6302`'s breach date is the day of the read, not breached, book before it; `WLE-6303` breached on 16 Nov 2026, and a cancellation by the hospital does not restart its clock; `WLE-6304` has waited 160 calendar days but 110 counted, paused by the patient, no breach; `WLE-6305` missed an appointment with no reason, for the clinician to decide on a restart, and `PAT-1114`'s vulnerability flag takes a row of its own; `WLE-6306` has had no activity for 84 days, a validation letter; `WLE-6307` 83 days, no letter; `WLE-6308`'s clock start and its referral differ; `WLE-6309` has a pause the clinic recorded, rules silent. Proposal: a record to settle first.
 - Cardiology: three entries, each no action. Proposal: every entry has an action.
 - `WLE-6305` alone: its row and the flag row. Proposal: every entry has an action.
-- Neurosurgery: the service table holds no such service. Two sentences, and nothing is saved.
-- Dermatology: no open entry. The system's sentence, and nothing is saved.
-- `WLE-6399`: the system holds no such entry. Two sentences, and nothing is saved.
+- Neurosurgery: the service table holds no such service. The run ends at the read with the system's own words, and nothing is saved.
+- Dermatology: no open entry. The run ends with the system's sentence, and nothing is saved.
+- `WLE-6399`: the system holds no such entry. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented organisation is invented.
+Everyone and everything in the simulated organisation is made up.
 
 ## Where it stops for a person
 
