@@ -21,7 +21,8 @@ PARTS = [("registry", "Registry"), ("licensing", "Licensing: licence application
          ("licensing-renewals", "Licensing: renewals"), ("cases", "Cases: service requests"),
          ("cases-replies", "Cases: replies"), ("cases-guide", "Cases: the service guide"), ("cases-information", "Cases: information requests"),
          ("benefits", "Benefits"),
-         ("grants", "Grants"), ("procurement", "Procurement"), ("procurement-suppliers", "Procurement: suppliers")]
+         ("grants", "Grants"), ("procurement", "Procurement"), ("procurement-suppliers", "Procurement: suppliers"),
+         ("council", "Council: agenda items and papers")]
 EXTRA: list[str] = []
 
 STATUS = ("The agents of [the government pack](../government/README.md) are built against these systems.")

@@ -1,0 +1,53 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files. The README of each workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments.
+
+name: Council Meeting Paper Preparation
+connection: council system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_item
+    kind: code
+    title: Find the item
+    file: code-step-1-find-the-item.py.txt
+    does: the one agenda item id in the message
+    runs: [find_item_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.item_id: read both.
+      message = r'''$trigger.message $trigger.item_id'''
+      print(find_item_id(message), end="")
+  - id: n_get_council_paper_check
+    kind: tool
+    title: Read the item
+    args: {item_id: $n_find_the_item.result}
+  - id: n_build_the_paper
+    kind: code
+    title: Build the paper
+    file: code-step-2-build-the-paper.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_council_paper_check}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_item.result"))), end="")
+  - id: n_save_council_paper
+    kind: tool
+    title: Save the draft
+    args: {item_id: $n_find_the_item.result, sections: $n_build_the_paper.json.sections,
+           for_the_report_author: $n_build_the_paper.json.for_the_report_author,
+           proposal: $n_build_the_paper.json.proposal, summary: $n_build_the_paper.json.summary,
+           drafted_by: $n_build_the_paper.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_council_paper_check}}
+      saved = {{n_save_council_paper}}
+      print(render_reply(case, saved), end="")
