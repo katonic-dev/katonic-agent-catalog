@@ -1,0 +1,23 @@
+# Salary Benchmark Check, Code step 1: the id the message names. The same text as find_proposal_id in step.py.
+import json
+import re
+
+PROPOSAL_ID = r"\bSBP-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def find_proposal_id(message):
+    """The one salary proposal id the message names. It is taken by one pattern from anywhere in the message, so the bare
+    id, a sentence that holds it, "proposal_id: SBP-5501", "proposal_id SBP-5501" and the form as JSON all give it. No
+    id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(PROPOSAL_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one salary proposal by its id, for example SBP-5501. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.proposal_id: read both.
+message = r'''$trigger.message $trigger.proposal_id'''
+print(find_proposal_id(message), end="")
