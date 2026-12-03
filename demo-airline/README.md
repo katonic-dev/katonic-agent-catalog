@@ -14,7 +14,7 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, and the flights with their times, status, cause and events | 9 |
+| operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, the flights with their times, status, cause and events, and the schedule change requests with their slots, curfews, connections and rotation measured | 13 |
 | passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, and the bags' tracing records | 8 |
 | crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits | 6 |
 | engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days | 4 |

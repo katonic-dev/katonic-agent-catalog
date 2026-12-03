@@ -15,4 +15,6 @@ CASES: list[str] = [
     "ACF-302", "ACF-303", "ACF-304", "ACF-305", "ACF-399", "DFR-3103", "DFR-3111", "DFR-3121", "DFR-3131", "EXT-3141-1",
     # Ground Handling Service Level Report
     "SLA-1", "SLA-2", "SLA-3",
+    # Slot and Schedule Change Review
+    "SCH-6101", "SCH-6102", "SCH-6103", "SCH-6104", "SCH-6105", "SCH-6199",
 ]
