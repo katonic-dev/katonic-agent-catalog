@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_airport_billing import billing
 from .seed_common import month_back
 
 HANDLER = "Marlow Reach Ground Services"
@@ -43,11 +44,13 @@ def build_airport(today: date) -> dict:
         "ap_service_levels": {sid: {"id": sid, "title": title, "measure": what, "target_percent": target,
                                     "direction": direction} for sid, title, what, target, direction in SERVICE_LEVELS},
         "ap_handling_months": months,
+        **billing(today),
     }
 
 
 def counts(d: dict) -> dict:
-    return {"months of ground handling records": len(d.get("ap_handling_months", {}))}
+    return {"months of ground handling records": len(d.get("ap_handling_months", {})),
+            "tenant invoices": len(d.get("ap_invoices", {}))}
 
 
 EVENTS: dict = {}
