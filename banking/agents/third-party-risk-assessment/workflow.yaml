@@ -1,0 +1,37 @@
+# The workflow of this agent, so that a supplier's completed questionnaire starts it and staff start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step reads the case
+# and the questionnaire from the message and the form, one model step says for each requirement what the evidence's
+# words show beside the answer, and a Code step holds that answer to the evidence, compares every figure with the
+# standard's limits, sets each mark and writes every line of the assessment. There is no Tool step: the simulated bank
+# holds no questionnaire and no read of its standards, and the requirements of MTB-STD-041 are constants of
+# workflow/step.py, held to the standard by the test of the steps. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Third-Party Risk Assessment
+agent: third-party-risk-assessment
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run assesses one supplier's questionnaire against the bank's standard MTB-STD-041, requirement by requirement, and returns the draft assessment with its recommendation for the third-party risk officer. Nothing is saved and nothing is approved.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the simulated bank has no event for a questionnaire: it holds none
+  schedule: null
+  # The supplier portal, or the third-party risk desk, posts the case to the workflow's webhook with the form's
+  # fields when a supplier submits its questionnaire.
+form:
+  - {id: supplier, label: Supplier, kind: text, required: true, example: Harrowfield Records Storage Ltd}
+  - {id: tier, label: Tier, kind: choice, choices: [Tier 1, Tier 2], required: true}
+  - {id: service, label: What the supplier provides to the bank, kind: text, required: false}
+  - {id: questionnaire, label: Questionnaire answers and extracts of the evidence, kind: text, required: true,
+     example: "Case date: 19 November 2026. Planned start: 15 February 2027. Then each requirement as its clause and question, an Answer line and an Evidence line"}
+message: "Assess the questionnaire of {{supplier}}, {{tier}}, against MTB-STD-041."   # what the Request step receives; the tests send the desk's whole message, which holds the questionnaire itself
+steps: []                    # no change waits for a person: the workflow saves nothing and approves nothing
+result: workflow             # the reply of the last Code step, step 4 of workflow/README.md, given out by step 5
+result_goes_to: The third-party risk officer, through the third-party risk desk
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml with the desk's whole message for the case (Larkspur, Tessaly, Pennyfarthing, Harrowfield), and once for each case from Work Room, Automations with the form. A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - In each run record the findings the model step gave. Larkspur's 2.3 (some only), 3.1, 3.3 and 5.2 (not shown) and Pennyfarthing's 2.3 (says other) rest on the model; every other mark of the four cases is decided by code.
+  - Started once with "Please assess the supplier Larkspur Cloud Archive Ltd and tell me whether we can approve it." The run ends at the first Code step with the sentence that the workflow cannot assess a supplier without the supplier's questionnaire.
+  - Started once with Harrowfield's questionnaire and no tier. The run ends at the first Code step with the sentence that the case states no tier.
+  - The model step's tier is reasoning, set on the step itself, with temperature 0 and no tools.
+  - The workflow's result is the last Code step's text, word for word, with the Summary, the table and the Recommendation line as its last line.
+  - Record whether the third-party risk desk can start the workflow and read its result in place of a chat agent, and whether it shows every cell of the table and the Recommendation line.

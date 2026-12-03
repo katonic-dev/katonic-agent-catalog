@@ -1,0 +1,99 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. Three Tool steps call search_ledger_entries, each with its own
+# arguments, so a Tool step's id names what it searches and not the tool.
+
+name: Reconciliation Break
+connection: recon
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_break
+    kind: code
+    title: Find the break
+    file: code-step-1-find-the-break.py.txt
+    does: the one break id in the message
+    runs: [find_break_id]
+    tail: |
+      # The message and the form's field break_id reach the step in the two placeholders below: read both. A desk's
+      # message runs over many lines, so no placeholder is written in a comment.
+      message = r'''$trigger.message $trigger.break_id'''
+      print(find_break_id(message), end="")
+  - id: n_get_reconciliation_break
+    kind: tool
+    title: Read the break
+    args: {break_id: $n_find_the_break.result}
+  - id: n_plan_the_checks
+    kind: code
+    title: Plan the checks
+    file: code-step-2-plan-the-checks.py.txt
+    does: check the read, choose the rule the break is tested against and print what each search is given
+    runs: [checked_break, plan]
+    tail: |
+      case = {{n_get_reconciliation_break}}
+      print(json.dumps(plan(checked_break(case, "$n_find_the_break.result"))), end="")
+  - id: n_get_reconciliation_rule
+    kind: tool
+    title: Read the rule
+    args: {rule_id: $n_plan_the_checks.json.rule_id}
+  - id: n_search_ledger_by_amount
+    kind: tool
+    title: Search the ledger for the amount
+    args: {amount_from: $n_plan_the_checks.json.amount, amount_to: $n_plan_the_checks.json.amount}
+  - id: n_search_statement_by_amount
+    kind: tool
+    title: Search the statement for the amount
+    args: {amount_from: $n_plan_the_checks.json.amount, amount_to: $n_plan_the_checks.json.amount}
+  - id: n_search_ledger_by_dates
+    kind: tool
+    title: Search the account's ledger around the value date
+    args: {account: $n_plan_the_checks.json.account, date_from: $n_plan_the_checks.json.date_from,
+           date_to: $n_plan_the_checks.json.date_to}
+  - id: n_search_ledger_by_reference
+    kind: tool
+    title: Search the ledger for the reference
+    args: {reference: $n_plan_the_checks.json.reference}
+  - id: n_build_the_proposal
+    kind: code
+    title: Build the proposal
+    file: code-step-3-build-the-proposal.py.txt
+    does: hold the rule and the searches to the break and print every field of the save
+    runs: [save_body]
+    tail: |
+      case = {{n_get_reconciliation_break}}
+      rule = {{n_get_reconciliation_rule}}
+      by_ledger_amount = {{n_search_ledger_by_amount}}
+      by_statement_amount = {{n_search_statement_by_amount}}
+      by_dates = {{n_search_ledger_by_dates}}
+      by_reference = {{n_search_ledger_by_reference}}
+      print(json.dumps(save_body(case, rule, by_ledger_amount, by_statement_amount, by_dates, by_reference)), end="")
+  - id: n_propose_break_resolution
+    kind: tool
+    title: Save the draft
+    args: {break_id: $n_find_the_break.result, resolution: $n_build_the_proposal.json.resolution,
+           matched_entry_ids: $n_build_the_proposal.json.matched_entry_ids,
+           reverse_entry_id: $n_build_the_proposal.json.reverse_entry_id,
+           adjusting_debit_account: $n_build_the_proposal.json.adjusting_debit_account,
+           adjusting_credit_account: $n_build_the_proposal.json.adjusting_credit_account,
+           adjusting_amount: $n_build_the_proposal.json.adjusting_amount, evidence: $n_build_the_proposal.json.evidence,
+           rule_relied_on: $n_build_the_proposal.json.rule_relied_on, explanation: $n_build_the_proposal.json.explanation,
+           drafted_by: $n_build_the_proposal.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-4-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_reconciliation_break}}
+      rule = {{n_get_reconciliation_rule}}
+      by_ledger_amount = {{n_search_ledger_by_amount}}
+      by_statement_amount = {{n_search_statement_by_amount}}
+      by_dates = {{n_search_ledger_by_dates}}
+      by_reference = {{n_search_ledger_by_reference}}
+      saved = {{n_propose_break_resolution}}
+      print(render_reply(case, rule, by_ledger_amount, by_statement_amount, by_dates, by_reference, saved), end="")

@@ -1,0 +1,82 @@
+# Loan Document Verification, Code step 2: check the reads and print the ids of the three documents the next steps read. The same text as checked_terms and plan in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from decimal import ROUND_HALF_UP, Decimal
+
+NOTHING = "Nothing was saved."
+SLOTS = 3
+CONTRACT = "facility_agreement"
+TERM_KEYS = ("loan_id", "approval_reference", "borrower", "facility", "amount", "currency", "term_months", "rate", "repayment",
+             "arrangement_fee_pct", "early_repayment_fee_pct", "covenants", "security", "governing_law")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_terms(terms, asked_for=""):
+    """The read of the approved terms, held to the loan asked for and to every part the rows are written from."""
+    terms = _loaded(terms)
+    _stop(terms, "loan_id")
+    if not isinstance(terms, dict) or not terms.get("loan_id"):
+        raise SystemExit("The read of the approved terms did not come back as one loan. %s" % NOTHING)
+    lid = terms["loan_id"]
+    if asked_for and lid != asked_for:
+        raise SystemExit("The message names %s and the approved terms that were read are those of %s. %s" % (asked_for, lid, NOTHING))
+    missing = [k for k in TERM_KEYS if k not in terms]
+    rate = terms.get("rate") if isinstance(terms.get("rate"), dict) else {}
+    missing += ["rate %s" % k for k in ("base", "margin_pct") if k not in rate]
+    if not isinstance(terms.get("covenants"), list) or any(not isinstance(c, dict) or not {"name", "threshold", "test"} <= set(c)
+                                                            for c in terms.get("covenants") or []):
+        missing.append("covenants with a name, a threshold and a test")
+    if missing:
+        raise SystemExit("The approved terms of %s lack %s, which the rows are written from. %s" % (lid, ", ".join(missing), NOTHING))
+    return terms
+
+
+def _listed(listed, terms):
+    """The loan's list of documents, held to the loan: exactly one facility agreement."""
+    listed = _loaded(listed)
+    _stop(listed, "items")
+    lid = terms["loan_id"]
+    if not isinstance(listed, dict) or not isinstance(listed.get("items"), list):
+        raise SystemExit("The list of the documents of %s did not come back as a list. %s" % (lid, NOTHING))
+    if listed.get("loan_id", lid) != lid:
+        raise SystemExit("The list of documents read is that of %s, not of %s. %s" % (listed.get("loan_id"), lid, NOTHING))
+    rows = listed["items"]
+    contracts = [r for r in rows if r.get("doc_type") == CONTRACT]
+    if len(contracts) != 1:
+        raise SystemExit("The list of the documents of %s holds %d facility agreements, and the check reads one. A person "
+                         "reads the loan. %s" % (lid, len(contracts), NOTHING))
+    if len(rows) > SLOTS:
+        raise SystemExit("%s has %d documents and this workflow reads %d. A person reads the loan. %s" % (lid, len(rows), SLOTS, NOTHING))
+    return contracts + [r for r in rows if r.get("doc_type") != CONTRACT]
+
+
+def plan(terms, listed):
+    """The ids the three document reads use: the facility agreement first, then the loan's other documents in the
+    list's order, and the facility agreement again in each slot left."""
+    terms = checked_terms(terms)
+    ids = [r["document_id"] for r in _listed(listed, terms)]
+    out = {"loan_id": terms["loan_id"]}
+    for i in range(SLOTS):
+        out["document_%d" % (i + 1)] = ids[i] if i < len(ids) else ids[0]
+    return out
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+terms = {{n_get_approved_terms}}
+listed = {{n_list_loan_documents}}
+print(json.dumps(plan(checked_terms(terms, "$n_find_the_loan.result"), listed)), end="")

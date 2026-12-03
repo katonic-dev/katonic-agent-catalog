@@ -5,7 +5,7 @@ Reads the publication feeds of two financial regulators on a clock, works out wh
 | | |
 |---|---|
 | Type and form | Workflow, scheduled agent |
-| What starts it | A clock. A person can also start a run by hand |
+| What starts it | A clock, every day at 06:00 Dubai time. A person can also start a run by hand |
 | How people meet it | An application: the Regulatory change desk |
 | Reads from | Two public regulator feeds. No sign-in, no connector |
 | Changes | Nothing. It has no step that acts |
@@ -19,48 +19,40 @@ Reads the publication feeds of two financial regulators on a clock, works out wh
 - Says so when a feed cannot be read, and does not say that nothing is new.
 - Says when a run is the first one for a feed, and reports nothing as new.
 
+It is built as a workflow of fixed steps, and code writes the whole digest: see [`workflow/README.md`](workflow/README.md). The shape of the digest is in [`instructions.md`](instructions.md).
+
 ## What it does not do
 
 - Change, send or file anything. The digest is the only output.
 - Say what a publication means for the bank or what to do about it. That is for the officer.
-- Invent a publication. Every item in the digest comes from the lines the comparison reports as added. This is an instruction to the model, backed by the workflow: the model is given only those lines. Check it on your own model.
+- Invent a publication. Every item in the digest is a line this run's feed holds and the comparison reports as added; code checks it, and no model writes the digest.
+- Act on what the message that starts it asks. No step reads the message.
 - Keep the saved copy safe when a feed fails. See "Known limits" below.
 - Read sites that need a sign-in. The HTTP step of this platform cannot carry sign-in headers.
 
 ## What you set up
 
-- A model for the digest step. Pin one model by name on that step. A new workflow starts on the Balanced tier, and the cluster used here had no working model on that tier.
-- Two feed addresses, in [`workflow.yaml`](workflow.yaml). Both must answer from the cluster, not only from your own computer. The Bank of England feed answered from an ordinary computer but was refused from the cluster, so it was not used.
-- A schedule. The proof ran every 10 minutes. The folder is set to once a day at 06:00, Dubai time.
+- Two feed addresses, on the two HTTP steps (the live ones are in [`agent.yaml`](agent.yaml) under `feeds`). Both must answer from your cluster, not only from your own computer: a regulator's feed can answer an ordinary computer and refuse a cluster. For tests, point both at the simulated bank's test feeds of one series, `/feeds/<series>/fca.xml` and `/feeds/<series>/ecb.xml` (see [`../../../demo-bank/SCENARIOS.md`](../../../demo-bank/SCENARIOS.md), "Regulator test feeds").
+- A schedule. The folder sets once a day at 06:00, Dubai time, in [`workflow.yaml`](workflow.yaml).
 - An owner team, which the publish step asks for.
+
+No model is needed: the workflow has no model step.
 
 ## Build it
 
-1. In Studio, start a new agent, choose to automate a process, pick the blank workflow and continue to build.
-2. In **Identity**, give it the name and a one-sentence description, and choose the owner team.
-3. In **Trigger**, choose **Schedule** and set the cron expression and the time zone. The time zone list in this view held six zones and not Dubai, so the zone was set in the YAML panel (see step 5).
-4. In **Steps**, the blank flow comes with three model steps. They were replaced in step 5.
-5. Switch to the **Visual** canvas, open the YAML panel and replace its text with [`workflow.yaml`](workflow.yaml). The panel's editor ignores pasted text, so the text was set through the editor's change handler and then applied with **Apply**. The result is nine steps: the clock, then for each feed an HTTP fetch, a small code step that writes one line per publication (date, title, link), and a `compare_last` step with its own key (`feed_a`, `feed_b`), then one model step and the output.
-6. On the model step, in the Visual canvas, open **Model** and pin the model by name. Setting a default model on the agent does not change a step that already exists.
-7. The model step's instructions are in [`instructions.md`](instructions.md), word for word. The `$n_...` words in it are references to earlier steps, not blanks to fill in.
-8. On the **Test** tab, run the draft once to check that the steps wire up. A draft test neither reads nor writes the saved copy, so the comparison is not proved there. The first draft run failed because the code step's sandbox took more than 20 seconds to start. The second run passed.
-9. **Publish** to the development environment, with the owner team and visible to the team. Only Work Room was ticked as the place it runs.
-10. On the agent's **Run** tab, start a run by hand twice, then wait for one run started by the schedule. Then try a wrong feed address, put the right one back, and publish again.
-11. Set the schedule to once a day, publish, and use **Pause** on the schedule card on the Run tab.
-
-Promoting to production is not described. It was not done.
+Follow [`workflow/README.md`](workflow/README.md), "Build it by hand". [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster.
 
 ## Known limits
 
-- **A failed read spoils the saved copy.** The compare step saves what it is given, when it runs. When a feed address answered with an error page, the tidy step found no publications and the compare step saved an empty result. The next good run then listed every publication in the feed as new. The digest was right about that run and wrong in effect. A branch that skips the compare step when the fetch did not return 200 would stop it. That branch is not built.
-- **The comparison works line by line.** The ECB feed has almost no line breaks, and a line is capped at 500 characters in the comparison output. That is why each feed goes through a code step first. The code step runs Python in a sandbox, which needs a pod to start.
-- **At most 50 added lines are reported.** The digest says so when the comparison was cut short.
-- **A publication that moves in the feed without changing is not new.** A reorder alone gives no added lines.
+- **A failed read spoils the saved copy.** The compare step saves what it is given, when it runs. When a feed cannot be read, its tidy step gives the one line UNREADABLE and the compare step saves that. The digest says the feed could not be read and that the next run that reads it will list every publication as new; that next run lists them all and says why. A branch that skips the compare step when the feed could not be read would stop it, and the workflow has none.
+- **The comparison works line by line.** That is why each feed goes through a Code step that writes one line per publication first: the ECB feed has almost no line breaks.
+- **The comparison reports at most 50 added lines.** The digest says so when more were added than are listed.
+- **A publication that moves in the feed without changing is not new.** A reorder alone gives no added lines. A publication whose title or link the regulator changes is listed as new.
 - **The first published run is never a test of change.** It saves a first copy and reports nothing as new.
 
 ## Try it
 
-Run the agent by hand from its Run tab and read the digest. To see the state work, run it twice. To see a failed source, change one feed address to one that does not exist on the same site, publish, run, then put the right address back. To see a real change, wait until a regulator publishes something between two runs.
+Run the agent by hand from its Run tab and read the digest. To see the state work, run it twice. Against the simulated bank's test feeds, `POST /admin/feeds/<series>/<feed>/publish` adds a publication and `POST /admin/feeds/<series>/<feed>/unreadable?on=true` makes a feed fail; [`tests.yaml`](tests.yaml) gives the five tests.
 
 ## Where it stops for a person
 

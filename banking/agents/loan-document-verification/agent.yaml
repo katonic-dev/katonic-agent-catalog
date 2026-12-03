@@ -9,17 +9,21 @@ summary: >
 
 type: workflow
 form: api
-started_by: A call from the Lending desk or from the bank's lending system, naming an approved loan
+started_by: A call from the Lending desk or from the bank's lending system, naming an approved loan. Staff can also start a run by hand with the loan's id
 
 meets_people_through: application
 application: Lending desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the loan's id and reads the reply.
-# The agent reads the approved terms and the loan's documents.
+# A workflow of fixed steps (workflow/README.md). The desk, or the bank's lending
+# system, sends one message or the form's field with the loan's id. Tool steps
+# read the approved terms, the list of the loan's documents and each document
+# (three reads); one model step reads the facility agreement and points to the
+# sentence of each approved term with a mark; code holds that answer to the
+# text, compares every figure, writes every row and saves the draft.
 needs:
   - id: lending-system
     kind: api

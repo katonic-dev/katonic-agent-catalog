@@ -16,35 +16,38 @@ meets_people_through: application
 application: Fraud desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the case's id and reads the reply.
-# The agent reads the case, the rule, the card's payments and the payments from the bank's systems.
+# Built as a workflow of fixed steps (workflow/README.md): a run takes the case's
+# id from one message or the form, reads the case, its rule, the payments of the
+# case's card and the customer's payments, has one model step read the contacts
+# and notes people wrote, and has code write every row, the account, the message
+# to the customer and the recommendation before it saves the draft.
+# A workflow cannot branch, so the card's payments are read through the fraud
+# system (list_fraud_case_card_payments: the case's card, or an empty list for a
+# case on a payment), not with list_card_transactions in the cards system, which
+# needs a card id a case on a payment does not have. The cards system is not
+# connected. get_payment is not listed: the case already gives the flagged
+# payment's payee, bank, reference and status, and no step reads it again.
 needs:
   - id: fraud-system
     kind: api
     required: true
-    label: The bank's fraud system, to read a case and its rule, and to save a draft summary
+    label: The bank's fraud system, to read a case, its rule and the payments of the case's card, and to save a draft summary
     operations:
       - get_fraud_case
       - get_fraud_rule
+      - list_fraud_case_card_payments
       - save_fraud_case_summary
-  - id: cards-system
-    kind: api
-    required: true
-    label: The bank's cards system, to read the other payments made with a flagged card, each with its country, its town and whether the card was present
-    operations:
-      - list_card_transactions
   - id: payments-system
     kind: api
-    required: false
-    label: The bank's payments system, to read a flagged payment and the customer's other payments
+    required: true
+    label: The bank's payments system, to read the customer's other payments and find any to the payee of a flagged payment
     operations:
       - search_payments
-      - get_payment
 
-demo_bank_systems: [fraud, cards, payments]
+demo_bank_systems: [fraud, payments]
 
 stops_for_a_person:
   - The fraud analyst decides to block, release or refund. The agent blocks nothing, releases nothing, refunds nothing and sends nothing to the customer.

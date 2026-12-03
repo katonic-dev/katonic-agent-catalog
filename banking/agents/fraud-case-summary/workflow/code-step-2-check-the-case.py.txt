@@ -1,0 +1,36 @@
+# Fraud Case Summary, Code step 2: hold the read to the case asked for and print the rule's id and the customer's id. The same text as checked_case in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import datetime
+from decimal import Decimal
+
+NOTHING = "Nothing was prepared or saved."
+CASE_KEYS = ("case_id", "status", "customer_id", "card_id", "opened", "source", "rule_id", "priority", "flagged_items",
+             "amount_at_risk", "currency", "channel_details", "security_events", "notes", "customer", "earlier_contacts",
+             "earlier_fraud_cases")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_case(case, asked_for=""):
+    """The read of the case, held to the case asked for: the ids the next reads take, or a stop."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("case_id"):
+        raise SystemExit("The fraud case was not read. %s" % NOTHING)
+    if asked_for and case["case_id"] != asked_for:
+        raise SystemExit("The message names %s and the fraud case that was read is %s. %s" % (asked_for, case["case_id"], NOTHING))
+    missing = [key for key in CASE_KEYS if key not in case]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the summary cannot be written from it. %s"
+                         % (case["case_id"], ", ".join(missing), NOTHING))
+    if not case["flagged_items"]:
+        raise SystemExit("The fraud system gives no flagged payment on %s, so there is nothing to summarise. %s" % (case["case_id"], NOTHING))
+    return {"rule_id": case["rule_id"], "customer_id": case["customer_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_fraud_case}}
+print(json.dumps(checked_case(case, "$n_find_the_case.result")), end="")

@@ -1,0 +1,84 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments.
+#
+# Every Tool step is on the bank's lending connection but the customer's exposure, which is on its core connection
+# (connection: core on that step).
+
+name: Credit Analysis
+connection: lending
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_application
+    kind: code
+    title: Find the application
+    file: code-step-1-find-the-application.py.txt
+    does: the one application id in the message
+    runs: [find_application_id]
+    tail: |
+      # The message and the form's field reach the step on the next line: both are read. A message of many lines is
+      # held whole by the three quotes, so this comment names neither placeholder.
+      message = r'''$trigger.message $trigger.application_id'''
+      print(find_application_id(message), end="")
+  - id: n_get_loan_application
+    kind: tool
+    title: Read the application
+    args: {application_id: $n_find_the_application.result}
+  - id: n_check_the_application
+    kind: code
+    title: Check the application
+    file: code-step-2-check-the-application.py.txt
+    does: check the read and print the ids of the customer and of the document the ratios are read from
+    runs: [checked_application, plan]
+    tail: |
+      application = {{n_get_loan_application}}
+      print(json.dumps(plan(checked_application(application, "$n_find_the_application.result"))), end="")
+  - id: n_get_credit_policy
+    kind: tool
+    title: Read the lending policy
+    args: {}
+  - id: n_get_application_document
+    kind: tool
+    title: Read the document
+    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_id}
+  - id: n_get_customer_exposure
+    kind: tool
+    title: Read the customer's exposure
+    connection: core
+    args: {customer_id: $n_check_the_application.json.customer_id}
+  - id: n_build_the_memo
+    kind: code
+    title: Build the memo
+    file: code-step-3-build-the-memo.py.txt
+    does: work out every ratio the policy names from the reads and print every field of the save
+    runs: [save_body]
+    tail: |
+      application = {{n_get_loan_application}}
+      policy = {{n_get_credit_policy}}
+      document = {{n_get_application_document}}
+      exposure = {{n_get_customer_exposure}}
+      print(json.dumps(save_body(application, policy, document, exposure)), end="")
+  - id: n_save_credit_memo
+    kind: tool
+    title: Save the draft
+    args: {application_id: $n_find_the_application.result, memo_text: $n_build_the_memo.json.memo_text,
+           ratios: $n_build_the_memo.json.ratios, figure_sources: $n_build_the_memo.json.figure_sources,
+           recommendation: $n_build_the_memo.json.recommendation, drafted_by: $n_build_the_memo.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-4-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      application = {{n_get_loan_application}}
+      policy = {{n_get_credit_policy}}
+      document = {{n_get_application_document}}
+      exposure = {{n_get_customer_exposure}}
+      saved = {{n_save_credit_memo}}
+      print(render_reply(application, policy, document, exposure, saved), end="")

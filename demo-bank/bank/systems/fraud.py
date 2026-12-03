@@ -91,6 +91,17 @@ def build(ctx: Ctx):
             raise not_found("fraud rule", rule_id, "Rule ids appear on fraud cases.")
         return r
 
+    @reg(app, "get", "/cases/{case_id}/card-payments", "list_fraud_case_card_payments", "List the payments of the case's card",
+         "List every payment made with the card a fraud case concerns, newest first, the flagged ones among them, each as "
+         "list_card_transactions in the cards system gives it: id, date, time, amount, merchant, channel, status, whether it "
+         "is disputed, country (code, XM is Meridia, the home country), town and card_present. A case on a payment of the "
+         "customer's own concerns no card, and its list is empty. So one read serves every case, with no card id to find.")
+    def list_fraud_case_card_payments(case_id: str = case_p):
+        c = case_or_404(case_id)
+        rows = [t for t in d()["card_transactions"].values() if c["card_id"] and t["card_id"] == c["card_id"]]
+        rows.sort(key=lambda t: (t["date"], t["time"]), reverse=True)
+        return listing(rows, case_id=case_id, card_id=c["card_id"])
+
     @reg(app, "post", "/cases/{case_id}/summary", "save_fraud_case_summary", "Save a case summary (draft)",
          "Save your summary of a fraud case, the action you recommend (block, release or refund) and a draft message to the "
          "customer. This is a draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. "
