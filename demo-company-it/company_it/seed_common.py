@@ -6,7 +6,7 @@ time of day on such a day, written out. Nothing in the data says "yesterday" or 
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 HOME_COUNTRY = "Meridia"
@@ -99,6 +99,39 @@ def add_working_days(first: str, n: int) -> str:
         if is_working_day(day):
             n -= 1
     return day.isoformat()
+
+
+WORKING_HOURS = (time(8, 0), time(18, 0))
+
+
+def working_minutes_between(first: str, second: str) -> int:
+    """Minutes of working hours, 08:00 to 18:00 on working days, from the first time to the second."""
+    a, b = datetime.fromisoformat(first), datetime.fromisoformat(second)
+    total, day = 0, a.date()
+    while day <= b.date():
+        if is_working_day(day):
+            lo = max(a, datetime.combine(day, WORKING_HOURS[0]))
+            hi = min(b, datetime.combine(day, WORKING_HOURS[1]))
+            if hi > lo:
+                total += int((hi - lo).total_seconds() // 60)
+        day += timedelta(days=1)
+    return total
+
+
+def working_minutes_back(last: str, minutes: int) -> str:
+    """The time that lies the given minutes of working hours before the last time."""
+    t = datetime.fromisoformat(last)
+    while True:
+        day = t.date()
+        if is_working_day(day):
+            lo, hi = datetime.combine(day, WORKING_HOURS[0]), datetime.combine(day, WORKING_HOURS[1])
+            cur = min(t, hi)
+            if cur > lo:
+                room = int((cur - lo).total_seconds() // 60)
+                if room >= minutes:
+                    return (cur - timedelta(minutes=minutes)).isoformat(timespec="minutes")
+                minutes -= room
+        t = datetime.combine(day - timedelta(days=1), time(23, 59))
 
 
 def working_day_back(today: date, n: int) -> str:

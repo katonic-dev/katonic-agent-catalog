@@ -1,0 +1,45 @@
+id: service-desk-breach-risk-list
+name: Service Desk Breach Risk List
+pack: it
+area: Service desk
+summary: >
+  Reads one morning queue scan of a support group against the breach rules
+  IT-BR-1 to IT-BR-4, one row for each open ticket it found: past target, at
+  risk, on track or rules silent, with the time used and left on the
+  ticket's own clock, so that the service desk lead acts from a complete
+  picture. It reassigns, escalates and closes nothing, and writes to no one.
+
+type: workflow
+form: event-triggered
+started_by: The service desk tool, when the morning scan of a support group's queue finishes
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The service desk tool, or staff, send one message with the queue scan's id and read the reply. One read gives the
+# whole case: the scan as run, and under what the company worked out one measure for each open ticket with a standing
+# and a sentence. So code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a queue scan with every open ticket measured, and to save a draft list
+    operations:
+      - get_queue_scan_tickets
+      - save_breach_risk_list
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The service desk lead decides who takes a ticket past its target or at risk, and whether it is escalated. The agent reassigns and escalates nothing.
+  - The service desk lead decides what the person who raised a ticket is told. The agent writes to no one.
+  - Where a ticket waits on a supplier, the rules hold nothing on whether its clock runs, and the IT manager decides.
+  - The agent weighs no ticket's priority.
+
+# Saving a breach risk list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_breach_risk_list, waits_for_approval: false}

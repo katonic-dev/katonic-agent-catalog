@@ -1,6 +1,6 @@
 # IT pack
 
-Eleven agents for a company's IT department, built on the Katonic platform. They are specified against the IT systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md). Its IT department runs a service desk, the directory and its accounts, the laptops, tablets, phones and software of some 170 people, the servers, network and backups of three sites, and four cloud accounts.
+Twelve agents for a company's IT department, built on the Katonic platform. They are specified against the IT systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md). Its IT department runs a service desk, the directory and its accounts, the laptops, tablets, phones and software of some 170 people, the servers, network and backups of three sites, and four cloud accounts.
 
 The company's IT systems run with their tests in [demo-company-it](../demo-company-it/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the IT department, and a 
 
 ## Four things to know before you read the table
 
-- **Eleven workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
+- **Twelve workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
 - **The system does the sums.** Days, working days, hours, counts, costs and differences come from the company's IT systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.** A text message as a stopgap for exactly 30 days keeps to the most.
 - **Every rule comes from the IT policy.** The company's IT policy ITP-1 to ITP-17 is in the service desk system, and each rule an agent measures names its clause.
@@ -17,20 +17,22 @@ Every agent follows one rule: it prepares the work for the IT department, and a 
 
 | # | Agent | What it does | Type and form |
 |---|---|---|---|
+| | **Service desk** | | |
+| 1 | [Service Desk Breach Risk List](agents/service-desk-breach-risk-list/) | Lists the open tickets of a support group's queue, marked past target, at risk, on track or rules silent, with the time left on each ticket's clock | Workflow, event-triggered |
 | | **Identity and access** | | |
-| 1 | [Credential Reset Request Check](agents/credential-reset-request-check/) | Checks a password reset or sign-in request against the reset rules before anyone resets anything; lists what is met, not met and missing | Workflow, event-triggered |
-| 2 | [Application Access Request Preparation](agents/application-access-request-preparation/) | Prepares an access request for the approvers and the identity administrator; lists each access rule as met, not met or missing before anyone grants anything | Workflow, event-triggered |
-| 3 | [Joiner Access and Device Pack](agents/joiner-access-and-device-pack/) | Prepares what a starter needs from the role profile, the account, groups, software and devices, and checks the joiner rules before the start date | Workflow, event-triggered |
-| 4 | [Leaver Access and Asset Checklist](agents/leaver-access-and-asset-checklist/) | Lists every account, device, seat and the mailbox of a leaver, marked done, to do, overdue or rules silent, with the day each is due | Workflow, event-triggered |
-| 5 | [Business System Access Review Preparation](agents/business-system-access-review-preparation/) | Lists every account that holds a sensitive or privileged group for the quarter's access review, marked in order, for the owner, for the IT manager or rules silent | Workflow, event-triggered |
-| 6 | [Mover Access Change Pack](agents/mover-access-change-pack/) | Lists every group a move to another department changes, to remove or to give, marked done, to do, overdue or rules silent, with the day each is due | Workflow, event-triggered |
-| 7 | [Contractor Account Expiry Review](agents/contractor-account-expiry-review/) | Lists the enabled contractor accounts a department sponsors, marked in order, ask the sponsor, disable or rules silent, with each end date and extension | Workflow, event-triggered |
+| 2 | [Credential Reset Request Check](agents/credential-reset-request-check/) | Checks a password reset or sign-in request against the reset rules before anyone resets anything; lists what is met, not met and missing | Workflow, event-triggered |
+| 3 | [Application Access Request Preparation](agents/application-access-request-preparation/) | Prepares an access request for the approvers and the identity administrator; lists each access rule as met, not met or missing before anyone grants anything | Workflow, event-triggered |
+| 4 | [Joiner Access and Device Pack](agents/joiner-access-and-device-pack/) | Prepares what a starter needs from the role profile, the account, groups, software and devices, and checks the joiner rules before the start date | Workflow, event-triggered |
+| 5 | [Leaver Access and Asset Checklist](agents/leaver-access-and-asset-checklist/) | Lists every account, device, seat and the mailbox of a leaver, marked done, to do, overdue or rules silent, with the day each is due | Workflow, event-triggered |
+| 6 | [Business System Access Review Preparation](agents/business-system-access-review-preparation/) | Lists every account that holds a sensitive or privileged group for the quarter's access review, marked in order, for the owner, for the IT manager or rules silent | Workflow, event-triggered |
+| 7 | [Mover Access Change Pack](agents/mover-access-change-pack/) | Lists every group a move to another department changes, to remove or to give, marked done, to do, overdue or rules silent, with the day each is due | Workflow, event-triggered |
+| 8 | [Contractor Account Expiry Review](agents/contractor-account-expiry-review/) | Lists the enabled contractor accounts a department sponsors, marked in order, ask the sponsor, disable or rules silent, with each end date and extension | Workflow, event-triggered |
 | | **Changes** | | |
-| 8 | [IT Change Risk Check](agents/it-change-risk-check/) | Checks a change request's risk, window, freezes, clashes and approval against the change rules before the change manager decides | Workflow, event-triggered |
-| 9 | [IT Change Request Quality Check](agents/it-change-request-quality-check/) | Checks that a change request names what it changes, its risk, its test, its way back out, who does the work and who approved it, before the risk check | Workflow, event-triggered |
-| 10 | [IT Post-Change Review](agents/it-post-change-review/) | Reviews a made change's time, outage, check after the work, back-out and the incidents of the 3 days after, before the change manager closes it | Workflow, event-triggered |
+| 9 | [IT Change Risk Check](agents/it-change-risk-check/) | Checks a change request's risk, window, freezes, clashes and approval against the change rules before the change manager decides | Workflow, event-triggered |
+| 10 | [IT Change Request Quality Check](agents/it-change-request-quality-check/) | Checks that a change request names what it changes, its risk, its test, its way back out, who does the work and who approved it, before the risk check | Workflow, event-triggered |
+| 11 | [IT Post-Change Review](agents/it-post-change-review/) | Reviews a made change's time, outage, check after the work, back-out and the incidents of the 3 days after, before the change manager closes it | Workflow, event-triggered |
 | | **Assets and licences** | | |
-| 11 | [Software Licence Reclamation List](agents/software-licence-reclamation-list/) | Lists the seats of a software product not used for 90 days, marked take back, tell the manager first, keep or rules silent, with the year's cost of the seats to take back | Workflow, event-triggered |
+| 12 | [Software Licence Reclamation List](agents/software-licence-reclamation-list/) | Lists the seats of a software product not used for 90 days, marked take back, tell the manager first, keep or rules silent, with the year's cost of the seats to take back | Workflow, event-triggered |
 
 ## How an agent reaches the company's IT systems
 
