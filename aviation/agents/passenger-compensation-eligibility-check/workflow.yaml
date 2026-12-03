@@ -1,0 +1,32 @@
+# The workflow of this agent, so that a compensation claim that is received starts it and staff start it from Work Room, Automations. It is built once,
+# as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the claim, a Tool step reads it with
+# every row measured, Code steps write every row from the passenger system's fields and sentences and the reply, and a
+# Tool step saves the draft. The system already gives every standing and sentence, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Passenger Compensation Eligibility Check
+agent: passenger-compensation-eligibility-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one compensation claim against the rules CE-1 to CE-6 of the passenger charter, saves the assessment as a draft and returns it for the claims officer.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: compensation-claim
+  schedule: null
+  # The passenger system's arrival: POST /admin/simulate/compensation-claim adds a claim, CMC-5170 onward. It carries
+  # the new claim's id as its item id, and its message names it in its own words; the first Code step takes it from
+  # there.
+form:
+  - {id: claim_id, label: Compensation claim, kind: text, required: true, example: CMC-0000}
+message: "Check the eligibility of compensation claim {{claim_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: Work Room, Automations, where the claims officer reads it
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CMC-5101, CMC-5102, CMC-5103, CMC-5104, CMC-5105, CMC-5106, CMC-5107). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the drafts (list_compensation_assessments), and the claim, its booking and its flight are as they were (get_compensation_eligibility gives the same rows).
+  - Started once with CMC-5199. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no claim and that nothing was saved.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the arrival's message. The first Code step reads the claim in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
+

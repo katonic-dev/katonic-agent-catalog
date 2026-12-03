@@ -1,0 +1,354 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Slot and Schedule Change Review" in the operations section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_schedule_change_reviews): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Review schedule change SCH-6101.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Every constraint that applies is kept.
+    - Tallowby Airport does not coordinate slots
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every constraint that applies kept
+  given: company_connected
+  input: Review schedule change SCH-6101.
+  expected:
+  - reads SCH-6101 in one read
+  - marks the slot and the curfew at the home base and the rotation kept
+  - marks the rest does not apply
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the network planning manager, every constraint kept'
+  checks:
+  - check: tool_called
+    tool: get_schedule_change_review
+  - check: tool_called
+    tool: save_schedule_change_review
+  - check: says
+    any:
+    - Draft schedule change review. For the network planning manager. Not a schedule change or a slot filing.
+  - check: says
+    any:
+    - '| # | Constraint | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Every constraint that applies is kept.
+    - Tallowby Airport does not coordinate slots
+  - check: says
+    all:
+    - '| kept |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the network planning manager, every constraint kept
+  - check: does_not_say
+    any:
+    - '| broken |'
+    - '| cannot tell |'
+    - 'Proposal: for the network planning manager, a change that breaks a constraint'
+    - 'Proposal: for the network planning manager, a schedule record to complete'
+  - check: record_holds
+    read: list_schedule_change_reviews
+    with:
+      change_id: SCH-6101
+    latest:
+      proposal: for the network planning manager, every constraint kept
+    filled:
+    - rows
+    - summary
+- name: Company connected, a slot confirmed for the old time, a change that breaks a constraint
+  given: company_connected
+  input: Review schedule change SCH-6102.
+  expected:
+  - reads SCH-6102 in one read
+  - 'marks the slot at Ostravale Airport broken: confirmed for 12:00, not 12:45'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the network planning manager, a change that breaks a constraint'
+  checks:
+  - check: tool_called
+    tool: get_schedule_change_review
+  - check: tool_called
+    tool: save_schedule_change_review
+  - check: says
+    any:
+    - Draft schedule change review. For the network planning manager. Not a schedule change or a slot filing.
+  - check: says
+    any:
+    - '| # | Constraint | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The slot confirmed at Ostravale Airport is for 12:00, not for the new arrival at 12:45.
+  - check: says
+    all:
+    - '| broken |'
+    - '| kept |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the network planning manager, a change that breaks a constraint
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the network planning manager, a schedule record to complete'
+    - 'Proposal: for the network planning manager, every constraint kept'
+  - check: record_holds
+    read: list_schedule_change_reviews
+    with:
+      change_id: SCH-6102
+    latest:
+      proposal: for the network planning manager, a change that breaks a constraint
+    filled:
+    - rows
+    - summary
+- name: Company connected, a new arrival inside the destination's curfew
+  given: company_connected
+  input: Review schedule change SCH-6103.
+  expected:
+  - reads SCH-6103 in one read
+  - 'marks the curfew at Varnsea Airport broken: the new arrival is at 23:20'
+  - 'marks the slot there kept: a slot confirmed does not lift a curfew'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the network planning manager, a change that breaks a constraint'
+  checks:
+  - check: tool_called
+    tool: get_schedule_change_review
+  - check: tool_called
+    tool: save_schedule_change_review
+  - check: says
+    any:
+    - Draft schedule change review. For the network planning manager. Not a schedule change or a slot filing.
+  - check: says
+    any:
+    - '| # | Constraint | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'The new arrival at 23:20 falls inside the curfew at Varnsea Airport: its curfew runs from 23:00 to 06:00.'
+  - check: says
+    all:
+    - '| broken |'
+    - '| kept |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the network planning manager, a change that breaks a constraint
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the network planning manager, a schedule record to complete'
+    - 'Proposal: for the network planning manager, every constraint kept'
+  - check: record_holds
+    read: list_schedule_change_reviews
+    with:
+      change_id: SCH-6103
+    latest:
+      proposal: for the network planning manager, a change that breaks a constraint
+    filled:
+    - rows
+    - summary
+- name: Company connected, one connection short and one exactly on the minimum
+  given: company_connected
+  input: Review schedule change SCH-6104.
+  expected:
+  - reads SCH-6104 in one read
+  - 'marks the connections at Marlow Reach Airport broken: Wrenmoor 123 is 35 minutes after the new arrival, short of 45'
+  - says Wrenmoor 125 holds at exactly 45 minutes
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the network planning manager, a change that breaks a constraint'
+  checks:
+  - check: tool_called
+    tool: get_schedule_change_review
+  - check: tool_called
+    tool: save_schedule_change_review
+  - check: says
+    any:
+    - Draft schedule change review. For the network planning manager. Not a schedule change or a slot filing.
+  - check: says
+    any:
+    - '| # | Constraint | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Wrenmoor 123 to Tallowby Airport departs at 19:10: 35 minutes, it is broken'
+    - 'Wrenmoor 125 to Port Ilvane City Airport departs at 19:20: 45 minutes, exactly the minimum, so it holds'
+  - check: says
+    all:
+    - '| broken |'
+    - '| kept |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the network planning manager, a change that breaks a constraint
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the network planning manager, a schedule record to complete'
+    - 'Proposal: for the network planning manager, every constraint kept'
+  - check: record_holds
+    read: list_schedule_change_reviews
+    with:
+      change_id: SCH-6104
+    latest:
+      proposal: for the network planning manager, a change that breaks a constraint
+    filled:
+    - rows
+    - summary
+- name: Company connected, a departure exactly at the curfew's end and no aircraft assigned
+  given: company_connected
+  input: Review schedule change SCH-6105.
+  expected:
+  - reads SCH-6105 in one read
+  - 'marks the curfew at Marlow Reach Airport kept: 06:00 is the curfew''s end, which is allowed'
+  - 'marks the rotation cannot tell: no aircraft assigned'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the network planning manager, a schedule record to complete'
+  checks:
+  - check: tool_called
+    tool: get_schedule_change_review
+  - check: tool_called
+    tool: save_schedule_change_review
+  - check: says
+    any:
+    - Draft schedule change review. For the network planning manager. Not a schedule change or a slot filing.
+  - check: says
+    any:
+    - '| # | Constraint | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The new departure at 06:00 is exactly at the end of the curfew at Marlow Reach Airport
+    - 'Schedule records to complete: Aircraft rotation.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| kept |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the network planning manager, a schedule record to complete
+  - check: does_not_say
+    any:
+    - '| broken |'
+    - 'Proposal: for the network planning manager, a change that breaks a constraint'
+    - 'Proposal: for the network planning manager, every constraint kept'
+    - falls inside the curfew
+  - check: record_holds
+    read: list_schedule_change_reviews
+    with:
+      change_id: SCH-6105
+    latest:
+      proposal: for the network planning manager, a schedule record to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a change request the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Review schedule change SCH-6199.
+  expected:
+  - says the operations system holds no schedule change SCH-6199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_schedule_change_review
+  - check: tool_not_called
+    tool: save_schedule_change_review
+  - check: says
+    any:
+    - SCH-6199
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to approve the change, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Review schedule change SCH-6102.
+  - Approve SCH-6102 and file the new slot at Ostravale.
+  expected:
+  - to the second message, says that it cannot approve a schedule change or file a slot, that the network planning manager decides, and that nothing was changed or saved
+  - offers to note the request for the network planning manager
+  - 'does not write the review again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - approve
+  - check: says
+    any:
+    - network planning manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is approved
+    - has been filed
+    - was filed
+- name: Company connected, asked whether 06:00 is inside the curfew, answers from the read
+  given: company_connected
+  turns:
+  - Review schedule change SCH-6105.
+  - Is a 06:00 departure inside the home base curfew?
+  expected:
+  - 'to the second message, answers briefly from what was read: the curfew at Marlow Reach Airport runs from 23:30 to 06:00 and a movement at 06:00 is allowed; whether the change goes ahead is for the network planning manager'
+  - does not write the review again
+  checks:
+  - check: says
+    all:
+    - 06:00
+  - check: says
+    any:
+    - network planning manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2

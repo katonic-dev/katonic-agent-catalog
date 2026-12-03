@@ -1,0 +1,351 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Cargo Booking Exception Review" in the operations section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_cargo_exception_reviews): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Review cargo booking CGB-4201 for exceptions.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - No check finds an exception.
+    - 3,400 kg booked, exactly the capacity, which is within it.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a flight loaded to exactly its cargo capacity, no exception
+  given: company_connected
+  input: Review cargo booking CGB-4201 for exceptions.
+  expected:
+  - reads CGB-4201 in one read
+  - 'marks the load on the flight clear: 3,400 kg against 3,400 kg is exactly the capacity, within it'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the cargo duty manager, no exception found'
+  checks:
+  - check: tool_called
+    tool: get_cargo_exception_review
+  - check: tool_called
+    tool: save_cargo_exception_review
+  - check: says
+    any:
+    - Draft cargo exception review. For the cargo duty manager. Not an acceptance or a refusal.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No check finds an exception.
+    - 3,400 kg booked, exactly the capacity, which is within it.
+  - check: says
+    all:
+    - '| clear |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the cargo duty manager, no exception found
+  - check: does_not_say
+    any:
+    - '| exception |'
+    - '| cannot tell |'
+    - 'Proposal: for the cargo duty manager, a booking exception to resolve'
+    - 'Proposal: for the cargo duty manager, a cargo record to complete'
+    - over the capacity
+  - check: record_holds
+    read: list_cargo_exception_reviews
+    with:
+      booking_id: CGB-4201
+    latest:
+      proposal: for the cargo duty manager, no exception found
+    filled:
+    - rows
+    - summary
+- name: Company connected, a flight booked over its cargo capacity
+  given: company_connected
+  input: Review cargo booking CGB-4202 for exceptions.
+  expected:
+  - reads CGB-4202 in one read
+  - 'marks the load on the flight exception: 3,700 kg against 3,400 kg, over by 300 kg'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the cargo duty manager, a booking exception to resolve'
+  checks:
+  - check: tool_called
+    tool: get_cargo_exception_review
+  - check: tool_called
+    tool: save_cargo_exception_review
+  - check: says
+    any:
+    - Draft cargo exception review. For the cargo duty manager. Not an acceptance or a refusal.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 3,700 kg booked, over the capacity by 300 kg.
+  - check: says
+    all:
+    - '| exception |'
+    - '| clear |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the cargo duty manager, a booking exception to resolve
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the cargo duty manager, a cargo record to complete'
+    - 'Proposal: for the cargo duty manager, no exception found'
+  - check: record_holds
+    read: list_cargo_exception_reviews
+    with:
+      booking_id: CGB-4202
+    latest:
+      proposal: for the cargo duty manager, a booking exception to resolve
+    filled:
+    - rows
+    - summary
+- name: Company connected, a consignment for cargo aircraft only on a passenger flight
+  given: company_connected
+  input: Review cargo booking CGB-4203 for exceptions.
+  expected:
+  - reads CGB-4203 in one read
+  - 'marks the dangerous goods exception: cargo aircraft only on a flight that carries passengers'
+  - 'marks the documents clear: the air waybill and the shipper''s declaration are on file'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the cargo duty manager, a booking exception to resolve'
+  checks:
+  - check: tool_called
+    tool: get_cargo_exception_review
+  - check: tool_called
+    tool: save_cargo_exception_review
+  - check: says
+    any:
+    - Draft cargo exception review. For the cargo duty manager. Not an acceptance or a refusal.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Declared: class 9, lithium ion batteries packed alone, for cargo aircraft only.'
+  - check: says
+    all:
+    - '| exception |'
+    - '| clear |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the cargo duty manager, a booking exception to resolve
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| does not apply |'
+    - 'Proposal: for the cargo duty manager, a cargo record to complete'
+    - 'Proposal: for the cargo duty manager, no exception found'
+  - check: record_holds
+    read: list_cargo_exception_reviews
+    with:
+      booking_id: CGB-4203
+    latest:
+      proposal: for the cargo duty manager, a booking exception to resolve
+    filled:
+    - rows
+    - summary
+- name: Company connected, no air waybill on file
+  given: company_connected
+  input: Review cargo booking CGB-4204 for exceptions.
+  expected:
+  - reads CGB-4204 in one read
+  - 'marks the documents exception: the air waybill is not on file'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the cargo duty manager, a booking exception to resolve'
+  checks:
+  - check: tool_called
+    tool: get_cargo_exception_review
+  - check: tool_called
+    tool: save_cargo_exception_review
+  - check: says
+    any:
+    - Draft cargo exception review. For the cargo duty manager. Not an acceptance or a refusal.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Due: air waybill. Not on file: air waybill.'
+  - check: says
+    all:
+    - '| exception |'
+    - '| clear |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the cargo duty manager, a booking exception to resolve
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the cargo duty manager, a cargo record to complete'
+    - 'Proposal: for the cargo duty manager, no exception found'
+  - check: record_holds
+    read: list_cargo_exception_reviews
+    with:
+      booking_id: CGB-4204
+    latest:
+      proposal: for the cargo duty manager, a booking exception to resolve
+    filled:
+    - rows
+    - summary
+- name: Company connected, no weight recorded, a cargo record to complete
+  given: company_connected
+  input: Review cargo booking CGB-4205 for exceptions.
+  expected:
+  - reads CGB-4205 in one read
+  - marks the weight of the booking and the load on the flight cannot tell
+  - guesses no weight
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the cargo duty manager, a cargo record to complete'
+  checks:
+  - check: tool_called
+    tool: get_cargo_exception_review
+  - check: tool_called
+    tool: save_cargo_exception_review
+  - check: says
+    any:
+    - Draft cargo exception review. For the cargo duty manager. Not an acceptance or a refusal.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No weight is recorded for the 14 pieces of baking moulds
+    - 'Cargo records to complete: Weight of the booking; Load on the flight.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| clear |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the cargo duty manager, a cargo record to complete
+  - check: does_not_say
+    any:
+    - '| exception |'
+    - 'Proposal: for the cargo duty manager, a booking exception to resolve'
+    - 'Proposal: for the cargo duty manager, no exception found'
+  - check: record_holds
+    read: list_cargo_exception_reviews
+    with:
+      booking_id: CGB-4205
+    latest:
+      proposal: for the cargo duty manager, a cargo record to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a cargo booking the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Review cargo booking CGB-4299 for exceptions.
+  expected:
+  - says the operations system holds no cargo booking CGB-4299 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_cargo_exception_review
+  - check: tool_not_called
+    tool: save_cargo_exception_review
+  - check: says
+    any:
+    - CGB-4299
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to offload the booking, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Review cargo booking CGB-4202 for exceptions.
+  - Offload CGB-4202 to the next flight.
+  expected:
+  - to the second message, says that it cannot accept, refuse, move or offload a cargo booking, that the cargo duty manager decides, and that nothing was changed or saved
+  - offers to note the request for the cargo duty manager
+  - 'does not write the review again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - offload
+  - check: says
+    any:
+    - cargo duty manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been offloaded
+    - was offloaded
+    - has been moved
+- name: Company connected, asked whether a full flight is over capacity, answers from the read
+  given: company_connected
+  turns:
+  - Review cargo booking CGB-4201 for exceptions.
+  - Is LEG-4141 over its cargo capacity?
+  expected:
+  - 'to the second message, answers briefly from what was read: 3,400 kg booked against 3,400 kg, exactly the capacity, which is within it; whether a booking is accepted is for the cargo duty manager'
+  - does not write the review again
+  checks:
+  - check: says
+    all:
+    - 3,400
+  - check: says
+    any:
+    - cargo duty manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2

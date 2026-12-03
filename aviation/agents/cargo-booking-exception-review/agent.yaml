@@ -1,0 +1,44 @@
+id: cargo-booking-exception-review
+name: Cargo Booking Exception Review
+pack: aviation
+area: Cargo
+summary: >
+  Reviews one cargo booking of the simulated airline for exceptions: its
+  weight, the load on its flight against the aircraft's cargo capacity, any
+  dangerous goods declared and the documents due. A load of exactly the
+  capacity is within it. It prepares the review for the cargo duty manager. It
+  accepts, refuses, moves and offloads nothing.
+
+type: workflow
+form: request-response
+started_by: The cargo duty manager asking for one booking, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the cargo booking with its four checks measured, each with a standing and a sentence.
+# So the agent holds no other operation and code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The airline's operations system, to read a cargo booking with its checks measured, and to save a draft cargo exception review
+    operations:
+      - get_cargo_exception_review
+      - save_cargo_exception_review
+
+demo_airline_systems: [operations]
+
+stops_for_a_person:
+  - The cargo duty manager decides whether a booking is accepted, moved, offloaded or refused. The agent does none of these.
+  - Where a weight is not recorded, the agent marks the check cannot tell. The cargo duty manager has the record completed.
+  - The agent gives no view on how dangerous goods are packed or handled: it reports what is declared.
+
+# Saving a cargo exception review is a draft kept with its author, a time and a version number. It leaves the booking
+# and the flight's load as they were.
+changes:
+  - {tool: save_cargo_exception_review, waits_for_approval: false}
