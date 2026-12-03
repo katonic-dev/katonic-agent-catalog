@@ -1,0 +1,50 @@
+id: budget-bid-review
+name: Budget Bid Review
+pack: government
+area: Council, finance and records
+summary: >
+  Reads a department's budget bid against the bid rules BB-1 to BB-6, one row
+  for each line of the bid and one for each rule, with the finance system's
+  measure: whether the lines add up, the evidence for every line of
+  USD 10,000.00 or more, staff lines against the pay scale, uplifts for
+  inflation, the cost of the later years and the day submitted. It flags every
+  unsupported figure, turns it into a numbered request to the department, and
+  prepares the review for the budget panel; it approves and cuts nothing.
+
+type: workflow
+form: acting
+started_by: A budget officer taking up a department's bid in the budget round
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's form sends the bid's id and reads the reply. One read gives the
+# bid as submitted (the department, the title, the amount asked for, whether the
+# cost goes on, the date submitted and each line with its basis and evidence),
+# and under what the authority worked out the total of the lines, one measure
+# for each line (BB-2 or BB-3) and for the rules BB-1, BB-4, BB-5 and BB-6, each
+# with a standing and a sentence, and the evidence still needed.
+needs:
+  - id: finance-system
+    kind: api
+    required: true
+    label: The authority's finance system, to read a budget bid with every line and rule measured, and to save a draft review
+    operations:
+      - get_budget_bid_review
+      - save_budget_bid_review
+
+demo_municipality_systems: [finance]
+
+stops_for_a_person:
+  - The budget panel decides the bid. The agent approves, cuts and ranks nothing, and changes no figure of the bid.
+  - An unsupported figure is flagged and asked for from the department. The agent supplies no figure of its own.
+  - Where the papers cannot settle a figure, such as a staff line at a point the pay scale does not hold, the agent says so and costs nothing. The budget panel settles it.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It leaves the bid as it was.
+changes:
+  - {tool: save_budget_bid_review, waits_for_approval: false}

@@ -14,7 +14,7 @@ from municipality_demo.app import create_app  # noqa: E402
 
 KEY = "test-key-123"
 TODAY = "2026-11-30"
-SYSTEMS = ["registry", "licensing", "cases", "benefits", "grants", "procurement"]  # the built systems; each group adds its own
+SYSTEMS = ["registry", "licensing", "cases", "benefits", "grants", "procurement", "council", "parking", "housing", "finance", "records"]  # the built systems; each group adds its own
 ALL_SYSTEMS = list(SYSTEMS)
 H = {"X-API-Key": KEY}
 

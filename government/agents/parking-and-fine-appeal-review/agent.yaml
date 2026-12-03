@@ -1,0 +1,51 @@
+id: parking-and-fine-appeal-review
+name: Parking and Fine Appeal Review
+pack: government
+area: Citizen services
+summary: >
+  Reads an appeal against a parking penalty charge notice: whether it came in
+  time (AP-1), which of the allowed grounds GR-1 to GR-6 the appellant's
+  statement raises, what the parking system's records show for each of those
+  grounds, and what in the statement is mitigation that is no ground. It drafts
+  the recommendation for the appeals officer and cancels nothing.
+
+type: workflow
+form: acting
+started_by: An appeals officer taking up an appeal against a penalty charge notice
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's form sends the appeal's id and reads the reply. One read gives
+# the appeal as received with the appellant's statement as written, and under
+# what the authority worked out the notice with its time written out, the
+# measure of the time rule AP-1, and one measure for each ground GR-1 to GR-6
+# against the records (the restriction and its hours, permits, the survey of
+# the signs and lines, police reports, the keeper, the amount due). The system
+# does not read the statement: the workflow's one model step says which grounds
+# it raises, and code holds that answer to the statement.
+needs:
+  - id: parking-system
+    kind: api
+    required: true
+    label: The authority's parking system, to read an appeal with every ground measured against the records, and to save a draft recommendation
+    operations:
+      - get_appeal_review
+      - save_appeal_recommendation
+
+demo_municipality_systems: [parking]
+
+stops_for_a_person:
+  - The appeals officer decides the appeal, and cancels or upholds the notice. The agent cancels nothing, refunds nothing and writes to no appellant.
+  - Mitigation that is none of the allowed grounds, such as an emergency, is set out for the appeals officer to weigh. The agent does not weigh it.
+  - Where the records cannot settle a ground the statement raises, such as a vehicle said to be stolen with no police report held, the agent says so and guesses nothing. The appeals officer settles it.
+  - An appeal received after the 28 days is set out as out of time. The appeals officer decides whether to consider it.
+
+# Saving a recommendation is a draft kept with its author, a time and a version
+# number. It cancels nothing and leaves the notice and the appeal as they were.
+changes:
+  - {tool: save_appeal_recommendation, waits_for_approval: false}

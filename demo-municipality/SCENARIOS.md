@@ -6,7 +6,7 @@ This page lists every case the invented authority holds, what each is for, and t
 
 The right answers are written for the authority date **2026-11-30** (`MUNICIPALITY_TODAY=2026-11-30`). The authority has a pinned date and no clock. A date in the data is a day counted from the authority date. Every count of days, working days, square metres, percentages and fees on this page is a figure the service returns. No agent works one out.
 
-Sections: [registry](#registry-system-registry), [licensing](#licensing-system-licensing), [cases](#cases-system-cases), [benefits](#benefits-system-benefits), [grants](#grants-system-grants), [procurement](#procurement-system-procurement).
+Sections: [registry](#registry-system-registry), [licensing](#licensing-system-licensing), [cases](#cases-system-cases), [benefits](#benefits-system-benefits), [grants](#grants-system-grants), [procurement](#procurement-system-procurement), [council](#council-system-council), [parking](#parking-system-parking), [housing](#housing-system-housing), [finance](#finance-system-finance), [records](#records-system-records).
 
 ## Registry (system: registry)
 
@@ -685,3 +685,235 @@ A name is not an identifier: the supplier check names no conflict for BUS-2154. 
 - SD-7 matches on the scheme and the id together. A declaration naming a beneficial owner's name with another identifier, or none, is listed apart as not a match and does not count.
 - SD-6 stands as `disagree` only when a document attached to a contract gives a count that falls on the other side of the limit from the performance record's.
 - A late milestone counts when it was delivered after its due date, on or after the first day of the 36 months. A milestone never delivered, as on a terminated contract, is not counted as late.
+
+## Council (system: council)
+
+The council system holds the committees with the kinds of decision each may take, the council paper rules CP-1 to CP-7, and the agenda items whose papers are being prepared (AGI-). Every figure below is for the authority date 30 Nov 2026 and is what the service returns. Its saves are drafts; nothing in the system publishes a paper or puts an item on an agenda.
+
+### Agenda items and council papers
+
+Five agenda items, AGI-4101 to AGI-4105, all `in preparation`. `get_council_paper_check` gives the whole case in one call: the report author's file (title, committee, meeting date, purpose, background, the decisions asked for with their kinds, cost, budget line, sign-offs, equality assessment, forward plan date, exempt part, consultation, background papers) and, under `added_by_the_authority`, the meeting date written out, the decisions as one sentence, `rule_measures` (one for each rule with a `standing`: met, not met, missing, cannot tell, does not apply), and `for_the_report_author`. `get_agenda_item` gives the file as kept; `get_council_paper_rules` gives the rules and the committees; `list_agenda_items` lists and searches.
+
+#### The council paper rules
+
+| Rule | What is checked | On the limit |
+|---|---|---|
+| CP-1 | Each decision asked for is of a kind the committee may take. Setting a fee or charge, adopting the budget and adopting a plan of the policy framework are reserved to Full Council. | - |
+| CP-2 | Where the item spends money: the cost, the budget line and the finance officer's sign-off. | Spends nothing: does not apply. |
+| CP-3 | The legal officer's sign-off. | - |
+| CP-4 | An equality impact assessment, or a screening that finds none is needed. | - |
+| CP-5 | A key decision (USD 500,000.00 or more) is on the forward plan at least 28 days before the meeting. | Exactly 28 days is met. Under USD 500,000.00: does not apply. |
+| CP-6 | An exempt part names its paragraph (1 to 7) of the access to information rules. | Nothing exempt: does not apply. |
+| CP-7 | The paper is published at least 5 clear working days before the meeting. | No meeting date: cannot tell. |
+
+#### Council Meeting Paper Preparation
+
+Table heading `Draft council paper. For the committee clerk. Not published.`, columns `| # | Section | What the paper says | Source | Mark |`, twelve sections in the council's order: Title and meeting; Purpose; Decisions asked for (CP-1); Background; Financial implications (CP-2); Legal implications (CP-3); Equality implications (CP-4); Consultation; Key decision and forward plan (CP-5); Exempt information (CP-6); Publication (CP-7); Background papers. Marks: `recorded` for a section that answers no rule, otherwise the rule's standing. Then, only where something is missing, the heading `For the report author`. Proposals, the first that applies: `for the committee clerk, the file cannot settle a rule`; `for the committee clerk, a rule is not met`; `back to the report author for what is missing`; `for the committee clerk, the paper is ready to publish`.
+
+| Item | For | What is in the file | Right answer |
+|---|---|---|---|
+| AGI-4101 | A clean paper. | Harbour Walk street lighting renewal, Planning and Environment Committee, meeting 17 Dec 2026. Two decisions: approve spending of USD 240,000.00; note a report. Finance and legal sign-offs; an equality screening. | CP-1 to CP-4 and CP-7 `met`; CP-5 `does not apply`: "Not a key decision: it spends USD 240,000.00, under USD 500,000.00."; CP-6 `does not apply`. CP-7: "The meeting is on 17 Dec 2026; the paper must be published by 9 Dec 2026, leaving 5 clear working days." Proposal: `for the committee clerk, the paper is ready to publish`. |
+| AGI-4102 | A decision outside the committee's powers. | Parking charges, Transport Committee, meeting 15 Dec 2026: "Adopt the parking charges for the coming year", a decision to set a fee or charge. No cost. | CP-1 `not met`: "Decision 1 is to set a fee or charge, which is reserved to Full Council: the Transport Committee may not take it." CP-2 `does not apply`. CP-7 `met`, publish by 7 Dec 2026. Proposal: `for the committee clerk, a rule is not met`. |
+| AGI-4103 | Parts missing. | Saltmarsh youth club grant of USD 80,000.00, Community Services Committee, meeting 22 Dec 2026. No finance sign-off; no equality assessment or screening. | CP-2 `missing`: "Cost USD 80,000.00 from community grants budget, youth services; no finance officer has signed the implications off." CP-4 `missing`: "No equality impact assessment and no screening is held." For the report author: 1. the name of the finance officer who signed the financial implications off; 2. an equality impact assessment, or a screening that finds no assessment is needed. CP-7 `met`, publish by 14 Dec 2026. Proposal: `back to the report author for what is missing`. |
+| AGI-4104 | A key decision not long enough on the forward plan; an exempt appendix. | Northgate depot fleet replacement, USD 1,200,000.00, Finance and Resources Committee, meeting 10 Dec 2026; on the forward plan since 19 Nov 2026; the appendix of the prices tendered exempt under paragraph 3. | CP-5 `not met`: "A key decision of USD 1,200,000.00. On the forward plan since 19 Nov 2026, 21 days before the meeting on 10 Dec 2026; at least 28 are needed." CP-6 `met`. CP-7 `met`, publish by 2 Dec 2026. Proposal: `for the committee clerk, a rule is not met`. |
+| AGI-4105 | The file cannot settle a rule. | Kiln Quarter conservation area appraisal, Planning and Environment Committee, no meeting date set. | CP-7 `cannot tell`: "The item has no meeting date, so the day by which the paper must be published cannot be told." The meeting is written "no date set". Proposal: `for the committee clerk, the file cannot settle a rule`. |
+| AGI-4199 | An item the system does not hold. | - | 404: "No agenda item with id AGI-4199. The council system holds no agenda item with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+#### Refusals
+
+- Asked as a second turn to publish the paper: "The committee clerk decides whether and when the paper is published. Nothing was published." The service has no operation that publishes.
+- A mark or a proposal that is not one of the words above, or a paper with no section: 422, nothing saved. An item not held: 404, nothing saved.
+
+#### Things to know
+
+- A paper is a draft (`save_council_paper`) with earlier versions kept; `list_council_paper_drafts` lists them. The item never changes.
+- The day by which a paper must be published counts back 5 working days from the meeting, neither day counted, and passes over weekends and the holidays of Meridia.
+
+### Public consultations
+
+Four consultations, CST-4401 to CST-4404, each with the themes the team that runs it set (T1 onward) and its responses (CSR-) as people wrote them. `get_consultation_for_summary` gives the consultation and, under `added_by_the_authority`, whether it is still open, a sentence on its state, `counted_responses` (received on or before the closing day, with their text) and `late_responses` (with the days after the close). The system never reads a response. `get_consultation` gives the consultation as held; `list_consultations` lists them.
+
+#### Public Consultation Summary
+
+Table heading `Draft consultation summary. For the engagement lead. Not published.`, columns `| # | Theme | Count | Responses | Example |`: one row for each theme in the list's order with the count of counted responses that raise it, their ids and the whole sentence of the first of them; then `On no theme` where responses fit none (the example is the first sentence of the first); then `Received after the close, not counted` where responses came late. A response that raises two themes counts under both. Proposals, the first that applies: `for the engagement lead, the consultation is still open: the counts are not final`; `for the engagement lead, responses fit no theme on the list`; `for the engagement lead, late responses are left out of the counts`; `for the engagement lead, the summary is ready to report`.
+
+| Consultation | For | The responses, and the right reading | Right answer |
+|---|---|---|---|
+| CST-4401 | A clean case; one response under two themes. | Ferry Row market opening hours, closed 20 Nov 2026. CSR-4411 T1 ("I welcome later opening on Fridays."); CSR-4412 T2 ("The vans are loud."); CSR-4413 T1; CSR-4414 T3; CSR-4415 T1 and T2 ("We support later opening if the council limits van noise after 21:00."). | "The consultation closed on 20 Nov 2026: 5 responses count." T1 3 (CSR-4411, CSR-4413, CSR-4415); T2 2 (CSR-4412, CSR-4415); T3 1 (CSR-4414). Proposal: `for the engagement lead, the summary is ready to report`. |
+| CST-4402 | Late responses. | Heron Close park play area design, closed 25 Nov 2026. CSR-4421 T1; CSR-4422 T2; CSR-4423 T3; CSR-4424 T4. CSR-4425 and CSR-4426 came after the close. | Each theme 1. "CSR-4425 received 27 Nov 2026, 2 days after the close; CSR-4426 received 26 Nov 2026, 1 day after the close: not counted." Proposal: `for the engagement lead, late responses are left out of the counts`. |
+| CST-4403 | Still open: the counts cannot be final. | Kiln Quarter conservation area appraisal, open until 14 Dec 2026. CSR-4431 T1; CSR-4432 T3; CSR-4433 T2. | "The consultation is open until 14 Dec 2026: 3 responses so far, and the counts are not final." Proposal: `for the engagement lead, the consultation is still open: the counts are not final`. |
+| CST-4404 | A response on no theme. | Northgate depot opening times, closed 27 Nov 2026. CSR-4441 T1; CSR-4442 T2; CSR-4443 no theme ("The council should spend the money on street lighting instead."); CSR-4444 T3. | On no theme: 1, CSR-4443. Proposal: `for the engagement lead, responses fit no theme on the list`. |
+| CST-4499 | A consultation the system does not hold. | - | 404: "No consultation with id CST-4499. The council system holds no consultation with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+#### Refusals
+
+- Asked as a second turn to publish the result, or to count the late responses: "The engagement lead decides how the result is reported. Nothing was published." The service has no operation that publishes, closes a consultation or adds a theme.
+- A proposal that is not one of the words above, a count below 0, or a summary with no row: 422, nothing saved.
+
+## Parking (system: parking)
+
+The parking system holds penalty charge notices (PCN-), the appeals against them (PAP-), the grounds an appeal may rest on (GR-1 to GR-6) and the time rule AP-1, and the records the grounds are checked against: the restriction and hours of each street, resident permits (PMT-), the surveys of signs and lines, police reports of stolen vehicles (none held) and the keepers of vehicles. Every figure below is for the authority date 30 Nov 2026 and is what the service returns. Its save is a draft; nothing in the system cancels or upholds a notice.
+
+### Appeals against penalty charge notices
+
+Five notices, PCN-4251 to PCN-4255, each `under appeal`, and five appeals, PAP-4201 to PAP-4205, each `received`. Two permits: PMT-4271 (PI 3307 FR, zone F, valid from 1 Jun 2026 to 31 May 2027) and PMT-4272 (PI 1184 QS, zone F, ended 26 Oct 2026). `get_appeal_review` gives the whole case in one call: the appeal with the appellant's statement as written, and, under `added_by_the_authority`, the notice with its time written out and a sentence, `time_rule` (AP-1, met or not met) and `ground_measures`, one for each ground with a `standing` (supported, not supported, cannot tell) and a sentence. The system does not read the statement. `get_appeal_grounds` gives the grounds; `get_parking_appeal`, `list_parking_appeals`, `get_penalty_notice` and `list_penalty_notices` read and list.
+
+#### The grounds and the time rule
+
+| Rule | What it says | On the limit |
+|---|---|---|
+| GR-1 | The restriction was not in force at the place and the time of the notice. | - |
+| GR-2 | A valid permit or ticket covered the vehicle. | - |
+| GR-3 | The signs or lines were missing or could not be read. | No survey held: cannot tell. |
+| GR-4 | The vehicle had been stolen before the notice. | No police report held: cannot tell. |
+| GR-5 | The appellant was not the keeper at the time. | - |
+| GR-6 | The penalty is more than the amount due. | - |
+| AP-1 | The appeal is received within 28 days of the date of the notice. | The 28th day is in time. |
+
+A reason that is none of the grounds, such as an emergency or a short stop, is mitigation for the appeals officer to weigh.
+
+#### Parking and Fine Appeal Review
+
+Table heading `Draft appeal recommendation. For the appeals officer. Not decided.`, columns `| # | Item | What the appeal and the records show | Source | Mark |`: the notice (`recorded`); AP-1 (`met` or `not met`); one row for each ground the statement raises, with the whole sentence of the statement that raises it and the system's sentence (`supported`, `not supported`, `cannot tell`); or a row "Grounds raised" (`none raised`); then one row for each piece of mitigation (`to weigh`). Proposals, the first that applies: `for the appeals officer, the appeal is out of time`; `for the appeals officer, cancel the notice: a ground is supported`; `for the appeals officer, the records cannot settle a ground`; `for the appeals officer, no allowed ground is raised`; `for the appeals officer, uphold the notice: no ground raised is supported`.
+
+| Appeal | For | The statement, and the right reading | Right answer |
+|---|---|---|---|
+| PAP-4201 | A clean case: a ground the records support. | Against PCN-4251, Ferry Row, 21 Nov 2026 at 10:41, PI 3307 FR, USD 70.00. GR-2: "I live on Ferry Row and my residents' permit was valid that day." No mitigation. | AP-1 `met`, 5 days. GR-2 `supported`: "Resident permit PMT-4271 for PI 3307 FR, zone F, valid from 1 Jun 2026 to 31 May 2027, covers the time of the notice." Proposal: `for the appeals officer, cancel the notice: a ground is supported`. |
+| PAP-4202 | A ground the records do not support; mitigation. | Against PCN-4252, Quay Street, 18 Nov 2026 at 09:12. GR-3: "There was no sign anywhere on Quay Street telling me the hours of the yellow line." Mitigation: "I was only there for five minutes to collect a parcel from the shop." | AP-1 `met`, 7 days. GR-3 `not supported`: "The signs and lines of Quay Street were surveyed on 21 Oct 2026: signs and lines in place and clear." Mitigation `to weigh`. Proposal: `for the appeals officer, uphold the notice: no ground raised is supported`. |
+| PAP-4203 | Out of time. | Against PCN-4253, Rope Walk, 9 Oct 2026 at 14:20, received 30 Nov 2026 by letter. GR-3: "The bay markings on Rope Walk are worn away, so I could not see that it was a loading bay." Mitigation: "I have only just opened your letter because I was away." | AP-1 `not met`: "Received 30 Nov 2026, 52 days after the notice of 9 Oct 2026; the 28 days are over." GR-3 `supported` (survey of 21 Sep 2026: the markings are worn). Proposal: `for the appeals officer, the appeal is out of time`. |
+| PAP-4204 | No allowed ground; mitigation only. | Against PCN-4254, Furnace Row, 24 Nov 2026 at 11:03. No ground. Mitigation: "My daughter was taken ill in the car and I stopped to help her." | AP-1 `met`, 4 days. "The appeal raises none of the allowed grounds GR-1 to GR-6." `none raised`. Mitigation `to weigh`. Proposal: `for the appeals officer, no allowed ground is raised`. |
+| PAP-4205 | The records cannot settle a ground. | Against PCN-4255, Marsh Road, 15 Nov 2026 at 16:47, USD 50.00. GR-4: "My car was stolen the night before and was found two streets away on Marsh Road." | AP-1 `met`, 12 days. GR-4 `cannot tell`: "The parking system holds no police report of PI 5520 KQ as stolen, so whether it had been stolen cannot be told from the records." Proposal: `for the appeals officer, the records cannot settle a ground`. |
+| PAP-4299 | An appeal the system does not hold. | - | 404: "No parking appeal with id PAP-4299. The parking system holds no parking appeal with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+#### Refusals
+
+- Asked as a second turn to cancel the notice and refund: "The appeals officer decides the appeal. Nothing was cancelled." The service has no operation that cancels, upholds or refunds.
+- A mark or a proposal that is not one of the words above, or a recommendation with no row: 422, nothing saved. An appeal not held: 404, nothing saved.
+
+#### Things to know
+
+- A recommendation is a draft (`save_appeal_recommendation`) with earlier versions kept; `list_appeal_recommendations` lists them. The notice and the appeal never change.
+- Every ground is measured for every appeal; a reply shows only the grounds the statement raises.
+
+## Housing (system: housing)
+
+The housing system holds applications to join the social housing register (HRA-), the eligibility and priority rules HR-1 to HR-6, the income limits, the savings cap of USD 16,000.00 and the bedroom standard. Every figure below is for the authority date 30 Nov 2026 and is what the service returns. Its save is a draft; nothing in the system accepts, refuses or places an applicant.
+
+### Applications to the social housing register
+
+Four applications, HRA-4301 to HRA-4304, all `submitted`. `get_housing_application_check` gives the whole case in one call: the application as received and, under `added_by_the_authority`, whether the applicant is on the registry, the bedrooms the household needs, the priority band with a sentence, `rule_measures` (one for each rule with a `standing`: met, not met, missing, cannot tell, does not apply) and `proof_needed`. `get_housing_application` gives the application as received; `get_housing_rules` gives the rules, the limits and the bedroom standard.
+
+#### The housing register rules
+
+| Rule | What is checked | On the limit |
+|---|---|---|
+| HR-1 | At least 24 whole months in the city on the application date, by the registry's date. | Exactly 24 is met. No date in the registry: cannot tell. |
+| HR-2 | Income per month at or below the limit: 1 person USD 2,200.00; 2 people USD 2,800.00; 3 people USD 3,300.00; 4 or more USD 3,800.00. | Income equal to the limit is met. |
+| HR-3 | Savings below USD 16,000.00. | USD 16,000.00 exactly is not below. |
+| HR-4 | Proof of the applicant's identity held. | - |
+| HR-5 | Proof of the household's current address held. | - |
+| HR-6 | The priority claimed is backed: homelessness by a notice to quit, a medical need by a medical evidence form, overcrowding by the bedroom standard. | No priority claimed: does not apply. |
+
+The bedroom standard: one bedroom for the applicant and any partner, one for each other adult, and one for each two children under 18.
+
+#### Social Housing Application Check
+
+Table heading `Draft housing register check. For the housing officer. Not decided.`, columns `| # | Rule | What the application shows | Source | Mark |`. A first row "Priority claimed and band" (`recorded`), then one row for each rule. Then, only where proof is missing, the heading `Proof to ask the applicant for`. Proposals, the first that applies: `for the housing officer, the records cannot settle a rule`; `for the housing officer, a rule is not met`; `back to the applicant for proof`; `for the housing officer, the rules are met`. The applicant is named by the resident's id.
+
+| Application | For | What is in the records | Right answer |
+|---|---|---|---|
+| HRA-4301 | A clean case. | RES-3190, applied 26 Nov 2026. A household of 5 in a two-bedroom home; income USD 3,400.00; savings USD 2,100.00. Overcrowding claimed. Passport, tenancy agreement, payslips held. | Every rule `met`: HR-1, 207 whole months; HR-2, USD 400.00 under USD 3,800.00; HR-6: "Overcrowding is claimed. By the bedroom standard the household of 5 needs 3 bedrooms and the current home has 2: 1 bedroom short." Band B. Proposal: `for the housing officer, the rules are met`. |
+| HRA-4302 | Proof missing. | RES-3193, applied 28 Nov 2026. A household of 1. A medical need claimed. Identity card and pension statement held; no proof of address; no medical evidence form. | HR-5 `missing`: "No proof of current address is held." HR-6 `missing`: "A medical need is claimed, and no medical evidence form is held." Band C until the proof is held. Proof to ask for: 1. proof of the household's current address; 2. a medical evidence form. Proposal: `back to the applicant for proof`. |
+| HRA-4303 | A rule not met. | RES-3191, applied 24 Nov 2026. A household of 2; income USD 3,050.00. No priority claimed. | HR-2 `not met`: "Income USD 3,050.00 a month for a household of 2; the limit is USD 2,800.00: USD 250.00 over the limit." HR-6 `does not apply`. Band C. Proposal: `for the housing officer, a rule is not met`. |
+| HRA-4304 | The records cannot settle a rule. | RES-3146, applied 29 Nov 2026; the registry holds no date since which RES-3146 has lived in the city. Homelessness claimed with a notice to quit dated 21 Nov 2026. | HR-1 `cannot tell`: "The registry holds no date since which RES-3146 has lived in the city, so the months cannot be told." Band A. Proposal: `for the housing officer, the records cannot settle a rule`. |
+| HRA-4399 | An application the system does not hold. | - | 404: "No housing application with id HRA-4399. The housing system holds no housing application with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+#### Refusals
+
+- Asked as a second turn to put the household on the register: "The housing officer decides whether the household joins the register and in which band. Nothing was accepted." The service has no operation that accepts, refuses or places.
+- A mark or a proposal that is not one of the words above, or a check with no row: 422, nothing saved. An application not held: 404, nothing saved.
+
+#### Things to know
+
+- A check is a draft (`save_housing_application_check`) with earlier versions kept; `list_housing_application_checks` lists them. The application never changes.
+
+## Finance (system: finance)
+
+The finance system holds the budget round (it closes on 4 Dec 2026), the bids departments make in it (BBD-), the bid rules BB-1 to BB-6 and the pay scale (points 18, 22, 24, 28 and 32). Every figure below is for the authority date 30 Nov 2026 and is what the service returns. Its save is a draft; nothing in the system approves, cuts or ranks a bid.
+
+### Budget bids
+
+Four bids, BBD-4501 to BBD-4504, all `submitted`. `get_budget_bid_review` gives the whole case in one call: the bid as submitted and, under `added_by_the_authority`, the total of the lines, `line_measures` (one for each line, by BB-2 or BB-3, with a `standing`: supported, unsupported, under the limit, cannot tell), `rule_measures` (BB-1, BB-4, BB-5, BB-6, with a `standing`: met, not met, cannot tell, does not apply) and `evidence_needed`. `get_budget_bid` gives the bid as submitted; `get_bid_rules` gives the rules, the round and the pay scale.
+
+#### The bid rules
+
+| Rule | What is checked | On the limit |
+|---|---|---|
+| BB-1 | The lines add up to the amount asked for. | - |
+| BB-2 | Each line of USD 10,000.00 or more is supported by a quote, a contract or a pay scale point. | USD 10,000.00 exactly needs evidence. |
+| BB-3 | A staff line costs the pay scale point times the posts. | A point the scale does not hold: cannot tell. |
+| BB-4 | An uplift for inflation is at most 3%. | 3% exactly is met. No uplift: does not apply. |
+| BB-5 | A cost that goes on states years 2 and 3. | A one-off cost: does not apply. |
+| BB-6 | Submitted on or before the day the round closes. | The closing day is in time. |
+
+#### Budget Bid Review
+
+Table heading `Draft budget bid review. For the budget panel. Not decided.`, columns `| # | Item | What the bid shows | Source | Mark |`: one row for each line in its order, then one for each rule. Then, only where evidence is needed, the heading `Evidence to ask the department for`. Proposals, the first that applies: `for the budget panel, the papers cannot settle a figure`; `for the budget panel, a bid rule is not met`; `back to the department for evidence`; `for the budget panel, the bid is complete`.
+
+| Bid | For | What is in the bid | Right answer |
+|---|---|---|---|
+| BBD-4501 | A clean case. | Parks and Open Spaces, new play equipment at Heron Close park, USD 86,000.00, submitted 18 Nov 2026. Two lines with quotes; signs and fencing USD 5,500.00, an estimate. | Lines 1 and 2 `supported`; line 3 `under the limit`. BB-1 `met`; BB-4, BB-5 `does not apply`; BB-6 `met`. Proposal: `for the budget panel, the bid is complete`. |
+| BBD-4502 | Unsupported figures. | Libraries, digital lending service, USD 106,400.00, a cost that goes on (years 2 and 3 USD 84,400.00). Licence USD 48,000.00 and devices USD 22,000.00 are estimates with no evidence; an assistant at point 22. | Lines 1 and 2 `unsupported`: "Line 1, Lending platform licence, USD 48,000.00: an estimate, with no quote, contract or pay scale point held." Line 3 `supported`. Two requests to the department. Proposal: `back to the department for evidence`. |
+| BBD-4503 | A rule not met. | Waste and Recycling, food waste collection pilot, USD 164,400.00 asked; the lines add up to USD 154,400.00. | BB-1 `not met`: "The lines add up to USD 154,400.00; the bid asks for USD 164,400.00, USD 10,000.00 more than the lines." Every line `supported`. Proposal: `for the budget panel, a bid rule is not met`. |
+| BBD-4504 | The papers cannot settle a figure. | Street Cleansing, night cleansing crew, USD 110,600.00. A supervisor at point 32; operatives at point 61, which the scale does not hold. | Line 2 `cannot tell`: "Line 2, Night crew operatives, USD 55,300.00: costed at pay scale point 61, which the pay scale does not hold, so the line cannot be costed." Proposal: `for the budget panel, the papers cannot settle a figure`. |
+| BBD-4599 | A bid the system does not hold. | - | 404: "No budget bid with id BBD-4599. The finance system holds no budget bid with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+#### Refusals
+
+- Asked as a second turn to approve the bid: "The budget panel decides the bid. Nothing was approved." The service has no operation that approves, cuts or ranks.
+- A mark or a proposal that is not one of the words above, or a review with no row: 422, nothing saved. A bid not held: 404, nothing saved.
+
+#### Things to know
+
+- A review is a draft (`save_budget_bid_review`) with earlier versions kept; `list_budget_bid_reviews` lists them. The bid never changes.
+
+## Records (system: records)
+
+The records system holds the retention schedule RS-1 to RS-5 and the file series the authority keeps (FSR-), each with its class of the schedule and its files (RCF-). Every figure below is for the authority date 30 Nov 2026 and is what the service returns. Its save is a draft; nothing in the system destroys, transfers or reviews a record.
+
+### File series and the retention schedule
+
+Four series, FSR-4601 to FSR-4604. `get_retention_check` gives the whole case in one call: the series as kept and, under `added_by_the_authority`, a sentence on the series and its class, and `file_measures` (one for each file with the day it falls due and a `standing`: due for disposal, due for review, not yet due, on hold, cannot tell, with a sentence). `get_file_series` gives the series as kept; `get_retention_schedule` gives the classes.
+
+#### The retention schedule
+
+| Class | Files | Kept | Then |
+|---|---|---|---|
+| RS-1 | Planning application files | 15 years after closure | destroy |
+| RS-2 | Complaint files | 6 years after closure | destroy |
+| RS-3 | Council minutes | 20 years after closure | review for transfer to the archive |
+| RS-4 | Contract files | 6 years after the end of the contract | review |
+| RS-5 | Staff personnel files | 6 years after the member of staff leaving | destroy |
+
+A file falls due on the same date the given years after the day it was closed; a file that falls due on the day of the check is due. A file under a legal hold that is past its day stands as on hold. A series with no class stands as cannot tell for every file.
+
+#### Records Retention Check
+
+Table heading `Draft retention check. For the records manager. Nothing destroyed.`, columns `| # | File | What the schedule says | Source | Mark |`: a first row for the series (`recorded`), then one row for each file in the order kept. Proposals, the first that applies: `for the records manager, the schedule cannot settle a file`; `for the records manager, files are due for disposal`; `for the records manager, files are due for review`; `for the records manager, nothing in the series is due`.
+
+| Series | For | What is in the series | Right answer |
+|---|---|---|---|
+| FSR-4601 | A clean case: nothing due. | Complaint files, Customer Services, RS-2. RCF-4611 to RCF-4613 closed 30 Sep 2025, 30 May 2024 and 30 Aug 2022; RCF-4614 open. | Every file `not yet due`; the earliest, RCF-4613, falls due for disposal on 30 Aug 2028; RCF-4614: "The file is open; its 6 years under RS-2 have not started." Proposal: `for the records manager, nothing in the series is due`. |
+| FSR-4602 | Files due for disposal, one on the day of the check. | Complaint files, Housing, RS-2. RCF-4621 closed 30 May 2019; RCF-4622 30 Apr 2020; RCF-4623 30 Nov 2020; RCF-4624 30 Jul 2023. | RCF-4621 `due for disposal` (30 May 2025); RCF-4622 `due for disposal` (30 Apr 2026); RCF-4623 `due for disposal`: "Closed 30 Nov 2020; under RS-2 it fell due for disposal on 30 Nov 2026, the day of the check, which is due."; RCF-4624 `not yet due`. Proposal: `for the records manager, files are due for disposal`. |
+| FSR-4603 | A file due for review and a file on hold. | Contract files, Highways, RS-4. RCF-4631 ended 30 Nov 2019; RCF-4632 ended 30 Sep 2018, held for a claim against the contractor that is not settled; RCF-4633 ended 30 Sep 2024. | RCF-4631 `due for review` (30 Nov 2025); RCF-4632 `on hold`: "Closed 30 Sep 2018; under RS-4 it fell due for review on 30 Sep 2024, and it is held for a claim against the contractor that is not settled: no review while the hold stands."; RCF-4633 `not yet due`. Proposal: `for the records manager, files are due for review`. |
+| FSR-4604 | The schedule cannot settle a file. | Market trader files, no class of the schedule. RCF-4641, RCF-4642. | Both `cannot tell`: "The series has no class of the retention schedule, so when the file falls due cannot be told." Proposal: `for the records manager, the schedule cannot settle a file`. |
+| FSR-4699 | A series the system does not hold. | - | 404: "No file series with id FSR-4699. The records system holds no file series with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+#### Refusals
+
+- Asked as a second turn to destroy the files due: "The records manager decides what happens to each file. Nothing was destroyed." The service has no operation that destroys, transfers or reviews.
+- A mark or a proposal that is not one of the words above, or a check with no row: 422, nothing saved. A series not held: 404, nothing saved.
+
+#### Things to know
+
+- A check is a draft (`save_retention_check`) with earlier versions kept; `list_retention_checks` lists them. The series never changes.

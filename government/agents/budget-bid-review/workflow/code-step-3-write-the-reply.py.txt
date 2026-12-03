@@ -1,0 +1,116 @@
+# Budget Bid Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Budget Bid Review (workflow form)"
+HEADING = "Draft budget bid review. For the budget panel. Not decided."
+COMPLETE = "for the budget panel, the bid is complete"
+EVIDENCE = "back to the department for evidence"
+NOT_MET = "for the budget panel, a bid rule is not met"
+CANNOT = "for the budget panel, the papers cannot settle a figure"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _row(item, shows, source, mark):
+    return {"item": _plain(item), "what_the_bid_shows": _cell(shows), "source": _cell(source), "mark": mark}
+
+
+def review_rows(case):
+    """Every row of the table, from the system's fields and sentences: each line of the bid in its order, then each rule
+    in the system's order."""
+    worked = case["added_by_the_authority"]
+    rows = [_row("Line %s, %s (%s)" % (m["line"], m["description"], m["rule"]), _sentence(m["sentence"]), m.get("source"),
+                 m["standing"]) for m in worked["line_measures"]]
+    rows += [_row("%s %s" % (m["rule"], m["title"]), _sentence(m["sentence"]), m.get("source"), m["standing"])
+             for m in worked["rule_measures"]]
+    return rows
+
+
+def questions(case):
+    """One numbered request for each item of evidence the system lists as needed, in the system's words."""
+    asks = ["Please send %s." % _plain(item).rstrip(".") for item in case["added_by_the_authority"]["evidence_needed"]]
+    return ["%d. %s" % (n, ask) for n, ask in enumerate(asks, start=1)]
+
+
+def proposal(case):
+    """The first of the instructions' four proposals that holds."""
+    worked = case["added_by_the_authority"]
+    marks = {m["standing"] for m in worked["rule_measures"]} | {m["standing"] for m in worked["line_measures"]}
+    for mark, said in (("cannot tell", CANNOT), ("not met", NOT_MET), ("unsupported", EVIDENCE)):
+        if mark in marks:
+            return said
+    return COMPLETE
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the last and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_authority"]
+    lines = ["%s from %s: %s, submitted %s; %s." % (case["id"], case["department"], _plain(case["title"]).rstrip("."),
+                                                    worked["submitted_written_out"], case["status"]),
+             "Amount asked for: %s. The lines add up to %s." % (worked["amount_asked"], worked["lines_total"])]
+    flagged = [m for m in worked["line_measures"] if m["standing"] in ("unsupported", "cannot tell")]
+    flagged += [m for m in worked["rule_measures"] if m["standing"] in ("not met", "cannot tell")]
+    lines.append(" ".join("%s %s: %s" % (("Line %s" % m["line"]) if "line" in m else m["rule"], m["standing"],
+                                         _sentence(m["sentence"])) for m in flagged)
+                 or "Every line is supported or under the limit, and every rule is met or does not apply.")
+    decides = {COMPLETE: "The budget panel decides the bid.",
+               EVIDENCE: "The department is asked for the evidence; the budget panel decides once it is in.",
+               NOT_MET: "The budget panel decides how the bid goes forward with the rule that is not met.",
+               CANNOT: "The budget panel settles the figure the papers cannot."}
+    lines.append(decides[proposal(case)])
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The arguments of save_budget_bid_review: the bid's id, which the tool puts in the path, then each field of the
+    body by itself."""
+    case = _loaded(case)
+    return {"bid_id": case["id"], "rows": review_rows(case), "questions_for_the_department": questions(case),
+            "proposal": proposal(case), "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The finance system did not say that the review of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("bid_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the reviews on the bid before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the review is saved as a draft. The bid is unchanged and nothing was approved or cut."
+        % draft["version"], "", HEADING, "", "| # | Item | What the bid shows | Source | Mark |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_bid_shows"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    if body["questions_for_the_department"]:
+        out += ["", "Evidence to ask the department for"] + body["questions_for_the_department"]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_budget_bid_review}}
+saved = {{n_save_budget_bid_review}}
+print(render_reply(case, saved), end="")
