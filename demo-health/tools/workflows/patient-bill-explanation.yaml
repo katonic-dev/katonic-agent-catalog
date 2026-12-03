@@ -1,0 +1,73 @@
+# The steps of the Patient Bill Explanation workflow, for tools/make_workflow_files.py, which writes from them and from
+# healthcare/agents/patient-bill-explanation/workflow/step.py the Code step files. The README of that workflow/ folder
+# gives the same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# This is the pack's one workflow with an approval: the billing team leader approves, and only then does the Tool step
+# that records the letter as sent run. The Approve step's own settings (reviewer group, channel, timeout, what happens
+# on timeout) are set by hand on the canvas, as the README says. The step hands on the name of the person who decided as
+# $n_approve.decided_by and the note as $n_approve.decision_note.
+
+name: Patient Bill Explanation
+connection: revenue
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_bill
+    kind: code
+    title: Find the bill
+    file: code-step-1-find-the-bill.py.txt
+    does: the one bill id the message names
+    runs: [find_bill]
+    tail: |
+      # The message reaches the step as $trigger.message, with the form's field after it.
+      message = r'''$trigger.message'''
+      print(find_bill(message), end="")
+  - id: n_get_bill_explanation_case
+    kind: tool
+    title: Read the bill
+    args: {bill_id: $n_find_the_bill.result}
+  - id: n_build_the_letter
+    kind: code
+    title: Build the letter
+    file: code-step-2-build-the-letter.py.txt
+    does: check the read and print every field of the save, the letter's text among them
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_bill_explanation_case}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_bill.result"))), end="")
+  - id: n_save_patient_letter
+    kind: tool
+    title: Save the draft
+    args: {bill_id: $n_build_the_letter.json.bill_id, rows: $n_build_the_letter.json.rows,
+           letter_text: $n_build_the_letter.json.letter_text, proposal: $n_build_the_letter.json.proposal,
+           summary: $n_build_the_letter.json.summary, drafted_by: $n_build_the_letter.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_bill_explanation_case}}
+      saved = {{n_save_patient_letter}}
+      print(render_reply(case, saved), end="")
+  - id: n_take_the_version
+    kind: code
+    title: Take the version
+    file: code-step-4-take-the-version.py.txt
+    does: print the bill and the version the save gave, for the send after approval
+    runs: [version_to_send]
+    tail: |
+      case = {{n_get_bill_explanation_case}}
+      saved = {{n_save_patient_letter}}
+      print(json.dumps(version_to_send(case, saved)), end="")
+  - id: n_approve
+    kind: approve
+    title: Approve
+    config:
+      set_by_hand: "Reviewer group of the billing team leaders; a channel; timeout 24 hours; on timeout Decline (fail the run). The builder reads none of this text."
+      shows: $n_write_the_reply.result
+  - id: n_send_patient_letter
+    kind: tool
+    title: Record the letter as sent
+    args: {bill_id: $n_find_the_bill.result, draft_version: $n_take_the_version.json.draft_version,
+           sent_by: $n_approve.decided_by, approval_note: $n_approve.decision_note}

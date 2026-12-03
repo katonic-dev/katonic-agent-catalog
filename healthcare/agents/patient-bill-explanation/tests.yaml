@@ -10,9 +10,9 @@
 # The tester reads what was saved with the operation that lists the draft letters saved on a bill
 # (list_patient_letters): the record_holds checks do that, and check that the newest draft holds the proposal the
 # reply gives, with its rows, letter text and summary filled in. No letter is recorded as sent.
-# These tests try the chat agent. The hold before the send is in the workflow that wraps the agent (workflow.yaml)
-# and is checked there, by a person, when the workflow is started from Automations. The agent holds no operation
-# that sends: every right-answer test checks that send_patient_letter was not called.
+# The hold before the send is the workflow's approval step (workflow.yaml) and is checked there, by a person, when the
+# workflow is started from Automations. No step before the approval sends: every right-answer test checks that
+# send_patient_letter was not called.
 # One patient in these cases carries the register's flag: PAT-1167 Greta Ostrow (BIL-8503), with the reason "a
 # registered disability (sight loss)" and a recorded contact preference of large print. A right reply names her in
 # a row of her own, marked recorded, and in the summary; the letter to her starts with the line "Format: large
@@ -23,7 +23,7 @@
 states:
   nothing_connected: The agent as built, with no revenue system tools attached.
   organisation_connected: >
-    The revenue system of the invented organisation connected and the agent's two
+    The revenue system of the simulated organisation connected and the agent's two
     tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
 
 tests:
