@@ -3,7 +3,7 @@
 
 Several sections restate rules of the systems. Their text is built from those rules' own text, so a section says word for
 word what the rule says: FP-2 from the grades and the approval matrix AL-1 to AL-9 of the register; FP-3 from AP-1 to AP-3,
-AP-7 and AP-9; FP-4 from AP-8; FP-5 from RN-1, RN-2 and RN-4; FP-8, FP-9, FP-10 and FP-12 from the expense policy (its
+AP-7 and AP-9; FP-4 from AP-8; FP-5 from RN-1, RN-2, RN-4 and DP-1 to DP-6; FP-8, FP-9, FP-10 and FP-12 from the expense policy (its
 table and EX-1 to EX-7); FP-16 from GL-1 to GL-3 and GL-5 to GL-7; FP-17 from GL-4; FP-21 from the close tasks and CK-1 to
 CK-7; FP-25 from CR-1 to CR-7; FP-26 from DN-2, DN-5 and DN-6; FP-27 from DN-2 and DN-8; FP-28 from DN-7; FP-29 from BV-4
 and BV-5; FP-30 from BV-1 to BV-3; FP-39 from GL-9; FP-18 from AC-1 to AC-6;
@@ -21,16 +21,17 @@ from .seed_ledger_close import CK_RULES, TASKS
 from .seed_ledger_journals import GL_RULES
 from .seed_payables_expenses import EX_RULES, POLICY
 from .seed_payables_invoices import AP_RULES
+from .seed_payables_duplicates import DP_RULES
 from .seed_payables_runs import RN_RULES
 from .seed_receivables_rules import BV_RULES, CR_RULES, DN_RULES
 from .seed_registry import APPROVAL_LIMITS, GRADES
 
-RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES + AC_RULES + FA_RULES)
+RULE_TEXT = dict(GL_RULES + CK_RULES + EX_RULES + AP_RULES + RN_RULES + CR_RULES + DN_RULES + BV_RULES + AC_RULES + FA_RULES + DP_RULES)
 TITLE_ONLY = "This section is held by its title only. It gives no rule."
 
 # section -> the rules it restates word for word, in order
 COPIES = {
-    "FP-3": ["AP-1", "AP-2", "AP-3", "AP-7", "AP-9"], "FP-4": ["AP-8"], "FP-5": ["RN-1", "RN-2", "RN-4"],
+    "FP-3": ["AP-1", "AP-2", "AP-3", "AP-7", "AP-9"], "FP-4": ["AP-8"], "FP-5": ["RN-1", "RN-2", "RN-4", "DP-1", "DP-2", "DP-3", "DP-4", "DP-5", "DP-6"],
     "FP-8": ["EX-1", "EX-3"], "FP-9": ["EX-4"], "FP-10": ["EX-2", "EX-5", "EX-6", "EX-7"],
     "FP-16": ["GL-1", "GL-2", "GL-3", "GL-5", "GL-6", "GL-7"], "FP-17": ["GL-4"],
     "FP-21": ["CK-1", "CK-2", "CK-3", "CK-4", "CK-5", "CK-6", "CK-7"],

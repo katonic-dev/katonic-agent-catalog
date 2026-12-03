@@ -1,0 +1,52 @@
+id: duplicate-payment-check
+name: Duplicate Payment Check
+pack: finance
+area: Payables
+summary: >
+  Reads an invoice proposed for payment against every other paid and proposed
+  invoice of the same vendor and lists the likely duplicates by vendor,
+  amount, date and reference: the same number and amount, the same number
+  written another way, the same amount on the same date or within 7 days,
+  each with the system's sentence and the state of the other invoice. An
+  invoice with no number cannot be checked by its number. It prepares the
+  check for the accounts payable officer. It holds, rejects and pays nothing.
+
+type: workflow
+form: acting
+started_by: The accounts payable officer, with an invoice proposed for payment
+
+meets_people_through: application
+application: Payables desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow's form, sends one message with the invoice's id in
+# the payment record and reads the reply. One read gives the whole case: the
+# invoice with its vendor, number, date, entity, amount and state; the other
+# paid and proposed invoices of the vendor; and under what the company worked
+# out one measure for each invoice found (a duplicate or a likely duplicate,
+# with the rule that found it), or one that none is found, and one where the
+# number cannot be checked, each with a standing and a sentence. So the agent
+# holds no other operation.
+needs:
+  - id: payables-system
+    kind: api
+    required: true
+    label: The company's payables system, to read an invoice of the payment record with every duplicate rule worked out, and to save a draft check
+    operations:
+      - get_duplicate_payment_check
+      - save_duplicate_payment_check
+
+demo_company_systems: [payables]
+
+stops_for_a_person:
+  - The accounts payable officer decides whether an invoice is held from the payment. The agent holds, rejects and pays nothing.
+  - A duplicate or a likely duplicate is named in a row of its own, with the other invoice and its state. The agent accuses no one and names no motive.
+  - An invoice with no vendor invoice number cannot be checked by its number. The agent says so and the accounts payable officer asks the vendor.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It holds, rejects and pays nothing.
+changes:
+  - {tool: save_duplicate_payment_check, waits_for_approval: false}
