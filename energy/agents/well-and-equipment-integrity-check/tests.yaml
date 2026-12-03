@@ -167,7 +167,7 @@ tests:
   - 'the summary starts with the system''s headline: AST-2204: pressure safety valve PSV-114, pressure safety valve, Tolland
     Alpha; 2 programme tasks.'
   - 'IP-2 failed (iT-11 pressure safety valve pop test), with the system''s sentence: Every 24 months; last record INS-5132
-    on 10 Nov 2026 by PER-3011 Gwil Arnot, fail. No later record passes, so the failed result stands. The last pass before
+    on 1 Oct 2026 by PER-3011 Gwil Arnot, fail. No later record passes, so the failed result stands. The last pass before
     it was INS-5131 on 30 Mar 2025.'
   - 'IP-1 met (iT-03 external visual inspection), with the system''s sentence: Every 12 months; last record INS-5133 on 1
     Sep 2026 by PER-3011 Gwil Arnot, pass; next due 1 Sep 2027.'

@@ -24,4 +24,10 @@ CHECKS = {
         "MOC-3104": "for the change authority, items missing before decision",
         "MOC-3105": "for the change authority, the procedure is silent",
     }, "MOC-3199"),
+    "scope_review": ("/integrity/shutdowns/%s/scope-review", {
+        "TAR-7101": "for the shutdown manager, scope in line with the rules",
+        "TAR-7102": "for the shutdown manager, items to challenge",
+        "TAR-7103": "for the shutdown manager, items to challenge",
+        "TAR-7104": "for the shutdown manager, the scope rules are silent",
+    }, "TAR-7199"),
 }

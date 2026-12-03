@@ -5,3 +5,4 @@
 | 1 | [Permit to Work Review](agents/permit-to-work-review/) | Reads a permit request against isolations, gas tests, competencies and conflicting work, lists what is missing | Workflow, event-triggered | Area authority |
 | 2 | [Well and Equipment Integrity Check](agents/well-and-equipment-integrity-check/) | Reads an asset's inspection and test records against the integrity programme, lists overdue and failed items | Workflow, by-hand | Integrity engineer |
 | 3 | [Management of Change Review](agents/management-of-change-review/) | Reads a change request against the management-of-change procedure, lists the missing reviews and approvals | Workflow, event-triggered | Change authority |
+| 7 | [Shutdown Scope Review](agents/shutdown-scope-review/) | Reads the work list for a planned shutdown against the scope rules, lists late additions and items with no justification | Workflow, by-hand | Shutdown manager |
