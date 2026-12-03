@@ -17,6 +17,8 @@ on:
       - "government/agents/**"
       - "retail/agents/**"
       - "logistics/agents/**"
+      - "banking/agents/**"
+      - "demo-bank/tools/workflows/**"
       - ".github/workflows/demo-operator-tests.yml"
   pull_request:
     paths:
@@ -33,6 +35,8 @@ on:
       - "government/agents/**"
       - "retail/agents/**"
       - "logistics/agents/**"
+      - "banking/agents/**"
+      - "demo-bank/tools/workflows/**"
 
 permissions:
   contents: read
