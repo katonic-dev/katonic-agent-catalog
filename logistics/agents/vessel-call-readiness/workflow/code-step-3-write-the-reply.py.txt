@@ -1,0 +1,131 @@
+# Vessel Call Readiness, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Vessel Call Readiness (workflow form)"
+HEADING = "Draft vessel call readiness check. For the harbour master's office. Not issued."
+ALL_MET = "for the harbour master's office, every rule met"
+DOCUMENTS = "back to the shipping line for documents"
+NOT_MET = "for the harbour master's office, a rule not met"
+DISAGREE = "for the harbour master's office, the records disagree"
+SILENT = "for the harbour master's office, the rules do not cover it"
+TOLD = ("not met", "disagree", "rules silent")
+TO_SETTLE = ("disagree", "rules silent")
+ALL_WELL = "Every rule is met or does not apply."
+DECIDES = "The harbour master's office clears the vessel and allocates the berth."
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+
+
+def _loaded(value, key):
+    """A step's output as a Python value. Some steps hand it on as JSON text, and some wrap it in an envelope whose text
+    holds the JSON: that is unwrapped until a dict that has key is found."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return value
+    if isinstance(value, dict) and key not in value:
+        for name in TEXT_KEYS:
+            if isinstance(value.get(name), str):
+                inner = _loaded(value[name], key)
+                if isinstance(inner, dict) and key in inner:
+                    return inner
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(value):
+    """A table cell: one line, never empty and never starting with a dash unless it is the dash of an empty cell."""
+    text = _plain(value).lstrip("-").strip()
+    return text or "-"
+
+
+def _measures(case):
+    return case["added_by_the_operator"]["rule_measures"]
+
+
+def _rules(case):
+    """The measures of the nine rules, without the rows of the manifest's containers."""
+    return [m for m in _measures(case) if m["standing"] != "safety point"]
+
+
+def proposal_of(case):
+    """The first that holds: rules silent; disagree; BR-1 to BR-4 or BR-9 not met; BR-5 to BR-8 not met; otherwise
+    every rule met. A row marked does not apply or safety point changes nothing here."""
+    standing = {m["rule"]: m["standing"] for m in _rules(case)}
+    if "rules silent" in standing.values():
+        return SILENT
+    if "disagree" in standing.values():
+        return DISAGREE
+    if [r for r in ("BR-1", "BR-2", "BR-3", "BR-4", "BR-9") if standing.get(r) == "not met"]:
+        return NOT_MET
+    if [r for r in ("BR-5", "BR-6", "BR-7", "BR-8") if standing.get(r) == "not met"]:
+        return DOCUMENTS
+    return ALL_MET
+
+
+def readiness_rows(case):
+    """One row for each measure the system gives, in its order: the rule, or for a container of the manifest its number,
+    the system's sentence, the source, the mark."""
+    return [{"rule": _cell(m["item"] if m["standing"] == "safety point" else m["rule"]), "what_the_call_shows": _cell(m["sentence"]),
+             "source": _cell(m["source"]), "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_operator"]
+    vessel, berth = worked["vessel"], worked["berth"]
+    port = ("from %s" % case["previous_port"]) if case["previous_port"] else "no previous port"
+    lines = ["%s: vessel %s %s; line %s; berth %s %s; window %s; %s; the notice received on %s." % (
+        case["id"], vessel["id"], vessel["name"], worked["line"], berth["id"], berth["name"], worked["window_written_out"], port,
+        worked["notice_received_written_out"])]
+    shown = [m for m in _rules(case) if m["standing"] in TOLD]
+    lines.append(" ".join("%s, %s: %s" % (m["rule"], m["standing"], m["sentence"]) for m in shown) if shown else ALL_WELL)
+    containers = [m for m in _measures(case) if m["standing"] == "safety point"]
+    if containers:
+        lines.append("Dangerous goods on the manifest: %s." % "; ".join(
+            "%s (%s), declaration %s" % (m["item"], (m.get("facts") or {}).get("dangerous_goods_class") or "class not given",
+                                         (m.get("facts") or {}).get("declaration_id") or "none held") for m in containers))
+    settle = [m for m in _rules(case) if m["standing"] in TO_SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join("%s, %s" % (m["rule"], m["standing"]) for m in settle)
+                            if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_vessel_call_readiness, each given to the Tool step as its own argument."""
+    case = _loaded(case, "id")
+    return {"call_id": case["id"], "rows": readiness_rows(case), "proposal": proposal_of(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case, "id"), _loaded(saved, "applied")
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        said = (saved.get("detail") or saved.get("message")) if isinstance(saved, dict) else saved
+        raise SystemExit("The terminal system did not say that the readiness check of %s was saved: %s. No reply was written."
+                         % (case["id"], _plain(said)))
+    kept = {k: v for k, v in body.items() if k not in ("call_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved readiness check of %s, version %s, does not hold the check that was built. No reply was "
+                         "written. Read the readiness checks saved on the call before relying on any of them."
+                         % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the readiness check is saved as a draft. The call and the berth plan are unchanged." % draft["version"],
+        "", HEADING, "", "| # | Rule | What the call shows | Source | Mark |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["rule"], r["what_the_call_shows"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_vessel_call_readiness}}
+saved = {{n_save_vessel_call_readiness}}
+print(render_reply(case, saved), end="")

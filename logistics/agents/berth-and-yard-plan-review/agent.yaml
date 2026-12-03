@@ -21,10 +21,10 @@ meets_people_through: application
 application: Port and terminal desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # plan's date and reads the reply. One read gives the whole day: the plan as
 # built at 05:30 with each call, its berth, its window and the cranes
 # assigned, the TEU held in each yard block, the reefers on plug and due, and

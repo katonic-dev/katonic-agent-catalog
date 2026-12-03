@@ -21,10 +21,10 @@ meets_people_through: application
 application: Customs and trade desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # month and reads the reply. One read gives the whole month: its dates from the
 # count calendar and the counted balance of each line; and under what the
 # operator worked out whether the count is taken, where the opening balances
@@ -34,7 +34,8 @@ platform:
 # expected closing balance, the difference and its per cent written out, and
 # one measure for each line with a standing and a sentence. So the agent does
 # not read the movements, the stock rules or the count calendar apart. The read
-# of one movement answers a question about that movement alone.
+# of one movement serves the desk's look-up of one movement; the workflow of
+# fixed steps does not call it.
 needs:
   - id: customs-system
     kind: api

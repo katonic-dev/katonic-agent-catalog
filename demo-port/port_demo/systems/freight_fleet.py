@@ -108,6 +108,9 @@ def register(app, ctx: Ctx) -> None:
     day_q = Query(None, description="The day of the check: 2026-11-30 or 30 Nov 2026. The word today, a date left empty or "
                                     "written -, reads the operator's date. A duty record id such as DTY-7401 reads that "
                                     "record's day.")
+    parts_q = Query("whole", description="whole (the default) gives the working of each duty record as well as the "
+                                         "measures; measures leaves out duty_records_worked_out and keeps every other part, "
+                                         "so that a read of a busy day stays short.")
 
     def day_of(check_date: str | None) -> tuple[str, str]:
         raw = str(check_date or "").strip()
@@ -428,12 +431,13 @@ def register(app, ctx: Ctx) -> None:
          "Exactly 10 hours, exactly 56 hours, exactly 11 hours of rest and an inspection due on the day all meet their rules. "
          "counts and counts_sentence give the findings across the drivers and vehicles; proposal_the_rules_give follows. Saved "
          "checks are not part of this read: drafts_on_file counts them. It takes no driver off duty and changes nothing. A day "
-         "with no duty record answers 404 with the date written out; a duty record id not held answers 404 with the id.")
-    def get_driver_and_vehicle_check(check_date: str | None = day_q):
+         "with no duty record answers 404 with the date written out; a duty record id not held answers 404 with the id. "
+         "With parts=measures the working of each duty record is left out and every other part is given as it is.")
+    def get_driver_and_vehicle_check(check_date: str | None = day_q, parts: Literal["whole", "measures"] = parts_q):
         day, sentence = day_of(check_date)
         m = day_case(day, sentence)
         silent = [r["sentence"] for r in m["rows"] if r["standing"] == "rules silent"]
-        return {"id": f"fleet day {day}", "date": day, "duty_records": [c["duty"] for c in m["checks"]],
+        whole = {"id": f"fleet day {day}", "date": day, "duty_records": [c["duty"] for c in m["checks"]],
                 "drafts_on_file": {"driver_and_vehicle_checks": len(drafts_of(day))},
                 "added_by_the_operator": {
                     "day_read_sentence": m["sentence"],
@@ -448,6 +452,9 @@ def register(app, ctx: Ctx) -> None:
                     "note": f"The system takes no driver off duty, swaps no vehicle and changes no plan. "
                             f"{FLEET_MANAGER[0].upper()}{FLEET_MANAGER[1:]} decides who drives and which vehicle runs.",
                 }}
+        if parts == "measures":
+            whole["added_by_the_operator"].pop("duty_records_worked_out")
+        return whole
 
     @reg(app, "get", "/driver-checks/saved", "list_driver_and_vehicle_checks",
          "List the driver hours and vehicle checks saved on a day",

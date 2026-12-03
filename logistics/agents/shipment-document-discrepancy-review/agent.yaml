@@ -21,10 +21,10 @@ meets_people_through: application
 application: Customs and trade desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # set's id and reads the reply. One read gives the whole case: the set with the
 # invoice, the packing list and each transport document, every field as
 # printed; and under what the operator worked out the consignee and the

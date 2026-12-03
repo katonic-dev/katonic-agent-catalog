@@ -20,10 +20,10 @@ meets_people_through: application
 application: Port and terminal desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # call's id and reads the reply. One read gives the whole case: the call with
 # the vessel, the line, the berth, the window and the previous port; the
 # pre-arrival notice and the departure report; the documents held; the
