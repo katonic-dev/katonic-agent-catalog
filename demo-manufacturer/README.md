@@ -17,7 +17,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 19 |
 | qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, and the other quality records the agents read | 13 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 7 |
-| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 15 |
+| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 22 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -52,6 +52,8 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - One read gives each whole check, for example `get_downtime_review`; `get_downtime_week` (the MCP read) gives the week as held.
 - A week is written YYYY-Wnn and runs seven days from its first day; a stoppage counts in the week it starts. Exactly 120 minutes of one cause on one line is above the limit.
 - A month is written YYYY-MM; the company date's own month runs to the company date. A scrap rate exactly on the work centre's target is within it; a work centre with no production count for the month cannot be told.
+- A critical step of a batch record signed twice by the same person is unsigned; a lot released on the day of the batch is released; a result exactly on a limit is within.
+- Arrival: `batch-record-closed` (BR-4170 onwards), from two rotating templates.
 
 ## Quick start
 
@@ -97,6 +99,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/batch-record-closed` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "batch-record-closed", "item_id": "...", "system": "mes", "demo_data": true}`.
 - `POST /admin/simulate/engineering-change-raised` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "engineering-change-raised", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/maintenance-work-order-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-work-order-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
