@@ -2,7 +2,7 @@
 
 Agents and applications you can build on the Katonic platform. Each one has its own folder: the instructions, what the agent needs connected, its tests and a build guide.
 
-There are eight industry packs (banking, retail and restaurants, insurance, telecom, utilities, government and public sector, healthcare, and logistics and ports) and six department packs (finance, HR, procurement, sales, customer service and legal) that suit a company in any industry. Each comes with an invented company to build against, so an agent can be built and tested before any real system is connected.
+There are twelve industry packs (banking, retail and restaurants, insurance, telecom, utilities, government and public sector, healthcare, logistics and ports, manufacturing, oil, gas and energy, airlines and airports, and education) and six department packs (finance, HR, procurement, sales, customer service and legal) that suit a company in any industry. Each comes with an invented company to build against, so an agent can be built and tested before any real system is connected.
 
 One rule holds for every agent here: it prepares the work, and a person makes the decision.
 
@@ -25,20 +25,28 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`demo-insurer/`](demo-insurer/README.md) | Thornmere Mutual Insurance, an invented insurer: nine back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`telecom/`](telecom/README.md) | The telecom pack: 32 agents for network operations, security, customer care, billing and revenue, orders and activation, business customers, service assurance and field, wholesale and regulatory work, and the four desks people use them through |
 | [`demo-operator/`](demo-operator/README.md) | Larkstone Telecom, an invented operator: fourteen back-office systems behind an API, each with an OpenAPI file and an MCP address |
-| [`utilities/`](utilities/README.md) | The utilities pack: 12 agents and three desks for an electricity, water and gas utility (outage and field, customer care, assets and compliance) |
+| [`utilities/`](utilities/README.md) | The utilities pack: 18 agents and three desks for an electricity, water and gas utility (outage and field, customer care, assets and compliance) |
 | [`demo-utility/`](demo-utility/README.md) | Quillmoor Utilities, an invented utility: its network model, outage, assets, meter and customer systems behind an API, each with an OpenAPI file and an MCP address |
-| [`government/`](government/README.md) | The government and public sector pack: 12 agents and three desks for a city authority (permits and licensing, citizen services, grants and procurement) |
+| [`government/`](government/README.md) | The government and public sector pack: 18 agents and three desks for a city authority (permits and licensing, citizen services, grants and procurement) |
 | [`demo-municipality/`](demo-municipality/README.md) | Port Ilvane Municipality, an invented city authority: its register, licensing, cases, benefits, grants and procurement systems behind an API, each with an OpenAPI file and an MCP address |
-| [`healthcare/`](healthcare/README.md) | The healthcare pack: 12 agents and three desks for a hospital and clinic network (patient access and flow, revenue cycle, quality and compliance) |
+| [`healthcare/`](healthcare/README.md) | The healthcare pack: 18 agents and three desks for a hospital and clinic network (patient access and flow, revenue cycle, quality and compliance) |
 | [`demo-health/`](demo-health/README.md) | Halverne Health, an invented hospital and clinic network: its register, access, inpatient, revenue and quality systems behind an API, each with an OpenAPI file and an MCP address |
-| [`logistics/`](logistics/README.md) | The logistics and ports pack: 12 agents and three desks for a port and logistics operator (port and terminal, customs and trade, freight and fleet) |
+| [`logistics/`](logistics/README.md) | The logistics and ports pack: 18 agents and three desks for a port and logistics operator (port and terminal, customs and trade, freight and fleet) |
 | [`demo-port/`](demo-port/README.md) | Ilvane Ports and Logistics, an invented port and logistics operator: its register, terminal, customs and freight systems behind an API, each with an OpenAPI file and an MCP address |
-| [`finance/`](finance/README.md) | The finance department pack: 12 agents and three desks (payables, close and controls, receivables and planning) |
-| [`hr/`](hr/README.md) | The HR department pack: 12 agents and three desks (hiring and onboarding, pay and time, employee relations) |
-| [`procurement/`](procurement/README.md) | The procurement department pack: 12 agents and three desks (requisitions and sourcing, suppliers, contracts) |
-| [`sales/`](sales/README.md) | The sales department pack: 12 agents and three desks (leads and accounts, deals and quotes, pipeline with forecast and renewals) |
-| [`customer-service/`](customer-service/README.md) | The customer service department pack: 12 agents and three desks (contacts, resolutions, quality and knowledge) |
-| [`legal/`](legal/README.md) | The legal department pack: 12 agents and three desks (contracts, matters, the legal front door) |
+| [`manufacturing/`](manufacturing/README.md) | The manufacturing pack: 12 agents for a discrete manufacturer with two plants (planning and production, quality, engineering, maintenance, health and safety) |
+| [`demo-manufacturer/`](demo-manufacturer/README.md) | Tessmoor Components, a simulated maker of pumps and valves: its ERP, QMS, CMMS, MES and EHS systems behind an API, each with an OpenAPI file and an MCP address |
+| [`energy/`](energy/README.md) | The energy pack: 12 agents for an oil, gas and energy company (operations, integrity, hydrocarbon accounting, HSE, fuel retail) |
+| [`demo-energy/`](demo-energy/README.md) | Varrowby Energy, a simulated oil, gas and energy company: its operations, integrity, hydrocarbons, HSE and retail systems behind an API, each with an OpenAPI file and an MCP address |
+| [`aviation/`](aviation/README.md) | The aviation pack: 12 agents for an airline and the airport that is its home base (operations, passengers, crew, engineering and safety, ground handling, cargo, airport property, catering) |
+| [`demo-airline/`](demo-airline/README.md) | Wrenmoor Airways and Marlow Reach Airport, a simulated airline and its home base: its operations, passenger, crew, engineering and airport systems behind an API, each with an OpenAPI file and an MCP address |
+| [`education/`](education/README.md) | The education pack: 12 agents for a university (admissions and awards, registry and academic, planning and resources, finance, student support) |
+| [`demo-university/`](demo-university/README.md) | Corrowdale University, a simulated university: its student records, admissions, timetabling, finance and student support systems behind an API, each with an OpenAPI file and an MCP address |
+| [`finance/`](finance/README.md) | The finance department pack: 18 agents and three desks (payables, close and controls, receivables and planning) |
+| [`hr/`](hr/README.md) | The HR department pack: 18 agents and three desks (hiring and onboarding, pay and time, employee relations) |
+| [`procurement/`](procurement/README.md) | The procurement department pack: 18 agents and three desks (requisitions and sourcing, suppliers, contracts) |
+| [`sales/`](sales/README.md) | The sales department pack: 18 agents and three desks (leads and accounts, deals and quotes, pipeline with forecast and renewals) |
+| [`customer-service/`](customer-service/README.md) | The customer service department pack: 18 agents and three desks (contacts, resolutions, quality and knowledge) |
+| [`legal/`](legal/README.md) | The legal department pack: 18 agents and three desks (contracts, matters, the legal front door) |
 | [`demo-company/`](demo-company/README.md) | Tarnwell Group, an invented company: its register, payables, ledger, receivables, people, payroll, procurement and department systems behind an API, each with an OpenAPI file and an MCP address, shared by the finance, HR, procurement and sales packs |
 | [`docs/`](docs/agent-folder-format.md) | The format every agent folder follows |
 
