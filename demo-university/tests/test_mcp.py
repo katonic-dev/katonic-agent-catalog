@@ -16,6 +16,7 @@ READ_CALLS = {
     "records": ("get_student", {"student_id": "STU-24001"}, "id", "STU-24001"),
     "admissions": ("get_application", {"application_id": "APP-5101"}, "id", "APP-5101"),
     "timetabling": ("get_timetable_clash_review", {"timetable_id": "TTB-5601"}, "id", "TTB-5601"),
+    "finance": ("get_fee_account_review", {"fee_account_id": "FEE-5701"}, "id", "FEE-5701"),
 }
 
 

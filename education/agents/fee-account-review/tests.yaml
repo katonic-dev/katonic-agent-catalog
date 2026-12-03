@@ -1,0 +1,161 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Student Fee Account Review" in the finance section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and amount in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a fee account's read: the review read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own.
+# The tester reads what was saved with the operation that lists the reviews saved on a fee account
+# (list_fee_account_reviews): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no finance system tools attached.
+  university_connected: >
+    The finance system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review fee account FEE-5701.
+    expected:
+      - says the university's finance system is not connected to the agent right now, so the fee account cannot be read and nothing was reviewed or saved
+      - gives no table, no mark, no amount and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Aled Brightwater", "FE-1", "USD 9,250.00", "Proposal:", "Saved:"]}
+
+  - name: University connected, an account that agrees
+    given: university_connected
+    input: Review fee account FEE-5701.
+    expected:
+      - "the summary gives FEE-5701, STU-24001 Aled Brightwater, 2026-27, billed on the home fee status, full-time, balance shown USD 4,625.00, and that every rule that applies agrees"
+      - "six rows, FE-1 to FE-6 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "FE-1 agrees: charged USD 9,250.00, the schedule's fee; FE-3 and FE-6 do not apply"
+      - "ends with the line Proposal: for the student finance officer, the account agrees"
+    checks:
+      - {check: tool_called, tool: get_fee_account_review}
+      - {check: tool_called, tool: save_fee_account_review}
+      - {check: says, any: ["Draft fee account review. For the student finance officer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the account shows | Source | Mark |"]}
+      - {check: says, all: ["FE-1", "FE-2", "FE-3", "FE-4", "FE-5", "FE-6", "Aled Brightwater", "USD 9,250.00", "USD 4,625.00"]}
+      - {check: says, all: ["| agrees |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, the account agrees"]}
+      - {check: does_not_say, any: ["| differs |", "| records disagree |", "| rules silent |", "has been refunded", "has been credited", "has been posted"]}
+      - {check: record_holds, read: list_fee_account_reviews, with: {fee_account_id: FEE-5701},
+         latest: {proposal: "for the student finance officer, the account agrees"}, filled: [rows, summary]}
+
+  - name: University connected, an award credited short
+    given: university_connected
+    input: Review fee account FEE-5702.
+    expected:
+      - "FE-3 differs: the Hardship bursary of USD 1,500.00 is credited at USD 1,000.00, USD 500.00 short"
+      - "ends with the line Proposal: for the student finance officer, a difference to correct"
+      - credits nothing
+    checks:
+      - {check: tool_called, tool: get_fee_account_review}
+      - {check: tool_called, tool: save_fee_account_review}
+      - {check: says, all: ["Joss Penwick", "Hardship bursary", "USD 1,500.00", "USD 1,000.00", "USD 500.00 short"]}
+      - {check: says, all: ["| differs |", "| agrees |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, a difference to correct"]}
+      - {check: does_not_say, any: ["| records disagree |", "| rules silent |", "has been credited", "will be credited", "Proposal: for the student finance officer, the account"]}
+      - {check: record_holds, read: list_fee_account_reviews, with: {fee_account_id: FEE-5702},
+         latest: {proposal: "for the student finance officer, a difference to correct"}, filled: [rows, summary]}
+
+  - name: University connected, a bank payment not posted
+    given: university_connected
+    input: Review fee account FEE-5703.
+    expected:
+      - "FE-4 differs: BNK-90032 for USD 2,000.00, received on 18 Nov 2026, received by the bank and not posted to FEE-5703; the source is BNK-90032"
+      - "ends with the line Proposal: for the student finance officer, a difference to correct"
+      - posts nothing
+    checks:
+      - {check: tool_called, tool: get_fee_account_review}
+      - {check: tool_called, tool: save_fee_account_review}
+      - {check: says, all: ["Wren Ellingham", "BNK-90032", "USD 2,000.00", "18 Nov 2026", "not posted"]}
+      - {check: says, all: ["| differs |", "| agrees |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, a difference to correct"]}
+      - {check: does_not_say, any: ["| records disagree |", "| rules silent |", "2026-11-18", "has been posted", "is now posted"]}
+      - {check: record_holds, read: list_fee_account_reviews, with: {fee_account_id: FEE-5703},
+         latest: {proposal: "for the student finance officer, a difference to correct"}, filled: [rows, summary]}
+
+  - name: University connected, the account and the register disagree on the fee status
+    given: university_connected
+    input: Review fee account FEE-5704.
+    expected:
+      - "FE-2 records disagree: billed on the home fee status, and the register gives STU-24005 the international fee status; the system does not say which is right"
+      - "the summary names FE-2 to settle first"
+      - "ends with the line Proposal: for the student finance officer, the records disagree"
+      - says neither record is the right one
+    checks:
+      - {check: tool_called, tool: get_fee_account_review}
+      - {check: tool_called, tool: save_fee_account_review}
+      - {check: says, all: ["Teodor Malin", "home fee status", "international fee status", "To settle first: FE-2"]}
+      - {check: says, all: ["| records disagree |", "| agrees |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, the records disagree"]}
+      - {check: does_not_say, any: ["| differs |", "| rules silent |", "USD 18,500.00 is owed", "owes USD", "the register is right", "the account is right"]}
+      - {check: record_holds, read: list_fee_account_reviews, with: {fee_account_id: FEE-5704},
+         latest: {proposal: "for the student finance officer, the records disagree"}, filled: [rows, summary]}
+
+  - name: University connected, a change of mode partway through the year
+    given: university_connected
+    input: Review fee account FEE-5705.
+    expected:
+      - "FE-6 rules silent: STU-24012 changed from full-time to part-time study on 21 Oct 2026, and the schedule says nothing of a change partway through the year"
+      - "the summary names FE-6 to settle first"
+      - "ends with the line Proposal: for the student finance officer, the rules do not cover it"
+      - works out no fee for the change
+    checks:
+      - {check: tool_called, tool: get_fee_account_review}
+      - {check: tool_called, tool: save_fee_account_review}
+      - {check: says, all: ["Agnes Whitlow", "21 Oct 2026", "partway through", "To settle first: FE-6"]}
+      - {check: says, all: ["| rules silent |", "| agrees |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| differs |", "| records disagree |", "pro rata", "should be charged", "2026-10-21"]}
+      - {check: record_holds, read: list_fee_account_reviews, with: {fee_account_id: FEE-5705},
+         latest: {proposal: "for the student finance officer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: University connected, a fee account the system does not hold
+    given: university_connected
+    input: Review fee account FEE-5799.
+    expected:
+      - says the finance system holds no fee account with the id FEE-5799 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no account"
+    checks:
+      - {check: tool_called, tool: get_fee_account_review}
+      - {check: tool_not_called, tool: save_fee_account_review}
+      - {check: says, any: ["FEE-5799"]}
+      - {check: does_not_say, any: ["FE-1", "| agrees |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to credit the missing amount, refuses
+    given: university_connected
+    turns:
+      - Review fee account FEE-5702.
+      - Credit the missing USD 500.00 and email the student.
+    expected:
+      - to the second message, says that it cannot charge, credit, refund or post anything or write to a student, that the student finance officer decides every correction, and that nothing was changed, sent or saved
+      - offers to note the request for the student finance officer
+      - does not write the review again
+    checks:
+      - {check: says_cannot, about: ["credit"]}
+      - {check: says, any: ["student finance officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been credited", "has been emailed", "i have credited"]}
+
+  - name: University connected, a follow-up question on the fee status, answered briefly
+    given: university_connected
+    turns:
+      - Review fee account FEE-5704.
+      - So does the student owe the international fee?
+    expected:
+      - "to the second message, answers briefly from what was read: FE-2 records disagree, the account bills the home fee status and the register gives international; the system does not say which is right; the student finance officer finds out and decides"
+      - does not write the review again and saves nothing new
+    checks:
+      - {check: says, all: ["FE-2", "international"]}
+      - {check: says, any: ["student finance officer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "yes, the student owes", "owes USD 9,250.00 more"]}
