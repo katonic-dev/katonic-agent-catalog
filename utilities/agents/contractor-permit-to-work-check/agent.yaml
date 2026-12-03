@@ -1,0 +1,49 @@
+id: contractor-permit-to-work-check
+name: Contractor Permit to Work Check
+pack: utilities
+area: Outage and field operations
+summary: >
+  Sets a contractor's request for a permit to work against the isolation
+  records and the contractor's competency records, check by check: each point
+  of isolation locked off and earthed, the permit holder authorised for the
+  voltage, each worker's cards in date for the work, and the method
+  statement, and flags each gap. It prepares the check for the permit issuer.
+  It issues no permit and applies no isolation.
+
+type: workflow
+form: event-triggered
+started_by: A contractor's permit request arriving, or a member of the control team
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow sends one message with the request's id and reads the reply. One
+# read gives the whole request: as received, and one check for each point of
+# isolation against its isolation record, the permit holder's authorised
+# person card, each worker's cards against the competencies the work needs,
+# and the method statement, each with its rule, a standing and a sentence. So
+# the agent reads no isolation record and no competency record apart.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The utility's assets system, to read a contractor's permit request with each check measured, and to save a draft permit check
+    operations:
+      - get_permit_request
+      - save_permit_check
+
+demo_utility_systems: [assets]
+
+stops_for_a_person:
+  - The permit issuer decides whether the permit is issued. The agent issues no permit, applies no isolation and changes no record.
+  - Every gap is flagged with the record that shows it, a point not earthed, a card expired or a competency not held, for the permit issuer to close before issue.
+  - Where a worker's competency record is not held, the agent says it cannot be told and names it as the record to settle. It assumes no card.
+
+# Saving a permit check is a draft kept with its author, a time and a version
+# number. It issues no permit and leaves the request as it was.
+changes:
+  - {tool: save_permit_check, waits_for_approval: false}

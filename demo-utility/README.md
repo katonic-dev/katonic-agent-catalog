@@ -16,7 +16,7 @@ The agents of [the utilities pack](../utilities/README.md) are built against the
 |---|---|---|---|
 | network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 14 |
 | outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; switching plans and the switching rules | 24 |
-| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 17 |
+| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 21 |
 | meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 8 |
 | customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 14 |
 
@@ -126,6 +126,12 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - The balances held are of the four whole months before the month of the utility date. A month is read as 2026-10, Oct 2026 or October 2026.
 - The read works out for each district the allowance for meter under-registration (2% of the volume billed), the unexplained loss and its share of the inflow, and the one loss rule that applies. Use more than the inflow gives no loss; data missing on more than 3 days gives no inflow.
 - A loss review is a draft; nothing raises a leak job or changes a bill.
+
+### Assets permits
+
+- The read of a request checks each point of isolation (locked off and earthed), the permit holder's authorised person card, each worker's cards against the competencies the work needs (in date on the planned start; a card that expires that day is in date) and the method statement.
+- A person whose competency record is not held cannot be told.
+- A permit check is a draft; nothing issues a permit or applies an isolation.
 
 ## Quick start
 
