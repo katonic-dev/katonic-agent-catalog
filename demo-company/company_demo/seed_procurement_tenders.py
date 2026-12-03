@@ -110,9 +110,15 @@ def tenders(today: date) -> tuple[dict, dict]:
     return tend, ques
 
 
+def rule_key(rid: str) -> str:
+    """The key of a rule in pc_rules. The people system already keys its own TC-1 to TC-4 (HR training), and an id is
+    held in one record set only, so the tender rules are keyed PC-TC-1 to PC-TC-6; each keeps its id TC-n."""
+    return f"PC-{rid}"
+
+
 def build_tenders(today: date) -> dict:
     tend, ques = tenders(today)
-    return {"pc_rules": {rid: {"id": rid, "text": text} for rid, text in RULES}, "pc_tenders": tend,
+    return {"pc_rules": {rule_key(rid): {"id": rid, "text": text} for rid, text in RULES}, "pc_tenders": tend,
             "pc_tender_questions": ques}
 
 
