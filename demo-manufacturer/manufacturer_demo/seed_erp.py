@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_erp_bom import build_bom, engineering_change_raised, extra_orders
 from .seed_erp_readiness import build_readiness, order_planned
 
 PLANTS = [
@@ -84,10 +85,12 @@ ITEMS = [
     ("ITM-2206", "Housing bolt set, M12", "bought", "set"),
     ("ITM-2207", "Casing gasket, CP-40", "bought", "each"),
     ("ITM-2208", "Casing gasket, CP-40, graphite", "bought", "each"),
+    ("ITM-2209", "Shaft sleeve, CP-40", "bought", "each"),
     ("ITM-2211", "CP-65 pump housing", "made", "each"),
     ("ITM-2212", "CP-65 impeller", "bought", "each"),
     ("ITM-2213", "CP-65 drive shaft", "made", "each"),
     ("ITM-2214", "Mechanical seal, 45 mm", "bought", "each"),
+    ("ITM-2215", "Mechanical seal, 45 mm, silicon carbide", "bought", "each"),
     ("ITM-2221", "GV-50 valve body", "bought", "each"),
     ("ITM-2222", "GV-50 gate and stem", "bought", "each"),
     ("ITM-2223", "GV-50 stem seal ring", "made", "each"),
@@ -132,13 +135,16 @@ def master_records(today: date) -> dict:
 
 
 # Each agent's seed adds its own record sets to the ERP here: a function of the company date that gives a dict of sets.
-PARTS: list = [build_readiness]
+PARTS: list = [build_readiness, build_bom]
 
 
 def build_erp(today: date) -> dict:
     data = master_records(today)
     for part in PARTS:
-        data.update(part(today))
+        for name, records in part(today).items():  # a later part may add records to a set an earlier part made
+            data.setdefault(name, {}).update(records)
+    for o in extra_orders(today):
+        data["erp_production_orders"][o["id"]] = o
     return data
 
 
@@ -148,7 +154,7 @@ def counts(d: dict) -> dict:
             "production orders planned": sum(1 for o in d.get("erp_production_orders", {}).values() if o["status"] == "planned")}
 
 
-EVENTS: dict = {"order-planned": order_planned}
+EVENTS: dict = {"order-planned": order_planned, "engineering-change-raised": engineering_change_raised}
 
 
 # ------------------------------------------------------------------ helpers other systems import

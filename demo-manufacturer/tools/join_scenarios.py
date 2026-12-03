@@ -16,7 +16,7 @@ OUT = ROOT / "SCENARIOS.md"
 ORDER = ["erp", "qms", "cmms", "mes", "ehs"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES: dict = {
-    "erp": ["erp", "erp-1-readiness"],
+    "erp": ["erp", "erp-1-readiness", "erp-2-bom-change"],
     "qms": ["qms", "qms-1-ncr", "qms-2-scar"],
 }
 
