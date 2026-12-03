@@ -30,7 +30,9 @@ ALL_OPS = {"get_exception_rules", "get_freight_contract", "list_shipments", "get
            "get_driver_and_vehicle_check", "list_driver_and_vehicle_checks", "save_driver_and_vehicle_check"}
 ALL_OPS |= {"get_cycle_count_rules", "list_cycle_counts", "get_cycle_count", "get_cycle_count_review",
             "list_cycle_count_reviews", "save_cycle_count_review"}  # Warehouse Cycle Count Review
-NEW_SAVES = {"save_cycle_count_review"}
+ALL_OPS |= {"get_route_cost_rules", "list_route_cost_months", "get_route_cost_month", "get_route_cost_review",
+            "list_route_cost_reviews", "save_route_cost_review"}  # Route Cost Variance Review
+NEW_SAVES = {"save_cycle_count_review", "save_route_cost_review"}
 
 
 def get(client, path, status=200):

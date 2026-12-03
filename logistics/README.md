@@ -37,6 +37,7 @@ Every agent follows one rule: it prepares the work, and a named officer decides.
 | 11 | [Proof of Delivery Dispute Review](agents/proof-of-delivery-dispute-review/) | Sets out each disputed delivery fact as yes, no or unknown from the records | Workflow, event-triggered | Freight and fleet desk |
 | 12 | [Driver Hours and Vehicle Check](agents/driver-hours-and-vehicle-check/) | Each morning, each driver's hours and each vehicle's inspection against the fleet rules | Workflow, scheduled | Freight and fleet desk |
 | 14 | [Warehouse Cycle Count Review](agents/warehouse-cycle-count-review/) | Sets a cycle count against the book stock and lists each variance over tolerance, both ways | Workflow, event-triggered | Freight and fleet desk |
+| 15 | [Route Cost Variance Review](agents/route-cost-variance-review/) | Each month, each route's planned trip cost against the actual, with the planner's cause for each route over plan | Workflow, scheduled | Freight and fleet desk |
 
 ## The desks
 
