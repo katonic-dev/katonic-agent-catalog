@@ -29,7 +29,7 @@ RULES = [  # id, title, what is checked
 # worker id, name, employer, cards: (competency, card number, expires in days from the utility date)
 WORKERS = [
     ("CW-1101", "Tamsin Ord", "Hatherby Line Services", [("authorised person, 11 kV", "AP-30411", 190), ("first aid at work", "FA-77120", 300)]),
-    ("CW-1102", "Joss Wrenfield", "Hatherby Line Services", [("overhead line work", "OL-55102", 410), ("first aid at work", "FA-77121", 220)]),
+    ("CW-1102", "Joss Wrenfield", "Hatherby Line Services", [("overhead line work", "OL-55102", 400), ("first aid at work", "FA-77121", 220)]),
     ("CW-1103", "Pell Garrow", "Hatherby Line Services", [("overhead line work", "OL-55103", 150), ("first aid at work", "FA-77122", 5)]),
     ("CW-1104", "Idris Calloway", "Brannock Cabling", [("authorised person, low voltage", "AP-30502", 240), ("cable jointing", "CJ-21904", 330)]),
     ("CW-1105", "Rhona Sallis", "Orrin Tree and Line", [("authorised person, 11 kV", "AP-30617", -28), ("tree work near live lines", "TW-60311", 120)]),
