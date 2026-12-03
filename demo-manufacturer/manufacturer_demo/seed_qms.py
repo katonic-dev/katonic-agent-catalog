@@ -6,8 +6,9 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_qms_ncr import build_ncr, non_conformance_raised
+from .seed_qms_scar import build_scar
 
-PARTS: list = [build_ncr]
+PARTS: list = [build_ncr, build_scar]
 EVENTS: dict = {"non-conformance-raised": non_conformance_raised}
 
 
@@ -19,4 +20,5 @@ def build_qms(today: date) -> dict:
 
 
 def counts(d: dict) -> dict:
-    return {"non-conformance reports open": sum(1 for x in d.get("qms_ncrs", {}).values() if x["status"] == "open")}
+    return {"non-conformance reports open": sum(1 for x in d.get("qms_ncrs", {}).values() if x["status"] == "open"),
+            "supplier corrective action requests open": sum(1 for x in d.get("qms_scars", {}).values() if x["status"] == "open")}
