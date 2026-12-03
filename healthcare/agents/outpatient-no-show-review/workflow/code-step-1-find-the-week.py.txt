@@ -1,0 +1,51 @@
+# Outpatient No-Show Review, Code step 1: the Monday of the one week the message names. The same text as find_week in step.py.
+import re
+from datetime import date, timedelta
+
+ISO_DAY = r"\b(\d{4})-(\d{2})-(\d{2})\b"
+LONG_DAY = r"(?i)\b(\d{1,2}) (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{4})\b"
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _days(message):
+    """Every date the message holds, written 2026-11-16 or 16 Nov 2026, as dates."""
+    found = []
+    for y, m, d in re.findall(ISO_DAY, message):
+        try:
+            found.append(date(int(y), int(m), int(d)))
+        except ValueError:
+            pass
+    for d, m, y in re.findall(LONG_DAY, message):
+        try:
+            found.append(date(int(y), MONTHS.index(m[:3].lower()) + 1, int(d)))
+        except ValueError:
+            pass
+    return found
+
+
+def find_week(message):
+    """The Monday of the one week the message names, wherever its day stands: alone (2026-11-16 or 16 Nov 2026), in a
+    sentence, after the form's field id (week: 2026-11-16 or week 16 Nov 2026), in the form as JSON ({"week":
+    "2026-11-16"}), or with the field again after it. Any day of a week names that week, and two days of one week count
+    once. No date, or days of two weeks, stop the run before any read."""
+    weeks = []
+    for day in _days(str(message or "")):
+        monday = (day - timedelta(days=day.weekday())).isoformat()
+        if monday not in weeks:
+            weeks.append(monday)
+    if not weeks:
+        raise SystemExit("The message names no week. Give the week by any of its days, for example 16 Nov 2026. %s" % NOTHING)
+    if len(weeks) > 1:
+        raise SystemExit("The message must name one week, and it names the weeks of %s. %s" % (_and(weeks), NOTHING))
+    return weeks[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_week(message), end="")

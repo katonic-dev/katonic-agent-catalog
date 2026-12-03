@@ -20,7 +20,7 @@ from ..seed_access import TWO_WEEK_DAYS, URGENCIES, appointment_of, service_of
 from ..seed_common import days_between, long_date, long_time
 from ..seed_registry import (age_on, cover_on, cover_sentence, flag_of, is_referring_practice, name_of, organisation_of,
                              patient_of, practitioner_of)
-from . import access_waiting
+from . import access_noshow, access_waiting
 from .flow_shared import clean_proposal, flat, join, plural, received_only, words
 
 KEY = "access"
@@ -435,4 +435,5 @@ def build(ctx: Ctx):
                                                    "location_name": name_of(d(), a.get("location")) or a.get("location")}}
 
     access_waiting.register(app, ctx)
+    access_noshow.register(app, ctx)
     return app

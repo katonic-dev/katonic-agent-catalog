@@ -10,6 +10,7 @@ own list read, the measures and the words.
 A row of a draft is {item, what_the_records_show, source, mark}; a mark and the proposal are one of the check's own words.
 """
 
+from datetime import date, timedelta
 from typing import Any, Callable, Literal
 
 from fastapi import Path
@@ -18,6 +19,8 @@ from pydantic import Field, create_model, model_validator
 from ..common import ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
 from .flow_shared import clean_proposal, plural, received_only
+
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 
 
 class _CheckRow(ForgivingModel):
@@ -112,3 +115,28 @@ def register_check(app, ctx, *, system: str, kind: str, record_set: str, id_fiel
 
     reg(app, "post", f"/{path}/{{{id_field}}}/{drafts_path}", save_op, save_title, save_text)(save)
     return record_or_404
+
+
+def as_date(text: str) -> str | None:
+    """2026-11-16, 16 Nov 2026 or 16 November 2026 -> 2026-11-16. None when it is not a date."""
+    t = " ".join((text or "").strip().replace(",", " ").split())
+    try:
+        return date.fromisoformat(t).isoformat()
+    except ValueError:
+        pass
+    parts = t.split(" ")
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit() and parts[1][:3].lower() in MONTHS:
+        try:
+            return date(int(parts[2]), MONTHS.index(parts[1][:3].lower()) + 1, int(parts[0])).isoformat()
+        except ValueError:
+            return None
+    return None
+
+
+def week_key(text: str) -> str | None:
+    """The week any day of it names, by its Monday: the id of a record of a week."""
+    day = as_date(text)
+    if not day:
+        return None
+    d = date.fromisoformat(day)
+    return (d - timedelta(days=d.weekday())).isoformat()
