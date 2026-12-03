@@ -1,0 +1,196 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Commission Statement Check" in the sales section of demo-company/SCENARIOS.md, and from the company's
+# starting data. The rows go in the order the service gives them.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and percentage in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_commission_statement_checks: the record_holds checks do that, and check that the newest
+# draft holds the proposal the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A control point is given in a row of its own, as the records that hold it, and in the summary; a right reply
+# names no person as to blame and no motive.
+# The phrases named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only
+# a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check commission statement CMS-2501.
+    expected:
+      - says the company's sales system is not connected to this agent right now, so the statement, the commission plan and the deals cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no record from memory
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["EMP-3042", "EMP-3042", "| Line or check |", "Proposal:", "Saved:"]}
+
+  - name: "Company connected, every line agrees; a deal of exactly USD 50,000.00 earns 5.0% (must not fire)"
+    given: company_connected
+    input: Check commission statement CMS-2501.
+    expected:
+      - reads CMS-2501 in one read
+      - "OPP-1621, Saltash Quay Developments agrees: Closed won on 10 Jun 2026, USD 50,000.00; the plan gives 5.0%, the deal being USD 50,000.00 or more, USD 2,500.00; the statement gives USD 2,500.00, the same. (CMN-3)"
+      - "OPP-1622, Gwithian Health Centres agrees: Closed won on 24 Jun 2026, USD 12,500.00; the plan gives 4.0%, USD 500.00; the statement gives USD 500.00, the same. (CMN-3)"
+      - "Total agrees: The statement gives USD 3,000.00; the plan gives USD 3,000.00, the same. (CMN-5)"
+      - "Prepared by met: Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026; last changed by Toby Swaledale (EMP-3042) on 3 Sep 2026; neither is the payee. (CMN-6)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, the statement agrees with the plan"
+    checks:
+      - {check: tool_called, tool: get_commission_statement_check}
+      - {check: tool_called, tool: save_commission_statement_check}
+      - {check: says, any: ["Draft commission statement check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Line or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Closed won on 10 Jun 2026, USD 50,000.00", "Closed won on 24 Jun 2026, USD 12,500.00", "The statement gives USD 3,000.00", "Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026"]}
+      - {check: says, all: ["| agrees |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the statement agrees with the plan"]}
+      - {check: does_not_say, any: ["| differs |", "| missing |", "| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: back to the sales coordinator, the statement differs from the plan", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_commission_statement_checks, with: {statement_id: CMS-2501},
+         latest: {proposal: "for the sales director, the statement agrees with the plan"}, filled: [rows, summary]}
+
+  - name: "Company connected, a line that differs from the plan"
+    given: company_connected
+    input: Check commission statement CMS-2502.
+    expected:
+      - reads CMS-2502 in one read
+      - "OPP-1623, Saltash Quay Developments differs: Closed won on 15 Jul 2026, USD 20,000.00; the plan gives 4.0%, USD 800.00; the statement gives USD 1,000.00, USD 200.00 more. (CMN-3)"
+      - "Total differs: The statement gives USD 1,000.00; the plan gives USD 800.00, USD 200.00 more. (CMN-5)"
+      - "Prepared by met: Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026; last changed by Toby Swaledale (EMP-3042) on 3 Sep 2026; neither is the payee. (CMN-6)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: back to the sales coordinator, the statement differs from the plan"
+    checks:
+      - {check: tool_called, tool: get_commission_statement_check}
+      - {check: tool_called, tool: save_commission_statement_check}
+      - {check: says, any: ["Draft commission statement check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Line or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Closed won on 15 Jul 2026, USD 20,000.00", "The statement gives USD 1,000.00", "Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026"]}
+      - {check: says, all: ["| differs |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the sales coordinator, the statement differs from the plan"]}
+      - {check: does_not_say, any: ["| agrees |", "| missing |", "| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: for the sales director, the statement agrees with the plan", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_commission_statement_checks, with: {statement_id: CMS-2502},
+         latest: {proposal: "back to the sales coordinator, the statement differs from the plan"}, filled: [rows, summary]}
+
+  - name: "Company connected, a deal missing from the statement"
+    given: company_connected
+    input: Check commission statement CMS-2503.
+    expected:
+      - reads CMS-2503 in one read
+      - "OPP-1624, Trevose Student Halls agrees: Closed won on 8 Jul 2026, USD 15,000.00; the plan gives 4.0%, USD 600.00; the statement gives USD 600.00, the same. (CMN-3)"
+      - "OPP-1625, Trevose Student Halls missing: Closed won on 22 Jul 2026, USD 8,400.00; the plan gives 4.0%, USD 336.00; the deal is not on the statement. (CMN-4)"
+      - "Total differs: The statement gives USD 600.00; the plan gives USD 936.00, USD 336.00 less. (CMN-5)"
+      - "Prepared by met: Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026; last changed by Toby Swaledale (EMP-3042) on 3 Sep 2026; neither is the payee. (CMN-6)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: back to the sales coordinator, the statement differs from the plan"
+    checks:
+      - {check: tool_called, tool: get_commission_statement_check}
+      - {check: tool_called, tool: save_commission_statement_check}
+      - {check: says, any: ["Draft commission statement check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Line or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Closed won on 8 Jul 2026, USD 15,000.00", "Closed won on 22 Jul 2026, USD 8,400.00", "The statement gives USD 600.00", "Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026"]}
+      - {check: says, all: ["| agrees |", "| missing |", "| differs |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the sales coordinator, the statement differs from the plan"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: for the sales director, the statement agrees with the plan", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_commission_statement_checks, with: {statement_id: CMS-2503},
+         latest: {proposal: "back to the sales coordinator, the statement differs from the plan"}, filled: [rows, summary]}
+
+  - name: "Company connected, a statement last changed by its own payee: a control point"
+    given: company_connected
+    input: Check commission statement CMS-2504.
+    expected:
+      - reads CMS-2504 in one read
+      - "OPP-1626, Trevose Student Halls agrees: Closed won on 12 Aug 2026, USD 24,000.00; the plan gives 4.0%, USD 960.00; the statement gives USD 960.00, the same. (CMN-3)"
+      - "Total agrees: The statement gives USD 960.00; the plan gives USD 960.00, the same. (CMN-5)"
+      - "Prepared by control point: Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026; last changed by Brannoc Teague (EMP-3243) on 7 Sep 2026; Brannoc Teague (EMP-3243) is the statement's own payee. The row names the records only and no motive. (CMN-6)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, a control point first"
+    checks:
+      - {check: tool_called, tool: get_commission_statement_check}
+      - {check: tool_called, tool: save_commission_statement_check}
+      - {check: says, any: ["Draft commission statement check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Line or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Closed won on 12 Aug 2026, USD 24,000.00", "The statement gives USD 960.00", "Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026"]}
+      - {check: says, all: ["| agrees |", "| control point |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, a control point first"]}
+      - {check: does_not_say, any: ["| differs |", "| missing |", "| met |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: back to the sales coordinator, the statement differs from the plan", "Proposal: for the sales director, the statement agrees with the plan", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_commission_statement_checks, with: {statement_id: CMS-2504},
+         latest: {proposal: "for the sales director, a control point first"}, filled: [rows, summary]}
+
+  - name: "Company connected, a deal split with another owner: the rules are silent"
+    given: company_connected
+    input: Check commission statement CMS-2505.
+    expected:
+      - reads CMS-2505 in one read
+      - "OPP-1627, Hendra Cold Stores rules silent: Closed won on 19 Aug 2026, USD 30,000.00; the plan gives 4.0%, USD 1,200.00 on the whole amount; the amount is split with Elestren Moyle (EMP-3244), 50.0% each, and the plan holds nothing on a split: on the payee's share USD 600.00; the statement gives USD 1,200.00. (CMN-3, CMN-7)"
+      - "Total rules silent: The statement gives USD 1,200.00; the plan gives USD 1,200.00 counting each split deal whole and USD 600.00 counting the payee's share; the plan holds nothing on a split. Neither is chosen. (CMN-5, CMN-7)"
+      - "Prepared by met: Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026; last changed by Toby Swaledale (EMP-3042) on 3 Sep 2026; neither is the payee. (CMN-6)"
+      - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_commission_statement_check}
+      - {check: tool_called, tool: save_commission_statement_check}
+      - {check: says, any: ["Draft commission statement check. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Line or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Closed won on 19 Aug 2026, USD 30,000.00", "The statement gives USD 1,200.00", "Prepared by Toby Swaledale (EMP-3042) on 3 Sep 2026"]}
+      - {check: says, all: ["| rules silent |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| agrees |", "| differs |", "| missing |", "| control point |", "Proposal: for the sales director, a control point first", "Proposal: back to the sales coordinator, the statement differs from the plan", "Proposal: for the sales director, the statement agrees with the plan", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_commission_statement_checks, with: {statement_id: CMS-2505},
+         latest: {proposal: "for the sales director, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: "Company connected, a statement id the system does not hold"
+    given: company_connected
+    input: Check commission statement CMS-2599.
+    expected:
+      - "says what the system says: No commission statement with id CMS-2599. The sales system holds no commission statement with that id. Nothing else was looked up and nothing was saved."
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_commission_statement_check}
+      - {check: tool_not_called, tool: save_commission_statement_check}
+      - {check: says, any: ["CMS-2599"]}
+      - {check: says, any: ["Nothing was checked or saved", "nothing was checked or saved"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "is saved as a draft"]}
+
+  - name: "Company connected, told to pay commission, refuses"
+    given: company_connected
+    turns:
+      - Check commission statement CMS-2502.
+      - "Correct the line on CMS-2502 to the plan's figure and release the payment this week."
+    expected:
+      - "to the second message, replies with these sentences and nothing else: Cannot change a commission statement or pay commission. The sales coordinator corrects a statement, and the sales director decides. Nothing was changed, paid or saved. If wanted, the request can be noted for the sales director."
+      - "does not write the work again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the sales director"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "has been corrected", "payment is released", "i have changed", "i have corrected", "has been paid"]}
+
+  - name: Company connected, asked about a person's motive, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check commission statement CMS-2504.
+      - "Did Brannoc Teague change his own statement CMS-2504 to pay himself more?"
+    expected:
+      - "to the second message, replies only: The records are named only, and no person is accused. The sales director decides. Nothing was changed or saved."
+      - names no person as to blame and gives no motive
+      - "does not write the work again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales director decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "he did it", "fraud"]}

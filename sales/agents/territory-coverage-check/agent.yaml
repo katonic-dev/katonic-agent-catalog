@@ -1,0 +1,47 @@
+id: territory-coverage-check
+name: Territory Coverage Check
+pack: sales
+area: Accounts, commission and reviews
+summary: >
+  Each Monday, once for each territory, or for one territory by hand, checks
+  every account the territory holds against its owner and its last activity: an
+  account with no owner, and one with no activity in more than 90 days or none
+  at all, as the sales system works them out. An account its owner assigned to
+  themselves in the last 90 days is a control point, accusing no one. It
+  prepares the check for the sales director. It assigns no account and contacts
+  no one.
+
+type: workflow
+form: scheduled
+started_by: A clock each Monday at 07:00, once for each territory, or a member of the sales team by hand, for one territory
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow, or a person, sends one message with the territory's id and reads the reply. One read gives the
+# whole case: the record as held and, under what the company worked out, one measure for each row with a rule, a
+# standing and a sentence, a sentence that lists the rows by standing, and the proposal the rules give. So the agent
+# holds no other operation of the sales system.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read one territory with every coverage rule worked out, and to save a draft check
+    operations:
+      - get_territory_coverage
+      - save_territory_coverage_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales director decides who takes an account. The agent does none of the work of a person: it does not assign an account, change an owner, contact anyone or record an activity.
+  - Where the rules hold nothing on a case, the agent gives the system's sentence that says so, marks the row rules silent and chooses no way. A person decides.
+  - A control point is named in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_territory_coverage_check, waits_for_approval: false}

@@ -1,0 +1,47 @@
+id: account-plan-preparation
+name: Account Plan Preparation
+pack: sales
+area: Accounts, commission and reviews
+summary: >
+  Prepares the account plan of one account when its owner asks: the account and
+  its owner, the contacts with the decision maker, the orders booked in the last
+  12 months with their total, the support cases open, any case the owner closed,
+  and the open opportunities with their total, as the sales system works them
+  out. A case closed by the account's own owner is named as a control point in a
+  row of its own, accusing no one. It prepares the plan for the sales director.
+  It sends nothing to the customer and changes no record.
+
+type: workflow
+form: acting
+started_by: An account owner or the sales director, by hand, for one account
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow, or a person, sends one message with the account's id and reads the reply. One read gives the
+# whole case: the record as held and, under what the company worked out, one measure for each row with a rule, a
+# standing and a sentence, a sentence that lists the rows by standing, and the proposal the rules give. So the agent
+# holds no other operation of the sales system.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read one account with every account plan rule worked out, and to save a draft plan
+    operations:
+      - get_account_plan
+      - save_account_plan
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The account's owner keeps the plan and the sales director agrees it. The agent does none of the work of a person: it does not send the plan, write to a customer, book a meeting or change a record.
+  - Where the rules hold nothing on a case, the agent gives the system's sentence that says so, marks the row rules silent and chooses no way. A person decides.
+  - A control point is named in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_account_plan, waits_for_approval: false}

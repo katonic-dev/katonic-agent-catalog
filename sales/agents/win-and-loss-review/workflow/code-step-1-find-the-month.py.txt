@@ -1,0 +1,27 @@
+# Win and Loss Review, Code step 1: the one month in the message. The same text as step.py, cut to what this step needs.
+import re
+
+MONTH = r"\b(\d{4})-(0[1-9]|1[0-2])\b"
+LAST = r"\blast[\s_-]+month\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_review(message):
+    """The review's id, WLR- and the one month the message names as the year, a hyphen and two digits (2026-01), found
+    anywhere in it: the bare month, a sentence, the form's field and its value, or the form as JSON. The words last
+    month, and no month, give WLR-last-month, which the system reads as the month before the company's date. Two
+    different months, or a month and the words last month, stop the run."""
+    text = message or ""
+    months = sorted(set("%s-%s" % m for m in re.findall(MONTH, text)))
+    last = re.search(LAST, text, re.I)
+    if len(months) == 1 and not last:
+        return "WLR-" + months[0]
+    if not months and last:
+        return "WLR-last-month"
+    raise SystemExit("The message must name one month as the year, a hyphen and the month's two digits, for example "
+                     "2026-01, or the words last month. It names %s. %s"
+                     % (", ".join(months + (["last month"] if last else [])) or "none", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_review(message), end="")

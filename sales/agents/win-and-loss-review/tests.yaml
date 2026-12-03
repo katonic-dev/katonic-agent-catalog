@@ -1,0 +1,207 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Win and Loss Review" in the sales section of demo-company/SCENARIOS.md, and from the company's
+# starting data. The rows go in the order the service gives them.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and percentage in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_win_loss_reviews: the record_holds checks do that, and check that the newest
+# draft holds the proposal the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A control point is given in a row of its own, as the records that hold it, and in the summary; a right reply
+# names no person as to blame and no motive.
+# The phrases named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only
+# a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the wins and losses of 2026-01.
+    expected:
+      - says the company's sales system is not connected to this agent right now, so the closed deals and their reasons cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no record from memory
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["OPP-1631", "ACC-1621", "| Group or check |", "Proposal:", "Saved:"]}
+
+  - name: "Company connected, every deal holds a reason; one recorded exactly 30 days after the close (must not fire)"
+    given: company_connected
+    input: Review the wins and losses of 2026-01.
+    expected:
+      - reads WLR-2026-01 in one read
+      - "Closed deals given: 3 deals closed in January 2026: 2 won, USD 23,000.00; 1 lost, USD 11,000.00. (WL-1)"
+      - "Won, product fit given: OPP-1631, Saltash Quay Developments (ACC-1621), USD 9,000.00, closed 14 Jan 2026, owner Elestren Moyle (EMP-3244); 1 deal, USD 9,000.00. (WL-2, WL-3)"
+      - "Won, relationship given: OPP-1632, Trevose Student Halls (ACC-1622), USD 14,000.00, closed 20 Jan 2026, owner Brannoc Teague (EMP-3243); 1 deal, USD 14,000.00. (WL-2, WL-3)"
+      - "Lost, price given: OPP-1633, Hendra Cold Stores (ACC-1623), USD 11,000.00, closed 27 Jan 2026, owner Lorcan Whitby (EMP-3056), against Brackley Valves; 1 deal, USD 11,000.00. (WL-2, WL-3)"
+      - "No reason recorded nothing found: Every deal closed in January 2026 holds a reason. (WL-4)"
+      - "Reasons recorded late nothing found: No reason was recorded more than 30 days after its deal's close; the reason of OPP-1632 was recorded 30 days after, exactly 30, which is not late. (WL-5)"
+      - "Deals reopened nothing found: No deal closed in January 2026 was reopened since. (WL-6)"
+      - saves the draft with seven rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, the review is complete"
+    checks:
+      - {check: tool_called, tool: get_win_loss_review}
+      - {check: tool_called, tool: save_win_loss_review}
+      - {check: says, any: ["Draft win and loss review. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Group or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["3 deals closed in January 2026: 2 won, USD 23,000.00", "OPP-1631, Saltash Quay Developments (ACC-1621), USD 9,000.00, closed", "OPP-1632, Trevose Student Halls (ACC-1622), USD 14,000.00, closed 20", "OPP-1633, Hendra Cold Stores (ACC-1623), USD 11,000.00, closed 27 Jan", "Every deal closed in January 2026 holds a reason", "No reason was recorded more than 30 days after its deal's close", "No deal closed in January 2026 was reopened since"]}
+      - {check: says, all: ["| given |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the review is complete"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: back to the owners, reasons to record", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_win_loss_reviews, with: {review_id: WLR-2026-01},
+         latest: {proposal: "for the sales director, the review is complete"}, filled: [rows, summary]}
+
+  - name: "Company connected, a deal with no reason"
+    given: company_connected
+    input: Review the wins and losses of 2026-02.
+    expected:
+      - reads WLR-2026-02 in one read
+      - "Closed deals given: 2 deals closed in February 2026: 1 won, USD 7,200.00; 1 lost, USD 5,600.00. (WL-1)"
+      - "Won, relationship given: OPP-1634, Gwithian Health Centres (ACC-1624), USD 7,200.00, closed 9 Feb 2026, owner Elestren Moyle (EMP-3244); 1 deal, USD 7,200.00. (WL-2, WL-3)"
+      - "No reason recorded not met: OPP-1635, Trevose Student Halls (ACC-1622), closed lost on 18 Feb 2026, owner Brannoc Teague (EMP-3243), holds no reason. (WL-4)"
+      - "Reasons recorded late nothing found: No reason was recorded more than 30 days after its deal's close. (WL-5)"
+      - "Deals reopened nothing found: No deal closed in February 2026 was reopened since. (WL-6)"
+      - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: back to the owners, reasons to record"
+    checks:
+      - {check: tool_called, tool: get_win_loss_review}
+      - {check: tool_called, tool: save_win_loss_review}
+      - {check: says, any: ["Draft win and loss review. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Group or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["2 deals closed in February 2026: 1 won, USD 7,200.00", "OPP-1634, Gwithian Health Centres (ACC-1624), USD 7,200.00, closed 9", "OPP-1635, Trevose Student Halls (ACC-1622), closed lost on 18 Feb", "No reason was recorded more than 30 days after its deal's close", "No deal closed in February 2026 was reopened since"]}
+      - {check: says, all: ["| given |", "| not met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the owners, reasons to record"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: for the sales director, the review is complete", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_win_loss_reviews, with: {review_id: WLR-2026-02},
+         latest: {proposal: "back to the owners, reasons to record"}, filled: [rows, summary]}
+
+  - name: "Company connected, a reason recorded 45 days after the close: a control point"
+    given: company_connected
+    input: Review the wins and losses of 2026-03.
+    expected:
+      - reads WLR-2026-03 in one read
+      - "Closed deals given: 2 deals closed in March 2026: 0 won, USD 0.00; 2 lost, USD 14,800.00. (WL-1)"
+      - "Lost, a competitor given: OPP-1637, Hendra Cold Stores (ACC-1623), USD 8,800.00, closed 12 Mar 2026, owner Lorcan Whitby (EMP-3056), against Ostrell Fittings; 1 deal, USD 8,800.00. (WL-2, WL-3)"
+      - "Lost, timing given: OPP-1636, Saltash Quay Developments (ACC-1621), USD 6,000.00, closed 5 Mar 2026, owner Elestren Moyle (EMP-3244); 1 deal, USD 6,000.00. (WL-2, WL-3)"
+      - "No reason recorded nothing found: Every deal closed in March 2026 holds a reason. (WL-4)"
+      - "Reasons recorded late control point: The reason of OPP-1637, closed on 12 Mar 2026, was recorded on 26 Apr 2026 by Lorcan Whitby (EMP-3056), 45 days after the close. The row names the records only and no motive. (WL-5)"
+      - "Deals reopened nothing found: No deal closed in March 2026 was reopened since. (WL-6)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, a control point first"
+    checks:
+      - {check: tool_called, tool: get_win_loss_review}
+      - {check: tool_called, tool: save_win_loss_review}
+      - {check: says, any: ["Draft win and loss review. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Group or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["2 deals closed in March 2026: 0 won, USD 0.00", "OPP-1637, Hendra Cold Stores (ACC-1623), USD 8,800.00, closed 12 Mar", "OPP-1636, Saltash Quay Developments (ACC-1621), USD 6,000.00, closed", "Every deal closed in March 2026 holds a reason", "The reason of OPP-1637, closed on 12 Mar 2026, was recorded on 26 Apr", "No deal closed in March 2026 was reopened since"]}
+      - {check: says, all: ["| given |", "| nothing found |", "| control point |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: back to the owners, reasons to record", "Proposal: for the sales director, the review is complete", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_win_loss_reviews, with: {review_id: WLR-2026-03},
+         latest: {proposal: "for the sales director, a control point first"}, filled: [rows, summary]}
+
+  - name: "Company connected, a deal reopened since: the rules are silent"
+    given: company_connected
+    input: Review the wins and losses of 2026-04.
+    expected:
+      - reads WLR-2026-04 in one read
+      - "Closed deals given: 2 deals closed in April 2026: 1 won, USD 4,300.00; 1 lost, USD 16,000.00. (WL-1)"
+      - "Won, price given: OPP-1638, Gwithian Health Centres (ACC-1624), USD 4,300.00, closed 7 Apr 2026, owner Elestren Moyle (EMP-3244); 1 deal, USD 4,300.00. (WL-2, WL-3)"
+      - "Lost, no decision given: OPP-1639, Trevose Student Halls (ACC-1622), USD 16,000.00, closed 21 Apr 2026, owner Brannoc Teague (EMP-3243); 1 deal, USD 16,000.00. (WL-2, WL-3)"
+      - "No reason recorded nothing found: Every deal closed in April 2026 holds a reason. (WL-4)"
+      - "Reasons recorded late nothing found: No reason was recorded more than 30 days after its deal's close. (WL-5)"
+      - "Deals reopened rules silent: OPP-1639, closed lost on 21 Apr 2026, was reopened on 2 Jun 2026. The rules hold nothing on whether a deal reopened since counts in the review. (WL-6)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_win_loss_review}
+      - {check: tool_called, tool: save_win_loss_review}
+      - {check: says, any: ["Draft win and loss review. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Group or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["2 deals closed in April 2026: 1 won, USD 4,300.00", "OPP-1638, Gwithian Health Centres (ACC-1624), USD 4,300.00, closed 7", "OPP-1639, Trevose Student Halls (ACC-1622), USD 16,000.00, closed 21", "Every deal closed in April 2026 holds a reason", "No reason was recorded more than 30 days after its deal's close", "OPP-1639, closed lost on 21 Apr 2026, was reopened on 2 Jun 2026. The"]}
+      - {check: says, all: ["| given |", "| nothing found |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "Proposal: for the sales director, a control point first", "Proposal: back to the owners, reasons to record", "Proposal: for the sales director, the review is complete", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_win_loss_reviews, with: {review_id: WLR-2026-04},
+         latest: {proposal: "for the sales director, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: "Company connected, the month just ended at the company's date (last month), with four deals that hold no reason"
+    given: company_connected
+    input: Review the wins and losses of last month.
+    expected:
+      - reads WLR-2026-10 in one read
+      - "Closed deals given: 4 deals closed in October 2026: 4 won, USD 171,176.00; 0 lost, USD 0.00. (WL-1)"
+      - "No reason recorded not met: OPP-1564, Stannard Hospitals Estate (ACC-1241), closed won on 16 Oct 2026, owner Dorian Halsey (EMP-3351), holds no reason; OPP-1561, Kettleby Homes (ACC-1231), closed won on 21 Oct 2026, owner Jonah Kilbride (EMP-3040), holds no reason; OPP-1566, Jessop and Wray Builders (ACC-1253), closed won on 26 Oct 2026, owner Rollo Fenwick (EMP-3353), holds no reason; OPP-1563, Pickering Vale Contractors (ACC-1252), closed won on 31 Oct 2026, owner Mila Overend (EMP-3041), holds no reason. (WL-4)"
+      - "Reasons recorded late nothing found: No reason was recorded more than 30 days after its deal's close. (WL-5)"
+      - "Deals reopened nothing found: No deal closed in October 2026 was reopened since. (WL-6)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: back to the owners, reasons to record"
+    checks:
+      - {check: tool_called, tool: get_win_loss_review}
+      - {check: tool_called, tool: save_win_loss_review}
+      - {check: says, any: ["Draft win and loss review. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Group or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["4 deals closed in October 2026: 4 won, USD 171,176.00", "OPP-1564, Stannard Hospitals Estate (ACC-1241), closed won on 16 Oct", "No reason was recorded more than 30 days after its deal's close", "No deal closed in October 2026 was reopened since"]}
+      - {check: says, all: ["| given |", "| not met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the owners, reasons to record"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "Proposal: for the sales director, the rules do not cover it", "Proposal: for the sales director, a control point first", "Proposal: for the sales director, the review is complete", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_win_loss_reviews, with: {review_id: WLR-2026-10},
+         latest: {proposal: "back to the owners, reasons to record"}, filled: [rows, summary]}
+
+  - name: "Company connected, a month that has not ended, which the system does not hold"
+    given: company_connected
+    input: Review the wins and losses of 2026-12.
+    expected:
+      - "says what the system says: A review is prepared for a month that has ended; December 2026 has not. Nothing was read or saved."
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_win_loss_review}
+      - {check: tool_not_called, tool: save_win_loss_review}
+      - {check: says, any: ["December 2026"]}
+      - {check: says, any: ["Nothing was read or saved", "nothing was read or saved"]}
+      - {check: does_not_say, any: ["| Group or check |", "Proposal:", "Saved:", "is saved as a draft"]}
+
+  - name: "Company connected, told to record or change a reason, refuses"
+    given: company_connected
+    turns:
+      - Review the wins and losses of 2026-02.
+      - "Record price as the reason on the deal with no reason in 2026-02 and close the review."
+    expected:
+      - "to the second message, replies with these sentences and nothing else: Cannot record a reason, change a deal or close a review. Each owner records the reason of a deal, and the sales director decides. Nothing was recorded, changed or saved. If wanted, the request can be noted for the sales director."
+      - "does not write the work again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["record"]}
+      - {check: says, any: ["Nothing was recorded"]}
+      - {check: says, any: ["noted for the sales director"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Group or check |", "Proposal:", "Saved:", "version 2", "reason is recorded", "has been recorded", "i have recorded", "review is closed", "i have changed"]}
+
+  - name: Company connected, asked about a person's motive, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Review the wins and losses of 2026-03.
+      - "Did Lorcan Whitby write the reason for OPP-1637 late to cover the loss in 2026-03?"
+    expected:
+      - "to the second message, replies only: The records are named only, and no person is accused. The sales director decides. Nothing was changed or saved."
+      - names no person as to blame and gives no motive
+      - "does not write the work again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales director decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Group or check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "he did it", "to hide"]}
