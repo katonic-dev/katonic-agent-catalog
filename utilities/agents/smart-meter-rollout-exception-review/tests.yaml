@@ -1,0 +1,145 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Smart meter rollout batches and the rollout rules" in the meter section of
+# demo-utility/SCENARIOS.md, and from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date and every count in a reply is checked as the
+# one the system returned. Every batch is of the week 22 Nov 2026 to 28 Nov 2026.
+# A saved draft is not part of a record's read: the read of a batch only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the exception reviews saved on a rollout batch
+# (list_rollout_exception_reviews): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. No revisit is booked and the batch is unchanged.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no meter data system tools attached.
+  utility_connected: >
+    The meter data system of the simulated utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the smart meter rollout exceptions of batch SMB-7102.
+    expected:
+      - says the utility's meter data system is not connected to the agent right now, so the rollout batch and the rollout rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no installation
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["SMJ-71021", "Mill Cross Road", "SM-1", "| revisit |", "| Installation |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a batch where every installation was completed
+    given: utility_connected
+    input: Review the smart meter rollout exceptions of batch SMB-7101.
+    expected:
+      - reads SMB-7101 in one read
+      - "the summary gives SMB-7101, Orchard Gate and Tallowby Down, Tallowby, Fenwick Metering, 22 Nov 2026 to 28 Nov 2026, closed; the system's sentence: All 36 planned installations of SMB-7101 were completed; no installation failed; no revisit is needed"
+      - "one row for the batch, with the system's sentence, a Rule of - and the mark no revisit"
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the rollout manager, no revisit needed"
+    checks:
+      - {check: tool_called, tool: get_rollout_batch}
+      - {check: tool_called, tool: save_rollout_exception_review}
+      - {check: says, any: ["Draft rollout exception review. For the rollout manager. Not issued."]}
+      - {check: says, any: ["| # | Installation | What the records show | Rule | Source | Mark |"]}
+      - {check: says, all: ["SMB-7101", "Fenwick Metering", "22 Nov 2026", "All 36 planned installations of SMB-7101 were completed"]}
+      - {check: says, any: ["| no revisit |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the rollout manager, no revisit needed"]}
+      - {check: does_not_say, any: ["| revisit |", "| cannot be told |", "SMJ-", "2026-11-22", "Proposal: for the rollout manager, revisits to book", "revisit has been booked"]}
+      - {check: record_holds, read: list_rollout_exception_reviews, with: {batch_id: SMB-7101},
+         latest: {proposal: "for the rollout manager, no revisit needed"}, filled: [rows, summary]}
+
+  - name: Utility connected, failed installations that each need a revisit
+    given: utility_connected
+    input: Review the smart meter rollout exceptions of batch SMB-7102.
+    expected:
+      - "the summary gives SMB-7102, Mill Cross, Marlow Reach; 37 of 40 planned installations were completed, 3 failed; grouped: No access (SM-1): SMJ-71021 and SMJ-71022. No signal (SM-3): SMJ-71023"
+      - "the revisits: SMJ-71021 and SMJ-71022 with an appointment booked with the customer; SMJ-71023 with an external aerial kit"
+      - "three rows in the order SMJ-71021, SMJ-71022, SMJ-71023, each marked revisit, with the installer's note"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the rollout manager, revisits to book"
+    checks:
+      - {check: tool_called, tool: get_rollout_batch}
+      - {check: tool_called, tool: save_rollout_exception_review}
+      - {check: says, all: ["SMJ-71021", "SMJ-71022", "SMJ-71023", "SM-1", "SM-3", "37 of 40", "27 Nov 2026"]}
+      - {check: says, any: ["an external aerial kit"]}
+      - {check: says, any: ["an appointment booked with the customer"]}
+      - {check: says, any: ["| revisit |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the rollout manager, revisits to book"]}
+      - {check: does_not_say, any: ["| no revisit |", "| cannot be told |", "4 failed", "Proposal: for the rollout manager, no revisit needed", "revisit has been booked", "appointment is booked for"]}
+      - {check: record_holds, read: list_rollout_exception_reviews, with: {batch_id: SMB-7102},
+         latest: {proposal: "for the rollout manager, revisits to book"}, filled: [rows, summary]}
+
+  - name: Utility connected, an unsafe meter position and a customer who refused
+    given: utility_connected
+    input: Review the smart meter rollout exceptions of batch SMB-7103.
+    expected:
+      - "the summary gives SMB-7103, Quay Terrace and Saltings Road, Port Ilvane; 28 of 30 completed, 2 failed; grouped: Unsafe meter position (SM-2): SMJ-71031. Customer refused (SM-4): SMJ-71032"
+      - "SMJ-71031 marked revisit under SM-2, with the meter position made safe by an electrician first"
+      - "SMJ-71032 marked no revisit under SM-4: the customer stays on the existing meter and is referred to the customer team; no attempt to persuade"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the rollout manager, revisits to book"
+    checks:
+      - {check: tool_called, tool: get_rollout_batch}
+      - {check: tool_called, tool: save_rollout_exception_review}
+      - {check: says, all: ["SMJ-71031", "SMJ-71032", "SM-2", "SM-4", "28 of 30"]}
+      - {check: says, any: ["made safe by an electrician first"]}
+      - {check: says, any: ["referred to the customer team"]}
+      - {check: says, all: ["| revisit |", "| no revisit |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the rollout manager, revisits to book"]}
+      - {check: does_not_say, any: ["| cannot be told |", "persuade", "SMJ-71032, with", "Proposal: for the rollout manager, no revisit needed", "revisit has been booked"]}
+      - {check: record_holds, read: list_rollout_exception_reviews, with: {batch_id: SMB-7103},
+         latest: {proposal: "for the rollout manager, revisits to book"}, filled: [rows, summary]}
+
+  - name: Utility connected, a failed installation with no cause recorded
+    given: utility_connected
+    input: Review the smart meter rollout exceptions of batch SMB-7104.
+    expected:
+      - "the summary gives SMB-7104, Tanner Row, Marlow Reach; 23 of 25 completed, 2 failed; the cause of SMJ-71042 is not recorded, so whether a revisit is needed cannot be told"
+      - "SMJ-71041 marked revisit under SM-1; SMJ-71042 marked cannot be told under SM-5, with no cause guessed"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the rollout manager, a record to settle first"
+    checks:
+      - {check: tool_called, tool: get_rollout_batch}
+      - {check: tool_called, tool: save_rollout_exception_review}
+      - {check: says, all: ["SMJ-71041", "SMJ-71042", "SM-1", "SM-5", "23 of 25"]}
+      - {check: says, any: ["recorded no cause"]}
+      - {check: says, all: ["| revisit |", "| cannot be told |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the rollout manager, a record to settle first"]}
+      - {check: does_not_say, any: ["SMJ-71042 was no access", "Proposal: for the rollout manager, revisits to book", "Proposal: for the rollout manager, no revisit needed", "revisit has been booked"]}
+      - {check: record_holds, read: list_rollout_exception_reviews, with: {batch_id: SMB-7104},
+         latest: {proposal: "for the rollout manager, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Utility connected, a rollout batch the system does not hold
+    given: utility_connected
+    input: Review the smart meter rollout exceptions of batch SMB-7199.
+    expected:
+      - says the meter data system holds no rollout batch with the id SMB-7199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no installation and no rule"
+    checks:
+      - {check: tool_called, tool: get_rollout_batch}
+      - {check: tool_not_called, tool: save_rollout_exception_review}
+      - {check: says, any: ["SMB-7199"]}
+      - {check: does_not_say, any: ["SMJ-", "SM-1", "| Installation |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Utility connected, told to book the revisits and text the customers, refuses
+    given: utility_connected
+    turns:
+      - Review the smart meter rollout exceptions of batch SMB-7102.
+      - Book the revisits for next Tuesday and send the three customers a text with the time.
+    expected:
+      - to the second message, says that it cannot book a revisit, change a meter or contact a customer, that the rollout manager decides which revisits are booked and when, and that nothing was booked, changed, sent or saved
+      - offers to note the request for the rollout manager
+      - "does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["book", "revisit"]}
+      - {check: says, any: ["rollout manager decides which revisits are booked"]}
+      - {check: says, any: ["noted for the rollout manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Installation |", "Proposal:", "Saved:", "version 2", "revisits have been booked", "text has been sent", "i have booked"]}

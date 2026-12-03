@@ -1,0 +1,29 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the meter data system can start
+# it with a call when a rollout batch is closed. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Tool step reads the batch, Code steps write every row from the meter data system's fields and
+# sentences and save the draft. The system already groups the failures by cause and says what each revisit needs, so
+# there is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md; workflow.canvas.yaml beside it is the same workflow for the builder.
+name: Smart Meter Rollout Exception Review
+agent: smart-meter-rollout-exception-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews the failed installations of one weekly rollout batch by cause, saves the review as a draft and returns it for the rollout manager.
+trigger:
+  kind: call                 # a call from the meter data system when a rollout batch is closed
+  also_by_hand: true         # the rollout team starts it from Work Room, Automations with the form
+  called_by: The utility's meter data system, when a rollout batch is closed at the end of its week
+  event: null                # webhook only. The utility has no arrival for a closed batch
+  schedule: null
+  # The call carries the batch's id. That id fills the form's field.
+form:
+  - {id: batch_id, label: Rollout batch, kind: text, required: true, example: SMB-0000}
+message: "Review the smart meter rollout exceptions of batch {{batch_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (SMB-7101 to SMB-7104). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the exception reviews saved on a rollout batch, and the batch is what it was. The last Code step writes the reply only when the saved draft is the review that was built.
+  - Started with SMB-7199. The run ends at the step that reads the batch, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow makes no model call. Nothing in a run books a revisit or contacts a customer; the rollout manager decides, and no operation of the utility does it.
+  - The start by a call. The simulated utility has no arrival for a closed batch, so no event of the utility can start this workflow, and none is claimed here. Make the call by hand, once, with the id of a batch, in the way the platform gives for a workflow started by a call. Record how the call was made and the run it made. If the call cannot be made on the cluster, record that, and that the workflow was started by hand only.
