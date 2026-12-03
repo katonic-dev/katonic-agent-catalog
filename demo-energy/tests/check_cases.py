@@ -24,6 +24,12 @@ CHECKS = {
         "MOC-3104": "for the change authority, items missing before decision",
         "MOC-3105": "for the change authority, the procedure is silent",
     }, "MOC-3199"),
+    "allocation_reconciliation": ("/hydrocarbons/allocations/%s/reconciliation", {
+        "2026-10": "for the hydrocarbon accountant, within tolerance",
+        "2026-09": "for the hydrocarbon accountant, differences over tolerance to investigate",
+        "2026-08": "for the hydrocarbon accountant, differences over tolerance to investigate",
+        "2026-07": "for the hydrocarbon accountant, the allocation rules are silent",
+    }, "2026-11"),
     "scope_review": ("/integrity/shutdowns/%s/scope-review", {
         "TAR-7101": "for the shutdown manager, scope in line with the rules",
         "TAR-7102": "for the shutdown manager, items to challenge",

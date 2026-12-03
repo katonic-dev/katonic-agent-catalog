@@ -1,0 +1,53 @@
+"""Hydrocarbons: hydrocarbon accounting for the Tolland Deep field and the company's joint ventures.
+
+It holds the partners of the Tolland Deep joint venture, the monthly production allocations with the fiscal meter, the well
+tests and the allocation statement, the joint interest billings of the non-operated Harl North venture with its operating
+agreement and approved budgets, the monthly flaring, venting and fuel gas records, and the cargo nominations with the
+partners' entitlements, the lifting schedule and the vessels. Each check registers its operations on this app from a part
+of its own. Nothing here closes a month, pays or disputes a billing, files a return or accepts a cargo.
+"""
+
+from __future__ import annotations
+
+import importlib
+
+from fastapi import HTTPException, Path
+
+from ..common import Ctx, listing, make_subapp, reg
+
+KEY = "hydrocarbons"
+TITLE = "Hydrocarbons"
+LINE = ("Hydrocarbon accounting: production allocation to wells and partners, joint interest billing, flaring, venting and "
+        "fuel records, and cargo nominations with entitlement and the lifting schedule.")
+PARTS = ["hydrocarbons_allocation"]
+
+
+def build(ctx: Ctx):
+    app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
+        "The hydrocarbons system of the simulated oil and gas company. It holds the Tolland Deep joint venture's partners and "
+        "their equity, the closed monthly allocations (the fiscal export meter's total, each well's test rate and producing "
+        "days, and the allocation statement to wells and partners) with the allocation rules HA-1 to HA-4, the joint "
+        "interest billings received from the operator of the Harl North venture with the operating agreement, the approved "
+        "budgets and the billing rules JV-1 to JV-4, the monthly flare meter readings, vent events and fuel gas totals with "
+        "the return rules ER-1 to ER-5, and the cargo nominations with the entitlements, the lifting schedule, the vessels "
+        "and the lifting rules LN-1 to LN-5. The saves are drafts. Nothing here closes a month, pays a billing, files a "
+        "return or accepts a cargo."))
+    st = ctx.store
+
+    @reg(app, "get", "/partners", "list_partners", "List the partners of the Tolland Deep joint venture",
+         "List the partners of the Tolland Deep joint venture with their equity in percent. It reads only.")
+    def list_partners():
+        return listing(list(st.data["hc_partners"].values()))
+
+    @reg(app, "get", "/rules/{rule_set}", "get_hydrocarbon_rules", "Get one set of hydrocarbon accounting rules",
+         "Read one set of rules, each rule with its id, title and words: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), "
+         "return (ER-1 to ER-5) or lifting (LN-1 to LN-5). It judges no record. A set the system does not hold answers 404.")
+    def get_hydrocarbon_rules(rule_set: str = Path(..., description="allocation, billing, return or lifting.")):
+        held = st.data.get(f"hc_{rule_set.strip().lower()}_rules")
+        if held is None:
+            raise HTTPException(404, f"No rule set named {rule_set}. Use allocation, billing, return or lifting.")
+        return listing(list(held.values()))
+
+    for name in PARTS:
+        importlib.import_module(f"{__package__}.{name}").register(app, ctx)
+    return app

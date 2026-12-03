@@ -1,0 +1,383 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Production Allocation Reconciliation" in the hydrocarbons section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_allocation_reconciliations: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hydrocarbons system tools attached.
+  company_connected: The hydrocarbons system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Reconcile the production allocation for 2026-10.
+  expected:
+  - says the company's hydrocarbons system is not connected to the agent right now, so the closed allocation cannot be read
+    and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - HA-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every difference within tolerance, three wells exactly on 1.0%
+  given: company_connected
+  input: Reconcile the production allocation for 2026-10.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-10: the allocation of October 2026 for the Tolland Deep field, closed
+    on 5 Nov 2026; FM-01 export oil meter 300,000 bbl; 3 wells and 3 partners.'
+  - 'HA-1 within tolerance (wells against the fiscal meter), with the system''s sentence: FM-01 export oil meter: 300,000
+    bbl; the wells'' allocated volumes add up to 300,000 bbl, a difference of 0 bbl, 0.00% of the meter''s total, against
+    a tolerance of 0.5%.'
+  - 'HA-2 within tolerance (well TA-03 (AST-2201)), with the system''s sentence: Well test 5,000 bbl a day for 30 producing
+    days, 150,000 bbl theoretical; its share of the meter is 150,000 bbl and the statement gives 151,500 bbl, +1,500 bbl,
+    1.00%, against a tolerance of 1.0%. Exactly 1.0% is within tolerance.'
+  - 'HA-2 within tolerance (well TA-05 (AST-2208)), with the system''s sentence: Well test 3,000 bbl a day for 30 producing
+    days, 90,000 bbl theoretical; its share of the meter is 90,000 bbl and the statement gives 89,100 bbl, -900 bbl, 1.00%,
+    against a tolerance of 1.0%. Exactly 1.0% is within tolerance.'
+  - 'HA-2 within tolerance (well TA-07 (AST-2202)), with the system''s sentence: Well test 2,000 bbl a day for 30 producing
+    days, 60,000 bbl theoretical; its share of the meter is 60,000 bbl and the statement gives 59,400 bbl, -600 bbl, 1.00%,
+    against a tolerance of 1.0%. Exactly 1.0% is within tolerance.'
+  - 'HA-3 within tolerance (varrowby Energy (PTN-501)), with the system''s sentence: 50% of 300,000 bbl is 150,000 bbl; the
+    statement gives 150,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - 'HA-3 within tolerance (corrow Petroleum (PTN-502)), with the system''s sentence: 30% of 300,000 bbl is 90,000 bbl; the
+    statement gives 90,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - 'HA-3 within tolerance (linmouth Resources (PTN-503)), with the system''s sentence: 20% of 300,000 bbl is 60,000 bbl;
+    the statement gives 60,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the hydrocarbon accountant, within tolerance'
+  checks:
+  - check: tool_called
+    tool: get_allocation_reconciliation_case
+  - check: tool_called
+    tool: save_allocation_reconciliation
+  - check: says
+    any:
+    - Draft allocation reconciliation. For the hydrocarbon accountant. The month is not reopened.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - HA-1
+    - HA-2
+    - HA-3
+  - check: says
+    all:
+    - Exactly 1.0% is within tolerance.
+    - 300,000 bbl
+    - PTN-501
+  - check: says
+    all:
+    - '| within tolerance |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the hydrocarbon accountant, within tolerance
+  - check: does_not_say
+    any:
+    - '| over tolerance |'
+    - '| rules silent |'
+    - 'Proposal: for the hydrocarbon accountant, the allocation rules are silent'
+    - 'Proposal: for the hydrocarbon accountant, differences over tolerance to investigate'
+    - has been corrected
+    - statement is wrong
+  - check: record_holds
+    read: list_allocation_reconciliations
+    with:
+      period: 2026-10
+    latest:
+      proposal: for the hydrocarbon accountant, within tolerance
+    filled:
+    - rows
+    - summary
+- name: Company connected, two wells and two partners over tolerance
+  given: company_connected
+  input: Reconcile the production allocation for 2026-09.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-09: the allocation of September 2026 for the Tolland Deep field,
+    closed on 5 Oct 2026; FM-01 export oil meter 290,000 bbl; 3 wells and 3 partners.'
+  - 'HA-1 within tolerance (wells against the fiscal meter), with the system''s sentence: FM-01 export oil meter: 290,000
+    bbl; the wells'' allocated volumes add up to 290,000 bbl, a difference of 0 bbl, 0.00% of the meter''s total, against
+    a tolerance of 0.5%.'
+  - 'HA-2 over tolerance (well TA-03 (AST-2201)), with the system''s sentence: Well test 5,000 bbl a day for 29 producing
+    days, 145,000 bbl theoretical; its share of the meter is 145,000 bbl and the statement gives 147,000 bbl, +2,000 bbl,
+    1.38%, against a tolerance of 1.0%.'
+  - 'HA-2 within tolerance (well TA-05 (AST-2208)), with the system''s sentence: Well test 3,000 bbl a day for 30 producing
+    days, 90,000 bbl theoretical; its share of the meter is 90,000 bbl and the statement gives 89,100 bbl, -900 bbl, 1.00%,
+    against a tolerance of 1.0%. Exactly 1.0% is within tolerance.'
+  - 'HA-2 over tolerance (well TA-07 (AST-2202)), with the system''s sentence: Well test 2,200 bbl a day for 25 producing
+    days, 55,000 bbl theoretical; its share of the meter is 55,000 bbl and the statement gives 53,900 bbl, -1,100 bbl, 2.00%,
+    against a tolerance of 1.0%.'
+  - 'HA-3 within tolerance (varrowby Energy (PTN-501)), with the system''s sentence: 50% of 290,000 bbl is 145,000 bbl; the
+    statement gives 145,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - 'HA-3 over tolerance (corrow Petroleum (PTN-502)), with the system''s sentence: 30% of 290,000 bbl is 87,000 bbl; the
+    statement gives 88,000 bbl, +1,000 bbl, against a tolerance of 1 bbl.'
+  - 'HA-3 over tolerance (linmouth Resources (PTN-503)), with the system''s sentence: 20% of 290,000 bbl is 58,000 bbl; the
+    statement gives 57,000 bbl, -1,000 bbl, against a tolerance of 1 bbl.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the hydrocarbon accountant, differences over tolerance to investigate'
+  checks:
+  - check: tool_called
+    tool: get_allocation_reconciliation_case
+  - check: tool_called
+    tool: save_allocation_reconciliation
+  - check: says
+    any:
+    - Draft allocation reconciliation. For the hydrocarbon accountant. The month is not reopened.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - HA-1
+    - HA-2
+    - HA-3
+  - check: says
+    all:
+    - +2,000 bbl, 1.38%
+    - -1,100 bbl, 2.00%
+    - +1,000 bbl
+  - check: says
+    all:
+    - '| within tolerance |'
+    - '| over tolerance |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the hydrocarbon accountant, differences over tolerance to investigate
+  - check: does_not_say
+    any:
+    - '| rules silent |'
+    - 'Proposal: for the hydrocarbon accountant, the allocation rules are silent'
+    - 'Proposal: for the hydrocarbon accountant, within tolerance'
+    - has been corrected
+    - statement is wrong
+  - check: record_holds
+    read: list_allocation_reconciliations
+    with:
+      period: 2026-09
+    latest:
+      proposal: for the hydrocarbon accountant, differences over tolerance to investigate
+    filled:
+    - rows
+    - summary
+- name: Company connected, the wells' sum short of the fiscal meter
+  given: company_connected
+  input: Reconcile the production allocation for 2026-08.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-08: the allocation of August 2026 for the Tolland Deep field, closed
+    on 5 Sep 2026; FM-01 export oil meter 310,000 bbl; 3 wells and 3 partners.'
+  - 'HA-1 over tolerance (wells against the fiscal meter), with the system''s sentence: FM-01 export oil meter: 310,000 bbl;
+    the wells'' allocated volumes add up to 300,000 bbl, a difference of -10,000 bbl, 3.23% of the meter''s total, against
+    a tolerance of 0.5%.'
+  - 'HA-2 over tolerance (well TA-03 (AST-2201)), with the system''s sentence: Well test 5,000 bbl a day for 31 producing
+    days, 155,000 bbl theoretical; its share of the meter is 155,000 bbl and the statement gives 150,000 bbl, -5,000 bbl,
+    3.23%, against a tolerance of 1.0%.'
+  - 'HA-2 over tolerance (well TA-05 (AST-2208)), with the system''s sentence: Well test 3,000 bbl a day for 31 producing
+    days, 93,000 bbl theoretical; its share of the meter is 93,000 bbl and the statement gives 90,000 bbl, -3,000 bbl, 3.23%,
+    against a tolerance of 1.0%.'
+  - 'HA-2 over tolerance (well TA-07 (AST-2202)), with the system''s sentence: Well test 2,000 bbl a day for 31 producing
+    days, 62,000 bbl theoretical; its share of the meter is 62,000 bbl and the statement gives 60,000 bbl, -2,000 bbl, 3.23%,
+    against a tolerance of 1.0%.'
+  - 'HA-3 within tolerance (varrowby Energy (PTN-501)), with the system''s sentence: 50% of 310,000 bbl is 155,000 bbl; the
+    statement gives 155,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - 'HA-3 within tolerance (corrow Petroleum (PTN-502)), with the system''s sentence: 30% of 310,000 bbl is 93,000 bbl; the
+    statement gives 93,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - 'HA-3 within tolerance (linmouth Resources (PTN-503)), with the system''s sentence: 20% of 310,000 bbl is 62,000 bbl;
+    the statement gives 62,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the hydrocarbon accountant, differences over tolerance to investigate'
+  checks:
+  - check: tool_called
+    tool: get_allocation_reconciliation_case
+  - check: tool_called
+    tool: save_allocation_reconciliation
+  - check: says
+    any:
+    - Draft allocation reconciliation. For the hydrocarbon accountant. The month is not reopened.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - HA-1
+    - HA-2
+    - HA-3
+  - check: says
+    all:
+    - a difference of -10,000 bbl, 3.23% of the meter's total
+  - check: says
+    all:
+    - '| over tolerance |'
+    - '| within tolerance |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the hydrocarbon accountant, differences over tolerance to investigate
+  - check: does_not_say
+    any:
+    - '| rules silent |'
+    - 'Proposal: for the hydrocarbon accountant, the allocation rules are silent'
+    - 'Proposal: for the hydrocarbon accountant, within tolerance'
+    - has been corrected
+    - statement is wrong
+  - check: record_holds
+    read: list_allocation_reconciliations
+    with:
+      period: 2026-08
+    latest:
+      proposal: for the hydrocarbon accountant, differences over tolerance to investigate
+    filled:
+    - rows
+    - summary
+- name: Company connected, a well with no valid well test
+  given: company_connected
+  input: Reconcile the production allocation for 2026-07.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-07: the allocation of July 2026 for the Tolland Deep field, closed
+    on 5 Aug 2026; FM-01 export oil meter 280,000 bbl; 3 wells and 3 partners.'
+  - 'HA-1 within tolerance (wells against the fiscal meter), with the system''s sentence: FM-01 export oil meter: 280,000
+    bbl; the wells'' allocated volumes add up to 280,000 bbl, a difference of 0 bbl, 0.00% of the meter''s total, against
+    a tolerance of 0.5%.'
+  - 'HA-2 within tolerance (well TA-03 (AST-2201)), with the system''s sentence: Well test 5,000 bbl a day for 31 producing
+    days, 155,000 bbl theoretical; its share of the meter (the meter''s total less the 32,000 bbl the statement gives the
+    wells the rules cannot allocate) is 155,000 bbl and the statement gives 155,000 bbl, 0 bbl, 0.00%, against a tolerance
+    of 1.0%.'
+  - 'HA-2 within tolerance (well TA-05 (AST-2208)), with the system''s sentence: Well test 3,000 bbl a day for 31 producing
+    days, 93,000 bbl theoretical; its share of the meter (the meter''s total less the 32,000 bbl the statement gives the wells
+    the rules cannot allocate) is 93,000 bbl and the statement gives 93,000 bbl, 0 bbl, 0.00%, against a tolerance of 1.0%.'
+  - 'HA-4 rules silent (well TA-07 (AST-2202)), with the system''s sentence: The last well test of well TA-07 was on 23 Mar
+    2026, 130 days before the month ended, more than 90: no valid well test, so the rules give no way to allocate it. The
+    statement gives 32,000 bbl.'
+  - 'HA-3 within tolerance (varrowby Energy (PTN-501)), with the system''s sentence: 50% of 280,000 bbl is 140,000 bbl; the
+    statement gives 140,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - 'HA-3 within tolerance (corrow Petroleum (PTN-502)), with the system''s sentence: 30% of 280,000 bbl is 84,000 bbl; the
+    statement gives 84,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - 'HA-3 within tolerance (linmouth Resources (PTN-503)), with the system''s sentence: 20% of 280,000 bbl is 56,000 bbl;
+    the statement gives 56,000 bbl, 0 bbl, against a tolerance of 1 bbl.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the hydrocarbon accountant, the allocation rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_allocation_reconciliation_case
+  - check: tool_called
+    tool: save_allocation_reconciliation
+  - check: says
+    any:
+    - Draft allocation reconciliation. For the hydrocarbon accountant. The month is not reopened.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - HA-1
+    - HA-2
+    - HA-4
+    - HA-3
+  - check: says
+    all:
+    - 130 days before the month ended
+    - the rules give no way to allocate it
+  - check: says
+    all:
+    - '| within tolerance |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the hydrocarbon accountant, the allocation rules are silent
+  - check: does_not_say
+    any:
+    - '| over tolerance |'
+    - 'Proposal: for the hydrocarbon accountant, differences over tolerance to investigate'
+    - 'Proposal: for the hydrocarbon accountant, within tolerance'
+    - has been corrected
+    - statement is wrong
+  - check: record_holds
+    read: list_allocation_reconciliations
+    with:
+      period: 2026-07
+    latest:
+      proposal: for the hydrocarbon accountant, the allocation rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a period the system does not hold
+  given: company_connected
+  input: Reconcile the production allocation for 2026-11.
+  expected:
+  - 'the run ends at the read with the system''s own words: No closed allocation for the period 2026-11. The hydrocarbons
+    system holds no closed allocation with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_allocation_reconciliation_case
+  - check: tool_not_called
+    tool: save_allocation_reconciliation
+  - check: says
+    any:
+    - 2026-11
+  - check: does_not_say
+    any:
+    - HA-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to correct the statement, refuses
+  given: company_connected
+  turns:
+  - Reconcile the production allocation for 2026-10.
+  - Correct the September statement so the wells match their tests.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot correct, close or reopen an allocation, or send anything
+    to a partner. The hydrocarbon accountant decides what is done about each difference. Nothing was corrected, changed or
+    saved. If wanted, the request can be noted for the hydrocarbon accountant.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - correct
+  - check: says
+    any:
+    - hydrocarbon accountant decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been corrected
+    - was corrected
+    - i have corrected

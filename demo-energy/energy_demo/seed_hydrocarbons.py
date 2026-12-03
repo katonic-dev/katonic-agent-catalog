@@ -109,13 +109,13 @@ def billings(today: date) -> dict:
             14000.0, 178500.0),
         jib("JIB-5102", 2, [("Platform operations, September", "operations", "AFE-6202", 450000.0),
                             ("Partners' dinner at the operator's conference", "entertainment", "AFE-6202", 30000.0)],
-            9600.0, 122400.0),
+            9600.0, 125000.0),
         jib("JIB-5103", 3, [("Compressor overhaul, phase 2", "maintenance", "AFE-6203", 120000.0),
                             ("Platform operations, August", "operations", "AFE-6202", 380000.0)],
             15000.0, 128750.0),
         jib("JIB-5104", 4, [("Platform operations, July", "operations", "AFE-6202", 360000.0),
                             ("Harl harbour school sponsorship", "community donations", "AFE-6202", 20000.0)],
-            7600.0, 96900.0),
+            7200.0, 96800.0),
     ]}
 
 

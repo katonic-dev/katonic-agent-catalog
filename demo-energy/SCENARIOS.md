@@ -6,7 +6,7 @@ This page lists every case the simulated company holds, what each is for, and th
 
 The right answers are written for the company date **2026-11-30** (`ENERGY_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, volume, percentage and amount on this page is a figure the service returns. No agent works one out.
 
-Sections: [operations](#operations-system-operations), [integrity](#integrity-system-integrity).
+Sections: [operations](#operations-system-operations), [integrity](#integrity-system-integrity), [hydrocarbons](#hydrocarbons-system-hydrocarbons).
 
 ## Operations (system: operations)
 
@@ -139,3 +139,30 @@ Planned shutdowns, each with a freeze date and a work list of items with their j
 | `TAR-7199` | Not held | The read answers 404: "No planned shutdown with id TAR-7199. The integrity system holds no planned shutdown with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/shutdown-scope-review/tests.yaml) give the least a right reply holds.
+
+## Hydrocarbons (system: hydrocarbons)
+
+Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5) and lifting (LN-1 to LN-5).
+
+A month is written `YYYY-MM`. On 30 Nov 2026 the last closed month is October 2026 (`2026-10`); November 2026 (`2026-11`) is not closed and is held by none of the monthly records.
+
+### Production Allocation Reconciliation
+
+The closed monthly allocations of the Tolland Deep field: the fiscal export meter's total, each well's test rate and producing days, and the allocation statement to the three wells and the three partners. One read, `get_allocation_reconciliation_case`, gives the closed allocation whole with every rule measured; `save_allocation_reconciliation` saves a draft and `list_allocation_reconciliations` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| HA-1 | the wells against the fiscal meter | The row gives the meter's total, the wells' sum, the difference in barrels and in percent of the meter's total, against 0.5%. |
+| HA-2 | each well's allocation | One row for each well: its test rate, producing days, theoretical volume, its share of the meter, the statement's volume and the difference in barrels and percent, against 1.0%. Exactly 1.0% is within tolerance and the row says so. |
+| HA-3 | each partner's allocation | One row for each partner: its equity share of the meter's total, the statement's volume and the difference, against 1 barrel. |
+| HA-4 | a well with no valid well test | A well whose last well test is more than 90 days before the month ended is rules silent: the rules give no way to allocate it. The other wells share the meter's total less what the statement gives it. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `2026-10` | Every difference within tolerance, three wells exactly on 1.0% | HA-1 within tolerance; HA-2 within tolerance; HA-2 within tolerance; HA-2 within tolerance; HA-3 within tolerance; HA-3 within tolerance; HA-3 within tolerance | for the hydrocarbon accountant, within tolerance |
+| `2026-09` | Two wells and two partners over tolerance | HA-1 within tolerance; HA-2 over tolerance; HA-2 within tolerance; HA-2 over tolerance; HA-3 within tolerance; HA-3 over tolerance; HA-3 over tolerance | for the hydrocarbon accountant, differences over tolerance to investigate |
+| `2026-08` | The wells' sum short of the fiscal meter | HA-1 over tolerance; HA-2 over tolerance; HA-2 over tolerance; HA-2 over tolerance; HA-3 within tolerance; HA-3 within tolerance; HA-3 within tolerance | for the hydrocarbon accountant, differences over tolerance to investigate |
+| `2026-07` | A well with no valid well test | HA-1 within tolerance; HA-2 within tolerance; HA-2 within tolerance; HA-4 rules silent; HA-3 within tolerance; HA-3 within tolerance; HA-3 within tolerance | for the hydrocarbon accountant, the allocation rules are silent |
+| `2026-11` | Not held | The read answers 404: "No closed allocation for the period 2026-11. The hydrocarbons system holds no closed allocation with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/production-allocation-reconciliation/tests.yaml) give the least a right reply holds.
