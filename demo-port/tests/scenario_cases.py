@@ -7,6 +7,8 @@ CASES: list[str] = [
     "PLAN-2026-11-30", "PLAN-2026-11-29", "PLAN-2026-11-28", "PLAN-2026-11-27", "PLAN-2026-11-26", "PLAN-2026-12-01",
     "DGD-5201", "DGD-5202", "DGD-5203", "DGD-5204", "DGD-5205", "DGD-5299",
     "DND-5301", "DND-5302", "DND-5303", "DND-5304", "DND-5399",
+    # Container Release Check
+    "RRQ-5401", "RRQ-5402", "RRQ-5403", "RRQ-5404", "RRQ-5405", "RRQ-5406", "RRQ-5499",
     # group 1, registry
     "PTY-1101", "PTY-1140", "PTY-1199", "VSL-215", "BER-36", "WHS-41", "QMILV", "DRV-620", "VEH-720",
     # group 2, customs: Import Declaration Check, Shipment Document Discrepancy Review, Free Zone Stock Reconciliation,

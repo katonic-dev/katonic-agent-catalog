@@ -1,0 +1,49 @@
+id: container-release-check
+name: Container Release Check
+pack: logistics
+area: Port and terminal
+summary: >
+  For a haulier's request to collect an import container, sets out against
+  the release rules CR-1 to CR-7 what stands in the way: the line's delivery
+  order (held, for this container and consignee, valid on the day of the
+  planned collection), each customs, terminal and line hold, and each charge
+  due, each with the sentence of the operator's terminal system. It prepares
+  the check for the release desk officer. It releases no container, lifts no
+  hold and waives or takes no charge.
+
+type: workflow
+form: api
+started_by: A haulier's request to collect an import container, handed to the desk by the terminal system, or the release desk officer
+
+meets_people_through: application
+application: Port and terminal desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the workflow's trigger, sends one message with the release request's id and reads the
+# reply. One read gives the whole case with every rule measured, so the agent holds no other read and does not read
+# the rules apart.
+needs:
+  - id: terminal-system
+    kind: api
+    required: true
+    label: The operator's terminal system, to read a release request with every rule measured, and to save a draft container release check
+    operations:
+      - get_container_release_check
+      - save_container_release_check
+
+demo_port_systems: [terminal]
+
+stops_for_a_person:
+  - The release desk officer decides whether the container is released. The agent releases no container, lifts no hold and waives or takes no charge.
+  - A missing or expired delivery order, a hold still in place and an amount outstanding are each named in a row of their own, marked blocks release.
+  - Where the records give no answer, such as a charge with no amount recorded, the agent says it cannot tell and the release desk officer completes the record.
+  - Where the rules hold nothing for the case, such as a port health hold, the agent says the rules are silent and the release desk officer decides.
+  - The agent judges no person and names no cause the records do not show.
+
+# Saving a container release check is a draft kept with its author, a time and a version
+# number. It releases no container, lifts no hold and waives or takes no charge.
+changes:
+  - {tool: save_container_release_check, waits_for_approval: false}

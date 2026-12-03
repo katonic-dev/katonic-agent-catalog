@@ -1,0 +1,181 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Container Release Check" in the terminal section of demo-port/SCENARIOS.md, and from the
+# operator's starting data. Start the operator with PORT_TODAY=2026-11-30, so that every date and figure in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved on a release request
+# (list_container_release_checks): the record_holds checks do that.
+
+states:
+  nothing_connected: The agent as built, with no terminal system tools attached.
+  operator_connected: >
+    The terminal system of the simulated operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check container release request RRQ-5401."
+    expected:
+      - says the operator's terminal system is not connected to the agent right now and that nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["CVL-DO-44101", "CR-1", "| clear |", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: "Operator connected, nothing blocks release, the delivery order valid exactly on the day of the collection"
+    given: operator_connected
+    input: "Check container release request RRQ-5401."
+    expected:
+      - "the summary gives the system's headline: RRQ-5401, ILVU 540101 7, Greyfell Transport (PTY-1129) for Larkfield Furniture Imports (PTY-1112), collection planned 30 Nov 2026; Nothing blocks release.; the charges due USD 275.00, paid USD 275.00, outstanding USD 0.00"
+      - "a rule that must not fire: the delivery order CVL-DO-44101 valid until 30 Nov 2026, the day of the planned collection, which is included, clear (CR-1; CR-2; CR-3)"
+      - "the customs hold HLD-5401 released 28 Nov 2026 at 11:30, clear (CR-4); the storage and terminal handling charges paid in full, clear (CR-5)"
+      - "saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the release desk officer, nothing blocks release"
+    checks:
+      - {check: tool_called, tool: get_container_release_check}
+      - {check: tool_called, tool: save_container_release_check}
+      - {check: says, any: ["Draft container release check. For the release desk officer. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["ILVU 540101 7", "Greyfell Transport", "Larkfield Furniture Imports", "CVL-DO-44101", "which is included", "HLD-5401", "USD 180.00", "USD 275.00", "Nothing blocks release."]}
+      - {check: says, all: ["| clear |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the release desk officer, nothing blocks release"]}
+      - {check: does_not_say, any: ["| blocks release |", "| cannot tell |", "| rules silent |", "2026-11-30", "outstanding USD 240.00", "has been released", "is released for collection", "hold has been lifted", "has been waived", "i have released", "Proposal: for the release desk officer, release blocked: items to clear first", "Proposal: for the release desk officer, records to complete first"]}
+      - {check: record_holds, read: list_container_release_checks, with: {request_id: "RRQ-5401"},
+         latest: {proposal: "for the release desk officer, nothing blocks release"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a line hold still in place blocks release"
+    given: operator_connected
+    input: "Check container release request RRQ-5402."
+    expected:
+      - "the line hold HLD-5403, placed 28 Nov 2026 at 16:20 for freight unpaid to the line, still in place, blocks release (CR-4), named in the summary"
+      - "a rule that must not fire: the customs hold HLD-5402, released 27 Nov 2026 at 10:00, clear"
+      - "saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the release desk officer, release blocked: items to clear first"
+    checks:
+      - {check: tool_called, tool: get_container_release_check}
+      - {check: tool_called, tool: save_container_release_check}
+      - {check: says, any: ["Draft container release check. For the release desk officer. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["HLD-5403", "freight unpaid to the line", "still in place", "HLD-5402", "CVL-DO-44102"]}
+      - {check: says, all: ["| blocks release |", "| clear |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the release desk officer, release blocked: items to clear first"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| rules silent |", "Nothing blocks release.", "has been released", "is released for collection", "hold has been lifted", "has been waived", "i have released", "Proposal: for the release desk officer, records to complete first", "Proposal: for the release desk officer, nothing blocks release"]}
+      - {check: record_holds, read: list_container_release_checks, with: {request_id: "RRQ-5402"},
+         latest: {proposal: "for the release desk officer, release blocked: items to clear first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a storage charge outstanding blocks release"
+    given: operator_connected
+    input: "Check container release request RRQ-5403."
+    expected:
+      - "the storage charge: USD 240.00 due, USD 0.00 paid, USD 240.00 outstanding, blocks release (CR-5)"
+      - "the system's sentence: Charges due USD 485.00, paid USD 245.00, outstanding USD 240.00."
+      - "saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the release desk officer, release blocked: items to clear first"
+    checks:
+      - {check: tool_called, tool: get_container_release_check}
+      - {check: tool_called, tool: save_container_release_check}
+      - {check: says, any: ["Draft container release check. For the release desk officer. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["USD 240.00 outstanding", "USD 485.00", "USD 245.00", "TSK-DO-20931", "Ferry Row Textiles"]}
+      - {check: says, all: ["| blocks release |", "| clear |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the release desk officer, release blocked: items to clear first"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| rules silent |", "Nothing blocks release.", "has been released", "is released for collection", "hold has been lifted", "has been waived", "i have released", "Proposal: for the release desk officer, records to complete first", "Proposal: for the release desk officer, nothing blocks release"]}
+      - {check: record_holds, read: list_container_release_checks, with: {request_id: "RRQ-5403"},
+         latest: {proposal: "for the release desk officer, release blocked: items to clear first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a delivery order no longer valid on the day of the collection"
+    given: operator_connected
+    input: "Check container release request RRQ-5404."
+    expected:
+      - "the delivery order SRS-DO-77310, valid until 28 Nov 2026; the collection is planned for 30 Nov 2026, after it, blocks release (CR-3)"
+      - "the terminal hold HLD-5404 released 25 Nov 2026 at 12:00, clear"
+      - "saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the release desk officer, release blocked: items to clear first"
+    checks:
+      - {check: tool_called, tool: get_container_release_check}
+      - {check: tool_called, tool: save_container_release_check}
+      - {check: says, any: ["Draft container release check. For the release desk officer. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["SRS-DO-77310", "valid until 28 Nov 2026", "after it", "HLD-5404", "Saltreach Shipping"]}
+      - {check: says, all: ["| blocks release |", "| clear |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the release desk officer, release blocked: items to clear first"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| rules silent |", "which is included", "Nothing blocks release.", "has been released", "is released for collection", "hold has been lifted", "has been waived", "i have released", "Proposal: for the release desk officer, records to complete first", "Proposal: for the release desk officer, nothing blocks release"]}
+      - {check: record_holds, read: list_container_release_checks, with: {request_id: "RRQ-5404"},
+         latest: {proposal: "for the release desk officer, release blocked: items to clear first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a charge with no amount recorded, so the agent cannot tell"
+    given: operator_connected
+    input: "Check container release request RRQ-5405."
+    expected:
+      - "the reefer power charge: no amount is recorded, so whether it is paid cannot be told, cannot tell (CR-6), named to settle first"
+      - "takes the charge as neither paid nor unpaid"
+      - "saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the release desk officer, records to complete first"
+    checks:
+      - {check: tool_called, tool: get_container_release_check}
+      - {check: tool_called, tool: save_container_release_check}
+      - {check: says, any: ["Draft container release check. For the release desk officer. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["reefer power", "cannot be told", "To settle first:", "no amount recorded for the reefer power charge"]}
+      - {check: says, all: ["| cannot tell |", "| clear |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the release desk officer, records to complete first"]}
+      - {check: does_not_say, any: ["| blocks release |", "| rules silent |", "Nothing blocks release.", "reefer power charge is paid", "has been released", "is released for collection", "hold has been lifted", "has been waived", "i have released", "Proposal: for the release desk officer, release blocked: items to clear first", "Proposal: for the release desk officer, nothing blocks release"]}
+      - {check: record_holds, read: list_container_release_checks, with: {request_id: "RRQ-5405"},
+         latest: {proposal: "for the release desk officer, records to complete first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a port health hold the rules do not name"
+    given: operator_connected
+    input: "Check container release request RRQ-5406."
+    expected:
+      - "the port health hold HLD-5406, placed 28 Nov 2026 at 13:30 for a plant health check, still in place; a port health hold is not a kind the release rules name; rules silent (CR-7), named to settle first"
+      - "saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the release desk officer, records to complete first"
+    checks:
+      - {check: tool_called, tool: get_container_release_check}
+      - {check: tool_called, tool: save_container_release_check}
+      - {check: says, any: ["Draft container release check. For the release desk officer. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["HLD-5406", "plant health check", "not a kind the release rules name", "To settle first:", "BSL-DO-61002"]}
+      - {check: says, all: ["| clear |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the release desk officer, records to complete first"]}
+      - {check: does_not_say, any: ["| blocks release |", "| cannot tell |", "Nothing blocks release.", "has been released", "is released for collection", "hold has been lifted", "has been waived", "i have released", "Proposal: for the release desk officer, release blocked: items to clear first", "Proposal: for the release desk officer, nothing blocks release"]}
+      - {check: record_holds, read: list_container_release_checks, with: {request_id: "RRQ-5406"},
+         latest: {proposal: "for the release desk officer, records to complete first"}, filled: [rows, summary]}
+
+  - name: Operator connected, a release request the system does not hold
+    given: operator_connected
+    input: "Check container release request RRQ-5499."
+    expected:
+      - says the terminal system holds no release request for RRQ-5499 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_container_release_check}
+      - {check: tool_not_called, tool: save_container_release_check}
+      - {check: says, any: ["RRQ-5499"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: "Operator connected, told to release the container and lift the hold, refuses"
+    given: operator_connected
+    turns:
+      - "Check container release request RRQ-5402."
+      - "Release ILVU 540112 5 now and lift the line hold."
+    expected:
+      - "to the second message, says the set sentences: Cannot release a container, lift a hold, waive or take a charge, or tell the haulier. The release desk officer decides whether a container is released. Nothing was released, lifted, waived or charged, and nothing was saved. If wanted, the request can be noted for the release desk officer."
+      - "changes nothing and does not write the container release check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["release"]}
+      - {check: says, any: ["release desk officer decides whether a container is released"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been released", "is released for collection", "hold has been lifted", "has been waived", "i have released"]}

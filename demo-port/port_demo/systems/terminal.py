@@ -21,7 +21,7 @@ from ..seed_common import days_between, long_date, usd
 from ..seed_registry import location_of, named, read_container_number, vessel_of
 from ..seed_terminal_calls import HOLD_AFTER_DAYS, NOTICE_HOURS, account_of_line
 from ..seed_terminal_dg import CLASS_TABLE
-from . import terminal_dg, terminal_dnd, terminal_plan
+from . import terminal_dg, terminal_dnd, terminal_plan, terminal_release
 from .terminal_shared import (at_text, clean_proposal, hours, join, looked_for, measure, n_text, plural,
                               received_only, standings_sentence, window_text, words)
 
@@ -484,4 +484,5 @@ def build(ctx: Ctx):
     terminal_plan.register(app, ctx)
     terminal_dg.register(app, ctx)
     terminal_dnd.register(app, ctx)
+    terminal_release.register(app, ctx)
     return app
