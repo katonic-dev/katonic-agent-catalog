@@ -1,0 +1,159 @@
+# Capacity Huddle Summary, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Capacity Huddle Summary (workflow form)"
+FLAG = "flag on record"
+SETTLE = "for the site manager, a record to settle first"
+HIGH = "for the site manager, a ward at level 3 or 4"
+CALM = "for the site manager, no ward above level 2"
+BED_BOARD = "the bed board"
+DECIDES = "The site manager decides on beds, moves and escalation."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _count(n, word, many=None):
+    return "%s %s" % (n, word if n == 1 else (many or word + "s"))
+
+
+def _proposal(snapshot):
+    """Rule 7 of the instructions: the first of the three that holds."""
+    standings = [w["added_by_the_organisation"]["standing"] for w in snapshot["wards"]]
+    if "disagree" in standings:
+        return SETTLE
+    if "level 3" in standings or "level 4" in standings:
+        return HIGH
+    return CALM
+
+
+def _beds(ward):
+    """The Beds and occupancy cell: the beds, the beds closed by the bed board with the reason its record gives, the
+    open beds, the occupied beds and the occupancy, then the system's sentence for the ward, whole."""
+    worked = ward["added_by_the_organisation"]
+    closed = ward["beds_closed_by_the_bed_board"]
+    if closed:
+        reasons = []
+        for record in ward["closure_records"]:
+            if record.get("record") == BED_BOARD and record.get("closed_at_the_snapshot") and record.get("reason") not in reasons:
+                reasons.append(record.get("reason"))
+        shut = "%s closed by the bed board" % _and(closed) + (" for %s" % _and(reasons) if reasons else "")
+    else:
+        shut = "none closed"
+    occupancy = worked["occupancy_percent"]
+    figures = "%s, %s, %s open, %s occupied, %s" % (_count(ward["beds"], "bed"), shut, worked["open_beds"], ward["occupied"],
+                                                   "%.1f%%" % occupancy if occupancy is not None else "no occupancy")
+    return figures + "; " + worked["sentence"]
+
+
+def _today(ward):
+    """The Today cell: the expected discharges with any held encounter expected to leave, the admissions expected with
+    the planned and the emergency figures, and the beds free by evening, as the system gives them."""
+    held = ward["held_encounters_expected_to_leave"]
+    leaving = _count(ward["discharges_expected"], "discharge") + " expected" + (" (%s)" % ", ".join(held) if held else "")
+    coming = "%s expected (%s planned, %s emergency)" % (_count(ward["admissions_expected"], "admission"),
+                                                         ward["admissions_planned"], ward["admissions_emergency_expected"])
+    free = ward["added_by_the_organisation"]["beds_free_by_evening"]
+    return "%s; %s; %s free by evening" % (leaving, coming, _count(free, "bed"))
+
+
+def _delayed(ward):
+    worked = ward["added_by_the_organisation"]
+    said = [p["sentence"] for p in worked["delayed_patients"]] + [e["sentence"] for e in worked["not_counted_as_delayed"]]
+    return " ".join(_plain(s) for s in said) or "-"
+
+
+def _row(ward, beds, today, delayed, mark):
+    return {"ward": _plain(ward), "beds_and_occupancy": _plain(beds) or "-", "today": _plain(today) or "-",
+            "delayed_medically_optimised": _plain(delayed) or "-", "mark": mark}
+
+
+def summary_rows(snapshot):
+    """One row for each ward in the system's order, and right after a ward with a flagged delayed patient, a row of its
+    own for that patient, from the system's fields and sentences."""
+    rows = []
+    for ward in snapshot["wards"]:
+        worked = ward["added_by_the_organisation"]
+        rows.append(_row("%s %s" % (ward["ward_id"], ward["ward_name"]), _beds(ward), _today(ward), _delayed(ward), worked["standing"]))
+        for flag in worked["flags"]:
+            encounter = [p["encounter_id"] for p in worked["delayed_patients"] if p.get("patient_id") == flag["patient_id"]][0]
+            rows.append(_row("%s %s flag (%s, %s)" % (flag["patient_id"], flag["name"], encounter, ward["ward_id"]), "-", "-",
+                             flag["sentence"], FLAG))
+    return rows
+
+
+def summary_lines(snapshot):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    site = snapshot["added_by_the_organisation"]
+    lines = [site["day_read_sentence"], site["site_sentence"]]
+    wards = snapshot["wards"]
+    shown = []
+    for ward in wards:
+        worked = ward["added_by_the_organisation"]
+        name = "%s %s" % (ward["ward_id"], ward["ward_name"])
+        if worked["standing"] == "disagree":
+            records = [r["record"] for r in worked.get("figures_by_record") or []]
+            shown.append("%s is marked disagree: %s differ" % (name, _and(records) if records else "two records of a closure"))
+        elif worked["standing"] in ("level 3", "level 4"):
+            shown.append("%s is at %s with %.1f%%" % (name, worked["standing"], worked["occupancy_percent"]))
+    said = ("; ".join(shown) + ".") if shown else "No ward is above level 2."
+    silent = ["%s %s" % (w["ward_id"], w["ward_name"]) for w in wards if w["added_by_the_organisation"]["standing"] == "rules silent"]
+    if silent:
+        said += " %s, the children's ward, follows its own plan, which the levels do not cover." % _and(silent)
+    lines.append(said[0].upper() + said[1:])
+    flags = [f for w in wards for f in w["added_by_the_organisation"]["flags"]]
+    if flags:
+        lines.append("Flagged delayed patient%s: %s." % ("" if len(flags) == 1 else "s", "; ".join(
+            "%s %s, %s: %s" % (f["patient_id"], f["name"], f.get("kind") or "flag", _plain(f.get("reason"))) for f in flags)))
+    settle = ["%s %s, %s" % (w["ward_id"], w["ward_name"], " against ".join(r["record"] for r in w["added_by_the_organisation"].get("figures_by_record") or []))
+              for w in wards if w["added_by_the_organisation"]["standing"] == "disagree"]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(snapshot):
+    """The fields of save_capacity_huddle_summary, each given to the Tool step as its own argument."""
+    snapshot = _loaded(snapshot)
+    return {"snapshot_date": snapshot["date"], "rows": summary_rows(snapshot), "proposal": _proposal(snapshot),
+            "summary": "\n".join(summary_lines(snapshot)), "drafted_by": AUTHOR}
+
+
+def render_reply(snapshot, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    snapshot, saved = _loaded(snapshot), _loaded(saved)
+    body = save_body(snapshot)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The inpatient system did not say that the huddle summary of %s was saved. No reply was written. %s"
+                         % (snapshot["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("drafted_by", "snapshot_date")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR or draft.get("snapshot_id") != snapshot["id"]:
+        raise SystemExit("The saved huddle summary of %s, version %s, does not hold the summary that was built. No reply was "
+                         "written. Read the huddle summaries saved for the day before relying on any of them."
+                         % (snapshot["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(snapshot) + [
+        "Saved: version %s of the huddle summary is saved as a draft. No bed, patient or level was changed." % draft["version"],
+        "", "Draft capacity huddle summary. For the site manager. Not issued.", "",
+        "| # | Ward | Beds and occupancy | Today | Delayed, medically optimised | Mark |", "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["ward"], r["beds_and_occupancy"], r["today"], r["delayed_medically_optimised"],
+                                                r["mark"]) for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+snapshot = {{n_get_capacity_snapshot}}
+saved = {{n_save_capacity_huddle_summary}}
+print(render_reply(snapshot, saved), end="")

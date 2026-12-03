@@ -1,0 +1,32 @@
+# Clinical Audit Sample Check, Code step 1: the one audit sample id the message names. The same text as find_sample in step.py.
+import re
+
+SAMPLE = r"(?i)\bAUD-\d+\b(?!-\d)"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_sample(message):
+    """The one audit sample id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (sample_id: AUD-9201 or sample_id AUD-9201), in the form as JSON ({"sample_id": "AUD-9201"}), or with the field
+    again after it. A sampled record's id (AUD-9201-3) is not a sample's id. An id given twice counts once. No id, or
+    two different ones, stop the run before any read."""
+    found = []
+    for sample in re.findall(SAMPLE, str(message or "")):
+        sample = sample.upper()
+        if sample not in found:
+            found.append(sample)
+    if not found:
+        raise SystemExit("The message names no audit sample. Give the sample's id, for example AUD-9201. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one audit sample, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_sample(message), end="")

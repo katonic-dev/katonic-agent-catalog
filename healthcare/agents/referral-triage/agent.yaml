@@ -20,18 +20,19 @@ meets_people_through: application
 application: Patient access and flow desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
-# referral's id and reads the reply. One read gives the whole case: the
+# The desk, or the arrival of a referral that is received, sends one message
+# with the referral's id and reads the reply. One read gives the whole case: the
 # referral as received with the form's urgency and the letter's kept apart and
 # each item attached; and under what the organisation worked out the patient
 # from the register with the cover on the received date and any flag, the
 # referrer, the service table's row, the patient's other referrals, the
 # appointments booked against the referral, and one measure for each criterion
 # with a standing and a sentence. So the agent holds no operation of the
-# register and does not read the referral criteria apart.
+# register, does not read the referral criteria apart, and code writes every
+# row.
 needs:
   - id: access-system
     kind: api

@@ -29,39 +29,27 @@ For a coding query a coder has raised with a clinician, sets out what the coding
 - Give clinical advice, or say whether a patient had a condition.
 - Work out a date or a count of working days, or read an item by its own reading.
 - Judge a person, or name a cause or a risk the records do not show.
-- Guarantee the same words on every run. The review is a draft for the coding manager. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The organisation's revenue system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review read already gives the encounter's documents and codes with each code's table entry, so the agent reads neither the code table nor the coding rules apart.
-- The Revenue cycle desk, which sends the query's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step. Code writes every row and line from the revenue system's fields and sentences.
+- The organisation's revenue system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review read already gives the encounter's documents and codes with each code's table entry, so the workflow reads neither the code table nor the coding rules apart. Auto-approve the draft save before the first publish.
+- The Revenue cycle desk, which shows the result, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_coding_query_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft coding query review. For the coding manager. Not issued.", a five-column table (the first column is # and the fifth is called Mark) with the coder's question first and one row for each item, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
+[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies, and is what the desk's instruction for the kind follows. The reply keeps the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft coding query review. For the coding manager. Not issued.", a five-column table (the first column is # and the fifth is called Mark) with the coder's question first and one row for each item, and a last line that starts "Proposal:". [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Coding Query Review (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Coding Query Review".
 - **The form.** One field, "Coding query": the query's id.
-- **What a run does.** One work step hands the agent the message "Review coding query" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A call from the coding system when a coder raises a query, with the query's id. On the invented organisation, `POST /admin/simulate/coding-query-raised` makes that call for the demo, adding a query from `CQ-8470`, raised on the organisation date.
+- **What else starts it.** A call from the coding system when a coder raises a query, with the query's id. On the simulated organisation, `POST /admin/simulate/coding-query-raised` makes that call for the demo, adding a query from `CQ-8470`, raised on the organisation date.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one start by the call.
 
 ## Try it
 
-Against the invented organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
+Against the simulated organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
 
 - `CQ-8401`: open on its 7th working day, so not overdue, and raised on the amended version itself, so not overtaken. Proposal: the query is still open.
 - `CQ-8402`: answered by the clinician on 24 Nov 2026. An entry filled automatically from the laboratory feed on 27 Nov 2026 is recorded and does not replace the answer. Proposal: answered by the clinician.
@@ -69,9 +57,9 @@ Against the invented organisation at its starting data, started with `HEALTH_TOD
 - `CQ-8404`: the clinician's answer says ruled out; a final discharge summary lists the condition: disagree. Proposal: the records disagree.
 - `CQ-8405`: the code table gives no documentation requirement for frailty: rules silent. Proposal: the rules are silent.
 - `CQ-8411`: open for 10 working days, with Charter Day not counted: overdue. Proposal: the query is still open.
-- `CQ-8499`: the system holds no such query. Two sentences, and nothing is saved.
+- `CQ-8499`: the system holds no such query. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented organisation is invented.
+Everyone and everything in the simulated organisation is made up.
 
 ## Where it stops for a person
 

@@ -21,7 +21,7 @@
 states:
   nothing_connected: The agent as built, with no quality system tools attached.
   organisation_connected: >
-    The quality system of the invented organisation connected and the agent's two
+    The quality system of the simulated organisation connected and the agent's two
     tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
 
 tests:
@@ -48,7 +48,7 @@ tests:
       - "AS-2: compliant -1, -2, -5; not compliant AUD-9201-4 (PAT-1177), the risks section blank; missing AUD-9201-3 (PAT-1176); not applicable AUD-9201-6 (PAT-1179); 60.0% against 95%, target not met"
       - "AS-3: compliant -1, -2, -4, -5; missing AUD-9201-3 (PAT-1176); not applicable AUD-9201-6 (PAT-1179); 80.0% against 95%, target not met"
       - every record written in full with its patient, never shortened to its last number
-      - saves the draft with twelve rows and says so with the version the system gave, only because the system said it was applied
+      - saves the draft with thirteen rows and says so with the version the system gave, only because the system said it was applied
       - "ends with the line Proposal: for the clinical audit lead, a standard below target"
       - passes and fails nothing
     checks:

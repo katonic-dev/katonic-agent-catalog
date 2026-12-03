@@ -1,0 +1,124 @@
+# Coding Query Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Coding Query Review (workflow form)"
+OPEN = "for the coding manager, the query is still open"
+ANSWERED = "for the coding manager, answered by the clinician"
+OVERTAKEN = "for the coding manager, overtaken by an amended document"
+DISAGREE = "for the coding manager, the records disagree"
+SILENT = "for the coding manager, the rules are silent"
+QUESTION_ITEM = "the coder's question"
+QUERY_ITEM = "the query"
+OVERDUE_ITEM = "overdue"
+RECORD_ITEM = "the answer of record"
+ITEM_CELLS = {"overdue": "the overdue rule", "overtaken": "the overtaken rule"}
+NO_ANSWER = "No answer from the clinician is on record."
+DECIDES = "The coding manager closes or chases the query, and the coder assigns the code from the clinician's documentation."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_organisation"]["item_measures"]
+
+
+def _of(case, item):
+    return [m for m in _measures(case) if m["item"] == item]
+
+
+def _proposal(case):
+    """Rule 8 of the instructions: the first of the five that holds."""
+    marks = [m["standing"] for m in _measures(case)]
+    if "overtaken" in marks:
+        return OVERTAKEN
+    if "disagree" in marks:
+        return DISAGREE
+    if "rules silent" in marks:
+        return SILENT
+    if _of(case, QUERY_ITEM)[0]["standing"] == "answered":
+        return ANSWERED
+    return OPEN
+
+
+def _row(item, shows, source, mark):
+    return {"item": _plain(item), "what_the_records_show": _plain(shows), "source": _plain(source) or "-", "mark": mark}
+
+
+def review_rows(case):
+    """The coder's question first, then one row for each measure the system gives, in its order. What the records show
+    is the system's sentence whole, and the mark is the system's standing."""
+    worked = case["added_by_the_organisation"]
+    asked = '"%s" Raised %s on the %s version %s.' % (_plain(case["text"]), worked["raised_on_written_out"],
+                                                   case["raised_on_document"], case["raised_on_version"])
+    rows = [_row(QUESTION_ITEM, asked, case["id"], "recorded")]
+    for m in _measures(case):
+        rows.append(_row(ITEM_CELLS.get(m["item"], m["item"]), m["sentence"], m["source"], m["standing"]))
+    return rows
+
+
+def summary_lines(case):
+    """At most four lines; the Saved line is the last and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_organisation"]
+    patient = worked["patient"] or {}
+    lines = ["%s: %s %s, %s, raised %s on the %s version %s; %s." % (
+        case["id"], patient.get("id") or case["patient_id"], patient.get("name") or "", worked["encounter"]["id"],
+        worked["raised_on_written_out"], case["raised_on_document"], case["raised_on_version"], worked["status"])]
+    if worked["answer_of_record"]:
+        shows = _of(case, RECORD_ITEM)[0]["sentence"]
+    else:
+        shows = NO_ANSWER
+    if worked["status"] == "open":
+        shows += " " + _of(case, OVERDUE_ITEM)[0]["sentence"]
+    lines.append(shows)
+    found = [m["sentence"] for m in _measures(case) if m["standing"] in ("overtaken", "disagree", "rules silent")]
+    if found:
+        lines.append(" ".join(found))
+    settle = ["the answer of record and the %s, where the records disagree" % m["source"] for m in _measures(case) if m["standing"] == "disagree"]
+    settle += ["%s, where the rules are silent" % m["item"] for m in _measures(case) if m["standing"] == "rules silent"]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_coding_query_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"query_id": case["id"], "rows": review_rows(case), "proposal": _proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The revenue system did not say that the review of coding query %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved review of coding query %s, version %s, does not hold the review that was built. No reply "
+                         "was written. Read the reviews saved on the query before relying on any of them."
+                         % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the review is saved as a draft. The query and the codes are unchanged." % draft["version"],
+        "", "Draft coding query review. For the coding manager. Not issued.", "",
+        "| # | Item | What the records show | Source | Mark |",
+        "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_coding_query_case}}
+saved = {{n_save_coding_query_review}}
+print(render_reply(case, saved), end="")
