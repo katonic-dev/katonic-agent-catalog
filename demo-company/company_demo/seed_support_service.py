@@ -5,6 +5,8 @@
 - Repeat Contact Analysis: the contact log CLG-48xx of the four months before the company's month, each contact with its
   customer, channel, time, the matter it was about (CMR-48xx) and the reason recorded when the customer came back, and the
   rules RPC-1 to RPC-6.
+- Goodwill Credit Check: goodwill credits GWC-48xx, those proposed and waiting and those given before, each with its
+  customer, amount, reason, ticket and who proposed it, and the goodwill rules GW-1 to GW-6.
 
 Every date and time is built from the company date with at(today, days_ago, "HH:MM"); nothing here is a fixed date. No
 record of this group is a ticket of su_tickets, so no count, load or list of the other parts changes.
@@ -43,6 +45,21 @@ RULE_TEXT.update({
     "RPC-5": "A contact with no matter recorded cannot be matched to another, so it cannot be told whether it is a repeat.",
     "RPC-6": "The rows go in this order: the month's repeat rate; each customer and matter with a repeat, in the order of "
              "its first contact; each contact with no matter.",
+})
+
+RULE_TEXT.update({
+    "GW-1": "A goodwill credit may be proposed by a customer service adviser up to and including USD 250.00 and by a team "
+            "leader up to and including USD 1,000.00. Above USD 1,000.00 only the customer service lead may propose it.",
+    "GW-2": "The goodwill credits given to a customer on the day a credit is proposed and in the 365 calendar days "
+            "before it, with the credit proposed, come to at most USD 1,500.00. Exactly USD 1,500.00 is within the limit. A "
+            "credit given 366 or more days before is not counted.",
+    "GW-3": "A goodwill credit is given for one of these reasons: a late delivery, a missed visit, a service failure, "
+            "damage in delivery. The rules hold nothing on another reason, so it cannot be told.",
+    "GW-4": "The credit names the ticket on which the failure is recorded, and the ticket is held for the same customer. "
+            "A credit that names no ticket cannot be told.",
+    "GW-5": "The team leader approves a goodwill credit within the limits; the customer service lead decides one over a "
+            "limit. Nothing is credited until one of them approves it in the finance system.",
+    "GW-6": "The rows go in this order: the proposer's limit, the customer's goodwill in 365 days, the reason, the ticket.",
 })
 
 # day of the queue (days before the company date) -> its tickets:
@@ -136,17 +153,44 @@ def contact_log(today: date) -> dict:
     return {"su_contact_log": out}
 
 
+GOODWILL_REASONS = ("a late delivery", "a missed visit", "a service failure", "damage in delivery")
+# (credit, customer, USD, reason, ticket or None, proposed by, days before the company date, state)
+GOODWILL = [
+    ("GWC-4841", "CUS-602", 300.00, "a late delivery", "TKT-4116", "EMP-3385", 100, "given"),
+    ("GWC-4851", "CUS-602", 150.00, "a late delivery", "TKT-4101", "EMP-3384", 0, "proposed"),
+    ("GWC-4852", "CUS-605", 400.00, "a missed visit", "TKT-4103", "EMP-3385", 0, "proposed"),
+    ("GWC-4840", "CUS-616", 800.00, "a service failure", "TKT-4104", "EMP-3380", 366, "given"),
+    ("GWC-4843", "CUS-616", 900.00, "a service failure", "TKT-4104", "EMP-3380", 201, "given"),
+    ("GWC-4844", "CUS-616", 400.00, "damage in delivery", "TKT-4104", "EMP-3384", 41, "given"),
+    ("GWC-4853", "CUS-616", 300.00, "a service failure", "TKT-4104", "EMP-3380", 0, "proposed"),
+    ("GWC-4845", "CUS-601", 1250.00, "a late delivery", "TKT-4118", "EMP-3380", 30, "given"),
+    ("GWC-4854", "CUS-601", 250.00, "a late delivery", "TKT-4118", "EMP-3384", 0, "proposed"),
+    ("GWC-4855", "CUS-603", 120.00, "damage in delivery", None, "EMP-3391", 0, "proposed"),
+    ("GWC-4856", "CUS-620", 200.00, "the customer's long custom", "TKT-4102", "EMP-3384", 0, "proposed"),
+]
+
+
+def goodwill(today: date) -> dict:
+    out = {}
+    for gid, cus, usd, reason, ticket_id, by, back, state in GOODWILL:
+        out[gid] = {"id": gid, "customer_id": cus, "amount": usd, "currency": "USD", "reason": reason,
+                    "ticket_id": ticket_id, "proposed_by": by, "proposed_on": d_ago(today, back), "state": state,
+                    "given_on": d_ago(today, back) if state == "given" else None}
+    return {"su_goodwill_credits": out}
+
+
 def rules() -> dict:
     return {"su_rules": {rid: {"id": rid, "text": text} for rid, text in RULE_TEXT.items()}}
 
 
 def build_service(today: date) -> dict:
-    out = {**queues(today), **contact_log(today), **rules(), "su_breach_reviews": {}, "su_repeat_analyses": {}}
+    out = {**queues(today), **contact_log(today), **goodwill(today), **rules(), "su_breach_reviews": {}, "su_repeat_analyses": {}}
     return out
 
 
 def counts(d: dict) -> dict:
-    return {"end-of-day queues": len(d.get("su_queue_days", {})), "contacts logged": len(d.get("su_contact_log", {}))}
+    return {"end-of-day queues": len(d.get("su_queue_days", {})), "contacts logged": len(d.get("su_contact_log", {})),
+            "goodwill credits": len(d.get("su_goodwill_credits", {}))}
 
 
 EVENTS: dict = {}

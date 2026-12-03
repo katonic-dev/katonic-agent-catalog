@@ -4,6 +4,8 @@
   targets (SV-1, SV-2, SLB-1 to SLB-6), the breached and the about to breach with the reason.
 - Repeat Contact Analysis: the contacts logged in a month, the customers who came back on the same matter within 7 days
   and the reason recorded, the month's repeat rate against its target (RPC-1 to RPC-6).
+- Goodwill Credit Check: a proposed goodwill credit against the proposer's limit, the customer's goodwill in 365 days,
+  the reasons the rule allows and the ticket it names (GW-1 to GW-6).
 
 Each agent has one read that gives the whole case with every rule measured, the list of the drafts saved on it and the
 save of a draft, as every other part of the support system has. Nothing here sends, credits, assigns, flags, changes a
@@ -18,7 +20,7 @@ from datetime import date, timedelta
 from fastapi import HTTPException
 
 from ..common import Ctx, not_found
-from .support_shared import (FIRST_RESPONSE_HOURS, RESOLUTION_DAYS, customer_name, days_between, join, long_date,
+from .support_shared import (FIRST_RESPONSE_HOURS, c, case_operations, employee_name, money_c, one, RESOLUTION_DAYS, customer_name, days_between, join, long_date,
                              long_time, measure, month_ended, month_label, percent, period_operations, plural, plus_days,
                              plus_hours, read_month)
 
@@ -220,6 +222,113 @@ def resolve_repeat_month(d: dict, value, today: str):
     return month, label, None
 
 
+# ================================================================ Goodwill Credit Check
+GOODWILL_MARKS = ("within", "over the limit", "cannot tell")
+GOODWILL_PROPOSALS = ("for the team leader, the missing record first",
+                      "for the customer service lead, over the limit",
+                      "for the team leader, within the limits")
+GOODWILL_REASONS = ("a late delivery", "a missed visit", "a service failure", "damage in delivery")
+ADVISER_LIMIT = 25000  # cents
+TEAM_LEADER_LIMIT = 100000
+CUSTOMER_LIMIT = 150000
+GOODWILL_DAYS = 365
+
+
+def proposer_limit(title: str) -> tuple[int | None, str]:
+    if title.startswith("customer service adviser"):
+        return ADVISER_LIMIT, "a customer service adviser"
+    if title.startswith("team leader"):
+        return TEAM_LEADER_LIMIT, "a team leader"
+    if title == "customer service lead":
+        return None, "the customer service lead"
+    return 0, f"a {title}, who may propose none"
+
+
+def goodwill_check(d: dict, x: dict, today: str) -> dict:
+    amount = c(x["amount"])
+    title = d.get("rg_employees", {}).get(x["proposed_by"], {}).get("title", "")
+    limit, who = proposer_limit(title)
+    by = f"{employee_name(d, x['proposed_by'])} ({x['proposed_by']}), {who}"
+    rows = []
+    if limit is None:
+        rows.append(measure("Proposer's limit", "GW-1", "within",
+                            f"Proposed by {by}, who may propose any amount; {money_c(amount)} (GW-1).", "su_goodwill_credits"))
+    elif amount <= limit:
+        exact = ", exactly the limit, which is within it" if amount == limit else ", within it"
+        rows.append(measure("Proposer's limit", "GW-1", "within",
+                            f"Proposed by {by}, who may propose up to and including {money_c(limit)}; {money_c(amount)}"
+                            f"{exact} (GW-1).", "su_goodwill_credits"))
+    else:
+        rows.append(measure("Proposer's limit", "GW-1", "over the limit",
+                            f"Proposed by {by}, who may propose up to and including {money_c(limit)}; {money_c(amount)} is "
+                            f"{money_c(amount - limit)} over it (GW-1).", "su_goodwill_credits"))
+    def back(g):
+        return days_between(g["given_on"], x["proposed_on"])
+
+    held = [g for g in d.get("su_goodwill_credits", {}).values()
+            if g["customer_id"] == x["customer_id"] and g["state"] == "given" and g["given_on"]]
+    given = sorted((g for g in held if 0 <= back(g) <= GOODWILL_DAYS), key=lambda g: g["given_on"])
+    older = sorted((g for g in held if back(g) > GOODWILL_DAYS), key=lambda g: g["given_on"])
+    before = sum(c(g["amount"]) for g in given)
+    total = before + amount
+    listed = (join(f"{g['id']}, {money_c(c(g['amount']))} on {long_date(g['given_on'])}" for g in given)
+              if given else "no goodwill credit")
+    not_counted = (" " + join(f"{g['id']} ({long_date(g['given_on'])}, {days_between(g['given_on'], x['proposed_on'])} days "
+                              "before)" for g in older) + " is not counted.") if older else ""
+    head = (f"{customer_name(d, x['customer_id'])} ({x['customer_id']}) was given {listed} in the 365 days before "
+            f"{long_date(x['proposed_on'])}, {money_c(before)}; with this credit {money_c(total)}")
+    if total <= CUSTOMER_LIMIT:
+        exact = ", exactly the limit, which is within it" if total == CUSTOMER_LIMIT else ", within it"
+        rows.append(measure("Customer's 365 days", "GW-2", "within",
+                            f"{head}, against the limit of {money_c(CUSTOMER_LIMIT)}{exact} (GW-2).{not_counted}",
+                            "su_goodwill_credits", given=[g["id"] for g in given], total=total))
+    else:
+        rows.append(measure("Customer's 365 days", "GW-2", "over the limit",
+                            f"{head}, {money_c(total - CUSTOMER_LIMIT)} over the limit of {money_c(CUSTOMER_LIMIT)} (GW-2)."
+                            f"{not_counted}", "su_goodwill_credits", given=[g["id"] for g in given], total=total))
+    if x["reason"] in GOODWILL_REASONS:
+        rows.append(measure("Reason", "GW-3", "within", f"The reason given is {x['reason']}, one the rule allows (GW-3).",
+                            "su_goodwill_credits"))
+    else:
+        rows.append(measure("Reason", "GW-3", "cannot tell",
+                            f"The reason given is {x['reason']}; the rules hold nothing on it, so it cannot be told (GW-3).",
+                            "su_goodwill_credits"))
+    tk = d.get("su_tickets", {}).get(x.get("ticket_id") or "")
+    if not x.get("ticket_id"):
+        rows.append(measure("Ticket", "GW-4", "cannot tell",
+                            f"{x['id']} names no ticket, so the failure it is for cannot be checked (GW-4).",
+                            "su_goodwill_credits"))
+    elif tk is None or tk.get("customer_id") != x["customer_id"]:
+        rows.append(measure("Ticket", "GW-4", "cannot tell",
+                            f"{x['id']} names {x['ticket_id']}, which is not a ticket held for "
+                            f"{customer_name(d, x['customer_id'])}, so the failure cannot be checked (GW-4).",
+                            "su_goodwill_credits"))
+    else:
+        rows.append(measure("Ticket", "GW-4", "within",
+                            f"{x['id']} names {tk['id']}, {tk['subject']}, opened {long_time(tk['opened_at'])} for "
+                            f"{customer_name(d, x['customer_id'])} (GW-4).", "su_goodwill_credits", ticket=tk["id"]))
+    marks = [r["standing"] for r in rows]
+    if "cannot tell" in marks:
+        proposal = GOODWILL_PROPOSALS[0]
+    elif "over the limit" in marks:
+        proposal = GOODWILL_PROPOSALS[1]
+    else:
+        proposal = GOODWILL_PROPOSALS[2]
+    head_sentence = (f"{x['id']}: a goodwill credit of {money_c(amount)} to {customer_name(d, x['customer_id'])} "
+                     f"({x['customer_id']}) for {x['reason']}, proposed by {employee_name(d, x['proposed_by'])} "
+                     f"({x['proposed_by']}) on {long_date(x['proposed_on'])}, naming "
+                     f"{x.get('ticket_id') or 'no ticket'}.")
+    return {"rows": rows, "proposal": proposal, "head_sentence": head_sentence}
+
+
+def find_goodwill(d: dict, ident, today: str) -> dict:
+    x = one(d, "su_goodwill_credits", "goodwill credit", ident)
+    if x["state"] != "proposed":
+        raise HTTPException(409, f"{x['id']} was given on {long_date(x['given_on'])}; only a proposed credit is checked. "
+                                 "Nothing was saved.")
+    return x
+
+
 # ================================================================ registering
 def register(app, ctx: Ctx) -> None:
     period_operations(
@@ -258,6 +367,22 @@ def register(app, ctx: Ctx) -> None:
                    "records show, the rule and a mark (within target, above target, repeat, cannot tell), the proposal "
                    "and a summary. Nothing is sent to a customer or an adviser."),
         decider="The service quality lead decides what to follow up.")
+
+    case_operations(
+        app, ctx, base="/goodwill-credits", param="credit_id", example="GWC-4851", what="goodwill credit",
+        find=find_goodwill, check=goodwill_check, drafts=("drafts_goodwill", "goodwill checks"), name="GoodwillCheck",
+        name_field="check", name_help="The check, as the system names it: Proposer's limit, Customer's 365 days, Reason, Ticket.",
+        marks=GOODWILL_MARKS, proposals=GOODWILL_PROPOSALS,
+        ops=("get_goodwill_credit_check", "list_goodwill_credit_checks", "save_goodwill_credit_check"),
+        read_help=("Read a proposed goodwill credit with every goodwill rule worked out (GW-1 to GW-6): the proposer's limit "
+                   "by their role (a customer service adviser up to and including USD 250.00, a team leader up to and "
+                   "including USD 1,000.00), the customer's goodwill credits given in the 365 days up to the day proposed "
+                   "with this one against USD 1,500.00, the reason against the reasons the rule allows, and the ticket it "
+                   "names. Under added_by_the_company: head_sentence, rule_measures, then proposal_the_rules_give. A credit "
+                   "already given answers 409."),
+        save_help=("Save the check as a draft for the team leader: one row per check with what the records show, the rule "
+                   "and a mark (within, over the limit, cannot tell), the proposal and a summary. Nothing is credited."),
+        decider="The team leader approves a credit within the limits and the customer service lead decides one over a limit.")
 
 
 __all__ = ["register", "read_day", "breach_check", "repeat_check", "BREACH_MARKS", "BREACH_PROPOSALS", "REPEAT_MARKS",

@@ -139,3 +139,63 @@ def test_repeat_analysis_is_saved_as_a_draft_and_changes_nothing(client):
 def test_the_repeat_contact_rules_are_listed(client):
     ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "RPC"})["items"]]
     assert ids == ["RPC-1", "RPC-2", "RPC-3", "RPC-4", "RPC-5", "RPC-6"]
+
+
+# ---------------------------------------------------------------- Goodwill Credit Check
+def goodwill(credit):
+    return "/support/goodwill-credits/%s/check" % credit
+
+
+def test_goodwill_every_check_within(client):
+    a = get(client, goodwill("GWC-4851"))
+    assert marks_of(a) == {"Proposer's limit": "within", "Customer's 365 days": "within", "Reason": "within", "Ticket": "within"}
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the team leader, within the limits"
+
+
+def test_goodwill_over_the_advisers_limit(client):
+    a = get(client, goodwill("GWC-4852"))
+    assert marks_of(a)["Proposer's limit"] == "over the limit"
+    assert "USD 400.00 is USD 150.00 over it" in a["added_by_the_company"]["rule_measures"][0]["sentence"]
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the customer service lead, over the limit"
+
+
+def test_goodwill_365_days_over_and_366_days_not_counted(client):
+    a = get(client, goodwill("GWC-4853"))
+    s = a["added_by_the_company"]["rule_measures"][1]["sentence"]
+    assert marks_of(a)["Customer's 365 days"] == "over the limit"
+    assert "USD 1,600.00, USD 100.00 over the limit" in s and "GWC-4840" in s and "366 days before) is not counted" in s
+
+
+def test_goodwill_both_limits_exactly_are_within(client):
+    a = get(client, goodwill("GWC-4854"))
+    rows = a["added_by_the_company"]["rule_measures"]
+    assert all(r["standing"] == "within" for r in rows)
+    assert "exactly the limit, which is within it" in rows[0]["sentence"] and "USD 1,500.00, against" in rows[1]["sentence"]
+
+
+def test_goodwill_no_ticket_and_a_reason_not_held_cannot_be_told(client):
+    assert marks_of(get(client, goodwill("GWC-4855")))["Ticket"] == "cannot tell"
+    b = get(client, goodwill("GWC-4856"))
+    assert marks_of(b)["Reason"] == "cannot tell"
+    assert b["added_by_the_company"]["proposal_the_rules_give"] == "for the team leader, the missing record first"
+
+
+def test_goodwill_a_credit_given_or_not_held_is_refused(client):
+    assert "only a proposed credit is checked" in get(client, goodwill("GWC-4841"), status=409)["detail"]
+    assert "GWC-4899" in get(client, goodwill("GWC-4899"), status=404)["detail"]
+
+
+def test_goodwill_check_is_saved_as_a_draft_and_changes_nothing(client):
+    before = get(client, goodwill("GWC-4852"))
+    body = {"rows": [{"check": "Proposer's limit", "what_the_records_show": "x", "rule": "GW-1", "mark": "Over the limit"}],
+            "proposal": "Proposal: for the customer service lead, over the limit.", "drafted_by": "t"}
+    saved = client.post("/support/goodwill-credits/GWC-4852/checks", headers=H, json=body).json()
+    assert saved["applied"] is True and saved["draft"]["rows"][0]["mark"] == "over the limit"
+    after = get(client, goodwill("GWC-4852"))
+    assert after["added_by_the_company"] == before["added_by_the_company"] and after["state"] == "proposed"
+    assert client.post("/support/goodwill-credits/GWC-4852/checks", headers=H, json=dict(body, proposal="approve")).status_code == 422
+
+
+def test_the_goodwill_rules_are_listed(client):
+    ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "GW-"})["items"]]
+    assert ids == ["GW-1", "GW-2", "GW-3", "GW-4", "GW-5", "GW-6"]
