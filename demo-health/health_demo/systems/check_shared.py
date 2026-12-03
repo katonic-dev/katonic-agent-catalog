@@ -46,8 +46,10 @@ def _choices(model, name: str) -> tuple:
     return typing.get_args(model.model_fields[name].annotation)
 
 
-def check_models(name: str, marks: tuple, proposals: tuple, item_doc: str, proposal_doc: str, rows_doc: str):
-    """The body of a save: rows, proposal, summary and author, with the check's own marks and proposals."""
+def check_models(name: str, marks: tuple, proposals: tuple, item_doc: str, proposal_doc: str, rows_doc: str,
+                 extra: dict | None = None):
+    """The body of a save: rows, proposal, summary and author, with the check's own marks and proposals, and any extra
+    text field the draft keeps (extra: field name -> description)."""
     row = create_model(
         f"{name}Row", __base__=_CheckRow,
         item=(str, Field(..., min_length=1, description=item_doc)),
@@ -61,7 +63,8 @@ def check_models(name: str, marks: tuple, proposals: tuple, item_doc: str, propo
         proposal=(Literal[proposals], Field(..., description=proposal_doc + " Send the words without the word Proposal "
                                                                             "in front.")),
         summary=(str, Field("", description="The few lines of summary. May be left empty.")),
-        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")))
+        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")),
+        **{k: (str, Field("", description=v)) for k, v in (extra or {}).items()})
     return body
 
 
@@ -108,8 +111,8 @@ def register_check(app, ctx, *, system: str, kind: str, record_set: str, id_fiel
 
     def save(body: body_model, record_id: str = key_p):  # type: ignore[valid-type]
         record = record_or_404(record_id)
-        v = st.add_draft(record, drafts_field, {id_field: record["id"], "rows": [x.model_dump() for x in body.rows],
-                                                "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        v = st.add_draft(record, drafts_field, {id_field: record["id"], **body.model_dump(exclude={"drafted_by"})},
+                         body.drafted_by)
         return {"applied": True, "kind": "draft", id_field: record["id"], "draft": v,
                 "message": f"Version {v['version']} of the {draft_word} is saved on {record['id']} as a draft. {unchanged}"}
 

@@ -21,7 +21,7 @@ from ..seed_access import appointment_of
 from ..seed_common import days_between, long_date, long_time
 from ..seed_inpatient import DESTINATIONS, NEEDS_PROVIDER, SAFEGUARDING_LEAD
 from ..seed_registry import flag_of, name_of, patient_of, practitioner_of
-from . import inpatient_capacity, inpatient_medicines, inpatient_theatre
+from . import inpatient_capacity, inpatient_medicines, inpatient_rota, inpatient_theatre
 from .flow_shared import clean_proposal, flat, join, plural, received_only
 
 KEY = "inpatient"
@@ -370,4 +370,5 @@ def build(ctx: Ctx):
     inpatient_capacity.register(app, ctx)
     inpatient_theatre.register(app, ctx)
     inpatient_medicines.register(app, ctx)
+    inpatient_rota.register(app, ctx)
     return app

@@ -1,6 +1,6 @@
 # Healthcare pack
 
-A starter pack: fifteen agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one invented organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the invented country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
+A starter pack: sixteen agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one invented organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the invented country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
 
 The invented organisation's systems run with their tests in [demo-health](../demo-health/README.md), and the patient and staff guide is in [library/guide](library/guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -11,7 +11,7 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 
 ## Four things to know before you read the tables
 
-- **A starter pack.** Fifteen agents, one proven example of each kind of work a health organisation does, rather than every agent it could use.
+- **A starter pack.** Sixteen agents, one proven example of each kind of work a health organisation does, rather than every agent it could use.
 - **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
 - **The system does the sums.** Weeks waited, days to a breach, lengths of stay, delayed days, the filing limit for an appeal, the duty of candour deadline, audit compliance percentages, case numbers against a minimum, amounts by category: these come from the organisation's systems as figures. The agent's work is the reading.
 - **The systems speak the words of a public standard.** Referrals, appointments, admissions, coverage, claims, claim responses and incidents use the resource names of HL7 FHIR. The invented organisation is not an implementation of it and claims no conformance. The codes are an invented code table; no real code set, drug or device is named.
@@ -29,16 +29,17 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 | 6 | [Outpatient No-Show Review](agents/outpatient-no-show-review/) | For a week of outpatient clinics, lists the patients to rebook and those at the discharge threshold, never a child or a flagged patient | Workflow, scheduled | Work Room, Automations |
 | | **Wards and medicines** | | | |
 | 7 | [Medication Reconciliation Check](agents/medication-reconciliation-check/) | Sets each medicine taken before admission against the current chart and lists the differences for the pharmacist | Workflow, API | Work Room, Automations |
+| 8 | [Rota Gap Review](agents/rota-gap-review/) | For a week's ward rota, lists the unfilled shifts by ward and grade against the staffing establishment | Workflow, scheduled | Work Room, Automations |
 | | **Revenue cycle** | | | |
-| 8 | [Prior Authorisation Check](agents/prior-authorisation-check/) | Checks a planned procedure against the payer's rules: coverage on the date, whether authorisation is needed, the documentation, the units | Workflow, event-triggered | Revenue cycle desk |
-| 9 | [Claim Denial Review](agents/claim-denial-review/) | Sets out each denied claim line against the records, with the filing limit for an appeal the system works out | Workflow, API | Revenue cycle desk |
-| 10 | [Coding Query Review](agents/coding-query-review/) | Sets out where a coder's query to a clinician stands against the documents; it never suggests a code | Workflow, API | Revenue cycle desk |
-| 11 | [Patient Bill Explanation](agents/patient-bill-explanation/) | Explains a bill line by line against the claim response and drafts the letter; the billing team leader approves before it is sent | Workflow, event-triggered, with an approval | Revenue cycle desk |
+| 9 | [Prior Authorisation Check](agents/prior-authorisation-check/) | Checks a planned procedure against the payer's rules: coverage on the date, whether authorisation is needed, the documentation, the units | Workflow, event-triggered | Revenue cycle desk |
+| 10 | [Claim Denial Review](agents/claim-denial-review/) | Sets out each denied claim line against the records, with the filing limit for an appeal the system works out | Workflow, API | Revenue cycle desk |
+| 11 | [Coding Query Review](agents/coding-query-review/) | Sets out where a coder's query to a clinician stands against the documents; it never suggests a code | Workflow, API | Revenue cycle desk |
+| 12 | [Patient Bill Explanation](agents/patient-bill-explanation/) | Explains a bill line by line against the claim response and drafts the letter; the billing team leader approves before it is sent | Workflow, event-triggered, with an approval | Revenue cycle desk |
 | | **Quality and compliance** | | | |
-| 12 | [Incident Report Review](agents/incident-report-review/) | Sets out an incident against the incident framework, with the duty of candour deadline the system works out | Workflow, event-triggered | Quality and compliance desk |
-| 13 | [Clinical Audit Sample Check](agents/clinical-audit-sample-check/) | Checks each sampled record against each audit standard, with the compliance the system works out | Workflow, scheduled | Quality and compliance desk |
-| 14 | [Credentialing and Privileges Check](agents/credentialing-and-privileges-check/) | Checks a privileges request against registration, indemnity, training and case numbers | Workflow, event-triggered | Quality and compliance desk |
-| 15 | [Patient and Staff Guide Q&A](agents/patient-and-staff-guide-qa/) | Answers a question from the numbered sections of the patient and staff guide, with the section cited; never gives clinical advice | Conversational, answering | Chat |
+| 13 | [Incident Report Review](agents/incident-report-review/) | Sets out an incident against the incident framework, with the duty of candour deadline the system works out | Workflow, event-triggered | Quality and compliance desk |
+| 14 | [Clinical Audit Sample Check](agents/clinical-audit-sample-check/) | Checks each sampled record against each audit standard, with the compliance the system works out | Workflow, scheduled | Quality and compliance desk |
+| 15 | [Credentialing and Privileges Check](agents/credentialing-and-privileges-check/) | Checks a privileges request against registration, indemnity, training and case numbers | Workflow, event-triggered | Quality and compliance desk |
+| 16 | [Patient and Staff Guide Q&A](agents/patient-and-staff-guide-qa/) | Answers a question from the numbered sections of the patient and staff guide, with the section cited; never gives clinical advice | Conversational, answering | Chat |
 
 ## The desks
 

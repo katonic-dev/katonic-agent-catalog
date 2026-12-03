@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: week
+      type: text
+      label: Week (any day of it), for example 2026-12-14
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_week
+  title: Find the week
+  kind: code
+  config:
+    language: python
+    code: "# Rota Gap Review, Code step 1: the first day of the one week the message names. The same text as find_week in step.py.\nimport re\nfrom datetime import date, timedelta\n\nISO_DAY = r\"\\b(\\d{4})-(\\d{2})-(\\d{2})\\b\"\nLONG_DAY = r\"(?i)\\b(\\d{1,2}) (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\\d{4})\\b\"\nMONTHS = (\"jan\", \"feb\", \"mar\", \"apr\", \"may\", \"jun\", \"jul\", \"aug\", \"sep\", \"oct\", \"nov\", \"dec\")\nNOTHING = \"Nothing was saved.\"\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef _days(message):\n    \"\"\"Every date the message holds, written 2026-12-14 or 14 Dec 2026, as dates.\"\"\"\n    found = []\n    for y, m, d in re.findall(ISO_DAY, message):\n        try:\n            found.append(date(int(y), int(m), int(d)))\n        except ValueError:\n            pass\n    for d, m, y in re.findall(LONG_DAY, message):\n        try:\n            found.append(date(int(y), MONTHS.index(m[:3].lower()) + 1, int(d)))\n        except ValueError:\n            pass\n    return found\n\n\ndef find_week(message):\n    \"\"\"The first day of the one week the message names, wherever its day stands: alone (2026-12-14 or 14 Dec 2026), in a\n    sentence, after the form's field id (week: 2026-12-14 or week 14 Dec 2026), in the form as JSON ({\"week\":\n    \"2026-12-14\"}), or with the field again after it. Any day of a week names that week, and two days of one week count\n    once. No date, or days of two weeks, stop the run before any read.\"\"\"\n    weeks = []\n    for day in _days(str(message or \"\")):\n        first = (day - timedelta(days=day.weekday())).isoformat()\n        if first not in weeks:\n            weeks.append(first)\n    if not weeks:\n        raise SystemExit(\"The message names no week. Give the week by any of its days, for example 14 Dec 2026. %s\" % NOTHING)\n    if len(weeks) > 1:\n        raise SystemExit(\"The message must name one week, and it names the weeks of %s. %s\" % (_and(weeks), NOTHING))\n    return weeks[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_week(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_rota_gap_review
+  title: Read the week
+  kind: tool
+  config:
+    args: '{"week": "$n_find_the_week.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_rota_gap_review (inpatient connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Rota Gap Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date, timedelta\n\nAUTHOR = \"Rota Gap Review (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMARKS = (\"filled\", \"unfilled\", \"cannot tell\")\nGRADES = (\"registered nurse\", \"healthcare assistant\")\nUNFILLED = \"for the staffing manager, unfilled shifts to cover\"\nSETTLE_FIRST = \"for the staffing manager, a rota to settle first\"\nALL_FILLED = \"for the staffing manager, every shift filled\"\nREAD_KEYS = (\"id\", \"week_starts\", \"week_ends\", \"published_ward_ids\", \"shifts_not_as_establishment\", \"added_by_the_organisation\")\nWORKED_KEYS = (\"heading\", \"week_written_out\", \"rows\", \"standing_by_item\")\nROW_KEYS = (\"item\", \"standing\", \"sentence\", \"source\", \"facts\")\nALL_FILLED_LINE = \"Every shift of the week is filled at every ward and grade, by the system's measure.\"\nDECIDES = {\"unfilled\": \"The staffing manager decides how each unfilled shift is covered.\",\n           \"cannot tell\": \"The ward manager publishes the rota before its shifts can be checked.\"}\nDECIDES_NONE = \"The staffing manager signs off the rota.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _worked(case):\n    return case[\"added_by_the_organisation\"]\n\n\ndef _rows(case):\n    return _worked(case)[\"rows\"]\n\n\ndef _row_faults(case):\n    \"\"\"The rows are each ward at each grade, and each standing is the one its facts give.\"\"\"\n    faults = []\n    wards = []\n    for r in _rows(case):\n        if r[\"facts\"].get(\"ward_id\") not in wards:\n            wards.append(r[\"facts\"].get(\"ward_id\"))\n    want = [(w, g) for w in wards for g in GRADES]\n    if [(r[\"facts\"].get(\"ward_id\"), r[\"facts\"].get(\"grade\")) for r in _rows(case)] != want:\n        return [\"the rows are not each ward at each grade, registered nurses first\"]\n    for r in _rows(case):\n        f = r[\"facts\"]\n        published = f.get(\"ward_id\") in case[\"published_ward_ids\"]\n        if bool(f.get(\"published\")) is not published:\n            faults.append(\"%s says published %s and the week says %s\" % (r[\"item\"], f.get(\"published\"), published))\n            continue\n        for gap in f.get(\"gaps\") or []:\n            if gap[\"short\"] != gap[\"required\"] - gap[\"counted\"] or gap[\"short\"] <= 0:\n                faults.append(\"%s gives %s short on the %s of %s\" % (r[\"item\"], gap[\"short\"], gap[\"shift\"], gap[\"date\"]))\n        wanted = \"cannot tell\" if not published else \"unfilled\" if f.get(\"gaps\") else \"filled\"\n        if r[\"standing\"] != wanted:\n            faults.append(\"%s is %s and its facts give %s\" % (r[\"item\"], r[\"standing\"], wanted))\n    return faults\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read of the rota week, held to the week asked for and to the parts the review is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_organisation\"), dict):\n        raise SystemExit(\"The read of the rota week did not come back as one review read. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names the week of %s and the week that was read is %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = _worked(case)\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    if not worked[\"rows\"]:\n        raise SystemExit(\"The inpatient system gives no ward for the week of %s, so there is nothing to review. %s\"\n                         % (worked[\"week_written_out\"], NOTHING))\n    faults = []\n    for row in worked[\"rows\"]:\n        lacks = [k for k in ROW_KEYS if k not in row] if isinstance(row, dict) else list(ROW_KEYS)\n        if lacks:\n            faults.append(\"a row lacks %s\" % \", \".join(lacks))\n        elif row[\"standing\"] not in MARKS:\n            faults.append('%s has the standing \"%s\", which is not one of: %s' % (row[\"item\"], row[\"standing\"], \", \".join(MARKS)))\n        elif not _plain(row[\"item\"]) or not _plain(row[\"sentence\"]) or not _plain(row[\"source\"]):\n            faults.append(\"a row has no item, sentence or source\")\n    if not faults and worked[\"standing_by_item\"] != {r[\"item\"]: r[\"standing\"] for r in worked[\"rows\"]}:\n        faults.append(\"the standing of each ward and grade is not the standing of its row\")\n    if not faults:\n        faults += _row_faults(case)\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    return case\n\n\ndef _proposal(case):\n    \"\"\"The proposal of the instructions: the first of the three that holds.\"\"\"\n    marks = [r[\"standing\"] for r in _rows(case)]\n    if \"unfilled\" in marks:\n        return UNFILLED\n    if \"cannot tell\" in marks:\n        return SETTLE_FIRST\n    return ALL_FILLED\n\n\ndef review_rows(case):\n    \"\"\"One row for each ward and grade: the ward and grade, the system's sentence whole, its source and its standing.\"\"\"\n    return [{\"item\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"source\": _plain(r[\"source\"]) or \"-\",\n             \"mark\": r[\"standing\"]} for r in _rows(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most three lines; the Saved line follows once the system has said the draft was saved.\"\"\"\n    points = [\"%s, %s: %s\" % (r[\"item\"], r[\"standing\"], r[\"sentence\"]) for r in _rows(case) if r[\"standing\"] != \"filled\"]\n    marks = [r[\"standing\"] for r in _rows(case)]\n    decides = \" \".join(DECIDES[m] for m in (\"unfilled\", \"cannot tell\") if m in marks) or DECIDES_NONE\n    lines = [_worked(case)[\"heading\"], \" \".join(points) if points else ALL_FILLED_LINE, decides]\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_rota_gap_review, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"week\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_rota_gap_review}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_week.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_rota_gap_review
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"week": "$n_build_the_review.json.week", "rows": "$n_build_the_review.json.rows", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "drafted_by": "$n_build_the_review.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_rota_gap_review (inpatient connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Rota Gap Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nfrom datetime import date, timedelta\n\nAUTHOR = \"Rota Gap Review (workflow form)\"\nUNFILLED = \"for the staffing manager, unfilled shifts to cover\"\nSETTLE_FIRST = \"for the staffing manager, a rota to settle first\"\nALL_FILLED = \"for the staffing manager, every shift filled\"\nALL_FILLED_LINE = \"Every shift of the week is filled at every ward and grade, by the system's measure.\"\nDECIDES = {\"unfilled\": \"The staffing manager decides how each unfilled shift is covered.\",\n           \"cannot tell\": \"The ward manager publishes the rota before its shifts can be checked.\"}\nDECIDES_NONE = \"The staffing manager signs off the rota.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _worked(case):\n    return case[\"added_by_the_organisation\"]\n\n\ndef _rows(case):\n    return _worked(case)[\"rows\"]\n\n\ndef _proposal(case):\n    \"\"\"The proposal of the instructions: the first of the three that holds.\"\"\"\n    marks = [r[\"standing\"] for r in _rows(case)]\n    if \"unfilled\" in marks:\n        return UNFILLED\n    if \"cannot tell\" in marks:\n        return SETTLE_FIRST\n    return ALL_FILLED\n\n\ndef review_rows(case):\n    \"\"\"One row for each ward and grade: the ward and grade, the system's sentence whole, its source and its standing.\"\"\"\n    return [{\"item\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"source\": _plain(r[\"source\"]) or \"-\",\n             \"mark\": r[\"standing\"]} for r in _rows(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most three lines; the Saved line follows once the system has said the draft was saved.\"\"\"\n    points = [\"%s, %s: %s\" % (r[\"item\"], r[\"standing\"], r[\"sentence\"]) for r in _rows(case) if r[\"standing\"] != \"filled\"]\n    marks = [r[\"standing\"] for r in _rows(case)]\n    decides = \" \".join(DECIDES[m] for m in (\"unfilled\", \"cannot tell\") if m in marks) or DECIDES_NONE\n    lines = [_worked(case)[\"heading\"], \" \".join(points) if points else ALL_FILLED_LINE, decides]\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_rota_gap_review, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"week\": case[\"id\"], \"rows\": review_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The inpatient system did not say that the rota gap review of the week of %s was saved. No reply was \"\n                         \"written. %s\" % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"drafted_by\", \"week\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR \\\n            or draft.get(\"week\", case[\"id\"]) != case[\"id\"]:\n        raise SystemExit(\"The saved rota gap review of the week of %s, version %s, does not hold the review that was built. No \"\n                         \"reply was written. Read the reviews saved on the week before relying on any of them.\"\n                         % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the rota gap review is saved as a draft. The rota is unchanged.\" % draft[\"version\"],\n        \"\", \"Draft rota gap review. For the staffing manager. Not issued.\", \"\",\n        \"| # | Ward and grade | What the records show | Source | Mark |\",\n        \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"item\"], r[\"what_the_records_show\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_rota_gap_review}}\nsaved = {{n_save_rota_gap_review}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_week
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_week
+  target: n_get_rota_gap_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_rota_gap_review
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_rota_gap_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_rota_gap_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
