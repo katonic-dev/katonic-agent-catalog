@@ -2,6 +2,9 @@
 
 - Service Level Breach Review: the end-of-day queues of five days, each holding the tickets QTK-47xx open at the close of
   that day with their team, priority, opening time and first response, and the rules SLB-1 to SLB-6.
+- Repeat Contact Analysis: the contact log CLG-48xx of the four months before the company's month, each contact with its
+  customer, channel, time, the matter it was about (CMR-48xx) and the reason recorded when the customer came back, and the
+  rules RPC-1 to RPC-6.
 
 Every date and time is built from the company date with at(today, days_ago, "HH:MM"); nothing here is a fixed date. No
 record of this group is a ticket of su_tickets, so no count, load or list of the other parts changes.
@@ -9,7 +12,7 @@ record of this group is a ticket of su_tickets, so no count, load or list of the
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from .seed_common import at, d_ago
 
@@ -27,6 +30,20 @@ RULE_TEXT = {
     "SLB-6": "One row for each ticket of the queue, in the order of the ticket ids. A ticket is marked by the worse of its "
              "two targets: breached, then about to breach, then within.",
 }
+
+RULE_TEXT.update({
+    "RPC-1": "The analysis reads every contact the service desk logged in the month named (calls, emails, chats and web "
+             "forms), once the month has ended.",
+    "RPC-2": "A contact is a repeat when the same customer made an earlier contact on the same matter within the 7 calendar "
+             "days before it, 7 days included. A contact 8 or more days after the one before on the matter is not a repeat.",
+    "RPC-3": "The reason a customer came back is the reason the adviser recorded on the repeat contact. Where none is "
+             "recorded, the row says so.",
+    "RPC-4": "The repeat rate is the repeat contacts as a share of all the contacts of the month, as a percentage to one "
+             "decimal, rounded half up. The target is 10.0% or less: a rate exactly at 10.0% is within it.",
+    "RPC-5": "A contact with no matter recorded cannot be matched to another, so it cannot be told whether it is a repeat.",
+    "RPC-6": "The rows go in this order: the month's repeat rate; each customer and matter with a repeat, in the order of "
+             "its first contact; each contact with no matter.",
+})
 
 # day of the queue (days before the company date) -> its tickets:
 # (ticket, customer, team, priority, opened (days before, clock), first response (days before, clock) or None)
@@ -58,17 +75,78 @@ def queues(today: date) -> dict:
     return {"su_queue_days": out}
 
 
+# months before the company's month -> its contacts:
+# (contact, customer, channel, day of the month, clock, matter or None, what the matter is about, reason recorded or None)
+CONTACTS = {
+    4: [("CLG-4801", "CUS-601", "call", 2, "09:00", "CMR-4801", "a short delivery", None),
+        ("CLG-4802", "CUS-602", "email", 3, "11:15", "CMR-4802", "a copy invoice", None),
+        ("CLG-4803", "CUS-603", "chat", 6, "14:30", "CMR-4803", "a delivery slot", None),
+        ("CLG-4804", "CUS-601", "call", 10, "09:30", "CMR-4801", "a short delivery", "no update given"),
+        ("CLG-4805", "CUS-605", "web form", 14, "08:45", "CMR-4805", "a returns label", None),
+        ("CLG-4806", "CUS-606", "call", 20, "16:00", "CMR-4806", "a maintenance visit date", None),
+        ("CLG-4807", "CUS-608", "email", 23, "10:10", "CMR-4807", "a statement", None),
+        ("CLG-4808", "CUS-609", "chat", 28, "13:20", "CMR-4808", "a price on a quote", None)],
+    3: [("CLG-4811", "CUS-602", "call", 1, "09:00", "CMR-4811", "a delivery address", None),
+        ("CLG-4812", "CUS-603", "email", 3, "10:30", "CMR-4812", "a credit note", None),
+        ("CLG-4813", "CUS-611", "call", 5, "10:00", "CMR-4813", "a part delivery not completed", None),
+        ("CLG-4814", "CUS-605", "chat", 7, "15:45", "CMR-4814", "a warranty registration", None),
+        ("CLG-4815", "CUS-606", "web form", 9, "08:30", "CMR-4815", "an installation booking", None),
+        ("CLG-4816", "CUS-611", "email", 12, "11:00", "CMR-4813", "a part delivery not completed",
+         "a promised call back was not made"),
+        ("CLG-4817", "CUS-615", "call", 18, "14:00", "CMR-4817", "a damaged pallet", None),
+        ("CLG-4818", "CUS-616", "email", 21, "09:40", "CMR-4818", "an account opening", None),
+        ("CLG-4819", "CUS-617", "chat", 25, "12:00", "CMR-4819", "a delivery note", None),
+        ("CLG-4820", "CUS-620", "call", 28, "16:30", "CMR-4820", "a returns collection", None)],
+    2: [("CLG-4821", "CUS-616", "call", 2, "09:15", "CMR-4821", "a leaking valve after a visit", None),
+        ("CLG-4822", "CUS-616", "call", 4, "10:00", "CMR-4821", "a leaking valve after a visit", "no update given"),
+        ("CLG-4823", "CUS-601", "email", 7, "11:30", "CMR-4823", "a missing delivery note", None),
+        ("CLG-4824", "CUS-616", "chat", 9, "14:45", "CMR-4821", "a leaking valve after a visit", "the fix did not work"),
+        ("CLG-4825", "CUS-617", "call", 15, "08:50", "CMR-4825", "a refund not received", None),
+        ("CLG-4826", "CUS-617", "email", 16, "13:10", "CMR-4825", "a refund not received", None),
+        ("CLG-4827", "CUS-603", "web form", 19, "10:00", "CMR-4827", "a trade account limit", None),
+        ("CLG-4828", "CUS-605", "call", 22, "15:20", "CMR-4828", "a collection time", None),
+        ("CLG-4829", "CUS-608", "email", 26, "09:05", "CMR-4829", "an invoice query", None),
+        ("CLG-4830", "CUS-609", "chat", 27, "12:40", "CMR-4830", "a price list", None)],
+    1: [("CLG-4831", "CUS-602", "call", 2, "09:20", "CMR-4831", "a delivery time", None),
+        ("CLG-4832", "CUS-604", "email", 6, "10:45", "CMR-4832", "a site survey", None),
+        ("CLG-4833", "CUS-606", "chat", 9, "13:00", None, None, None),
+        ("CLG-4834", "CUS-611", "call", 13, "11:10", "CMR-4834", "a commissioning certificate", None),
+        ("CLG-4835", "CUS-615", "web form", 17, "08:15", "CMR-4835", "a returns label", None),
+        ("CLG-4836", "CUS-618", "email", 21, "14:25", "CMR-4836", "a statement", None),
+        ("CLG-4837", "CUS-620", "call", 24, "16:40", "CMR-4837", "a delivery slot", None),
+        ("CLG-4838", "CUS-601", "chat", 28, "10:30", "CMR-4838", "a price on a quote", None)],
+}
+
+
+def month_back(today: date, back: int) -> tuple[int, int]:
+    """The year and month that are back months before the company's month."""
+    n = today.year * 12 + today.month - 1 - back
+    return n // 12, n % 12 + 1
+
+
+def contact_log(today: date) -> dict:
+    out = {}
+    for back, lines in CONTACTS.items():
+        y, m = month_back(today, back)
+        for cid, cus, channel, day, clock, matter, about, reason in lines:
+            hour, minute = clock.split(":")
+            out[cid] = {"id": cid, "customer_id": cus, "channel": channel,
+                        "at": datetime(y, m, day, int(hour), int(minute)).isoformat(timespec="minutes"),
+                        "matter": matter, "matter_about": about, "reason_recorded": reason}
+    return {"su_contact_log": out}
+
+
 def rules() -> dict:
     return {"su_rules": {rid: {"id": rid, "text": text} for rid, text in RULE_TEXT.items()}}
 
 
 def build_service(today: date) -> dict:
-    out = {**queues(today), **rules(), "su_breach_reviews": {}}
+    out = {**queues(today), **contact_log(today), **rules(), "su_breach_reviews": {}, "su_repeat_analyses": {}}
     return out
 
 
 def counts(d: dict) -> dict:
-    return {"end-of-day queues": len(d.get("su_queue_days", {}))}
+    return {"end-of-day queues": len(d.get("su_queue_days", {})), "contacts logged": len(d.get("su_contact_log", {}))}
 
 
 EVENTS: dict = {}

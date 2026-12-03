@@ -1,0 +1,43 @@
+# Repeat Contact Analysis, Code step 1: the one month in the message and the form. The same text as find_month in step.py.
+import re
+
+AUTHOR = "Repeat Contact Analysis (workflow form)"
+NOTHING = "Nothing was analysed or saved."
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+ISO_MONTH = r"\b(\d{4})-(\d{2})\b(?!-\d)"
+LONG_MONTH = r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*,?\s+(\d{4})\b"
+MARKS = ("within target", "above target", "repeat", "cannot tell")
+PROPOSALS = (("cannot tell", "for the service quality lead, the contacts with no matter first"),
+             ("above target", "for the service quality lead, the repeat rate above target first"),
+             ("repeat", "for the service quality lead, the repeat contacts to review"),
+             (None, "for the service quality lead, no repeat contact in the month"))
+SHOWN = ("above target", "repeat", "cannot tell")
+ALL_CLEAR = "No customer came back on the same matter within 7 days, and the repeat rate is within its target."
+ASKED_KEY = "id"
+SAVE_KEY = "month"
+READ_KEYS = ("id", "read", "added_by_the_company")
+WORKED_KEYS = ("head_sentence", "rule_measures", "proposal_the_rules_give")
+ROW_KEY = "item"
+DECIDES = "The service quality lead decides what to follow up; nothing was sent to a customer or an adviser."
+HEADING = "Draft repeat contact analysis. For the service quality lead. Nothing sent."
+COLUMNS = "| # | Item | What the records show | Rule | Mark |"
+SAVED = "Saved: version %s of the repeat contact analysis is saved as a draft. Nothing was sent."
+
+
+def find_month(message):
+    """The one month the message names, as 2026-10. The month is taken from anywhere in the message, written as 2026-10
+    or as October 2026 (or Oct 2026), so the bare month, a sentence that holds it, "month: October 2026",
+    "month 2026-10" and the form as JSON text all give it. No month, or two different months, stops the run."""
+    text = str(message or "")
+    found = set("%s-%s" % m for m in re.findall(ISO_MONTH, text))
+    for mon, y in re.findall(LONG_MONTH, text, flags=re.I):
+        found.add("%s-%02d" % (y, MONTHS.index(mon[:3].lower()) + 1))
+    if len(found) != 1:
+        raise SystemExit("The message must name one month, for example October 2026. It names %s. %s"
+                         % (", ".join(sorted(found)) if found else "none", NOTHING))
+    return found.pop()
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.month: read both.
+message = r'''$trigger.message $trigger.month'''
+print(find_month(message), end="")

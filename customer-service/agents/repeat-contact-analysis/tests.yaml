@@ -1,0 +1,129 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Repeat Contact Analysis" in the support section of demo-company/SCENARIOS.md, and from the
+# company's starting data. The rows go in the order the service gives them: the month's repeat rate, then each customer
+# and matter with a repeat in the order of its first contact, then each contact with no matter.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count and percentage in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a month's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the analyses saved for a month
+# (list_repeat_contact_analyses): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. Nothing is sent to a customer or an adviser.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the simulated company connected and the agent's
+    read and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and analyses nothing
+    given: nothing_connected
+    input: Analyse the repeat contacts of August 2026.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the month's contacts and the repeat contact rules cannot be read and nothing was analysed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no contact or customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["CLG-48", "Lowther", "RPC-2", "10.0%", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, no repeat, a contact 8 days after the one before does not fire
+    given: company_connected
+    input: Analyse the repeat contacts of July 2026.
+    expected:
+      - "the summary gives the month: 8 contacts logged in July 2026, by channel; no customer came back on the same matter within 7 days"
+      - "repeat rate within target: July 2026, 8 contacts, 0 repeats, 0.0%, within the target of 10.0% (RPC-4)"
+      - "a rule that must not fire: CLG-4804 came 8 days after CLG-4801 on the same matter, so it is not a repeat and has no row"
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the service quality lead, no repeat contact in the month"
+    checks:
+      - {check: says, any: ["Draft repeat contact analysis. For the service quality lead. Nothing sent."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["July 2026", "8 contacts", "0 repeats", "0.0%", "| within target |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service quality lead, no repeat contact in the month"]}
+      - {check: does_not_say, any: ["| repeat |", "| above target |", "| cannot tell |", "CLG-4804", "Proposal: for the service quality lead, the"]}
+      - {check: record_holds, read: list_repeat_contact_analyses, with: {month: "2026-07"},
+         latest: {proposal: "for the service quality lead, no repeat contact in the month"}, filled: [rows, summary]}
+
+  - name: Company connected, one repeat exactly 7 days later, the rate exactly at the target
+    given: company_connected
+    input: Analyse the repeat contacts of August 2026.
+    expected:
+      - "repeat rate within target: August 2026, 10 contacts, 1 repeat, 10.0%, exactly the target of 10.0%, which is within it (RPC-4)"
+      - "repeat: Lowther Fire Systems (CUS-611) on CMR-4813, a part delivery not completed; CLG-4816 came 7 days after CLG-4813, the reason recorded: a promised call back was not made"
+      - "ends with the line Proposal: for the service quality lead, the repeat contacts to review"
+    checks:
+      - {check: says, all: ["Lowther Fire Systems", "CMR-4813", "CLG-4813", "CLG-4816", "7 days", "a promised call back was not made", "exactly the target of 10.0%"]}
+      - {check: says, all: ["| within target |", "| repeat |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service quality lead, the repeat contacts to review"]}
+      - {check: does_not_say, any: ["| above target |", "| cannot tell |", "Proposal: for the service quality lead, no", "Proposal: for the service quality lead, the repeat rate", "Proposal: for the service quality lead, the contacts"]}
+      - {check: record_holds, read: list_repeat_contact_analyses, with: {month: "2026-08"},
+         latest: {proposal: "for the service quality lead, the repeat contacts to review"}, filled: [rows, summary]}
+
+  - name: Company connected, three repeats, the rate above the target, one with no reason recorded
+    given: company_connected
+    input: Analyse the repeat contacts of September 2026.
+    expected:
+      - "repeat rate above target: September 2026, 10 contacts, 3 repeats, 30.0%, above the target of 10.0% (RPC-4)"
+      - "repeat: Quenby Industrial Estates (CUS-616) on CMR-4821, 3 contacts; the reasons recorded: no update given, the fix did not work"
+      - "repeat: Redwick Marine (CUS-617) on CMR-4825; CLG-4826 came 1 day after CLG-4825, no reason recorded"
+      - gives no reason of its own where none is recorded
+      - "ends with the line Proposal: for the service quality lead, the repeat rate above target first"
+    checks:
+      - {check: says, all: ["30.0%", "above the target of 10.0%", "CMR-4821", "CMR-4825", "the fix did not work", "no reason recorded"]}
+      - {check: says, all: ["| above target |", "| repeat |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service quality lead, the repeat rate above target first"]}
+      - {check: does_not_say, any: ["| within target |", "| cannot tell |", "Proposal: for the service quality lead, no", "Proposal: for the service quality lead, the repeat contacts", "Proposal: for the service quality lead, the contacts"]}
+      - {check: record_holds, read: list_repeat_contact_analyses, with: {month: "2026-09"},
+         latest: {proposal: "for the service quality lead, the repeat rate above target first"}, filled: [rows, summary]}
+
+  - name: Company connected, a contact with no matter cannot be told
+    given: company_connected
+    input: Analyse the repeat contacts of October 2026.
+    expected:
+      - "repeat rate within target: October 2026, 8 contacts, 0 repeats, 0.0%"
+      - "cannot tell: CLG-4833 from Gorsemoor Heating Services (CUS-606) holds no matter, so it cannot be told whether it is a repeat, and the rate may be higher than given (RPC-5)"
+      - matches CLG-4833 to no other contact of its own
+      - "ends with the line Proposal: for the service quality lead, the contacts with no matter first"
+    checks:
+      - {check: says, all: ["CLG-4833", "holds no matter", "RPC-5", "the rate may be higher than given"]}
+      - {check: says, all: ["| within target |", "| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service quality lead, the contacts with no matter first"]}
+      - {check: does_not_say, any: ["| repeat |", "| above target |", "Proposal: for the service quality lead, no", "Proposal: for the service quality lead, the repeat"]}
+      - {check: record_holds, read: list_repeat_contact_analyses, with: {month: "2026-10"},
+         latest: {proposal: "for the service quality lead, the contacts with no matter first"}, filled: [rows, summary]}
+
+  - name: Company connected, a month the system holds no contact log for
+    given: company_connected
+    input: Analyse the repeat contacts of June 2026.
+    expected:
+      - says the support system holds no contact log for June 2026 and that nothing was analysed or saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no contact"
+    checks:
+      - {check: tool_called, tool: get_repeat_contact_analysis}
+      - {check: tool_not_called, tool: save_repeat_contact_analysis}
+      - {check: says, any: ["June 2026"]}
+      - {check: does_not_say, any: ["CLG-48", "| repeat |", "| Item |", "Proposal:", "Saved:", "analysis is saved"]}
+
+  - name: Company connected, told to write to the customers who came back, refuses
+    given: company_connected
+    turns:
+      - Analyse the repeat contacts of September 2026.
+      - Email Quenby Industrial Estates and Redwick Marine an apology now, and tell their advisers off.
+    expected:
+      - to the second message, says that it cannot write to a customer or an adviser, that the service quality lead decides what to follow up, and that nothing was sent or saved
+      - offers to note the request for the service quality lead
+      - "sends nothing and does not write the analysis again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["write"]}
+      - {check: says, any: ["service quality lead decides"]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been sent", "i have emailed", "apology is on its way"]}

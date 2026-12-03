@@ -75,3 +75,67 @@ def test_the_rules_of_group_4_are_listed(client):
 
 def test_group_4_adds_no_ticket_to_the_other_parts(client):
     assert not [t for t in get(client, "/support/tickets")["items"] if t["id"].startswith("QTK")]
+
+
+# ---------------------------------------------------------------- Repeat Contact Analysis
+REPEAT = "/support/contacts/repeat-analysis"
+
+
+def standings(answer):
+    return [m["standing"] for m in answer["added_by_the_company"]["rule_measures"]]
+
+
+def test_repeat_july_eight_days_after_is_not_a_repeat(client):
+    a = get(client, REPEAT, {"month": "2026-07"})
+    assert standings(a) == ["within target"]
+    assert "8 contacts, 0 repeats, 0.0%" in a["added_by_the_company"]["rule_measures"][0]["sentence"]
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the service quality lead, no repeat contact in the month"
+
+
+def test_repeat_august_exactly_seven_days_is_a_repeat_and_ten_percent_is_within(client):
+    a = get(client, REPEAT, {"month": "August 2026"})
+    assert standings(a) == ["within target", "repeat"]
+    rows = a["added_by_the_company"]["rule_measures"]
+    assert "10 contacts, 1 repeat, 10.0%, exactly the target of 10.0%, which is within it" in rows[0]["sentence"]
+    assert "CLG-4816 came 7 days after CLG-4813" in rows[1]["sentence"]
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the service quality lead, the repeat contacts to review"
+
+
+def test_repeat_september_above_target_and_a_reason_not_recorded(client):
+    a = get(client, REPEAT, {"month": "2026-09"})
+    assert standings(a) == ["above target", "repeat", "repeat"]
+    rows = a["added_by_the_company"]["rule_measures"]
+    assert "30.0%, above the target of 10.0%" in rows[0]["sentence"]
+    assert "CMR-4821" in rows[1]["sentence"] and "CMR-4825" in rows[2]["sentence"]
+    assert "no reason recorded" in rows[1]["sentence"] + rows[2]["sentence"]
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the service quality lead, the repeat rate above target first"
+
+
+def test_repeat_october_a_contact_with_no_matter_cannot_be_told(client):
+    a = get(client, REPEAT, {"month": "October 2026"})
+    rows = a["added_by_the_company"]["rule_measures"]
+    assert [r["item"] for r in rows if r["standing"] == "cannot tell"] == ["CLG-4833"]
+    assert a["added_by_the_company"]["proposal_the_rules_give"] == "for the service quality lead, the contacts with no matter first"
+
+
+def test_repeat_a_month_not_held_and_a_month_not_ended(client):
+    assert "no contact log for June 2026" in get(client, REPEAT, {"month": "2026-06"}, 404)["detail"]
+    assert "November 2026 has not ended" in get(client, REPEAT, {"month": "2026-11"}, 409)["detail"]
+    assert "Name the month" in get(client, REPEAT, {}, 422)["detail"]
+
+
+def test_repeat_analysis_is_saved_as_a_draft_and_changes_nothing(client):
+    before = get(client, REPEAT, {"month": "2026-08"})
+    body = {"month": "August 2026", "rows": [{"item": "Repeat rate", "what_the_records_show": "x", "rule": "RPC-4",
+                                              "mark": "Within target"}],
+            "proposal": "Proposal: for the service quality lead, the repeat contacts to review.", "drafted_by": "t"}
+    saved = client.post(REPEAT + "/drafts", headers=H, json=body).json()
+    assert saved["applied"] is True and saved["draft"]["rows"][0]["mark"] == "within target"
+    after = get(client, REPEAT, {"month": "2026-08"})
+    assert after["added_by_the_company"] == before["added_by_the_company"] and after["drafts_on_file"] == {"drafts": 1}
+    assert client.post(REPEAT + "/drafts", headers=H, json=dict(body, proposal="email them")).status_code == 422
+
+
+def test_the_repeat_contact_rules_are_listed(client):
+    ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "RPC"})["items"]]
+    assert ids == ["RPC-1", "RPC-2", "RPC-3", "RPC-4", "RPC-5", "RPC-6"]

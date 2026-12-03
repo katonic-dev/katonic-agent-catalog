@@ -1,0 +1,48 @@
+id: repeat-contact-analysis
+name: Repeat Contact Analysis
+pack: customer-service
+area: Quality and knowledge
+summary: >
+  For one month that has ended, reads every contact the service desk logged and
+  sets out, as the support system works them out, the customers who came back
+  on the same matter within 7 days with each contact and the reason the adviser
+  recorded, and the month's repeat rate against its target. A contact with no
+  matter cannot be told. It writes to no customer and no adviser: the service
+  quality lead decides what to follow up.
+
+type: workflow
+form: acting
+started_by: The service quality lead, with the month to analyse
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the month and reads the reply.
+# One read gives the whole case: under what the company worked out, the
+# month's repeat rate, each customer and matter with a repeat, and each
+# contact with no matter, each with a standing and a sentence, then the
+# proposal the rules give. So the agent holds no other operation.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a month's contacts with every repeat contact rule worked out, and to save a draft analysis
+    operations:
+      - get_repeat_contact_analysis
+      - save_repeat_contact_analysis
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The service quality lead decides what to follow up for each customer who came back and for a repeat rate above its target. The agent writes to no customer and no adviser.
+  - A contact with no matter recorded cannot be matched. The agent says it cannot be told and matches it to no other contact of its own; the service quality lead has the matter recorded.
+  - Where no reason is recorded on a repeat contact, the agent says so and gives no reason of its own.
+
+# Saving an analysis is a draft kept with its author, a time and a version
+# number. It sends nothing and changes no contact.
+changes:
+  - {tool: save_repeat_contact_analysis, waits_for_approval: false}
