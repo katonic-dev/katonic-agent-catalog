@@ -1,0 +1,55 @@
+# The steps of the Leaver Access and Asset Checklist workflow, for tools/make_workflow_files.py, which writes from them and from
+# it/agents/leaver-access-and-asset-checklist/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Leaver Access and Asset Checklist
+connection: identity
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_leaver_record
+  kind: code
+  title: Find the leaver record
+  file: code-step-1-find-the-leaver-record.py.txt
+  does: the one leaver record id the message names
+  runs:
+  - find_leaver_record
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_leaver_record(message), end="")
+- id: n_get_leaver_record_review
+  kind: tool
+  title: Read the leaver record
+  args:
+    leaver_record_id: $n_find_the_leaver_record.result
+- id: n_build_the_checklist
+  kind: code
+  title: Build the checklist
+  file: code-step-2-build-the-checklist.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_leaver_record_review}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_leaver_record.result"))), end="")
+- id: n_save_leaver_checklist
+  kind: tool
+  title: Save the draft
+  args:
+    leaver_record_id: $n_build_the_checklist.json.leaver_record_id
+    rows: $n_build_the_checklist.json.rows
+    proposal: $n_build_the_checklist.json.proposal
+    summary: $n_build_the_checklist.json.summary
+    drafted_by: $n_build_the_checklist.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_leaver_record_review}}
+    saved = {{n_save_leaver_checklist}}
+    print(render_reply(case, saved), end="")
