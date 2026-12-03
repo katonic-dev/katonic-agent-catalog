@@ -1,0 +1,51 @@
+id: training-compliance-check
+name: Training Compliance Check
+pack: hr
+area: People records
+summary: >
+  For a month, reads every mandatory training record against the training rules
+  TC-1 to TC-4 and lists each course that is overdue and each that falls due in
+  the month, with the due date the system works out from the latest completion
+  and the course's renewal period. A record with no completion, or a course with
+  no renewal period, is named as one that cannot be told, and a note withheld as
+  holding personal details takes a row of its own. It prepares the list for the
+  line managers and the HR officer. It books no course and changes no record.
+
+type: workflow
+form: scheduled
+started_by: A clock on the 25th of each month at 08:00, for the month after, or the HR officer or a line manager
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's trigger sends one message with the month, or with one employee's
+# id, and reads the reply. One read gives the whole month: each mandatory training
+# record with the employee from the register, the course and its renewal period,
+# every completion recorded and any booking, the count of notes withheld, and
+# under what the company worked out one row for each finding with a standing and
+# a sentence, the summary and the proposal the rules give. So the agent reads no
+# single record or rule apart.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a month of mandatory training records with every training rule worked out, and to save a draft check
+    operations:
+      - get_training_compliance
+      - save_training_compliance
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The line manager books each course that is overdue or falls due, and the employee completes it. The agent books nothing.
+  - The HR officer completes a record the system cannot tell a due date for. The agent makes up no date and no renewal period.
+  - A note withheld as holding personal details is a personal data point in a row of its own. The agent never says or guesses what it holds, and uses, guesses and gives no protected trait.
+
+# Saving a check is a draft kept for the month with its author, a time and a
+# version number. It books no course and changes no record.
+changes:
+  - {tool: save_training_compliance, waits_for_approval: false}

@@ -1,0 +1,49 @@
+id: customs-hold-summary
+name: Customs Hold Summary
+pack: logistics
+area: Customs and trade
+summary: >
+  For a customer of the customs broker, reads the shipments customs holds
+  and drafts the summary the customer is sent: each hold by reason and age
+  under the hold rules HS-1 to HS-6, the open holds by reason with the
+  oldest of each, and the holds open more than 10 days named first, each
+  with the sentence of the operator's customs system. It prepares the
+  summary for the customer service officer. It sends nothing to the
+  customer, releases no hold, files no document and pays no duty.
+
+type: workflow
+form: api
+started_by: A customer asking about its held shipments, handed to the desk, or the customer service officer
+
+meets_people_through: application
+application: Customs and trade desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the workflow's trigger, sends one message with the hold account's id and reads the
+# reply. One read gives the whole case with every rule measured, so the agent holds no other read and does not read
+# the rules apart.
+needs:
+  - id: customs-system
+    kind: api
+    required: true
+    label: The operator's customs system, to read a customer's customs holds with every rule measured, and to save a draft customs hold summary
+    operations:
+      - get_customs_hold_summary
+      - save_customs_hold_summary
+
+demo_port_systems: [customs]
+
+stops_for_a_person:
+  - The customer service officer decides what is sent to the customer and when. The agent sends nothing, releases no hold, files no document and pays no duty.
+  - A hold open more than 10 days is named first, in a row of its own.
+  - Where the records give no answer, such as a hold with no reason recorded, the agent says it cannot tell and the customer service officer completes the record before anything is sent.
+  - Where the rules hold nothing for the case, such as a reason not on the customs list, the agent says the rules are silent and the customer service officer decides.
+  - The agent judges no person and names no cause the records do not show.
+
+# Saving a customs hold summary is a draft kept with its author, a time and a version
+# number. Nothing was sent to the customer and no hold was released.
+changes:
+  - {tool: save_customs_hold_summary, waits_for_approval: false}

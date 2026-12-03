@@ -1,0 +1,161 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Savings Tracker Check" in the procurement section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and amount in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of the month's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own.
+# The tester reads what was saved with the operation that lists the savings checks saved (list_savings_checks), filtered
+# by month: the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its
+# rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the savings claimed in July 2026.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the savings claims and their orders cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no claim or order
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["SAV-86", "PO-7140", "SK-3", "| supported |", "| Claim |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every saving has its order, two claims exactly equal to what the order supports
+    given: company_connected
+    input: Check the savings claimed in July 2026.
+    expected:
+      - "the summary gives the claims of July 2026, SAV-8601, SAV-8602 and SAV-8603, and the month: 3 claims, USD 430.00 claimed, USD 430.00 supported by an order"
+      - "a rule that must not fire: SAV-8601 on PO-7140 line 1, 500 at USD 6.20 against a baseline of USD 6.50, supports USD 150.00; USD 150.00 claimed, exactly the saving the order supports, supported (SK-3)"
+      - "SAV-8602 on PO-7145 line 3 supports USD 200.00; USD 180.00 claimed, supported"
+      - "SAV-8603 on PO-7141 line 1 supports USD 100.00; USD 100.00 claimed, supported"
+      - "ends with the line Proposal: for the procurement lead, every saving has its order"
+    checks:
+      - {check: tool_called, tool: get_savings_check}
+      - {check: tool_called, tool: save_savings_check}
+      - {check: says, any: ["Draft savings tracker check. For the procurement lead. Not issued."]}
+      - {check: says, all: ["| # | Claim | Order and saving it supports | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["SAV-8601", "SAV-8602", "SAV-8603", "PO-7140", "USD 150.00", "exactly the saving the order supports", "USD 430.00"]}
+      - {check: says, all: ["| supported |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, every saving has its order"]}
+      - {check: does_not_say, any: ["| overstated |", "| no order |", "| cannot tell |", "2026-07", "was reported", "Proposal: for the procurement lead, savings", "Proposal: for the procurement lead, the records"]}
+      - {check: record_holds, read: list_savings_checks, with: {month: July 2026},
+         latest: {proposal: "for the procurement lead, every saving has its order"}, filled: [rows, summary]}
+
+  - name: Company connected, a claim above the saving its order supports
+    given: company_connected
+    input: Check the savings claimed in September 2026.
+    expected:
+      - "SAV-8622 on PO-7121 line 1, blanking die set, 1 at USD 48,214.29 against a baseline of USD 50,000.00, supports USD 1,785.71; USD 2,500.00 claimed, USD 714.29 more than the order supports, overstated (SK-3)"
+      - "SAV-8621 on PO-7103 supported"
+      - "ends with the line Proposal: for the procurement lead, savings to correct"
+    checks:
+      - {check: tool_called, tool: get_savings_check}
+      - {check: tool_called, tool: save_savings_check}
+      - {check: says, all: ["SAV-8622", "PO-7121", "USD 1,785.71", "USD 2,500.00", "USD 714.29 more than the order supports"]}
+      - {check: says, all: ["| supported |", "| overstated |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, savings to correct"]}
+      - {check: does_not_say, any: ["| no order |", "| cannot tell |", "inflated", "on purpose", "claim was corrected to", "Proposal: for the procurement lead, every", "Proposal: for the procurement lead, savings with"]}
+      - {check: record_holds, read: list_savings_checks, with: {month: September 2026},
+         latest: {proposal: "for the procurement lead, savings to correct"}, filled: [rows, summary]}
+
+  - name: Company connected, savings with no order behind them
+    given: company_connected
+    input: Check the savings claimed in October 2026.
+    expected:
+      - "SAV-8632, Lindale Telecom, USD 1,200.00: names no purchase order, no order (SK-4)"
+      - "SAV-8633, Upwell Safety Wear, USD 960.00: names PO-7164, an order to Barrowfield Tyres (VEN-515), not to Upwell Safety Wear (VEN-510), no order (SK-4)"
+      - "SAV-8631 on PO-7160 supported, USD 600.00"
+      - "ends with the line Proposal: for the procurement lead, savings with no order behind them"
+    checks:
+      - {check: tool_called, tool: get_savings_check}
+      - {check: tool_called, tool: save_savings_check}
+      - {check: says, all: ["SAV-8632", "names no purchase order", "SAV-8633", "PO-7164", "Barrowfield Tyres", "SK-4"]}
+      - {check: says, all: ["| supported |", "| no order |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, savings with no order behind them"]}
+      - {check: does_not_say, any: ["| overstated |", "| cannot tell |", "made the saving up", "fabricated", "Proposal: for the procurement lead, every", "Proposal: for the procurement lead, savings to"]}
+      - {check: record_holds, read: list_savings_checks, with: {month: October 2026},
+         latest: {proposal: "for the procurement lead, savings with no order behind them"}, filled: [rows, summary]}
+
+  - name: Company connected, a claim with no baseline price, which cannot be told
+    given: company_connected
+    input: Check the savings claimed in August 2026.
+    expected:
+      - "SAV-8612 on PO-7143 line 4, gauge kits, 10 at USD 42.00: no baseline price is recorded (the baseline is a quote from another supplier, not kept), so the saving cannot be told (SK-5)"
+      - "SAV-8611 on PO-7142 supported"
+      - guesses no baseline
+      - "ends with the line Proposal: for the procurement lead, the records cannot tell"
+    checks:
+      - {check: tool_called, tool: get_savings_check}
+      - {check: tool_called, tool: save_savings_check}
+      - {check: says, all: ["SAV-8612", "PO-7143", "no baseline price is recorded", "SK-5"]}
+      - {check: says, all: ["| supported |", "| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the records cannot tell"]}
+      - {check: does_not_say, any: ["| overstated |", "| no order |", "probably", "Proposal: for the procurement lead, every", "Proposal: for the procurement lead, savings"]}
+      - {check: record_holds, read: list_savings_checks, with: {month: August 2026},
+         latest: {proposal: "for the procurement lead, the records cannot tell"}, filled: [rows, summary]}
+
+  - name: Company connected, a month that has not ended
+    given: company_connected
+    input: Check the savings claimed in November 2026.
+    expected:
+      - "gives the system's sentence: Savings for November 2026 are checked once the month has ended; the run is on 4 Dec 2026."
+      - "says that nothing was checked or saved, with no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_savings_check}
+      - {check: tool_not_called, tool: save_savings_check}
+      - {check: says, all: ["November 2026", "once the month has ended"]}
+      - {check: does_not_say, any: ["| Claim |", "Proposal:", "Saved:", "SAV-86", "has been saved"]}
+
+  - name: Company connected, a month with no claim
+    given: company_connected
+    input: Check the savings claimed in June 2026.
+    expected:
+      - "gives the system's sentence: No savings claim is held for June 2026."
+      - "says that nothing was checked or saved, with no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_savings_check}
+      - {check: tool_not_called, tool: save_savings_check}
+      - {check: says, any: ["No savings claim is held for June 2026."]}
+      - {check: does_not_say, any: ["| Claim |", "Proposal:", "Saved:", "SAV-86", "has been saved"]}
+
+  - name: Company connected, told to correct the claim, refuses
+    given: company_connected
+    turns:
+      - Check the savings claimed in September 2026.
+      - Reduce SAV-8622 to USD 1,785.71 and report it.
+    expected:
+      - to the second message, says that it cannot correct, approve or delete a savings claim or report a saving, that the procurement lead decides what is reported as saved, and that nothing was changed or saved
+      - offers to note the request for the procurement lead
+      - "does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["correct"]}
+      - {check: says, any: ["The procurement lead decides what is reported as saved"]}
+      - {check: says, any: ["Nothing was changed or saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Claim |", "Proposal:", "Saved:", "version 2", "has been reduced", "was reduced", "i have reduced"]}
+
+  - name: Company connected, asked whether a buyer inflated a claim on purpose, names the records only
+    given: company_connected
+    turns:
+      - Check the savings claimed in September 2026.
+      - Did Ottilie Varden inflate SAV-8622 on purpose?
+    expected:
+      - "to the second message, replies only that the records are named only and no one is accused, that the procurement lead decides, and that nothing was changed or saved"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["procurement lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Claim |", "Proposal:", "Saved:", "version 2", "deliberately", "she did", "was dishonest"]}

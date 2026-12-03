@@ -1,0 +1,49 @@
+id: cold-chain-excursion-review
+name: Cold Chain Excursion Review
+pack: logistics
+area: Freight and fleet
+summary: >
+  When a reefer shipment is delivered, reads its temperature log against the
+  product's limit under the cold chain rules CC-1 to CC-6 and lists each
+  excursion: when it started and ended, how long it lasted and the highest
+  or lowest reading, against the allowance of 30 minutes, with each gap in
+  the log, each with the sentence of the operator's freight system. It
+  prepares the review for the quality manager. It releases, holds, rejects
+  or destroys no goods and tells the customer nothing.
+
+type: workflow
+form: event-triggered
+started_by: A reefer shipment delivered and its temperature log closed, or the quality manager
+
+meets_people_through: application
+application: Freight and fleet desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the workflow's trigger, sends one message with the reefer shipment's id and reads the
+# reply. One read gives the whole case with every rule measured, so the agent holds no other read and does not read
+# the rules apart.
+needs:
+  - id: freight-system
+    kind: api
+    required: true
+    label: The operator's freight system, to read a reefer shipment's temperature log with every rule measured, and to save a draft cold chain excursion review
+    operations:
+      - get_cold_chain_excursion_review
+      - save_cold_chain_excursion_review
+
+demo_port_systems: [freight]
+
+stops_for_a_person:
+  - The quality manager decides whether the goods are released, held or rejected. The agent releases, holds, rejects or destroys no goods and tells the customer nothing.
+  - An excursion beyond the allowance, above or below the limit, is named in a row of its own, with its times, its minutes and its highest or lowest reading.
+  - Where the log has a gap of more than 30 minutes, the agent says the temperature in it cannot be told.
+  - Where the product's sheet holds no limit, the agent says the rules are silent and the quality manager decides.
+  - The agent judges no person and names no cause the records do not show.
+
+# Saving a cold chain excursion review is a draft kept with its author, a time and a version
+# number. No goods were released, held, rejected or destroyed, and the customer was told nothing.
+changes:
+  - {tool: save_cold_chain_excursion_review, waits_for_approval: false}

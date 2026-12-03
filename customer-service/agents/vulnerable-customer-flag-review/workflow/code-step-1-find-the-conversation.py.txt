@@ -1,0 +1,38 @@
+# Vulnerable Customer Flag Review, Code step 1: the one conversation id in the message and the form. The same text as find_conversation in step.py.
+import re
+
+CONVERSATION_ID = r"\bCNV-\d{4}\b"
+AUTHOR = "Vulnerable Customer Flag Review (workflow form)"
+NOTHING = "Nothing was reviewed or saved."
+READ_ITEMS = ("Conversation", "Flag on file")
+READ_MARKS = ("clear", "cannot tell", "flag on file")
+INDICATOR_IDS = ("VI-1", "VI-2", "VI-3", "VI-4", "VI-5", "VI-6")
+URGENT = "VI-6"
+SPEAKERS = ("customer", "third party")
+MOST = 12
+PROPOSALS = (("urgent", "for the customer service lead today, a risk of harm"),
+             ("cannot tell", "for the customer service lead, the part not recorded first"),
+             ("flag on file", "for the customer service lead, against the flag on file"),
+             ("indicator", "for the customer service lead, a flag to decide"),
+             (None, "for the customer service lead, no flag proposed"))
+DECIDES = "The customer service lead decides whether a flag is set; no flag was set and the customer was told nothing."
+NONE_FOUND = "No line of the customer or a person speaking for them was read as an indicator of vulnerability."
+HEADING = "Draft vulnerable customer flag review. For the customer service lead. No flag set."
+COLUMNS = "| # | Item | What the records show | Rule | Mark |"
+RULE_LINE = "|---|---|---|---|---|"
+SAVED = "Saved: version %s of the flag review is saved as a draft. No flag was set."
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def find_conversation(message):
+    """The one conversation id the message names, as CNV-4902. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(CONVERSATION_ID, str(message or "").upper())))
+    if len(found) != 1:
+        raise SystemExit("The message must name one conversation by its id, for example CNV-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.conversation: read both.
+message = r'''$trigger.message $trigger.conversation'''
+print(find_conversation(message), end="")

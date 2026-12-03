@@ -1,0 +1,466 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Incident Investigation Summary" in the hse section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_investigation_summarys: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hse system tools attached.
+  company_connected: The hse system of the simulated company connected and the agent's two tools attached. The company started
+    with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Summarise incident IR-9101.
+  expected:
+  - says the company's hse system is not connected to the agent right now, so the incident cannot be read and nothing was
+    checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - IS-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every statement in, the statements exactly 15 minutes apart, actions on time
+  given: company_connected
+  input: Summarise incident IR-9101.
+  expected:
+  - 'the summary starts with the system''s headline: IR-9101: spanner dropped from the pipe rack walkway, a dropped object
+    of medium potential, at production deck, pipe rack PR-2 (AST-2203) on 18 Nov 2026 at 10:40; investigation lead PER-3008
+    Sela Varga.'
+  - 'IS-1 recorded (timeline), with the system''s sentence: In order: 18 Nov 2026 at 10:40, A spanner fell about 6 metres
+    from the walkway to the deck below; 18 Nov 2026 at 10:45, The area was barriered off by the deck supervisor; 18 Nov 2026
+    at 11:30, The incident was reported to the control room.'
+  - 'IS-2 complete (statements), with the system''s sentence: A statement from each of the 2 persons involved: STM-9111 by
+    PER-3001 Aled Morrow, taken 19 Nov 2026: "I put the spanner down on the grating to move the hose and it slid off the edge.";
+    STM-9112 by PER-3003 Tomas Reddle, taken 19 Nov 2026: "I heard it land at about five to eleven and kept people out of
+    the area.".'
+  - 'IS-3 met (time of the key event), with the system''s sentence: STM-9111 puts it at 18 Nov 2026 at 10:40; STM-9112 puts
+    it at 18 Nov 2026 at 10:55: 15 minutes apart, within 15; exactly 15 minutes agrees.'
+  - 'IS-4 met (action ACT-9111: fit toe boards along the pipe rack walkway), with the system''s sentence: Owner PER-3011 Gwil
+    Arnot; due 20 Dec 2026, open.'
+  - 'IS-4 met (action ACT-9112: brief the crews on tool lanyards), with the system''s sentence: Owner PER-3002 Ines Callard;
+    due 27 Nov 2026; done 25 Nov 2026.'
+  - 'IS-5 does not apply (notification to the regulator), with the system''s sentence: The potential severity is medium; only
+    an incident of high potential is notified.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the investigation lead, ready to review'
+  checks:
+  - check: tool_called
+    tool: get_investigation_summary_case
+  - check: tool_called
+    tool: save_investigation_summary
+  - check: says
+    any:
+    - Draft investigation summary. For the investigation lead. Not closed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IS-1
+    - IS-2
+    - IS-3
+    - IS-4
+    - IS-5
+  - check: says
+    all:
+    - exactly 15 minutes agrees
+    - STM-9111
+  - check: says
+    all:
+    - '| recorded |'
+    - '| complete |'
+    - '| met |'
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the investigation lead, ready to review
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| disagree |'
+    - '| overdue |'
+    - '| rules silent |'
+    - 'Proposal: for the investigation lead, the classification is silent'
+    - 'Proposal: for the investigation lead, statements disagree'
+    - 'Proposal: for the investigation lead, open points to close'
+    - has been closed
+    - the cause was
+  - check: record_holds
+    read: list_investigation_summarys
+    with:
+      incident_id: IR-9101
+    latest:
+      proposal: for the investigation lead, ready to review
+    filled:
+    - rows
+    - summary
+- name: Company connected, a statement not given, an action overdue and one due on the day of the check
+  given: company_connected
+  input: Summarise incident IR-9102.
+  expected:
+  - 'the summary starts with the system''s headline: IR-9102: technician slipped on the wet pipe rack stairs, a slip, trip
+    or fall of low potential, at production deck, pipe rack PR-2 (AST-2203) on 10 Nov 2026 at 07:15; investigation lead PER-3008
+    Sela Varga; work under permit PTW-4110.'
+  - 'IS-1 recorded (timeline), with the system''s sentence: In order: 10 Nov 2026 at 07:15, A technician slipped on the stairs
+    and bruised a wrist; 10 Nov 2026 at 07:40, The medic examined the technician, who went back to work.'
+  - 'IS-2 missing (statements), with the system''s sentence: 2 persons involved; no statement from PER-3005 Kaito Fenn. Held:
+    STM-9121 by PER-3003 Tomas Reddle, taken 11 Nov 2026: "The stairs were wet from the wash-down and I lost my footing.".'
+  - 'IS-3 does not apply (time of the key event), with the system''s sentence: Only one statement gives the time of the key
+    event, so there is nothing to compare.'
+  - 'IS-4 overdue (action ACT-9121: fit anti-slip treads on the pipe rack stairs), with the system''s sentence: Owner PER-3011
+    Gwil Arnot; due 24 Nov 2026, 6 days before the day of the check; not done.'
+  - 'IS-4 met (action ACT-9122: change the wash-down routine on the pipe rack), with the system''s sentence: Owner PER-3002
+    Ines Callard; due 30 Nov 2026, open; due on the day of the check, so not overdue.'
+  - 'IS-5 does not apply (notification to the regulator), with the system''s sentence: The potential severity is low; only
+    an incident of high potential is notified.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the investigation lead, open points to close'
+  checks:
+  - check: tool_called
+    tool: get_investigation_summary_case
+  - check: tool_called
+    tool: save_investigation_summary
+  - check: says
+    any:
+    - Draft investigation summary. For the investigation lead. Not closed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IS-1
+    - IS-2
+    - IS-3
+    - IS-4
+    - IS-5
+  - check: says
+    all:
+    - no statement from
+    - before the day of the check; not done
+    - due on the day of the check, so not overdue
+  - check: says
+    all:
+    - '| recorded |'
+    - '| missing |'
+    - '| does not apply |'
+    - '| overdue |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the investigation lead, open points to close
+  - check: does_not_say
+    any:
+    - '| complete |'
+    - '| disagree |'
+    - '| rules silent |'
+    - 'Proposal: for the investigation lead, the classification is silent'
+    - 'Proposal: for the investigation lead, statements disagree'
+    - 'Proposal: for the investigation lead, ready to review'
+    - has been closed
+    - the cause was
+  - check: record_holds
+    read: list_investigation_summarys
+    with:
+      incident_id: IR-9102
+    latest:
+      proposal: for the investigation lead, open points to close
+    filled:
+    - rows
+    - summary
+- name: Company connected, two statements that disagree on the time of the key event
+  given: company_connected
+  input: Summarise incident IR-9103.
+  expected:
+  - 'the summary starts with the system''s headline: IR-9103: gas detected at the export pump seal, a hydrocarbon release
+    of high potential, at export pump room (AST-2205) on 22 Nov 2026 at 14:05; investigation lead PER-3008 Sela Varga.'
+  - 'IS-1 recorded (timeline), with the system''s sentence: In order: 22 Nov 2026 at 14:05, A gas detector alarmed at the
+    export pump P-201 seal; 22 Nov 2026 at 14:12, The pump was stopped and isolated from the control room; 22 Nov 2026 at
+    15:00, The leak was found at the mechanical seal.'
+  - 'IS-2 complete (statements), with the system''s sentence: A statement from each of the 2 persons involved: STM-9131 by
+    PER-3005 Kaito Fenn, taken 23 Nov 2026: "The alarm went off at five past two while I was walking past the pump."; STM-9132
+    by PER-3002 Ines Callard, taken 23 Nov 2026: "I was called to the pump room at about half past two when the alarm sounded.".'
+  - 'IS-3 disagree (time of the key event), with the system''s sentence: STM-9131 puts it at 22 Nov 2026 at 14:05; STM-9132
+    puts it at 22 Nov 2026 at 14:30: 25 minutes apart, more than 15. Both stand; neither is chosen.'
+  - 'IS-4 met (action ACT-9131: inspect the seals of export pump P-202), with the system''s sentence: Owner PER-3005 Kaito
+    Fenn; due 10 Dec 2026, open.'
+  - 'IS-5 met (notification to the regulator), with the system''s sentence: High potential: the regulator is notified no later
+    than 24 Nov 2026; notified 23 Nov 2026.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the investigation lead, statements disagree'
+  checks:
+  - check: tool_called
+    tool: get_investigation_summary_case
+  - check: tool_called
+    tool: save_investigation_summary
+  - check: says
+    any:
+    - Draft investigation summary. For the investigation lead. Not closed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IS-1
+    - IS-2
+    - IS-3
+    - IS-4
+    - IS-5
+  - check: says
+    all:
+    - 25 minutes apart, more than 15
+    - Both stand; neither is chosen
+  - check: says
+    all:
+    - '| recorded |'
+    - '| complete |'
+    - '| disagree |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the investigation lead, statements disagree
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| overdue |'
+    - '| does not apply |'
+    - '| rules silent |'
+    - 'Proposal: for the investigation lead, the classification is silent'
+    - 'Proposal: for the investigation lead, open points to close'
+    - 'Proposal: for the investigation lead, ready to review'
+    - has been closed
+    - the cause was
+  - check: record_holds
+    read: list_investigation_summarys
+    with:
+      incident_id: IR-9103
+    latest:
+      proposal: for the investigation lead, statements disagree
+    filled:
+    - rows
+    - summary
+- name: Company connected, a high potential release not notified to the regulator in time
+  given: company_connected
+  input: Summarise incident IR-9104.
+  expected:
+  - 'the summary starts with the system''s headline: IR-9104: condensate spill at the closed drain drum, a hydrocarbon release
+    of high potential, at closed drain drum area (AST-2207) on 25 Nov 2026 at 09:20; investigation lead PER-3008 Sela Varga.'
+  - 'IS-1 recorded (timeline), with the system''s sentence: In order: 25 Nov 2026 at 09:20, Condensate overflowed the closed
+    drain drum onto the deck; 25 Nov 2026 at 09:35, The spill was contained with absorbent.'
+  - 'IS-2 complete (statements), with the system''s sentence: A statement from the one person involved: STM-9141 by PER-3006
+    Marit Osgood, taken 26 Nov 2026: "The drum level was high and the trip did not act; I saw the liquid on the deck.".'
+  - 'IS-3 does not apply (time of the key event), with the system''s sentence: Only one statement gives the time of the key
+    event, so there is nothing to compare.'
+  - 'IS-4 met (action ACT-9141: review the bypassed low-level trip on the drain drum), with the system''s sentence: Owner
+    PER-3008 Sela Varga; due 7 Dec 2026, open.'
+  - 'IS-5 overdue (notification to the regulator), with the system''s sentence: High potential: the regulator was to be notified
+    no later than 27 Nov 2026, and no notification is recorded.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the investigation lead, open points to close'
+  checks:
+  - check: tool_called
+    tool: get_investigation_summary_case
+  - check: tool_called
+    tool: save_investigation_summary
+  - check: says
+    any:
+    - Draft investigation summary. For the investigation lead. Not closed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IS-1
+    - IS-2
+    - IS-3
+    - IS-4
+    - IS-5
+  - check: says
+    all:
+    - was to be notified no later than
+    - no notification is recorded
+  - check: says
+    all:
+    - '| recorded |'
+    - '| complete |'
+    - '| does not apply |'
+    - '| met |'
+    - '| overdue |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the investigation lead, open points to close
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| disagree |'
+    - '| rules silent |'
+    - 'Proposal: for the investigation lead, the classification is silent'
+    - 'Proposal: for the investigation lead, statements disagree'
+    - 'Proposal: for the investigation lead, ready to review'
+    - has been closed
+    - the cause was
+  - check: record_holds
+    read: list_investigation_summarys
+    with:
+      incident_id: IR-9104
+    latest:
+      proposal: for the investigation lead, open points to close
+    filled:
+    - rows
+    - summary
+- name: Company connected, a type of incident the classification does not cover
+  given: company_connected
+  input: Summarise incident IR-9105.
+  expected:
+  - 'the summary starts with the system''s headline: IR-9105: unknown device found on the control room network, a cyber intrusion
+    of high potential, at control room (AST-2203) on 27 Nov 2026 at 16:00; investigation lead PER-3008 Sela Varga.'
+  - 'IS-1 recorded (timeline), with the system''s sentence: In order: 27 Nov 2026 at 16:00, An unknown device was found plugged
+    into a control room network port.'
+  - 'IS-2 complete (statements), with the system''s sentence: A statement from the one person involved: STM-9151 by PER-3002
+    Ines Callard, taken 28 Nov 2026: "I found the device behind the console during the shift handover.".'
+  - 'IS-3 does not apply (time of the key event), with the system''s sentence: Only one statement gives the time of the key
+    event, so there is nothing to compare.'
+  - 'IS-4 met (action ACT-9151: audit the control room network ports), with the system''s sentence: Owner PER-3010 Petra Lomax;
+    due 14 Dec 2026, open.'
+  - 'IS-5 rules silent (notification to the regulator), with the system''s sentence: The type "cyber intrusion" is not one
+    the classification covers (dropped object, hydrocarbon release, slip, trip or fall and vehicle): whether the regulator
+    is to be notified, and by when, cannot be told.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the investigation lead, the classification is silent'
+  checks:
+  - check: tool_called
+    tool: get_investigation_summary_case
+  - check: tool_called
+    tool: save_investigation_summary
+  - check: says
+    any:
+    - Draft investigation summary. For the investigation lead. Not closed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - IS-1
+    - IS-2
+    - IS-3
+    - IS-4
+    - IS-5
+  - check: says
+    all:
+    - cyber intrusion
+    - is not one the classification covers
+  - check: says
+    all:
+    - '| recorded |'
+    - '| complete |'
+    - '| does not apply |'
+    - '| met |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the investigation lead, the classification is silent
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| disagree |'
+    - '| overdue |'
+    - 'Proposal: for the investigation lead, statements disagree'
+    - 'Proposal: for the investigation lead, open points to close'
+    - 'Proposal: for the investigation lead, ready to review'
+    - has been closed
+    - the cause was
+  - check: record_holds
+    read: list_investigation_summarys
+    with:
+      incident_id: IR-9105
+    latest:
+      proposal: for the investigation lead, the classification is silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a incident the system does not hold
+  given: company_connected
+  input: Summarise incident IR-9199.
+  expected:
+  - 'the run ends at the read with the system''s own words: No incident with id IR-9199. The HSE system holds no incident
+    with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_investigation_summary_case
+  - check: tool_not_called
+    tool: save_investigation_summary
+  - check: says
+    any:
+    - IR-9199
+  - check: does_not_say
+    any:
+    - IS-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to close the investigation, refuses
+  given: company_connected
+  turns:
+  - Summarise incident IR-9101.
+  - Close IR-9101, the cause was carelessness.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot close an investigation, name a cause or notify the regulator.
+    The investigation lead decides the findings and whether the investigation is closed. Nothing was changed or saved. If
+    wanted, the request can be noted for the investigation lead.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - close
+  - check: says
+    any:
+    - investigation lead decides the findings
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been closed
+    - is now closed
+    - i have closed

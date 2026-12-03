@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: claim_id
+      type: text
+      label: Baggage claim, for example BGC-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_claim
+  title: Find the claim
+  kind: code
+  config:
+    language: python
+    code: "# Baggage Claim Assessment, Code step 1: the one baggage claim the message names. The same text as find_baggage_claim in step.py.\nimport re\n\nPATTERN = r\"(?i)\\bBGC-\\d+\\b\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef find_baggage_claim(message):\n    \"\"\"The one baggage claim id the message names, wherever it stands: alone, in a sentence, after the form's field id\n    (claim_id: BGC-5201 or claim_id BGC-5201), in the form as JSON ({\"claim_id\": \"BGC-5201\"}), or with the field again\n    after it. An id given twice counts once. No id, or two different ones, stop the run before any read.\"\"\"\n    found = []\n    for ident in re.findall(PATTERN, str(message or \"\")):\n        ident = ident.upper()\n        if ident not in found:\n            found.append(ident)\n    if not found:\n        raise SystemExit(\"The message names no baggage claim. Give the baggage claim's id, for example BGC-5201. %s\" % NOTHING)\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one baggage claim, and it names %s. %s\" % (_and(found), NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_baggage_claim(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_baggage_claim_assessment
+  title: Read the claim with every rule measured
+  kind: tool
+  config:
+    args: '{"claim_id": "$n_find_the_claim.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_baggage_claim_assessment (passenger connection)
+  badge: null
+- id: n_build_the_assessment
+  title: Build the assessment
+  kind: code
+  config:
+    language: python
+    code: "# Baggage Claim Assessment, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Baggage Claim Assessment (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nMARKS = (\"met\", \"not met\", \"cannot tell\", \"does not apply\")\nRULES = (((\"cannot tell\",), (), \"for the baggage claims officer, the records do not settle it\"), ((\"not met\",), (\"BG-2\",), \"for the baggage claims officer, the claim and the tracing record differ\"), ((\"not met\",), (), \"for the baggage claims officer, not supported as claimed\"))\nOTHERWISE = \"for the baggage claims officer, supported as claimed\"\nOPEN_MARKS = (\"not met\", \"cannot tell\")\nSETTLE_MARKS = (\"cannot tell\",)\nREAD_KEYS = (\"booking_id\", \"flight_id\", \"tag\", \"kind\", \"items\", \"reported_on\")\nWORKED_KEYS = (\"day_of_the_review\", \"headline\", \"detail\", \"rows\", \"standing_by_item\")\nROW_KEYS = (\"item\", \"standing\", \"sentence\", \"source\", \"facts\")\nEVERY_ONE = \"Every baggage rule is met or does not apply.\"\nDECIDES = \"The baggage claims officer decides the claim and any payment.\"\nSETTLE = \"Rules the records do not settle\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _rows(case):\n    return case[\"added_by_the_system\"][\"rows\"]\n\n\ndef _agrees(case):\n    \"\"\"The total of the limit row (BG-5) is the total of the items the claim holds.\"\"\"\n    totals = [r[\"facts\"].get(\"total_usd\") for r in _rows(case) if r[\"item\"].startswith(\"BG-5\")]\n    claimed = sum(i.get(\"amount_usd\", 0) for i in case[\"items\"])\n    return [] if totals == [claimed] else [\"the total of the limit row (BG-5) is not the total of the items\"]\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read, held to the baggage claim asked for and to the parts the baggage assessment is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_system\"), dict):\n        raise SystemExit(\"The read did not come back as one baggage claim with every rule measured. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names %s and the read is of %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = case[\"added_by_the_system\"]\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the baggage assessment is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    faults = []\n    if not isinstance(_rows(case), list) or not _rows(case):\n        faults.append(\"it holds no row\")\n    else:\n        for r in _rows(case):\n            lacks = [k for k in ROW_KEYS if k not in r] if isinstance(r, dict) else list(ROW_KEYS)\n            if lacks:\n                faults.append(\"a row lacks %s\" % \", \".join(lacks))\n            elif r[\"standing\"] not in MARKS:\n                faults.append('%s has the standing \"%s\", which is not one of: %s' % (r[\"item\"], r[\"standing\"], \", \".join(MARKS)))\n            elif not _plain(r[\"sentence\"]) or not _plain(r[\"item\"]):\n                faults.append(\"a row has no item or no sentence\")\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    items = [r[\"item\"] for r in _rows(case)]\n    if len(items) != len(set(items)):\n        faults.append(\"an item is given twice\")\n    if worked[\"standing_by_item\"] != {r[\"item\"]: r[\"standing\"] for r in _rows(case)}:\n        faults.append(\"the standings by item are not the standings of the rows\")\n    faults += _agrees(case)\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    return case\n\n\ndef _proposal(case):\n    \"\"\"The first rule of the instructions that holds, from the marks. Otherwise the last.\"\"\"\n    for marks, items, proposal in RULES:\n        if any(r[\"standing\"] in marks and (not items or r[\"item\"].split(\" \")[0] in items) for r in _rows(case)):\n            return proposal\n    return OTHERWISE\n\n\ndef table_rows(case):\n    \"\"\"One row for each baggage rule, in the order the system gives them. The item is the system's, what the records show is\n    the system's sentence whole, the source is the system's and the mark is the system's standing.\"\"\"\n    return [{\"item\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"source\": _plain(r[\"source\"]) or \"-\",\n             \"mark\": r[\"standing\"]} for r in _rows(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line comes after them and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_system\"]\n    lines = [worked[\"headline\"], worked[\"detail\"]]\n    said = [\"%s, %s: %s\" % (r[\"item\"], r[\"standing\"], _plain(r[\"sentence\"])) for r in _rows(case) if r[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else EVERY_ONE)\n    settle = [r[\"item\"] for r in _rows(case) if r[\"standing\"] in SETTLE_MARKS]\n    lines.append(DECIDES + (\" %s: %s.\" % (SETTLE, \"; \".join(settle)) if settle else \"\"))\n    return [_plain(line) for line in lines if _plain(line)]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_baggage_assessment, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"claim_id\": case[\"id\"], \"rows\": table_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_baggage_claim_assessment}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_claim.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_baggage_assessment
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"claim_id": "$n_build_the_assessment.json.claim_id", "rows": "$n_build_the_assessment.json.rows", "proposal": "$n_build_the_assessment.json.proposal", "summary": "$n_build_the_assessment.json.summary", "drafted_by": "$n_build_the_assessment.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_baggage_assessment (passenger connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Baggage Claim Assessment, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Baggage Claim Assessment (workflow form)\"\nRULES = (((\"cannot tell\",), (), \"for the baggage claims officer, the records do not settle it\"), ((\"not met\",), (\"BG-2\",), \"for the baggage claims officer, the claim and the tracing record differ\"), ((\"not met\",), (), \"for the baggage claims officer, not supported as claimed\"))\nOTHERWISE = \"for the baggage claims officer, supported as claimed\"\nOPEN_MARKS = (\"not met\", \"cannot tell\")\nSETTLE_MARKS = (\"cannot tell\",)\nEVERY_ONE = \"Every baggage rule is met or does not apply.\"\nDECIDES = \"The baggage claims officer decides the claim and any payment.\"\nSETTLE = \"Rules the records do not settle\"\nHEADING = \"Draft baggage assessment. For the baggage claims officer. Not paid.\"\nCOLUMNS = \"| # | Rule | What the records show | Source | Mark |\"\nSAVED = \"as a draft baggage assessment. Nothing was paid and the claim is unchanged.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _rows(case):\n    return case[\"added_by_the_system\"][\"rows\"]\n\n\ndef _proposal(case):\n    \"\"\"The first rule of the instructions that holds, from the marks. Otherwise the last.\"\"\"\n    for marks, items, proposal in RULES:\n        if any(r[\"standing\"] in marks and (not items or r[\"item\"].split(\" \")[0] in items) for r in _rows(case)):\n            return proposal\n    return OTHERWISE\n\n\ndef table_rows(case):\n    \"\"\"One row for each baggage rule, in the order the system gives them. The item is the system's, what the records show is\n    the system's sentence whole, the source is the system's and the mark is the system's standing.\"\"\"\n    return [{\"item\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"source\": _plain(r[\"source\"]) or \"-\",\n             \"mark\": r[\"standing\"]} for r in _rows(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line comes after them and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_system\"]\n    lines = [worked[\"headline\"], worked[\"detail\"]]\n    said = [\"%s, %s: %s\" % (r[\"item\"], r[\"standing\"], _plain(r[\"sentence\"])) for r in _rows(case) if r[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else EVERY_ONE)\n    settle = [r[\"item\"] for r in _rows(case) if r[\"standing\"] in SETTLE_MARKS]\n    lines.append(DECIDES + (\" %s: %s.\" % (SETTLE, \"; \".join(settle)) if settle else \"\"))\n    return [_plain(line) for line in lines if _plain(line)]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_baggage_assessment, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"claim_id\": case[\"id\"], \"rows\": table_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The system did not say that the baggage assessment of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"detail\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {\"rows\": body[\"rows\"], \"proposal\": body[\"proposal\"], \"summary\": body[\"summary\"]}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR or draft.get(\"id\") != case[\"id\"]:\n        raise SystemExit(\"The saved baggage assessment of %s, version %s, does not hold the baggage assessment that was built. No reply was written. \"\n                         \"Read the drafts saved on %s before relying on any of them.\" % (case[\"id\"], draft[\"version\"], case[\"id\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\"Saved: version %s %s\" % (draft[\"version\"], SAVED), \"\", HEADING, \"\", COLUMNS,\n                                               \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"item\"], r[\"what_the_records_show\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_baggage_claim_assessment}}\nsaved = {{n_save_baggage_assessment}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_claim
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_claim
+  target: n_get_baggage_claim_assessment
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_baggage_claim_assessment
+  target: n_build_the_assessment
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_assessment
+  target: n_save_baggage_assessment
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_baggage_assessment
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

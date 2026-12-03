@@ -1,0 +1,52 @@
+id: absence-pattern-review
+name: Absence Pattern Review
+pack: hr
+area: People records
+summary: >
+  As at a date, reads every employee's absence records over the 26 weeks before
+  it against the absence triggers AB-1 to AB-5 and lists who has reached a
+  trigger and which one: three spells of sickness absence, eight working days
+  of sickness absence, or any day of unauthorised absence, with the spells and
+  working days the system counts. An absence with no last day is named as one
+  that cannot be told, and a note withheld as holding personal details takes a
+  row of its own. It prepares the review for the line managers and the HR
+  officer. It starts no review meeting and changes no record.
+
+type: workflow
+form: scheduled
+started_by: A clock on the 1st of each month at 08:00, as at that day, or the HR officer or a line manager
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's trigger sends one message with the date, or with one employee's
+# id, and reads the reply. One read gives every employee with an absence: the
+# employee from the register, each absence record with its kind and its first
+# and last day, the count of notes withheld, and under what the company worked
+# out one row for each trigger reached with a standing and a sentence, the
+# summary and the proposal the rules give. A reason for an absence is never held.
+# So the agent reads no single record or rule apart.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read the absence records with every absence trigger worked out, and to save a draft review
+    operations:
+      - get_absence_pattern_review
+      - save_absence_pattern_review
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The line manager reviews each trigger reached with the HR officer and decides any next step. A trigger reached decides nothing, and the agent starts no meeting and records nothing.
+  - The HR officer completes an absence record with no last day. The agent counts no day of its own.
+  - A reason for an absence is never read, and a note withheld as holding personal details is a personal data point in a row of its own. The agent never says or guesses what it holds, and uses, guesses and gives no protected trait such as health.
+
+# Saving a review is a draft kept for the date with its author, a time and a
+# version number. It starts no review and changes no record.
+changes:
+  - {tool: save_absence_pattern_review, waits_for_approval: false}

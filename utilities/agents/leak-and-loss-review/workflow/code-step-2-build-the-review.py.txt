@@ -1,0 +1,103 @@
+# Leak and Loss Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Leak and Loss Review (workflow form)"
+NOTHING = "Nothing was reviewed or saved."
+NONE_TO_FOLLOW = "for the network loss manager, no district to follow up"
+FOLLOW = "for the network loss manager, districts to follow up"
+SETTLE = "for the network loss manager, a record to settle first"
+MARKS = ("within allowance", "unexplained loss", "meter to check", "cannot be told")
+READ_KEYS = ("id", "period", "period_written_out", "status", "districts", "added_by_the_utility")
+WORKED_KEYS = ("district_measures", "standing_by_district", "standings_sentence", "districts_to_follow_up", "follow_up_sentence",
+               "districts_not_told", "records_to_settle_sentence")
+MEASURE_KEYS = ("district_id", "district_sentence", "inflow_sentence", "use_sentence", "loss_sentence", "rule", "standing",
+                "rule_sentence", "source")
+DECIDES = "The network loss manager decides which district is followed up, and raises any leak job."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _join(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def checked_read(case, asked_for=""):
+    """The read of the balance, held to the month asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("period"):
+        raise SystemExit("The read of the water balance did not come back as one month's balance. %s" % NOTHING)
+    if asked_for and case["period"] != asked_for:
+        raise SystemExit("The message names %s and the balance that was read is of %s. %s" % (asked_for, case["period"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (case["period"], ", ".join(missing), NOTHING))
+    worked = case["added_by_the_utility"]
+    order = [x["district_id"] for x in case["districts"]]
+    if not order or [m.get("district_id") for m in worked["district_measures"]] != order:
+        raise SystemExit("The read of %s does not give one measure for each district of the balance, in its order. %s" % (case["period"], NOTHING))
+    for m in worked["district_measures"]:
+        lacks = [k for k in MEASURE_KEYS if not m.get(k)]
+        if lacks or m["standing"] not in MARKS or not re.fullmatch(r"LL-\d", m["rule"]) or worked["standing_by_district"].get(m["district_id"]) != m["standing"]:
+            raise SystemExit("The read gives %s no measure the review can use. %s" % (m["district_id"], NOTHING))
+    return case
+
+
+def review_rows(case):
+    """One row for each district, in the order of the balance, with the system's sentences."""
+    rows = []
+    for m in case["added_by_the_utility"]["district_measures"]:
+        shows = " ".join([m["district_sentence"], m["inflow_sentence"], m["use_sentence"], m["loss_sentence"], m["rule_sentence"]])
+        rows.append({"district_id": m["district_id"], "what_the_records_show": _plain(shows), "rule": m["rule"],
+                     "source": _plain(m["source"]), "mark": m["standing"]})
+    return rows
+
+
+def proposal(case):
+    worked = case["added_by_the_utility"]
+    standings = [m["standing"] for m in worked["district_measures"]]
+    if "cannot be told" in standings:
+        return SETTLE
+    if "unexplained loss" in standings or "meter to check" in standings:
+        return FOLLOW
+    return NONE_TO_FOLLOW
+
+
+def summary_lines(case):
+    """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    measures = worked["district_measures"]
+    follow = [m for m in measures if m["standing"] in ("unexplained loss", "meter to check")]
+    unknown = [m for m in measures if m["standing"] == "cannot be told"]
+    lines = ["%s, the water balance of %s, %d districts. Status: %s." % (case["id"], case["period_written_out"], len(measures),
+                                                                         str(case["status"]).replace("_", " "))]
+    lines.append(worked["standings_sentence"])
+    lines.append(" ".join([worked["follow_up_sentence"]] + ["%s: %s" % (m["district_id"], m["loss_sentence"]) for m in follow]))
+    lines.append(" ".join([worked["records_to_settle_sentence"]] + [m["inflow_sentence"] for m in unknown]))
+    settle = {SETTLE: " The record to settle first: the inflow of %s." % _join([m["district_id"] for m in unknown]) if unknown else "",
+              FOLLOW: " The districts to follow up: %s." % _join([m["district_id"] for m in follow]) if follow else "",
+              NONE_TO_FOLLOW: ""}[proposal(case)]
+    lines.append(DECIDES + settle)
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_loss_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"period": case["period"], "rows": review_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_water_balance}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_period.result"))), end="")

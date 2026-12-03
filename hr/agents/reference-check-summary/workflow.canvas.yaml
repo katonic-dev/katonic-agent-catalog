@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: check_id
+      type: text
+      label: Reference check, for example RFC-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_reference_check
+  title: Find the reference check
+  kind: code
+  config:
+    language: python
+    code: "# Reference Check Summary, Code step 1: the id the message names. The same text as find_check_id in step.py.\nimport json\nimport re\n\nCHECK_ID = r\"\\bRFC-\\d{4}\\b(?!-)\"\nNOTHING = \"Nothing was summarised or saved.\"\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\n\n\ndef find_check_id(message):\n    \"\"\"The one reference check id the message names. It is taken by one pattern from anywhere in the message, so the bare\n    id, a sentence that holds it, \"check_id: RFC-5401\", \"check_id RFC-5401\" and the form as JSON all give it. A\n    reference's own id, such as RFC-5401-1, is not a check's id. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(re.findall(CHECK_ID, message or \"\")))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one reference check by its id, for example RFC-5401. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, the form's field as $trigger.check_id: read both.\nmessage = r'''$trigger.message $trigger.check_id'''\nprint(find_check_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_reference_check_summary
+  title: Read the reference check
+  kind: tool
+  config:
+    args: '{"check_id": "$n_find_the_reference_check.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_reference_check_summary (people connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Reference Check Summary, Code step 2: hold the system's rows to what was read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nCHECK_ID = r\"\\bRFC-\\d{4}\\b(?!-)\"\nAUTHOR = \"Reference Check Summary (workflow form)\"\nNOTHING = \"Nothing was summarised or saved.\"\nMARKS = (\"met\", \"gap\", \"contradiction\", \"cannot tell\", \"personal data point\")\nRULES = (\"RK-1\", \"RK-2\", \"RK-3\")   # one row each, in this order, then an RK-4 row for each reference\nEACH_REFERENCE = \"RK-4\"\nPROPOSALS = (\"for the HR business partner, the reference conditions are met\",\n             \"for the HR business partner, contradictions to resolve before the offer is confirmed\",\n             \"for the recruiter, references to chase\", \"for the recruiter, references to complete\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nHEADING = \"Draft reference check summary. For the HR business partner. Not issued.\"\nCOLUMNS = \"| # | Condition | What the records show | Source | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the reference rules give for these rows: a contradiction, then a gap, then cannot tell, otherwise\n    the conditions are met.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    for mark, proposal in ((\"contradiction\", PROPOSALS[1]), (\"gap\", PROPOSALS[2]), (\"cannot tell\", PROPOSALS[3])):\n        if mark in marks:\n            return proposal\n    return PROPOSALS[0]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the reference check that was read. Returns the rows: RK-1 to RK-3 in order, an RK-4 row\n    for each reference received, then the withheld note. Any fault stops the run before anything is saved. No figure is worked out here and no row is judged again: the\n    code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The reference check was not read. %s\" % NOTHING)\n    nid, added = read[\"id\"], read[\"added_by_the_company\"]\n    expected = list(RULES) + [EACH_REFERENCE] * len(read.get(\"references\") or [])\n    if asked_for and nid != asked_for:\n        raise SystemExit(\"The message names %s and the reference check that was read is %s. %s\" % (asked_for, nid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows) \\\n            or not _plain(added.get(\"case_sentence\")):\n        raise SystemExit(\"The system gave no rows or no case sentence for reference check %s. %s\" % (nid, NOTHING))\n    faults = []\n    if [r.get(\"rule\") for r in rows[:len(expected)]] != expected:\n        faults.append(\"the rows are not %s, then an RK-4 row for each of the %d references\" % (\", \".join(RULES), len(expected) - len(RULES)))\n    after = rows[len(expected):]\n    if [r.get(\"standing\") for r in after] not in ([], [\"personal data point\"]):\n        faults.append(\"after the last RK-4 row there is a row that is not the one withheld note\")\n    if bool(after) != bool(read.get(\"notes_withheld\")):\n        faults.append(\"the withheld note row does not match the count of notes withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not _plain(row.get(\"item\")) or name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's summary of reference check %s does not hang together: %s. %s\" % (nid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case sentence, what the records show, the withheld note, and\n    who decides.\"\"\"\n    measured = len(RULES) + len(read.get(\"references\") or [])\n    out = [_plain(read[\"added_by_the_company\"][\"case_sentence\"])]\n    found = []\n    for mark in (\"contradiction\", \"gap\", \"cannot tell\"):\n        items = [_plain(r[\"item\"]) for r in rows[:measured] if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"every condition is met\"))\n    if any(r[\"standing\"] == \"personal data point\" for r in rows):\n        out.append(\"Personal data point: a note on the reference check withheld by the system and not used.\")\n    out.append(\"The HR business partner resolves a contradiction and confirms the offer; the recruiter chases or \"\n               \"completes a reference.\")\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_reference_check_summary: one row for each row the system gives, with its condition, sentence,\n    source and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"rows\": [{\"condition\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]),\n                      \"source\": _plain(r.get(\"source\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_reference_check_summary}}\nprint(json.dumps(save_body(read, r'''$n_find_the_reference_check.result''')), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_reference_check_summary
+  title: Save the summary
+  kind: tool
+  config:
+    args: '{"check_id": "$n_find_the_reference_check.result", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_reference_check_summary (people connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Reference Check Summary, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nCHECK_ID = r\"\\bRFC-\\d{4}\\b(?!-)\"\nAUTHOR = \"Reference Check Summary (workflow form)\"\nNOTHING = \"Nothing was summarised or saved.\"\nMARKS = (\"met\", \"gap\", \"contradiction\", \"cannot tell\", \"personal data point\")\nRULES = (\"RK-1\", \"RK-2\", \"RK-3\")   # one row each, in this order, then an RK-4 row for each reference\nEACH_REFERENCE = \"RK-4\"\nPROPOSALS = (\"for the HR business partner, the reference conditions are met\",\n             \"for the HR business partner, contradictions to resolve before the offer is confirmed\",\n             \"for the recruiter, references to chase\", \"for the recruiter, references to complete\")\nMONTHS = (\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\")\nHEADING = \"Draft reference check summary. For the HR business partner. Not issued.\"\nCOLUMNS = \"| # | Condition | What the records show | Source | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(rows):\n    \"\"\"The proposal the reference rules give for these rows: a contradiction, then a gap, then cannot tell, otherwise\n    the conditions are met.\"\"\"\n    marks = [r.get(\"standing\") for r in rows]\n    for mark, proposal in ((\"contradiction\", PROPOSALS[1]), (\"gap\", PROPOSALS[2]), (\"cannot tell\", PROPOSALS[3])):\n        if mark in marks:\n            return proposal\n    return PROPOSALS[0]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the reference check that was read. Returns the rows: RK-1 to RK-3 in order, an RK-4 row\n    for each reference received, then the withheld note. Any fault stops the run before anything is saved. No figure is worked out here and no row is judged again: the\n    code only checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not read.get(\"id\") or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The reference check was not read. %s\" % NOTHING)\n    nid, added = read[\"id\"], read[\"added_by_the_company\"]\n    expected = list(RULES) + [EACH_REFERENCE] * len(read.get(\"references\") or [])\n    if asked_for and nid != asked_for:\n        raise SystemExit(\"The message names %s and the reference check that was read is %s. %s\" % (asked_for, nid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows) \\\n            or not _plain(added.get(\"case_sentence\")):\n        raise SystemExit(\"The system gave no rows or no case sentence for reference check %s. %s\" % (nid, NOTHING))\n    faults = []\n    if [r.get(\"rule\") for r in rows[:len(expected)]] != expected:\n        faults.append(\"the rows are not %s, then an RK-4 row for each of the %d references\" % (\", \".join(RULES), len(expected) - len(RULES)))\n    after = rows[len(expected):]\n    if [r.get(\"standing\") for r in after] not in ([], [\"personal data point\"]):\n        faults.append(\"after the last RK-4 row there is a row that is not the one withheld note\")\n    if bool(after) != bool(read.get(\"notes_withheld\")):\n        faults.append(\"the withheld note row does not match the count of notes withheld\")\n    for row in rows:\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")):\n            faults.append(\"the row %s has no sentence\" % name)\n        if not _plain(row.get(\"item\")) or name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n    if added.get(\"proposal_the_rules_give\") != proposal_of(rows):\n        faults.append('the proposal \"%s\" is not the one the rows give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(rows)))\n    if faults:\n        raise SystemExit(\"The system's summary of reference check %s does not hang together: %s. %s\" % (nid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case sentence, what the records show, the withheld note, and\n    who decides.\"\"\"\n    measured = len(RULES) + len(read.get(\"references\") or [])\n    out = [_plain(read[\"added_by_the_company\"][\"case_sentence\"])]\n    found = []\n    for mark in (\"contradiction\", \"gap\", \"cannot tell\"):\n        items = [_plain(r[\"item\"]) for r in rows[:measured] if r[\"standing\"] == mark]\n        if items:\n            found.append(\"%s: %s\" % (mark[0].upper() + mark[1:], \"; \".join(items)))\n    out.append(\"What the records show: %s.\" % (\". \".join(found) + \", each with the system's sentence in its row\" if found\n                                               else \"every condition is met\"))\n    if any(r[\"standing\"] == \"personal data point\" for r in rows):\n        out.append(\"Personal data point: a note on the reference check withheld by the system and not used.\")\n    out.append(\"The HR business partner resolves a contradiction and confirms the offer; the recruiter chases or \"\n               \"completes a reference.\")\n    return out\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_reference_check_summary: one row for each row the system gives, with its condition, sentence,\n    source and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"rows\": [{\"condition\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]),\n                      \"source\": _plain(r.get(\"source\")) or \"-\", \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied\n    must hold the rows and the proposal that were sent, or no reply is written.\"\"\"\n    nid = read[\"id\"]\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"]:\n            raise SystemExit(\"The saved draft for reference check %s, version %s, does not hold the rows and the proposal that \"\n                             \"were checked. No reply was written. Read the summaries saved on the check before relying on \"\n                             \"any of them.\" % (nid, draft[\"version\"]))\n        return (\"Saved: version %s of the reference check summary is saved as a draft. No offer was confirmed and no record \"\n                \"was changed.\" % draft[\"version\"])\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The people system did not say that the summary of reference check %s was saved. No reply was written.\" % nid)\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the shape ../instructions.md sets. Every figure and sentence is the system's, from the read.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, row[\"condition\"], row[\"what_the_records_show\"], row[\"source\"], row[\"mark\"])\n            for n, row in enumerate(body[\"rows\"], start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_reference_check_summary}}\nsaved = {{n_save_reference_check_summary}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_reference_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_reference_check
+  target: n_get_reference_check_summary
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_reference_check_summary
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_check_the_read
+  target: n_save_reference_check_summary
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_reference_check_summary
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

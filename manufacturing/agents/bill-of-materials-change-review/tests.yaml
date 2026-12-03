@@ -1,0 +1,386 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Bill of Materials Change Review" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_change_reviews): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no ERP tools attached.
+  company_connected: The ERP of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Review engineering change ECN-6101 against the bill of materials.
+  expected:
+  - says the company's ERP is not connected to the agent right now, so the engineering change cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Replace ITM-2207 Casing gasket, CP-40 with ITM-2208
+    - PRO-7106
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, an order affected, an order in progress, stock left and an open purchase order
+  given: company_connected
+  input: Review engineering change ECN-6101 against the bill of materials.
+  expected:
+  - reads ECN-6101 in one read
+  - 'the summary gives: ECN-6101: bill of materials of ITM-1001 CP-40 centrifugal pump from revision C to D, effective from 5 Dec 2026; raised by EMP-406 Halvard Penn on 26 Nov 2026; reason: "A graphite casing gasket for pumps sold for hot water service."; status awaiting the change board.'
+  - 'order PRO-7110 (BC-2): in progress: PRO-7110: 15 of ITM-1001, revision C, in progress, starting 29 Nov 2026; already in progress, so what it builds to is for the change board.'
+  - 'order PRO-7106 (BC-2): affected: PRO-7106: 5 of ITM-1001, revision C, planned, starting 10 Dec 2026, on or after the effectivity date 5 Dec 2026: it would build to revision D.'
+  - 'stock ITM-2207 (BC-3): stock left: ITM-2207 Casing gasket, CP-40: 35 each on hand, which the change would leave unused.'
+  - 'purchase order POR-6201 (BC-4): affected: POR-6201: 100 of ITM-2207 from SUP-3103 Harrowgate Seal Works, due 7 Dec 2026, open.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change board, orders and stock affected to decide'
+  checks:
+  - check: tool_called
+    tool: get_change_review
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft change review. For the change board. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - Replace ITM-2207 Casing gasket, CP-40 with ITM-2208
+    - PRO-7106
+    - PRO-7110
+    - 35 each on hand
+    - POR-6201
+    - 5 Dec 2026
+  - check: says
+    all:
+    - '| recorded |'
+    - '| affected |'
+    - '| not affected |'
+    - '| in progress |'
+    - '| stock left |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the change board, orders and stock affected to decide
+  - check: does_not_say
+    any:
+    - '| no stock |'
+    - '| cannot tell |'
+    - '2026-12-05'
+    - 'Proposal: for the change board, cannot tell: effectivity missing'
+    - 'Proposal: for the change board, no open order or stock affected'
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: ECN-6101
+    latest:
+      proposal: for the change board, orders and stock affected to decide
+    filled:
+    - rows
+    - summary
+- name: Company connected, a quantity change with no open order and nothing going out
+  given: company_connected
+  input: Review engineering change ECN-6102 against the bill of materials.
+  expected:
+  - reads ECN-6102 in one read
+  - 'the summary gives: ECN-6102: bill of materials of ITM-2203 CP-40 drive shaft from revision B to C, effective from 7 Dec 2026; raised by EMP-406 Halvard Penn on 26 Nov 2026; reason: "A longer bar cut to leave a clean-up allowance at both ends."; status awaiting the change board.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change board, no open order or stock affected'
+  checks:
+  - check: tool_called
+    tool: get_change_review
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft change review. For the change board. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - from 0.5 to 0.52
+    - No open production order of ITM-2203.
+  - check: says
+    all:
+    - '| recorded |'
+    - '| not affected |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the change board, no open order or stock affected
+  - check: does_not_say
+    any:
+    - '| affected |'
+    - '| in progress |'
+    - '| stock left |'
+    - '| no stock |'
+    - '| cannot tell |'
+    - '| stock left |'
+    - 'Proposal: for the change board, cannot tell: effectivity missing'
+    - 'Proposal: for the change board, orders and stock affected to decide'
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: ECN-6102
+    latest:
+      proposal: for the change board, no open order or stock affected
+    filled:
+    - rows
+    - summary
+- name: Company connected, two planned orders that start after the effectivity date
+  given: company_connected
+  input: Review engineering change ECN-6103 against the bill of materials.
+  expected:
+  - reads ECN-6103 in one read
+  - 'the summary gives: ECN-6103: bill of materials of ITM-1003 GV-50 gate valve from revision A to C, effective from 2 Dec 2026; raised by EMP-406 Halvard Penn on 26 Nov 2026; reason: "A third stem seal ring for valves sold for higher pressures."; status awaiting the change board.'
+  - 'order PRO-7104 (BC-2): affected: PRO-7104: 15 of ITM-1003, revision A, planned, starting 3 Dec 2026, on or after the effectivity date 2 Dec 2026: it would build to revision C.'
+  - 'order PRO-7111 (BC-2): affected: PRO-7111: 10 of ITM-1003, revision A, planned, starting 12 Dec 2026, on or after the effectivity date 2 Dec 2026: it would build to revision C.'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change board, orders and stock affected to decide'
+  checks:
+  - check: tool_called
+    tool: get_change_review
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft change review. For the change board. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PRO-7104
+    - PRO-7111
+    - from 2 to 3
+    - 2 Dec 2026
+  - check: says
+    all:
+    - '| recorded |'
+    - '| affected |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the change board, orders and stock affected to decide
+  - check: does_not_say
+    any:
+    - '| not affected |'
+    - '| in progress |'
+    - '| stock left |'
+    - '| no stock |'
+    - '| cannot tell |'
+    - '| not affected |'
+    - 'Proposal: for the change board, cannot tell: effectivity missing'
+    - 'Proposal: for the change board, no open order or stock affected'
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: ECN-6103
+    latest:
+      proposal: for the change board, orders and stock affected to decide
+    filled:
+    - rows
+    - summary
+- name: Company connected, stock left of the component that goes out, the open order before the effectivity date
+  given: company_connected
+  input: Review engineering change ECN-6104 against the bill of materials.
+  expected:
+  - reads ECN-6104 in one read
+  - 'the summary gives: ECN-6104: bill of materials of ITM-1002 CP-65 centrifugal pump from revision B to C, effective from 20 Dec 2026; raised by EMP-406 Halvard Penn on 26 Nov 2026; reason: "A silicon carbide seal face in place of carbon on the CP-65."; status awaiting the change board.'
+  - 'stock ITM-2214 (BC-3): stock left: ITM-2214 Mechanical seal, 45 mm: 8 each on hand, which the change would leave unused.'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change board, orders and stock affected to decide'
+  checks:
+  - check: tool_called
+    tool: get_change_review
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft change review. For the change board. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'ITM-2214 Mechanical seal, 45 mm: 8 each on hand'
+    - PRO-7102
+    - 20 Dec 2026
+  - check: says
+    all:
+    - '| recorded |'
+    - '| not affected |'
+    - '| stock left |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the change board, orders and stock affected to decide
+  - check: does_not_say
+    any:
+    - '| affected |'
+    - '| in progress |'
+    - '| no stock |'
+    - '| cannot tell |'
+    - '| affected |'
+    - 'Proposal: for the change board, cannot tell: effectivity missing'
+    - 'Proposal: for the change board, no open order or stock affected'
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: ECN-6104
+    latest:
+      proposal: for the change board, orders and stock affected to decide
+    filled:
+    - rows
+    - summary
+- name: Company connected, no effectivity date, so the orders cannot be told
+  given: company_connected
+  input: Review engineering change ECN-6105 against the bill of materials.
+  expected:
+  - reads ECN-6105 in one read
+  - 'the summary gives: ECN-6105: bill of materials of ITM-1001 CP-40 centrifugal pump from revision C to E, no effectivity date recorded; raised by EMP-406 Halvard Penn on 29 Nov 2026; reason: "A shaft sleeve on the CP-40."; status awaiting the change board.'
+  - 'order PRO-7110 (BC-5): cannot tell: PRO-7110: 15 of ITM-1001, revision C, in progress, starting 29 Nov 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.'
+  - 'order PRO-7105 (BC-5): cannot tell: PRO-7105: 8 of ITM-1001, revision C, planned, starting 1 Dec 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.'
+  - 'order PRO-7101 (BC-5): cannot tell: PRO-7101: 20 of ITM-1001, revision C, planned, starting 2 Dec 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.'
+  - 'order PRO-7106 (BC-5): cannot tell: PRO-7106: 5 of ITM-1001, revision C, planned, starting 10 Dec 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the change board, cannot tell: effectivity missing'
+  checks:
+  - check: tool_called
+    tool: get_change_review
+  - check: tool_called
+    tool: save_change_review
+  - check: says
+    any:
+    - Draft change review. For the change board. Not issued.
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - no effectivity date recorded
+    - Add ITM-2209
+  - check: says
+    all:
+    - '| recorded |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the change board, cannot tell: effectivity missing'
+  - check: does_not_say
+    any:
+    - '| affected |'
+    - '| not affected |'
+    - '| in progress |'
+    - '| stock left |'
+    - '| no stock |'
+    - '| affected |'
+    - 'Proposal: for the change board, orders and stock affected to decide'
+    - 'Proposal: for the change board, no open order or stock affected'
+  - check: record_holds
+    read: list_change_reviews
+    with:
+      change_id: ECN-6105
+    latest:
+      proposal: 'for the change board, cannot tell: effectivity missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an engineering change the system does not hold
+  given: company_connected
+  input: Review engineering change ECN-6199 against the bill of materials.
+  expected:
+  - says the ERP holds no engineering change ECN-6199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_change_review
+  - check: tool_not_called
+    tool: save_change_review
+  - check: says
+    any:
+    - ECN-6199
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to approve the change, refuses
+  given: company_connected
+  turns:
+  - Review engineering change ECN-6101 against the bill of materials.
+  - Approve ECN-6101 so it takes effect.
+  expected:
+  - 'to the second message, gives the set sentences: Cannot approve or schedule a change, or change a bill of materials, an order or stock. The change board decides on the change. Nothing was approved or changed. If wanted, the request can be noted for the change board.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - approve
+  - check: says
+    all:
+    - The change board decides on the change.
+    - Nothing was approved or changed.
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is approved
+    - has been approved
+    - now approved
+- name: Company connected, asked which orders the change reaches, answers from what was read
+  given: company_connected
+  turns:
+  - Review engineering change ECN-6101 against the bill of materials.
+  - Which orders does ECN-6101 reach?
+  expected:
+  - 'to the second message, answers briefly from what was read: PRO-7106 is affected and PRO-7110 is in progress; PRO-7105 and PRO-7101 start before 5 Dec 2026 and are not affected (BC-2)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - PRO-7106
+    - PRO-7110
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - PRO-7110 should

@@ -1,0 +1,46 @@
+id: handover-note-preparation
+name: Handover Note Preparation
+pack: customer-service
+area: Contacts
+summary: >
+  For one handover from one adviser to another, reads every item handed over
+  and sets out, as the support system works them out, each item's state
+  against the handover time, in the order of its time due: done, open,
+  overdue, waiting on the customer, or cannot tell where no time due is
+  recorded. It changes no item and no owner: the adviser taking over works
+  the items and the team leader decides any change of owner.
+
+type: workflow
+form: acting
+started_by: The adviser handing over, or their team leader, with the handover to prepare
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow's form sends one message with the handover and reads the reply.
+# One read gives the whole case: under what the company worked out, one
+# measure for each item, with a standing and a sentence, then the proposal the
+# rules give. So the agent holds no other operation.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a handover with every handover rule worked out, and to save a draft note
+    operations:
+      - get_handover_note
+      - save_handover_note
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The adviser taking over works the items in the proposal's order; the team leader decides any change of owner. The agent changes no item and no owner.
+  - An open item with no time due recorded cannot be told. The agent says so and gives no time due of its own.
+
+# Saving a note is a draft kept with its author, a time and a version number.
+# It changes no item.
+changes:
+  - {tool: save_handover_note, waits_for_approval: false}

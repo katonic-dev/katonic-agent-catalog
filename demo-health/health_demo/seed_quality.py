@@ -13,6 +13,8 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from .seed_common import at, d_ago, long_date
+from .seed_complaints import build_complaints
+from .seed_devices import build_devices
 from .seed_quality_guide import guide_records
 from .seed_registry import years_before
 
@@ -496,6 +498,8 @@ def build_quality(today: date) -> dict:
         "ql_credentialing_files": _keyed(credentialing_records(today)),
         "ql_privileges": {privilege_key(g["practitioner_id"], g["procedure_code"]): g for g in privilege_records(today)},
         "ql_guide": guide_records(),
+        **build_complaints(today),
+        **build_devices(today),
     }
 
 

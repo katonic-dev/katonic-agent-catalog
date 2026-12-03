@@ -7,6 +7,10 @@ CASES: list[str] = [
     "WLE-6320", "WLE-6321", "WLE-6322", "WLE-6399",
     "ENC-7101", "ENC-7102", "ENC-7103", "ENC-7104", "ENC-7105", "ENC-7199",
     "CAP-2026-11-30", "CAP-2026-11-29", "CAP-2026-11-28", "CAP-2026-11-27", "CAP-2026-12-01",
+    "THL-4101", "THL-4102", "THL-4103", "THL-4104", "THL-4105", "THL-4199",
+    "MRC-5101", "MRC-5102", "MRC-5103", "MRC-5104", "MRC-5199",
+    "OPA-7301", "OPA-7304", "OPA-7305", "OPA-7306", "OPA-7307", "OPA-7309", "OPA-7310", "OPA-7312", "OPA-7313",
+    "RS-1", "RS-2", "RS-3", "RS-4",
     # group 2: revenue cycle
     "PA-8101", "PA-8102", "PA-8103", "PA-8104", "PA-8105", "PA-8106", "PA-8199",
     "CLM-8201", "CLM-8202", "CLM-8203", "CLM-8204", "CLM-8205", "CLM-8299",
@@ -17,6 +21,8 @@ CASES: list[str] = [
     "AUD-9201", "AUD-9202", "AUD-9203", "AUD-9204", "AUD-9205", "AUD-9299",
     "CRD-9301", "CRD-9302", "CRD-9303", "CRD-9304", "CRD-9305", "CRD-9399",
     "GS-2", "GS-5", "GS-6", "GS-8", "GS-10", "GS-11", "GS-12", "GS-20", "GS-21", "GS-28", "GS-30", "GS-31", "GS-33",
+    "CH-1", "CH-2", "CH-3", "CH-4", "CH-5", "CMP-9401", "CMP-9402", "CMP-9403", "CMP-9404", "CMP-9405", "CMP-9499",
+    "MD-1", "MD-2", "MD-3", "MD-4", "RCL-7701", "RCL-7702", "RCL-7703", "RCL-7704", "RCL-7799",
 ]
 
 # The area files whose systems are built: every case id each one names must be on the page.

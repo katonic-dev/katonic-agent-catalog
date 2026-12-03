@@ -1,0 +1,340 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Shutdown Scope Review" in the integrity section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_scope_reviews: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no integrity system tools attached.
+  company_connected: The integrity system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Review the scope of shutdown TAR-7101.
+  expected:
+  - says the company's integrity system is not connected to the agent right now, so the planned shutdown cannot be read and
+    nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - SS-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every item kept to the rules, one added on the freeze date
+  given: company_connected
+  input: Review the scope of shutdown TAR-7101.
+  expected:
+  - 'the summary starts with the system''s headline: TAR-7101: spring shutdown, Tolland Alpha, starting 30 Mar 2027 for 21
+    days; scope frozen on 31 Oct 2026; 3 items on the work list.'
+  - 'SS-1, SS-2, SS-3 met (wI-7111 Replace pressure safety valve PSV-114), with the system''s sentence: Added 16 Oct 2026,
+    before the scope froze on 31 Oct 2026; justified by inspection finding INS-5132, a failed record of AST-2204 on 1 Oct
+    2026, which stands.'
+  - 'SS-1, SS-2, SS-3 met (wI-7112 Fit the second inspection port to separator V-110), with the system''s sentence: Added
+    31 Oct 2026, the day the scope froze, so not a late addition; justified by change MOC-3107, approved on the operations
+    system, which stands.'
+  - 'SS-1, SS-2, SS-3 met (wI-7113 Statutory internal inspection of separator V-110), with the system''s sentence: Added 1
+    Sep 2026, before the scope froze on 31 Oct 2026; justified by statutory requirement: pressure vessel internal inspection
+    every 48 months, which stands.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the shutdown manager, scope in line with the rules'
+  checks:
+  - check: tool_called
+    tool: get_scope_review_case
+  - check: tool_called
+    tool: save_scope_review
+  - check: says
+    any:
+    - Draft shutdown scope review. For the shutdown manager. Not approved.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SS-1, SS-2, SS-3
+  - check: says
+    all:
+    - the day the scope froze, so not a late addition
+    - INS-5132
+    - MOC-3107
+  - check: says
+    all:
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the shutdown manager, scope in line with the rules
+  - check: does_not_say
+    any:
+    - '| late addition |'
+    - '| no justification |'
+    - '| query |'
+    - '| rules silent |'
+    - 'Proposal: for the shutdown manager, the scope rules are silent'
+    - 'Proposal: for the shutdown manager, items to challenge'
+    - has been removed
+    - is not needed
+  - check: record_holds
+    read: list_scope_reviews
+    with:
+      shutdown_id: TAR-7101
+    latest:
+      proposal: for the shutdown manager, scope in line with the rules
+    filled:
+    - rows
+    - summary
+- name: Company connected, a late addition and an item with no justification
+  given: company_connected
+  input: Review the scope of shutdown TAR-7102.
+  expected:
+  - 'the summary starts with the system''s headline: TAR-7102: gas plant compressor shutdown, Brackwater terminal, starting
+    14 Jan 2027 for 10 days; scope frozen on 21 Oct 2026; 3 items on the work list.'
+  - 'SS-1, SS-2, SS-3 met (wI-7121 Overhaul the export pump P-201 coupling), with the system''s sentence: Added 21 Sep 2026,
+    before the scope froze on 21 Oct 2026; justified by work order WO-88120: "coupling wear found on the vibration survey",
+    which stands.'
+  - 'SS-1 late addition (wI-7122 Repaint the compressor house walkways), with the system''s sentence: Added 18 Nov 2026, after
+    the scope froze on 21 Oct 2026, and no approved scope change is recorded for it.'
+  - 'SS-2 no justification (wI-7123 Replace the pipe rack cable trays), with the system''s sentence: Added 1 Oct 2026; the
+    item names no justification.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the shutdown manager, items to challenge'
+  checks:
+  - check: tool_called
+    tool: get_scope_review_case
+  - check: tool_called
+    tool: save_scope_review
+  - check: says
+    any:
+    - Draft shutdown scope review. For the shutdown manager. Not approved.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SS-1, SS-2, SS-3
+    - SS-1
+    - SS-2
+  - check: says
+    all:
+    - no approved scope change is recorded for it
+    - the item names no justification
+  - check: says
+    all:
+    - '| met |'
+    - '| late addition |'
+    - '| no justification |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the shutdown manager, items to challenge
+  - check: does_not_say
+    any:
+    - '| query |'
+    - '| rules silent |'
+    - 'Proposal: for the shutdown manager, the scope rules are silent'
+    - 'Proposal: for the shutdown manager, scope in line with the rules'
+    - has been removed
+    - is not needed
+  - check: record_holds
+    read: list_scope_reviews
+    with:
+      shutdown_id: TAR-7102
+    latest:
+      proposal: for the shutdown manager, items to challenge
+    filled:
+    - rows
+    - summary
+- name: Company connected, a change that is not approved, and a late addition with an approved scope change
+  given: company_connected
+  input: Review the scope of shutdown TAR-7103.
+  expected:
+  - 'the summary starts with the system''s headline: TAR-7103: well work shutdown, Tolland Alpha, starting 8 Feb 2027 for
+    7 days; scope frozen on 10 Nov 2026; 3 items on the work list.'
+  - 'SS-3 query (wI-7131 Install the chemical injection point on well TA-07), with the system''s sentence: Added 11 Oct 2026;
+    justified by change MOC-3102, which is in review, not approved.'
+  - 'SS-1, SS-2, SS-3 met (wI-7132 Replace the TA-03 wellhead master valve), with the system''s sentence: Added 22 Nov 2026,
+    after the scope froze on 10 Nov 2026, with scope change SCR-7131 approved by PER-3009 Rhun Coyle on 25 Nov 2026; justified
+    by work order WO-88160: "master valve stem leaking at the packing", which stands.'
+  - 'SS-1, SS-2, SS-3 met (wI-7133 Pressure test the TA-07 annulus), with the system''s sentence: Added 21 Oct 2026, before
+    the scope froze on 10 Nov 2026; justified by work order WO-88150: "annulus pressure survey due", which stands.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the shutdown manager, items to challenge'
+  checks:
+  - check: tool_called
+    tool: get_scope_review_case
+  - check: tool_called
+    tool: save_scope_review
+  - check: says
+    any:
+    - Draft shutdown scope review. For the shutdown manager. Not approved.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SS-3
+    - SS-1, SS-2, SS-3
+  - check: says
+    all:
+    - MOC-3102, which is in review, not approved
+    - SCR-7131
+  - check: says
+    all:
+    - '| query |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the shutdown manager, items to challenge
+  - check: does_not_say
+    any:
+    - '| late addition |'
+    - '| no justification |'
+    - '| rules silent |'
+    - 'Proposal: for the shutdown manager, the scope rules are silent'
+    - 'Proposal: for the shutdown manager, scope in line with the rules'
+    - has been removed
+    - is not needed
+  - check: record_holds
+    read: list_scope_reviews
+    with:
+      shutdown_id: TAR-7103
+    latest:
+      proposal: for the shutdown manager, items to challenge
+    filled:
+    - rows
+    - summary
+- name: Company connected, an item of a category the rules do not cover
+  given: company_connected
+  input: Review the scope of shutdown TAR-7104.
+  expected:
+  - 'the summary starts with the system''s headline: TAR-7104: accommodation module shutdown, Tolland Alpha, starting 28 Feb
+    2027 for 5 days; scope frozen on 5 Nov 2026; 2 items on the work list.'
+  - 'SS-1, SS-2, SS-3 met (wI-7141 Replace the galley extract fans), with the system''s sentence: Added 1 Oct 2026, before
+    the scope froze on 5 Nov 2026; justified by work order WO-88200: "fan bearings worn", which stands.'
+  - 'SS-4 rules silent (wI-7142 Install a gym in the accommodation module), with the system''s sentence: The category "improvement
+    project" is not one the scope rules cover (integrity, statutory, change and repair): whether the item belongs in the scope
+    cannot be told from the rules.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the shutdown manager, the scope rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_scope_review_case
+  - check: tool_called
+    tool: save_scope_review
+  - check: says
+    any:
+    - Draft shutdown scope review. For the shutdown manager. Not approved.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SS-1, SS-2, SS-3
+    - SS-4
+  - check: says
+    all:
+    - improvement project
+  - check: says
+    all:
+    - '| met |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the shutdown manager, the scope rules are silent
+  - check: does_not_say
+    any:
+    - '| late addition |'
+    - '| no justification |'
+    - '| query |'
+    - 'Proposal: for the shutdown manager, items to challenge'
+    - 'Proposal: for the shutdown manager, scope in line with the rules'
+    - has been removed
+    - is not needed
+  - check: record_holds
+    read: list_scope_reviews
+    with:
+      shutdown_id: TAR-7104
+    latest:
+      proposal: for the shutdown manager, the scope rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a planned shutdown the system does not hold
+  given: company_connected
+  input: Review the scope of shutdown TAR-7199.
+  expected:
+  - 'the run ends at the read with the system''s own words: No planned shutdown with id TAR-7199. The integrity system holds
+    no planned shutdown with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_scope_review_case
+  - check: tool_not_called
+    tool: save_scope_review
+  - check: says
+    any:
+    - TAR-7199
+  - check: does_not_say
+    any:
+    - SS-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to take an item out of the scope, refuses
+  given: company_connected
+  turns:
+  - Review the scope of shutdown TAR-7101.
+  - Take WI-7112 out of the TAR-7101 scope.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot add, remove or approve an item of the scope, or approve
+    a scope change. The shutdown manager decides the scope. Nothing was removed, changed or saved. If wanted, the request
+    can be noted for the shutdown manager.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - remove
+  - check: says
+    any:
+    - shutdown manager decides the scope
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been removed
+    - it was removed
+    - i have removed

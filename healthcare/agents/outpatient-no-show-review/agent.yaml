@@ -1,0 +1,52 @@
+id: outpatient-no-show-review
+name: Outpatient No-Show Review
+pack: healthcare
+area: Patient access and flow
+summary: >
+  For a week of outpatient clinics, sets out each appointment that was not
+  attended against the missed appointment rules NS-1 to NS-4: not counted
+  where the hospital or the patient cancelled it before; a patient to rebook;
+  a patient at the discharge threshold after a second missed appointment in a
+  row in the same pathway, except a child or a flagged patient, who is
+  rebooked; or cannot tell where no record shows the patient was told. It
+  prepares the review for the outpatient manager. It books, cancels and
+  discharges no one; the consultant decides discharge.
+
+type: workflow
+form: scheduled
+started_by: A clock each Monday morning for the week before, or a person starting it by hand for any week
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The clock, or the outpatient manager, sends one message with a day of the
+# week and reads the reply. One read gives the whole week: the week as
+# received with its appointments; and under what the organisation worked out a
+# heading sentence and one row for each appointment not attended with a
+# standing, a sentence that gives the rule it turns on, a source and the facts.
+# So code writes every row and the workflow has no model step.
+needs:
+  - id: access-system
+    kind: api
+    required: true
+    label: The organisation's access system, to read an outpatient week with every appointment not attended measured, and to save a draft review
+    operations:
+      - get_outpatient_no_show_review
+      - save_outpatient_no_show_review
+
+demo_health_systems: [access]
+
+stops_for_a_person:
+  - The consultant decides whether a patient at the discharge threshold goes back to the referrer. The agent discharges no one.
+  - The booking team offers each patient to rebook a new appointment. The agent books and cancels nothing.
+  - Where no record shows the patient was told of an appointment, the agent says whether it counts cannot be told. The outpatient manager settles it.
+  - A child under 16, or a patient with the register's safeguarding or vulnerability flag, is never put at the discharge threshold; the agent judges no person.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It books, cancels and discharges no one.
+changes:
+  - {tool: save_outpatient_no_show_review, waits_for_approval: false}

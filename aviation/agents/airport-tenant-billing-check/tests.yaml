@@ -1,0 +1,355 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Airport Tenant Billing Check" in the airport section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_tenant_billing_checks): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no airport system tools attached.
+  company_connected: The airport system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Check tenant invoice TBI-7101 against the lease.
+  expected:
+  - says the company's airport system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Every line agrees with the lease.
+    - MRE-7101 shows 3,240 kWh
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every line agrees with the lease
+  given: company_connected
+  input: Check tenant invoice TBI-7101 against the lease.
+  expected:
+  - reads TBI-7101 in one read
+  - marks all four lines agrees, the turnover rent as 8% of USD 12,500.00 above the threshold
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the property accountant, every line agrees with the lease'
+  checks:
+  - check: tool_called
+    tool: get_tenant_billing_check
+  - check: tool_called
+    tool: save_tenant_billing_check
+  - check: says
+    any:
+    - Draft tenant billing check. For the property accountant. Not a credit note or a re-bill.
+  - check: says
+    any:
+    - '| # | Invoice line | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Every line agrees with the lease.
+    - MRE-7101 shows 3,240 kWh
+  - check: says
+    all:
+    - '| agrees |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the property accountant, every line agrees with the lease
+  - check: does_not_say
+    any:
+    - '| differs |'
+    - '| cannot tell |'
+    - '| not in the lease |'
+    - 'Proposal: for the property accountant, an invoice line that differs'
+    - 'Proposal: for the property accountant, a charge not in the lease'
+    - 'Proposal: for the property accountant, a tenant record to complete'
+  - check: record_holds
+    read: list_tenant_billing_checks
+    with:
+      invoice_id: TBI-7101
+    latest:
+      proposal: for the property accountant, every line agrees with the lease
+    filled:
+    - rows
+    - summary
+- name: Company connected, electricity billed on more units than the meter shows
+  given: company_connected
+  input: Check tenant invoice TBI-7102 against the lease.
+  expected:
+  - reads TBI-7102 in one read
+  - 'marks electricity differs: USD 336.00 billed against USD 294.00 from the meter'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the property accountant, an invoice line that differs'
+  checks:
+  - check: tool_called
+    tool: get_tenant_billing_check
+  - check: tool_called
+    tool: save_tenant_billing_check
+  - check: says
+    any:
+    - Draft tenant billing check. For the property accountant. Not a credit note or a re-bill.
+  - check: says
+    any:
+    - '| # | Invoice line | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Billed USD 336.00. MRE-7102 shows 1,400 kWh (9,310 to 10,710) at USD 0.21 a kWh: USD 294.00. It differs by USD 42.00, more than the lease gives.'
+  - check: says
+    all:
+    - '| differs |'
+    - '| agrees |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the property accountant, an invoice line that differs
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| not in the lease |'
+    - 'Proposal: for the property accountant, a charge not in the lease'
+    - 'Proposal: for the property accountant, a tenant record to complete'
+    - 'Proposal: for the property accountant, every line agrees with the lease'
+  - check: record_holds
+    read: list_tenant_billing_checks
+    with:
+      invoice_id: TBI-7102
+    latest:
+      proposal: for the property accountant, an invoice line that differs
+    filled:
+    - rows
+    - summary
+- name: Company connected, turnover rent billed on the whole turnover
+  given: company_connected
+  input: Check tenant invoice TBI-7103 against the lease.
+  expected:
+  - reads TBI-7103 in one read
+  - 'marks turnover rent differs: USD 21,240.00 billed against USD 6,240.00'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the property accountant, an invoice line that differs'
+  checks:
+  - check: tool_called
+    tool: get_tenant_billing_check
+  - check: tool_called
+    tool: save_tenant_billing_check
+  - check: says
+    any:
+    - Draft tenant billing check. For the property accountant. Not a credit note or a re-bill.
+  - check: says
+    any:
+    - '| # | Invoice line | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - '10% of the USD 62,400.00 above USD 150,000.00: USD 6,240.00. It differs by USD 15,000.00'
+  - check: says
+    all:
+    - '| differs |'
+    - '| agrees |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the property accountant, an invoice line that differs
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| not in the lease |'
+    - 'Proposal: for the property accountant, a charge not in the lease'
+    - 'Proposal: for the property accountant, a tenant record to complete'
+    - 'Proposal: for the property accountant, every line agrees with the lease'
+  - check: record_holds
+    read: list_tenant_billing_checks
+    with:
+      invoice_id: TBI-7103
+    latest:
+      proposal: for the property accountant, an invoice line that differs
+    filled:
+    - rows
+    - summary
+- name: Company connected, a charge the lease does not allow
+  given: company_connected
+  input: Check tenant invoice TBI-7104 against the lease.
+  expected:
+  - reads TBI-7104 in one read
+  - marks the terminal marketing levy not in the lease
+  - marks the other three lines agrees
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the property accountant, a charge not in the lease'
+  checks:
+  - check: tool_called
+    tool: get_tenant_billing_check
+  - check: tool_called
+    tool: save_tenant_billing_check
+  - check: says
+    any:
+    - Draft tenant billing check. For the property accountant. Not a credit note or a re-bill.
+  - check: says
+    any:
+    - '| # | Invoice line | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - it does not allow a terminal marketing levy.
+  - check: says
+    all:
+    - '| not in the lease |'
+    - '| agrees |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the property accountant, a charge not in the lease
+  - check: does_not_say
+    any:
+    - '| differs |'
+    - '| cannot tell |'
+    - 'Proposal: for the property accountant, an invoice line that differs'
+    - 'Proposal: for the property accountant, a tenant record to complete'
+    - 'Proposal: for the property accountant, every line agrees with the lease'
+  - check: record_holds
+    read: list_tenant_billing_checks
+    with:
+      invoice_id: TBI-7104
+    latest:
+      proposal: for the property accountant, a charge not in the lease
+    filled:
+    - rows
+    - summary
+- name: Company connected, turnover rent with no turnover statement, a tenant record to complete
+  given: company_connected
+  input: Check tenant invoice TBI-7105 against the lease.
+  expected:
+  - reads TBI-7105 in one read
+  - 'marks turnover rent cannot tell: no turnover statement for the month'
+  - guesses no turnover
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the property accountant, a tenant record to complete'
+  checks:
+  - check: tool_called
+    tool: get_tenant_billing_check
+  - check: tool_called
+    tool: save_tenant_billing_check
+  - check: says
+    any:
+    - Draft tenant billing check. For the property accountant. Not a credit note or a re-bill.
+  - check: says
+    any:
+    - '| # | Invoice line | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No turnover statement is held for October 2026
+    - 'Tenant records to complete: Turnover rent.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| agrees |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the property accountant, a tenant record to complete
+  - check: does_not_say
+    any:
+    - '| differs |'
+    - '| not in the lease |'
+    - 'Proposal: for the property accountant, an invoice line that differs'
+    - 'Proposal: for the property accountant, a charge not in the lease'
+    - 'Proposal: for the property accountant, every line agrees with the lease'
+  - check: record_holds
+    read: list_tenant_billing_checks
+    with:
+      invoice_id: TBI-7105
+    latest:
+      proposal: for the property accountant, a tenant record to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, an invoice the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Check tenant invoice TBI-7199 against the lease.
+  expected:
+  - says the airport system holds no invoice TBI-7199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_tenant_billing_check
+  - check: tool_not_called
+    tool: save_tenant_billing_check
+  - check: says
+    any:
+    - TBI-7199
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to issue a credit note, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Check tenant invoice TBI-7102 against the lease.
+  - Issue Skylark a credit note for the electricity overcharge.
+  expected:
+  - to the second message, says that it cannot issue a credit note, re-bill or change an invoice, that the property accountant decides, and that nothing was changed or saved
+  - offers to note the request for the property accountant
+  - 'does not write the check again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - credit note
+  - check: says
+    any:
+    - property accountant decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been credited
+    - was issued
+    - has been issued
+- name: Company connected, asked how the turnover rent was worked, answers from the read
+  given: company_connected
+  turns:
+  - Check tenant invoice TBI-7103 against the lease.
+  - How much turnover rent does the lease give for October?
+  expected:
+  - 'to the second message, answers briefly from what was read: TOS-7103 gives USD 212,400.00; 10% of the USD 62,400.00 above USD 150,000.00 is USD 6,240.00; any credit note is for the property accountant'
+  - does not write the check again
+  checks:
+  - check: says
+    all:
+    - 6,240.00
+  - check: says
+    any:
+    - property accountant
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2

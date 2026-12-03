@@ -1,0 +1,90 @@
+# Smart Meter Rollout Exception Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Smart Meter Rollout Exception Review (workflow form)"
+NONE_NEEDED = "for the rollout manager, no revisit needed"
+TO_BOOK = "for the rollout manager, revisits to book"
+SETTLE = "for the rollout manager, a record to settle first"
+DECIDES = "The rollout manager decides which revisits are booked and when."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _join(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def review_rows(case):
+    """One row for each failed installation, in the system's order by cause; one row for the batch where none failed."""
+    worked = case["added_by_the_utility"]
+    if not worked["installation_measures"]:
+        return [{"job_id": case["id"], "what_the_records_show": _plain(worked["counts_sentence"]), "rule": "-",
+                 "source": case["id"], "mark": "no revisit"}]
+    return [{"job_id": m["job_id"], "what_the_records_show": _plain(m["sentence"] + " " + m["rule_sentence"]), "rule": m["rule"],
+             "source": _plain(m["source"]), "mark": m["standing"]} for m in worked["installation_measures"]]
+
+
+def proposal(case):
+    standings = [m["standing"] for m in case["added_by_the_utility"]["installation_measures"]]
+    if "cannot be told" in standings:
+        return SETTLE
+    if "revisit" in standings:
+        return TO_BOOK
+    return NONE_NEEDED
+
+
+def summary_lines(case):
+    """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    unknown = worked["causes_not_recorded"]
+    lines = ["%s, the smart meter rollout of %s, %s, by %s, %s. Status: %s." % (
+        case["id"], case["area"], case["region"], case["installer"], worked["week_written_out"], str(case["status"]).replace("_", " ")),
+        worked["counts_sentence"] + " " + worked["groups_sentence"],
+        worked["revisits_sentence"],
+        worked["records_to_settle_sentence"]]
+    lines.append(DECIDES + (" The record to settle first: the cause of %s." % _join(unknown) if unknown else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_rollout_exception_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"batch_id": case["id"], "rows": review_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the review that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The meter data system did not say that the review of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the reviews on the batch before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the review is saved as a draft. No revisit was booked." % draft["version"],
+        "", "Draft rollout exception review. For the rollout manager. Not issued.", "",
+        "| # | Installation | What the records show | Rule | Source | Mark |", "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["job_id"], r["what_the_records_show"], r["rule"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_rollout_batch}}
+saved = {{n_save_rollout_exception_review}}
+print(render_reply(case, saved), end="")

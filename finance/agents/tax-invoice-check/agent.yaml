@@ -1,0 +1,51 @@
+id: tax-invoice-check
+name: Tax Invoice Check
+pack: finance
+area: Payables
+summary: >
+  Reads an incoming tax invoice line by line against the tax rules for the
+  vendor's sales tax registration: 12% on a standard-rated line from a
+  registered vendor, 0% on a zero-rated line, no tax from a vendor not
+  registered, and the tax total. A missing tax line or a wrong one is named
+  with the system's sentence, and an invoice from a vendor with no
+  registration on file cannot be told. It prepares the check for the accounts
+  payable officer. It pays nothing, rejects nothing and writes to no vendor.
+
+type: workflow
+form: acting
+started_by: The accounts payable officer, with an incoming tax invoice
+
+meets_people_through: application
+application: Payables desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow's form, sends one message with the tax invoice's id
+# and reads the reply. One read gives the whole case: the invoice with its
+# vendor, number, date, entity, the registration number printed and each line
+# with its net, the rate printed and the tax charged; and under what the
+# company worked out the vendor's registration as held, one measure for each
+# line (the tax due against the tax charged) and the tax total, each with a
+# standing and a sentence. So the agent holds no other operation.
+needs:
+  - id: payables-system
+    kind: api
+    required: true
+    label: The company's payables system, to read an incoming tax invoice with every tax rule worked out, and to save a draft check
+    operations:
+      - get_tax_invoice_check
+      - save_tax_invoice_check
+
+demo_company_systems: [payables]
+
+stops_for_a_person:
+  - The accounts payable officer decides whether the invoice goes back to the vendor for a corrected tax invoice. The agent pays nothing, rejects nothing and writes to no vendor.
+  - A line with its tax missing or wrong is named in a row of its own with the system's sentence and the amount. The agent works out no tax of its own.
+  - Where the payables system holds no sales tax registration for the vendor, the tax cannot be told. The agent says so and the accounts payable officer settles the vendor's registration.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It pays nothing, rejects nothing and sends nothing.
+changes:
+  - {tool: save_tax_invoice_check, waits_for_approval: false}

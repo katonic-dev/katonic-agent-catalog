@@ -1,0 +1,42 @@
+id: well-and-equipment-integrity-check
+name: Well and Equipment Integrity Check
+pack: energy
+area: Integrity
+summary: >
+  For one well or piece of equipment, sets out each task of its integrity programme as the integrity system measured
+  it against the rules IP-1 to IP-4: the last record, its result, the due date, any deferral, and what is overdue,
+  missing or failed. It lists those items for the integrity engineer and declares nothing fit for service.
+
+type: workflow
+form: by hand
+started_by: The integrity engineer, before a review of an asset or a campaign of inspections
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the integrity engineer, send one message with the asset's id and read the reply. One read gives the
+# whole case: the asset as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: integrity-system
+    kind: api
+    required: true
+    label: The company's integrity system, to read an asset with every rule measured, and to save a draft integrity check
+    operations:
+      - get_integrity_check_case
+      - save_integrity_check
+
+demo_energy_systems: [integrity]
+
+stops_for_a_person:
+  - The integrity engineer decides what is done about each overdue, missing or failed item. The agent declares no asset fit or unfit for service.
+  - A deferral is named with who approved it and its end date. The agent defers nothing and judges no deferral.
+  - Where the programme gives a task no interval, the agent says the programme is silent and the integrity engineer decides how it is measured.
+
+# Saving is a draft kept with its author, a time and a version number. The asset is unchanged: no task was deferred, closed or scheduled.
+changes:
+  - {tool: save_integrity_check, waits_for_approval: false}

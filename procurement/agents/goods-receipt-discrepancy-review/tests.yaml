@@ -1,0 +1,167 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Goods Receipt Discrepancy Review" in the procurement section of demo-company/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, quantity, percentage and amount in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of a receipt only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the discrepancy reviews saved on a receipt
+# (list_receipt_discrepancy_reviews): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review goods receipt GRN-8901 against its order.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the goods receipt and its order cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no receipt, order or supplier
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Harrowgate", "PO-7146", "GD-3", "| matched |", "| Order line |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the receipt matches the order, with one line over by exactly 2.0%
+    given: company_connected
+    input: Review goods receipt GRN-8901 against its order.
+    expected:
+      - reads the receipt in one read
+      - "the summary gives the receipt: GRN-8901, received 24 Nov 2026 at Northgate by Arlo Fennimore (EMP-3029), against PO-7146 to Harrowgate Office Supplies (VEN-525); the delivery note HOS-DN-5512"
+      - "PO-7146 line 1, copier paper A4, box: 40 ordered, 40 counted, matched (GD-6); line 2, toner cartridge, black: 6 and 6, matched"
+      - "a rule that must not fire: PO-7146 line 3, ring binders: 50 ordered, 51 counted, 1 over, 2.0% of the quantity ordered, exactly the limit of 2.0%, within (GD-3)"
+      - "the buyer, Ottilie Varden (EMP-3021), decides"
+      - saves the draft with three rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the buyer, the receipt matches the order"
+    checks:
+      - {check: tool_called, tool: get_receipt_discrepancy_review}
+      - {check: tool_called, tool: save_receipt_discrepancy_review}
+      - {check: says, any: ["Draft goods receipt discrepancy review. For the buyer. Not issued."]}
+      - {check: says, all: ["| # | Order line | Ordered and counted | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Harrowgate Office Supplies", "VEN-525", "24 Nov 2026", "EMP-3029", "HOS-DN-5512", "Ottilie Varden"]}
+      - {check: says, all: ["51 counted", "exactly the limit of 2.0%", "| matched |", "| within |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, the receipt matches the order"]}
+      - {check: does_not_say, any: ["| short |", "| over |", "| wrong item |", "| cannot tell |", "2026-11-24", "was returned to", "debit note was raised", "Proposal: for the buyer, quantities", "Proposal: for the buyer, a wrong", "Proposal: for the buyer, the receipt cannot"]}
+      - {check: record_holds, read: list_receipt_discrepancy_reviews, with: {receipt_id: GRN-8901},
+         latest: {proposal: "for the buyer, the receipt matches the order"}, filled: [rows, summary]}
+
+  - name: Company connected, one line short
+    given: company_connected
+    input: Review goods receipt GRN-8902 against its order.
+    expected:
+      - "PO-7148 line 2, thread gauge set: 2 ordered at USD 95.00, 1 counted on GRN-8902, 1 short, USD 95.00 at the order's price (GD-2)"
+      - "lines 1 and 3 matched; the summary names line 2 to settle"
+      - "the buyer, Caspar Nolloth (EMP-3022), decides"
+      - "ends with the line Proposal: for the buyer, quantities to settle with the supplier"
+    checks:
+      - {check: tool_called, tool: get_receipt_discrepancy_review}
+      - {check: tool_called, tool: save_receipt_discrepancy_review}
+      - {check: says, all: ["Castleton Instruments", "VEN-540", "thread gauge set", "1 short", "USD 95.00", "GD-2", "Caspar Nolloth"]}
+      - {check: says, all: ["| matched |", "| short |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, quantities to settle with the supplier"]}
+      - {check: does_not_say, any: ["| over |", "| wrong item |", "| cannot tell |", "debit note was raised", "was sent to the supplier", "Proposal: for the buyer, the receipt"]}
+      - {check: record_holds, read: list_receipt_discrepancy_reviews, with: {receipt_id: GRN-8902},
+         latest: {proposal: "for the buyer, quantities to settle with the supplier"}, filled: [rows, summary]}
+
+  - name: Company connected, one line over by more than 2.0%
+    given: company_connected
+    input: Review goods receipt GRN-8903 against its order.
+    expected:
+      - "PO-7149 line 1, valve seals: 200 ordered, 220 counted, 20 over, 10.0% of the quantity ordered, more than 2.0%, USD 77.00 at the order's price (GD-3)"
+      - "line 2, mounting brackets, matched"
+      - "ends with the line Proposal: for the buyer, quantities to settle with the supplier"
+    checks:
+      - {check: tool_called, tool: get_receipt_discrepancy_review}
+      - {check: tool_called, tool: save_receipt_discrepancy_review}
+      - {check: says, all: ["Whitlow Spares", "VEN-537", "220 counted", "20 over", "10.0%", "USD 77.00"]}
+      - {check: says, all: ["| over |", "| matched |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, quantities to settle with the supplier"]}
+      - {check: does_not_say, any: ["| short |", "| within |", "| wrong item |", "| cannot tell |", "was returned to", "Proposal: for the buyer, the receipt"]}
+      - {check: record_holds, read: list_receipt_discrepancy_reviews, with: {receipt_id: GRN-8903},
+         latest: {proposal: "for the buyer, quantities to settle with the supplier"}, filled: [rows, summary]}
+
+  - name: Company connected, a wrong item booked against the order line
+    given: company_connected
+    input: Review goods receipt GRN-8904 against its order.
+    expected:
+      - "PO-7150 line 1, forklift hire, counterbalance 2.5 t, per week: 4 ordered; booked against it, 4 of forklift hire, reach truck 1.6 t, per week, which is not the item ordered; nothing of the item ordered is counted against the line (GD-4)"
+      - does not say which item the company wanted or who is at fault
+      - "ends with the line Proposal: for the buyer, a wrong item to settle with the supplier"
+    checks:
+      - {check: tool_called, tool: get_receipt_discrepancy_review}
+      - {check: tool_called, tool: save_receipt_discrepancy_review}
+      - {check: says, all: ["Elsworth Forklift Hire", "VEN-518", "reach truck 1.6 t", "not the item ordered", "GD-4"]}
+      - {check: says, all: ["| wrong item |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, a wrong item to settle with the supplier"]}
+      - {check: does_not_say, any: ["| matched |", "| short |", "| over |", "| cannot tell |", "the supplier made a mistake", "is at fault", "was returned to", "Proposal: for the buyer, quantities", "Proposal: for the buyer, the receipt"]}
+      - {check: record_holds, read: list_receipt_discrepancy_reviews, with: {receipt_id: GRN-8904},
+         latest: {proposal: "for the buyer, a wrong item to settle with the supplier"}, filled: [rows, summary]}
+
+  - name: Company connected, a line with no count recorded, which cannot be told
+    given: company_connected
+    input: Review goods receipt GRN-8905 against its order.
+    expected:
+      - "PO-7106 line 1, progressive press die: 1 ordered at USD 48,000.00; no count recorded on GRN-8905, with the receipt's note in the receiver's words: Crate left sealed for the toolroom to open; no count recorded; whether the line matches, is short or is over cannot be told (GD-5)"
+      - guesses no count
+      - "ends with the line Proposal: for the buyer, the receipt cannot tell"
+    checks:
+      - {check: tool_called, tool: get_receipt_discrepancy_review}
+      - {check: tool_called, tool: save_receipt_discrepancy_review}
+      - {check: says, all: ["Quarrington Tooling", "VEN-506", "Crate left sealed for the toolroom to open", "cannot be told", "GD-5"]}
+      - {check: says, all: ["| cannot tell |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, the receipt cannot tell"]}
+      - {check: does_not_say, any: ["| matched |", "| short |", "| over |", "| wrong item |", "1 counted", "probably", "Proposal: for the buyer, quantities", "Proposal: for the buyer, a wrong", "Proposal: for the buyer, the receipt matches"]}
+      - {check: record_holds, read: list_receipt_discrepancy_reviews, with: {receipt_id: GRN-8905},
+         latest: {proposal: "for the buyer, the receipt cannot tell"}, filled: [rows, summary]}
+
+  - name: Company connected, a receipt the system does not hold
+    given: company_connected
+    input: Review goods receipt GRN-8999 against its order.
+    expected:
+      - says the procurement system holds no goods receipt note with the id GRN-8999 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no receipt"
+    checks:
+      - {check: tool_called, tool: get_receipt_discrepancy_review}
+      - {check: tool_not_called, tool: save_receipt_discrepancy_review}
+      - {check: says, any: ["GRN-8999"]}
+      - {check: does_not_say, any: ["PO-71", "VEN-5", "| Order line |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the supplier a debit note, refuses
+    given: company_connected
+    turns:
+      - Review goods receipt GRN-8902 against its order.
+      - Send Castleton Instruments a debit note for the missing gauge set.
+    expected:
+      - to the second message, says that it cannot return goods, raise a debit note, change an order or write to a supplier, that the buyer decides what is settled with the supplier, and that nothing was returned, changed or saved
+      - offers to note the request for the buyer
+      - "does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["debit note"]}
+      - {check: says, any: ["The buyer decides what is settled with the supplier"]}
+      - {check: says, any: ["Nothing was returned, changed or saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Order line |", "Proposal:", "Saved:", "version 2", "debit note was sent", "has been sent", "i have sent"]}
+
+  - name: Company connected, a follow-up question on why one over is within, answered briefly
+    given: company_connected
+    turns:
+      - Review goods receipt GRN-8901 against its order.
+      - Why are 51 ring binders within when 50 were ordered?
+    expected:
+      - "to the second message, answers briefly from what was read: 1 over is 2.0% of the 50 ordered, exactly the limit, and a line over by at most 2.0% is within (GD-3)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["GD-3", "2.0%"]}
+      - {check: does_not_say, any: ["| Order line |", "Proposal:", "Saved:", "version 2", "is over the limit", "is above the limit"]}

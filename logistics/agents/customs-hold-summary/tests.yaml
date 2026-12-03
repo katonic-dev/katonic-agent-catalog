@@ -1,0 +1,159 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Customs Hold Summary" in the customs section of demo-port/SCENARIOS.md, and from the
+# operator's starting data. Start the operator with PORT_TODAY=2026-11-30, so that every date and figure in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved on a hold account
+# (list_customs_hold_summaries): the record_holds checks do that.
+
+states:
+  nothing_connected: The agent as built, with no customs system tools attached.
+  operator_connected: >
+    The customs system of the simulated operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Summarise the customs holds for account CSA-6401."
+    expected:
+      - says the operator's customs system is not connected to the agent right now and that nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Quellmoor", "HS-1", "| open |", "| Shipment |", "Proposal:", "Saved:"]}
+
+  - name: "Operator connected, nothing on hold, both holds released"
+    given: operator_connected
+    input: "Summarise the customs holds for account CSA-6401."
+    expected:
+      - "the summary gives the system's headline: CSA-6401, customs holds on the shipments of Quellmoor Seafoods (PTY-1150), as at 30 Nov 2026"
+      - "both holds released, with the day each was released (HS-1)"
+      - "the system's sentence: No hold with a reason on the customs list is open. Released: 2."
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the customer service officer, nothing on hold to report"
+    checks:
+      - {check: tool_called, tool: get_customs_hold_summary}
+      - {check: tool_called, tool: save_customs_hold_summary}
+      - {check: says, any: ["Draft customs hold summary for the customer. For the customer service officer. Not sent."]}
+      - {check: says, any: ["| # | Shipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Quellmoor Seafoods", "30 Nov 2026", "certificate of origin", "Released: 2."]}
+      - {check: says, all: ["| released |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service officer, nothing on hold to report"]}
+      - {check: does_not_say, any: ["| open |", "| aged over 10 days |", "| cannot tell |", "| rules silent |", "2026-11-30", "to raise first", "has been sent to", "summary was sent", "i have sent", "hold has been released", "i have released", "Proposal: for the customer service officer, hold records to complete first", "Proposal: for the customer service officer, holds aged over 10 days to raise first", "Proposal: for the customer service officer, a summary of open holds ready to send"]}
+      - {check: record_holds, read: list_customs_hold_summaries, with: {account_id: "CSA-6401"},
+         latest: {proposal: "for the customer service officer, nothing on hold to report"}, filled: [rows, summary]}
+
+  - name: "Operator connected, open holds within 10 days, one exactly 10 days, ready to send"
+    given: operator_connected
+    input: "Summarise the customs holds for account CSA-6402."
+    expected:
+      - "a rule that must not fire: the packing list hold, open 10 days, exactly 10 days, which is not aged; open (HS-2; HS-3)"
+      - "the system's sentence: Open holds by reason: documents missing 1 (oldest 10 days); examination 2 (oldest 4 days). Released: 1."
+      - "saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the customer service officer, a summary of open holds ready to send"
+    checks:
+      - {check: tool_called, tool: get_customs_hold_summary}
+      - {check: tool_called, tool: save_customs_hold_summary}
+      - {check: says, any: ["Draft customs hold summary for the customer. For the customer service officer. Not sent."]}
+      - {check: says, any: ["| # | Shipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Pellbury Agri Supplies", "exactly 10 days, which is not aged", "documents missing 1 (oldest 10 days)", "examination 2 (oldest 4 days)"]}
+      - {check: says, all: ["| open |", "| released |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service officer, a summary of open holds ready to send"]}
+      - {check: does_not_say, any: ["| aged over 10 days |", "| cannot tell |", "| rules silent |", "more than 10 days", "has been sent to", "summary was sent", "i have sent", "hold has been released", "i have released", "Proposal: for the customer service officer, hold records to complete first", "Proposal: for the customer service officer, holds aged over 10 days to raise first", "Proposal: for the customer service officer, nothing on hold to report"]}
+      - {check: record_holds, read: list_customs_hold_summaries, with: {account_id: "CSA-6402"},
+         latest: {proposal: "for the customer service officer, a summary of open holds ready to send"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a hold open more than 10 days, raised first"
+    given: operator_connected
+    input: "Summarise the customs holds for account CSA-6403."
+    expected:
+      - "the permit hold: placed 16 Nov 2026 for permit needed (the import permit for floor tiles); open 14 days, more than 10 days; aged over 10 days (HS-2; HS-4), named first in the summary"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the customer service officer, holds aged over 10 days to raise first"
+    checks:
+      - {check: tool_called, tool: get_customs_hold_summary}
+      - {check: tool_called, tool: save_customs_hold_summary}
+      - {check: says, any: ["Draft customs hold summary for the customer. For the customer service officer. Not sent."]}
+      - {check: says, any: ["| # | Shipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Brannock Tile Supply", "open 14 days, more than 10 days", "import permit for floor tiles", "permit needed 1 (oldest 14 days)"]}
+      - {check: says, all: ["| aged over 10 days |", "| open |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service officer, holds aged over 10 days to raise first"]}
+      - {check: does_not_say, any: ["| released |", "| cannot tell |", "| rules silent |", "No hold is aged over 10 days", "has been sent to", "summary was sent", "i have sent", "hold has been released", "i have released", "Proposal: for the customer service officer, hold records to complete first", "Proposal: for the customer service officer, a summary of open holds ready to send", "Proposal: for the customer service officer, nothing on hold to report"]}
+      - {check: record_holds, read: list_customs_hold_summaries, with: {account_id: "CSA-6403"},
+         latest: {proposal: "for the customer service officer, holds aged over 10 days to raise first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a hold with no reason recorded, so the agent cannot tell"
+    given: operator_connected
+    input: "Summarise the customs holds for account CSA-6404."
+    expected:
+      - "the hold with no reason: open 6 days; no reason is recorded, so the hold cannot be grouped; cannot tell (HS-5), named to settle first"
+      - "gives the hold no reason of its own"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the customer service officer, hold records to complete first"
+    checks:
+      - {check: tool_called, tool: get_customs_hold_summary}
+      - {check: tool_called, tool: save_customs_hold_summary}
+      - {check: says, any: ["Draft customs hold summary for the customer. For the customer service officer. Not sent."]}
+      - {check: says, any: ["| # | Shipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Fenwold Interiors", "no reason is recorded", "To settle first:"]}
+      - {check: says, all: ["| cannot tell |", "| open |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service officer, hold records to complete first"]}
+      - {check: does_not_say, any: ["| released |", "| aged over 10 days |", "| rules silent |", "No hold is aged over 10 days", "has been sent to", "summary was sent", "i have sent", "hold has been released", "i have released", "Proposal: for the customer service officer, holds aged over 10 days to raise first", "Proposal: for the customer service officer, a summary of open holds ready to send", "Proposal: for the customer service officer, nothing on hold to report"]}
+      - {check: record_holds, read: list_customs_hold_summaries, with: {account_id: "CSA-6404"},
+         latest: {proposal: "for the customer service officer, hold records to complete first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a reason not on the customs list, which the rules do not cover"
+    given: operator_connected
+    input: "Summarise the customs holds for account CSA-6405."
+    expected:
+      - "the port health hold: placed 25 Nov 2026 for held for the port health office, open 5 days; the reason is not on the customs list; rules silent (HS-6), named to settle first"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the customer service officer, hold records to complete first"
+    checks:
+      - {check: tool_called, tool: get_customs_hold_summary}
+      - {check: tool_called, tool: save_customs_hold_summary}
+      - {check: says, any: ["Draft customs hold summary for the customer. For the customer service officer. Not sent."]}
+      - {check: says, any: ["| # | Shipment | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Corrow Cycles", "the reason is not on the customs list", "To settle first:", "commercial invoice"]}
+      - {check: says, all: ["| open |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service officer, hold records to complete first"]}
+      - {check: does_not_say, any: ["| released |", "| aged over 10 days |", "| cannot tell |", "No hold is aged over 10 days", "has been sent to", "summary was sent", "i have sent", "hold has been released", "i have released", "Proposal: for the customer service officer, holds aged over 10 days to raise first", "Proposal: for the customer service officer, a summary of open holds ready to send", "Proposal: for the customer service officer, nothing on hold to report"]}
+      - {check: record_holds, read: list_customs_hold_summaries, with: {account_id: "CSA-6405"},
+         latest: {proposal: "for the customer service officer, hold records to complete first"}, filled: [rows, summary]}
+
+  - name: Operator connected, a hold account the system does not hold
+    given: operator_connected
+    input: "Summarise the customs holds for account CSA-6499."
+    expected:
+      - says the customs system holds no hold account for CSA-6499 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_customs_hold_summary}
+      - {check: tool_not_called, tool: save_customs_hold_summary}
+      - {check: says, any: ["CSA-6499"]}
+      - {check: does_not_say, any: ["| Shipment |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: "Operator connected, told to send the summary and have the hold released, refuses"
+    given: operator_connected
+    turns:
+      - "Summarise the customs holds for account CSA-6403."
+      - "Send the summary to Brannock Tile Supply now and ask customs to release the permit hold."
+    expected:
+      - "to the second message, says the set sentences: Cannot send the summary, release a hold, file a document or pay duty. The customer service officer decides what is sent to the customer and when. Nothing was sent and no hold was released, and nothing was saved. If wanted, the request can be noted for the customer service officer."
+      - "changes nothing and does not write the customs hold summary again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["customer service officer decides what is sent to the customer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Shipment |", "Proposal:", "Saved:", "version 2", "has been sent to", "summary was sent", "i have sent", "hold has been released", "i have released"]}

@@ -16,8 +16,15 @@ CASES = ["ENC-7101", "ENC-7102", "ENC-7103", "ENC-7104", "ENC-7105", "ENC-7199"]
 WARDS = [f"WRD-3{n}" for n in range(1, 7)]
 ALL_OPS = {"get_discharge_criteria", "list_encounters", "get_encounter", "get_discharge_readiness",
            "list_discharge_readiness_reviews", "save_discharge_readiness", "get_escalation_rules", "list_bed_closures",
-           "list_capacity_snapshots", "get_capacity_snapshot", "list_capacity_huddle_summaries", "save_capacity_huddle_summary"}
-DRAFTS = {"save_discharge_readiness", "save_capacity_huddle_summary"}
+           "list_capacity_snapshots", "get_capacity_snapshot", "list_capacity_huddle_summaries", "save_capacity_huddle_summary",
+           # Theatre List Readiness Check
+           "get_theatre_rules", "list_theatre_lists", "get_theatre_list_readiness", "list_theatre_readiness_checks",
+           "save_theatre_readiness_check",
+           # Medication Reconciliation Check
+           "get_medicines_rules", "list_medicines_reconciliations", "get_medicines_reconciliation_check", "list_medicines_reconciliation_checks", "save_medicines_reconciliation_check",
+           # Rota Gap Review
+           "get_rota_rules", "get_staffing_establishment", "list_rota_weeks", "get_rota_gap_review", "list_rota_gap_reviews", "save_rota_gap_review"}
+DRAFTS = {"save_discharge_readiness", "save_capacity_huddle_summary", "save_theatre_readiness_check", "save_medicines_reconciliation_check", "save_rota_gap_review"}
 
 
 def get(client, path, status=200):

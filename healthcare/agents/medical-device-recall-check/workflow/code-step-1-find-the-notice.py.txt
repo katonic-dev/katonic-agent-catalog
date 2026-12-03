@@ -1,0 +1,31 @@
+# Medical Device Recall Check, Code step 1: the one recall notice id the message names. The same text as find_notice in step.py.
+import re
+
+NOTICE = r"(?i)\bRCL-\d+\b(?!-\d)"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_notice(message):
+    """The one recall notice id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (notice_id: RCL-7702 or notice_id RCL-7702), in the form as JSON ({"notice_id": "RCL-7702"}), or with the field again
+    after it. An id given twice counts once. No id, or two different ones, stop the run."""
+    found = []
+    for nid in re.findall(NOTICE, str(message or "")):
+        nid = nid.upper()
+        if nid not in found:
+            found.append(nid)
+    if not found:
+        raise SystemExit("The message names no recall notice. Give its id, for example RCL-7702. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one recall notice, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_notice(message), end="")

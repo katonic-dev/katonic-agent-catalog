@@ -1,0 +1,50 @@
+id: passenger-policy-qa
+name: Passenger Policy Q&A
+pack: aviation
+area: Customer relations
+summary: >
+  Answers a passenger's question from the airline's passenger policy, thirty
+  numbered sections, only, with the section after every statement. Every reply
+  is in one of four answer states: answered, partly answered, not in the
+  policy, or the policy disagrees. It never gives medical advice and never
+  discusses one passenger's own booking, claim, bag or journey: for each it
+  gives a set sentence and the section that says who can help. It books,
+  changes, refunds and decides nothing.
+
+type: conversational
+form: answering
+started_by: A question from a passenger or a member of the public
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# An airline keeps its passenger policy as documents in a knowledge source. Here the simulated airline's passenger
+# system serves each of the thirty sections as a numbered record, so that the agent can be tried before any document
+# store is connected. The same texts are kept as documents in aviation/library/passenger-policy/. The README says how to
+# try the agent with them. The search matches any word and returns each matching section whole, with its id, title and
+# text; with no words it lists every section. The read of one section gives it by its id. The agent holds no read of a
+# booking, a claim or a bag.
+needs:
+  - id: passenger-system
+    kind: api
+    required: true
+    label: The airline's passenger system, to search the passenger policy and to read one section by its id
+    operations:
+      - search_passenger_policy
+      - get_policy_section
+
+demo_airline_systems: [passenger]
+
+stops_for_a_person:
+  - It gives no medical advice. The passenger's own doctor answers a question about whether they are fit to fly.
+  - It discusses no one passenger's own booking, claim, bag or journey. Customer relations can help.
+  - Where two sections give different figures for the same thing, the agent gives both with their ids and chooses neither. Customer relations confirms which one applies.
+  - Where no section speaks of what is asked, the agent says so and adds nothing from general knowledge. Customer relations decides.
+  - It books, changes, cancels and refunds nothing. Customer relations does each of these.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []

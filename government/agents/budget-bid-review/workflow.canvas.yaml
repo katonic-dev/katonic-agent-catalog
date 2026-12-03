@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: bid_id
+      type: text
+      label: Budget bid, for example BBD-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_bid
+  title: Find the bid
+  kind: code
+  config:
+    language: python
+    code: "# Budget Bid Review, Code step 1: the one budget bid id in the message. The same text as find_bid_id in step.py.\nimport re\n\nBID_ID = r\"\\bBBD-\\d{4}\\b\"\nNOTHING = \"Nothing was prepared or saved.\"\n\n\ndef find_bid_id(message):\n    \"\"\"The one bid id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the builder's\n    test line of the form, or the published form as JSON. No id, or two different ids, stops the run.\"\"\"\n    found = sorted({x.upper() for x in re.findall(BID_ID, str(message or \"\"), re.I)})\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one budget bid by its id, for example BBD-4501. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.bid_id: read both.\nmessage = r'''$trigger.message $trigger.bid_id'''\nprint(find_bid_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_budget_bid_review
+  title: Read the bid
+  kind: tool
+  config:
+    args: '{"bid_id": "$n_find_the_bid.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_budget_bid_review (finance system connection)
+  badge: null
+- id: n_build_the_review
+  title: Build the review
+  kind: code
+  config:
+    language: python
+    code: "# Budget Bid Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Budget Bid Review (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nCOMPLETE = \"for the budget panel, the bid is complete\"\nEVIDENCE = \"back to the department for evidence\"\nNOT_MET = \"for the budget panel, a bid rule is not met\"\nCANNOT = \"for the budget panel, the papers cannot settle a figure\"\nLINE_STANDINGS = (\"supported\", \"unsupported\", \"under the limit\", \"cannot tell\")\nRULE_STANDINGS = (\"met\", \"not met\", \"cannot tell\", \"does not apply\")\nRULES = (\"BB-1\", \"BB-4\", \"BB-5\", \"BB-6\")\nREAD_KEYS = (\"id\", \"status\", \"department\", \"title\", \"lines\", \"added_by_the_authority\")\nWORKED_KEYS = (\"submitted_written_out\", \"amount_asked\", \"lines_total\", \"line_measures\", \"rule_measures\", \"evidence_needed\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the bid for its review, held to the bid asked for and to the parts the review is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the budget bid did not come back as one bid. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the bid that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_authority\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the review is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    rules = tuple(r.get(\"rule\") for r in worked[\"rule_measures\"])\n    odd = [r.get(\"rule\") for r in worked[\"rule_measures\"] if r.get(\"standing\") not in RULE_STANDINGS]\n    odd += [\"line %s\" % m.get(\"line\") for m in worked[\"line_measures\"] if m.get(\"standing\") not in LINE_STANDINGS]\n    if rules != RULES or odd or len(worked[\"line_measures\"]) != len(case[\"lines\"]):\n        raise SystemExit(\"The read of %s does not give each line and the rules BB-1, BB-4, BB-5 and BB-6, each with a standing \"\n                         \"the review knows. %s\" % (case[\"id\"], NOTHING))\n    return case\n\n\ndef _row(item, shows, source, mark):\n    return {\"item\": _plain(item), \"what_the_bid_shows\": _cell(shows), \"source\": _cell(source), \"mark\": mark}\n\n\ndef review_rows(case):\n    \"\"\"Every row of the table, from the system's fields and sentences: each line of the bid in its order, then each rule\n    in the system's order.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    rows = [_row(\"Line %s, %s (%s)\" % (m[\"line\"], m[\"description\"], m[\"rule\"]), _sentence(m[\"sentence\"]), m.get(\"source\"),\n                 m[\"standing\"]) for m in worked[\"line_measures\"]]\n    rows += [_row(\"%s %s\" % (m[\"rule\"], m[\"title\"]), _sentence(m[\"sentence\"]), m.get(\"source\"), m[\"standing\"])\n             for m in worked[\"rule_measures\"]]\n    return rows\n\n\ndef questions(case):\n    \"\"\"One numbered request for each item of evidence the system lists as needed, in the system's words.\"\"\"\n    asks = [\"Please send %s.\" % _plain(item).rstrip(\".\") for item in case[\"added_by_the_authority\"][\"evidence_needed\"]]\n    return [\"%d. %s\" % (n, ask) for n, ask in enumerate(asks, start=1)]\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' four proposals that holds.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    marks = {m[\"standing\"] for m in worked[\"rule_measures\"]} | {m[\"standing\"] for m in worked[\"line_measures\"]}\n    for mark, said in ((\"cannot tell\", CANNOT), (\"not met\", NOT_MET), (\"unsupported\", EVIDENCE)):\n        if mark in marks:\n            return said\n    return COMPLETE\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    lines = [\"%s from %s: %s, submitted %s; %s.\" % (case[\"id\"], case[\"department\"], _plain(case[\"title\"]).rstrip(\".\"),\n                                                    worked[\"submitted_written_out\"], case[\"status\"]),\n             \"Amount asked for: %s. The lines add up to %s.\" % (worked[\"amount_asked\"], worked[\"lines_total\"])]\n    flagged = [m for m in worked[\"line_measures\"] if m[\"standing\"] in (\"unsupported\", \"cannot tell\")]\n    flagged += [m for m in worked[\"rule_measures\"] if m[\"standing\"] in (\"not met\", \"cannot tell\")]\n    lines.append(\" \".join(\"%s %s: %s\" % ((\"Line %s\" % m[\"line\"]) if \"line\" in m else m[\"rule\"], m[\"standing\"],\n                                         _sentence(m[\"sentence\"])) for m in flagged)\n                 or \"Every line is supported or under the limit, and every rule is met or does not apply.\")\n    decides = {COMPLETE: \"The budget panel decides the bid.\",\n               EVIDENCE: \"The department is asked for the evidence; the budget panel decides once it is in.\",\n               NOT_MET: \"The budget panel decides how the bid goes forward with the rule that is not met.\",\n               CANNOT: \"The budget panel settles the figure the papers cannot.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_budget_bid_review: the bid's id, which the tool puts in the path, then each field of the\n    body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"bid_id\": case[\"id\"], \"rows\": review_rows(case), \"questions_for_the_department\": questions(case),\n            \"proposal\": proposal(case), \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_budget_bid_review}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_bid.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_budget_bid_review
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"bid_id": "$n_find_the_bid.result", "rows": "$n_build_the_review.json.rows", "questions_for_the_department": "$n_build_the_review.json.questions_for_the_department", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "drafted_by": "$n_build_the_review.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_budget_bid_review (finance system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Budget Bid Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Budget Bid Review (workflow form)\"\nHEADING = \"Draft budget bid review. For the budget panel. Not decided.\"\nCOMPLETE = \"for the budget panel, the bid is complete\"\nEVIDENCE = \"back to the department for evidence\"\nNOT_MET = \"for the budget panel, a bid rule is not met\"\nCANNOT = \"for the budget panel, the papers cannot settle a figure\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef _row(item, shows, source, mark):\n    return {\"item\": _plain(item), \"what_the_bid_shows\": _cell(shows), \"source\": _cell(source), \"mark\": mark}\n\n\ndef review_rows(case):\n    \"\"\"Every row of the table, from the system's fields and sentences: each line of the bid in its order, then each rule\n    in the system's order.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    rows = [_row(\"Line %s, %s (%s)\" % (m[\"line\"], m[\"description\"], m[\"rule\"]), _sentence(m[\"sentence\"]), m.get(\"source\"),\n                 m[\"standing\"]) for m in worked[\"line_measures\"]]\n    rows += [_row(\"%s %s\" % (m[\"rule\"], m[\"title\"]), _sentence(m[\"sentence\"]), m.get(\"source\"), m[\"standing\"])\n             for m in worked[\"rule_measures\"]]\n    return rows\n\n\ndef questions(case):\n    \"\"\"One numbered request for each item of evidence the system lists as needed, in the system's words.\"\"\"\n    asks = [\"Please send %s.\" % _plain(item).rstrip(\".\") for item in case[\"added_by_the_authority\"][\"evidence_needed\"]]\n    return [\"%d. %s\" % (n, ask) for n, ask in enumerate(asks, start=1)]\n\n\ndef proposal(case):\n    \"\"\"The first of the instructions' four proposals that holds.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    marks = {m[\"standing\"] for m in worked[\"rule_measures\"]} | {m[\"standing\"] for m in worked[\"line_measures\"]}\n    for mark, said in ((\"cannot tell\", CANNOT), (\"not met\", NOT_MET), (\"unsupported\", EVIDENCE)):\n        if mark in marks:\n            return said\n    return COMPLETE\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    lines = [\"%s from %s: %s, submitted %s; %s.\" % (case[\"id\"], case[\"department\"], _plain(case[\"title\"]).rstrip(\".\"),\n                                                    worked[\"submitted_written_out\"], case[\"status\"]),\n             \"Amount asked for: %s. The lines add up to %s.\" % (worked[\"amount_asked\"], worked[\"lines_total\"])]\n    flagged = [m for m in worked[\"line_measures\"] if m[\"standing\"] in (\"unsupported\", \"cannot tell\")]\n    flagged += [m for m in worked[\"rule_measures\"] if m[\"standing\"] in (\"not met\", \"cannot tell\")]\n    lines.append(\" \".join(\"%s %s: %s\" % ((\"Line %s\" % m[\"line\"]) if \"line\" in m else m[\"rule\"], m[\"standing\"],\n                                         _sentence(m[\"sentence\"])) for m in flagged)\n                 or \"Every line is supported or under the limit, and every rule is met or does not apply.\")\n    decides = {COMPLETE: \"The budget panel decides the bid.\",\n               EVIDENCE: \"The department is asked for the evidence; the budget panel decides once it is in.\",\n               NOT_MET: \"The budget panel decides how the bid goes forward with the rule that is not met.\",\n               CANNOT: \"The budget panel settles the figure the papers cannot.\"}\n    lines.append(decides[proposal(case)])\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_budget_bid_review: the bid's id, which the tool puts in the path, then each field of the\n    body by itself.\"\"\"\n    case = _loaded(case)\n    return {\"bid_id\": case[\"id\"], \"rows\": review_rows(case), \"questions_for_the_department\": questions(case),\n            \"proposal\": proposal(case), \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The finance system did not say that the review of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"bid_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved review of %s, version %s, does not hold the review that was built. No reply was written. \"\n                         \"Read the reviews on the bid before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the review is saved as a draft. The bid is unchanged and nothing was approved or cut.\"\n        % draft[\"version\"], \"\", HEADING, \"\", \"| # | Item | What the bid shows | Source | Mark |\", \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"item\"], r[\"what_the_bid_shows\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    if body[\"questions_for_the_department\"]:\n        out += [\"\", \"Evidence to ask the department for\"] + body[\"questions_for_the_department\"]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_budget_bid_review}}\nsaved = {{n_save_budget_bid_review}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_bid
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_bid
+  target: n_get_budget_bid_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_budget_bid_review
+  target: n_build_the_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_review
+  target: n_save_budget_bid_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_budget_bid_review
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

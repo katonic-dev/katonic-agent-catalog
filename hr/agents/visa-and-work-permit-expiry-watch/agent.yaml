@@ -1,0 +1,52 @@
+id: visa-and-work-permit-expiry-watch
+name: Visa and Work Permit Expiry Watch
+pack: hr
+area: People records
+summary: >
+  From a date, reads every work permit and visa against the permit rules WP-1
+  to WP-5 and lists each that expires in the next 90 days, with the days to the
+  expiry, the kind's renewal lead time and the latest date to apply, as the
+  system works them out: expired, renewal late, renewal due or renewal applied
+  for. A permit with no expiry date, or of a kind with no lead time, is named as
+  one that cannot be told, and a note withheld as holding personal details takes
+  a row of its own. It prepares the watch for the HR officer. It applies for no
+  renewal and changes no record.
+
+type: workflow
+form: scheduled
+started_by: A clock each Monday at 07:30, from that day, or the HR officer
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The workflow's trigger sends one message with the date, or with one employee's
+# id, and reads the reply. One read gives every permit: the employee from the
+# register, the kind and its renewal lead time, the expiry date, any renewal
+# applied for and the count of notes withheld, and under what the company worked
+# out one row for each finding with a standing and a sentence, the summary and
+# the proposal the rules give. A permit's number and the holder's nationality are
+# not held. So the agent reads no single permit or rule apart.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read the work permits and visas with every permit rule worked out, and to save a draft watch
+    operations:
+      - get_permit_expiry_watch
+      - save_permit_expiry_watch
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The HR officer starts each renewal, and settles the right to work of an employee whose permit has expired, with the line manager. The agent applies for nothing.
+  - The HR officer completes a permit record whose expiry date or lead time is not held. The agent makes up no date.
+  - The agent never reads, asks for or gives a permit's number, the holder's nationality or any other protected trait, and a note withheld as holding personal details is a personal data point in a row of its own.
+
+# Saving a watch is a draft kept for the date with its author, a time and a
+# version number. It applies for no renewal and changes no record.
+changes:
+  - {tool: save_permit_expiry_watch, waits_for_approval: false}

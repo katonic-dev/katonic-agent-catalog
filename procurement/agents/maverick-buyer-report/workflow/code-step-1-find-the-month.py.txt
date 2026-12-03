@@ -1,0 +1,26 @@
+# Maverick Buyer Report, Code step 1: the one month in the message. The same text as step.py, cut to what this step needs.
+import re
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+          "December")
+MONTH = r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b|\b(\d{4})-(0[1-9]|1[0-2])\b"
+NOTHING = "Nothing was reported or saved."
+
+
+def find_month(message):
+    """The one month the message names, as its name and year ("July 2026"). The month is taken by one pattern from
+    anywhere in the message, as a name and a year or as 2026-07, so the bare month, a sentence that holds it,
+    "month: July 2026", "month July 2026" and the form as JSON text all give it. No month, or two different months, stops
+    the run."""
+    found = set()
+    for name, year, iso_year, iso_month in re.findall(MONTH, str(message or "")):
+        found.add("%s %s" % (name, year) if name else "%s %s" % (MONTHS[int(iso_month) - 1], iso_year))
+    if len(found) != 1:
+        raise SystemExit("The message must name one month that has ended, for example July 2026. It names %s. %s"
+                         % (", ".join(sorted(found)) if found else "none", NOTHING))
+    return found.pop()
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.month: read both.
+message = r'''$trigger.message $trigger.month'''
+print(find_month(message), end="")

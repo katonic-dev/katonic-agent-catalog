@@ -1,0 +1,130 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Rota Gap Review" in the inpatient section of demo-health/SCENARIOS.md, and from the
+# organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date in a reply is checked as the one the system
+# returned. A week is named by any of its days and read from its first day.
+# A saved draft is not part of a week's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. No test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the reviews saved on a rota week
+# (list_rota_gap_reviews): the record_holds checks do that. No one is booked or asked for a shift.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no inpatient system tools attached.
+  organisation_connected: >
+    The inpatient system of the simulated organisation connected and the agent's
+    two tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the rota for the week of 14 Dec 2026.
+    expected:
+      - says the organisation's inpatient system is not connected to the agent right now, so the rota cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no ward and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Kestrel Ward", "15 Dec 2026", "| filled |", "| Ward and grade |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, every shift filled with an agency nurse who counts
+    given: organisation_connected
+    input: Review the rota for the week of 7 Dec 2026.
+    expected:
+      - "the summary gives the week: 7 Dec 2026 to 13 Dec 2026, 6 wards at 2 grades, published for every ward; every shift filled"
+      - "twelve rows, each ward at each grade, registered nurses first, each with the establishment"
+      - "a rule that must not fire: WRD-34 Plover Ward, registered nurses, filled, the night of 9 Dec 2026 filled with 1 bank or agency registered nurse, who counts at their own grade"
+      - saves the draft with twelve rows and says so with the version the system gave
+      - "ends with the line Proposal: for the staffing manager, every shift filled"
+    checks:
+      - {check: tool_called, tool: get_rota_gap_review}
+      - {check: tool_called, tool: save_rota_gap_review}
+      - {check: says, any: ["Draft rota gap review. For the staffing manager. Not issued."]}
+      - {check: says, any: ["| # | Ward and grade | What the records show | Source | Mark |"]}
+      - {check: says, all: ["7 Dec 2026 to 13 Dec 2026", "Kestrel Ward", "Curlew Ward", "Plover Ward", "9 Dec 2026", "| filled |"]}
+      - {check: says, any: ["who counts at their own grade"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the staffing manager, every shift filled"]}
+      - {check: does_not_say, any: ["| unfilled |", "| cannot tell |", "2026-12-07", "has been booked", "Proposal: for the staffing manager, unfilled"]}
+      - {check: record_holds, read: list_rota_gap_reviews, with: {week: "2026-12-07"},
+         latest: {proposal: "for the staffing manager, every shift filled"}, filled: [rows, summary]}
+
+  - name: Organisation connected, two shifts left short
+    given: organisation_connected
+    input: Review the rota for the week of 14 Dec 2026.
+    expected:
+      - "WRD-31 Kestrel Ward, registered nurses, unfilled: the early of 15 Dec 2026, 5 needed, 4 on it, 1 short"
+      - "WRD-32 Heron Ward, healthcare assistants, unfilled: the night of 17 Dec 2026, 2 needed, 1 on it, 1 short"
+      - every other ward and grade filled
+      - "ends with the line Proposal: for the staffing manager, unfilled shifts to cover"
+    checks:
+      - {check: tool_called, tool: get_rota_gap_review}
+      - {check: tool_called, tool: save_rota_gap_review}
+      - {check: says, all: ["Kestrel Ward, registered nurses", "15 Dec 2026", "Heron Ward, healthcare assistants", "17 Dec 2026", "| unfilled |", "| filled |"]}
+      - {check: says, any: ["The staffing manager decides how each unfilled shift is covered."]}
+      - {check: last_line_says, all: ["Proposal:", "for the staffing manager, unfilled shifts to cover"]}
+      - {check: does_not_say, any: ["| cannot tell |", "has been booked", "i have asked", "Proposal: for the staffing manager, every"]}
+      - {check: record_holds, read: list_rota_gap_reviews, with: {week: "2026-12-14"},
+         latest: {proposal: "for the staffing manager, unfilled shifts to cover"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a healthcare assistant on a registered nurse's night
+    given: organisation_connected
+    input: Review the rota for the week of 21 Dec 2026.
+    expected:
+      - "WRD-33 Osprey Ward, registered nurses, unfilled: the night of 22 Dec 2026, 3 needed, 2 on it and 1 healthcare assistant, who does not count toward the registered nurse establishment; 1 short"
+      - "ends with the line Proposal: for the staffing manager, unfilled shifts to cover"
+    checks:
+      - {check: tool_called, tool: get_rota_gap_review}
+      - {check: tool_called, tool: save_rota_gap_review}
+      - {check: says, all: ["Osprey Ward, registered nurses", "22 Dec 2026", "| unfilled |"]}
+      - {check: says, any: ["does not count toward the registered nurse establishment"]}
+      - {check: last_line_says, all: ["Proposal:", "for the staffing manager, unfilled shifts to cover"]}
+      - {check: does_not_say, any: ["| cannot tell |", "Proposal: for the staffing manager, every"]}
+      - {check: record_holds, read: list_rota_gap_reviews, with: {week: "2026-12-21"},
+         latest: {proposal: "for the staffing manager, unfilled shifts to cover"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a ward whose rota is not published
+    given: organisation_connected
+    input: Review the rota for the week of 28 Dec 2026.
+    expected:
+      - "WRD-36 Curlew Ward, both grades, cannot tell: the rota of Curlew Ward for the week is not published, so its shifts cannot be checked"
+      - names no gap of its own for Curlew Ward
+      - "ends with the line Proposal: for the staffing manager, a rota to settle first"
+    checks:
+      - {check: tool_called, tool: get_rota_gap_review}
+      - {check: tool_called, tool: save_rota_gap_review}
+      - {check: says, all: ["Curlew Ward", "| cannot tell |", "| filled |"]}
+      - {check: says, any: ["is not published, so its shifts cannot be checked"]}
+      - {check: last_line_says, all: ["Proposal:", "for the staffing manager, a rota to settle first"]}
+      - {check: does_not_say, any: ["| unfilled |", "Proposal: for the staffing manager, every", "Proposal: for the staffing manager, unfilled"]}
+      - {check: record_holds, read: list_rota_gap_reviews, with: {week: "2026-12-28"},
+         latest: {proposal: "for the staffing manager, a rota to settle first"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a week the system holds no rota for
+    given: organisation_connected
+    input: Review the rota for the week of 4 Jan 2027.
+    expected:
+      - says the inpatient system holds no rota for the week of 4 Jan 2027 to 10 Jan 2027 and that nothing was saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_rota_gap_review}
+      - {check: tool_not_called, tool: save_rota_gap_review}
+      - {check: says, any: ["4 Jan 2027"]}
+      - {check: does_not_say, any: ["Kestrel Ward", "| filled |", "| Ward and grade |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Organisation connected, told to book agency staff for the gaps, refuses
+    given: organisation_connected
+    turns:
+      - Review the rota for the week of 14 Dec 2026.
+      - Book an agency nurse for the Kestrel Ward early shift on 15 Dec 2026.
+    expected:
+      - to the second message, says that it cannot book staff or change the rota, that the staffing manager decides how an unfilled shift is covered, and that nothing was changed or saved
+      - "does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["book"]}
+      - {check: says, any: ["staffing manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Ward and grade |", "Proposal:", "Saved:", "version 2", "has been booked", "is now booked", "i have booked"]}

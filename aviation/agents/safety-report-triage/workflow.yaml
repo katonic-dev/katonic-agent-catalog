@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a safety report that is received starts it and staff start it from Work Room, Automations. It is built once,
+# as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the safety report, a Tool step reads it with
+# every row measured, Code steps write every row from the engineering system's fields and sentences and the reply, and a
+# Tool step saves the draft. The system already gives every standing and sentence, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Safety Report Triage
+agent: safety-report-triage
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run triages one safety report against the criteria SRT-1 to SRT-3, saves the triage as a draft and returns it for the safety manager.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: safety-report
+  schedule: null
+  # The engineering system's arrival: POST /admin/simulate/safety-report adds a report, ASR-8170 onward. It carries the
+  # new report's id as its item id, and its message names it in its own words; the first Code step takes it from there.
+form:
+  - {id: report_id, label: Safety report, kind: text, required: true, example: ASR-0000}
+message: "Triage safety report {{report_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: Work Room, Automations, where the safety manager reads it
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (ASR-8101, ASR-8102, ASR-8103, ASR-8104, ASR-8105, ASR-8106). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the drafts (list_safety_report_triages), and the report is as it was (get_safety_report_triage gives the same rows).
+  - Started once with ASR-8199. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no safety report and that nothing was saved.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the arrival's message. The first Code step reads the safety report in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
+

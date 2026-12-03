@@ -1,0 +1,46 @@
+id: baggage-claim-assessment
+name: Baggage Claim Assessment
+pack: aviation
+area: Passenger services
+summary: >
+  Assesses one baggage claim, for a delayed, lost or damaged bag, against the
+  baggage rules BG-1 to BG-5 of the airline's passenger charter: the bag on
+  the booking, the claim agreeing with the bag's tracing record, reported in
+  time, receipts for the dearer items and the limit. It prepares the
+  assessment for the baggage claims officer, who decides the claim. It pays
+  nothing and promises nothing.
+
+type: workflow
+form: event-triggered
+started_by: A baggage claim being received, or a baggage claims officer asking for one claim
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the claim with its items, the booking's checked bags, the flight's arrival, the bag's
+# tracing record, the rules BG-1 to BG-5 and one row for each rule with a standing and a sentence. So the agent holds no
+# other operation and code writes every row.
+needs:
+  - id: passenger-system
+    kind: api
+    required: true
+    label: The airline's passenger system, to read a baggage claim with every baggage rule measured, and to save a draft baggage assessment
+    operations:
+      - get_baggage_claim_assessment
+      - save_baggage_assessment
+
+demo_airline_systems: [passenger]
+
+stops_for_a_person:
+  - The baggage claims officer decides the claim and any payment. The agent pays nothing, promises nothing and writes to no passenger.
+  - Where the claim and the tracing record differ, the agent shows both and decides neither. The baggage claims officer settles it.
+  - Where a bag has no tracing record, the agent marks the rules that need it cannot tell. The baggage claims officer has the bag traced.
+
+# Saving a baggage assessment is a draft kept with its author, a time and a version number. It pays nothing and leaves
+# the claim, the booking and the tracing record as they were.
+changes:
+  - {tool: save_baggage_assessment, waits_for_approval: false}

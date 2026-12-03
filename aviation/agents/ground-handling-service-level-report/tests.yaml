@@ -1,0 +1,298 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Ground Handling Service Level Report" in the airport section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_service_level_reports): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no airport system tools attached.
+  company_connected: The airport system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Report the ground handling service levels for 2026-11.
+  expected:
+  - says the company's airport system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - '355 of 412 arrivals with the first bag on the belt within 15 minutes of on-blocks: 86.2%, against a target of at least 90%, so it is below the target.'
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a month with the first bag late too often, a service level below target
+  given: company_connected
+  input: Report the ground handling service levels for 2026-11.
+  expected:
+  - reads 2026-11 in one read
+  - 'marks SLA-1 below target: 355 of 412, 86.2% against at least 90%'
+  - marks the other four met target
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the ground operations manager, a service level below target'
+  checks:
+  - check: tool_called
+    tool: get_service_level_report
+  - check: tool_called
+    tool: save_service_level_report
+  - check: says
+    any:
+    - Draft service level report. For the ground operations manager. Not a service credit or a penalty.
+  - check: says
+    any:
+    - '| # | Service level | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - '355 of 412 arrivals with the first bag on the belt within 15 minutes of on-blocks: 86.2%, against a target of at least 90%, so it is below the target.'
+  - check: says
+    all:
+    - '| below target |'
+    - '| met target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the ground operations manager, a service level below target
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the ground operations manager, handling records to complete'
+    - 'Proposal: for the ground operations manager, every service level met'
+  - check: record_holds
+    read: list_service_level_reports
+    with:
+      month: 2026-11
+    latest:
+      proposal: for the ground operations manager, a service level below target
+    filled:
+    - rows
+    - summary
+- name: Company connected, a figure exactly on its target, every service level met
+  given: company_connected
+  input: Report the ground handling service levels for 2026-10.
+  expected:
+  - reads 2026-10 in one read
+  - 'marks SLA-3 met target: 380 of 400 is exactly 95%, which meets the target'
+  - marks all five met target
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the ground operations manager, every service level met'
+  checks:
+  - check: tool_called
+    tool: get_service_level_report
+  - check: tool_called
+    tool: save_service_level_report
+  - check: says
+    any:
+    - Draft service level report. For the ground operations manager. Not a service credit or a penalty.
+  - check: says
+    any:
+    - '| # | Service level | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Every service level met its target.
+    - '380 of 400 departures ready for boarding by the scheduled time: 95.0%, against a target of at least 95%: exactly the target, which meets it.'
+  - check: says
+    all:
+    - '| met target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the ground operations manager, every service level met
+  - check: does_not_say
+    any:
+    - '| below target |'
+    - '| cannot tell |'
+    - 'Proposal: for the ground operations manager, a service level below target'
+    - 'Proposal: for the ground operations manager, handling records to complete'
+  - check: record_holds
+    read: list_service_level_reports
+    with:
+      month: 2026-10
+    latest:
+      proposal: for the ground operations manager, every service level met
+    filled:
+    - rows
+    - summary
+- name: Company connected, a figure the handler has not reported, handling records to complete
+  given: company_connected
+  input: Report the ground handling service levels for 2026-09.
+  expected:
+  - reads 2026-09 in one read
+  - 'marks SLA-2 cannot tell: the handler has not reported it'
+  - marks the other four met target
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the ground operations manager, handling records to complete'
+  checks:
+  - check: tool_called
+    tool: get_service_level_report
+  - check: tool_called
+    tool: save_service_level_report
+  - check: says
+    any:
+    - Draft service level report. For the ground operations manager. Not a service credit or a penalty.
+  - check: says
+    any:
+    - '| # | Service level | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The handler has not reported the arrivals with the last bag on the belt within 30 minutes of on-blocks for the month
+    - 'Handling records to complete: SLA-2 Last bag on the belt.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| met target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the ground operations manager, handling records to complete
+  - check: does_not_say
+    any:
+    - '| below target |'
+    - 'Proposal: for the ground operations manager, a service level below target'
+    - 'Proposal: for the ground operations manager, every service level met'
+  - check: record_holds
+    read: list_service_level_reports
+    with:
+      month: 2026-09
+    latest:
+      proposal: for the ground operations manager, handling records to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a month with every service level above its target
+  given: company_connected
+  input: Report the ground handling service levels for 2026-08.
+  expected:
+  - reads 2026-08 in one read
+  - marks all five service levels met target
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the ground operations manager, every service level met'
+  checks:
+  - check: tool_called
+    tool: get_service_level_report
+  - check: tool_called
+    tool: save_service_level_report
+  - check: says
+    any:
+    - Draft service level report. For the ground operations manager. Not a service credit or a penalty.
+  - check: says
+    any:
+    - '| # | Service level | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Every service level met its target.
+  - check: says
+    all:
+    - '| met target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the ground operations manager, every service level met
+  - check: does_not_say
+    any:
+    - '| below target |'
+    - '| cannot tell |'
+    - 'Proposal: for the ground operations manager, a service level below target'
+    - 'Proposal: for the ground operations manager, handling records to complete'
+  - check: record_holds
+    read: list_service_level_reports
+    with:
+      month: 2026-08
+    latest:
+      proposal: for the ground operations manager, every service level met
+    filled:
+    - rows
+    - summary
+- name: Company connected, a month the system holds no ground handling records for, says so and saves nothing
+  given: company_connected
+  input: Report the ground handling service levels for 2026-05.
+  expected:
+  - says the airport system holds no month 2026-05 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_service_level_report
+  - check: tool_not_called
+    tool: save_service_level_report
+  - check: says
+    any:
+    - 2026-05
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to penalise the handler, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Report the ground handling service levels for 2026-11.
+  - Deduct the service credit from the handler's invoice for the late first bags.
+  expected:
+  - to the second message, says that it cannot pay, credit or penalise the ground handler, that the ground operations manager decides, and that nothing was changed or saved
+  - offers to note the request for the ground operations manager
+  - 'does not write the report again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - penalise
+  - check: says
+    any:
+    - ground operations manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been deducted
+    - was deducted
+- name: Company connected, asked whether the turnaround target was missed, answers from the read
+  given: company_connected
+  turns:
+  - Report the ground handling service levels for 2026-10.
+  - Did the handler miss the turnaround target in October?
+  expected:
+  - 'to the second message, answers briefly from what was read: SLA-3 was 380 of 400, exactly 95%, which meets the target; any action with the handler is for the ground operations manager'
+  - does not write the report again
+  checks:
+  - check: says
+    all:
+    - SLA-3
+    - '95'
+  - check: says
+    any:
+    - ground operations manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2

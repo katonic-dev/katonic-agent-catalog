@@ -15,8 +15,10 @@ ORTHO = [f"WLE-63{n:02d}" for n in range(1, 10)]
 ALL_OPS = {"get_referral_criteria", "list_referrals", "get_referral", "get_referral_triage", "list_referral_triages",
            "save_referral_triage", "list_appointments", "get_appointment", "get_waiting_list_rules",
            "list_services_with_waiting_lists", "list_waiting_list_validation", "get_waiting_list_entry",
-           "list_saved_waiting_list_validations", "save_waiting_list_validation"}
-DRAFTS = {"save_referral_triage", "save_waiting_list_validation"}
+           "list_saved_waiting_list_validations", "save_waiting_list_validation",
+           # Outpatient No-Show Review
+           "get_no_show_rules", "list_outpatient_weeks", "list_outpatient_appointments", "get_outpatient_no_show_review", "list_outpatient_no_show_reviews", "save_outpatient_no_show_review"}
+DRAFTS = {"save_referral_triage", "save_waiting_list_validation", "save_outpatient_no_show_review"}
 
 
 def get(client, path, status=200):

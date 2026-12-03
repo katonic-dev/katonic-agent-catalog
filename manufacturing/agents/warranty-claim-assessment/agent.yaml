@@ -1,0 +1,39 @@
+id: warranty-claim-assessment
+name: Warranty Claim Assessment
+pack: manufacturing
+area: Quality
+summary: For a warranty claim, sets out from the QMS whether the failure falls in the unit's two-year warranty from
+  shipping, whether the claim was made within 30 days, whether the unit's commissioning is recorded, and the non-conformance
+  reports on the component lots it was built from, against the rules WC-1 to WC-5. It drafts the assessment for
+  the warranty administrator. It accepts or rejects no claim and sends nothing to the customer.
+type: workflow
+form: event-triggered
+started_by: A warranty claim being received, or a warranty administrator starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a warranty claim that is received, sends one message with the warranty claim and reads the
+# reply. One read gives the whole case: the record as held and, under what the company worked out, one row for each
+# point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give. So
+# code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a warranty claim with its assessment worked out, and to save a draft assessment
+  operations:
+  - get_warranty_assessment
+  - save_warranty_assessment
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The warranty administrator decides whether the claim is accepted. The agent never accepts or rejects one.
+- Where no commissioning is recorded, the agent says whether the unit was installed to the manual cannot be told.
+- The agent names no cause of the failure and does not say a linked non-conformance caused it.
+- The agent sends nothing to the customer.
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_warranty_assessment
+  waits_for_approval: false

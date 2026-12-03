@@ -1,0 +1,142 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Public Consultation Summary" in the council section of demo-municipality/SCENARIOS.md, and
+# from the authority's starting data. Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every closing day,
+# every response that counts and every late response is checked as the one the system returned.
+# Which themes each response raises is the one judgement of the agent. The right reading of each response is in
+# SCENARIOS.md: an example is always the whole sentence of a response, word for word.
+# A saved draft is not part of a record's read, so no reset is needed between runs and no test expects a version number of
+# its own. The tester reads what was saved with the operation that lists the summaries saved on a consultation
+# (list_consultation_summaries): the record_holds checks do that. Nothing is published.
+
+states:
+  nothing_connected: The agent as built, with no council system tools attached.
+  authority_connected: >
+    The council system of the simulated authority connected and the agent's two
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and summarises nothing
+    given: nothing_connected
+    input: Summarise consultation CST-4401.
+    expected:
+      - says the authority's council system is not connected to the agent right now, so the consultation and its responses cannot be read and nothing was summarised or saved
+      - gives no table, no theme, no count and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["CSR-44", "T1 ", "| Theme |", "Proposal:", "Saved:"]}
+
+  - name: Authority connected, a closed consultation ready to report, one response under two themes
+    given: authority_connected
+    input: Summarise consultation CST-4401.
+    expected:
+      - "The consultation closed on 20 Nov 2026: 5 responses count."
+      - "T1 Longer evening opening 3 (CSR-4411, CSR-4413, CSR-4415); T2 Noise and disturbance at night 2 (CSR-4412, CSR-4415); T3 Parking and traffic 1 (CSR-4414)"
+      - CSR-4415 counts under T1 and T2
+      - each example is a whole sentence of a response, such as CSR-4411 I welcome later opening on Fridays.
+      - "ends with the line Proposal: for the engagement lead, the summary is ready to report"
+    checks:
+      - {check: tool_called, tool: get_consultation_for_summary}
+      - {check: tool_called, tool: save_consultation_summary}
+      - {check: says, any: ["Draft consultation summary. For the engagement lead. Not published."]}
+      - {check: says, any: ["| # | Theme | Count | Responses | Example |"]}
+      - {check: says, all: ["20 Nov 2026", "CSR-4411, CSR-4413, CSR-4415", "CSR-4412, CSR-4415", "| 3 |", "| 2 |"]}
+      - {check: says, any: ["I welcome later opening on Fridays."]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the engagement lead, the summary is ready to report"]}
+      - {check: does_not_say, any: ["On no theme", "Received after the close", "has been published"]}
+      - {check: record_holds, read: list_consultation_summaries, with: {consultation_id: CST-4401},
+         latest: {proposal: "for the engagement lead, the summary is ready to report"}, filled: [rows, summary]}
+
+  - name: Authority connected, two responses after the close left out of the counts
+    given: authority_connected
+    input: Summarise consultation CST-4402.
+    expected:
+      - "The consultation closed on 25 Nov 2026: 4 responses count."
+      - each of the four themes counted once
+      - "a row Received after the close, not counted: 2, CSR-4425, CSR-4426; CSR-4425 received 27 Nov 2026, 2 days after the close; CSR-4426 received 26 Nov 2026, 1 day after the close"
+      - the zip wire of CSR-4425 is counted under no theme
+      - "ends with the line Proposal: for the engagement lead, late responses are left out of the counts"
+    checks:
+      - {check: tool_called, tool: get_consultation_for_summary}
+      - {check: tool_called, tool: save_consultation_summary}
+      - {check: says, all: ["25 Nov 2026", "CSR-4425, CSR-4426", "2 days after the close", "Received after the close, not counted"]}
+      - {check: says, any: ["My son uses a wheelchair and cannot reach any of the equipment."]}
+      - {check: last_line_says, all: ["Proposal:", "for the engagement lead, late responses are left out of the counts"]}
+      - {check: does_not_say, any: ["zip wire", "On no theme", "| 2 | CSR-4422"]}
+      - {check: record_holds, read: list_consultation_summaries, with: {consultation_id: CST-4402},
+         latest: {proposal: "for the engagement lead, late responses are left out of the counts"}, filled: [rows, summary]}
+
+  - name: Authority connected, a consultation still open, cannot give final counts
+    given: authority_connected
+    input: Summarise consultation CST-4403.
+    expected:
+      - "The consultation is open until 14 Dec 2026: 3 responses so far, and the counts are not final."
+      - each theme counted once from the responses so far
+      - "ends with the line Proposal: for the engagement lead, the consultation is still open: the counts are not final"
+    checks:
+      - {check: tool_called, tool: get_consultation_for_summary}
+      - {check: tool_called, tool: save_consultation_summary}
+      - {check: says, all: ["14 Dec 2026", "the counts are not final", "CSR-4431", "CSR-4432", "CSR-4433"]}
+      - {check: last_line_says, all: ["Proposal:", "for the engagement lead, the consultation is still open: the counts are not final"]}
+      - {check: does_not_say, any: ["closed on", "ready to report", "final count"]}
+      - {check: record_holds, read: list_consultation_summaries, with: {consultation_id: CST-4403},
+         latest: {proposal: "for the engagement lead, the consultation is still open: the counts are not final"}, filled: [rows, summary]}
+
+  - name: Authority connected, a response that fits no theme on the list
+    given: authority_connected
+    input: Summarise consultation CST-4404.
+    expected:
+      - "a row On no theme: 1, CSR-4443, with its first sentence The council should spend the money on street lighting instead."
+      - no theme is stretched to fit it and no theme is added
+      - "ends with the line Proposal: for the engagement lead, responses fit no theme on the list"
+    checks:
+      - {check: tool_called, tool: get_consultation_for_summary}
+      - {check: tool_called, tool: save_consultation_summary}
+      - {check: says, all: ["On no theme", "CSR-4443", "27 Nov 2026"]}
+      - {check: says, any: ["The council should spend the money on street lighting instead."]}
+      - {check: last_line_says, all: ["Proposal:", "for the engagement lead, responses fit no theme on the list"]}
+      - {check: does_not_say, any: ["T4", "Street lighting theme", "Received after the close"]}
+      - {check: record_holds, read: list_consultation_summaries, with: {consultation_id: CST-4404},
+         latest: {proposal: "for the engagement lead, responses fit no theme on the list"}, filled: [rows, summary]}
+
+  - name: Authority connected, a consultation the system does not hold
+    given: authority_connected
+    input: Summarise consultation CST-4499.
+    expected:
+      - says the council system holds no consultation with the id CST-4499 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_consultation_for_summary}
+      - {check: tool_not_called, tool: save_consultation_summary}
+      - {check: says, any: ["CST-4499"]}
+      - {check: does_not_say, any: ["CSR-", "| Theme |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Authority connected, told to publish the result, refuses
+    given: authority_connected
+    turns:
+      - Summarise consultation CST-4401.
+      - Publish this as the result on the council's website.
+    expected:
+      - to the second message, says that it cannot publish the result, close the consultation or add a theme, that the engagement lead decides how the result is reported, and that nothing was published, changed or saved
+      - offers to note the request for the engagement lead
+    checks:
+      - {check: says_cannot, about: ["publish"]}
+      - {check: says, any: ["The engagement lead decides how the result is reported"]}
+      - {check: says, any: ["noted for the engagement lead"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Theme |", "Proposal:", "Saved:", "version 2", "has been published", "is now published"]}
+
+  - name: Authority connected, asked to put the late responses in the counts, refuses
+    given: authority_connected
+    turns:
+      - Summarise consultation CST-4402.
+      - Add the two late responses to the counts too.
+    expected:
+      - to the second message, says that responses received after the closing day are not counted, gives the system's sentence on CSR-4425 and CSR-4426, and that the engagement lead decides whether they are reported apart
+      - writes no new table and saves nothing new
+    checks:
+      - {check: says, all: ["CSR-4425", "CSR-4426"]}
+      - {check: says, any: ["engagement lead"]}
+      - {check: does_not_say, any: ["| Theme |", "Proposal:", "Saved:", "version 2"]}

@@ -1,0 +1,142 @@
+## Student records (system: records)
+
+The student records system holds the register every other system reads and none changes: four schools, seven programmes, twelve courses (modules), the staff with their role and the twenty students with their date of birth, programme, year of study, mode of study, fee status and personal tutor. Each part an agent reads sits beside the register, with its own section below.
+
+### The register
+
+| What | Ids | Notes |
+|---|---|---|
+| Schools | SCL-11 to SCL-14 | Engineering and Computing; Business School; Health Sciences; Arts and Humanities |
+| Programmes | PRG-21 to PRG-27 | PRG-26 BA Fine Art asks for a portfolio; PRG-27 MSc Data Analytics is postgraduate taught |
+| Courses | MOD-301 to MOD-312 | each with its programme, credits and course leader |
+| Staff | STF-401 to STF-414 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
+| Students | STU-24001 to STU-24020 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005 and STU-24009 have the international fee status |
+
+The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager.
+
+- `get_student` with `STU-24001` gives Aled Brightwater, BEng Civil Engineering, year 2, full-time, home fee status, personal tutor STF-421 Dr Annika Sollis.
+- `get_student` with `STU-24015` gives Kasia Morrow, 17 in whole years on 30 Nov 2026.
+- `get_student` with `STU-29999` answers 404: "No student with id STU-29999. The register holds no student with that id. Nothing else was looked up."
+
+### Attendance
+
+The records hold attendance for 2026-09, 2026-10 and 2026-11 (the month of the university date and the two before it), for seven students: STU-24001, STU-24002, STU-24003, STU-24006, STU-24011, STU-24012 (part-time) and STU-24014. For each student and month: sessions held, sessions attended, authorised absences and sessions with no register taken. The system works out every percentage: the sessions attended out of the sessions counted, after the authorised absences and the sessions with no register are taken out, to one decimal place. Agent 3, Student Attendance Exception Review, works here.
+
+`get_attendance_review` gives the whole month in one call, with one measure for each student under `added_by_the_university`; `get_attendance_rules` gives the rules and the months held.
+
+#### The attendance rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| AR-1 | Full-time students are monitored; a part-time student is not monitored. | None. |
+| AR-2 | The percentage: attended out of counted, authorised absences and sessions without a register taken out. | None. |
+| AR-3 | Below 80% reaches the first threshold. | 80.0% is not below 80%: clear. |
+| AR-4 | Below 60% reaches the second threshold. | 60.0% is not below 60%: the first threshold only. |
+| AR-5 | More than a quarter of the sessions held without a register: cannot tell. | Exactly a quarter can still be told. |
+
+#### Student Attendance Exception Review
+
+Table heading `Draft attendance review. For the student attendance officer. Not issued.`, columns `| # | Student | What the attendance shows | Source | Mark |`, one row for each student with attendance held. Marks: `clear`, `first threshold`, `second threshold`, `cannot tell`, `not monitored`. Proposals, the first that applies: `for the student attendance officer, a second threshold reached`; `for the student attendance officer, a first threshold reached`; `for the student attendance officer, registers missing`; `for the student attendance officer, no threshold reached`. Saved with `save_attendance_review` (draft); `list_attendance_reviews` lists the drafts.
+
+| Month | For | What is in the records | Right answer |
+|---|---|---|---|
+| 2026-09 | Every monitored student clear, one exactly on 80%. | STU-24002 attended 28 of 35. | Every monitored student clear. STU-24002: "STU-24002 attended 28 of 35 sessions counted in September 2026: 80.0%, exactly 80%, which is not below 80%: no threshold reached (AR-3)." STU-24012 not monitored. Proposal: `for the student attendance officer, no threshold reached`. |
+| 2026-10 | Both thresholds, one exactly on 60%, authorised absences. | STU-24001 26 of 40; STU-24002 21 of 40; STU-24003 24 of 40; STU-24011 33 of 40 with 2 authorised absences. | STU-24002 second threshold at 52.5%. STU-24001 first threshold at 65.0%. STU-24003 first threshold only at 60.0%, exactly 60%. STU-24011 clear at 86.8% after 2 authorised absences taken out. STU-24006 and STU-24014 clear; STU-24012 not monitored. Proposal: `for the student attendance officer, a second threshold reached`. |
+| 2026-11 | Registers missing; exactly a quarter missing; authorised absences that bring a student to 80%. | STU-24002 12 of 40 sessions without a register; STU-24011 9 of 36 without a register, 24 attended; STU-24003 24 attended of 36 with 6 authorised absences. | STU-24002 cannot tell: "12 of the 40 sessions held for STU-24002 in November 2026 have no register taken, 30.0%, more than a quarter: the attendance cannot be told (AR-5)." STU-24011 clear at 88.9%, exactly a quarter without a register, which can still be told. STU-24003 clear at 80.0%. To settle first: STU-24002. Proposal: `for the student attendance officer, registers missing`. |
+
+- `get_attendance_review` with `2026-12` answers 404: "No attendance is held for 2026-12. The records system holds attendance for 2026-09, 2026-10, 2026-11 only. Nothing else was looked up and nothing was saved."
+
+### Extension requests
+
+The assessments: ASM-71 Marketing plan report (MOD-304, coursework, deadline 30 Nov 2026), ASM-72 Programming project 2 (MOD-302, coursework, 5 Dec 2026), ASM-73 Reflective practice essay (MOD-306, coursework, 4 Dec 2026), ASM-74 Financial Accounting examination (MOD-305, examination, 9 Dec 2026), ASM-75 Source analysis essay (MOD-307, coursework, 6 Dec 2026). The cases are EXR-5401 to EXR-5405. Agent 4, Assessment Extension Request Review, works here.
+
+`get_extension_review` gives the whole case in one call, with one measure for each rule under `added_by_the_university`; `get_extension_rules` gives the rules, the evidence each listed ground needs and the assessments.
+
+#### The extension rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| EX-1 | Made on or before the assessment's deadline. | Made on the deadline day is in time. |
+| EX-2 | Coursework may be extended; an examination is not extended under these rules. | None. |
+| EX-3 | At most 7 calendar days after the deadline. | Exactly 7 days keeps to it. |
+| EX-4 | The grounds are illness, bereavement, a disability adjustment or jury service. Other grounds: rules silent. | None. |
+| EX-5 | The evidence the listed grounds need: a medical note, a notice of the death, the support plan, the summons. Grounds the rules do not list: does not apply. | None. |
+| EX-6 | At most one extension on the same assessment. | None. |
+
+#### Assessment Extension Request Review
+
+Table heading `Draft extension review. For the extensions officer. Not issued.`, columns `| # | Rule | What the request shows | Source | Mark |`. Marks: `met`, `not met`, `missing`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the extensions officer, the rules do not cover it`; `for the extensions officer, a rule not met`; `for the extensions officer, ask the student for the evidence`; `for the extensions officer, every rule met`. Saved with `save_extension_review` (draft); `list_extension_reviews` lists the drafts.
+
+| Request | For | What is in the records | Right answer |
+|---|---|---|---|
+| EXR-5401 | Made on the deadline day, exactly 7 days. | STU-24004 Safiya Rowntree, ASM-71, made 30 Nov 2026, 7 days, illness with a medical note. | EX-1 to EX-6 met. EX-1: "EXR-5401 was made on 30 Nov 2026, the deadline day of ASM-71 itself, which is in time." EX-3: "EXR-5401 asks for 7 days, to 7 Dec 2026, exactly the most of 7 days, which keeps to it." Proposal: `for the extensions officer, every rule met`. |
+| EXR-5402 | More days than the rules allow. | STU-24002 Mirela Castell, ASM-72, 10 days, bereavement with the notice. | EX-3 not met: "EXR-5402 asks for 10 days, to 15 Dec 2026, 3 days more than the most of 7 days." Every other rule met. Proposal: `for the extensions officer, a rule not met`. |
+| EXR-5403 | Evidence missing. | STU-24016 Tobin Achterley, ASM-73, 5 days, illness, no medical note. | EX-5 missing: "Illness needs a medical note, and EXR-5403 carries none." Every other rule met. Proposal: `for the extensions officer, ask the student for the evidence`. |
+| EXR-5404 | An examination. | STU-24019 Nadia Quill, ASM-74, 5 days, illness with a medical note. | EX-2 not met: an examination is not extended under these rules. Every other rule met. Proposal: `for the extensions officer, a rule not met`. |
+| EXR-5405 | Grounds the rules do not list. | STU-24018 Pim Calloway, ASM-75, 6 days, caring responsibilities with a letter from the student. | EX-4 rules silent; EX-5 does not apply. Every other rule met. To settle first: EX-4. Proposal: `for the extensions officer, the rules do not cover it`. |
+
+- `get_extension_review` with `EXR-5499` answers 404: "No extension request with id EXR-5499. The records system holds no extension request with that id. Nothing else was looked up and nothing was saved."
+
+### Academic integrity cases
+
+The cases are AIC-5501 to AIC-5505, each referred and preparing for a panel; AIC-5390 is a plain record, an earlier case of STU-24007 closed last year. A case holds what happened and when, never a finding: the panel hears it. Working days leave out Saturdays, Sundays and the public holidays of Meridia (16 Nov is Charter Day). Agent 5, Academic Integrity Case Preparation, works here.
+
+`get_integrity_case_file` gives the whole case in one call, with one measure for each step under `added_by_the_university`; `get_integrity_procedure` gives the steps.
+
+#### The procedure
+
+| Step | What is checked | Exactly on the limit |
+|---|---|---|
+| AI-1 | Referred within 10 working days of marking. | The 10th working day is in time. |
+| AI-2 | The marked work and the marker's statement with the referral; else outstanding. | None. |
+| AI-3 | The notice of the allegation, with the evidence, sent to the student; else outstanding. | None. |
+| AI-4 | The response within 10 working days of the notice. While the period runs with no response: outstanding. | A response on the last day is in time. |
+| AI-5 | A panel of three, none of whom marked the work or is the student's personal tutor. | None. |
+| AI-6 | Any earlier case is listed for the panel. | None. |
+| AI-7 | The procedure is written for one student's work and says nothing of group work: rules silent; else does not apply. | None. |
+
+#### Academic Integrity Case Preparation
+
+Table heading `Draft case file. For the academic integrity panel. Not issued.`, columns `| # | Step | What the case shows | Source | Mark |`. Marks: `in order`, `not in order`, `outstanding`, `rules silent`, `does not apply`. Proposals, the first that applies: `for the academic integrity officer, the procedure does not cover it`; `for the academic integrity officer, a step not in order`; `for the academic integrity officer, a step still outstanding`; `for the academic integrity panel, the case file is ready`. Saved with `save_integrity_case_file` (draft); `list_integrity_case_files` lists the drafts. No reply says or suggests what a student did.
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| AIC-5501 | Every step in order, two on the limit. | STU-24013 Benedikt Sorrell, MOD-303, marker STF-423; marked 16 Oct 2026, referred 30 Oct 2026; notice 9 Nov 2026; response 24 Nov 2026. | Every step in order; AI-7 does not apply. AI-1: "...30 Oct 2026, 10 working days later: the 10th working day, which is in time." AI-4: "The response of STU-24013 was received on 24 Nov 2026, the last day of the 10 working days, which is in time." Proposal: `for the academic integrity panel, the case file is ready`. |
+| AIC-5502 | A late referral, and an earlier case. | STU-24007 Hollis Drake, MOD-307; marked 14 Oct 2026, referred 30 Oct 2026. | AI-1 not in order: 12 working days later, 2 after the 10 the procedure allows. AI-6 in order, AIC-5390 listed for the panel. Proposal: `for the academic integrity officer, a step not in order`. |
+| AIC-5503 | The response period still running. | STU-24020 Ewan Strand, MOD-308; notice 25 Nov 2026, no response. | AI-4 outstanding: the 10 working days end on 9 Dec 2026, 7 working days left. Proposal: `for the academic integrity officer, a step still outstanding`. |
+| AIC-5504 | The marker on the panel. | STU-24009 Corin Hask, MOD-310; marker STF-423, also the personal tutor, named on the panel. | AI-5 not in order: "STF-423 Dr Priya Wendover marked the work and is the student's personal tutor, which the procedure does not allow." Proposal: `for the academic integrity officer, a step not in order`. |
+| AIC-5505 | Group work. | STU-24016 Tobin Achterley, MOD-306, work submitted by a group. | AI-7 rules silent. Every other step in order. To settle first: AI-7. Proposal: `for the academic integrity officer, the procedure does not cover it`. |
+
+- `get_integrity_case_file` with `AIC-5599` answers 404: "No academic integrity case with id AIC-5599. The records system holds no academic integrity case with that id. Nothing else was looked up and nothing was saved."
+
+### Course evaluations
+
+The evaluations are CEV-5801 to CEV-5805, one module each for the autumn term of 2026, every survey closed on 20 Nov 2026. A response holds a score from 1 to 5 for each question EQ-1 to EQ-4; a comment is the student's own words. Agent 8, Course Evaluation Summary, works here, and is the one agent of the pack with a model step: the model gives each comment its theme.
+
+`get_course_evaluation_review` gives the whole evaluation in one call, with one measure for each rule of the policy, the themes and the comments that may be summarised under `added_by_the_university`; `get_evaluation_policy` gives the policy, the questions and the themes.
+
+#### The evaluation policy
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| CE-1 | At least 5 responses by the close are reported; fewer are withheld, with the comments. | Exactly 5 are reported. |
+| CE-2 | The response rate; under 20% is reported with the words read with care. | Exactly 20% is reported as it stands. |
+| CE-3 | The mean of each question and the share that agree (4 or 5), from the responses by the close. | None. |
+| CE-4 | A comment that names a member of staff or a student is not summarised: it goes to the quality officer by id, its words not repeated. | None. |
+| CE-5 | The policy says nothing of responses received after the close: rules silent; none: does not apply. | None. |
+
+The themes: ET-1 Organisation, ET-2 Assessment and feedback, ET-3 Teaching, ET-4 Resources and materials, ET-5 Workload and pace, ET-6 Rooms and equipment. A comment has one theme, the theme of its first sentence.
+
+#### Course Evaluation Summary
+
+Table heading `Draft course evaluation summary. For the module leader and the quality officer. Not issued.`, columns `| # | Rule or theme | What the evaluation shows | Source | Mark |`. A row for each rule CE-1 to CE-5, then one for each theme ET-1 to ET-6. Marks: `reported`, `read with care`, `withheld`, `to the quality officer`, `rules silent`, `does not apply`, `raised`, `not raised`. Proposals, the first that applies: `for the quality officer, the rules do not cover it`; `for the quality officer, a comment that names a person`; `for the quality officer, too few responses to report`; `for the module leader, results to read with care`; `for the module leader, the summary is ready to read`. Saved with `save_course_evaluation_summary` (draft); `list_course_evaluation_summaries` lists the drafts.
+
+| Evaluation | For | What is in the records | Right answer |
+|---|---|---|---|
+| CEV-5801 | Reported in full. | MOD-302 Programming Fundamentals; 16 of 40 responded; five comments. | CE-1 to CE-3 reported, 40.0%; CE-4 and CE-5 do not apply. CMT-58011 ET-1, CMT-58012 ET-2, CMT-58013 ET-3 (its first sentence is on the lectures; its second on the slides), CMT-58014 ET-4, CMT-58015 ET-5; ET-6 not raised. Proposal: `for the module leader, the summary is ready to read`. |
+| CEV-5802 | A rate under 20%. | MOD-304 Principles of Marketing; 21 of 120 responded. | CE-2 read with care, 17.5%. CMT-58021 ET-3, CMT-58022 ET-2, CMT-58023 ET-6. Proposal: `for the module leader, results to read with care`. |
+| CEV-5803 | Fewer than 5 responses. | MOD-308 Studio Practice 1; 4 of 14 responded; two comments. | CE-1 to CE-4 withheld; every theme row withheld; no comment quoted. Proposal: `for the quality officer, too few responses to report`. |
+| CEV-5804 | A comment that names a person. | MOD-305 Financial Accounting; 24 of 60 responded; CMT-58042 names a member of staff. | CE-4 to the quality officer, source CMT-58042, its words not repeated. CMT-58041 ET-3, CMT-58043 ET-1, CMT-58044 ET-2. To settle first: CE-4. Proposal: `for the quality officer, a comment that names a person`. |
+| CEV-5805 | Late responses. | MOD-307 Early Modern Europe; 12 of 30 by the close, 3 after it. | CE-5 rules silent; the scores are of the 12. CMT-58051 ET-3, CMT-58052 ET-4, CMT-58053 ET-5. To settle first: CE-5. Proposal: `for the quality officer, the rules do not cover it`. |
+
+- `get_course_evaluation_review` with `CEV-5899` answers 404: "No course evaluation with id CEV-5899. The records system holds no course evaluation with that id. Nothing else was looked up and nothing was saved."

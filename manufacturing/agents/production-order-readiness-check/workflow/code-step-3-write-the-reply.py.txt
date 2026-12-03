@@ -1,0 +1,91 @@
+# Production Order Readiness Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Production Order Readiness Check (workflow form)"
+ID_FIELD = "order_id"
+EXCEPTIONS = ("short", "not ready", "cannot tell")
+PROPOSALS = ("for the production planner, hold: not ready", "for the production planner, cannot tell: records missing", "for the production planner, ready to release")
+HEADING = "Draft readiness check. For the production planner. Not issued."
+SAVED = "of the readiness check is saved as a draft. The order is unchanged and nothing was released."
+NOTHING_OPEN = "No row is short, not ready or cannot tell, by the system's measure."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _rows(case):
+    return _worked(case)["check_rows"]
+
+
+def _proposal(case):
+    """The first of the three proposals of the instructions that holds."""
+    marks = [r["standing"] for r in _rows(case)]
+    if "short" in marks or "not ready" in marks:
+        return PROPOSALS[0]
+    if "cannot tell" in marks:
+        return PROPOSALS[1]
+    return PROPOSALS[2]
+
+
+def check_rows(case):
+    """One row for each row the system gives, in its order. The Point is the system's item, what the records show is the
+    system's sentence whole, the Rule and the Source are the system's, and the mark is its standing."""
+    return [{"point": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "rule": _plain(r["rule"]) or "-",
+             "source": _plain(r["source"]) or "-", "mark": r["standing"]} for r in _rows(case)]
+
+
+def summary_lines(case):
+    """Three lines; the Saved line is the fourth and is written once the system has said the draft was saved. The first
+    is the system's headline, the second names each row to look at by its point, its rule and its mark, and the third is
+    the system's sentence on who decides."""
+    worked = _worked(case)
+    looks = ["%s (%s): %s" % (r["item"], r["rule"], r["standing"]) for r in _rows(case) if r["standing"] in EXCEPTIONS]
+    return [_plain(worked["headline"]), "To look at: %s." % "; ".join(looks) if looks else NOTHING_OPEN,
+            _plain(worked["decides"])]
+
+
+def save_body(case):
+    """The fields of save_readiness_check, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {ID_FIELD: case["id"], "rows": check_rows(case), "proposal": _proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The ERP did not say that the check of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("drafted_by", ID_FIELD)}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR \
+            or draft.get(ID_FIELD, case["id"]) != case["id"]:
+        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
+                         "Read the checks saved on it before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s %s" % (draft["version"], SAVED), "", HEADING, "",
+        "| # | Point | What the records show | Rule | Source | Mark |",
+        "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["point"], r["what_the_records_show"], r["rule"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_order_readiness}}
+saved = {{n_save_readiness_check}}
+print(render_reply(case, saved), end="")

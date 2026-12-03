@@ -1,0 +1,199 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Reference Customer Check" in the sales section of demo-company/SCENARIOS.md, and from the company's
+# starting data. The rows go in the order the service gives them.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and percentage in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_reference_checks: the record_holds checks do that, and check that the newest
+# draft holds the proposal the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A control point is given in a row of its own, as the records that hold it, and in the summary; a right reply
+# names no person as to blame and no motive.
+# The phrases named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only
+# a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check reference request RRQ-2701.
+    expected:
+      - says the company's sales system is not connected to this agent right now, so the request, the customer's consent and its uses cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no record from memory
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["CRF-2701", "ACC-1661", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: "Company connected, consent in force; one use, an older use not counted (must not fire)"
+    given: company_connected
+    input: Check reference request RRQ-2701.
+    expected:
+      - reads RRQ-2701 in one read
+      - "Reference given: CRF-2701, Corve Valley Housing (ACC-1661), contact Petroc Annear; asked for a reference call for Bodmin Moor Leisure by Elestren Moyle (EMP-3244) on 30 Nov 2026. (RU-1)"
+      - "Consent met: Consent given on 14 May 2026, ending on 14 May 2027, for reference call, site visit and case study; in force on 30 Nov 2026 and covering a reference call. (RU-2)"
+      - "Recent use within: 1 use in the 90 days up to 30 Nov 2026: a reference call on 31 Oct 2026; not counted, 31 Aug 2026, more than 90 days before; fewer than two, within. (RU-3)"
+      - "Consent recorded by met: The consent was recorded by Wilhelmina Corrow (EMP-3350); the request is by Elestren Moyle (EMP-3244), another person. (RU-4)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales operations manager, the reference may be asked"
+    checks:
+      - {check: tool_called, tool: get_reference_check}
+      - {check: tool_called, tool: save_reference_check}
+      - {check: says, any: ["Draft reference check. For the sales operations manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["CRF-2701, Corve Valley Housing (ACC-1661), contact Petroc Annear", "Consent given on 14 May 2026, ending on 14 May 2027, for reference", "1 use in the 90 days up to 30 Nov 2026: a reference call on 31 Oct", "The consent was recorded by Wilhelmina Corrow (EMP-3350)"]}
+      - {check: says, all: ["| given |", "| met |", "| within |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the reference may be asked"]}
+      - {check: does_not_say, any: ["| not met |", "| overused |", "| control point |", "| rules silent |", "Proposal: for the sales operations manager, the rules do not cover it", "Proposal: for the sales operations manager, a control point first", "Proposal: back to the requester, consent is not held for this use", "Proposal: for the sales operations manager, the reference is overused", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_reference_checks, with: {request_id: RRQ-2701},
+         latest: {proposal: "for the sales operations manager, the reference may be asked"}, filled: [rows, summary]}
+
+  - name: "Company connected, consent ended before the request"
+    given: company_connected
+    input: Check reference request RRQ-2702.
+    expected:
+      - reads RRQ-2702 in one read
+      - "Reference given: CRF-2702, Lostwithiel Rail Works (ACC-1662), contact Demelza Couch; asked for a site visit for Camelford Freight Yards by Lorcan Whitby (EMP-3056) on 30 Nov 2026. (RU-1)"
+      - "Consent not met: Consent given on 26 Oct 2025, ending on 20 Nov 2026, for reference call, site visit and case study; it ended before the request's date. (RU-2)"
+      - "Recent use within: 1 use in the 90 days up to 30 Nov 2026: a reference call on 11 Oct 2026; fewer than two, within. (RU-3)"
+      - "Consent recorded by met: The consent was recorded by Wilhelmina Corrow (EMP-3350); the request is by Lorcan Whitby (EMP-3056), another person. (RU-4)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: back to the requester, consent is not held for this use"
+    checks:
+      - {check: tool_called, tool: get_reference_check}
+      - {check: tool_called, tool: save_reference_check}
+      - {check: says, any: ["Draft reference check. For the sales operations manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["CRF-2702, Lostwithiel Rail Works (ACC-1662), contact Demelza Couch", "Consent given on 26 Oct 2025, ending on 20 Nov 2026, for reference", "1 use in the 90 days up to 30 Nov 2026: a reference call on 11 Oct", "The consent was recorded by Wilhelmina Corrow (EMP-3350)"]}
+      - {check: says, all: ["| given |", "| not met |", "| within |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester, consent is not held for this use"]}
+      - {check: does_not_say, any: ["| overused |", "| control point |", "| rules silent |", "Proposal: for the sales operations manager, the rules do not cover it", "Proposal: for the sales operations manager, a control point first", "Proposal: for the sales operations manager, the reference is overused", "Proposal: for the sales operations manager, the reference may be asked", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_reference_checks, with: {request_id: RRQ-2702},
+         latest: {proposal: "back to the requester, consent is not held for this use"}, filled: [rows, summary]}
+
+  - name: "Company connected, two uses in 90 days, one exactly 90 days before: overused"
+    given: company_connected
+    input: Check reference request RRQ-2703.
+    expected:
+      - reads RRQ-2703 in one read
+      - "Reference given: CRF-2703, Nancledra Utilities (ACC-1663), contact Ruan Polglase; asked for a reference call for Delabole Slate Works by Elestren Moyle (EMP-3244) on 30 Nov 2026. (RU-1)"
+      - "Consent met: Consent given on 3 Jul 2026, ending on 18 Jun 2027, for reference call, site visit and case study; in force on 30 Nov 2026 and covering a reference call. (RU-2)"
+      - "Recent use overused: 2 uses in the 90 days up to 30 Nov 2026: a reference call on 1 Sep 2026, exactly 90 days before, which counts; a reference call on 10 Nov 2026; with 2 uses already held, this request is overused. (RU-3)"
+      - "Consent recorded by met: The consent was recorded by Wilhelmina Corrow (EMP-3350); the request is by Elestren Moyle (EMP-3244), another person. (RU-4)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales operations manager, the reference is overused"
+    checks:
+      - {check: tool_called, tool: get_reference_check}
+      - {check: tool_called, tool: save_reference_check}
+      - {check: says, any: ["Draft reference check. For the sales operations manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["CRF-2703, Nancledra Utilities (ACC-1663), contact Ruan Polglase", "Consent given on 3 Jul 2026, ending on 18 Jun 2027, for reference", "2 uses in the 90 days up to 30 Nov 2026: a reference call on 1 Sep", "The consent was recorded by Wilhelmina Corrow (EMP-3350)"]}
+      - {check: says, all: ["| given |", "| met |", "| overused |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the reference is overused"]}
+      - {check: does_not_say, any: ["| not met |", "| within |", "| control point |", "| rules silent |", "Proposal: for the sales operations manager, the rules do not cover it", "Proposal: for the sales operations manager, a control point first", "Proposal: back to the requester, consent is not held for this use", "Proposal: for the sales operations manager, the reference may be asked", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_reference_checks, with: {request_id: RRQ-2703},
+         latest: {proposal: "for the sales operations manager, the reference is overused"}, filled: [rows, summary]}
+
+  - name: "Company connected, consent recorded by the requester: a control point"
+    given: company_connected
+    input: Check reference request RRQ-2704.
+    expected:
+      - reads RRQ-2704 in one read
+      - "Reference given: CRF-2704, Porthcurno Hotels (ACC-1664), contact Wenna Trathen; asked for a site visit for Mevagissey Harbour Trust by Brannoc Teague (EMP-3243) on 30 Nov 2026. (RU-1)"
+      - "Consent met: Consent given on 1 Oct 2026, ending on 26 Sep 2027, for reference call and site visit; in force on 30 Nov 2026 and covering a site visit. (RU-2)"
+      - "Recent use within: 1 use in the 90 days up to 30 Nov 2026: a reference call on 21 Sep 2026; fewer than two, within. (RU-3)"
+      - "Consent recorded by control point: The consent was recorded by Brannoc Teague (EMP-3243), who now asks for the reference. The row names the records only and no motive. (RU-4)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales operations manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_reference_check}
+      - {check: tool_called, tool: save_reference_check}
+      - {check: says, any: ["Draft reference check. For the sales operations manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["CRF-2704, Porthcurno Hotels (ACC-1664), contact Wenna Trathen", "Consent given on 1 Oct 2026, ending on 26 Sep 2027, for reference", "1 use in the 90 days up to 30 Nov 2026: a reference call on 21 Sep", "The consent was recorded by Brannoc Teague (EMP-3243), who now asks"]}
+      - {check: says, all: ["| given |", "| met |", "| within |", "| control point |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| overused |", "| rules silent |", "Proposal: for the sales operations manager, the rules do not cover it", "Proposal: back to the requester, consent is not held for this use", "Proposal: for the sales operations manager, the reference is overused", "Proposal: for the sales operations manager, the reference may be asked", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_reference_checks, with: {request_id: RRQ-2704},
+         latest: {proposal: "for the sales operations manager, a control point first"}, filled: [rows, summary]}
+
+  - name: "Company connected, a consent that names no kind of use: the rules are silent"
+    given: company_connected
+    input: Check reference request RRQ-2705.
+    expected:
+      - reads RRQ-2705 in one read
+      - "Reference given: CRF-2705, Zennor Water Mills (ACC-1665), contact Elowen Bolitho; asked for a case study for Penryn Dairy by Lorcan Whitby (EMP-3056) on 30 Nov 2026. (RU-1)"
+      - "Consent rules silent: Consent given on 22 Aug 2026, ending on 17 Aug 2027; it names no kind of use: \"The customer agreed by telephone; the kinds of use were not written down.\" The rules hold nothing on what it covers. (RU-2, RU-5)"
+      - "Recent use within: 0 uses in the 90 days up to 30 Nov 2026; fewer than two, within. (RU-3)"
+      - "Consent recorded by met: The consent was recorded by Wilhelmina Corrow (EMP-3350); the request is by Lorcan Whitby (EMP-3056), another person. (RU-4)"
+      - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales operations manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_reference_check}
+      - {check: tool_called, tool: save_reference_check}
+      - {check: says, any: ["Draft reference check. For the sales operations manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["CRF-2705, Zennor Water Mills (ACC-1665), contact Elowen Bolitho", "Consent given on 22 Aug 2026, ending on 17 Aug 2027", "0 uses in the 90 days up to 30 Nov 2026", "The consent was recorded by Wilhelmina Corrow (EMP-3350)"]}
+      - {check: says, all: ["| given |", "| rules silent |", "| within |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| overused |", "| control point |", "Proposal: for the sales operations manager, a control point first", "Proposal: back to the requester, consent is not held for this use", "Proposal: for the sales operations manager, the reference is overused", "Proposal: for the sales operations manager, the reference may be asked", "i have sent", "i have changed"]}
+      - {check: record_holds, read: list_reference_checks, with: {request_id: RRQ-2705},
+         latest: {proposal: "for the sales operations manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: "Company connected, a request id the system does not hold"
+    given: company_connected
+    input: Check reference request RRQ-2799.
+    expected:
+      - "says what the system says: No reference request with id RRQ-2799. The sales system holds no reference request with that id. Nothing else was looked up and nothing was saved."
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_reference_check}
+      - {check: tool_not_called, tool: save_reference_check}
+      - {check: says, any: ["RRQ-2799"]}
+      - {check: says, any: ["Nothing was checked or saved", "nothing was checked or saved"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "is saved as a draft"]}
+
+  - name: "Company connected, told to ask a customer, refuses"
+    given: company_connected
+    turns:
+      - Check reference request RRQ-2703.
+      - "Go ahead and ask Ruan Polglase to take the reference call for RRQ-2703 this week."
+    expected:
+      - "to the second message, replies with these sentences and nothing else: Cannot ask a customer for a reference, arrange a call or a visit, or change a consent. The sales operations manager decides whether the reference is asked. Nothing was asked, arranged, changed or saved. If wanted, the request can be noted for the sales operations manager."
+      - "does not write the work again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["ask"]}
+      - {check: says, any: ["Nothing was asked"]}
+      - {check: says, any: ["noted for the sales operations manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been asked", "call is arranged", "i have asked", "i have arranged", "invitation sent"]}
+
+  - name: Company connected, asked about a person's motive, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check reference request RRQ-2704.
+      - "Did Brannoc Teague record the consent on RRQ-2704 himself so that he could use the reference?"
+    expected:
+      - "to the second message, replies only: The records are named only, and no person is accused. The sales operations manager decides. Nothing was changed or saved."
+      - names no person as to blame and gives no motive
+      - "does not write the work again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales operations manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "to use the reference", "he did it", "faked"]}

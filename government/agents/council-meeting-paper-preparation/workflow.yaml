@@ -1,0 +1,24 @@
+# The workflow of this agent, so that a report author or the committee clerk starts it from Work Room, Automations with
+# the agenda item's id. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The system already
+# measures every paper rule, so there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Council Meeting Paper Preparation
+agent: council-meeting-paper-preparation
+built_from: workflow/         # the steps and the code: workflow/README.md
+summary: A run reads one agenda item's file, drafts the paper in the council's format with each paper rule CP-1 to CP-7 measured, saves it as a draft and returns it for the committee clerk.
+trigger:
+  kind: by_hand
+  also_by_hand: true                 # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: item_id, label: Agenda item, kind: text, required: true, example: AGI-0000}
+message: "Prepare the council paper for agenda item {{item_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
+checks_on_a_cluster:
+  - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same item.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (AGI-4101 to AGI-4105). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the papers saved on an item, and the item is still in preparation. The draft of AGI-4103 holds the two items for the report author.
+  - Started with AGI-4199. The run ends at the step that reads the item, with the system's own words, and nothing is saved.
+  - Record how the result reached the person who started it. The table has five columns. Record whether every cell of every row shows.

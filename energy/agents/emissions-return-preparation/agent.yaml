@@ -1,0 +1,43 @@
+id: emissions-return-preparation
+name: Emissions Return Preparation
+pack: energy
+area: Environment
+summary: >
+  For one month of the Tolland Alpha installation, drafts the emissions return from the flaring, venting and fuel
+  gas records as the hydrocarbons system measured them against the return rules ER-1 to ER-5, each figure with its
+  source, and names any gap, an exceedance of the flaring consent and a stream with no factor. It saves the draft
+  for the environmental adviser and files nothing.
+
+type: workflow
+form: by hand
+started_by: The environmental adviser, once a month's records are in
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the environmental adviser, send one message with the month, as YYYY-MM and read the reply. One read gives the
+# whole case: the month of emissions records as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hydrocarbons-system
+    kind: api
+    required: true
+    label: The company's hydrocarbons system, to read a month's flaring, venting and fuel records with every rule measured, and to save a draft draft emissions return
+    operations:
+      - get_emissions_return_case
+      - save_emissions_return
+
+demo_energy_systems: [hydrocarbons]
+
+stops_for_a_person:
+  - The environmental adviser decides whether the return is filed. The agent files nothing and sends nothing to the regulator.
+  - A day with no flare reading or a vent event with no volume is named, and no figure is given for it.
+  - Where the rules give a stream no factor, the agent says so and the environmental adviser decides how it is reported.
+
+# Saving is a draft kept with its author, a time and a version number. The records are unchanged and nothing was filed with the regulator.
+changes:
+  - {tool: save_emissions_return, waits_for_approval: false}

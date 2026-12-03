@@ -1,0 +1,26 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the sourcing team's system can call it
+# when an evaluation is signed off. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step
+# reads the evaluation, Code steps write every row from the procurement system's fields and sentences and save the draft.
+# The system already gives every finding, so there is no model step. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Contract Award Recommendation
+agent: contract-award-recommendation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run drafts the award paper of one tender evaluation from its scores and due-diligence results, saves it as a draft and returns it for the approver.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  called_by: The sourcing team's system, when a tender evaluation is signed off by its panel, with the evaluation's id
+  event: null                # the simulated company raises no arrival for an evaluation
+  schedule: null
+form:
+  - {id: evaluation_id, label: Tender evaluation, kind: text, required: true, example: TEV-0000}
+message: "Draft the award paper for evaluation {{evaluation_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (TEV-9201 to TEV-9204). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the award papers saved on an evaluation, and the evaluation is as it was.
+  - Started once with TEV-9299. The run ends at the step that reads the evaluation, with the system's own words, and nothing is saved.
+  - Record how the sourcing team's call reaches the workflow, or that it cannot. Until it does, the runs are started by hand.
+  - The workflow's result is the last Code step's text, word for word.

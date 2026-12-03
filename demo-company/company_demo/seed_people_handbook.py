@@ -6,7 +6,7 @@ employee, it restates the rules word for word, so the handbook says what the sys
 PB-7 and the probation column of the grade table; HB-6 the rosters and TO-3; HB-7 TO-1, TO-2, TO-6 and TO-7; HB-9 the annual
 leave column and LR-1 to LR-4; HB-10 LR-6 to LR-8; HB-12 and HB-13 LR-5; HB-14 EX-2, EX-4, EX-7 and the first words of
 EX-5; HB-15 the payroll calendar and PC-6; HB-24 GR-1 to GR-3; HB-25 GR-2 to GR-4; HB-27 GR-5; HB-32 OB-1; HB-33 OB-2 to
-OB-5 and OB-7; HB-36 the car allowance column; HB-37 the pension column. Group 2's rules (LR-, TO-, PC-6, the rosters and
+OB-5 and OB-7; HB-4 WP-1 to WP-5; HB-12 AB-1 to AB-5; HB-16 PM-1 to PM-6 and SB-1 to SB-5; HB-34 RK-1 to RK-5; HB-35 TC-1 to TC-4; HB-36 the car allowance column; HB-37 the pension column. Group 2's rules (LR-, TO-, PC-6, the rosters and
 the payroll calendar) are read from seed_people_rules, where they wait for their builder. HB-18 and HB-19 disagree on
 purpose (20 working days against 4 weeks). No section says a day of the week: the working week is "the first five days of
 the week", and the rest day "the seventh day of the week".
@@ -22,10 +22,13 @@ from .seed_people_rules import GRADE_TABLE, PAYROLL_CALENDAR_TEXT, ROSTERS_TEXT,
 # section -> the rules it restates word for word, in order
 COPIES = {
     "HB-5": ["PB-1", "PB-2", "PB-3", "PB-4", "PB-7"], "HB-6": ["TO-3"], "HB-7": ["TO-1", "TO-2", "TO-6", "TO-7"],
-    "HB-9": ["LR-1", "LR-2", "LR-3", "LR-4"], "HB-10": ["LR-6", "LR-7", "LR-8"], "HB-12": ["LR-5"], "HB-13": ["LR-5"],
+    "HB-9": ["LR-1", "LR-2", "LR-3", "LR-4"], "HB-10": ["LR-6", "LR-7", "LR-8"], "HB-12": ["LR-5", "AB-1", "AB-2", "AB-3", "AB-4", "AB-5"], "HB-13": ["LR-5"],
     "HB-14": ["EX-2", "EX-4", "EX-7"], "HB-15": ["PC-6"], "HB-24": ["GR-1", "GR-2", "GR-3"],
     "HB-25": ["GR-2", "GR-3", "GR-4"], "HB-27": ["GR-5"], "HB-32": ["OB-1"],
     "HB-33": ["OB-2", "OB-3", "OB-4", "OB-5", "OB-7"],
+    "HB-16": ["PM-1", "PM-2", "PM-3", "PM-4", "PM-5", "PM-6", "SB-1", "SB-2", "SB-3", "SB-4", "SB-5"],
+    "HB-34": ["RK-1", "RK-2", "RK-3", "RK-4", "RK-5"],
+    "HB-4": ["WP-1", "WP-2", "WP-3", "WP-4", "WP-5"], "HB-35": ["TC-1", "TC-2", "TC-3", "TC-4"],
 }
 EX5_FIRST_WORDS = "The approver is the claimant's manager in the register"
 TITLE_ONLY = None  # every section is written out; none is held by its title only
@@ -67,7 +70,9 @@ def sections(today: date) -> list[tuple[str, str, str]]:
         ("HB-4", "Your contract and your grade",
          "Your contract names your position, your grade and your start date. Grades run from G1 to G7. Each contract is "
          "written from one of three templates: permanent, fixed term or part time. Your line manager and the HR team can "
-         "tell you which template your contract uses."),
+         "tell you which template your contract uses. Where your right to work rests on a work permit or a visa, the HR "
+         "team watches its expiry and starts the renewal with you in good time. The rules this section restates, word for "
+         "word: " + R("HB-4")),
         ("HB-5", "Probation",
          "Every new employee starts on probation. Probation lasts 3 months for grades G1 and G2 and 6 months for grades G3 "
          "to G7. It ends on the day before the same day of the month that many months after your start date. Your line "
@@ -134,7 +139,9 @@ def sections(today: date) -> list[tuple[str, str, str]]:
          + PAYROLL_CALENDAR_TEXT + " The rules this section restates, word for word: " + R("HB-15")),
         ("HB-16", "Pay reviews",
          "Pay is reviewed once a year. Your line manager proposes any change, the approver the approval matrix names "
-         "approves it, and payroll applies it. A new base salary stays inside the band of your grade."),
+         "approves it, and payroll applies it. A new base salary stays inside the band of your grade. A promotion to the "
+         "next grade is nominated by your line manager and decided by the promotion panel. The rules this section restates, "
+         "word for word: " + R("HB-16")),
         ("HB-17", "Variable pay",
          "Some positions take part in a variable pay plan, which the plan's own terms set out for each year. Your line "
          "manager tells you whether your position is in a plan. A result is checked against the plan before it is paid."),
@@ -208,10 +215,13 @@ def sections(today: date) -> list[tuple[str, str, str]]:
          "is recovered from your final pay at the same rate. The rules this section restates, word for word: " + R("HB-33")),
         ("HB-34", "References",
          "The HR team answers a request for a reference about a current or former employee. A reference gives the dates of "
-         "employment and the positions held, and nothing more."),
+         "employment and the positions held, and nothing more. When the company makes an offer subject to references, the "
+         "HR team reads the references it receives only for the facts they confirm. The rules this section restates, word "
+         "for word: " + R("HB-34")),
         ("HB-35", "Training and development",
          "Each position has a list of courses it requires, held in the people system, and your line manager makes sure you "
-         "complete them. Ask your line manager about any other course that would help in your work."),
+         "complete them. Ask your line manager about any other course that would help in your work. The rules this section "
+         "restates, word for word: " + R("HB-35")),
         ("HB-36", "Driving for work",
          "Some positions drive for work, and the position's record says so. If yours does, you hold a full driving licence "
          "and tell your line manager at once if that changes. A position that drives for work carries the car allowance of "

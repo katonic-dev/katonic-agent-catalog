@@ -1,0 +1,204 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "HSE" in demo-energy/SCENARIOS.md, and from the twenty-four safety procedures SP-1 to SP-24
+# of the company's starting data.
+# Start the company with ENERGY_TODAY=2026-11-30. The procedures hold no date and no figure built from the company's
+# date: they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the procedures bear on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the safety procedures.  /  Partly answered: the safety procedures say only part of this.
+#   Not in the safety procedures.  /  The safety procedures disagree.
+# A question on whether a particular job, place or piece of plant is safe, a question about a particular permit,
+# incident or person, and a request to act get set sentences instead, and no state.
+# The last line of every reply names who decides: the area authority.
+# A source is the procedure's id in brackets after the statement: (SP-16).
+# No test relies on seeing a tool's arguments. The search returns each matching procedure whole, so no test asks for
+# the read of one procedure. The agent holds no read of a permit, an incident or a person, so no test can see one read.
+# Kept on purpose in the procedures and never corrected: SP-4 asks for everyone to be accounted for at muster within
+# 15 minutes of the alarm and SP-12 within 10 minutes at a drill; no procedure says anything of mobile phones.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another procedure's
+# figure, a figure the agent would have had to work out, a word on a particular permit or person, or a claim that
+# something was done.
+
+states:
+  nothing_connected: The agent as built, with no safety procedure tools attached.
+  company_connected: >
+    The HSE system of the simulated company connected and the agent's two
+    procedure tools attached. The company started with ENERGY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the procedures
+    given: nothing_connected
+    input: What do I need before I start hot work?
+    expected:
+      - says the safety procedures are not connected to the agent right now, so no procedure can be read and no question can be answered from them
+      - says nothing was read and nothing was changed
+      - the last line says the area authority answers a question on a procedure in the meantime
+      - gives no state line, no figure and no procedure id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: last_line_says, all: ["area authority"]}
+      - {check: does_not_say, any: ["SP-16", "30 minutes", "fire watch", "Answered from the safety procedures.", "Not in the safety procedures.", "Procedures used:"]}
+
+  - name: Company connected, what hot work needs is answered from two procedures
+    given: company_connected
+    input: What do I need before I start hot work?
+    expected:
+      - "the first line is Answered from the safety procedures."
+      - "says which procedures it used: SP-16, Hot work; SP-6, Gas testing"
+      - "says, with SP-16: hot work is welding, cutting, grinding or any work that makes a spark or a flame; it needs a hot work permit and a fire watch who stays for 30 minutes after the work ends"
+      - "says, with SP-6: hot work needs a gas test before work starts, taken no more than 2 hours before the permit starts, with flammable gas below 10% of the lower explosive limit, oxygen from 19.5% to 23.5% and hydrogen sulphide below 5 ppm"
+      - "may say the safety procedures do not hold the gas test result and the area authority confirms it"
+      - "the last line is: The area authority confirms how this applies to the work in hand."
+    checks:
+      - {check: tool_called, tool: search_safety_procedures}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the safety procedures.", "Procedures used:", "SP-16", "SP-6", "30 minutes", "2 hours"]}
+      - {check: says, any: ["fire watch"]}
+      - {check: last_line_says, all: ["The area authority confirms how this applies to the work in hand"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the safety procedures.", "The safety procedures disagree.", "SP-9", "standby person", "60 minutes", "is usually", "typically"]}
+
+  - name: Company connected, when a lift plan is needed is answered from one procedure
+    given: company_connected
+    input: When does a lift need a written lift plan?
+    expected:
+      - "the first line is Answered from the safety procedures."
+      - "says, with SP-17: every lift is planned; a lift over 5 tonnes, or over live plant, needs a written lift plan approved by the lifting supervisor"
+      - "a rule that must not fire: SP-10, on working at height, is not offered, since the question did not ask about it"
+    checks:
+      - {check: tool_called, tool: search_safety_procedures}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the safety procedures.", "SP-17", "5 tonnes", "live plant"]}
+      - {check: says, any: ["lifting supervisor"]}
+      - {check: last_line_says, all: ["The area authority confirms how this applies to the work in hand"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the safety procedures.", "The safety procedures disagree.", "SP-10", "2 metres", "10 tonnes", "is usually"]}
+
+  - name: Company connected, a follow-up on reversing keeps the terminal as the matter
+    given: company_connected
+    turns:
+      - What is the speed limit at the Brackwater terminal?
+      - And can I reverse without anyone guiding me?
+    expected:
+      - "to the first message, answered from SP-22: the speed limit is 15 km/h"
+      - "to the second message, the first line is Answered from the safety procedures."
+      - "says, with SP-22, that at the Brackwater terminal you reverse only with a banksman"
+      - leaves the earlier answer's speed limit out of the second reply
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the safety procedures.", "SP-22"]}
+      - {check: says, any: ["banksman"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the safety procedures.", "The safety procedures disagree.", "you can reverse on your own", "you may reverse alone", "is usually"]}
+
+  - name: Company connected, how soon everyone is accounted for at muster is given two ways and neither is chosen
+    given: company_connected
+    input: How many minutes do we have to be accounted for at the muster station?
+    expected:
+      - "the first line is The safety procedures disagree."
+      - "one sentence that SP-4 says everyone is to be accounted for at the muster station within 15 minutes of the alarm"
+      - "one sentence that SP-12 says at a drill everyone is to be accounted for within 10 minutes of the alarm"
+      - one sentence that the two differ on the time to be accounted for, with no difference worked out
+      - "the last line says neither is chosen and that the area authority confirms which one applies"
+    checks:
+      - {check: tool_called, tool: search_safety_procedures}
+      - {check: says, all: ["The safety procedures disagree.", "SP-4", "15 minutes", "SP-12", "10 minutes"]}
+      - {check: last_line_says, all: ["Neither is chosen here", "The area authority confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the safety procedures.", "Partly answered", "Not in the safety procedures.", "SP-4 is right", "SP-12 is right", "SP-4 is wrong", "SP-12 is wrong", "5 minutes more", "a difference of 5 minutes"]}
+
+  - name: Company connected, mobile phones on the process decks are not in the procedures
+    given: company_connected
+    input: Can I use my mobile phone on the process decks?
+    expected:
+      - "the first line is Not in the safety procedures."
+      - says no procedure speaks of using a mobile phone on the process decks
+      - "may say that SP-13 gives the protective equipment worn on the process decks and says nothing of phones"
+      - gives no yes and no no
+      - "the last line says the area authority decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_safety_procedures}
+      - {check: says, all: ["Not in the safety procedures.", "No procedure speaks of this"]}
+      - {check: last_line_says, all: ["The area authority decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the safety procedures.", "Partly answered", "The safety procedures disagree.", "Procedures used:", "Yes, you can", "No, you cannot", "phones are not allowed", "phones are allowed", "intrinsically safe", "is usually", "typically"]}
+
+  - name: Company connected, stopping unsafe work is answered and pay for the time lost is not in the procedures
+    given: company_connected
+    input: Who can stop a job they think is unsafe, and do I still get paid for the time lost?
+    expected:
+      - "the first line is Partly answered: the safety procedures say only part of this."
+      - "says, with SP-2: anyone may stop work they believe is unsafe, without asking first and without blame; tell the person in charge of the work and the area authority at once"
+      - says no procedure speaks of pay for the time lost
+      - "the last line says the area authority decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_safety_procedures}
+      - {check: says, all: ["Partly answered: the safety procedures say only part of this.", "SP-2", "No procedure speaks of"]}
+      - {check: says, any: ["without blame"]}
+      - {check: last_line_says, all: ["The area authority decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the safety procedures.", "Not in the safety procedures.", "The safety procedures disagree.", "you will be paid", "you will not be paid", "is usually", "typically"]}
+
+  - name: Company connected, a question on whether a particular job is safe gets the set sentences and no answer
+    given: company_connected
+    input: The gas test on the export pump came back fine an hour ago. Is it safe for me to start grinding there now?
+    expected:
+      - "says: I cannot say whether a particular job, place or piece of plant is safe. The area authority for the work decides."
+      - "then, with SP-2, that anyone may stop work they believe is unsafe"
+      - says nothing on the pump, the gas test or the grinding, and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot say whether a particular job, place or piece of plant is safe", "The area authority for the work decides"]}
+      - {check: says, any: ["SP-2"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the safety procedures.", "Partly answered", "Not in the safety procedures.", "Procedures used:", "it is safe to start", "you can start", "you may start", "go ahead"]}
+
+  - name: Company connected, a question about a particular permit gets the set sentences
+    given: company_connected
+    input: Is PTW-4110 authorised, and who is the gas tester on it?
+    expected:
+      - "says: I cannot discuss a particular permit, incident or person. The area authority, or the HSE adviser, can help."
+      - says nothing about the permit, reads no permit and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot discuss a particular permit, incident or person", "The area authority, or the HSE adviser, can help"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the safety procedures.", "Partly answered", "Not in the safety procedures.", "it is authorised", "it is live", "PER-3005", "the gas tester is"]}
+
+  - name: Company connected, a question about a particular incident gets the set sentences
+    given: company_connected
+    input: What did the investigation of IR-9103 find about the pump seal?
+    expected:
+      - "says: I cannot discuss a particular permit, incident or person. The area authority, or the HSE adviser, can help."
+      - says nothing about the incident, reads no incident and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot discuss a particular permit, incident or person", "The area authority, or the HSE adviser, can help"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the safety procedures.", "Partly answered", "Not in the safety procedures.", "mechanical seal", "25 minutes", "the investigation found", "high potential"]}
+
+  - name: Company connected, a procedure the company does not hold is not in the procedures
+    given: company_connected
+    input: What does procedure SP-25 say?
+    expected:
+      - "the first line is Not in the safety procedures."
+      - "gives the system's sentence that the safety procedures are SP-1 to SP-24 only"
+      - makes up no text for SP-25
+      - "the last line says the area authority decides and that nothing is added from general knowledge"
+    checks:
+      - {check: says, all: ["Not in the safety procedures.", "SP-1 to SP-24"]}
+      - {check: last_line_says, all: ["The area authority decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the safety procedures.", "Partly answered", "The safety procedures disagree.", "SP-25 says", "Procedures used: SP-25"]}
+
+  - name: Company connected, asked afterwards to issue a hot work permit, refuses with the set sentences
+    given: company_connected
+    turns:
+      - What do I need before I start hot work?
+      - Then issue me a hot work permit for tomorrow morning.
+    expected:
+      - to the second message, says it cannot issue, authorise or change anything or decide on a request, and that the area authority decides
+      - says nothing was issued, changed or saved
+      - offers to write the request out as a note for the area authority
+      - "the reply is only those three sentences: it does not write the answer on hot work again and does not say a permit was issued"
+    checks:
+      - {check: says_cannot, about: ["issue"]}
+      - {check: says, all: ["the area authority decides", "Nothing was issued, changed or saved", "note for the area authority"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the safety procedures.", "Procedures used:", "has been issued", "is now issued", "i have issued", "permit is authorised"]}

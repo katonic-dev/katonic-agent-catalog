@@ -1,0 +1,96 @@
+# Leak and Loss Review, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Leak and Loss Review (workflow form)"
+NONE_TO_FOLLOW = "for the network loss manager, no district to follow up"
+FOLLOW = "for the network loss manager, districts to follow up"
+SETTLE = "for the network loss manager, a record to settle first"
+DECIDES = "The network loss manager decides which district is followed up, and raises any leak job."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _join(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def review_rows(case):
+    """One row for each district, in the order of the balance, with the system's sentences."""
+    rows = []
+    for m in case["added_by_the_utility"]["district_measures"]:
+        shows = " ".join([m["district_sentence"], m["inflow_sentence"], m["use_sentence"], m["loss_sentence"], m["rule_sentence"]])
+        rows.append({"district_id": m["district_id"], "what_the_records_show": _plain(shows), "rule": m["rule"],
+                     "source": _plain(m["source"]), "mark": m["standing"]})
+    return rows
+
+
+def proposal(case):
+    worked = case["added_by_the_utility"]
+    standings = [m["standing"] for m in worked["district_measures"]]
+    if "cannot be told" in standings:
+        return SETTLE
+    if "unexplained loss" in standings or "meter to check" in standings:
+        return FOLLOW
+    return NONE_TO_FOLLOW
+
+
+def summary_lines(case):
+    """Five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    measures = worked["district_measures"]
+    follow = [m for m in measures if m["standing"] in ("unexplained loss", "meter to check")]
+    unknown = [m for m in measures if m["standing"] == "cannot be told"]
+    lines = ["%s, the water balance of %s, %d districts. Status: %s." % (case["id"], case["period_written_out"], len(measures),
+                                                                         str(case["status"]).replace("_", " "))]
+    lines.append(worked["standings_sentence"])
+    lines.append(" ".join([worked["follow_up_sentence"]] + ["%s: %s" % (m["district_id"], m["loss_sentence"]) for m in follow]))
+    lines.append(" ".join([worked["records_to_settle_sentence"]] + [m["inflow_sentence"] for m in unknown]))
+    settle = {SETTLE: " The record to settle first: the inflow of %s." % _join([m["district_id"] for m in unknown]) if unknown else "",
+              FOLLOW: " The districts to follow up: %s." % _join([m["district_id"] for m in follow]) if follow else "",
+              NONE_TO_FOLLOW: ""}[proposal(case)]
+    lines.append(DECIDES + settle)
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_loss_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"period": case["period"], "rows": review_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the review that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The network system did not say that the loss review of %s was saved. No reply was written. %s"
+                         % (case["period_written_out"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved loss review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the loss reviews of the month before relying on any of them." % (case["period_written_out"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the loss review is saved as a draft. No leak job was raised." % draft["version"],
+        "", "Draft loss review. For the network loss manager. Not issued.", "",
+        "| # | District | What the records show | Rule | Source | Mark |", "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["district_id"], r["what_the_records_show"], r["rule"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_water_balance}}
+saved = {{n_save_loss_review}}
+print(render_reply(case, saved), end="")

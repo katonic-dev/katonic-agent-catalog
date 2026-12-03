@@ -1,0 +1,45 @@
+id: aircraft-defect-deferral-review
+name: Aircraft Defect Deferral Review
+pack: aviation
+area: Engineering
+summary: >
+  Reviews the open deferred defects of one aircraft against the airline's
+  deferral scheme: for each, the day of deferral, the category and its
+  interval, any extension the maintenance controller recorded, and the days
+  left to the last day. A deferral on its last day is due, not overdue. It
+  prepares the review for the maintenance controller. It declares no aircraft
+  serviceable, closes no defect and grants no extension.
+
+type: workflow
+form: request-response
+started_by: The maintenance controller asking for one aircraft, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the aircraft and each open deferred defect measured against its last day, with a
+# standing and a sentence. So the agent holds no other operation and code writes every row.
+needs:
+  - id: engineering-system
+    kind: api
+    required: true
+    label: The airline's engineering system, to read an aircraft's open deferrals measured against their last days, and to save a draft deferral review
+    operations:
+      - get_deferral_review
+      - save_deferral_review
+
+demo_airline_systems: [engineering]
+
+stops_for_a_person:
+  - The maintenance controller decides on rectification, any extension and the aircraft's release to service. The agent declares no aircraft serviceable and closes no defect.
+  - Where a deferral has no category recorded, the agent marks it cannot tell. The maintenance controller has the record completed.
+  - The agent gives no engineering judgement on a defect.
+
+# Saving a deferral review is a draft kept with its author, a time and a version number. It leaves the aircraft and its
+# deferred defects as they were.
+changes:
+  - {tool: save_deferral_review, waits_for_approval: false}

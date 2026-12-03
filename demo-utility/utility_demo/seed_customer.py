@@ -15,6 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from .seed_common import at, d_ago, d_ahead, days_between, long_date, long_time, usd
 from .seed_meter_reads import METER_READS, UNITS, read_id_of
 from .seed_network import USAGE_POINTS
+from . import seed_customer_disconnection
 
 UP = {u[0]: {"connected_to": u[1], "service": u[2], "premises": u[3], "meter_id": u[5], "life_support": u[6]} for u in USAGE_POINTS}
 USE_CHARGE = {"electricity": "electricity use", "water": "water use", "gas": "gas use"}
@@ -409,7 +410,8 @@ def build_customer(today: date) -> dict:
 
     return {"cu_customers": customers, "cu_accounts": accounts, "cu_bills": bills, "cu_payments": payments,
             "cu_tariff_sections": sections, "cu_arrangement_requests": requests, "cu_arrangement_policy": policy,
-            "cu_hardship_register": hardship}
+            "cu_hardship_register": hardship,
+            **seed_customer_disconnection.build_customer_disconnection(today)}
 
 
 def make_request(today: date, rid: str, acc: str, cid: str, received_at: str, channel: str, words: str, instalments,
@@ -422,7 +424,7 @@ def make_request(today: date, rid: str, acc: str, cid: str, received_at: str, ch
 def counts(d: dict) -> dict:
     reqs = d.get("cu_arrangement_requests", {}).values()
     return {"customer accounts": len(d.get("cu_accounts", {})), "bills": len(d.get("cu_bills", {})),
-            "arrangement requests being considered": sum(1 for r in reqs if r.get("status") == "being considered")}
+            "arrangement requests being considered": sum(1 for r in reqs if r.get("status") == "being considered"), **seed_customer_disconnection.counts(d)}
 
 
 # --------------------------------------------------------------------------------------------- arrivals

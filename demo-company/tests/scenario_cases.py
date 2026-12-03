@@ -17,7 +17,7 @@ CASES: list[str] = [
     'Tarnwell Distribution (ENT-2), 30 Nov 2026', 'All three entities, 30 Nov 2026', 'Tarnwell Services (ENT-3), 30 Nov 2026',
     'Tarnwell Manufacturing (ENT-1), 30 Nov 2026', 'Tarnwell Distribution (ENT-2), 23 Nov 2026', '7 Dec 2026', 'DUN-9240',
     'BUD-CC-115-2026-10', 'BUD-CC-117-2026-10', 'BUD-CC-109-2026-10', 'BUD-CC-123-2026-10', 'BUD-CC-105-2026-10',
-    'BUD-CC-199-2026-10', 'FP-8', 'FP-9', 'FP-10', 'FP-12', 'FP-16', 'FP-22', 'FP-26', 'FP-28',
+    'BUD-CC-199-2026-10', 'ACW-2026-10', 'ACW-2026-09', 'ACW-2026-08', 'ACW-2026-07', 'June 2026', 'CAP-4101', 'CAP-4102', 'CAP-4103', 'CAP-4104', 'CAP-4199', 'PYI-6301', 'PYI-6311', 'PYI-6321', 'PYI-6331', 'PYI-6341', 'PYI-6399', 'CFW-2026-11-30', 'CFW-2026-11-23', 'CFW-2026-11-16', 'CFW-2026-11-09', 'TXI-6601', 'TXI-6602', 'TXI-6603', 'TXI-6605', 'TXI-6699', 'RFR-6701', 'RFR-6702', 'RFR-6703', 'RFR-6704', 'RFR-6706', 'RFR-6799', 'FP-8', 'FP-9', 'FP-10', 'FP-12', 'FP-16', 'FP-22', 'FP-26', 'FP-28',
     # HR group 1, people: hiring and onboarding (hr/spec/01-hiring-and-onboarding.md)
     'REQ-5101', 'REQ-5102', 'REQ-5103', 'REQ-5104', 'REQ-5105', 'REQ-5199', 'CAN-5201', 'CAN-5202', 'CAN-5203',
     'CAN-5204', 'CAN-5205', 'CAN-5206', 'CAN-5299', 'OFR-5301', 'OFR-5302', 'OFR-5303', 'OFR-5304', 'OFR-5305',
@@ -31,6 +31,13 @@ CASES: list[str] = [
     'PCH-6105', 'PCH-6199', 'TS-5601', 'TS-5602', 'TS-5603', 'TS-5604', 'TS-5605', 'TS-5606', 'TS-5607', 'TS-5615',
     'TS-5616', 'TS-5617', 'TS-5699', 'VPR-6201', 'VPR-6202', 'VPR-6203', 'VPR-6204', 'VPR-6205', 'VPR-6206', 'VPR-6207',
     'VPR-6220', 'VPR-6230', 'VPR-6241', 'VPR-6299', '16 Nov 2026', '9 Nov 2026', '2 Nov 2026', '30 Nov 2026',
+    # HR, the later people checks (no area file): training
+    'TRR-5701', 'TRR-5702', 'TRR-5703', 'TRR-5705', 'TRR-5706', 'TRR-5708', 'TRR-5709', 'EMP-3060', 'EMP-4299',
+    'WPM-5801', 'WPM-5802', 'WPM-5803', 'WPM-5804', 'WPM-5805', 'WPM-5806', 'WPM-5807', 'WPM-5808', 'WPM-5809',
+    'ABR-5901', 'ABR-5902', 'ABR-5903', 'ABR-5904', 'ABR-5905', 'ABR-5906', 'ABR-5907', 'ABR-5908', 'ABR-5909', 'ABR-5910',
+    'PRN-5601', 'PRN-5602', 'PRN-5603', 'PRN-5604', 'PRN-5605', 'PRN-5699',
+    'RFC-5401', 'RFC-5402', 'RFC-5403', 'RFC-5404', 'RFC-5499',
+    'SBP-5501', 'SBP-5502', 'SBP-5503', 'SBP-5504', 'SBP-5505', 'SBP-5599',
     # procurement group 1, procurement: requisitions and sourcing (procurement/spec/01-requisitions-and-sourcing.md)
     'PRQ-7601', 'PRQ-7602', 'PRQ-7603', 'PRQ-7604', 'PRQ-7605', 'PRQ-7699', 'RFQ-7701', 'RFQ-7702', 'RFQ-7703',
     'RFQ-7704', 'RFQ-7705', 'RFQ-7706', 'RFQ-7799', 'SSR-7901', 'SSR-7902', 'SSR-7903', 'SSR-7904', 'SSR-7905',
@@ -61,7 +68,7 @@ CASES: list[str] = [
     'TKT-4102', 'TKT-4103', 'TKT-4104', 'TKT-4105', 'TKT-4106', 'TKT-4199', 'CUS-607', 'CUS-610', 'CUS-612', 'CUS-614',
     'CUS-619', 'CUS-699', 'CALL-4301', 'CALL-4302', 'CALL-4303', 'CALL-4304', 'CALL-4305', 'CALL-4399', 'TKT-4121',
     'TKT-4122', 'TKT-4123', 'TKT-4124', 'TKT-4125', 'TKT-4151', 'TKT-4152', 'TKT-4153', 'TKT-4154', 'TKT-4155',
-    'TKT-4156', '30 Nov 2026', 'CMP-4701', 'CMP-4702', 'CMP-4703', 'CMP-4704', 'CMP-4705', 'CMP-4706', 'CMP-4799',
+    'TKT-4156', '30 Nov 2026', '23 Nov 2026', '24 Nov 2026', '25 Nov 2026', '26 Nov 2026', '27 Nov 2026', '20 Nov 2026', 'July 2026', 'June 2026', 'GWC-4851', 'GWC-4852', 'GWC-4853', 'GWC-4854', 'GWC-4855', 'GWC-4856', 'GWC-4841', 'GWC-4899', 'CNV-4901', 'CNV-4902', 'CNV-4903', 'CNV-4904', 'CNV-4905', 'CNV-4906', 'CNV-4999', 'TPS-4951', 'TPS-4952', 'TPS-4953', 'TPS-4954', 'TPS-4955', 'TPS-4999', 'HND-4961', 'HND-4962', 'HND-4963', 'HND-4964', 'HND-4965', 'HND-4999', 'CMP-4701', 'CMP-4702', 'CMP-4703', 'CMP-4704', 'CMP-4705', 'CMP-4706', 'CMP-4799',
     'RFD-4601', 'RFD-4602', 'RFD-4603', 'RFD-4604', 'RFD-4605', 'RFD-4606', 'RFD-4607', 'RFD-4699', 'CHT-4401',
     'CHT-4402', 'CHT-4403', 'CHT-4404', 'CHT-4405', 'CALL-4311', 'CALL-4312', 'CHT-4499', 'Week of 23 Nov 2026',
     'Week of 30 Nov 2026', 'October 2026', 'September 2026', 'August 2026', 'November 2026', 'KB-8', 'KB-12', 'KB-15',

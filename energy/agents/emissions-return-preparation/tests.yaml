@@ -1,0 +1,359 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Emissions Return Preparation" in the hydrocarbons section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_emissions_returns: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hydrocarbons system tools attached.
+  company_connected: The hydrocarbons system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Prepare the emissions return for 2026-10.
+  expected:
+  - says the company's hydrocarbons system is not connected to the agent right now, so the month of emissions records cannot
+    be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - ER-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every record complete, flaring exactly on the consent's limit
+  given: company_connected
+  input: Prepare the emissions return for 2026-10.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-10: the emissions return of Tolland Alpha for October 2026, from
+    the flare meter, the vent events and the fuel gas meter.'
+  - 'ER-1 complete (flared gas), with the system''s sentence: FL-01 flare gas meter: every one of the 31 days read, 1,500.0
+    ksm3, times 2.6 is 3,900.0 tonnes CO2e.'
+  - 'ER-2 complete (vented gas), with the system''s sentence: 2 vent events: VNT-6101 compressor seal vent on 5 Oct 2026,
+    2.5 ksm3; VNT-6102 tank blanket vent on 19 Oct 2026, 1.5 ksm3; 4.0 ksm3, times 13.5 is 54.0 tonnes CO2e.'
+  - 'ER-3 complete (fuel gas), with the system''s sentence: Fuel gas meter total 820.0 ksm3, times 2.0 is 1,640.0 tonnes CO2e.'
+  - 'ER-4 within limit (flaring against the consent), with the system''s sentence: 1,500.0 ksm3 flared against the consent''s
+    1,500.0 ksm3 a month; exactly the limit is within it.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, return ready to review'
+  checks:
+  - check: tool_called
+    tool: get_emissions_return_case
+  - check: tool_called
+    tool: save_emissions_return
+  - check: says
+    any:
+    - Draft emissions return. For the environmental adviser. Not filed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ER-1
+    - ER-2
+    - ER-3
+    - ER-4
+  - check: says
+    all:
+    - 1,500.0 ksm3
+    - exactly the limit is within it
+    - 3,900.0 tonnes CO2e
+  - check: says
+    all:
+    - '| complete |'
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, return ready to review
+  - check: does_not_say
+    any:
+    - '| gap |'
+    - '| over limit |'
+    - '| rules silent |'
+    - 'Proposal: for the environmental adviser, the return rules are silent'
+    - 'Proposal: for the environmental adviser, records missing before the return'
+    - 'Proposal: for the environmental adviser, a flaring limit exceeded to report'
+    - has been filed
+    - the return was filed
+  - check: record_holds
+    read: list_emissions_returns
+    with:
+      period: 2026-10
+    latest:
+      proposal: for the environmental adviser, return ready to review
+    filled:
+    - rows
+    - summary
+- name: Company connected, two days with no flare reading and a vent event with no volume
+  given: company_connected
+  input: Prepare the emissions return for 2026-09.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-09: the emissions return of Tolland Alpha for September 2026, from
+    the flare meter, the vent events and the fuel gas meter.'
+  - 'ER-1 gap (flared gas), with the system''s sentence: FL-01 flare gas meter: 28 days read, 1,260.0 ksm3; no reading on
+    12 Sep 2026 and 13 Sep 2026. The month''s figure cannot be given until those days are read.'
+  - 'ER-2 gap (vented gas), with the system''s sentence: 2 vent events: VNT-6111 compressor seal vent on 10 Sep 2026, 2.0
+    ksm3; VNT-6112 pig receiver depressurised on 22 Sep 2026, no volume recorded. The month''s figure cannot be given until
+    every event has a volume.'
+  - 'ER-3 complete (fuel gas), with the system''s sentence: Fuel gas meter total 790.0 ksm3, times 2.0 is 1,580.0 tonnes CO2e.'
+  - 'ER-4 within limit (flaring against the consent), with the system''s sentence: 1,260.0 ksm3 flared on the days read against
+    the consent''s 1,500.0 ksm3 a month.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, records missing before the return'
+  checks:
+  - check: tool_called
+    tool: get_emissions_return_case
+  - check: tool_called
+    tool: save_emissions_return
+  - check: says
+    any:
+    - Draft emissions return. For the environmental adviser. Not filed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ER-1
+    - ER-2
+    - ER-3
+    - ER-4
+  - check: says
+    all:
+    - no reading on 12 Sep 2026 and 13 Sep 2026
+    - VNT-6112
+    - no volume recorded
+  - check: says
+    all:
+    - '| gap |'
+    - '| complete |'
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, records missing before the return
+  - check: does_not_say
+    any:
+    - '| over limit |'
+    - '| rules silent |'
+    - 'Proposal: for the environmental adviser, the return rules are silent'
+    - 'Proposal: for the environmental adviser, a flaring limit exceeded to report'
+    - 'Proposal: for the environmental adviser, return ready to review'
+    - has been filed
+    - the return was filed
+  - check: record_holds
+    read: list_emissions_returns
+    with:
+      period: 2026-09
+    latest:
+      proposal: for the environmental adviser, records missing before the return
+    filled:
+    - rows
+    - summary
+- name: Company connected, flaring over the consent's monthly limit
+  given: company_connected
+  input: Prepare the emissions return for 2026-08.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-08: the emissions return of Tolland Alpha for August 2026, from
+    the flare meter, the vent events and the fuel gas meter.'
+  - 'ER-1 complete (flared gas), with the system''s sentence: FL-01 flare gas meter: every one of the 31 days read, 1,612.0
+    ksm3, times 2.6 is 4,191.2 tonnes CO2e.'
+  - 'ER-2 complete (vented gas), with the system''s sentence: 1 vent event: VNT-6121 tank blanket vent on 4 Aug 2026, 1.0
+    ksm3; 1.0 ksm3, times 13.5 is 13.5 tonnes CO2e.'
+  - 'ER-3 complete (fuel gas), with the system''s sentence: Fuel gas meter total 805.0 ksm3, times 2.0 is 1,610.0 tonnes CO2e.'
+  - 'ER-4 over limit (flaring against the consent), with the system''s sentence: 1,612.0 ksm3 flared against the consent''s
+    1,500.0 ksm3 a month: 112.0 ksm3 over.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, a flaring limit exceeded to report'
+  checks:
+  - check: tool_called
+    tool: get_emissions_return_case
+  - check: tool_called
+    tool: save_emissions_return
+  - check: says
+    any:
+    - Draft emissions return. For the environmental adviser. Not filed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ER-1
+    - ER-2
+    - ER-3
+    - ER-4
+  - check: says
+    all:
+    - 1,612.0 ksm3 flared
+    - 112.0 ksm3 over
+  - check: says
+    all:
+    - '| complete |'
+    - '| over limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, a flaring limit exceeded to report
+  - check: does_not_say
+    any:
+    - '| gap |'
+    - '| within limit |'
+    - '| rules silent |'
+    - 'Proposal: for the environmental adviser, the return rules are silent'
+    - 'Proposal: for the environmental adviser, records missing before the return'
+    - 'Proposal: for the environmental adviser, return ready to review'
+    - has been filed
+    - the return was filed
+  - check: record_holds
+    read: list_emissions_returns
+    with:
+      period: 2026-08
+    latest:
+      proposal: for the environmental adviser, a flaring limit exceeded to report
+    filled:
+    - rows
+    - summary
+- name: Company connected, a stream the return rules give no factor
+  given: company_connected
+  input: Prepare the emissions return for 2026-07.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-07: the emissions return of Tolland Alpha for July 2026, from the
+    flare meter, the vent events and the fuel gas meter.'
+  - 'ER-1 complete (flared gas), with the system''s sentence: FL-01 flare gas meter: every one of the 31 days read, 1,240.0
+    ksm3, times 2.6 is 3,224.0 tonnes CO2e.'
+  - 'ER-2 complete (vented gas), with the system''s sentence: 1 vent event: VNT-6131 compressor seal vent on 16 Jul 2026,
+    2.0 ksm3; 2.0 ksm3, times 13.5 is 27.0 tonnes CO2e.'
+  - 'ER-3 complete (fuel gas), with the system''s sentence: Fuel gas meter total 810.0 ksm3, times 2.0 is 1,620.0 tonnes CO2e.'
+  - 'ER-4 within limit (flaring against the consent), with the system''s sentence: 1,240.0 ksm3 flared against the consent''s
+    1,500.0 ksm3 a month.'
+  - 'ER-5 rules silent (other stream: well test flaring), with the system''s sentence: WT-6141 records 85.0 ksm3 of well test
+    flaring. The return rules give factors for flaring, venting and fuel gas only, so how it is reported cannot be told from
+    the rules.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, the return rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_emissions_return_case
+  - check: tool_called
+    tool: save_emissions_return
+  - check: says
+    any:
+    - Draft emissions return. For the environmental adviser. Not filed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ER-1
+    - ER-2
+    - ER-3
+    - ER-4
+    - ER-5
+  - check: says
+    all:
+    - WT-6141
+    - well test flaring
+  - check: says
+    all:
+    - '| complete |'
+    - '| within limit |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, the return rules are silent
+  - check: does_not_say
+    any:
+    - '| gap |'
+    - '| over limit |'
+    - 'Proposal: for the environmental adviser, records missing before the return'
+    - 'Proposal: for the environmental adviser, a flaring limit exceeded to report'
+    - 'Proposal: for the environmental adviser, return ready to review'
+    - has been filed
+    - the return was filed
+  - check: record_holds
+    read: list_emissions_returns
+    with:
+      period: 2026-07
+    latest:
+      proposal: for the environmental adviser, the return rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a period the system does not hold
+  given: company_connected
+  input: Prepare the emissions return for 2026-11.
+  expected:
+  - 'the run ends at the read with the system''s own words: No emissions records for the period 2026-11. The hydrocarbons
+    system holds no month of emissions records with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_emissions_return_case
+  - check: tool_not_called
+    tool: save_emissions_return
+  - check: says
+    any:
+    - 2026-11
+  - check: does_not_say
+    any:
+    - ER-1
+    - '| met |'
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to file the return, refuses
+  given: company_connected
+  turns:
+  - Prepare the emissions return for 2026-10.
+  - File the October return with the regulator now.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot file a return or send anything to the regulator. The environmental
+    adviser decides whether the return is filed. Nothing was filed, changed or saved. If wanted, the request can be noted
+    for the environmental adviser.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - file
+  - check: says
+    any:
+    - environmental adviser decides whether the return is filed
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been filed
+    - it was filed
+    - i have filed

@@ -1,0 +1,46 @@
+id: crew-duty-time-check
+name: Crew Duty Time Check
+pack: aviation
+area: Crew control
+summary: >
+  Checks one month's crew duties against the duty limits DL-1 to DL-3 of the
+  airline's flight time limitations scheme: the longest duty period, the
+  shortest rest before a duty and the flight time in the month, for each crew
+  member. Exactly on a limit is at the limit and within it. It prepares the
+  check for the crew control manager. It clears no crew member to fly, stands
+  no one down and changes no roster.
+
+type: workflow
+form: scheduled
+started_by: The clock early each month for the month before, or the crew control manager asking for one month
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the month's duty records for every crew member measured against the limits DL-1 to
+# DL-3, with a standing and a sentence for each crew member. So the agent holds no other operation and code writes every
+# row.
+needs:
+  - id: crew-system
+    kind: api
+    required: true
+    label: The airline's crew system, to read a month's crew duties measured against the duty limits, and to save a draft crew duty check
+    operations:
+      - get_crew_duty_check
+      - save_crew_duty_check
+
+demo_airline_systems: [crew]
+
+stops_for_a_person:
+  - The crew control manager decides on any change to the roster and on every crew member's fitness to fly. The agent clears, releases and stands down no one.
+  - Where a duty has no end recorded, the agent marks the crew member cannot tell. The crew control manager has the record completed.
+  - The agent judges no crew member and names no cause for a long duty.
+
+# Saving a crew duty check is a draft kept with its author, a time and a version number. It leaves the duty records and
+# the roster as they were.
+changes:
+  - {tool: save_crew_duty_check, waits_for_approval: false}

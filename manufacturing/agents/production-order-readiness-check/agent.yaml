@@ -1,0 +1,40 @@
+id: production-order-readiness-check
+name: Production Order Readiness Check
+pack: manufacturing
+area: Planning and production
+summary: 'Before release, sets out from the ERP whether a production order is ready: each component of the bill
+  of materials against the stock available, each tool against its status and calibration, the routing revision,
+  and each operation''s labour on the roster of the start shift, each against the readiness rules RD-1 to RD-5.
+  It lists what is not ready for the production planner. It releases nothing and changes no order.'
+type: workflow
+form: event-triggered
+started_by: A production order being planned, or a planner starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a production order that is planned, sends one message with the production order and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: erp-system
+  kind: api
+  required: true
+  label: The company's ERP, to read a production order with its readiness worked out, and to save a draft readiness
+    check
+  operations:
+  - get_order_readiness
+  - save_readiness_check
+demo_manufacturer_systems:
+- erp
+stops_for_a_person:
+- The production planner decides whether to release, hold or reschedule the order. The agent does none of these.
+- Where a record is missing, such as a roster not yet published, the agent says it cannot be told and guesses nothing.
+  The production planner decides.
+- The agent moves no stock, allocates nothing, books no tool and changes no roster.
+# Saving a check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_readiness_check
+  waits_for_approval: false

@@ -1,0 +1,56 @@
+id: accrual-review
+name: Accrual Review
+pack: finance
+area: Close and controls
+summary: >
+  At a month's end, reads the purchase order lines still open at the month's
+  last day with their goods receipts, service confirmations and the quantity
+  invoiced, and lists the accruals to book at the order's price, the lines the
+  requester recorded as received with no support, the receipts over the order
+  and the lines that cannot be valued, each with the system's sentence, then
+  the accruals added up by entity. It prepares the review for the management
+  accountant. It books no accrual and posts no journal.
+
+type: workflow
+form: scheduled
+started_by: A clock on the second working day of each month, for the month before, or the management accountant
+
+meets_people_through: application
+application: Close and controls desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow's form, sends one message with the month and
+# reads the reply. One read gives the whole month: the accrual worksheet with
+# each purchase order line still open at the month's last day, its order and
+# price, the vendor and the entity, the requester and whether the requester
+# recorded it as received, the goods receipts and service confirmations held
+# on it with their dates and the quantity invoiced by the month's end; and
+# under what the company worked out one measure for each line (the quantity
+# received by the month's end, the accrual, no support, over the order or
+# cannot tell) and the accruals to book added up by entity, each with a
+# standing and a sentence. So the agent reads the purchase orders and the goods
+# receipts through the worksheet and holds no other operation.
+needs:
+  - id: ledger
+    kind: api
+    required: true
+    label: The company's ledger, to read a month's accrual worksheet with every accrual rule worked out, and to save a draft review
+    operations:
+      - get_accrual_review
+      - save_accrual_review
+
+demo_company_systems: [ledger]
+
+stops_for_a_person:
+  - The management accountant books the accruals. The agent books no accrual and posts no journal.
+  - A line the requester recorded as received with no goods receipt or signed service confirmation is listed as having no support, with its value at the order's price. The management accountant settles it with the requester; the agent accrues none of it.
+  - A quantity received over the order is named for the buyer. The agent accrues only up to the order.
+  - A line whose order holds no price cannot be valued. The agent says so and the management accountant decides.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It books no accrual and posts no journal.
+changes:
+  - {tool: save_accrual_review, waits_for_approval: false}

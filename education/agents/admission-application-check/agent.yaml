@@ -1,0 +1,48 @@
+id: admission-application-check
+name: Admission Application Check
+pack: education
+area: Admissions and awards
+summary: >
+  Checks an application for the next intake against the programme's entry
+  requirements ER-1 to ER-7, one row for each: the qualification converted to
+  points by the table of qualifications, the required subject, the English
+  language test, the documents, the age on the start date, the closing date
+  and the portfolio. It lists what is met, not met and missing, so that the
+  admissions tutor decides from a complete picture. It makes no offer and
+  rejects nothing.
+
+type: workflow
+form: event-triggered
+started_by: An application being received, or handed to the admissions office
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the arrival of an application, send one message with the application's id and read the reply. One read
+# gives the whole case: the application as received, and under what the university worked out the programme's entry
+# figures, the intake's dates and one measure for each requirement with a standing and a sentence. So the agent does
+# not read the table of qualifications apart, and code writes every row.
+needs:
+  - id: admissions-system
+    kind: api
+    required: true
+    label: The university's admissions system, to read an application with every entry requirement measured, and to save a draft check
+    operations:
+      - get_application_check
+      - save_application_check
+
+demo_university_systems: [admissions]
+
+stops_for_a_person:
+  - The admissions tutor decides whether to make an offer. The agent makes no offer, conditional or unconditional, and rejects nothing.
+  - Where the table of qualifications does not list the applicant's qualification, the agent says the rules are silent and the admissions officer decides how it is assessed.
+  - Where a document, a test certificate or a portfolio is missing, the admissions officer decides whether to ask the applicant for it. The agent writes to no applicant.
+  - The agent judges no person and no personal statement.
+
+# Saving a application check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_application_check, waits_for_approval: false}

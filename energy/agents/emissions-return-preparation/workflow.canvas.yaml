@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: period
+      type: text
+      label: Period, for example 2026-10
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_period
+  title: Find the period
+  kind: code
+  config:
+    language: python
+    code: "# Emissions Return Preparation, Code step 1: the one period the message names. The same text as find_period in step.py.\nimport re\n\nEXAMPLE = \"2026-10\"\nMONTHS = (\"jan\", \"feb\", \"mar\", \"apr\", \"may\", \"jun\", \"jul\", \"aug\", \"sep\", \"oct\", \"nov\", \"dec\")\nNUMERIC = r\"\\b(20\\d\\d)-(\\d{1,2})\\b(?!-\\d)\"\nSLASHED = r\"\\b(\\d{1,2})/(20\\d\\d)\\b\"\nWRITTEN = r\"(?i)\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+(20\\d\\d)\\b\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef find_period(message):\n    \"\"\"The one month the message names, as YYYY-MM, wherever it stands and however it is written: 2026-10, October 2026,\n    Oct 2026, 10/2026, after the form's field id (period: 2026-10 or period 2026-10), in the form as JSON\n    ({\"period\": \"2026-10\"}), or with the field again after it. A month given twice counts once. No month, or two\n    different ones, stop the run before any read.\"\"\"\n    text, found = str(message or \"\"), []\n    months = [(int(y), int(m)) for y, m in re.findall(NUMERIC, text)]\n    months += [(int(y), int(m)) for m, y in re.findall(SLASHED, text)]\n    months += [(int(y), MONTHS.index(name.lower()) + 1) for name, y in re.findall(WRITTEN, text)]\n    for year, month in months:\n        if 1 <= month <= 12 and \"%d-%02d\" % (year, month) not in found:\n            found.append(\"%d-%02d\" % (year, month))\n    if not found:\n        raise SystemExit(\"The message names no period. Give the month, for example %s. %s\" % (EXAMPLE, NOTHING))\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one period, and it names %s. %s\" % (_and(found), NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_period(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_emissions_return_case
+  title: Read the period
+  kind: tool
+  config:
+    args: '{"period": "$n_find_the_period.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_emissions_return_case (hydrocarbons connection)
+  badge: null
+- id: n_build_the_return
+  title: Build the return
+  kind: code
+  config:
+    language: python
+    code: "# Emissions Return Preparation, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Emissions Return Preparation (workflow form)\"\nNOTHING = \"Nothing was saved.\"\nID_FIELD = \"period\"\nMARKS = ('complete', 'gap', 'within limit', 'over limit', 'rules silent')\nALLOWED = {'ER-1': ('complete', 'gap'), 'ER-2': ('complete', 'gap'), 'ER-3': ('complete',), 'ER-4': ('within limit', 'over limit'), 'ER-5': ('rules silent',)}\nREQUIRED = ('ER-1', 'ER-2', 'ER-3', 'ER-4')\nPROPOSALS = (('for the environmental adviser, the return rules are silent', ('rules silent',)), ('for the environmental adviser, records missing before the return', ('gap',)), ('for the environmental adviser, a flaring limit exceeded to report', ('over limit',)))\nDEFAULT = 'for the environmental adviser, return ready to review'\nOPEN_MARKS = ('gap', 'over limit', 'rules silent')\nSETTLE = {'rules silent': 'where the rules give a stream no factor'}\nALL_CLEAR = \"Every record of the month is complete and flaring is within the consent, by the system's measure.\"\nDECIDES = 'The environmental adviser decides whether the return is filed.'\nREAD_KEYS = (\"id\", \"added_by_the_company\")\nWORKED_KEYS = (\"headline\", \"rule_measures\", \"proposal_the_rules_give\")\nMEASURE_KEYS = (\"item\", \"rule\", \"standing\", \"sentence\", \"source\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _measures(case):\n    return case[\"added_by_the_company\"][\"rule_measures\"]\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read of the month of emissions records, held to the month of emissions records asked for and to the parts the draft is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The read did not come back as one month of emissions records with its measures. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names %s and the month of emissions records that was read is %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = case[\"added_by_the_company\"]\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the draft is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    faults = []\n    if not _measures(case):\n        faults.append(\"it gives no measure\")\n    for m in _measures(case):\n        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)\n        if lacks:\n            faults.append(\"a measure lacks %s\" % \", \".join(lacks))\n        elif m[\"rule\"] not in ALLOWED:\n            faults.append('a measure has the rule \"%s\", which is not one of %s' % (m[\"rule\"], \", \".join(ALLOWED)))\n        elif m[\"standing\"] not in MARKS:\n            faults.append('%s has the standing \"%s\", which is not one of: %s' % (m[\"rule\"], m[\"standing\"], \", \".join(MARKS)))\n        elif m[\"standing\"] not in ALLOWED[m[\"rule\"]]:\n            faults.append('%s has the standing \"%s\", which that rule does not give' % (m[\"rule\"], m[\"standing\"]))\n        elif not _plain(m[\"sentence\"]) or not _plain(m[\"item\"]):\n            faults.append(\"%s has no sentence or no item\" % m[\"rule\"])\n    if not faults:\n        given = [m[\"rule\"] for m in _measures(case)]\n        absent = [r for r in REQUIRED if r not in given]\n        if absent:\n            faults.append(\"the measures give no row for %s\" % \", \".join(absent))\n    if not faults and _proposal(case) != worked[\"proposal_the_rules_give\"]:\n        faults.append(\"the marks give the proposal %s and the read gives %s\" % (_proposal(case), worked[\"proposal_the_rules_give\"]))\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    return case\n\n\ndef _proposal(case):\n    \"\"\"The first proposal of the instructions whose marks a row has; otherwise the last one.\"\"\"\n    standings = {m[\"standing\"] for m in _measures(case)}\n    for proposal, marks in PROPOSALS:\n        if standings & set(marks):\n            return proposal\n    return DEFAULT\n\n\ndef review_rows(case):\n    \"\"\"One row for each measure the system gives, in its order. The Check cell is the system's item, What the records show\n    the system's sentence whole, and the mark the system's standing.\"\"\"\n    return [{\"check\": _plain(m[\"item\"]), \"what_the_records_show\": _plain(m[\"sentence\"]), \"rule\": m[\"rule\"],\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most three lines; the Saved line follows once the system has said the draft was saved.\"\"\"\n    lines = [case[\"added_by_the_company\"][\"headline\"]]\n    said = [\"%s %s: %s\" % (m[\"rule\"], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case) if m[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else ALL_CLEAR)\n    settle = [\"%s, %s\" % (m[\"rule\"], SETTLE[m[\"standing\"]]) for m in _measures(case) if m[\"standing\"] in SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_emissions_return, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {ID_FIELD: case[\"id\"], \"rows\": review_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_emissions_return_case}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_period.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_emissions_return
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"period": "$n_build_the_return.json.period", "rows": "$n_build_the_return.json.rows", "proposal": "$n_build_the_return.json.proposal", "summary": "$n_build_the_return.json.summary", "drafted_by": "$n_build_the_return.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_emissions_return (hydrocarbons connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Emissions Return Preparation, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Emissions Return Preparation (workflow form)\"\nID_FIELD = \"period\"\nPROPOSALS = (('for the environmental adviser, the return rules are silent', ('rules silent',)), ('for the environmental adviser, records missing before the return', ('gap',)), ('for the environmental adviser, a flaring limit exceeded to report', ('over limit',)))\nDEFAULT = 'for the environmental adviser, return ready to review'\nOPEN_MARKS = ('gap', 'over limit', 'rules silent')\nSETTLE = {'rules silent': 'where the rules give a stream no factor'}\nALL_CLEAR = \"Every record of the month is complete and flaring is within the consent, by the system's measure.\"\nDECIDES = 'The environmental adviser decides whether the return is filed.'\nHEADING = 'Draft emissions return. For the environmental adviser. Not filed.'\nSAVED = 'Saved: version %s of the return is saved as a draft. The records are unchanged and nothing was filed.'\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _measures(case):\n    return case[\"added_by_the_company\"][\"rule_measures\"]\n\n\ndef _proposal(case):\n    \"\"\"The first proposal of the instructions whose marks a row has; otherwise the last one.\"\"\"\n    standings = {m[\"standing\"] for m in _measures(case)}\n    for proposal, marks in PROPOSALS:\n        if standings & set(marks):\n            return proposal\n    return DEFAULT\n\n\ndef review_rows(case):\n    \"\"\"One row for each measure the system gives, in its order. The Check cell is the system's item, What the records show\n    the system's sentence whole, and the mark the system's standing.\"\"\"\n    return [{\"check\": _plain(m[\"item\"]), \"what_the_records_show\": _plain(m[\"sentence\"]), \"rule\": m[\"rule\"],\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most three lines; the Saved line follows once the system has said the draft was saved.\"\"\"\n    lines = [case[\"added_by_the_company\"][\"headline\"]]\n    said = [\"%s %s: %s\" % (m[\"rule\"], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case) if m[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else ALL_CLEAR)\n    settle = [\"%s, %s\" % (m[\"rule\"], SETTLE[m[\"standing\"]]) for m in _measures(case) if m[\"standing\"] in SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_emissions_return, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {ID_FIELD: case[\"id\"], \"rows\": review_rows(case), \"proposal\": _proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The hydrocarbons system did not say that the draft emissions return of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k != \"drafted_by\"}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved draft emissions return of %s, version %s, does not hold the draft emissions return that was built. No reply was written. \"\n                         \"Read the drafts saved on the month of emissions records before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [SAVED % draft[\"version\"], \"\", HEADING, \"\",\n                                               \"| # | Check | What the records show | Rule | Source | Mark |\",\n                                               \"|---|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s | %s |\" % (n, r[\"check\"], r[\"what_the_records_show\"], r[\"rule\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_emissions_return_case}}\nsaved = {{n_save_emissions_return}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_period
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_period
+  target: n_get_emissions_return_case
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_emissions_return_case
+  target: n_build_the_return
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_return
+  target: n_save_emissions_return
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_emissions_return
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

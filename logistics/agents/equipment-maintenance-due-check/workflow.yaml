@@ -1,0 +1,27 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations. It is built once, as the fixed steps of
+# workflow/ (see workflow/README.md): a Tool step reads the equipment group with every rule measured, Code steps write every row
+# from the terminal system's fields and sentences and save the draft. The system already gives every standing and
+# sentence, so there is no model step. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Equipment Maintenance Due Check
+agent: equipment-maintenance-due-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one equipment group's hour meters against the maintenance rules EM-1 to EM-6, saves the check as a draft and returns it for the maintenance planner at the port and terminal desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: Each Monday at 06:00, one schedule for each equipment group, each with the group's id fixed in the form's field (EQG-5501 to EQG-5505 on the simulated operator), so that the week's services are planned from the meters as they stand.
+    cron: "0 6 * * 1"
+form:
+  - {id: group_id, label: Equipment group, kind: text, required: true, example: EQG-0000}
+message: "Check maintenance due for equipment group {{group_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (EQG-5501 to EQG-5505). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the checks saved on an equipment group, and the group is as it was.
+  - Started once with EQG-5599. The run ends at the step that reads the group, with the system's own words, and nothing is saved.
+  - One real start by a clock, with a group's id fixed in the form. Record when it started, the group the result names and the run it made. Then pause the schedule, and check after every publish that it is still paused.
+  - The workflow's result is the last Code step's text, word for word.
+  - Record how the result reached the port and terminal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.

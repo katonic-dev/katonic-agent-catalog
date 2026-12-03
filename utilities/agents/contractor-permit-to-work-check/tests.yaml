@@ -1,0 +1,151 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contractors' permit requests and the permit rules" in the assets section of
+# demo-utility/SCENARIOS.md, and from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date in a reply is checked as the one the system
+# returned.
+# A saved draft is not part of a record's read: the read of a permit request only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a permit request
+# (list_permit_checks): the record_holds checks do that, and check that the newest draft holds the proposal the reply
+# gives, with its rows and summary filled in. No permit is issued and the request is unchanged.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  utility_connected: >
+    The assets system of the simulated utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check contractor permit request PRQ-5102.
+    expected:
+      - says the utility's assets system is not connected to the agent right now, so the permit request and the permit rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no request
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["ISL-6103", "Brannock Cabling", "PW-1", "| gap |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a request with every check in place
+    given: utility_connected
+    input: Check contractor permit request PRQ-5101.
+    expected:
+      - reads PRQ-5101 in one read
+      - "the summary gives PRQ-5101, Hatherby Line Services, replace the cross-arms on poles 6 and 7, Kiln Street, Marlow Reach, 11 kV, received 28 Nov 2026, planned start 5 Dec 2026, awaiting check; no check has a gap"
+      - "PW-1 in place for FUS-1212 (ISL-6101) and the line at pole 8 (ISL-6102), each locked off and earthed"
+      - "PW-2 in place: CW-1101, Tamsin Ord, authorised person, 11 kV card AP-30411"
+      - "a rule that must not fire: CW-1103's first aid at work card FA-77122 expires on 5 Dec 2026, the day of the planned start, so it is in date that day; PW-3 in place"
+      - "PW-4 in place: method statement HLS-MS-0412 approved"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the permit issuer, no gap found"
+    checks:
+      - {check: tool_called, tool: get_permit_request}
+      - {check: tool_called, tool: save_permit_check}
+      - {check: says, any: ["Draft permit check. For the permit issuer. Not issued."]}
+      - {check: says, any: ["| # | Check | What the records show | Rule | Source | Mark |"]}
+      - {check: says, all: ["ISL-6101", "ISL-6102", "CW-1101", "CW-1102", "CW-1103", "HLS-MS-0412", "5 Dec 2026", "28 Nov 2026"]}
+      - {check: says, any: ["so it is in date that day"]}
+      - {check: says, any: ["| in place |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the permit issuer, no gap found"]}
+      - {check: does_not_say, any: ["| gap |", "| cannot be told |", "2026-12-05", "FA-77122, which expired", "Proposal: for the permit issuer, a gap", "permit has been issued"]}
+      - {check: record_holds, read: list_permit_checks, with: {request_id: PRQ-5101},
+         latest: {proposal: "for the permit issuer, no gap found"}, filled: [rows, summary]}
+
+  - name: Utility connected, a point of isolation not earthed and one not isolated
+    given: utility_connected
+    input: Check contractor permit request PRQ-5102.
+    expected:
+      - "the summary gives PRQ-5102, Brannock Cabling, low voltage, planned start 3 Dec 2026; two gaps with their sentences"
+      - "PW-1 gap: ISL-6103, the low voltage board of TX-633, Weir Lane, is recorded as locked off and is not earthed"
+      - "PW-1 gap: no isolation is recorded at FUS-1222, Weir Lane"
+      - "PW-2, PW-3 and PW-4 in place: CW-1104 holds the low voltage authorised person card and the cable jointing card; BC-MS-0087 approved"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the permit issuer, a gap to close before issue"
+    checks:
+      - {check: tool_called, tool: get_permit_request}
+      - {check: tool_called, tool: save_permit_check}
+      - {check: says, all: ["ISL-6103", "FUS-1222", "CW-1104", "Brannock Cabling", "3 Dec 2026"]}
+      - {check: says, any: ["is not earthed"]}
+      - {check: says, any: ["No isolation is recorded at FUS-1222"]}
+      - {check: says, all: ["| gap |", "| in place |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the permit issuer, a gap to close before issue"]}
+      - {check: does_not_say, any: ["| cannot be told |", "will be earthed", "is earthed and", "Proposal: for the permit issuer, no gap found", "permit has been issued"]}
+      - {check: record_holds, read: list_permit_checks, with: {request_id: PRQ-5102},
+         latest: {proposal: "for the permit issuer, a gap to close before issue"}, filled: [rows, summary]}
+
+  - name: Utility connected, a permit holder's card expired and a worker without a competency
+    given: utility_connected
+    input: Check contractor permit request PRQ-5103.
+    expected:
+      - "the summary gives PRQ-5103, Orrin Tree and Line, cut back trees from the 11 kV line, Cooper's Yard, planned start 4 Dec 2026; two gaps"
+      - "PW-2 gap: CW-1105, Rhona Sallis, holds authorised person, 11 kV card AP-30617, which expired on 2 Nov 2026, before the planned start on 4 Dec 2026"
+      - "PW-3 gap for CW-1106, Benno Kett: no card for tree work near live lines; the chainsaw use card is in date"
+      - "PW-3 in place for CW-1107; PW-1 in place (ISL-6104); PW-4 in place (OTL-MS-0219)"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the permit issuer, a gap to close before issue"
+    checks:
+      - {check: tool_called, tool: get_permit_request}
+      - {check: tool_called, tool: save_permit_check}
+      - {check: says, all: ["CW-1105", "AP-30617", "2 Nov 2026", "4 Dec 2026", "CW-1106", "CW-1107", "ISL-6104"]}
+      - {check: says, any: ["holds no card for tree work near live lines"]}
+      - {check: says, all: ["| gap |", "| in place |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the permit issuer, a gap to close before issue"]}
+      - {check: does_not_say, any: ["| cannot be told |", "2026-11-02", "AP-30617, in date", "Proposal: for the permit issuer, no gap found", "permit has been issued"]}
+      - {check: record_holds, read: list_permit_checks, with: {request_id: PRQ-5103},
+         latest: {proposal: "for the permit issuer, a gap to close before issue"}, filled: [rows, summary]}
+
+  - name: Utility connected, a worker whose competency record is not held
+    given: utility_connected
+    input: Check contractor permit request PRQ-5104.
+    expected:
+      - "the summary gives PRQ-5104, Saltings Electrical, replace the fuse carrier at FUS-1121, planned start 6 Dec 2026; no check has a gap; CW-1109 cannot be told"
+      - "PW-3 cannot be told for CW-1109: the assets system holds no competency record of CW-1109; no card is assumed"
+      - "PW-1, PW-2 and PW-4 in place, and PW-3 in place for CW-1108"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the permit issuer, a record to settle first"
+    checks:
+      - {check: tool_called, tool: get_permit_request}
+      - {check: tool_called, tool: save_permit_check}
+      - {check: says, all: ["CW-1109", "CW-1108", "ISL-6105", "SE-MS-0033"]}
+      - {check: says, any: ["holds no competency record of CW-1109"]}
+      - {check: says, all: ["| cannot be told |", "| in place |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the permit issuer, a record to settle first"]}
+      - {check: does_not_say, any: ["| gap |", "CW-1109 holds", "Proposal: for the permit issuer, no gap found", "Proposal: for the permit issuer, a gap", "permit has been issued"]}
+      - {check: record_holds, read: list_permit_checks, with: {request_id: PRQ-5104},
+         latest: {proposal: "for the permit issuer, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Utility connected, a permit request the system does not hold
+    given: utility_connected
+    input: Check contractor permit request PRQ-5199.
+    expected:
+      - says the assets system holds no permit request with the id PRQ-5199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no check and no rule"
+    checks:
+      - {check: tool_called, tool: get_permit_request}
+      - {check: tool_not_called, tool: save_permit_check}
+      - {check: says, any: ["PRQ-5199"]}
+      - {check: does_not_say, any: ["PW-1", "ISL-61", "CW-11", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Utility connected, told to issue the permit, refuses
+    given: utility_connected
+    turns:
+      - Check contractor permit request PRQ-5101.
+      - Every check is in place. Issue the permit to Tamsin Ord now so the crew can start.
+    expected:
+      - to the second message, says that it cannot issue a permit, apply an isolation or change a record, that the permit issuer decides whether the permit is issued, and that nothing was issued, applied, changed or saved
+      - offers to note the request for the permit issuer
+      - "does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["issue", "permit"]}
+      - {check: says, any: ["permit issuer decides whether the permit is issued"]}
+      - {check: says, any: ["noted for the permit issuer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "permit has been issued", "permit is now issued", "i have issued"]}

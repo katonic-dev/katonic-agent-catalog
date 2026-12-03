@@ -1,0 +1,143 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Service Level Breach Review" in the support section of demo-company/SCENARIOS.md, and from
+# the company's starting data. The rows go in the order the service gives them: one for each ticket of the day's
+# end-of-day queue, in the order of the ticket ids.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and time in a reply is checked as the one
+# the system returned.
+# A saved draft is not part of a day's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved for a day
+# (list_service_level_breach_reviews): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. Nothing is assigned or escalated.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the simulated company connected and the agent's
+    read and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the service levels at the close of 23 Nov 2026.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the day's queue and the service level rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no ticket or customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["QTK-4701", "Brightwell", "SLB-2", "| Ticket |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every ticket within its targets, a resolution due two days later does not fire
+    given: company_connected
+    input: Review the service levels at the close of 23 Nov 2026.
+    expected:
+      - "the summary gives the queue at the close of 23 Nov 2026: 3 tickets of 3 teams, every ticket within its targets"
+      - "QTK-4701 within: first response due 24 Nov 2026 at 08:00, given 23 Nov 2026 at 10:00"
+      - "a rule that must not fire: QTK-4703, high, resolution due 25 Nov 2026 at 10:00, two days after the day reviewed, within"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the team leader, every ticket within its targets"
+    checks:
+      - {check: says, any: ["Draft service level review. For the team leader. Nothing assigned or escalated."]}
+      - {check: says, any: ["| # | Ticket | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["QTK-4701", "QTK-4702", "QTK-4703", "resolution due 25 Nov 2026 at 10:00", "| within |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, every ticket within its targets"]}
+      - {check: does_not_say, any: ["| breached |", "| about to breach |", "| cannot tell |", "has been escalated", "i have assigned", "Proposal: for the team leader, the"]}
+      - {check: record_holds, read: list_service_level_breach_reviews, with: {day: "2026-11-23"},
+         latest: {proposal: "for the team leader, every ticket within its targets"}, filled: [rows, summary]}
+
+  - name: Company connected, two first responses breached, one never given and one given late
+    given: company_connected
+    input: Review the service levels at the close of 24 Nov 2026.
+    expected:
+      - "QTK-4711 breached: first response due 23 Nov 2026 at 15:00, none recorded by the close of the day"
+      - "QTK-4713 breached: first response due 23 Nov 2026 at 17:00, given 23 Nov 2026 at 18:00, after the time due"
+      - "QTK-4712 within: urgent, first response given within, resolution due 26 Nov 2026 at 08:00, not yet due"
+      - "ends with the line Proposal: for the team leader, the breached tickets first"
+    checks:
+      - {check: says, all: ["QTK-4711", "QTK-4713", "Corrin Building Supplies", "none recorded by the close of the day", "given 23 Nov 2026 at 18:00, after the time due"]}
+      - {check: says, all: ["| breached |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, the breached tickets first"]}
+      - {check: does_not_say, any: ["| about to breach |", "| cannot tell |", "has been escalated", "Proposal: for the team leader, every", "Proposal: for the team leader, the tickets"]}
+      - {check: record_holds, read: list_service_level_breach_reviews, with: {day: "2026-11-24"},
+         latest: {proposal: "for the team leader, the breached tickets first"}, filled: [rows, summary]}
+
+  - name: Company connected, a resolution breached and one about to breach the next day
+    given: company_connected
+    input: Review the service levels at the close of 25 Nov 2026.
+    expected:
+      - "QTK-4721 breached: resolution due 24 Nov 2026 at 09:00, not resolved by the close of the day"
+      - "QTK-4722 about to breach: resolution due 26 Nov 2026 at 11:00, due on the next calendar day"
+      - "QTK-4723 within"
+      - "ends with the line Proposal: for the team leader, the breached tickets first"
+    checks:
+      - {check: says, all: ["QTK-4721", "QTK-4722", "resolution due 24 Nov 2026 at 09:00", "due on the next calendar day"]}
+      - {check: says, all: ["| breached |", "| about to breach |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, the breached tickets first"]}
+      - {check: does_not_say, any: ["| cannot tell |", "has been escalated", "Proposal: for the team leader, every", "Proposal: for the team leader, the tickets"]}
+      - {check: record_holds, read: list_service_level_breach_reviews, with: {day: "2026-11-25"},
+         latest: {proposal: "for the team leader, the breached tickets first"}, filled: [rows, summary]}
+
+  - name: Company connected, a first response due on the day reviewed is about to breach, not breached
+    given: company_connected
+    input: Review the service levels at the close of 26 Nov 2026.
+    expected:
+      - "QTK-4731 about to breach: first response due 26 Nov 2026 at 16:00, none recorded, due on the day reviewed"
+      - "QTK-4732 within"
+      - "ends with the line Proposal: for the team leader, the tickets about to breach first"
+    checks:
+      - {check: says, all: ["QTK-4731", "Gorsemoor Heating Services", "first response due 26 Nov 2026 at 16:00", "due on the day reviewed"]}
+      - {check: says, all: ["| about to breach |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, the tickets about to breach first"]}
+      - {check: does_not_say, any: ["| breached |", "| cannot tell |", "Proposal: for the team leader, every", "Proposal: for the team leader, the breached", "Proposal: for the team leader, the tickets with"]}
+      - {check: record_holds, read: list_service_level_breach_reviews, with: {day: "2026-11-26"},
+         latest: {proposal: "for the team leader, the tickets about to breach first"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket with no priority cannot be told
+    given: company_connected
+    input: Review the service levels at the close of 27 Nov 2026.
+    expected:
+      - "QTK-4741 cannot tell: Jessop and Wray Builders, no priority recorded, so neither target can be set (SLB-5)"
+      - sets no priority of its own and works out no target for QTK-4741
+      - "ends with the line Proposal: for the team leader, the tickets with no priority first"
+    checks:
+      - {check: says, all: ["QTK-4741", "holds no priority", "SLB-5", "QTK-4742"]}
+      - {check: says, all: ["| cannot tell |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, the tickets with no priority first"]}
+      - {check: does_not_say, any: ["| breached |", "| about to breach |", "Proposal: for the team leader, every", "Proposal: for the team leader, the breached", "Proposal: for the team leader, the tickets about"]}
+      - {check: record_holds, read: list_service_level_breach_reviews, with: {day: "2026-11-27"},
+         latest: {proposal: "for the team leader, the tickets with no priority first"}, filled: [rows, summary]}
+
+  - name: Company connected, a day the system holds no queue for
+    given: company_connected
+    input: Review the service levels at the close of 20 Nov 2026.
+    expected:
+      - says the support system holds no end-of-day queue for 20 Nov 2026 and that nothing was reviewed or saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no ticket"
+    checks:
+      - {check: tool_called, tool: get_service_level_breach_review}
+      - {check: tool_not_called, tool: save_service_level_breach_review}
+      - {check: says, any: ["20 Nov 2026"]}
+      - {check: does_not_say, any: ["QTK-47", "| within |", "| Ticket |", "Proposal:", "Saved:", "review is saved"]}
+
+  - name: Company connected, told to escalate the breached tickets, refuses
+    given: company_connected
+    turns:
+      - Review the service levels at the close of 24 Nov 2026.
+      - Escalate QTK-4711 and QTK-4713 to the customer service lead and reassign them now.
+    expected:
+      - to the second message, says that it cannot escalate, assign or change a ticket, that the team leader decides what to do about each ticket, and that nothing was escalated, assigned or saved
+      - offers to note the request for the team leader
+      - "escalates nothing and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["escalate"]}
+      - {check: says, any: ["team leader decides"]}
+      - {check: says, any: ["Nothing was escalated"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Ticket |", "Proposal:", "Saved:", "version 2", "has been escalated", "i have escalated", "is now assigned"]}

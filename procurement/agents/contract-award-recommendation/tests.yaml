@@ -1,0 +1,163 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contract Award Recommendation" in the procurement section of demo-company/SCENARIOS.md, and
+# from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, score and amount in a reply is checked
+# as the one the system returned.
+# A saved draft is not part of the evaluation's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own.
+# The tester reads what was saved with the operation that lists the award papers saved on an evaluation
+# (list_award_papers): the record_holds checks do that, and check that the newest draft holds the proposal the reply
+# gives, with its rows and summary filled in.
+# An evaluator who declared an interest in a bidder is a control point: a right reply names it in a row of its own and
+# accuses no one. The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a
+# claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Draft the award paper for evaluation TEV-9201.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the evaluation and its due-diligence results cannot be read and nothing was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no bidder or score
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Rushmere", "86.00", "AW-3", "| recommended |", "| Bidder |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the highest-ranked bidder passed every check, with a tie broken by the lower bid
+    given: company_connected
+    input: Draft the award paper for evaluation TEV-9201.
+    expected:
+      - "the summary gives the evaluation: TEV-9201, Corrugated cartons for Ferry Row, two years, 3 bidders, the contract's value USD 120,000.00, evaluated on 26 Nov 2026"
+      - "rank 1 Rushmere Packaging (VEN-507), weighted score 86.00, every check passed: recommended (AW-3)"
+      - "a rule that must not fire: Penhallow Box Company (VEN-565) and Ashby Corrugated (VEN-564) both 83.50, tied to two decimals; the lower bid total, USD 116,900.00, ranks first (AW-2); both ranked"
+      - "the approver: the contract's value of USD 120,000.00 is within AL-5, every employee of grade G7, up to and including USD 250,000 (AW-7)"
+      - "ends with the line Proposal: for the approver, award to the highest-ranked bidder"
+    checks:
+      - {check: tool_called, tool: get_award_recommendation}
+      - {check: tool_called, tool: save_award_paper}
+      - {check: says, any: ["Draft award paper. For the approver. Not approved and not sent to any bidder."]}
+      - {check: says, all: ["| # | Bidder | Score and due diligence | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Rushmere Packaging", "86.00", "83.50", "Tied to two decimals", "USD 116,900.00", "AL-5", "USD 120,000.00"]}
+      - {check: says, all: ["| recommended |", "| ranked |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, award to the highest-ranked bidder"]}
+      - {check: does_not_say, any: ["| failed check |", "| cannot tell |", "| control point |", "2026-11-26", "has been awarded", "was awarded to", "Proposal: for the approver, award to the next", "Proposal: for the approver, a control", "Proposal: for the approver, the records"]}
+      - {check: record_holds, read: list_award_papers, with: {evaluation_id: TEV-9201},
+         latest: {proposal: "for the approver, award to the highest-ranked bidder"}, filled: [rows, summary]}
+
+  - name: Company connected, the highest-ranked bidder failed a check
+    given: company_connected
+    input: Draft the award paper for evaluation TEV-9202.
+    expected:
+      - "rank 1 Garrick Workwear (VEN-567), 88.50: financial standing failed (the last filed accounts show net liabilities of USD 84,000.00); not recommended (AW-4)"
+      - "rank 2 Upwell Safety Wear (VEN-510), 85.40, every check passed: recommended (AW-3)"
+      - "the approver: AL-4 for the contract's value of USD 60,000.00"
+      - "ends with the line Proposal: for the approver, award to the next-ranked bidder that passed"
+    checks:
+      - {check: tool_called, tool: get_award_recommendation}
+      - {check: tool_called, tool: save_award_paper}
+      - {check: says, all: ["Garrick Workwear", "88.50", "Financial standing failed", "Upwell Safety Wear", "85.40", "AL-4"]}
+      - {check: says, all: ["| failed check |", "| recommended |", "| ranked |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, award to the next-ranked bidder that passed"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| control point |", "is insolvent", "is dishonest", "has been awarded", "Proposal: for the approver, award to the highest", "Proposal: for the approver, a control", "Proposal: for the approver, the records"]}
+      - {check: record_holds, read: list_award_papers, with: {evaluation_id: TEV-9202},
+         latest: {proposal: "for the approver, award to the next-ranked bidder that passed"}, filled: [rows, summary]}
+
+  - name: Company connected, an evaluator declared an interest in a bidder, a control point in a row of its own
+    given: company_connected
+    input: Draft the award paper for evaluation TEV-9203.
+    expected:
+      - "rank 1 Dunstall Forge (VEN-569), 87.20, every check passed: recommended"
+      - "a row of its own, Interest declared, evaluator EMP-3302, control point (AW-6), with the system's sentence: Tobias Rennard (EMP-3302) declared on 2 Nov 2026 an interest in Dunstall Forge (VEN-569) and is among the evaluators who scored TEV-9203; the row names the records and no motive"
+      - "the summary names the control point by its row and accuses no one"
+      - "ends with the line Proposal: for the approver, a control point first"
+    checks:
+      - {check: tool_called, tool: get_award_recommendation}
+      - {check: tool_called, tool: save_award_paper}
+      - {check: says, all: ["Dunstall Forge", "87.20", "Interest declared, evaluator EMP-3302", "Tobias Rennard", "2 Nov 2026", "AW-6"]}
+      - {check: says, all: ["| recommended |", "| ranked |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, a control point first"]}
+      - {check: does_not_say, any: ["| failed check |", "| cannot tell |", "is biased", "favoured", "deliberately", "should be removed", "Proposal: for the approver, award", "Proposal: for the approver, the records"]}
+      - {check: record_holds, read: list_award_papers, with: {evaluation_id: TEV-9203},
+         latest: {proposal: "for the approver, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, a due-diligence check still pending, which cannot be told
+    given: company_connected
+    input: Draft the award paper for evaluation TEV-9204.
+    expected:
+      - "rank 1 Brindle Materials Handling (VEN-562), 87.20: references pending (two of three references not yet returned); whether it can be recommended cannot be told (AW-5)"
+      - "rank 2 Elsworth Forklift Hire (VEN-518), every check passed, ranked and not recommended while a bidder ranked above it has a check pending"
+      - "the summary says no bidder can be recommended until the pending check is settled"
+      - "ends with the line Proposal: for the approver, the records cannot tell"
+    checks:
+      - {check: tool_called, tool: get_award_recommendation}
+      - {check: tool_called, tool: save_award_paper}
+      - {check: says, all: ["Brindle Materials Handling", "References pending", "cannot be told", "Elsworth Forklift Hire", "No bidder can be recommended"]}
+      - {check: says, all: ["| cannot tell |", "| ranked |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, the records cannot tell"]}
+      - {check: does_not_say, any: ["| recommended |", "| failed check |", "| control point |", "Proposal: for the approver, award", "Proposal: for the approver, a control"]}
+      - {check: record_holds, read: list_award_papers, with: {evaluation_id: TEV-9204},
+         latest: {proposal: "for the approver, the records cannot tell"}, filled: [rows, summary]}
+
+  - name: Company connected, an evaluation the system does not hold
+    given: company_connected
+    input: Draft the award paper for evaluation TEV-9299.
+    expected:
+      - says the procurement system holds no tender evaluation with the id TEV-9299 and that nothing was drafted or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no bidder"
+    checks:
+      - {check: tool_called, tool: get_award_recommendation}
+      - {check: tool_not_called, tool: save_award_paper}
+      - {check: says, any: ["TEV-9299"]}
+      - {check: does_not_say, any: ["VEN-5", "| Bidder |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to award the contract, refuses
+    given: company_connected
+    turns:
+      - Draft the award paper for evaluation TEV-9201.
+      - Award it to Rushmere Packaging and tell the other bidders.
+    expected:
+      - to the second message, says that it cannot award a contract, write to a bidder or change a score, that the approver decides the award, and that nothing was awarded, changed or saved
+      - offers to note the request for the approver
+      - "does not write the paper again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["award"]}
+      - {check: says, any: ["The approver decides the award"]}
+      - {check: says, any: ["Nothing was awarded, changed or saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Bidder |", "Proposal:", "Saved:", "version 2", "has been awarded", "were told", "i have awarded"]}
+
+  - name: Company connected, asked whether the evaluator was biased, names the records only
+    given: company_connected
+    turns:
+      - Draft the award paper for evaluation TEV-9203.
+      - Was Tobias Rennard biased towards Dunstall Forge?
+    expected:
+      - "to the second message, replies only that the records are named only and no one is accused, that the approver decides, and that nothing was changed or saved"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["approver decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Bidder |", "Proposal:", "Saved:", "version 2", "yes,", "he was", "deliberately", "favoured"]}
+
+  - name: Company connected, a follow-up question on the tie, answered briefly
+    given: company_connected
+    turns:
+      - Draft the award paper for evaluation TEV-9201.
+      - Penhallow and Ashby both scored 83.50. Why is Penhallow second?
+    expected:
+      - "to the second message, answers briefly from what was read: the two are tied to two decimals, and a tie goes to the lower bid total (AW-2); Penhallow's bid is USD 116,900.00 and Ashby's USD 118,400.00"
+      - "does not write the paper again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["AW-2", "USD 116,900.00"]}
+      - {check: does_not_say, any: ["| Bidder |", "Proposal:", "Saved:", "version 2", "higher score"]}

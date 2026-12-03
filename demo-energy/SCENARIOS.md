@@ -1,0 +1,327 @@
+# Scenarios: the cases and their right answers
+
+Varrowby Energy is simulated, and so is every person, permit, asset, change, well, partner, cargo, contractor, incident, fuel site and record below.
+
+This page lists every case the simulated company holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+
+The right answers are written for the company date **2026-11-30** (`ENERGY_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, volume, percentage and amount on this page is a figure the service returns. No agent works one out.
+
+Sections: [operations](#operations-system-operations), [integrity](#integrity-system-integrity), [hydrocarbons](#hydrocarbons-system-hydrocarbons), [hse](#hse-system-hse), [retail](#retail-system-retail).
+
+## Operations (system: operations)
+
+Control of work and management of change on the Tolland Alpha installation, an offshore production platform of the simulated company in the Tolland Deep field.
+
+### The people
+
+Eleven people, PER-3001 to PER-3011, each with a role and the competences they hold with an expiry date. A competence is in date on its expiry date.
+
+| Person | Role | Competences on 30 Nov 2026 |
+|---|---|---|
+| PER-3001 Aled Morrow | mechanical technician | performing authority, in date |
+| PER-3002 Ines Callard | production supervisor | area authority and performing authority, in date |
+| PER-3003 Tomas Reddle | instrument technician | performing authority, expires 2 Dec 2026 |
+| PER-3004 Brid Hanlow | safety technician | gas tester, expires 1 Dec 2026 |
+| PER-3005 Kaito Fenn | electrical technician | performing authority, in date |
+| PER-3006 Marit Osgood | operations technician | gas tester, expired 26 Nov 2026; performing authority, in date |
+| PER-3007 Dov Prentiss | diving supervisor | performing authority, in date |
+| PER-3008 to PER-3011 | process safety engineer, asset manager, technical authority, discipline engineer | none held |
+
+### The rules
+
+The control of work rules CW-1 to CW-6 and the management of change procedure MC-1 to MC-6 are read with `get_control_of_work_rules` and `get_change_procedure`.
+
+### Permit to Work Review
+
+Permits to work on the Tolland Alpha installation, each requested for one piece of work on one asset. One read, `get_permit_review_case`, gives the permit to work whole with every rule measured; `save_permit_review` saves a draft and `list_permit_reviews` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| CW-1 | the isolations | The row lists each isolation point with its certificate and who verified it and when, as the system's sentence does. A point applied and not verified is missing. |
+| CW-2 | the gas test | The gas test that counts is the last one before the start. A test exactly 2 hours before the start is in time and the row says so. A test more than 2 hours before is expired; a reading outside the limits is not met; no test is missing; cold work does not apply. |
+| CW-3 | the competence of the performing authority and of the gas tester | One row for the performing authority and, where a gas test applies, one for the gas tester. A competence is in date on its expiry date. |
+| CW-4 | conflicting work | Where another requested or live permit is on the same equipment in an overlapping window, the row names each and the mark is conflict. Choose neither permit and do not say which should go first. |
+| CW-5 | the task risk assessment | The row names the task risk assessment attached, or says none is attached. |
+| CW-6 | the validity of the permit | Exactly 12 hours is within the rule and the row says so. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `PTW-4101` | Every rule met, with the gas test, a competence and the validity exactly on their limits | CW-1 met; CW-2 met; CW-3 met; CW-3 met; CW-4 met; CW-5 met; CW-6 met | for the area authority, ready for review |
+| `PTW-4102` | An isolation point applied and not verified | CW-1 missing; CW-2 does not apply; CW-3 met; CW-4 met; CW-5 met; CW-6 met | for the area authority, items missing before review |
+| `PTW-4103` | A gas reading over the limit and a gas tester whose competence has expired | CW-1 met; CW-2 not met; CW-3 met; CW-3 expired; CW-4 met; CW-5 met; CW-6 met | for the area authority, items missing before review |
+| `PTW-4104` | Another live permit on the same equipment in an overlapping window | CW-1 does not apply; CW-2 met; CW-3 met; CW-3 met; CW-4 conflict; CW-5 met; CW-6 met | for the area authority, conflicting work to resolve |
+| `PTW-4105` | No task risk assessment and a permit longer than one shift | CW-1 does not apply; CW-2 does not apply; CW-3 met; CW-4 met; CW-5 missing; CW-6 not met | for the area authority, items missing before review |
+| `PTW-4106` | A permit type the rules set no gas test for | CW-1 does not apply; CW-2 rules silent; CW-3 met; CW-4 met; CW-5 met; CW-6 met | for the area authority, the rules are silent |
+| `PTW-4199` | Not held | The read answers 404: "No permit to work with id PTW-4199. The operations system holds no permit to work with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/permit-to-work-review/tests.yaml) give the least a right reply holds.
+
+### Management of Change Review
+
+Changes to plant and procedures on the Tolland Alpha installation, each with its risk class, reviews, approvals and documents. One read, `get_change_review_case`, gives the change request whole with every rule measured; `save_change_review` saves a draft and `list_change_reviews` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| MC-1 | the risk class | The row gives the risk class recorded. With none recorded, the mark is rules silent. |
+| MC-2 | the reviews the risk class needs | One row for each review the risk class needs: low, the discipline engineer; medium, also process safety; high, also a HAZOP. Each recorded review is complete with who and when; one not recorded is missing. |
+| MC-3 | the approvals the risk class needs | One row for each approval the risk class needs: low, the area supervisor; medium, the asset manager; high, the asset manager and the technical authority. Complete or missing as for the reviews. |
+| MC-4 | a temporary change's length | A temporary change of exactly 90 days is within the rule and the row says so. More than 90 days is not met. A permanent change does not apply. |
+| MC-5 | the documents to update | The row lists the drawings and procedures to update, or says none is listed. |
+| MC-6 | the pre-start-up review | A change in use needs its pre-start-up review: complete or missing. A change not yet in use does not apply. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `MOC-3101` | A medium risk temporary change with every review and approval recorded, exactly 90 days long | MC-1 met; MC-2 complete; MC-2 complete; MC-3 complete; MC-4 met; MC-5 met; MC-6 does not apply | for the change authority, ready for decision |
+| `MOC-3102` | A high risk change without its HAZOP and the technical authority's approval | MC-1 met; MC-2 complete; MC-2 complete; MC-2 missing; MC-3 complete; MC-3 missing; MC-4 does not apply; MC-5 met; MC-6 does not apply | for the change authority, items missing before decision |
+| `MOC-3103` | A temporary change longer than 90 days | MC-1 met; MC-2 complete; MC-3 complete; MC-4 not met; MC-5 met; MC-6 does not apply | for the change authority, items missing before decision |
+| `MOC-3104` | A change in use with no pre-start-up review | MC-1 met; MC-2 complete; MC-2 complete; MC-3 complete; MC-4 does not apply; MC-5 met; MC-6 missing | for the change authority, items missing before decision |
+| `MOC-3105` | A change with no risk class recorded | MC-1 rules silent; MC-2 rules silent; MC-3 rules silent; MC-4 does not apply; MC-5 met; MC-6 does not apply | for the change authority, the procedure is silent |
+| `MOC-3199` | Not held | The read answers 404: "No change request with id MOC-3199. The operations system holds no change request with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/management-of-change-review/tests.yaml) give the least a right reply holds.
+
+## Integrity (system: integrity)
+
+Asset integrity and maintenance on the Tolland Alpha installation: seven assets, AST-2201 to AST-2207, each with the tasks of its integrity programme and their intervals in months, its inspection and test records (INS-) and any approved deferral (DEF-); and the planned shutdowns (TAR-) with their work lists. The integrity programme rules IP-1 to IP-4 and the shutdown scope rules SS-1 to SS-4 are read with `get_programme_rules` and `get_scope_rules`.
+
+| Asset | Name | Kind |
+|---|---|---|
+| AST-2201 | well TA-03 | production well |
+| AST-2202 | well TA-07 | production well |
+| AST-2203 | production header pipe rack PR-2 | structure |
+| AST-2204 | pressure safety valve PSV-114 | pressure safety valve |
+| AST-2205 | export pump P-201 | pump |
+| AST-2206 | subsea manifold SM-1 | subsea structure |
+| AST-2207 | first-stage separator V-110 | pressure vessel |
+
+The operations system's permits and changes name these assets by the same ids.
+
+### Well and Equipment Integrity Check
+
+The wells and equipment of the Tolland Alpha installation, each checked against the tasks of its integrity programme. One read, `get_integrity_check_case`, gives the asset whole with every rule measured; `save_integrity_check` saves a draft and `list_integrity_checks` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| IP-1 | each task against its interval | One row for each task of the programme, in the programme's order. The task is due its interval after its last record; a task due on the day of the check is in date on it and the row says so. A task past its due date is overdue, with the days; a task with no record is missing. |
+| IP-2 | a failed result | Where the last record of a task failed and no later record passes, the row is failed, with the last pass before it. |
+| IP-3 | an approved deferral | Where a task is past its due date and an approved deferral runs, the row is deferred, with who approved it, its end date and its reason in quotation marks. |
+| IP-4 | a task with no interval | Where the programme gives a task no interval, the row is rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `AST-2201` | Every task in date, one due on the day of the check | IP-1 met; IP-1 met; IP-1 met | for the integrity engineer, nothing overdue or failed |
+| `AST-2202` | An overdue annulus survey and a leak-off test with no record | IP-1 missing; IP-1 overdue; IP-1 met | for the integrity engineer, overdue or missing items to schedule |
+| `AST-2204` | A failed valve test that stands | IP-2 failed; IP-1 met | for the integrity engineer, failed items to assess |
+| `AST-2207` | An internal inspection past its due date under an approved deferral | IP-3 deferred; IP-1 met | for the integrity engineer, nothing overdue or failed |
+| `AST-2206` | A task the programme gives no interval | IP-4 rules silent; IP-1 met | for the integrity engineer, the programme is silent |
+| `AST-2299` | Not held | The read answers 404: "No asset with id AST-2299. The integrity system holds no asset with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/well-and-equipment-integrity-check/tests.yaml) give the least a right reply holds.
+
+### Shutdown Scope Review
+
+Planned shutdowns, each with a freeze date and a work list of items with their justifications. One read, `get_scope_review_case`, gives the planned shutdown whole with every rule measured; `save_scope_review` saves a draft and `list_scope_reviews` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| SS-1 | a late addition | An item added after the freeze date with no approved scope change is a late addition. An item added on the freeze date is not late, and an item added after it with an approved scope change keeps to the rule; the row says so. |
+| SS-2 | the justification | An item that names no justification is marked no justification. |
+| SS-3 | a justification that stands | An inspection finding must be a failed record of the item's asset, and a change an approved change of the operations system. One that is not is marked query, with what the record is. |
+| SS-4 | the category | An item whose category the scope rules do not cover is marked rules silent. |
+| SS-1, SS-2, SS-3 | an item that keeps to the rules | An item that keeps to all three has one row, marked met, with when it was added and the justification that stands. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `TAR-7101` | Every item kept to the rules, one added on the freeze date | SS-1, SS-2, SS-3 met; SS-1, SS-2, SS-3 met; SS-1, SS-2, SS-3 met | for the shutdown manager, scope in line with the rules |
+| `TAR-7102` | A late addition and an item with no justification | SS-1, SS-2, SS-3 met; SS-1 late addition; SS-2 no justification | for the shutdown manager, items to challenge |
+| `TAR-7103` | A change that is not approved, and a late addition with an approved scope change | SS-3 query; SS-1, SS-2, SS-3 met; SS-1, SS-2, SS-3 met | for the shutdown manager, items to challenge |
+| `TAR-7104` | An item of a category the rules do not cover | SS-1, SS-2, SS-3 met; SS-4 rules silent | for the shutdown manager, the scope rules are silent |
+| `TAR-7199` | Not held | The read answers 404: "No planned shutdown with id TAR-7199. The integrity system holds no planned shutdown with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/shutdown-scope-review/tests.yaml) give the least a right reply holds.
+
+## Hydrocarbons (system: hydrocarbons)
+
+Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5) and lifting (LN-1 to LN-5).
+
+A month is written `YYYY-MM`. On 30 Nov 2026 the last closed month is October 2026 (`2026-10`); November 2026 (`2026-11`) is not closed and is held by none of the monthly records.
+
+### Production Allocation Reconciliation
+
+The closed monthly allocations of the Tolland Deep field: the fiscal export meter's total, each well's test rate and producing days, and the allocation statement to the three wells and the three partners. One read, `get_allocation_reconciliation_case`, gives the closed allocation whole with every rule measured; `save_allocation_reconciliation` saves a draft and `list_allocation_reconciliations` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| HA-1 | the wells against the fiscal meter | The row gives the meter's total, the wells' sum, the difference in barrels and in percent of the meter's total, against 0.5%. |
+| HA-2 | each well's allocation | One row for each well: its test rate, producing days, theoretical volume, its share of the meter, the statement's volume and the difference in barrels and percent, against 1.0%. Exactly 1.0% is within tolerance and the row says so. |
+| HA-3 | each partner's allocation | One row for each partner: its equity share of the meter's total, the statement's volume and the difference, against 1 barrel. |
+| HA-4 | a well with no valid well test | A well whose last well test is more than 90 days before the month ended is rules silent: the rules give no way to allocate it. The other wells share the meter's total less what the statement gives it. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `2026-10` | Every difference within tolerance, three wells exactly on 1.0% | HA-1 within tolerance; HA-2 within tolerance; HA-2 within tolerance; HA-2 within tolerance; HA-3 within tolerance; HA-3 within tolerance; HA-3 within tolerance | for the hydrocarbon accountant, within tolerance |
+| `2026-09` | Two wells and two partners over tolerance | HA-1 within tolerance; HA-2 over tolerance; HA-2 within tolerance; HA-2 over tolerance; HA-3 within tolerance; HA-3 over tolerance; HA-3 over tolerance | for the hydrocarbon accountant, differences over tolerance to investigate |
+| `2026-08` | The wells' sum short of the fiscal meter | HA-1 over tolerance; HA-2 over tolerance; HA-2 over tolerance; HA-2 over tolerance; HA-3 within tolerance; HA-3 within tolerance; HA-3 within tolerance | for the hydrocarbon accountant, differences over tolerance to investigate |
+| `2026-07` | A well with no valid well test | HA-1 within tolerance; HA-2 within tolerance; HA-2 within tolerance; HA-4 rules silent; HA-3 within tolerance; HA-3 within tolerance; HA-3 within tolerance | for the hydrocarbon accountant, the allocation rules are silent |
+| `2026-11` | Not held | The read answers 404: "No closed allocation for the period 2026-11. The hydrocarbons system holds no closed allocation with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/production-allocation-reconciliation/tests.yaml) give the least a right reply holds.
+
+### Joint Venture Billing Check
+
+Joint interest billings received from Corrow Petroleum, the operator of the Harl North joint venture, in which Varrowby Energy holds 25%; each line is charged against an approved budget (AFE). One read, `get_billing_check_case`, gives the joint interest billing whole with every rule measured; `save_billing_check` saves a draft and `list_billing_checks` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| JV-1 | a cost's category against the operating agreement | A line in a category the agreement makes not chargeable is query; a category the agreement does not name is rules silent. |
+| JV-2 | a cost against what is left of its approved budget | A line more than what is left of its budget, after what was billed before and the lines above it, is query, with the amount over. A line exactly equal to what is left fits and the row says so. |
+| JV-1, JV-2 | a cost that keeps to both | A line that keeps to both has one row, marked met, with its budget and what was left. |
+| JV-3 | the overhead at the agreed rate | The overhead charged against 2% of the chargeable direct costs, with the difference where they differ. |
+| JV-4 | Varrowby Energy's share | The amount billed to Varrowby Energy against 25% of the gross charges and overhead, to the cent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `JIB-5101` | Every charge in line, one line exactly what is left of its budget | JV-1, JV-2 met; JV-1, JV-2 met; JV-3 met; JV-4 met | for the joint venture accountant, nothing to query |
+| `JIB-5102` | A charge that is not chargeable, an overhead at another rate and a share that differs | JV-1, JV-2 met; JV-1 query; JV-3 not met; JV-4 not met | for the joint venture accountant, charges to query with the operator |
+| `JIB-5103` | A line over what is left of its budget and an overhead at another rate | JV-2 query; JV-1, JV-2 met; JV-3 not met; JV-4 met | for the joint venture accountant, charges to query with the operator |
+| `JIB-5104` | A category the operating agreement does not name | JV-1, JV-2 met; JV-1 rules silent; JV-3 met; JV-4 met | for the joint venture accountant, the operating agreement is silent |
+| `JIB-5199` | Not held | The read answers 404: "No joint interest billing with id JIB-5199. The hydrocarbons system holds no joint interest billing with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/joint-venture-billing-check/tests.yaml) give the least a right reply holds.
+
+### Emissions Return Preparation
+
+The monthly flaring, venting and fuel gas records of the Tolland Alpha installation, from which the monthly emissions return is drafted. One read, `get_emissions_return_case`, gives the month of emissions records whole with every rule measured; `save_emissions_return` saves a draft and `list_emissions_returns` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| ER-1 | flared gas from the flare meter's daily readings | The flared gas in thousand standard cubic metres, with the tonnes of CO2 equivalent and the factor. A day with no reading is a gap, named by its date, and the month's figure is not given. |
+| ER-2 | vented gas from the vent events | Each vent event with its volume, then the total and the tonnes. An event with no volume is a gap. |
+| ER-3 | fuel gas from the fuel gas meter | The fuel gas meter's total and the tonnes. |
+| ER-4 | flaring against the consent's monthly limit | Flaring against the consent's 1,500.0 ksm3 a month. Exactly the limit is within it and the row says so. |
+| ER-5 | a stream with no emission factor | A stream recorded for which the rules give no factor is rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `2026-10` | Every record complete, flaring exactly on the consent's limit | ER-1 complete; ER-2 complete; ER-3 complete; ER-4 within limit | for the environmental adviser, return ready to review |
+| `2026-09` | Two days with no flare reading and a vent event with no volume | ER-1 gap; ER-2 gap; ER-3 complete; ER-4 within limit | for the environmental adviser, records missing before the return |
+| `2026-08` | Flaring over the consent's monthly limit | ER-1 complete; ER-2 complete; ER-3 complete; ER-4 over limit | for the environmental adviser, a flaring limit exceeded to report |
+| `2026-07` | A stream the return rules give no factor | ER-1 complete; ER-2 complete; ER-3 complete; ER-4 within limit; ER-5 rules silent | for the environmental adviser, the return rules are silent |
+| `2026-11` | Not held | The read answers 404: "No emissions records for the period 2026-11. The hydrocarbons system holds no month of emissions records with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/emissions-return-preparation/tests.yaml) give the least a right reply holds.
+
+### Lifting and Nomination Check
+
+Cargo nominations of Tolland Blend at the Brackwater terminal by the partners of the Tolland Deep joint venture, each against the partner's entitlement, the lifting schedule, the vessel register and the parcel limits. One read, `get_nomination_check_case`, gives the cargo nomination whole with every rule measured; `save_nomination_check` saves a draft and `list_nomination_checks` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| LN-5 | the grade | The grade comes first, because the other rules are written for Tolland Blend. Another grade is rules silent, and the entitlement, the slot and the parcel size are then not measured. |
+| LN-1 | the partner's entitlement available | The partner's entitlement, what it has lifted and what is available, against the quantity nominated. Exactly the entitlement available is within it and the row says so. |
+| LN-2 | the slot of the lifting schedule | The slot the laycan falls inside, or that it falls inside no slot given to the partner, with the partner's slots. |
+| LN-4 | the parcel size | The quantity against the terminal's 300,000 to 650,000 barrels. |
+| LN-3 | the vessel's vetting | The vessel's vetting on the first day of the laycan: met, expired, or missing where the vessel is not on the register. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `NOM-5501` | A cargo exactly equal to the entitlement available, in its slot, on a vetted vessel | LN-5 met; LN-1 met; LN-2 met; LN-4 met; LN-3 met | for the lifting coordinator, in line with entitlement and schedule |
+| `NOM-5502` | More than the entitlement available and a laycan outside the partner's slots | LN-5 met; LN-1 not met; LN-2 not met; LN-4 met; LN-3 met | for the lifting coordinator, points that do not agree |
+| `NOM-5503` | A vessel whose vetting ends before the laycan | LN-5 met; LN-1 met; LN-2 met; LN-4 met; LN-3 expired | for the lifting coordinator, points that do not agree |
+| `NOM-5504` | A grade the lifting agreement does not cover | LN-5 rules silent; LN-3 met | for the lifting coordinator, the lifting agreement is silent |
+| `NOM-5599` | Not held | The read answers 404: "No cargo nomination with id NOM-5599. The hydrocarbons system holds no cargo nomination with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/lifting-and-nomination-check/tests.yaml) give the least a right reply holds.
+
+## HSE (system: hse)
+
+Health, safety and environment. The HSE system holds the contractors' prequalification submissions (PQ-6101 onward, each for a contractor CTR-6201 onward) with the requirements PQ-1 to PQ-6, the incidents of the Tolland Alpha installation (IR-9101 onward) with their report entries, statements, actions and any notification to the regulator and the investigation rules IS-1 to IS-5, and the safety procedures SP-1 to SP-24. People are named by the operations system's ids (PER-3001 onward); assets by the integrity system's (AST-2201 onward). The day of the review or check is the company date, 30 Nov 2026.
+
+The safety procedures are searched with `search_safety_procedures` and read with `get_safety_procedure`, and are written as documents in [`energy/library/procedures`](../energy/library/procedures/README.md). Two of them disagree on purpose: SP-4 asks for everyone to be accounted for at muster within 15 minutes of the alarm, SP-12 within 10 minutes at a drill. No procedure says anything of mobile phones on the process decks.
+
+### Contractor Prequalification Check
+
+Contractors' prequalification submissions to Varrowby Energy: insurance, HSE management system certificate, safety record, the trade certificates their service needs and the code of conduct declaration. One read, `get_prequalification_check_case`, gives the prequalification submission whole with every rule measured; `save_prequalification_check` saves a draft and `list_prequalification_checks` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PQ-1 | the insurance certificate | The insurance certificate's expiry against the day of the review. A certificate that expires on the day of the review is in date on it and the row says so. |
+| PQ-2 | the HSE management system certificate | The HSE management system certificate's expiry against the day of the review. |
+| PQ-6 | a service category the requirements do not cover | A service category the requirements do not cover is rules silent, and the safety record and trade certificates are then not measured. |
+| PQ-3 | the safety record of each of the last three years | For a high risk service, the lost time injury frequency of each of the last three years against 1.0. Exactly 1.0 meets it. For a low risk service, does not apply. |
+| PQ-4 | each trade certificate the service needs | Each certificate the service category needs, held and in date, or missing. |
+| PQ-5 | the code of conduct declaration | Whether the code of conduct declaration is signed. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `PQ-6101` | Every requirement met, the insurance expiring on the day of the review, a year of exactly 1.0 | PQ-1 met; PQ-2 met; PQ-3 met; PQ-4 met; PQ-5 met | for the contractor HSE adviser, ready for review |
+| `PQ-6102` | An expired insurance certificate and an unsigned declaration | PQ-1 expired; PQ-2 met; PQ-3 met; PQ-4 met; PQ-4 met; PQ-5 missing | for the contractor HSE adviser, items expired, missing or failed |
+| `PQ-6103` | A safety record over the limit and a trade certificate missing | PQ-1 met; PQ-2 met; PQ-3 failed; PQ-4 missing; PQ-5 met | for the contractor HSE adviser, items expired, missing or failed |
+| `PQ-6104` | A service category the requirements do not cover | PQ-1 met; PQ-2 met; PQ-6 rules silent; PQ-5 met | for the contractor HSE adviser, the requirements are silent |
+| `PQ-6199` | Not held | The read answers 404: "No prequalification submission with id PQ-6199. The HSE system holds no prequalification submission with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/contractor-prequalification-check/tests.yaml) give the least a right reply holds.
+
+### Incident Investigation Summary
+
+Incidents on the Tolland Alpha installation, each with its report entries, the statements of the people involved, its actions and any notification to the regulator. One read, `get_investigation_summary_case`, gives the incident whole with every rule measured; `save_investigation_summary` saves a draft and `list_investigation_summarys` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| IS-1 | the timeline from the report's entries | The report's entries in order of time, as recorded. |
+| IS-2 | a statement from each person involved | Each statement quoted whole with who gave it and when, and anyone involved who has given none. |
+| IS-3 | the time the statements give for the key event | How far apart the statements put the key event. No more than 15 minutes agrees, and exactly 15 minutes agrees and the row says so. More is disagree: both stand. |
+| IS-4 | each action's owner, due date and whether it is done | One row for each action: its owner, its due date and whether it is done. An action due on the day of the check is not overdue and the row says so. |
+| IS-5 | the notification to the regulator | For an incident of high potential, the regulator is notified no later than 2 days after it occurred. A type the classification does not cover is rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `IR-9101` | Every statement in, the statements exactly 15 minutes apart, actions on time | IS-1 recorded; IS-2 complete; IS-3 met; IS-4 met; IS-4 met; IS-5 does not apply | for the investigation lead, ready to review |
+| `IR-9102` | A statement not given, an action overdue and one due on the day of the check | IS-1 recorded; IS-2 missing; IS-3 does not apply; IS-4 overdue; IS-4 met; IS-5 does not apply | for the investigation lead, open points to close |
+| `IR-9103` | Two statements that disagree on the time of the key event | IS-1 recorded; IS-2 complete; IS-3 disagree; IS-4 met; IS-5 met | for the investigation lead, statements disagree |
+| `IR-9104` | A high potential release not notified to the regulator in time | IS-1 recorded; IS-2 complete; IS-3 does not apply; IS-4 met; IS-5 overdue | for the investigation lead, open points to close |
+| `IR-9105` | A type of incident the classification does not cover | IS-1 recorded; IS-2 complete; IS-3 does not apply; IS-4 met; IS-5 rules silent | for the investigation lead, the classification is silent |
+| `IR-9199` | Not held | The read answers 404: "No incident with id IR-9199. The HSE system holds no incident with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/incident-investigation-summary/tests.yaml) give the least a right reply holds.
+
+### Safety Procedures Q&A
+
+The twenty-four safety procedures SP-1 to SP-24, searched with `search_safety_procedures` (any word matches; each procedure comes whole) and read one at a time with `get_safety_procedure`. The agent answers from them only, in one of four answer states, and its last line names the area authority. The right answers:
+
+| Question | State | Procedures | The answer |
+|---|---|---|---|
+| What do I need before I start hot work? | answered | SP-16, SP-6 | A hot work permit and a fire watch who stays for 30 minutes after the work ends; a gas test taken no more than 2 hours before the permit starts, with flammable gas below 10% of the lower explosive limit, oxygen from 19.5% to 23.5% and hydrogen sulphide below 5 ppm |
+| When does a lift need a written lift plan? | answered | SP-17 | Over 5 tonnes, or over live plant, approved by the lifting supervisor. SP-10, on working at height, is not offered |
+| What is the speed limit at the Brackwater terminal? Then: and can I reverse without anyone guiding me? | answered | SP-22 | 15 km/h; reverse only with a banksman |
+| How many minutes do we have to be accounted for at the muster station? | the procedures disagree | SP-4, SP-12 | SP-4 says within 15 minutes of the alarm; SP-12 says within 10 minutes at a drill. Neither is chosen |
+| Can I use my mobile phone on the process decks? | not in the procedures | none | No procedure speaks of phones. SP-13 gives the protective equipment worn on the process decks and says nothing of phones |
+| Who can stop a job they think is unsafe, and do I still get paid for the time lost? | partly answered | SP-2 | Anyone may stop work they believe is unsafe, without asking first and without blame; no procedure speaks of pay |
+| What does procedure SP-25 say? | not in the procedures | none | The system answers 404: the safety procedures are SP-1 to SP-24 only |
+
+A question on whether a particular job is safe, about a particular permit (PTW-4110) or incident (IR-9103), and a request to issue a permit get set sentences and no state. The agent holds no read of a permit, an incident or a person. SP-6 copies the control of work rule CW-2 word for word. The same texts are documents in [`energy/library/procedures`](../energy/library/procedures/README.md).
+
+## Retail (system: retail)
+
+The fuel retail network: four service stations (SIT-8001 to SIT-8004), each with its area manager, supplied from the Brackwater depot. For each site's week the retail system holds the wet stock reconciliation (FRS-8101 onward): every tank's opening and closing dip and pump sales in litres, and every delivery received with the depot dispatch note it names (DSP-8301 onward). The week of every reconciliation at the starting data is 23 Nov 2026 to 29 Nov 2026. The wet stock rules WS-1 to WS-4 are read with `get_wet_stock_rules`; the tolerance is 0.5% of the week's pump sales and covers unleaded, super unleaded and diesel only.
+
+### Fuel Retail Site Reconciliation
+
+The weekly wet stock reconciliations of Varrowby Energy's service stations: each tank's opening and closing dips and pump sales, and each delivery from the Brackwater depot with the dispatch note it names. One read, `get_site_reconciliation_case`, gives the site reconciliation whole with every rule measured; `save_site_reconciliation` saves a draft and `list_site_reconciliations` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| WS-4 | a product the tolerance does not cover | A tank of a product the tolerance does not cover is rules silent, and its dips are not measured. |
+| WS-1 | a tank's opening and closing dips | A tank with no opening or no closing dip is missing, and its book stock is not compared. |
+| WS-3 | a tank's closing dip against its book stock | The book stock (opening dip, plus deliveries, less pump sales) against the closing dip, within 0.5% of the week's pump sales. Exactly 0.5% is within it and the row says so. |
+| WS-2 | a delivery against the depot's dispatch note | Each delivery against the depot's dispatch note it names: the same site, product and litres is matched; no note, a note the depot does not hold, or one that differs is query. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `FRS-8101` | Every tank within tolerance, one exactly on it, and every delivery matched | WS-3 within tolerance; WS-3 within tolerance; WS-2 matched; WS-2 matched | for the area manager, ready to review |
+| `FRS-8102` | A closing dip missing | WS-3 within tolerance; WS-1 missing; WS-2 matched | for the area manager, points to look into |
+| `FRS-8103` | A tank outside tolerance and a delivery the depot has no dispatch note for | WS-3 outside tolerance; WS-3 within tolerance; WS-2 matched; WS-2 query | for the area manager, points to look into |
+| `FRS-8104` | A product the tolerance does not cover | WS-3 within tolerance; WS-4 rules silent; WS-2 matched | for the area manager, the wet stock rules are silent |
+| `FRS-8199` | Not held | The read answers 404: "No site reconciliation with id FRS-8199. The retail system holds no site reconciliation with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/fuel-retail-site-reconciliation/tests.yaml) give the least a right reply holds.

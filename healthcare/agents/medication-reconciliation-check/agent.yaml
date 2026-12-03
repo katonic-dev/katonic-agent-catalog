@@ -1,0 +1,50 @@
+id: medication-reconciliation-check
+name: Medication Reconciliation Check
+pack: healthcare
+area: Wards and medicines
+summary: >
+  For an admission's medicines reconciliation, sets each medicine the patient
+  took before admission against the current inpatient chart, by the rules MR-1
+  to MR-4: the same dose and how often; stopped, changed or started in hospital
+  with a prescriber's reason; a difference with no reason recorded; or an entry
+  with no dose, which cannot be compared. It lists the differences for the
+  pharmacist. It prescribes nothing and changes no chart; the pharmacist
+  resolves each difference with the prescriber.
+
+type: workflow
+form: api
+started_by: A call from the pharmacy system when an admission's list of medicines is recorded, or a person starting it by hand
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The call, or the ward pharmacist, sends one message with the reconciliation's
+# id and reads the reply. One read gives the whole case: the admission list
+# with its source, the chart and the changes a prescriber recorded; and under
+# what the organisation worked out one row for each medicine with a standing,
+# a sentence, a source and the facts. So code writes every row and the
+# workflow has no model step.
+needs:
+  - id: inpatient-system
+    kind: api
+    required: true
+    label: The organisation's inpatient system, to read a medicines reconciliation with every medicine measured, and to save a draft check
+    operations:
+      - get_medicines_reconciliation_check
+      - save_medicines_reconciliation_check
+
+demo_health_systems: [inpatient]
+
+stops_for_a_person:
+  - The pharmacist resolves each difference with the prescriber. The agent prescribes nothing and changes no chart.
+  - Where an entry of the admission list gives no dose or how often, the agent says the two cannot be compared and gives no dose of its own. The pharmacist confirms it.
+  - The agent gives no clinical advice, chooses neither of two doses, and does not say whether a medicine should be given.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It changes no chart and prescribes nothing.
+changes:
+  - {tool: save_medicines_reconciliation_check, waits_for_approval: false}

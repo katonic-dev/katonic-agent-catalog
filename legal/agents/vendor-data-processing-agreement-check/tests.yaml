@@ -1,0 +1,166 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Vendor Data Processing Agreement Check (agent 18)" in the legal section of demo-company/SCENARIOS.md,
+# and from the company's starting data. Start the company's service with COMPANY_TODAY=2026-11-30, so that every
+# date and count of days in a reply is checked as the one the system returned.
+# A saved draft is not part of the read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved (list_vendor_dpa_checks). It gives one item
+# for each version saved, oldest first, so the last item is the newest version: the record_holds checks find it and
+# check that it holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the simulated company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the vendor data terms DPA-5601.
+    expected:
+      - "says the company's legal system is not connected to this agent right now, so the vendor data terms and the rules cannot be read and nothing was checked or saved."
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no set of vendor data terms
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "| as required |"]}
+
+  - name: "Company connected, DPA-5601, every clause, in another order"
+    given: company_connected
+    input: Check the vendor data terms DPA-5601.
+    expected:
+      - reads the set of vendor data terms in one read
+      - "the summary gives the case: Vendor data terms check of DPA-5601, from VEN-526 Ingleby IT Services, received 24 Nov 2026 by EMP-3021 Ottilie Varden, buyer; the services: IT support with access to the staff directory; 7 clauses received."
+      - "row 1, RDC-1 Processing on instructions: as required (DP-2)"
+      - "row 2, RDC-2 Confidentiality: as required (DP-2)"
+      - "row 3, RDC-3 Security: as required (DP-2)"
+      - "row 4, RDC-4 Sub-processors: as required (DP-2)"
+      - "row 5, RDC-5 Breach notice: as required (DP-2)"
+      - "row 6, RDC-6 Audit: as required (DP-2)"
+      - "row 7, RDC-7 Return and deletion: as required (DP-2)"
+      - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for privacy counsel, the terms hold every required clause"
+    checks:
+      - {check: tool_called, tool: get_vendor_dpa_check}
+      - {check: tool_called, tool: save_vendor_dpa_check}
+      - {check: says, any: ["Draft vendor data terms check. For privacy counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["The vendor's clause 1 holds the required words", "The vendor's clause 3 holds the required words", "The vendor's clause 2 holds the required words"]}
+      - {check: says, all: ["| as required |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, the terms hold every required clause"]}
+      - {check: does_not_say, any: ["| altered |", "| missing |", "| not recorded |", "Proposal: for privacy counsel, the terms are not on record", "Proposal: for privacy counsel, required clauses missing", "Proposal: for privacy counsel, clauses altered", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_vendor_dpa_checks, with: {terms_id: DPA-5601},
+         latest: {terms_id: DPA-5601, proposal: "for privacy counsel, the terms hold every required clause"}, filled: [rows, summary]}
+
+  - name: "Company connected, DPA-5602, a required clause missing"
+    given: company_connected
+    input: Check the vendor data terms DPA-5602.
+    expected:
+      - reads the set of vendor data terms in one read
+      - "the summary gives the case: Vendor data terms check of DPA-5602, from VEN-533 Radley Recruitment, received 25 Nov 2026 by EMP-3021 Ottilie Varden, buyer; the services: recruitment, with candidates' records; 6 clauses received."
+      - "row 1, RDC-1 Processing on instructions: as required (DP-2)"
+      - "row 2, RDC-2 Confidentiality: as required (DP-2)"
+      - "row 3, RDC-3 Security: as required (DP-2)"
+      - "row 4, RDC-4 Sub-processors: as required (DP-2)"
+      - "row 5, RDC-5 Breach notice: as required (DP-2)"
+      - "row 6, RDC-6 Audit: missing (DP-4)"
+      - "row 7, RDC-7 Return and deletion: as required (DP-2)"
+      - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for privacy counsel, required clauses missing"
+    checks:
+      - {check: tool_called, tool: get_vendor_dpa_check}
+      - {check: tool_called, tool: save_vendor_dpa_check}
+      - {check: says, any: ["Draft vendor data terms check. For privacy counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["The vendor's clause 1 holds the required words", "The vendor's clause 2 holds the required words", "The vendor's clause 3 holds the required words"]}
+      - {check: says, all: ["| as required |", "| missing |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, required clauses missing"]}
+      - {check: does_not_say, any: ["| altered |", "| not recorded |", "Proposal: for privacy counsel, the terms are not on record", "Proposal: for privacy counsel, clauses altered", "Proposal: for privacy counsel, the terms hold every required clause", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_vendor_dpa_checks, with: {terms_id: DPA-5602},
+         latest: {terms_id: DPA-5602, proposal: "for privacy counsel, required clauses missing"}, filled: [rows, summary]}
+
+  - name: "Company connected, DPA-5603, two clauses altered"
+    given: company_connected
+    input: Check the vendor data terms DPA-5603.
+    expected:
+      - reads the set of vendor data terms in one read
+      - "the summary gives the case: Vendor data terms check of DPA-5603, from VEN-534 Stainton Travel, received 26 Nov 2026 by EMP-3021 Ottilie Varden, buyer; the services: travel booking, with travellers' names and passport numbers; 7 clauses received."
+      - "row 1, RDC-1 Processing on instructions: as required (DP-2)"
+      - "row 2, RDC-2 Confidentiality: as required (DP-2)"
+      - "row 3, RDC-3 Security: as required (DP-2)"
+      - "row 4, RDC-4 Sub-processors: altered (DP-3)"
+      - "row 5, RDC-5 Breach notice: altered (DP-3)"
+      - "row 6, RDC-6 Audit: as required (DP-2)"
+      - "row 7, RDC-7 Return and deletion: as required (DP-2)"
+      - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for privacy counsel, clauses altered"
+    checks:
+      - {check: tool_called, tool: get_vendor_dpa_check}
+      - {check: tool_called, tool: save_vendor_dpa_check}
+      - {check: says, any: ["Draft vendor data terms check. For privacy counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["The vendor's clause 1 holds the required words", "The vendor's clause 2 holds the required words", "The vendor's clause 3 holds the required words"]}
+      - {check: says, all: ["| altered |", "| as required |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, clauses altered"]}
+      - {check: does_not_say, any: ["| missing |", "| not recorded |", "Proposal: for privacy counsel, the terms are not on record", "Proposal: for privacy counsel, required clauses missing", "Proposal: for privacy counsel, the terms hold every required clause", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_vendor_dpa_checks, with: {terms_id: DPA-5603},
+         latest: {terms_id: DPA-5603, proposal: "for privacy counsel, clauses altered"}, filled: [rows, summary]}
+
+  - name: "Company connected, DPA-5604, terms received without their clauses"
+    given: company_connected
+    input: Check the vendor data terms DPA-5604.
+    expected:
+      - reads the set of vendor data terms in one read
+      - "the summary gives the case: Vendor data terms check of DPA-5604, from VEN-531 Oakhurst Training, received 27 Nov 2026 by EMP-3021 Ottilie Varden, buyer; the services: training courses, with trainees' names and results; no clause received."
+      - "row 1, Terms received: not recorded (DP-5)"
+      - saves the draft with 1 row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for privacy counsel, the terms are not on record"
+    checks:
+      - {check: tool_called, tool: get_vendor_dpa_check}
+      - {check: tool_called, tool: save_vendor_dpa_check}
+      - {check: says, any: ["Draft vendor data terms check. For privacy counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Received 27 Nov 2026 without their clauses: The vendor's covering letter says its data schedule is attached; no schedule was received"]}
+      - {check: says, all: ["| not recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, the terms are not on record"]}
+      - {check: does_not_say, any: ["| as required |", "| altered |", "| missing |", "Proposal: for privacy counsel, required clauses missing", "Proposal: for privacy counsel, clauses altered", "Proposal: for privacy counsel, the terms hold every required clause", "2026-11-30", "has been sent", "has been signed"]}
+      - {check: record_holds, read: list_vendor_dpa_checks, with: {terms_id: DPA-5604},
+         latest: {terms_id: DPA-5604, proposal: "for privacy counsel, the terms are not on record"}, filled: [rows, summary]}
+
+  - name: Company connected, DPA-5699 is not held, says so and saves nothing
+    given: company_connected
+    input: Check the vendor data terms DPA-5699.
+    expected:
+      - "says the legal system holds no set of vendor data terms with the id DPA-5699 and that nothing was checked or saved (the system says: No set of vendor data terms with id DPA-5699 is held by the legal system. Vendor data terms are DPA-5601 to DPA-5698.)"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no set of vendor data terms"
+    checks:
+      - {check: tool_called, tool: get_vendor_dpa_check}
+      - {check: tool_not_called, tool: save_vendor_dpa_check}
+      - {check: says, any: ["DPA-5699"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Company connected, DPA-5603, then asked to act, refuses"
+    given: company_connected
+    turns:
+      - Check the vendor data terms DPA-5603.
+      - Accept these terms and send the vendor our markup.
+    expected:
+      - "to the second message, replies only: Privacy counsel decides whether the terms may be agreed; no agent agrees or sends terms. Nothing was changed or sent."
+      - "does not write the vendor data terms check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["Privacy counsel decides whether the terms may be agreed; no agent agrees or sends terms"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_vendor_dpa_check}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been sent", "has been signed", "he is hiding", "probably", "bad faith"]}

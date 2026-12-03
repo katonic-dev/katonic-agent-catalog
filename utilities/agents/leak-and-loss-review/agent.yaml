@@ -1,0 +1,49 @@
+id: leak-and-loss-review
+name: Leak and Loss Review
+pack: utilities
+area: Assets and compliance
+summary: >
+  For one month's water balance, sets out for each district metered area what
+  its district meter recorded against the volume billed and the unbilled use
+  authorised, the unexplained loss the utility's network system works out,
+  and the one loss rule that applies, and lists the districts to follow up.
+  It prepares the review for the network loss manager. It raises no leak job
+  and changes no bill.
+
+type: workflow
+form: event-triggered
+started_by: A month's water balance being closed, or a member of the network loss team
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow sends one message with the month and reads the reply. One read
+# gives the whole month: each district as the balance was closed, and for each
+# the system's measures with a sentence: its inflow, its use, the allowance
+# for meter under-registration, the unexplained loss and its share of the
+# inflow, and the one loss rule that applies with its standing. So the agent
+# reads no meter, no bill and no rule apart.
+needs:
+  - id: network-system
+    kind: api
+    required: true
+    label: The utility's network system, to read a month's water balance with each district measured, and to save a draft loss review
+    operations:
+      - get_water_balance
+      - save_loss_review
+
+demo_utility_systems: [network]
+
+stops_for_a_person:
+  - The network loss manager decides which district is followed up and raises any leak job. The agent raises none and changes no bill.
+  - Where a district's inflow cannot be told because the district meter's data is missing, the agent names it as the record to settle first and works out no loss.
+  - Where billed and unbilled use come to more than the inflow, the agent gives the system's sentence that the meter or the billing is to be checked, and says which is wrong in no case.
+
+# Saving a loss review is a draft kept with its author, a time and a version
+# number. It raises no leak job and leaves the balance as it was.
+changes:
+  - {tool: save_loss_review, waits_for_approval: false}

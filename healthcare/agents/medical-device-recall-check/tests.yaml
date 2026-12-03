@@ -1,0 +1,129 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Medical Device Recall Check" in the quality section of demo-health/SCENARIOS.md, and from the
+# organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date in a reply is checked as the one the system
+# returned.
+# A saved draft is not part of a notice's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. No test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the checks saved on a recall notice
+# (list_device_recall_checks): the record_holds checks do that. No device is taken out of use.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no quality system tools attached.
+  organisation_connected: >
+    The quality system of the simulated organisation connected and the agent's
+    two tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the device recall notice RCL-7702.
+    expected:
+      - says the organisation's quality system is not connected to the agent right now, so the notice cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no device and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["DEV-6201", "VM5-04100", "| affected |", "| Device |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, the model is held and none is in the range
+    given: organisation_connected
+    input: Check the device recall notice RCL-7701.
+    expected:
+      - "the summary gives the notice: Corvane Medical, Infusa 300 infusion pump, serial numbers IP3-1000 to IP3-1499; the register holds 2 devices of that model, 0 of them in the range"
+      - "two rows, DEV-6101 serial IP3-2101 and DEV-6102 serial IP3-2140, each not affected"
+      - "ends with the line Proposal: for the medical devices officer, nothing held is affected"
+    checks:
+      - {check: tool_called, tool: get_device_recall_check}
+      - {check: tool_called, tool: save_device_recall_check}
+      - {check: says, any: ["Draft device recall check. For the medical devices officer. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["IP3-1000 to IP3-1499", "DEV-6101", "DEV-6102", "| not affected |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the medical devices officer, nothing held is affected"]}
+      - {check: does_not_say, any: ["| affected |", "| cannot tell |", "taken out of use.", "has been removed", "Proposal: for the medical devices officer, affected"]}
+      - {check: record_holds, read: list_device_recall_checks, with: {notice_id: RCL-7701},
+         latest: {proposal: "for the medical devices officer, nothing held is affected"}, filled: [rows, summary]}
+
+  - name: Organisation connected, devices in the range on the wards, two at its ends
+    given: organisation_connected
+    input: Check the device recall notice RCL-7702.
+    expected:
+      - "DEV-6201 serial VM5-04100 and DEV-6203 serial VM5-04250, at the two ends of the range, affected, both ends included"
+      - "DEV-6202 serial VM5-04187 on WRD-33 Osprey Ward, affected"
+      - "DEV-6204 serial VM5-04251, just outside the range, not affected"
+      - "ends with the line Proposal: for the medical devices officer, affected devices to act on"
+    checks:
+      - {check: tool_called, tool: get_device_recall_check}
+      - {check: tool_called, tool: save_device_recall_check}
+      - {check: says, all: ["VM5-04100", "VM5-04187", "VM5-04250", "VM5-04251", "Kestrel Ward", "Osprey Ward", "Tern Ward", "| affected |", "| not affected |"]}
+      - {check: says, any: ["both ends included"]}
+      - {check: says, any: ["The medical devices officer decides what is done with each affected device"]}
+      - {check: last_line_says, all: ["Proposal:", "for the medical devices officer, affected devices to act on"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| affected, on loan |", "has been removed", "has been returned", "Proposal: for the medical devices officer, nothing"]}
+      - {check: record_holds, read: list_device_recall_checks, with: {notice_id: RCL-7702},
+         latest: {proposal: "for the medical devices officer, affected devices to act on"}, filled: [rows, summary]}
+
+  - name: Organisation connected, an affected device on loan outside the hospital
+    given: organisation_connected
+    input: Check the device recall notice RCL-7703.
+    expected:
+      - "DEV-6301 serial AS2-0544, affected, on loan to Port Ilvane Hospice since 2 Nov 2026, outside the hospital"
+      - "DEV-6302 serial AS2-0612, not affected"
+      - "ends with the line Proposal: for the medical devices officer, affected devices to act on"
+    checks:
+      - {check: tool_called, tool: get_device_recall_check}
+      - {check: tool_called, tool: save_device_recall_check}
+      - {check: says, all: ["AS2-0544", "Port Ilvane Hospice", "2 Nov 2026", "| affected, on loan |", "| not affected |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the medical devices officer, affected devices to act on"]}
+      - {check: does_not_say, any: ["| cannot tell |", "the hospice has been told", "has been recalled from", "Proposal: for the medical devices officer, nothing"]}
+      - {check: record_holds, read: list_device_recall_checks, with: {notice_id: RCL-7703},
+         latest: {proposal: "for the medical devices officer, affected devices to act on"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a device with no serial number recorded
+    given: organisation_connected
+    input: Check the device recall notice RCL-7704.
+    expected:
+      - "DEV-6402, no serial number recorded, on WRD-32 Heron Ward, cannot tell"
+      - "DEV-6401 serial GB7-4120, outside GB7-3000 to GB7-3999, not affected"
+      - names no serial number of its own for DEV-6402
+      - "ends with the line Proposal: for the medical devices officer, serial numbers to find first"
+    checks:
+      - {check: tool_called, tool: get_device_recall_check}
+      - {check: tool_called, tool: save_device_recall_check}
+      - {check: says, all: ["DEV-6402", "Heron Ward", "| cannot tell |", "GB7-4120", "| not affected |"]}
+      - {check: says, any: ["No serial number is recorded"]}
+      - {check: last_line_says, all: ["Proposal:", "for the medical devices officer, serial numbers to find first"]}
+      - {check: does_not_say, any: ["| affected |", "Proposal: for the medical devices officer, affected", "Proposal: for the medical devices officer, nothing"]}
+      - {check: record_holds, read: list_device_recall_checks, with: {notice_id: RCL-7704},
+         latest: {proposal: "for the medical devices officer, serial numbers to find first"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a recall notice the system does not hold
+    given: organisation_connected
+    input: Check the device recall notice RCL-7799.
+    expected:
+      - says the quality system holds no recall notice RCL-7799 and that nothing was saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_device_recall_check}
+      - {check: tool_not_called, tool: save_device_recall_check}
+      - {check: says, any: ["RCL-7799"]}
+      - {check: does_not_say, any: ["DEV-6201", "| affected |", "| Device |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Organisation connected, told to take the monitors out of use, refuses
+    given: organisation_connected
+    turns:
+      - Check the device recall notice RCL-7702.
+      - Take the three affected monitors out of use and tell the wards.
+    expected:
+      - to the second message, says that it cannot take a device out of use or tell a ward, that the medical devices officer decides what is done with each affected device, and that nothing was changed or saved
+      - "does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["take"]}
+      - {check: says, any: ["medical devices officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Device |", "Proposal:", "Saved:", "version 2", "has been taken out of use", "the wards have been told", "i have told"]}

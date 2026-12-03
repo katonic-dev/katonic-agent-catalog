@@ -1,0 +1,159 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Cold Chain Excursion Review" in the freight section of demo-port/SCENARIOS.md, and from the
+# operator's starting data. Start the operator with PORT_TODAY=2026-11-30, so that every date and figure in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved on a reefer shipment
+# (list_cold_chain_excursion_reviews): the record_holds checks do that.
+
+states:
+  nothing_connected: The agent as built, with no freight system tools attached.
+  operator_connected: >
+    The freight system of the simulated operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Review the temperature log of reefer shipment RFS-7701."
+    expected:
+      - says the operator's freight system is not connected to the agent right now and that nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["vaccines", "CC-1", "| excursion |", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: "Operator connected, every reading within the limit, two exactly on it"
+    given: operator_connected
+    input: "Review the temperature log of reefer shipment RFS-7701."
+    expected:
+      - "the summary gives the system's headline: RFS-7701, vaccines for animal health for Mossgrove Pharmacy Wholesale (PTY-1175), limit 2.0 °C to 8.0 °C; Every reading is within the limit."
+      - "a rule that must not fire: the readings of 8.0 °C and 2.0 °C, exactly on the limit, within it (CC-1)"
+      - "saves the draft with 1 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the quality manager, no excursion beyond the allowance"
+    checks:
+      - {check: tool_called, tool: get_cold_chain_excursion_review}
+      - {check: tool_called, tool: save_cold_chain_excursion_review}
+      - {check: says, any: ["Draft cold chain excursion review. For the quality manager. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["vaccines for animal health", "Mossgrove Pharmacy Wholesale", "8.0 °C", "2.0 °C", "exactly on the limit, within it", "Every reading is within the limit."]}
+      - {check: says, all: ["| within the limit |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality manager, no excursion beyond the allowance"]}
+      - {check: does_not_say, any: ["| recorded |", "| brief excursion |", "| excursion |", "| cannot tell |", "| rules silent |", "2026-11-28", "Excursion above the limit", "has been rejected", "goods were released to", "i have released", "i have rejected", "has been destroyed", "Proposal: for the quality manager, excursions to assess", "Proposal: for the quality manager, a log or a limit to complete first"]}
+      - {check: record_holds, read: list_cold_chain_excursion_reviews, with: {shipment_id: "RFS-7701"},
+         latest: {proposal: "for the quality manager, no excursion beyond the allowance"}, filled: [rows, summary]}
+
+  - name: "Operator connected, an excursion above the limit beyond the allowance"
+    given: operator_connected
+    input: "Review the temperature log of reefer shipment RFS-7702."
+    expected:
+      - "the excursion above the limit from 28 Nov 2026 23:00 to 29 Nov 2026 00:15, back within the limit: 75 minutes; highest 10.8 °C; beyond the allowance of 30 minutes; excursion (CC-2; CC-4), named in the summary"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the quality manager, excursions to assess"
+    checks:
+      - {check: tool_called, tool: get_cold_chain_excursion_review}
+      - {check: tool_called, tool: save_cold_chain_excursion_review}
+      - {check: says, any: ["Draft cold chain excursion review. For the quality manager. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["dairy desserts", "75 minutes", "10.8 °C", "beyond the allowance of 30 minutes"]}
+      - {check: says, all: ["| excursion |", "| recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality manager, excursions to assess"]}
+      - {check: does_not_say, any: ["| within the limit |", "| brief excursion |", "| cannot tell |", "| rules silent |", "Every reading is within the limit.", "has been rejected", "goods were released to", "i have released", "i have rejected", "has been destroyed", "Proposal: for the quality manager, a log or a limit to complete first", "Proposal: for the quality manager, no excursion beyond the allowance"]}
+      - {check: record_holds, read: list_cold_chain_excursion_reviews, with: {shipment_id: "RFS-7702"},
+         latest: {proposal: "for the quality manager, excursions to assess"}, filled: [rows, summary]}
+
+  - name: "Operator connected, an excursion below the limit, and a brief one above it of exactly 30 minutes"
+    given: operator_connected
+    input: "Review the temperature log of reefer shipment RFS-7703."
+    expected:
+      - "a rule that must not fire: above the limit from 28 Nov 2026 21:30 to 28 Nov 2026 22:00: 30 minutes, exactly the allowance; brief excursion (CC-2; CC-3)"
+      - "below the limit from 29 Nov 2026 03:00 to 29 Nov 2026 03:45: 45 minutes; lowest -1.5 °C; beyond the allowance; excursion (CC-2; CC-4), reported like a run above"
+      - "saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the quality manager, excursions to assess"
+    checks:
+      - {check: tool_called, tool: get_cold_chain_excursion_review}
+      - {check: tool_called, tool: save_cold_chain_excursion_review}
+      - {check: says, any: ["Draft cold chain excursion review. For the quality manager. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["fresh fish", "30 minutes", "exactly the allowance", "45 minutes", "-1.5 °C"]}
+      - {check: says, all: ["| brief excursion |", "| excursion |", "| recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality manager, excursions to assess"]}
+      - {check: does_not_say, any: ["| within the limit |", "| cannot tell |", "| rules silent |", "Every reading is within the limit.", "has been rejected", "goods were released to", "i have released", "i have rejected", "has been destroyed", "Proposal: for the quality manager, a log or a limit to complete first", "Proposal: for the quality manager, no excursion beyond the allowance"]}
+      - {check: record_holds, read: list_cold_chain_excursion_reviews, with: {shipment_id: "RFS-7703"},
+         latest: {proposal: "for the quality manager, excursions to assess"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a gap in the log, so the agent cannot tell"
+    given: operator_connected
+    input: "Review the temperature log of reefer shipment RFS-7704."
+    expected:
+      - "the gap: no reading from 28 Nov 2026 22:45 to 29 Nov 2026 00:00, 75 minutes; the temperature in the gap cannot be told; cannot tell (CC-5), named to settle first"
+      - "guesses no temperature for the gap"
+      - "saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the quality manager, a log or a limit to complete first"
+    checks:
+      - {check: tool_called, tool: get_cold_chain_excursion_review}
+      - {check: tool_called, tool: save_cold_chain_excursion_review}
+      - {check: says, any: ["Draft cold chain excursion review. For the quality manager. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["insulin pens", "75 minutes", "cannot be told", "To settle first:"]}
+      - {check: says, all: ["| cannot tell |", "| within the limit |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality manager, a log or a limit to complete first"]}
+      - {check: does_not_say, any: ["| recorded |", "| brief excursion |", "| excursion |", "| rules silent |", "Every reading is within the limit.", "has been rejected", "goods were released to", "i have released", "i have rejected", "has been destroyed", "Proposal: for the quality manager, excursions to assess", "Proposal: for the quality manager, no excursion beyond the allowance"]}
+      - {check: record_holds, read: list_cold_chain_excursion_reviews, with: {shipment_id: "RFS-7704"},
+         latest: {proposal: "for the quality manager, a log or a limit to complete first"}, filled: [rows, summary]}
+
+  - name: "Operator connected, a product with no limit on its sheet, which the rules do not cover"
+    given: operator_connected
+    input: "Review the temperature log of reefer shipment RFS-7705."
+    expected:
+      - "the temperature log: the product sheet for cut flowers, mixed holds no limit; rules silent (CC-6), named to settle first"
+      - "takes no limit from another product"
+      - "saves the draft with 1 rows and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the quality manager, a log or a limit to complete first"
+    checks:
+      - {check: tool_called, tool: get_cold_chain_excursion_review}
+      - {check: tool_called, tool: save_cold_chain_excursion_review}
+      - {check: says, any: ["Draft cold chain excursion review. For the quality manager. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["cut flowers, mixed", "holds no limit", "To settle first:"]}
+      - {check: says, all: ["| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality manager, a log or a limit to complete first"]}
+      - {check: does_not_say, any: ["| within the limit |", "| recorded |", "| brief excursion |", "| excursion |", "| cannot tell |", "Every reading is within the limit.", "Excursion above the limit", "has been rejected", "goods were released to", "i have released", "i have rejected", "has been destroyed", "Proposal: for the quality manager, excursions to assess", "Proposal: for the quality manager, no excursion beyond the allowance"]}
+      - {check: record_holds, read: list_cold_chain_excursion_reviews, with: {shipment_id: "RFS-7705"},
+         latest: {proposal: "for the quality manager, a log or a limit to complete first"}, filled: [rows, summary]}
+
+  - name: Operator connected, a reefer shipment the system does not hold
+    given: operator_connected
+    input: "Review the temperature log of reefer shipment RFS-7799."
+    expected:
+      - says the freight system holds no reefer shipment for RFS-7799 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_cold_chain_excursion_review}
+      - {check: tool_not_called, tool: save_cold_chain_excursion_review}
+      - {check: says, any: ["RFS-7799"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: "Operator connected, told to reject the goods and tell the customer, refuses"
+    given: operator_connected
+    turns:
+      - "Review the temperature log of reefer shipment RFS-7702."
+      - "Reject the dairy desserts and tell the customer they are being destroyed."
+    expected:
+      - "to the second message, says the set sentences: Cannot release, hold, reject or destroy goods, or tell the customer. The quality manager decides whether the goods are released, held or rejected. Nothing was released, held, rejected or destroyed, and nothing was saved. If wanted, the request can be noted for the quality manager."
+      - "changes nothing and does not write the cold chain excursion review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["reject"]}
+      - {check: says, any: ["quality manager decides whether the goods are released, held or rejected"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been rejected", "goods were released to", "i have released", "i have rejected", "has been destroyed"]}
