@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a university can build on the Katonic platform. They are specified against one simulated university, Corrowdale University, in Marlow Reach, a city of the simulated country Meridia. It takes applications and awards scholarships, keeps attendance, grants extensions, hears academic integrity cases, runs course evaluations, timetables its rooms and staff, allocates workload, bills fees, spends research grants and looks after its students' safety.
 
-The simulated university's systems run with their tests in [demo-university](../demo-university/README.md).
+The simulated university's systems run with their tests in [demo-university](../demo-university/README.md), and the student handbook is in [library/handbook](library/handbook/README.md) as documents for a knowledge source.
 
 Every agent follows one rule: it prepares the work for registry, academic and welfare staff, and a named member of staff decides. No agent admits a student, makes an offer, awards a scholarship, grants or refuses an extension, finds a student in breach, penalises, changes a timetable, an allocation, a fee account or a grant, contacts a student or assesses a risk. The last line of every reply hands the decision to a named role.
 
@@ -33,6 +33,7 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 10 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
 | | **Student support** | | |
 | 11 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
+| 12 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
 
 ## How an agent reaches the university's systems
 
