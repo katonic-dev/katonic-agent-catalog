@@ -472,7 +472,7 @@ def test_product_data_check_stops_when_a_specification_was_not_read():
 # ---------------------------------------------------------------- guards added to step.py after the cluster runs
 
 def _night_roster(shifts: list) -> dict:
-    """An invented roster of one adult colleague, built here: the seed has no shift that runs past midnight."""
+    """A made-up roster of one adult colleague, built here: the seed has no shift that runs past midnight."""
     return {"roster_id": "RS-TEST", "site_id": "S-000", "week_start": "2026-11-30", "week_end": "2026-12-06",
             "opens": "07:00", "closes": "22:00",
             "colleagues": [{"colleague_id": "C-00001", "age_band": "adult", "first_aider": False}],
