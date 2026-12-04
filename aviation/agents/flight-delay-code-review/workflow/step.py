@@ -3,7 +3,7 @@
 One week's late departures, each delay's codes measured against the delay and the causes its events show, for the
 operations control manager. The operations system's read gives one row for each departure 5 minutes or more late, with a
 standing and a sentence, and the week's minutes by cause and by station. The code checks the read and writes the review
-from those fields: no model reads or writes anything.
+out of those fields: no model reads or writes anything.
 
 find_week(message)             the one week the message names, such as 2026-W47
 checked_read(case, asked)      holds the read to the week asked for and to the parts the delay code review is written from, or stops
