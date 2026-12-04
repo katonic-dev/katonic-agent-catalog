@@ -16,3 +16,6 @@ index:
     - area: Data quality and observability
       agents:
         - data-quality-incident-brief
+    - area: Pipelines and transformations
+      agents:
+        - failed-pipeline-run-brief
