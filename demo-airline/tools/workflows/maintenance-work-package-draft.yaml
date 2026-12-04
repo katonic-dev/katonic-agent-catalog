@@ -1,0 +1,47 @@
+# The steps of the Maintenance Work Package Draft workflow, for tools/make_workflow_files.py, which writes from them and from
+# aviation/agents/maintenance-work-package-draft/workflow/step.py the Code step files. The README of that workflow/ folder gives the same
+# steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Maintenance Work Package Draft
+connection: engineering
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_planned_check
+    kind: code
+    title: Find the planned check
+    file: code-step-1-find-the-planned-check.py.txt
+    does: the one planned check the message names
+    runs: [find_planned_check]
+    tail: |
+      # The message reaches the step as $trigger.message, with the form's field after it.
+      message = r'''$trigger.message'''
+      print(find_planned_check(message), end="")
+  - id: n_get_work_package_draft
+    kind: tool
+    title: Read the check's work package lines
+    args: {check_id: $n_find_planned_check.result}
+  - id: n_build_the_work_package
+    kind: code
+    title: Build the work package
+    file: code-step-2-build-the-work-package.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_work_package_draft}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_planned_check.result"))), end="")
+  - id: n_save_work_package
+    kind: tool
+    title: Save the draft
+    args: {check_id: $n_build_the_work_package.json.check_id, rows: $n_build_the_work_package.json.rows,
+           proposal: $n_build_the_work_package.json.proposal, summary: $n_build_the_work_package.json.summary,
+           drafted_by: $n_build_the_work_package.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_work_package_draft}}
+      saved = {{n_save_work_package}}
+      print(render_reply(case, saved), end="")

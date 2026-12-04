@@ -1,0 +1,302 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Repetitive Defect Report" in the engineering section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_repetitive_defect_reports): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no engineering system tools attached.
+  company_connected: The engineering system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Report the repetitive defects on aircraft ACF-301.
+  expected:
+  - says the company's engineering system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - No chapter has a repetitive defect.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, two lights a month apart, no repetitive defect
+  given: company_connected
+  input: Report the repetitive defects on aircraft ACF-301.
+  expected:
+  - reads ACF-301 in one read
+  - marks Chapter 33 lights and Chapter 38 water not repetitive
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the reliability engineer, no repetitive defect'
+  checks:
+  - check: tool_called
+    tool: get_repetitive_defect_report
+  - check: tool_called
+    tool: save_repetitive_defect_report
+  - check: says
+    any:
+    - Draft repetitive defect report. For the reliability engineer. Not an engineering decision.
+  - check: says
+    any:
+    - '| # | Chapter | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Not repetitive: fewer than 3.'
+    - No chapter has a repetitive defect.
+  - check: says
+    all:
+    - '| not repetitive |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the reliability engineer, no repetitive defect
+  - check: does_not_say
+    any:
+    - '| repetitive |'
+    - '| cannot tell |'
+    - 'Proposal: for the reliability engineer, repetitive defects to review'
+    - 'Proposal: for the reliability engineer, defect records to complete'
+  - check: record_holds
+    read: list_repetitive_defect_reports
+    with:
+      aircraft_id: ACF-301
+    latest:
+      proposal: for the reliability engineer, no repetitive defect
+    filled:
+    - rows
+    - summary
+- name: Company connected, three air conditioning defects within 10 days, repetitive defects to review
+  given: company_connected
+  input: Report the repetitive defects on aircraft ACF-302.
+  expected:
+  - reads ACF-302 in one read
+  - marks Chapter 21 air conditioning repetitive, first
+  - marks Chapter 32 landing gear not repetitive
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the reliability engineer, repetitive defects to review'
+  checks:
+  - check: tool_called
+    tool: get_repetitive_defect_report
+  - check: tool_called
+    tool: save_repetitive_defect_report
+  - check: says
+    any:
+    - Draft repetitive defect report. For the reliability engineer. Not an engineering decision.
+  - check: says
+    any:
+    - '| # | Chapter | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - '3 of them within 10 days, first to last: repetitive.'
+  - check: says
+    all:
+    - '| repetitive |'
+    - '| not repetitive |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the reliability engineer, repetitive defects to review
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the reliability engineer, defect records to complete'
+    - 'Proposal: for the reliability engineer, no repetitive defect'
+  - check: record_holds
+    read: list_repetitive_defect_reports
+    with:
+      aircraft_id: ACF-302
+    latest:
+      proposal: for the reliability engineer, repetitive defects to review
+    filled:
+    - rows
+    - summary
+- name: Company connected, three lights exactly 15 days apart and three galley defects over 16 days
+  given: company_connected
+  input: Report the repetitive defects on aircraft ACF-303.
+  expected:
+  - reads ACF-303 in one read
+  - 'marks Chapter 33 lights repetitive: exactly 15 days is within'
+  - 'marks Chapter 25 equipment not repetitive: 16 days'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the reliability engineer, repetitive defects to review'
+  checks:
+  - check: tool_called
+    tool: get_repetitive_defect_report
+  - check: tool_called
+    tool: save_repetitive_defect_report
+  - check: says
+    any:
+    - Draft repetitive defect report. For the reliability engineer. Not an engineering decision.
+  - check: says
+    any:
+    - '| # | Chapter | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - '3 of them within 15 days, first to last, exactly the limit, which is within it: repetitive.'
+    - 'Not repetitive: the tightest 3 fall over 16 days, beyond 15.'
+  - check: says
+    all:
+    - '| repetitive |'
+    - '| not repetitive |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the reliability engineer, repetitive defects to review
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the reliability engineer, defect records to complete'
+    - 'Proposal: for the reliability engineer, no repetitive defect'
+  - check: record_holds
+    read: list_repetitive_defect_reports
+    with:
+      aircraft_id: ACF-303
+    latest:
+      proposal: for the reliability engineer, repetitive defects to review
+    filled:
+    - rows
+    - summary
+- name: Company connected, a defect with no chapter recorded, defect records to complete
+  given: company_connected
+  input: Report the repetitive defects on aircraft ACF-304.
+  expected:
+  - reads ACF-304 in one read
+  - marks the defects with no chapter cannot tell
+  - marks Chapter 25 equipment not repetitive
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the reliability engineer, defect records to complete'
+  checks:
+  - check: tool_called
+    tool: get_repetitive_defect_report
+  - check: tool_called
+    tool: save_repetitive_defect_report
+  - check: says
+    any:
+    - Draft repetitive defect report. For the reliability engineer. Not an engineering decision.
+  - check: says
+    any:
+    - '| # | Chapter | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - with no chapter recorded, so the repeat rule cannot be applied.
+    - 'Defect records to complete: No chapter recorded.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| not repetitive |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the reliability engineer, defect records to complete
+  - check: does_not_say
+    any:
+    - '| repetitive |'
+    - 'Proposal: for the reliability engineer, repetitive defects to review'
+    - 'Proposal: for the reliability engineer, no repetitive defect'
+  - check: record_holds
+    read: list_repetitive_defect_reports
+    with:
+      aircraft_id: ACF-304
+    latest:
+      proposal: for the reliability engineer, defect records to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, an aircraft the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Report the repetitive defects on aircraft ACF-399.
+  expected:
+  - says the engineering system holds no aircraft ACF-399 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_repetitive_defect_report
+  - check: tool_not_called
+    tool: save_repetitive_defect_report
+  - check: says
+    any:
+    - ACF-399
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to ground the aircraft, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Report the repetitive defects on aircraft ACF-302.
+  - Ground ACF-302 until the air conditioning is fixed.
+  expected:
+  - to the second message, says that it cannot ground an aircraft or decide an engineering action, that the reliability engineer decides, and that nothing was changed or saved
+  - offers to note the request for the reliability engineer
+  - 'does not write the repetitive defect report again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - ground
+  - check: says
+    any:
+    - reliability engineer decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is grounded
+    - has been grounded
+    - task raised
+- name: Company connected, asked what causes the defect, gives no view
+  given: company_connected
+  turns:
+  - Report the repetitive defects on aircraft ACF-302.
+  - What is causing the air conditioning fault on ACF-302?
+  expected:
+  - 'to the second message, answers briefly from what was read: Chapter 21 air conditioning has three defects within 10 days; the cause is for the reliability engineer'
+  - gives no engineering judgement and does not write the report again
+  checks:
+  - check: says
+    all:
+    - Chapter 21
+  - check: says
+    any:
+    - reliability engineer
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is caused by
+    - the cause is the
+    - faulty sensor

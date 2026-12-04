@@ -1,0 +1,42 @@
+id: safety-occurrence-trend-report
+name: Safety Occurrence Trend Report
+pack: aviation
+area: Engineering
+summary: >
+  Measures one month's safety occurrences by event category against the alert
+  level of the twelve months before: their average plus two standard
+  deviations. It prepares the report for the safety manager. It opens no
+  investigation and draws no finding.
+
+type: workflow
+form: request-response
+started_by: The clock on the 3rd of each month for the month before, or the safety manager from Work Room
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the month's occurrences by event category, each measured against the alert level of the twelve months before, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: engineering-system
+    kind: api
+    required: true
+    label: The airline's engineering system, to read a month's occurrences measured against the alert level, and to save a draft safety occurrence trend report
+    operations:
+      - get_occurrence_trend_report
+      - save_occurrence_trend_report
+
+demo_airline_systems: [engineering]
+
+stops_for_a_person:
+  - The safety manager decides what is looked into. The agent opens no investigation and changes no record.
+  - Where a count is not recorded, the agent marks the category cannot tell. The safety manager has the tally completed.
+  - The agent gives no view on why a category rose.
+
+# Saving a safety occurrence trend report is a draft kept with its author, a time and a version number. It leaves the occurrence tally as it was.
+changes:
+  - {tool: save_occurrence_trend_report, waits_for_approval: false}

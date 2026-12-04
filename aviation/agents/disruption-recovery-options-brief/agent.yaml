@@ -1,0 +1,43 @@
+id: disruption-recovery-options-brief
+name: Disruption Recovery Options Brief
+pack: aviation
+area: Operations
+summary: >
+  Lays out one disrupted flight's three recovery options, delay until the
+  aircraft is back, swap to the spare aircraft, and cancel and rebook, each
+  measured against the curfews, the crew's duty, the spare's seats and hold,
+  and the seats free on later flights. It prepares the brief for the
+  operations control manager. It chooses no option.
+
+type: workflow
+form: request-response
+started_by: The operations control manager asking for one disrupted flight, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the flight with its recovery case and the three options measured against the records, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The airline's operations system, to read a disrupted flight's recovery options measured, and to save a draft recovery options brief
+    operations:
+      - get_recovery_options
+      - save_recovery_options_brief
+
+demo_airline_systems: [operations]
+
+stops_for_a_person:
+  - The operations control manager chooses the recovery. The agent chooses no option, moves no flight and changes no record.
+  - Where an option rests on a figure not recorded, the agent marks it cannot tell. The operations control manager has the figure found.
+  - The agent ranks no option and gives no view on which is best.
+
+# Saving a recovery options brief is a draft kept with its author, a time and a version number. It leaves the flight and its recovery case as they were.
+changes:
+  - {tool: save_recovery_options_brief, waits_for_approval: false}

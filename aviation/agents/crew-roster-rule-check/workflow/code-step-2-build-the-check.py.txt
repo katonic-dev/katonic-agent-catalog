@@ -1,0 +1,127 @@
+# Crew Roster Rule Check, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+DEFAULT = "next"
+AUTHOR = "Crew Roster Rule Check (workflow form)"
+NOTHING = "Nothing was saved."
+MARKS = ("within limits", "at the limit", "over a limit", "cannot tell")
+RULES = ((("over a limit",), (), "for the crew planning manager, planned duties over a limit to change"), (("cannot tell",), (), "for the crew planning manager, planned duties to complete"), (("at the limit",), (), "for the crew planning manager, crew planned at a limit"))
+OTHERWISE = "for the crew planning manager, every crew member within limits"
+OPEN_MARKS = ("over a limit", "at the limit", "cannot tell")
+SETTLE_MARKS = ("cannot tell",)
+READ_KEYS = ("month",)
+WORKED_KEYS = ("day_of_the_review", "headline", "detail", "rows", "standing_by_item")
+ROW_KEYS = ("item", "standing", "sentence", "source", "facts")
+EVERY_ONE = "Every crew member is planned within limits."
+DECIDES = "The crew planning manager decides what is changed on the roster and when it is published, and nothing is changed on the strength of this check."
+SETTLE = "Planned duties to complete"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _rows(case):
+    return case["added_by_the_system"]["rows"]
+
+
+def _agrees(case):
+    """A row's mark must follow from its facts and the limits the read gives: over a limit when the longest planned
+    duty or the planned flight time is above its limit or the shortest rest is below it, cannot tell when a planned duty
+    has no end, at the limit when a value is exactly on its limit, and within limits otherwise."""
+    limits = {x["id"]: x["limit_minutes"] for x in case["added_by_the_system"].get("limits", [])}
+    faults = []
+    for r in _rows(case):
+        f = r["facts"] if isinstance(r.get("facts"), dict) else {}
+        duty, rest, flown = f.get("longest_duty_minutes"), f.get("shortest_rest_minutes"), f.get("flight_minutes")
+        if not limits or duty is None or flown is None:
+            faults.append("the facts of %s do not hold its planned duties" % r["item"])
+            continue
+        over = duty > limits["DL-1"] or flown > limits["DL-3"] or (rest is not None and rest < limits["DL-2"])
+        at = duty == limits["DL-1"] or flown == limits["DL-3"] or rest == limits["DL-2"]
+        want = ("over a limit" if over else "cannot tell" if f.get("duties_without_end") else "at the limit" if at
+                else "within limits")
+        if r["standing"] != want:
+            faults.append("the mark of %s does not agree with its planned duties" % r["item"])
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The read, held to the month asked for and to the parts the roster rule check is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_system"), dict):
+        raise SystemExit("The read did not come back as one month's draft roster with every crew member's planned duties measured. %s" % NOTHING)
+    if asked and asked != DEFAULT and case["id"] != asked:
+        raise SystemExit("The message names %s and the read is of %s. %s" % (asked, case["id"], NOTHING))
+    worked = case["added_by_the_system"]
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the roster rule check is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    if not isinstance(_rows(case), list) or not _rows(case):
+        faults.append("it holds no row")
+    else:
+        for r in _rows(case):
+            lacks = [k for k in ROW_KEYS if k not in r] if isinstance(r, dict) else list(ROW_KEYS)
+            if lacks:
+                faults.append("a row lacks %s" % ", ".join(lacks))
+            elif r["standing"] not in MARKS:
+                faults.append('%s has the standing "%s", which is not one of: %s' % (r["item"], r["standing"], ", ".join(MARKS)))
+            elif not _plain(r["sentence"]) or not _plain(r["item"]):
+                faults.append("a row has no item or no sentence")
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    items = [r["item"] for r in _rows(case)]
+    if len(items) != len(set(items)):
+        faults.append("an item is given twice")
+    if worked["standing_by_item"] != {r["item"]: r["standing"] for r in _rows(case)}:
+        faults.append("the standings by item are not the standings of the rows")
+    faults += _agrees(case)
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    return case
+
+
+def _proposal(case):
+    """The first rule of the instructions that holds, from the marks. Otherwise the last."""
+    for marks, items, proposal in RULES:
+        if any(r["standing"] in marks and (not items or r["item"].split(" ")[0] in items) for r in _rows(case)):
+            return proposal
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each crew member, in the order the system gives them. The item is the system's, what the records show is
+    the system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "source": _plain(r["source"]) or "-",
+             "mark": r["standing"]} for r in _rows(case)]
+
+
+def summary_lines(case):
+    """At most four lines; the Saved line comes after them and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_system"]
+    lines = [worked["headline"], worked["detail"]]
+    said = ["%s, %s: %s" % (r["item"], r["standing"], _plain(r["sentence"])) for r in _rows(case) if r["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else EVERY_ONE)
+    settle = [r["item"] for r in _rows(case) if r["standing"] in SETTLE_MARKS]
+    lines.append(DECIDES + (" %s: %s." % (SETTLE, "; ".join(settle)) if settle else ""))
+    return [_plain(line) for line in lines if _plain(line)]
+
+
+def save_body(case):
+    """The fields of save_roster_rule_check, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"month": case["id"], "rows": table_rows(case), "proposal": _proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_roster_rule_check}}
+print(json.dumps(save_body(checked_read(case, "$n_find_month.result"))), end="")

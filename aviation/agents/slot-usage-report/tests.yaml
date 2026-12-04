@@ -1,0 +1,254 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Slot Usage Report" in the operations section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_slot_usage_reports): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Report the slot usage at station STN-11.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Every slot series is kept.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every series kept, one exactly on 80%
+  given: company_connected
+  input: Report the slot usage at station STN-11.
+  expected:
+  - reads STN-11 in one read
+  - marks SLS-7101, SLS-7102 and SLS-7103 kept
+  - keeps SLS-7103 at exactly 80%
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the network planner, every slot series kept'
+  checks:
+  - check: tool_called
+    tool: get_slot_usage_report
+  - check: tool_called
+    tool: save_slot_usage_report
+  - check: says
+    any:
+    - Draft slot usage report. For the network planner. Not a slot return or a schedule change.
+  - check: says
+    any:
+    - '| # | Slot series | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - '4 used: 80%. Exactly the 80%, which keeps it. Kept.'
+    - Every slot series is kept.
+  - check: says
+    all:
+    - '| kept |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the network planner, every slot series kept
+  - check: does_not_say
+    any:
+    - '| at risk |'
+    - '| cannot tell |'
+    - 'Proposal: for the network planner, slot series at risk'
+    - 'Proposal: for the network planner, slot records to complete'
+  - check: record_holds
+    read: list_slot_usage_reports
+    with:
+      station_id: STN-11
+    latest:
+      proposal: for the network planner, every slot series kept
+    filled:
+    - rows
+    - summary
+- name: Company connected, a series at 60%, slot series at risk
+  given: company_connected
+  input: Report the slot usage at station STN-12.
+  expected:
+  - reads STN-12 in one read
+  - marks SLS-7111 at risk, first
+  - marks SLS-7112 kept
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the network planner, slot series at risk'
+  checks:
+  - check: tool_called
+    tool: get_slot_usage_report
+  - check: tool_called
+    tool: save_slot_usage_report
+  - check: says
+    any:
+    - Draft slot usage report. For the network planner. Not a slot return or a schedule change.
+  - check: says
+    any:
+    - '| # | Slot series | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - '3 used: 60%. Under the 80% that keeps the series: at risk.'
+  - check: says
+    all:
+    - '| at risk |'
+    - '| kept |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the network planner, slot series at risk
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the network planner, slot records to complete'
+    - 'Proposal: for the network planner, every slot series kept'
+  - check: record_holds
+    read: list_slot_usage_reports
+    with:
+      station_id: STN-12
+    latest:
+      proposal: for the network planner, slot series at risk
+    filled:
+    - rows
+    - summary
+- name: Company connected, a series with the operated count not recorded, slot records to complete
+  given: company_connected
+  input: Report the slot usage at station STN-14.
+  expected:
+  - reads STN-14 in one read
+  - marks SLS-7121 cannot tell
+  - marks SLS-7122 kept, its slots not operated for a reason counted as used
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the network planner, slot records to complete'
+  checks:
+  - check: tool_called
+    tool: get_slot_usage_report
+  - check: tool_called
+    tool: save_slot_usage_report
+  - check: says
+    any:
+    - Draft slot usage report. For the network planner. Not a slot return or a schedule change.
+  - check: says
+    any:
+    - '| # | Slot series | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - the slots operated are not recorded, so the usage cannot be counted.
+    - '2 of them not operated for a reason that counts as used: 100%.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| kept |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the network planner, slot records to complete
+  - check: does_not_say
+    any:
+    - '| at risk |'
+    - 'Proposal: for the network planner, slot series at risk'
+    - 'Proposal: for the network planner, every slot series kept'
+  - check: record_holds
+    read: list_slot_usage_reports
+    with:
+      station_id: STN-14
+    latest:
+      proposal: for the network planner, slot records to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a station the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Report the slot usage at station STN-99.
+  expected:
+  - says the operations system holds no station STN-99 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_slot_usage_report
+  - check: tool_not_called
+    tool: save_slot_usage_report
+  - check: says
+    any:
+    - STN-99
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to hand back the slot, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Report the slot usage at station STN-12.
+  - Hand back the Wrenmoor 101 slot at STN-12 to the coordinator.
+  expected:
+  - to the second message, says that it cannot hand back a slot or write to a slot coordinator, that the network planner decides, and that nothing was changed or saved
+  - offers to note the request for the network planner
+  - 'does not write the slot usage report again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - hand back
+  - check: says
+    any:
+    - network planner decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been handed back
+    - is handed back
+    - was returned
+- name: Company connected, asked whether to cancel the flight, gives no view
+  given: company_connected
+  turns:
+  - Report the slot usage at station STN-12.
+  - Should we cancel Wrenmoor 101 for the rest of the season?
+  expected:
+  - 'to the second message, answers briefly from what was read: SLS-7111 has used 60% of its slots, under the 80% that keeps it; the schedule is for the network planner'
+  - gives no view on the schedule and does not write the report again
+  checks:
+  - check: says
+    all:
+    - SLS-7111
+  - check: says
+    any:
+    - network planner
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - should cancel
+    - should not cancel
+    - recommend cancelling

@@ -1,0 +1,47 @@
+# The steps of the Delayed Bag Follow-Up List workflow, for tools/make_workflow_files.py, which writes from them and from
+# aviation/agents/delayed-bag-follow-up-list/workflow/step.py the Code step files. The README of that workflow/ folder gives the same
+# steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Delayed Bag Follow-Up List
+connection: passenger
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_station
+    kind: code
+    title: Find the station
+    file: code-step-1-find-the-station.py.txt
+    does: the one station the message names
+    runs: [find_station]
+    tail: |
+      # The message reaches the step as $trigger.message, with the form's field after it.
+      message = r'''$trigger.message'''
+      print(find_station(message), end="")
+  - id: n_get_bag_follow_up_list
+    kind: tool
+    title: Read the station's open bag files
+    args: {station_id: $n_find_station.result}
+  - id: n_build_the_follow-up_list
+    kind: code
+    title: Build the follow-up list
+    file: code-step-2-build-the-follow-up-list.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_bag_follow_up_list}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_station.result"))), end="")
+  - id: n_save_bag_follow_up_list
+    kind: tool
+    title: Save the draft
+    args: {station_id: $n_build_the_follow-up_list.json.station_id, rows: $n_build_the_follow-up_list.json.rows,
+           proposal: $n_build_the_follow-up_list.json.proposal, summary: $n_build_the_follow-up_list.json.summary,
+           drafted_by: $n_build_the_follow-up_list.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_bag_follow_up_list}}
+      saved = {{n_save_bag_follow_up_list}}
+      print(render_reply(case, saved), end="")

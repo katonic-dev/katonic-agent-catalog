@@ -1,0 +1,34 @@
+# Flight Delay Code Review, Code step 1: the one week the message names. The same text as find_week in step.py.
+import re
+
+PATTERN = r"(?i)\b(20\d\d)-W(0[1-9]|[1-4]\d|5[0-3])\b"
+DEFAULT = "last"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_week(message):
+    """The one week the message names, as YYYY-Www, wherever it stands: alone (2026-W47), in a sentence, after the
+    form's field id (week: 2026-W47 or week 2026-W47), in the form as JSON ({"week": "2026-W47"}), or with the
+    field again after it. A week given twice counts once. With no week, as when the clock starts the run with the field
+    empty, it gives "last": the system reads that as the week before the company's week, and the read names the week it read. Two
+    different weeks stop the run before any read."""
+    found = []
+    for year, week in re.findall(PATTERN, str(message or "")):
+        period = "%s-W%s" % (year, week)
+        if period not in found:
+            found.append(period)
+    if not found:
+        return DEFAULT
+    if len(found) > 1:
+        raise SystemExit("The message must name one week, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_week(message), end="")

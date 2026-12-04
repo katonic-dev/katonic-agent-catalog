@@ -1,0 +1,43 @@
+id: fuel-uplift-reconciliation
+name: Fuel Uplift Reconciliation
+pack: aviation
+area: Operations
+summary: >
+  Reconciles one day's fuel uplifts across the litres the flight plan asked
+  for, the litres the fuel receipt shows uplifted and the litres the supplier
+  invoiced: the invoice within 1% of the receipt and the uplift within 5% of
+  the plan. It prepares the reconciliation for the fuel manager. It queries no
+  invoice and approves no payment.
+
+type: workflow
+form: request-response
+started_by: The clock each morning for the day before, or the fuel manager from Work Room
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the day's fuel uplifts, each reconciled across the litres planned, uplifted and invoiced, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The airline's operations system, to read a day's fuel uplifts reconciled, and to save a draft fuel uplift reconciliation
+    operations:
+      - get_fuel_uplift_reconciliation
+      - save_fuel_uplift_reconciliation
+
+demo_airline_systems: [operations]
+
+stops_for_a_person:
+  - The fuel manager decides which invoice is queried. The agent queries no invoice, approves no payment and changes no record.
+  - Where a receipt or an invoice is not on file, the agent marks the uplift cannot tell. The fuel manager has the record completed.
+  - The agent gives no view on why fuel differed from the plan: that is for the fuel manager and the crews.
+
+# Saving a fuel uplift reconciliation is a draft kept with its author, a time and a version number. It leaves the fuel uplifts and invoices as they were.
+changes:
+  - {tool: save_fuel_uplift_reconciliation, waits_for_approval: false}

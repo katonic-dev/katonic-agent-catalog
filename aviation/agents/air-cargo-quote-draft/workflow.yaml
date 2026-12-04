@@ -1,0 +1,30 @@
+# The workflow of this agent, so that the cargo sales agent starts it from Work Room, Automations when a forwarder's
+# enquiry arrives. It is built once, as the steps of workflow/ (see workflow/README.md): a Code step finds the enquiry,
+# a Tool step reads it with what a quote is worked out from, a Code step builds the question, a model step copies from
+# the enquiry's sentences what the forwarder asks for, a Code step holds that answer to the text and works out the quote
+# and the space on each flight, a Tool step saves the draft and a last Code step writes the reply. No model writes the
+# reply or a figure.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Air Cargo Quote Draft
+agent: air-cargo-quote-draft
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run works one forwarder's cargo enquiry into a draft quote with the flights that have space, saves it as a draft and returns it for the cargo sales agent.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # the cargo sales agent starts it from Work Room, Automations with the form
+  event: null                # the operations system sends no event when an enquiry arrives
+  schedule: null
+form:
+  - {id: enquiry_id, label: Cargo enquiry, kind: text, required: true, example: CQE-0000}
+message: "Draft a quote for cargo enquiry {{enquiry_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+result_goes_to: Work Room, Automations, where the cargo sales agent reads it
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CQE-5301, CQE-5302, CQE-5303). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the drafts (list_cargo_quote_drafts), and the enquiry is as it was (get_cargo_quote_inputs gives the same text, tariff and flights).
+  - Started once with CQE-5399. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Record the model step's answer on each run. An answer that code refuses stops the run at step 6 with the reason, and nothing is saved; record each such stop.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads the id in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.

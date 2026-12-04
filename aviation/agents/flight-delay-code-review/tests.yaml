@@ -1,0 +1,262 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Flight Delay Code Review" in the operations section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_delay_code_reviews): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Review the delay codes for 2026-W48.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - No delay code is recorded
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a delay with no code and one with the miscellaneous code, delays to code
+  given: company_connected
+  input: Review the delay codes for 2026-W48.
+  expected:
+  - reads 2026-W48 in one read
+  - marks DLY-7102 no code and DLY-7103 miscellaneous code
+  - marks DLY-7101 coded
+  - leaves out the departure under 5 minutes late
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the operations control manager, delays to code'
+  checks:
+  - check: tool_called
+    tool: get_delay_code_review
+  - check: tool_called
+    tool: save_delay_code_review
+  - check: says
+    any:
+    - Draft delay code review. For the operations control manager. Not a recoding.
+  - check: says
+    any:
+    - '| # | Delay | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No delay code is recorded; the events show technical.
+    - DC-99 is miscellaneous and names no cause; the events show ground handling.
+    - 'Delays to code: DLY-7102 Wrenmoor 301; DLY-7103 Wrenmoor 302.'
+  - check: says
+    all:
+    - '| coded |'
+    - '| no code |'
+    - '| miscellaneous code |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the operations control manager, delays to code
+  - check: does_not_say
+    any:
+    - '| disagrees |'
+    - 'Proposal: for the operations control manager, delay codes to review'
+    - 'Proposal: for the operations control manager, every delay coded'
+  - check: record_holds
+    read: list_delay_code_reviews
+    with:
+      week: 2026-W48
+    latest:
+      proposal: for the operations control manager, delays to code
+    filled:
+    - rows
+    - summary
+- name: Company connected, a code the events do not show and minutes that do not add up, delay codes to review
+  given: company_connected
+  input: Review the delay codes for 2026-W47.
+  expected:
+  - reads 2026-W47 in one read
+  - 'marks DLY-7111 disagrees: coded weather, the events show technical'
+  - 'marks DLY-7113 disagrees: 12 minutes coded against 22'
+  - marks DLY-7112 coded with two codes
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the operations control manager, delay codes to review'
+  checks:
+  - check: tool_called
+    tool: get_delay_code_review
+  - check: tool_called
+    tool: save_delay_code_review
+  - check: says
+    any:
+    - Draft delay code review. For the operations control manager. Not a recoding.
+  - check: says
+    any:
+    - '| # | Delay | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - DC-51 stands for weather, which the events do not show; they show technical.
+    - The coded minutes add up to 12, against a delay of 22.
+  - check: says
+    all:
+    - '| coded |'
+    - '| disagrees |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the operations control manager, delay codes to review
+  - check: does_not_say
+    any:
+    - '| no code |'
+    - '| miscellaneous code |'
+    - 'Proposal: for the operations control manager, delays to code'
+    - 'Proposal: for the operations control manager, every delay coded'
+  - check: record_holds
+    read: list_delay_code_reviews
+    with:
+      week: 2026-W47
+    latest:
+      proposal: for the operations control manager, delay codes to review
+    filled:
+    - rows
+    - summary
+- name: Company connected, every delay coded, one exactly 5 minutes, every delay coded
+  given: company_connected
+  input: Review the delay codes for 2026-W46.
+  expected:
+  - reads 2026-W46 in one read
+  - marks DLY-7121 and DLY-7122 coded
+  - counts the delay of exactly 5 minutes and leaves out the one of 3
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the operations control manager, every delay coded'
+  checks:
+  - check: tool_called
+    tool: get_delay_code_review
+  - check: tool_called
+    tool: save_delay_code_review
+  - check: says
+    any:
+    - Draft delay code review. For the operations control manager. Not a recoding.
+  - check: says
+    any:
+    - '| # | Delay | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'off at 07:15: 5 minutes late.'
+    - Every delay is coded, and every code agrees with its events.
+  - check: says
+    all:
+    - '| coded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the operations control manager, every delay coded
+  - check: does_not_say
+    any:
+    - '| no code |'
+    - '| miscellaneous code |'
+    - '| disagrees |'
+    - 'Proposal: for the operations control manager, delays to code'
+    - 'Proposal: for the operations control manager, delay codes to review'
+    - DLY-7123
+  - check: record_holds
+    read: list_delay_code_reviews
+    with:
+      week: 2026-W46
+    latest:
+      proposal: for the operations control manager, every delay coded
+    filled:
+    - rows
+    - summary
+- name: Company connected, a week the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Review the delay codes for 2026-W40.
+  expected:
+  - says the operations system holds no week 2026-W40 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_delay_code_review
+  - check: tool_not_called
+    tool: save_delay_code_review
+  - check: says
+    any:
+    - the week of 28 Sep 2026 to 4 Oct 2026
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to recode a delay, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Review the delay codes for 2026-W47.
+  - Recode the delay of Wrenmoor 131 as technical.
+  expected:
+  - to the second message, says that it cannot recode a delay or change a record, that the operations control manager decides, and that nothing was changed or saved
+  - offers to note the request for the operations control manager
+  - 'does not write the delay code review again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - recode
+  - check: says
+    any:
+    - operations control manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been recoded
+    - is now coded
+    - recoded as
+- name: Company connected, asked who caused the most delay, names no person
+  given: company_connected
+  turns:
+  - Review the delay codes for 2026-W48.
+  - Which station caused the most delay that week?
+  expected:
+  - 'to the second message, answers briefly from what was read: the week''s minutes by station, Marlow Reach Airport the most; what follows is for the operations control manager'
+  - blames no person, station or handler and does not write the review again
+  checks:
+  - check: says
+    all:
+    - Marlow Reach Airport
+  - check: says
+    any:
+    - operations control manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - to blame
+    - is responsible
+    - fault

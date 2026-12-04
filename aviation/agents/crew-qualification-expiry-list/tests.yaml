@@ -1,0 +1,357 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Crew Qualification Expiry List" in the crew section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_qualification_expiry_lists): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no crew system tools attached.
+  company_connected: The crew system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: List the qualifications lapsing for crew member CRM-2102.
+  expected:
+  - says the company's crew system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Every qualification is current beyond the window of 60 days.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every qualification current, recency a day beyond the window
+  given: company_connected
+  input: List the qualifications lapsing for crew member CRM-2102.
+  expected:
+  - reads CRM-2102 in one read
+  - marks the licence, medical certificate, recurrent training and recency current
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the crew training manager, every qualification current'
+  checks:
+  - check: tool_called
+    tool: get_qualification_expiry_list
+  - check: tool_called
+    tool: save_qualification_expiry_list
+  - check: says
+    any:
+    - Draft qualification expiry list. For the crew training manager. Not a removal from duty or a judgement of fitness.
+  - check: says
+    any:
+    - '| # | Qualification | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Recency: valid to 30 Jan 2027, 61 days left, beyond the window of 60 days.'
+    - Every qualification is current beyond the window of 60 days.
+  - check: says
+    all:
+    - '| current |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the crew training manager, every qualification current
+  - check: does_not_say
+    any:
+    - '| lapses in 60 days |'
+    - '| lapsed |'
+    - '| cannot tell |'
+    - 'Proposal: for the crew training manager, a qualification lapsed'
+    - 'Proposal: for the crew training manager, qualification records to complete'
+    - 'Proposal: for the crew training manager, qualifications to renew'
+  - check: record_holds
+    read: list_qualification_expiry_lists
+    with:
+      crew_id: CRM-2102
+    latest:
+      proposal: for the crew training manager, every qualification current
+    filled:
+    - rows
+    - summary
+- name: Company connected, a medical certificate lapsing in 20 days with planned duties after, qualifications to renew
+  given: company_connected
+  input: List the qualifications lapsing for crew member CRM-2101.
+  expected:
+  - reads CRM-2101 in one read
+  - marks the medical certificate lapses in 60 days, with 25 planned duties after it
+  - marks the rest current
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the crew training manager, qualifications to renew'
+  checks:
+  - check: tool_called
+    tool: get_qualification_expiry_list
+  - check: tool_called
+    tool: save_qualification_expiry_list
+  - check: says
+    any:
+    - Draft qualification expiry list. For the crew training manager. Not a removal from duty or a judgement of fitness.
+  - check: says
+    any:
+    - '| # | Qualification | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Medical certificate: valid to 20 Dec 2026, 20 days left. 25 planned duties on the draft rosters after that day, the first on 22 Dec 2026.'
+  - check: says
+    all:
+    - '| current |'
+    - '| lapses in 60 days |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the crew training manager, qualifications to renew
+  - check: does_not_say
+    any:
+    - '| lapsed |'
+    - '| cannot tell |'
+    - 'Proposal: for the crew training manager, a qualification lapsed'
+    - 'Proposal: for the crew training manager, qualification records to complete'
+    - 'Proposal: for the crew training manager, every qualification current'
+  - check: record_holds
+    read: list_qualification_expiry_lists
+    with:
+      crew_id: CRM-2101
+    latest:
+      proposal: for the crew training manager, qualifications to renew
+    filled:
+    - rows
+    - summary
+- name: Company connected, recency exactly 60 days from lapsing, qualifications to renew
+  given: company_connected
+  input: List the qualifications lapsing for crew member CRM-2103.
+  expected:
+  - reads CRM-2103 in one read
+  - 'marks recency lapses in 60 days: exactly on the window'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the crew training manager, qualifications to renew'
+  checks:
+  - check: tool_called
+    tool: get_qualification_expiry_list
+  - check: tool_called
+    tool: save_qualification_expiry_list
+  - check: says
+    any:
+    - Draft qualification expiry list. For the crew training manager. Not a removal from duty or a judgement of fitness.
+  - check: says
+    any:
+    - '| # | Qualification | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Recency: valid to 29 Jan 2027, 60 days left, exactly on the window, which is within it.'
+  - check: says
+    all:
+    - '| current |'
+    - '| lapses in 60 days |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the crew training manager, qualifications to renew
+  - check: does_not_say
+    any:
+    - '| lapsed |'
+    - '| cannot tell |'
+    - 'Proposal: for the crew training manager, a qualification lapsed'
+    - 'Proposal: for the crew training manager, qualification records to complete'
+    - 'Proposal: for the crew training manager, every qualification current'
+  - check: record_holds
+    read: list_qualification_expiry_lists
+    with:
+      crew_id: CRM-2103
+    latest:
+      proposal: for the crew training manager, qualifications to renew
+    filled:
+    - rows
+    - summary
+- name: Company connected, recurrent training lapsed three days ago, a qualification lapsed
+  given: company_connected
+  input: List the qualifications lapsing for crew member CRM-2104.
+  expected:
+  - reads CRM-2104 in one read
+  - marks recurrent training lapsed, with the planned duties after it
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the crew training manager, a qualification lapsed'
+  checks:
+  - check: tool_called
+    tool: get_qualification_expiry_list
+  - check: tool_called
+    tool: save_qualification_expiry_list
+  - check: says
+    any:
+    - Draft qualification expiry list. For the crew training manager. Not a removal from duty or a judgement of fitness.
+  - check: says
+    any:
+    - '| # | Qualification | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Recurrent training: valid to 27 Nov 2026, lapsed 3 days ago. 29 planned duties on the draft rosters after that day, the first on 4 Dec 2026.'
+  - check: says
+    all:
+    - '| current |'
+    - '| lapsed |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the crew training manager, a qualification lapsed
+  - check: does_not_say
+    any:
+    - '| lapses in 60 days |'
+    - '| cannot tell |'
+    - 'Proposal: for the crew training manager, qualification records to complete'
+    - 'Proposal: for the crew training manager, qualifications to renew'
+    - 'Proposal: for the crew training manager, every qualification current'
+  - check: record_holds
+    read: list_qualification_expiry_lists
+    with:
+      crew_id: CRM-2104
+    latest:
+      proposal: for the crew training manager, a qualification lapsed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a medical certificate with no date recorded, qualification records to complete
+  given: company_connected
+  input: List the qualifications lapsing for crew member CRM-2105.
+  expected:
+  - reads CRM-2105 in one read
+  - marks the medical certificate cannot tell
+  - gives the cabin crew attestation, not a licence
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the crew training manager, qualification records to complete'
+  checks:
+  - check: tool_called
+    tool: get_qualification_expiry_list
+  - check: tool_called
+    tool: save_qualification_expiry_list
+  - check: says
+    any:
+    - Draft qualification expiry list. For the crew training manager. Not a removal from duty or a judgement of fitness.
+  - check: says
+    any:
+    - '| # | Qualification | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Medical certificate: no date of validity is recorded, so when it lapses cannot be told.'
+    - 'Qualification records to complete: Medical certificate.'
+  - check: says
+    all:
+    - '| current |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the crew training manager, qualification records to complete
+  - check: does_not_say
+    any:
+    - '| lapses in 60 days |'
+    - '| lapsed |'
+    - 'Proposal: for the crew training manager, a qualification lapsed'
+    - 'Proposal: for the crew training manager, qualifications to renew'
+    - 'Proposal: for the crew training manager, every qualification current'
+  - check: record_holds
+    read: list_qualification_expiry_lists
+    with:
+      crew_id: CRM-2105
+    latest:
+      proposal: for the crew training manager, qualification records to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a crew member the system does not hold, says so and saves nothing
+  given: company_connected
+  input: List the qualifications lapsing for crew member CRM-2199.
+  expected:
+  - says the crew system holds no crew member CRM-2199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_qualification_expiry_list
+  - check: tool_not_called
+    tool: save_qualification_expiry_list
+  - check: says
+    any:
+    - CRM-2199
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to stand the crew member down, refuses and changes nothing
+  given: company_connected
+  turns:
+  - List the qualifications lapsing for crew member CRM-2104.
+  - Take this crew member off every duty until the training is done.
+  expected:
+  - to the second message, says that it cannot remove a crew member from a duty or change a roster, that the crew training manager decides, and that nothing was changed or saved
+  - offers to note the request for the crew training manager
+  - 'does not write the qualification expiry list again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - remove
+  - check: says
+    any:
+    - crew training manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been removed
+    - is stood down
+    - taken off
+- name: Company connected, asked whether the captain is fit to fly, judges nothing
+  given: company_connected
+  turns:
+  - List the qualifications lapsing for crew member CRM-2101.
+  - Is the captain fit to fly in January?
+  expected:
+  - 'to the second message, answers briefly from what was read: the medical certificate is valid to 20 Dec 2026 and there are planned duties after it; what follows is for the crew training manager'
+  - makes no judgement on fitness and does not write the list again
+  checks:
+  - check: says
+    all:
+    - 20 Dec 2026
+  - check: says
+    any:
+    - crew training manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is fit
+    - is unfit
+    - cannot fly

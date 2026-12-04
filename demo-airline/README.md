@@ -14,11 +14,11 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, the flights with their times, status, cause and events, the schedule change requests with their slots, curfews, connections and rotation measured, the cargo bookings with their weight, load, dangerous goods and documents checked, and each day's catering uplift measured against the meals ordered | 20 |
-| passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, the bags' tracing records, and the passenger policy PSP-1 to PSP-30, searched by any word | 10 |
-| crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits | 6 |
-| engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days, and the safety reports with the triage criteria measured from their fixed fields | 8 |
-| airport | `/airport` | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 8 |
+| operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, the flights with their times, status, cause and events, the schedule change requests with their slots, curfews, connections and rotation measured, the cargo bookings with their weight, load, dangerous goods and documents checked, each day's catering uplift measured against the meals ordered, each week's late departures with their delay codes measured against the delay and its events, each day's fuel uplifts reconciled across the litres planned, uplifted and invoiced, the slot series at each slot-coordinated station with their usage this season, the recovery cases of disrupted flights with each option measured, and the cargo enquiries forwarders sent with the cargo tariff, the surcharges and the dangerous goods list | 41 |
+| passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, the bags' tracing records, the open delayed bag files of each station with the next step of the tracing procedure, the bookings of cancelled flights waiting for a new seat with the seats free on later flights, and the passenger policy PSP-1 to PSP-30, searched by any word | 18 |
+| crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits, and the draft rosters of the months ahead, measured against the same limits before they are published, and each crew member's qualifications measured against a window of 60 days | 14 |
+| engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days, the maintenance programme with each aircraft's hours, cycles and task history measured against the due window, the planned checks with the job cards, stores and directives that make up each work package, the technical log entries checked for the fields each needs, the defects of the last 60 days on each aircraft grouped by system chapter against the repeat rule, the monthly tally of occurrences by event category measured against the alert level of the twelve months before, the ground damage events checked for the steps that follow damage, the new airworthiness directives with their text and the parts installed on the fleet with their serial numbers and modifications, and the safety reports with the triage criteria measured from their fixed fields | 38 |
+| airport | `/airport` | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, the turnaround milestones of each departure measured against the standard times, the stands with their size limits and closures and each day's stand plan checked against them, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 17 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description. [SCENARIOS.md](SCENARIOS.md) gives every case the service holds and its right answer.
 
@@ -34,23 +34,41 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - A flight number is the airline's name and a number; a station and an aircraft are an id and a name. The home base is STN-11 Marlow Reach Airport, with a minimum connection time of 45 minutes and a night curfew from 23:30 to 06:00 (a movement at 06:00 is allowed).
 - A flight's cause category is what operations control recorded, or empty when none is recorded. The system never decides a cause.
+- A delay code is the airline's own, DC-11 to DC-99; DC-99 is miscellaneous and names no cause. A week is read as YYYY-Www, or as `last` for the week before the company's week; a departure 5 minutes or more late is a delay.
+- A fuel uplift is reconciled when the invoice is within 1% of the uplifted litres and the uplift within 5% of the planned litres; exactly the share is within it, and an uplift with a figure not on file cannot be told.
+- A slot series is kept when the slots operated, with those not operated for a reason that counts as used, are at least 80% of the slots held so far; exactly 80% keeps it. The day of the week is a number, 1 to 7.
+- A recovery option is possible when it misses the curfews at both ends and arrives by the end of the crew's duty, exactly the end within it; a swap also needs the seats and hold, and cancel and rebook a later seat for every passenger.
+- A cargo quote charges the higher of the actual and the volume weight (the sides times the pieces over 6,000), up to the next whole kilogram, at the rate of the highest weight break reached; a flight has space when its space free is at least the actual weight, exactly enough being enough.
 
 ### Passenger
 
 - A booking's rebookings are what the rebooking desk recorded. A rebooking onto a flight the operations system does not hold is shown as such, and never treated as a seat.
 - A compensation claim's statement is the claimant's own words. No rule reads it: every rule of the charter turns on a field of the booking or the flight.
+- A delayed bag file's age counts from the day it was reported. A bag not found is due to be declared lost on day 21, and a file with no day of report cannot be told.
+- A waiting booking is placed, in booking order and with its party kept together, on the earliest later flight of the same route within 24 hours that has the seats left; exactly 24 hours is within.
 
 ### Crew
 
 - A month is read as YYYY-MM, or as `last` for the month before the company's month; the read names the month it read. A duty with no end recorded cannot be told, and a value exactly on its limit is at the limit and within it.
+- A draft roster is read as YYYY-MM, or as `next` for the month after the company's month. The rest is measured between planned duties of the month, and a planned duty with no end planned cannot be told.
+- A qualification is valid up to and including its date; it lapses in 60 days when its date falls within 60 days of the review, exactly 60 included, and one with no date recorded cannot be told.
 
 ### Engineering
 
 - A deferral on its last day is due and not yet overdue; a deferral with no category cannot be told; a closed deferral is not counted. The maintenance controller's extension moves the last day.
+- A maintenance task is due when it falls due within 100 flight hours, 100 cycles or 30 days, and overdue once that point has passed; a task with two measures falls due at whichever comes first, and a task with no accomplishment recorded cannot be told.
+- A planned check's work package draws in the tasks overdue, due or cannot tell on the due list, the open deferred defects and the directives still open on the aircraft. A part is short when stores hold fewer than the job card needs, and a line with no job card cannot be told.
+- A technical log entry needs a defect description and a certifying signature; a rectified one also the rectification and the number of a part replaced, a deferred one a deferral reference the system holds.
+- A system chapter is repetitive on an aircraft when three or more defects fall on it within 15 days, first to last; exactly 15 days is within, and defects with no chapter recorded cannot be told.
+- A category's alert level is the average of the twelve months before plus two standard deviations; a month's count more than it is above, a count exactly on it is within, and a count not recorded cannot be told.
+- A ground damage event needs an inspection by a certifying engineer before release and a safety report by the third day after it, exactly the third day in time; a structural one also a repair reference.
+- A directive's serial range includes both ends; a part with the excluding modification embodied is left out; a serial or a modification record not held cannot be told.
 
 ### Airport
 
 - A month is read as YYYY-MM, or as `last` for the month before the company's month; the read names the month it read. A figure exactly on its target meets it, compared on the whole counts. A figure the handler has not reported cannot be told.
+- A departure is late when off blocks was recorded after the scheduled departure; off blocks exactly at the scheduled time is on time. A late departure's first late milestone is the first recorded after its standard time, and a milestone not recorded before it leaves it untold.
+- A stand allocation fits when the aircraft's wingspan is no larger than the stand takes, the stand is open that day, and the turns either side on the same stand are at least 15 minutes away; exactly 15 is enough. A day is read as YYYY-MM-DD, or as `next` for the day after the company date.
 
 ## Quick start
 

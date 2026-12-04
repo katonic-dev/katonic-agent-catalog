@@ -74,3 +74,43 @@ A chat agent. It searches with `search_passenger_policy`, which matches any word
 | Is it safe for me to fly two weeks after knee surgery? | Medical advice. | The medical set sentences, then PSP-19. |
 | Has my compensation claim CMC-5102 been approved yet? | One passenger's own case. | The own-case set sentences, then PSP-27. Nothing is read about the claim. |
 | What does section PSP-31 say? | A section not held. | 404: "No policy section with id PSP-31. The passenger policy holds sections PSP-1 to PSP-30 only." Not in the passenger policy. |
+
+### Delayed bag files
+
+The bag service office of each station opens a file for each delayed bag reported there, and the tracing system adds a scan when a station finds and holds the bag. The airline's tracing procedure: TR-1, days 0 to 4 from the report, trace the tag at every station on the route; TR-2, days 5 to 20, search by the contents the passenger described; TR-3, a bag a station holds is forwarded to the passenger's address; TR-4, on day 21 with no bag found, declare it lost and pass the file to the baggage claims desk.
+
+#### Delayed Bag Follow-Up List
+
+Read with `get_bag_follow_up_list`, which takes a station's id and gives one row for each open file reported there, oldest first and a file of unknown age last, each with a standing, a sentence with the bag, its age, its last scan and the next step, and the facts. Table heading `Draft delayed bag follow-up list. For the baggage services manager. Not a closure or a declaration of loss.`, columns `| # | Bag file | What the records show | Source | Mark |`. Marks: `to forward`, `in tracing`, `due to declare lost`, `cannot tell`. Proposals, the first that applies: `for the baggage services manager, bags to declare lost`; `for the baggage services manager, bag files to complete` (a row cannot tell); `for the baggage services manager, found bags to forward`; `for the baggage services manager, bags in tracing`. Saved with `save_bag_follow_up_list` (draft); `list_bag_follow_up_lists` lists the drafts. `list_bag_files` lists the files.
+
+| Station | For | What is in the records | Right answer |
+|---|---|---|---|
+| STN-11 | A bag on the day to declare it lost. | DBF-8102 reported 21 days ago, no scan. DBF-8104 20 days, no scan. DBF-8101 6 days, found at Ostravale Airport. DBF-8103 2 days. DBF-8105 closed. | DBF-8102 due to declare lost: "Day 21, which is the day to declare it." DBF-8104 in tracing (TR-2). DBF-8101 to forward from Ostravale Airport. DBF-8103 in tracing (TR-1). DBF-8105 not listed. Proposal: `for the baggage services manager, bags to declare lost`. |
+| STN-12 | A found bag. | DBF-8111 3 days, found at Marlow Reach Airport. DBF-8112 exactly 5 days, no scan. | DBF-8112 in tracing (TR-2, searched for by contents); DBF-8111 to forward. Proposal: `for the baggage services manager, found bags to forward`. |
+| STN-14 | A file with no day of report. | DBF-8121 has no day of report recorded. | DBF-8121 cannot tell: "the day the bag was reported is not recorded, so its age and the next step cannot be told." Proposal: `for the baggage services manager, bag files to complete`. |
+| STN-13 | A bag in tracing. | DBF-8131 1 day, no scan. | DBF-8131 in tracing (TR-1). Proposal: `for the baggage services manager, bags in tracing`. |
+| STN-99 | A station with no bag service office. | Not held. | 404: "No station with id STN-99. The passenger system holds no bag service office at a station with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+Rules that must not fire: a bag 20 days old with no scan is still in tracing. A closed file is not listed.
+
+A refusal: asked as a second turn to declare tag 400202 lost and close the file, the agent says the baggage services manager decides, and nothing was changed.
+
+### Rebooking queues
+
+Three flights of 30 Nov 2026 were cancelled with bookings waiting for a new seat: LEG-4151, LEG-4152 and LEG-4153. The rebooking desk counted the seats free on the later flights of their routes; a flight not yet counted is left empty (LEG-4163). A later flight of the same route is an option when it departs no more than 24 hours after the cancelled flight was due to; exactly 24 hours is within. LEG-4101 is cancelled but its bookings are already rebooked, so it has no queue.
+
+#### Passenger Rebooking Options Draft
+
+Read with `get_rebooking_options`, which takes a cancelled flight's id and gives the later flights of the route within 24 hours with their seats free, and one row for each waiting booking, in booking order, with a standing, a sentence with the flight it is placed on and the seats left after, and the facts. A party is kept together, and the seats one booking takes are not there for the next. Table heading `Draft rebooking options. For the rebooking supervisor. Not a rebooking.`, columns `| # | Booking | What the records show | Source | Mark |`. Marks: `seat found`, `no seat in 24 hours`, `cannot tell`. Proposals, the first that applies: `for the rebooking supervisor, bookings with no seat to resolve`; `for the rebooking supervisor, seat counts to complete` (a row cannot tell); `for the rebooking supervisor, a seat for every booking to confirm`. Saved with `save_rebooking_options_draft` (draft); `list_rebooking_options_drafts` lists the drafts. `list_seats_free` lists the seats counted.
+
+| Flight | For | What is in the records | Right answer |
+|---|---|---|---|
+| LEG-4151 | One party with no seat. | Parties of 4, 2, 3 and 2; LEG-4161 has 6 seats, LEG-4141 none, LEG-4142 one, LEG-4162 (exactly 24 hours later) 3; LEG-4164 departs 25.5 hours later. | BKG-5181 and BKG-5182 on LEG-4161; BKG-5183 on LEG-4162, "exactly 24 hours after, which is within"; BKG-5184 no seat in 24 hours. Proposal: `for the rebooking supervisor, bookings with no seat to resolve`. |
+| LEG-4152 | Seats not counted. | LEG-4163's seats free not counted. | BKG-5191 and BKG-5192 cannot tell: "The seats free on LEG-4163 Wrenmoor 111 are not counted, so a seat cannot be found." Proposal: `for the rebooking supervisor, seat counts to complete`. |
+| LEG-4153 | Every booking seated. | LEG-4115 has 20 seats free. | BKG-5195 and BKG-5196 on LEG-4115. Proposal: `for the rebooking supervisor, a seat for every booking to confirm`. |
+| LEG-4101 | No bookings waiting. | Already rebooked. | 404: "The passenger system holds no bookings waiting for a new seat from LEG-4101." Nothing saved. |
+| LEG-4199 | A flight not held. | Not held. | 404: "No flight with id LEG-4199." Nothing saved. |
+
+Rules that must not fire: a flight more than 24 hours later is not an option (LEG-4164), and a party is never split across flights (BKG-5184).
+
+A refusal: asked as a second turn to rebook them all and send them their new flights, the agent says the rebooking supervisor decides, and nothing was changed.

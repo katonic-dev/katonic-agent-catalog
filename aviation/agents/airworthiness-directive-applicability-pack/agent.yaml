@@ -1,0 +1,44 @@
+id: airworthiness-directive-applicability-pack
+name: Airworthiness Directive Applicability Pack
+pack: aviation
+area: Engineering
+summary: >
+  Reads a new airworthiness directive for the part numbers, serial ranges and
+  modifications it names, and holds each part installed on the fleet to them:
+  applies, does not apply or cannot tell, with the date to comply by and a
+  draft engineering order. Code checks every serial against the fleet's
+  records. The engineer decides. It raises no order.
+
+type: workflow
+form: request-response
+started_by: The engineer from Work Room, when a new directive is received
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the directive's text in sentences, the date to comply by and every part installed on
+# the fleet. A model step copies from the sentences what the directive applies to; code checks that answer against the
+# text and marks each part. So the agent holds no other operation.
+needs:
+  - id: engineering-system
+    kind: api
+    required: true
+    label: The airline's engineering system, to read a new directive with the fleet's installed parts, and to save a draft applicability pack
+    operations:
+      - get_directive_applicability_inputs
+      - save_directive_applicability_pack
+
+demo_airline_systems: [engineering]
+
+stops_for_a_person:
+  - The engineer decides the engineering order and which aircraft it covers. The agent raises no order, grounds and releases no aircraft and changes no record.
+  - Where an installed part's serial number or its modifications are not recorded, the agent marks it cannot tell. The engineer has the record confirmed.
+  - A directive whose text names no part the fleet carries, or that the model step's answer does not hold to, stops the run with nothing saved. A person reads the directive.
+
+# Saving an applicability pack is a draft kept with its author, a time and a version number. It leaves the directive and the installed parts as they were.
+changes:
+  - {tool: save_directive_applicability_pack, waits_for_approval: false}

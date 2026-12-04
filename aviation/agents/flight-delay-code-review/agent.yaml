@@ -1,0 +1,43 @@
+id: flight-delay-code-review
+name: Flight Delay Code Review
+pack: aviation
+area: Operations control
+summary: >
+  Reviews one week's late departures against the airline's own delay codes:
+  for each departure 5 minutes or more late, the codes operations control
+  recorded, measured against the delay and the causes the flight's events
+  show, with the week's minutes by cause and by station. It prepares the
+  review for the operations control manager. It recodes no delay.
+
+type: workflow
+form: request-response
+started_by: The clock each week for the week before, or the operations control manager from Work Room
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the week's late departures, each delay's codes measured against the delay and its events, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The airline's operations system, to read a week's late departures with their delay codes measured, and to save a draft delay code review
+    operations:
+      - get_delay_code_review
+      - save_delay_code_review
+
+demo_airline_systems: [operations]
+
+stops_for_a_person:
+  - The operations control manager decides how each delay is coded. The agent recodes nothing.
+  - Where a delay has no code or only a miscellaneous code, the agent lists it to be coded. It does not choose the code.
+  - The agent gives no view on the cause of a delay beyond what the events record.
+
+# Saving a delay code review is a draft kept with its author, a time and a version number. It leaves the delay records and their codes as they were.
+changes:
+  - {tool: save_delay_code_review, waits_for_approval: false}
