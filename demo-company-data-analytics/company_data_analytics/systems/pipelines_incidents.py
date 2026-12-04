@@ -171,7 +171,7 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/monitors", "list_monitors", "List the data quality monitors",
          "List the data quality monitors: id, table_id, pipeline_id, the measure watched, the kind of limit (at least or "
-         "at most), the limit and its unit, and the readings, one for each run of the pipeline, oldest first, each with "
+         "at most), the limit and its unit, the column it watches (or null), and the readings, one for each run of the pipeline, oldest first, each with "
          "its run_id and value. No filter. It reads only.")
     def list_monitors():
         items = list(d().get("pi_monitors", {}).values())

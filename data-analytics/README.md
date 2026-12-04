@@ -1,6 +1,6 @@
 # Data and analytics pack
 
-Three agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Four agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's data and analytics systems run with their tests in [demo-company-data-analytics](../demo-company-data-analytics/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 
 ## Three things to know before you read the table
 
-- **Three workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
+- **Four workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's data and analytics systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -18,10 +18,11 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 |---|---|---|---|
 | | **Data quality and observability** | | |
 | 1 | [Data Quality Incident Brief](agents/data-quality-incident-brief/) | Prepares the brief of a data quality incident from the monitor's readings, the run log, the change log and the lineage, with the first bad run, the likely cause with its evidence, and the affected tables and dashboards with their owners | Workflow, event-triggered |
+| 2 | [Data Quality Rule Proposal](agents/data-quality-rule-proposal/) | Proposes data quality checks and thresholds for each critical column of a table from its profile, its value history and its usage, with the history behind each threshold, each column marked proposed, already checked, history too short or unsettled | Workflow, event-triggered |
 | | **Pipelines and transformations** | | |
-| 2 | [Failed Pipeline Run Brief](agents/failed-pipeline-run-brief/) | Prepares the brief of a failed pipeline run from its steps and log, the change log and the known errors list, with the failing step and its error, the code and source schema changes since the last good run, and the suggested fix | Workflow, event-triggered |
+| 3 | [Failed Pipeline Run Brief](agents/failed-pipeline-run-brief/) | Prepares the brief of a failed pipeline run from its steps and log, the change log and the known errors list, with the failing step and its error, the code and source schema changes since the last good run, and the suggested fix | Workflow, event-triggered |
 | | **Data products, platform cost and the governance office** | | |
-| 3 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/) | Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options | Workflow, event-triggered |
+| 4 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/) | Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options | Workflow, event-triggered |
 
 ## How an agent reaches the company's data and analytics systems
 

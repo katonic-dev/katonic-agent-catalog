@@ -1,0 +1,46 @@
+id: data-quality-rule-proposal
+name: Data Quality Rule Proposal
+pack: data-analytics
+area: Data quality and observability
+summary: >
+  Reads a column profile of a table, with each column's usage and its daily
+  history of empty and duplicate values, and proposes a check for each
+  critical column against the rules DT-QR-1 to DT-QR-4, with the history
+  behind each threshold: unique for the key, accepted values for a short
+  code column, and a limit on empty values for the others, so that the data
+  owner approves the checks. It switches no check on.
+
+type: workflow
+form: event-triggered
+started_by: The pipelines and data quality system, when a table's columns are profiled
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The pipelines and data quality system, or staff, send one message with the column profile's id and read the reply.
+# One read gives the whole case: the profile as made, and under what the company worked out one measure for each
+# critical column, with a standing and a sentence. So code writes every row.
+needs:
+  - id: pipelines-system
+    kind: api
+    required: true
+    label: The company's pipelines and data quality system, to read a column profile with its checks proposed, and to save a draft check proposal
+    operations:
+      - get_column_profile_review
+      - save_check_proposal
+
+demo_company_data_analytics_systems: [pipelines]
+
+stops_for_a_person:
+  - The data owner approves or changes each check. The agent switches nothing on.
+  - Where the history is unsettled, the data owner sets the threshold. The agent gives none.
+  - Where the history is too short, the data owner waits for more before a threshold is set.
+  - The agent changes no monitor.
+
+# Saving a check proposal is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_check_proposal, waits_for_approval: false}

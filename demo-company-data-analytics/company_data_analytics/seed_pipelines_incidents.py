@@ -39,6 +39,9 @@ MONITORS = [
      [("DTR-131", 212), ("DTR-132", 198), ("DTR-133", 41), ("DTR-134", 38)]),
 ]
 
+# the column a monitor watches, where it watches one
+COLUMNS = {"DTN-2": "CostCentre", "DTN-3": "Site"}
+
 # incident, monitor, days back and clock it was opened
 INCIDENTS = [("DTI-401", "DTN-1", 0, "08:20"), ("DTI-402", "DTN-2", 0, "02:40"), ("DTI-403", "DTN-3", 0, "08:15"),
              ("DTI-404", "DTN-4", 0, "02:35")]
@@ -49,7 +52,8 @@ def build(today: date) -> dict:
     return {
         "pi_quality_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
         "pi_monitors": {m: {"id": m, "table_id": table, "pipeline_id": pipe, "measure": measure, "limit_kind": kind,
-                            "limit": limit, "unit": unit, "readings": [{"run_id": r, "value": v} for r, v in readings]}
+                            "limit": limit, "unit": unit, "readings": [{"run_id": r, "value": v} for r, v in readings],
+                            "column": COLUMNS.get(m)}
                         for m, table, pipe, measure, kind, limit, unit, readings in MONITORS},
         "pi_quality_incidents": {i: {"id": i, "monitor_id": m, "opened_at": at(today, back, clock), "status": STATUS}
                                  for i, m, back, clock in INCIDENTS},
