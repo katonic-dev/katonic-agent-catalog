@@ -147,4 +147,10 @@ CHECKS = {
         "2026-08": "for the hydrocarbon accountant, figures to settle before filing",
         "2026-07": "for the hydrocarbon accountant, the return rules are silent",
     }, "2026-11"),
+    "meter_review": ("/hydrocarbons/meter-reviews/%s/verification", {
+        "FMR-2101": "for the measurement engineer, the meter in order",
+        "FMR-2102": "for the measurement engineer, meters to correct or prove",
+        "FMR-2103": "for the measurement engineer, meters to correct or prove",
+        "FMR-2104": "for the measurement engineer, the meter rules are silent",
+    }, "FMR-2199"),
 }

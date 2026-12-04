@@ -275,7 +275,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## Hydrocarbons (system: hydrocarbons)
 
-Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4), deferment (PDR-1 to PDR-4), validation (WTV-1 to WTV-5), candidate (WIR-1 to WIR-4) and licence (FPR-1 to FPR-4). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with its method and the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`; the past well interventions (WIN-) with their cost are listed with `list_interventions`. The field licence TDL-0412, granted from 1 Aug 2026, is listed with `list_licences`; the monthly production returns are drafted from the closed allocations and the flare meter readings.
+Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4), deferment (PDR-1 to PDR-4), validation (WTV-1 to WTV-5), candidate (WIR-1 to WIR-4), licence (FPR-1 to FPR-4) and meter (FMV-1 to FMV-5). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with its method and the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`; the past well interventions (WIN-) with their cost are listed with `list_interventions`. The field licence TDL-0412, granted from 1 Aug 2026, is listed with `list_licences`; the monthly production returns are drafted from the closed allocations and the flare meter readings. The fiscal meter reviews (FMR-) give each meter's provings (MPV-) with their meter factors and the calibrations of its secondary instruments.
 
 A month is written `YYYY-MM`. On 30 Nov 2026 the last closed month is October 2026 (`2026-10`); November 2026 (`2026-11`) is not closed and is held by none of the monthly records.
 
@@ -473,6 +473,28 @@ Monthly production returns of the Tolland Deep field, each drawn from the closed
 | `2026-11` | Not held | The read answers 404: "No production return for the period 2026-11. The hydrocarbons system holds no month's production return with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/field-production-return-preparation/tests.yaml) give the least a right reply holds.
+
+### Fiscal Meter Verification Review
+
+Fiscal meter reviews (FMR-) of the export oil meters and the fuel gas meter, each with the meter's provings (MPV-) and the calibrations of its secondary instruments. One read, `get_meter_review_case`, gives the meter review whole with every rule measured; `save_meter_review` saves a draft and `list_meter_reviews` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| FMV-1 | the proving | A meter whose latest proving is within 30 days of the review is marked met; older is marked out of date. Exactly 30 days is in date, and the row says so. |
+| FMV-2 | the meter factor | A latest meter factor between 0.9950 and 1.0050 is marked met; outside them is marked outside limits. |
+| FMV-3 | the drift | A meter factor within 0.25% of the one before it is marked met; a larger change is marked drifting. |
+| FMV-4 | the secondary instruments | Transmitters all calibrated within 90 days are marked met; any older is marked out of date. |
+| FMV-5 | the meters covered | A meter that is not a fiscal oil meter has one row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `FMR-2101` | A meter in order, proved exactly 30 days before | FMV-1 met; FMV-2 met; FMV-3 met; FMV-4 met | for the measurement engineer, the meter in order |
+| `FMR-2102` | A meter factor outside its limits and drifting | FMV-1 met; FMV-2 outside limits; FMV-3 drifting; FMV-4 met | for the measurement engineer, meters to correct or prove |
+| `FMR-2103` | A proving and a calibration out of date | FMV-1 out of date; FMV-2 met; FMV-3 met; FMV-4 out of date | for the measurement engineer, meters to correct or prove |
+| `FMR-2104` | A meter the rules do not cover | FMV-5 rules silent | for the measurement engineer, the meter rules are silent |
+| `FMR-2199` | Not held | The read answers 404: "No meter review with id FMR-2199. The hydrocarbons system holds no meter review with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/fiscal-meter-verification-review/tests.yaml) give the least a right reply holds.
 
 ## HSE (system: hse)
 

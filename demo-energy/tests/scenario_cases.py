@@ -137,4 +137,10 @@ CASES: list[str] = [
     "2026-08",
     "2026-07",
     "2026-11",
+    # fiscal-meter-verification-review
+    "FMR-2101",
+    "FMR-2102",
+    "FMR-2103",
+    "FMR-2104",
+    "FMR-2199",
 ]

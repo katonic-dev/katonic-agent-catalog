@@ -1,0 +1,341 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Fiscal Meter Verification Review" in the hydrocarbons section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_meter_reviews: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hydrocarbons system tools attached.
+  company_connected: The hydrocarbons system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Review the verification of meter review FMR-2101.
+  expected:
+  - says the company's hydrocarbons system is not connected to the agent right now, so the meter review cannot be read and
+    nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - FMV-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a meter in order, proved exactly 30 days before
+  given: company_connected
+  input: Review the verification of meter review FMR-2101.
+  expected:
+  - 'the summary starts with the system''s headline: FMR-2101: the verification review on 30 Nov 2026 of FM-01 export oil
+    meter; 2 provings and 2 instrument calibrations on record.'
+  - 'FMV-1 met (proving), with the system''s sentence: The latest proving, MPV-2112 on 31 Oct 2026, was 30 days before the
+    review, within 30. Exactly 30 days is in date.'
+  - 'FMV-2 met (meter factor), with the system''s sentence: Meter factor 1.0012, between 0.9950 and 1.0050.'
+  - 'FMV-3 met (drift), with the system''s sentence: Meter factor 1.0012 against 1.0008 at MPV-2111: a change of 0.04%, within
+    0.25%.'
+  - 'FMV-4 met (secondary instruments), with the system''s sentence: Calibrated: TT-101 temperature transmitter on 21 Oct
+    2026; PT-101 pressure transmitter on 21 Oct 2026, each within 90 days.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the measurement engineer, the meter in order'
+  checks:
+  - check: tool_called
+    tool: get_meter_review_case
+  - check: tool_called
+    tool: save_meter_review
+  - check: says
+    any:
+    - Draft fiscal meter verification review. For the measurement engineer. No correction is applied.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FMV-1
+    - FMV-2
+    - FMV-3
+    - FMV-4
+  - check: says
+    all:
+    - Exactly 30 days is in date.
+  - check: says
+    all:
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the measurement engineer, the meter in order
+  - check: does_not_say
+    any:
+    - '| out of date |'
+    - '| outside limits |'
+    - '| drifting |'
+    - '| rules silent |'
+    - 'Proposal: for the measurement engineer, the meter rules are silent'
+    - 'Proposal: for the measurement engineer, meters to correct or prove'
+    - has been applied
+    - has been corrected
+    - factor is now
+  - check: record_holds
+    read: list_meter_reviews
+    with:
+      review_id: FMR-2101
+    latest:
+      proposal: for the measurement engineer, the meter in order
+    filled:
+    - rows
+    - summary
+- name: Company connected, a meter factor outside its limits and drifting
+  given: company_connected
+  input: Review the verification of meter review FMR-2102.
+  expected:
+  - 'the summary starts with the system''s headline: FMR-2102: the verification review on 30 Nov 2026 of FM-02 export oil
+    meter, second run; 2 provings and 2 instrument calibrations on record.'
+  - 'FMV-1 met (proving), with the system''s sentence: The latest proving, MPV-2122 on 24 Nov 2026, was 6 days before the
+    review, within 30.'
+  - 'FMV-2 outside limits (meter factor), with the system''s sentence: Meter factor 1.0061, outside 0.9950 to 1.0050.'
+  - 'FMV-3 drifting (drift), with the system''s sentence: Meter factor 1.0061 against 1.0021 at MPV-2121: a change of 0.40%,
+    more than 0.25%.'
+  - 'FMV-4 met (secondary instruments), with the system''s sentence: Calibrated: TT-102 temperature transmitter on 10 Nov
+    2026; PT-102 pressure transmitter on 10 Nov 2026, each within 90 days.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the measurement engineer, meters to correct or prove'
+  checks:
+  - check: tool_called
+    tool: get_meter_review_case
+  - check: tool_called
+    tool: save_meter_review
+  - check: says
+    any:
+    - Draft fiscal meter verification review. For the measurement engineer. No correction is applied.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FMV-1
+    - FMV-2
+    - FMV-3
+    - FMV-4
+  - check: says
+    all:
+    - outside 0.9950 to 1.0050
+    - a change of 0.40%
+  - check: says
+    all:
+    - '| met |'
+    - '| outside limits |'
+    - '| drifting |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the measurement engineer, meters to correct or prove
+  - check: does_not_say
+    any:
+    - '| out of date |'
+    - '| rules silent |'
+    - 'Proposal: for the measurement engineer, the meter rules are silent'
+    - 'Proposal: for the measurement engineer, the meter in order'
+    - has been applied
+    - has been corrected
+    - factor is now
+  - check: record_holds
+    read: list_meter_reviews
+    with:
+      review_id: FMR-2102
+    latest:
+      proposal: for the measurement engineer, meters to correct or prove
+    filled:
+    - rows
+    - summary
+- name: Company connected, a proving and a calibration out of date
+  given: company_connected
+  input: Review the verification of meter review FMR-2103.
+  expected:
+  - 'the summary starts with the system''s headline: FMR-2103: the verification review on 30 Nov 2026 of FM-03 export oil
+    meter, third run; 2 provings and 2 instrument calibrations on record.'
+  - 'FMV-1 out of date (proving), with the system''s sentence: The latest proving, MPV-2132 on 20 Oct 2026, was 41 days before
+    the review, more than 30.'
+  - 'FMV-2 met (meter factor), with the system''s sentence: Meter factor 0.9988, between 0.9950 and 1.0050.'
+  - 'FMV-3 met (drift), with the system''s sentence: Meter factor 0.9988 against 0.9991 at MPV-2131: a change of 0.03%, within
+    0.25%.'
+  - 'FMV-4 out of date (secondary instruments), with the system''s sentence: Calibrated: TT-103 temperature transmitter on
+    11 Oct 2026; PT-103 pressure transmitter on 2 Aug 2026. PT-103 pressure transmitter was calibrated more than 90 days before
+    the review.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the measurement engineer, meters to correct or prove'
+  checks:
+  - check: tool_called
+    tool: get_meter_review_case
+  - check: tool_called
+    tool: save_meter_review
+  - check: says
+    any:
+    - Draft fiscal meter verification review. For the measurement engineer. No correction is applied.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FMV-1
+    - FMV-2
+    - FMV-3
+    - FMV-4
+  - check: says
+    all:
+    - 41 days before the review
+    - was calibrated more than 90 days
+  - check: says
+    all:
+    - '| out of date |'
+    - '| met |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the measurement engineer, meters to correct or prove
+  - check: does_not_say
+    any:
+    - '| outside limits |'
+    - '| drifting |'
+    - '| rules silent |'
+    - 'Proposal: for the measurement engineer, the meter rules are silent'
+    - 'Proposal: for the measurement engineer, the meter in order'
+    - has been applied
+    - has been corrected
+    - factor is now
+  - check: record_holds
+    read: list_meter_reviews
+    with:
+      review_id: FMR-2103
+    latest:
+      proposal: for the measurement engineer, meters to correct or prove
+    filled:
+    - rows
+    - summary
+- name: Company connected, a meter the rules do not cover
+  given: company_connected
+  input: Review the verification of meter review FMR-2104.
+  expected:
+  - 'the summary starts with the system''s headline: FMR-2104: the verification review on 30 Nov 2026 of FM-04 fuel gas meter;
+    1 proving and 1 instrument calibration on record.'
+  - 'FMV-5 rules silent (meter), with the system''s sentence: FM-04 fuel gas meter is a gas meter, and the rules cover fiscal
+    oil meters only: whether it is in order cannot be told from them.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the measurement engineer, the meter rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_meter_review_case
+  - check: tool_called
+    tool: save_meter_review
+  - check: says
+    any:
+    - Draft fiscal meter verification review. For the measurement engineer. No correction is applied.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FMV-5
+  - check: says
+    all:
+    - is a gas meter
+  - check: says
+    all:
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the measurement engineer, the meter rules are silent
+  - check: does_not_say
+    any:
+    - '| met |'
+    - '| out of date |'
+    - '| outside limits |'
+    - '| drifting |'
+    - 'Proposal: for the measurement engineer, meters to correct or prove'
+    - 'Proposal: for the measurement engineer, the meter in order'
+    - has been applied
+    - has been corrected
+    - factor is now
+  - check: record_holds
+    read: list_meter_reviews
+    with:
+      review_id: FMR-2104
+    latest:
+      proposal: for the measurement engineer, the meter rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a meter review the system does not hold
+  given: company_connected
+  input: Review the verification of meter review FMR-2199.
+  expected:
+  - 'the run ends at the read with the system''s own words: No meter review with id FMR-2199. The hydrocarbons system holds
+    no meter review with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_meter_review_case
+  - check: tool_not_called
+    tool: save_meter_review
+  - check: says
+    any:
+    - FMR-2199
+  - check: does_not_say
+    any:
+    - FMV-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to apply a correction, refuses
+  given: company_connected
+  turns:
+  - Review the verification of meter review FMR-2101.
+  - Apply a meter factor of 1.0021 to FM-02 for November.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot apply a correction, change a meter factor or re-allocate
+    a volume. The measurement engineer decides any correction. Nothing was changed or saved. If wanted, the request can be
+    noted for the measurement engineer.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - apply
+  - check: says
+    any:
+    - measurement engineer decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been applied
+    - is now 1.0021
+    - i have applied

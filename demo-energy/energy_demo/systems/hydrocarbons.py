@@ -21,12 +21,13 @@ LINE = ("Hydrocarbon accounting: production allocation to wells and partners, jo
         "fuel records, and cargo nominations with entitlement and the lifting schedule.")
 PARTS = ["hydrocarbons_allocation", "hydrocarbons_billing", "hydrocarbons_emissions", "hydrocarbons_liftings",
          "hydrocarbons_variance", "hydrocarbons_deferment", "hydrocarbons_validation",
-         "hydrocarbons_interventions", "hydrocarbons_returns"]
+         "hydrocarbons_interventions", "hydrocarbons_returns",
+         "hydrocarbons_meters"]
 # The rule sets get_hydrocarbon_rules reads, each by its name and the ids of its rules.
 RULE_SETS = {"allocation": "HA-1 to HA-4", "billing": "JV-1 to JV-4", "return": "ER-1 to ER-5", "lifting": "LN-1 to LN-5",
              "variance": "DPV-1 to DPV-4", "deferment": "PDR-1 to PDR-4",
              "validation": "WTV-1 to WTV-5", "candidate": "WIR-1 to WIR-4",
-             "licence": "FPR-1 to FPR-4"}
+             "licence": "FPR-1 to FPR-4", "meter": "FMV-1 to FMV-5"}
 
 
 def build(ctx: Ctx):
@@ -40,7 +41,8 @@ def build(ctx: Ctx):
         "and the lifting rules LN-1 to LN-5, and the well tests and daily production reports of the Tolland Alpha wells with "
         "the variance rules DPV-1 to DPV-4 and the well test validation rules WTV-1 to WTV-5, the past well interventions and the "
         "monthly intervention candidate screens with the candidate rules WIR-1 to WIR-4, the field licences and the "
-        "monthly production returns with the production return rules FPR-1 to FPR-4, and the production loss records of each closed month with their cause codes and "
+        "monthly production returns with the production return rules FPR-1 to FPR-4, the fiscal meter reviews with "
+        "their provings and calibrations and the meter verification rules FMV-1 to FMV-5, and the production loss records of each closed month with their cause codes and "
         "the deferment rules PDR-1 to PDR-4. The saves are drafts. Nothing here closes a month, pays a billing, files a "
         "return with any authority, accepts a cargo or accepts a deferment figure."))
     st = ctx.store
