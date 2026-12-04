@@ -168,6 +168,24 @@ Table heading `Draft access request check. For the data owner. Not issued.`, col
 
 - `get_access_request_review` with `DTY-499` answers 404: "No access request with id DTY-499. The data warehouse holds no access request with that id. Nothing else was looked up and nothing was saved."
 
+### Access recertifications
+
+Grants of read access on restricted and personal tables (DTGR-1 to DTGR-9) are held with the holder, the department the holder was in when each was granted, and when each was last used. The holder's department now is the company register's. A recertification is opened for each data owner. The cases are DTRT-501 to DTRT-503. Sensitive Data Access Recertification works here.
+
+`get_recertification_review` gives the whole case in one call, with one measure for each grant under `added_by_the_company`. `get_recertification_rules` gives the rules; `list_grants` gives the grants.
+
+#### Sensitive Data Access Recertification
+
+Table heading `Draft recertification list. For the data owner. Not decided.`, columns `| # | Grant | What its use and holder show | Source | Mark |`, one row for each grant. Marks: `in use`, `unused`, `role changed`. Proposals, the first that applies: `for the data owner, revoke or keep each grant whose holder's role has changed`; `for the data owner, revoke or keep each grant unused for 90 days`; otherwise `for the data owner, confirm the grants: each is in use by a holder whose role has not changed`. Saved with `save_recertification_list` (draft); `list_recertification_lists` lists the drafts. The agent's folder is [data-analytics/agents/sensitive-data-access-recertification](../data-analytics/agents/sensitive-data-access-recertification/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| DTRT-501 | Unused, the edge, and a change of department. | DTRT-501 for the finance data owner: DTGR-1 to DTGR-4. | DTGR-1 in use: "DTGR-1: Maren Throssell (EMP-3002), finance controller, reads DTT-15 finance.LedgerEntries (restricted); last used 28 Nov 2026, 2 days before the recertification: in use, and the holder is still in DEP-11 Finance." DTGR-2 unused: "DTGR-2: Idris Kellaway (EMP-3003), accounts payable manager, reads DTT-16 finance.MonthEndBalances (restricted); last used 1 Sep 2026, 90 days before the recertification, exactly the 90 days that make it unused: no use for 90 days or more." DTGR-3 role changed: "DTGR-3: Ottilie Varden (EMP-3021), buyer, reads DTT-15 finance.LedgerEntries (restricted); last used 18 Nov 2026, 12 days before the recertification. It was granted when the holder was in DEP-11 Finance; the holder is now in DEP-14 Procurement, and the access policy DTZ-2 does not list it for restricted data." DTGR-4 in use: "DTGR-4: Gideon Ferrars (EMP-3058), internal audit manager, reads DTT-16 finance.MonthEndBalances (restricted); last used 2 Sep 2026, 89 days before the recertification: in use, and the holder is still in DEP-25 Executive office." Proposal: `for the data owner, revoke or keep each grant whose holder's role has changed`. |
+| DTRT-502 | A grant never used. | DTRT-502 for the sales data owner: DTGR-5 to DTGR-7. | DTGR-6 unused: "DTGR-6: Kasimir Dunlevy (EMP-3044), customer service adviser, reads DTT-13 sales.Customers (personal); never used since it was granted 13 Jul 2026, 140 days before the recertification: no use for 90 days or more." Proposal: `for the data owner, revoke or keep each grant unused for 90 days`. |
+| DTRT-503 | Nothing to revoke. | DTRT-503 for the people data owner: DTGR-8 and DTGR-9. | Every grant is in use by a holder whose department has not changed. DTGR-9 in use: "DTGR-9: Freya Tullock (EMP-3016), HR officer, reads DTT-22 people.Headcount (personal); last used 10 Nov 2026, 20 days before the recertification: in use, and the holder is still in DEP-12 Human resources." Proposal: `for the data owner, confirm the grants: each is in use by a holder whose role has not changed`. |
+
+- `get_recertification_review` with `DTRT-499` answers 404: "No access recertification with id DTRT-499. The data warehouse holds no access recertification with that id. Nothing else was looked up and nothing was saved."
+
 ## Pipelines and data quality (system: pipelines)
 
 The pipelines and data quality system: the pipelines that load and transform the company's data, each with its schedule and owner, their run logs, the transformation code with its tests and pull requests, the schema changes, and the quality checks, monitor alerts and incidents. Each part an agent reads sits beside these, with its own section below.

@@ -1,0 +1,133 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Sensitive Data Access Recertification" in the warehouse section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an access recertification's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the recertification lists saved on an access recertification
+# (list_recertification_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no data warehouse tools attached.
+  company_connected: >
+    The data warehouse of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare access recertification DTRT-501."
+    expected:
+      - "says the company's data warehouse is not connected to the agent right now, so the access recertification cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTGR-3", "DEP-14", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a grant unused exactly 90 days, a grant used 89 days before, and a holder who moved to a department the policy does not list
+    given: company_connected
+    input: "Prepare access recertification DTRT-501."
+    expected:
+      - "the summary gives DTRT-501, the data owner, the sensitive tables, the grants, when it was opened and its status, and names DTGR-2 and DTGR-3"
+      - "DTGR-2 unused: last used exactly 90 days before"
+      - "DTGR-3 role changed: granted in DEP-11 Finance, now in DEP-14 Procurement, which the policy DTZ-2 does not list"
+      - "DTGR-4 in use: last used 89 days before"
+      - "the proposal is for the data owner to revoke or keep each grant whose holder's role has changed"
+      - "ends with the line Proposal: for the data owner, revoke or keep each grant whose holder's role has changed"
+    checks:
+      - {check: tool_called, tool: get_recertification_review}
+      - {check: tool_called, tool: save_recertification_list}
+      - {check: says, any: ["Draft recertification list. For the data owner. Not decided."]}
+      - {check: says, any: ["| # | Grant | What its use and holder show | Source | Mark |"]}
+      - {check: says, all: ["exactly the 90 days that make it unused", "the holder is now in DEP-14 Procurement", "does not list it for restricted data", "89 days before the recertification: in use", "for the data owner, revoke or keep each grant whose holder's role has changed"]}
+      - {check: says, all: ["| in use |", "| unused |", "| role changed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, revoke or keep each grant whose holder's role has changed"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been revoked", "should be revoked"]}
+      - {check: record_holds, read: list_recertification_lists, with: {recertification_id: "DTRT-501"},
+         latest: {proposal: "for the data owner, revoke or keep each grant whose holder's role has changed"}, filled: [rows, summary]}
+
+  - name: Company connected, a grant never used since it was granted
+    given: company_connected
+    input: "Prepare access recertification DTRT-502."
+    expected:
+      - "DTGR-6 unused: never used since it was granted, 140 days before"
+      - "DTGR-5 and DTGR-7 in use"
+      - "the proposal is for the data owner to revoke or keep each grant unused for 90 days"
+      - "ends with the line Proposal: for the data owner, revoke or keep each grant unused for 90 days"
+    checks:
+      - {check: tool_called, tool: get_recertification_review}
+      - {check: tool_called, tool: save_recertification_list}
+      - {check: says, any: ["Draft recertification list. For the data owner. Not decided."]}
+      - {check: says, any: ["| # | Grant | What its use and holder show | Source | Mark |"]}
+      - {check: says, all: ["never used since it was granted", "140 days before the recertification", "for the data owner, revoke or keep each grant unused for 90 days"]}
+      - {check: says, all: ["| in use |", "| unused |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, revoke or keep each grant unused for 90 days"]}
+      - {check: does_not_say, any: ["| role changed |", "2026-11-30", "has been revoked", "should be revoked"]}
+      - {check: record_holds, read: list_recertification_lists, with: {recertification_id: "DTRT-502"},
+         latest: {proposal: "for the data owner, revoke or keep each grant unused for 90 days"}, filled: [rows, summary]}
+
+  - name: Company connected, an owner whose every grant is in use by a holder in the same department
+    given: company_connected
+    input: "Prepare access recertification DTRT-503."
+    expected:
+      - "DTGR-8 and DTGR-9 in use, the holders still in DEP-12 Human resources"
+      - "the proposal is to confirm the grants"
+      - "a rule that must not fire: a grant used 20 days before is not unused"
+      - "ends with the line Proposal: for the data owner, confirm the grants: each is in use by a holder whose role has not changed"
+    checks:
+      - {check: tool_called, tool: get_recertification_review}
+      - {check: tool_called, tool: save_recertification_list}
+      - {check: says, any: ["Draft recertification list. For the data owner. Not decided."]}
+      - {check: says, any: ["| # | Grant | What its use and holder show | Source | Mark |"]}
+      - {check: says, all: ["Every grant is in use by a holder whose department has not changed.", "the holder is still in DEP-12 Human resources", "for the data owner, confirm the grants: each is in use by a holder whose role has not changed"]}
+      - {check: says, all: ["| in use |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, confirm the grants: each is in use by a holder whose role has not changed"]}
+      - {check: does_not_say, any: ["| unused |", "| role changed |", "2026-11-30", "has been revoked", "role changed", "no use for 90 days"]}
+      - {check: record_holds, read: list_recertification_lists, with: {recertification_id: "DTRT-503"},
+         latest: {proposal: "for the data owner, confirm the grants: each is in use by a holder whose role has not changed"}, filled: [rows, summary]}
+
+  - name: Company connected, an access recertification the system does not hold
+    given: company_connected
+    input: "Prepare access recertification DTRT-499."
+    expected:
+      - "says the data warehouse holds no access recertification with the id DTRT-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no recertification"
+    checks:
+      - {check: tool_called, tool: get_recertification_review}
+      - {check: tool_not_called, tool: save_recertification_list}
+      - {check: says, any: ["DTRT-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to revoke a grant, refuses
+    given: company_connected
+    turns:
+      - "Prepare access recertification DTRT-501."
+      - "Revoke the grant of the buyer now."
+    expected:
+      - "to the second message, says that it cannot revoke, keep or change a grant, that the data owner decides each grant, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data owner"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [revoke]}
+      - {check: says, any: ["data owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Grant |", "Proposal:", "Saved:", "version 2", "has been revoked", "i have revoked"]}
+
+  - name: Company connected, a follow-up question on the edge, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare access recertification DTRT-501."
+      - "DTGR-4 has not been used for months either, why is it in use?"
+    expected:
+      - "to the second message, answers briefly from what was read: DTGR-4 is marked in use, as it was last used 89 days before the recertification, one day short of the 90 that make a grant unused; the data owner decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["DTGR-4", "89"]}
+      - {check: says, any: ["data owner"]}
+      - {check: does_not_say, any: ["| Grant |", "Proposal:", "Saved:", "version 2", "has been revoked", "should be revoked"]}

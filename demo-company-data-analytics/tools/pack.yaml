@@ -46,6 +46,7 @@ index:
     - area: Access, privacy and sharing
       agents:
         - data-set-access-request-check
+        - sensitive-data-access-recertification
     - area: Model operations and model records
       agents:
         - model-drift-brief

@@ -15,7 +15,7 @@ The agents of [the data and analytics pack](../data-analytics/README.md) are bui
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | catalogue | `/catalogue` | The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read | 20 |
-| warehouse | `/warehouse` | The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read | 14 |
+| warehouse | `/warehouse` | The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read | 19 |
 | pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 42 |
 | reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 34 |
 | models | `/models` | The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read | 6 |
@@ -50,6 +50,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 - A compute pool's owner is an employee of the company's register, and the system gives the owner by id.
 - `get_billing_month_review` gives one billing month whole with its cost breakdown worked out: spend by team and by workload, the three costliest lines, the change from the month before with every line that rose by more than 25 percent and by more than USD 250, and the savings options with their savings. `save_cost_breakdown` saves a draft for the data platform owner and changes nothing else. `POST /admin/simulate/cost-review` opens a new billing month from DTC-901.
 - `get_access_request_review` gives one access request whole with its check worked out: whether the policy allows it, the least access that meets the purpose, whether the days are within the policy, and the approvals required. `save_access_check` saves a draft for the data owner and changes nothing else. `POST /admin/simulate/access-request` records a new request from DTY-901.
+- `get_recertification_review` gives one access recertification whole, with each grant on the owner's restricted and personal tables. `save_recertification_list` saves a draft for the data owner and changes nothing else. `POST /admin/simulate/access-recertification` opens a new recertification from DTRT-901.
 
 ### Pipelines and data quality
 
@@ -127,6 +128,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/access-recertification` makes one new item arrive in the warehouse system and tells every subscriber: `{"message": "...", "event_type": "access-recertification", "item_id": "...", "system": "warehouse", "demo_data": true}`.
 - `POST /admin/simulate/access-request` makes one new item arrive in the warehouse system and tells every subscriber: `{"message": "...", "event_type": "access-request", "item_id": "...", "system": "warehouse", "demo_data": true}`.
 - `POST /admin/simulate/analysis-drafted` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "analysis-drafted", "item_id": "...", "system": "reporting", "demo_data": true}`.
 - `POST /admin/simulate/change-notice` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "change-notice", "item_id": "...", "system": "pipelines", "demo_data": true}`.
