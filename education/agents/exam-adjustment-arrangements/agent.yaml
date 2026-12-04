@@ -1,0 +1,42 @@
+id: exam-adjustment-arrangements
+name: Exam Adjustment Arrangement List
+pack: education
+area: Planning and resources
+summary: >
+  Reads the adjustments recorded for students sitting a school's draft exam timetable, with the exam each student
+  sits and what the room booked provides, and lists for each student the arrangements due and whether the room
+  provides them: provided, not provided, not yet approved or cannot tell. The exams officer arranges the rooms and
+  the disability adviser approves adjustments; the agent never grants or changes an adjustment and books no room.
+
+type: workflow
+form: api
+started_by: The exams officer, for a school's draft exam timetable
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The exams officer sends one message with the adjustment list's id and reads the reply. One read gives the list with every student's arrangements measured against the room booked, each with a standing and a sentence. So code writes every row.
+needs:
+  - id: timetabling-system
+    kind: api
+    required: true
+    label: The university's timetabling system, to read an adjustment list with every student's arrangements measured, and to save a draft list
+    operations:
+      - get_exam_adjustment_review
+      - save_exam_adjustment_list
+
+demo_university_systems: [timetabling]
+
+stops_for_a_person:
+  - The disability adviser approves or changes an adjustment. The agent grants nothing.
+  - The exams officer decides how an arrangement the room does not provide is met. The agent books no room.
+  - An exam without a room booked is given one by the exams office before it is checked.
+  - The agent writes to no student and judges no need.
+
+# Saving a exam adjustment arrangement list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_exam_adjustment_list, waits_for_approval: false}

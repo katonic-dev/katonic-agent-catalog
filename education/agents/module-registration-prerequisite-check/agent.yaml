@@ -1,0 +1,42 @@
+id: module-registration-prerequisite-check
+name: Module Registration Prerequisite Check
+pack: education
+area: Registry and academic
+summary: >
+  Reads a module registration request against the module's prerequisites, the student's timetable and the places
+  left, and lists each prerequisite as held, missing or cannot tell, then any clash with a module the student is
+  registered for, then the places left. The registry officer decides; the agent never registers or removes a
+  student.
+
+type: workflow
+form: api
+started_by: The registry, when a student asks to register for a module, or the registry officer
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The registry sends one message with the request's id and reads the reply. One read gives the request with every prerequisite, the timetable and the places measured, each with a standing and a sentence. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read a module registration request with every prerequisite, clash and place measured, and to save a draft check
+    operations:
+      - get_module_registration_review
+      - save_module_registration_check
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The registry officer decides whether a student is registered. The agent registers and removes no one.
+  - A mark an exam board has not confirmed is confirmed before it is counted.
+  - A clash or a full module is for the registry officer and the module leader.
+  - The agent writes to no student.
+
+# Saving a module registration check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_module_registration_check, waits_for_approval: false}

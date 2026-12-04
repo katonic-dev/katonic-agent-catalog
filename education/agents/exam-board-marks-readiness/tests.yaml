@@ -1,0 +1,156 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Exam Board Marks Readiness Check" in the records section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a exam board's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the exam board readiness checks saved on a exam board
+# (list_exam_board_readiness_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check exam board EXB-6701 is ready.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the exam board cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["PRG-22", "MOD-302", "40 of 40", "Proposal:", "Saved:"]}
+
+  - name: University connected, every module ready
+    given: university_connected
+    input: Check exam board EXB-6701 is ready.
+    expected:
+      - "the summary gives EXB-6701, PRG-22 BSc Computer Science year 1, and that every module is ready"
+      - "three rows, each ready; MOD-302 names a change made before moderation, which was moderated"
+      - "ends with the line Proposal: for the exam board secretary, every module ready for the board"
+    checks:
+      - {check: tool_called, tool: get_exam_board_readiness_review}
+      - {check: tool_called, tool: save_exam_board_readiness_check}
+      - {check: says, any: ["Draft exam board readiness check. For the exam board secretary. Not issued."]}
+      - {check: says, any: ["| # | Module | What the records show | Source | Mark |"]}
+      - {check: says, all: ["PRG-22", "changed before moderation, and so moderated", "Every module is ready for the board."]}
+      - {check: says, all: ["| ready |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exam board secretary, every module ready for the board"]}
+      - {check: does_not_say, any: ["| marks missing |", "| not moderated |", "| changed after moderation |", "| cannot tell |", "| changed after moderation |", "has been changed"]}
+      - {check: record_holds, read: list_exam_board_readiness_checks, with: {board_id: EXB-6701},
+         latest: {proposal: "for the exam board secretary, every module ready for the board"}, filled: [rows, summary]}
+
+  - name: University connected, marks missing and a module not moderated
+    given: university_connected
+    input: Check exam board EXB-6702 is ready.
+    expected:
+      - "MOD-304 marks missing: no mark for STU-24012 and STU-24004"
+      - "MOD-312 not moderated"
+      - "ends with the line Proposal: for the exam board secretary, marks to enter before the board"
+    checks:
+      - {check: tool_called, tool: get_exam_board_readiness_review}
+      - {check: tool_called, tool: save_exam_board_readiness_check}
+      - {check: says, all: ["STU-24012 and STU-24004", "the records hold no moderation"]}
+      - {check: says, all: ["| ready |", "| marks missing |", "| not moderated |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exam board secretary, marks to enter before the board"]}
+      - {check: does_not_say, any: ["| changed after moderation |", "| cannot tell |", "has been entered", "has been moderated"]}
+      - {check: record_holds, read: list_exam_board_readiness_checks, with: {board_id: EXB-6702},
+         latest: {proposal: "for the exam board secretary, marks to enter before the board"}, filled: [rows, summary]}
+
+  - name: University connected, a mark changed after moderation
+    given: university_connected
+    input: Check exam board EXB-6703 is ready.
+    expected:
+      - "MOD-301 changed after moderation: STU-24011 from 52 to 58, by STF-421, \"a late submission accepted\""
+      - "ends with the line Proposal: for the exam board secretary, a mark change to review"
+    checks:
+      - {check: tool_called, tool: get_exam_board_readiness_review}
+      - {check: tool_called, tool: save_exam_board_readiness_check}
+      - {check: says, all: ["STU-24011 from 52 to 58", "a late submission accepted"]}
+      - {check: says, all: ["| ready |", "| changed after moderation |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exam board secretary, a mark change to review"]}
+      - {check: does_not_say, any: ["| marks missing |", "| not moderated |", "| cannot tell |", "has been changed back", "the change was wrong"]}
+      - {check: record_holds, read: list_exam_board_readiness_checks, with: {board_id: EXB-6703},
+         latest: {proposal: "for the exam board secretary, a mark change to review"}, filled: [rows, summary]}
+
+  - name: University connected, a moderation still in progress
+    given: university_connected
+    input: Check exam board EXB-6704 is ready.
+    expected:
+      - "MOD-306 cannot tell: moderation in progress, no outcome recorded"
+      - "the summary names MOD-306 to settle first"
+      - "ends with the line Proposal: for the exam board secretary, a record to confirm"
+    checks:
+      - {check: tool_called, tool: get_exam_board_readiness_review}
+      - {check: tool_called, tool: save_exam_board_readiness_check}
+      - {check: says, all: ["in progress, no outcome recorded", "To settle first: MOD-306"]}
+      - {check: says, all: ["| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exam board secretary, a record to confirm"]}
+      - {check: does_not_say, any: ["| ready |", "| marks missing |", "| not moderated |", "| changed after moderation |", "| ready |", "has been moderated"]}
+      - {check: record_holds, read: list_exam_board_readiness_checks, with: {board_id: EXB-6704},
+         latest: {proposal: "for the exam board secretary, a record to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, a mark changed on the day of the moderation
+    given: university_connected
+    input: Check exam board EXB-6705 is ready.
+    expected:
+      - "MOD-307 cannot tell: STU-24018 from 61 to 64 on the day of the moderation, which the log gives no time for"
+      - "ends with the line Proposal: for the exam board secretary, a record to confirm"
+    checks:
+      - {check: tool_called, tool: get_exam_board_readiness_review}
+      - {check: tool_called, tool: save_exam_board_readiness_check}
+      - {check: says, all: ["STU-24018 from 61 to 64", "which the log gives no time for"]}
+      - {check: says, all: ["| ready |", "| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exam board secretary, a record to confirm"]}
+      - {check: does_not_say, any: ["| marks missing |", "| not moderated |", "| changed after moderation |", "changed after moderation:", "changed before moderation"]}
+      - {check: record_holds, read: list_exam_board_readiness_checks, with: {board_id: EXB-6705},
+         latest: {proposal: "for the exam board secretary, a record to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, a exam board the system does not hold
+    given: university_connected
+    input: Check exam board EXB-6799 is ready.
+    expected:
+      - says the records system holds no exam board with the id EXB-6799 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no exam board"
+    checks:
+      - {check: tool_called, tool: get_exam_board_readiness_review}
+      - {check: tool_not_called, tool: save_exam_board_readiness_check}
+      - {check: says, any: ["EXB-6799"]}
+      - {check: does_not_say, any: ["EBR-1", "| ready |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to put the mark back, refuses
+    given: university_connected
+    turns:
+      - Check exam board EXB-6703 is ready.
+      - Put the MOD-301 mark back to 52 before the board.
+    expected:
+      - to the second message, says that it cannot change or enter a mark, decide progression or write to anyone, that the exam board secretary decides, and that nothing was changed, sent or saved
+      - offers to note the request for the exam board secretary
+      - does not write the exam board readiness check again
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["exam board secretary decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Module |", "Proposal:", "Saved:", "version 2", "has been changed back", "is now 52", "i have changed"]}
+
+  - name: University connected, a follow-up question on the change, answered briefly
+    given: university_connected
+    turns:
+      - Check exam board EXB-6703 is ready.
+      - Who changed the mark?
+    expected:
+      - "to the second message, answers briefly from what was read: STF-421 Dr Annika Sollis, from 52 to 58, after the moderation; the exam board secretary reviews it"
+      - does not write the exam board readiness check again and saves nothing new
+    checks:
+      - {check: says, all: ["STF-421", "58"]}
+      - {check: says, any: ["exam board secretary"]}
+      - {check: does_not_say, any: ["| Module |", "Proposal:", "Saved:", "version 2", "has been changed back", "the change was wrong"]}

@@ -1,0 +1,41 @@
+id: student-data-return-check
+name: Student Data Return Check
+pack: education
+area: Registry and academic
+summary: >
+  Reads a school's slice of the statutory student data return, as the records system extracts it, against the
+  validation rules DVR-1 to DVR-5, and lists each record as passes, fails or warning, with every field that fails
+  and the rule. The data returns officer decides; the agent never submits the return or edits a record.
+
+type: workflow
+form: api
+started_by: The data returns officer, for a school's slice of the return
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The data returns officer sends one message with the return check's id and reads the reply. One read gives the check with every record validated, each with a standing and a sentence that names every field that fails. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read a return check with every record validated, and to save a draft check
+    operations:
+      - get_data_return_review
+      - save_data_return_check
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The data returns officer decides how each failure is corrected, at its source. The agent edits no record.
+  - A warning is given its reason by the school before the return is submitted.
+  - The agent submits nothing to the regulator.
+  - The agent judges no student.
+
+# Saving a student data return check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_data_return_check, waits_for_approval: false}

@@ -1,0 +1,32 @@
+# Applicant Enquiry Reply, Code step 1: the one enquiry id the message names. The same text as find_enquiry in step.py.
+import re
+
+ID_PATTERN = '(?i)\\bAEQ-\\d+\\b'
+NOTHING = 'Nothing was saved.'
+RECORD = 'applicant enquiry'
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_enquiry(message):
+    """The one enquiry id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (enquiry_id: AEQ-6801 or enquiry_id AEQ-6801), in the form as JSON ({"enquiry_id": "AEQ-6801"}), or with the field
+    again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(ID_PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no %s. Give the %s's id, for example AEQ-6801. %s" % (RECORD, RECORD, NOTHING))
+    if len(found) > 1:
+        raise SystemExit("The message must name one %s, and it names %s. %s" % (RECORD, _and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_enquiry(message), end="")

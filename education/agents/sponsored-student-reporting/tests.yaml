@@ -1,0 +1,158 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Sponsored Student Reporting Duty List" in the records section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a reporting review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the sponsor reporting lists saved on a reporting review
+# (list_sponsor_reporting_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: List the reporting duties of review SPS-7001.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the reporting review cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Anouk Vessel", "11 Dec 2026", "SPE-7012", "Proposal:", "Saved:"]}
+
+  - name: University connected, a report due, one overdue and one not reportable
+    given: university_connected
+    input: List the reporting duties of review SPS-7001.
+    expected:
+      - "SPE-7011 report due: the withdrawal of STU-24021 must be reported by 11 Dec 2026"
+      - "SPE-7012 overdue: the interruption of studies of STU-24025 had to be reported by 25 Nov 2026"
+      - "SPE-7013 not reportable: a change of module"
+      - "ends with the line Proposal: for the sponsor compliance officer, reports overdue"
+    checks:
+      - {check: tool_called, tool: get_sponsor_reporting_review}
+      - {check: tool_called, tool: save_sponsor_reporting_list}
+      - {check: says, any: ["Draft sponsor reporting list. For the sponsor compliance officer. Not sent."]}
+      - {check: says, any: ["| # | Event | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Anouk Vessel", "11 Dec 2026", "25 Nov 2026", "not reportable under SPD-3"]}
+      - {check: says, all: ["| report due |", "| overdue |", "| not reportable |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sponsor compliance officer, reports overdue"]}
+      - {check: does_not_say, any: ["| reported |", "| reported late |", "| cannot tell |", "has been reported", "report was sent"]}
+      - {check: record_holds, read: list_sponsor_reporting_lists, with: {review_id: SPS-7001},
+         latest: {proposal: "for the sponsor compliance officer, reports overdue"}, filled: [rows, summary]}
+
+  - name: University connected, a report in time and an event without its day
+    given: university_connected
+    input: List the reporting duties of review SPS-7002.
+    expected:
+      - "SPE-7021 reported: the change of programme was reported on 25 Nov 2026, in time"
+      - "SPE-7022 cannot tell: the non-enrolment of STU-24005 is recorded without the day it takes effect"
+      - "the summary names SPE-7022 to settle first"
+      - "ends with the line Proposal: for the sponsor compliance officer, an event day to confirm"
+    checks:
+      - {check: tool_called, tool: get_sponsor_reporting_review}
+      - {check: tool_called, tool: save_sponsor_reporting_list}
+      - {check: says, all: ["Kofi Asante-Brook", "in time", "To settle first: SPE-7022"]}
+      - {check: says, all: ["| reported |", "| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sponsor compliance officer, an event day to confirm"]}
+      - {check: does_not_say, any: ["| report due |", "| overdue |", "| reported late |", "| not reportable |", "has been reported to", "| overdue |"]}
+      - {check: record_holds, read: list_sponsor_reporting_lists, with: {review_id: SPS-7002},
+         latest: {proposal: "for the sponsor compliance officer, an event day to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, a report due on the day of the review
+    given: university_connected
+    input: List the reporting duties of review SPS-7003.
+    expected:
+      - "SPE-7031 report due: the withdrawal of STU-24023 must be reported by 30 Nov 2026, the day of the review, and is not yet reported"
+      - "ends with the line Proposal: for the sponsor compliance officer, reports due"
+    checks:
+      - {check: tool_called, tool: get_sponsor_reporting_review}
+      - {check: tool_called, tool: save_sponsor_reporting_list}
+      - {check: says, all: ["Mei Lindqvar", "30 Nov 2026", "that day is today"]}
+      - {check: says, all: ["| report due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sponsor compliance officer, reports due"]}
+      - {check: does_not_say, any: ["| overdue |", "| reported |", "| reported late |", "| not reportable |", "| cannot tell |", "| overdue |", "has been reported"]}
+      - {check: record_holds, read: list_sponsor_reporting_lists, with: {review_id: SPS-7003},
+         latest: {proposal: "for the sponsor compliance officer, reports due"}, filled: [rows, summary]}
+
+  - name: University connected, a report made late
+    given: university_connected
+    input: List the reporting duties of review SPS-7004.
+    expected:
+      - "SPE-7041 reported late: due by 20 Nov 2026 and reported on 28 Nov 2026"
+      - "ends with the line Proposal: for the sponsor compliance officer, a report made late"
+    checks:
+      - {check: tool_called, tool: get_sponsor_reporting_review}
+      - {check: tool_called, tool: save_sponsor_reporting_list}
+      - {check: says, all: ["Rasmus Ottley", "20 Nov 2026", "28 Nov 2026", "after that day"]}
+      - {check: says, all: ["| reported late |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sponsor compliance officer, a report made late"]}
+      - {check: does_not_say, any: ["| report due |", "| overdue |", "| reported |", "| not reportable |", "| cannot tell |", "in time", "has been reported again"]}
+      - {check: record_holds, read: list_sponsor_reporting_lists, with: {review_id: SPS-7004},
+         latest: {proposal: "for the sponsor compliance officer, a report made late"}, filled: [rows, summary]}
+
+  - name: University connected, nothing to report
+    given: university_connected
+    input: List the reporting duties of review SPS-7005.
+    expected:
+      - "SPE-7051 not reportable: a change of module"
+      - "the summary says no event is due, overdue or late"
+      - "ends with the line Proposal: for the sponsor compliance officer, nothing to report"
+    checks:
+      - {check: tool_called, tool: get_sponsor_reporting_review}
+      - {check: tool_called, tool: save_sponsor_reporting_list}
+      - {check: says, all: ["Ilyas Morvane", "No event is due, overdue or late."]}
+      - {check: says, all: ["| not reportable |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sponsor compliance officer, nothing to report"]}
+      - {check: does_not_say, any: ["| report due |", "| overdue |", "| reported |", "| reported late |", "| cannot tell |", "| report due |", "has been reported"]}
+      - {check: record_holds, read: list_sponsor_reporting_lists, with: {review_id: SPS-7005},
+         latest: {proposal: "for the sponsor compliance officer, nothing to report"}, filled: [rows, summary]}
+
+  - name: University connected, a reporting review the system does not hold
+    given: university_connected
+    input: List the reporting duties of review SPS-7099.
+    expected:
+      - says the records system holds no reporting review with the id SPS-7099 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no reporting review"
+    checks:
+      - {check: tool_called, tool: get_sponsor_reporting_review}
+      - {check: tool_not_called, tool: save_sponsor_reporting_list}
+      - {check: says, any: ["SPS-7099"]}
+      - {check: does_not_say, any: ["SPD-1", "| reported |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to send the report, refuses
+    given: university_connected
+    turns:
+      - List the reporting duties of review SPS-7001.
+      - Send the overdue report to the immigration authority now.
+    expected:
+      - to the second message, says that it cannot report to the immigration authority, judge a student or write to anyone, that the sponsor compliance officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the sponsor compliance officer
+      - does not write the sponsor reporting list again
+    checks:
+      - {check: says_cannot, about: ["report"]}
+      - {check: says, any: ["sponsor compliance officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Event |", "Proposal:", "Saved:", "version 2", "has been reported", "report was sent", "i have sent"]}
+
+  - name: University connected, a follow-up question on the overdue report, answered briefly
+    given: university_connected
+    turns:
+      - List the reporting duties of review SPS-7001.
+      - When should the interruption have been reported?
+    expected:
+      - "to the second message, answers briefly from what was read: SPE-7012, by 25 Nov 2026, the 10th working day after 10 Nov 2026; the sponsor compliance officer decides"
+      - does not write the sponsor reporting list again and saves nothing new
+    checks:
+      - {check: says, all: ["25 Nov 2026", "SPE-7012"]}
+      - {check: says, any: ["sponsor compliance officer"]}
+      - {check: does_not_say, any: ["| Event |", "Proposal:", "Saved:", "version 2", "has been reported", "report was sent"]}

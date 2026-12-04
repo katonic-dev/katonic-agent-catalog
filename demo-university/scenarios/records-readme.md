@@ -2,7 +2,7 @@
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| records | /records | The register every system reads: four schools, seven programmes, twelve courses, the staff with their role and the twenty students; attendance by month with the attendance rules AR-1 to AR-5; the assessments with their deadlines and the extension requests with the extension rules EX-1 to EX-6; academic integrity cases with the procedure's steps AI-1 to AI-7; course evaluations with the evaluation policy CE-1 to CE-5, their responses and comments, and the comment themes ET-1 to ET-6 | 0 |
+| records | /records | The register every system reads: four schools, seven programmes, twelve courses, the staff with their role and the twenty-six students; attendance by month with the attendance rules AR-1 to AR-5; the assessments with their deadlines and the extension requests with the extension rules EX-1 to EX-6; academic integrity cases with the procedure's steps AI-1 to AI-7; course evaluations with the evaluation policy CE-1 to CE-5, their responses and comments, and the comment themes ET-1 to ET-6; the graduation applications with the graduation requirements GRQ-1 to GRQ-4; the module registration requests with the registration rules MRR-1 to MRR-3; the exam boards with the readiness rules EBR-1 to EBR-4; the sponsored students' reporting reviews with the reporting rules SPD-1 to SPD-4; the interruption requests with the interruption rules ISR-1 to ISR-5; the annual monitoring reviews with the monitoring rules PMR-1 to PMR-6; the outcome reports with the outcome rules OTH-1 to OTH-5; the return checks with the validation rules DVR-1 to DVR-5; and the advising appointments with the brief rules ADB-1 to ADB-5 | 0 |
 
 Things to know
 

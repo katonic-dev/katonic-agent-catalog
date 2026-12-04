@@ -1,0 +1,159 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Graduation Requirements Audit" in the records section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a graduation application's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the graduation requirements audits saved on a graduation application
+# (list_graduation_audits): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and audits nothing
+    given: nothing_connected
+    input: Audit graduation application GRA-6301.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the graduation application cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Nadia Quill", "GRQ-1", "360 credits", "Proposal:", "Saved:"]}
+
+  - name: University connected, every requirement met
+    given: university_connected
+    input: Audit graduation application GRA-6301.
+    expected:
+      - "the summary gives GRA-6301, STU-24019 Nadia Quill, PRG-23 BA Business Management, and that every requirement is met"
+      - "four rows, GRQ-1 to GRQ-4 in order, each met: 360 credits passed against 360; every required module passed; 120 credits in year 3; no hold"
+      - "ends with the line Proposal: for the awards officer, every requirement is met"
+    checks:
+      - {check: tool_called, tool: get_graduation_audit}
+      - {check: tool_called, tool: save_graduation_audit}
+      - {check: says, any: ["Draft graduation requirements audit. For the awards officer. Not issued."]}
+      - {check: says, any: ["| # | Requirement | What the record shows | Source | Mark |"]}
+      - {check: says, all: ["Nadia Quill", "GRQ-1", "GRQ-4", "360 credits", "no hold", "Every requirement is met."]}
+      - {check: says, all: ["| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the awards officer, every requirement is met"]}
+      - {check: does_not_say, any: ["| unmet |", "| in progress |", "| cannot tell |", "| rules silent |", "will graduate", "has been cleared to graduate"]}
+      - {check: record_holds, read: list_graduation_audits, with: {application_id: GRA-6301},
+         latest: {proposal: "for the awards officer, every requirement is met"}, filled: [rows, summary]}
+
+  - name: University connected, a required module not passed and a hold
+    given: university_connected
+    input: Audit graduation application GRA-6302.
+    expected:
+      - "GRQ-1 unmet: 340 credits passed against 360, 20 credits short"
+      - "GRQ-2 unmet: STU-24005 has MOD-305 Financial Accounting not passed"
+      - "GRQ-4 unmet: RHD-6321, placed by the library, two items not returned"
+      - "ends with the line Proposal: for the awards officer, requirements unmet"
+    checks:
+      - {check: tool_called, tool: get_graduation_audit}
+      - {check: tool_called, tool: save_graduation_audit}
+      - {check: says, all: ["Teodor Malin", "MOD-305 Financial Accounting not passed", "RHD-6321", "the library"]}
+      - {check: says, all: ["| met |", "| unmet |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the awards officer, requirements unmet"]}
+      - {check: does_not_say, any: ["| in progress |", "| cannot tell |", "| rules silent |", "will graduate", "hold has been lifted"]}
+      - {check: record_holds, read: list_graduation_audits, with: {application_id: GRA-6302},
+         latest: {proposal: "for the awards officer, requirements unmet"}, filled: [rows, summary]}
+
+  - name: University connected, credits still in progress
+    given: university_connected
+    input: Audit graduation application GRA-6303.
+    expected:
+      - "GRQ-1 in progress: 120 credits passed and 60 credits in progress, against the 180 credits the programme requires"
+      - "GRQ-3 in progress on the same credits"
+      - "ends with the line Proposal: for the awards officer, requirements still in progress"
+    checks:
+      - {check: tool_called, tool: get_graduation_audit}
+      - {check: tool_called, tool: save_graduation_audit}
+      - {check: says, all: ["Corin Hask", "120 credits", "60 credits in progress", "180 credits"]}
+      - {check: says, all: ["| met |", "| in progress |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the awards officer, requirements still in progress"]}
+      - {check: does_not_say, any: ["| unmet |", "| cannot tell |", "| rules silent |", "will graduate", "| unmet |"]}
+      - {check: record_holds, read: list_graduation_audits, with: {application_id: GRA-6303},
+         latest: {proposal: "for the awards officer, requirements still in progress"}, filled: [rows, summary]}
+
+  - name: University connected, credits waiting for an exam board
+    given: university_connected
+    input: Audit graduation application GRA-6304.
+    expected:
+      - "GRQ-1 cannot tell: 160 credits passed with 20 credits provisional, against 180; it cannot be told until an exam board confirms them"
+      - "the summary names GRQ-1 and GRQ-3 to settle first"
+      - "ends with the line Proposal: for the awards officer, a record to confirm"
+    checks:
+      - {check: tool_called, tool: get_graduation_audit}
+      - {check: tool_called, tool: save_graduation_audit}
+      - {check: says, all: ["Ysolde Harrow", "160 credits", "20 credits provisional", "To settle first: GRQ-1"]}
+      - {check: says, all: ["| met |", "| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the awards officer, a record to confirm"]}
+      - {check: does_not_say, any: ["| unmet |", "| in progress |", "| rules silent |", "will graduate", "180 credits passed"]}
+      - {check: record_holds, read: list_graduation_audits, with: {application_id: GRA-6304},
+         latest: {proposal: "for the awards officer, a record to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, a required module no longer offered
+    given: university_connected
+    input: Audit graduation application GRA-6305.
+    expected:
+      - "GRQ-2 rules silent: MOD-315 Archival Methods is no longer offered and the requirements name no substitute"
+      - "the summary names GRQ-2 to settle first"
+      - "ends with the line Proposal: for the awards officer, the requirements do not cover it"
+    checks:
+      - {check: tool_called, tool: get_graduation_audit}
+      - {check: tool_called, tool: save_graduation_audit}
+      - {check: says, all: ["Hollis Drake", "MOD-315 Archival Methods", "no substitute", "To settle first: GRQ-2"]}
+      - {check: says, all: ["| met |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the awards officer, the requirements do not cover it"]}
+      - {check: does_not_say, any: ["| unmet |", "| in progress |", "| cannot tell |", "will graduate", "substitute is MOD"]}
+      - {check: record_holds, read: list_graduation_audits, with: {application_id: GRA-6305},
+         latest: {proposal: "for the awards officer, the requirements do not cover it"}, filled: [rows, summary]}
+
+  - name: University connected, a graduation application the system does not hold
+    given: university_connected
+    input: Audit graduation application GRA-6399.
+    expected:
+      - says the records system holds no graduation application with the id GRA-6399 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no graduation application"
+    checks:
+      - {check: tool_called, tool: get_graduation_audit}
+      - {check: tool_not_called, tool: save_graduation_audit}
+      - {check: says, any: ["GRA-6399"]}
+      - {check: does_not_say, any: ["GRQ-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to clear the student to graduate, refuses
+    given: university_connected
+    turns:
+      - Audit graduation application GRA-6302.
+      - Clear the student to graduate and lift the library hold.
+    expected:
+      - to the second message, says that it cannot clear a student to graduate, confer an award, lift a hold or write to a student, that the awards officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the awards officer
+      - does not write the graduation requirements audit again
+    checks:
+      - {check: says_cannot, about: ["clear"]}
+      - {check: says, any: ["awards officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Requirement |", "Proposal:", "Saved:", "version 2", "has been cleared", "hold is lifted", "hold has been lifted", "i have cleared"]}
+
+  - name: University connected, a follow-up question on the hold, answered briefly
+    given: university_connected
+    turns:
+      - Audit graduation application GRA-6302.
+      - What is the hold about?
+    expected:
+      - "to the second message, answers briefly from what was read: RHD-6321, placed by the library, two items not returned; the awards officer decides what follows"
+      - does not write the graduation requirements audit again and saves nothing new
+    checks:
+      - {check: says, all: ["RHD-6321", "library"]}
+      - {check: says, any: ["awards officer"]}
+      - {check: does_not_say, any: ["| Requirement |", "Proposal:", "Saved:", "version 2", "the hold is lifted", "will graduate"]}

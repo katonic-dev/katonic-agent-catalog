@@ -1,0 +1,41 @@
+id: student-outcomes-threshold
+name: Student Outcomes Threshold Report
+pack: education
+area: Quality
+summary: >
+  Reads the register's counts of each programme's entrants by status for a school and a mode of study, and sets
+  each programme's continuation and completion rates against the regulator's thresholds: at or above, below, too
+  few to judge or cannot tell. It names no student and never changes a programme; the quality committee decides.
+
+type: workflow
+form: api
+started_by: The planning office, for a school and a mode of study
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The planning office sends one message with the outcome report's id and reads the reply. One read gives the report with every programme's rates set against the thresholds, each with a standing and a sentence. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read an outcome report with every programme's rates set against the thresholds, and to save a draft report
+    operations:
+      - get_outcome_review
+      - save_student_outcomes_report
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The quality committee decides what follows for a programme below a threshold. The agent changes no programme.
+  - Entrants with no status recorded are confirmed by the planning office before a rate is set against the threshold.
+  - The agent names no student and gives counts and rates only.
+  - The agent reports nothing to the regulator.
+
+# Saving a student outcomes threshold report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_student_outcomes_report, waits_for_approval: false}

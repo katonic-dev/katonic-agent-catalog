@@ -38,35 +38,53 @@ In Control Room, Tools, import `<university>/<system>/openapi.json` once for eac
 
 | Connection | Tools |
 |---|---|
-| `Corrowdale demo university: records` | 21 |
-| `Corrowdale demo university: admissions` | 9 |
-| `Corrowdale demo university: timetabling` | 8 |
-| `Corrowdale demo university: finance` | 8 |
+| `Corrowdale demo university: records` | 57 |
+| `Corrowdale demo university: admissions` | 25 |
+| `Corrowdale demo university: timetabling` | 16 |
+| `Corrowdale demo university: finance` | 20 |
 | `Corrowdale demo university: welfare` | 6 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-11 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+29 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
 | `save_application_check` | Admission Application Check |
+| `save_applicant_enquiry_reply` | Applicant Enquiry Reply |
+| `save_offer_conditions_check` | Offer Conditions Results Check |
 | `save_scholarship_assessment` | Scholarship Eligibility Assessment |
+| `save_transcript_grade_check` | Transcript Grade Entry Check |
 | `save_integrity_case_file` | Academic Integrity Case Preparation |
 | `save_extension_review` | Assessment Extension Request Review |
+| `save_exam_board_readiness_check` | Exam Board Marks Readiness Check |
+| `save_graduation_audit` | Graduation Requirements Audit |
+| `save_interruption_request_check` | Interruption of Studies Request Check |
+| `save_module_registration_check` | Module Registration Prerequisite Check |
+| `save_sponsor_reporting_list` | Sponsored Student Reporting Duty List |
 | `save_attendance_review` | Student Attendance Exception Review |
+| `save_data_return_check` | Student Data Return Check |
+| `save_transfer_credit_evaluation` | Transfer Credit Evaluation Pack |
+| `save_programme_monitoring_pack` | Annual Programme Monitoring Pack |
 | `save_course_evaluation_summary` | Course Evaluation Summary |
+| `save_student_outcomes_report` | Student Outcomes Threshold Report |
+| `save_exam_adjustment_list` | Exam Adjustment Arrangement List |
+| `save_exam_clash_check` | Exam Clash and Capacity Check |
 | `save_timetable_clash_review` | Timetable Clash Review |
 | `save_workload_allocation_check` | Staff Workload Allocation Check |
 | `save_fee_account_review` | Student Fee Account Review |
+| `save_finance_enquiry_reply` | Student Finance Enquiry Reply |
+| `save_withdrawal_fee_check` | Withdrawal Fee Liability Check |
 | `save_grant_budget_check` | Research Grant Budget Check |
+| `save_proposal_costing_check` | Research Proposal Costing Check |
+| `save_advising_brief` | Advising Appointment Brief |
 | `save_safeguarding_note` | Safeguarding Concern Triage |
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 11 workflows of fixed steps
+## Step 4: the 29 workflows of fixed steps
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -75,20 +93,38 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | Workflow | Connection | Starts by | Form field | Steps | Model step | Tests |
 |---|---|---|---|---|---|---|
 | [Admission Application Check](agents/admission-application-check/workflow/README.md) | admissions | the arrival `application-received`, or by hand | Application | 7 | no | 9 |
+| [Applicant Enquiry Reply](agents/applicant-enquiry-reply/workflow/README.md) | admissions | a call, or by hand | Applicant enquiry | 9 | yes | 10 |
+| [Offer Conditions Results Check](agents/offer-conditions-results-check/workflow/README.md) | admissions | a call, or by hand | Conditional offer | 7 | no | 9 |
 | [Scholarship Eligibility Assessment](agents/scholarship-eligibility-assessment/workflow/README.md) | admissions | a call, or by hand | Scholarship application | 7 | no | 9 |
+| [Transcript Grade Entry Check](agents/transcript-grade-entry-check/workflow/README.md) | admissions | a call, or by hand | Transcript upload | 9 | yes | 9 |
 | [Academic Integrity Case Preparation](agents/integrity-case-preparation/workflow/README.md) | records | a call, or by hand | Academic integrity case | 7 | no | 9 |
 | [Assessment Extension Request Review](agents/extension-request-review/workflow/README.md) | records | a call, or by hand | Extension request | 7 | no | 9 |
+| [Exam Board Marks Readiness Check](agents/exam-board-marks-readiness/workflow/README.md) | records | a call, or by hand | Exam board | 7 | no | 9 |
+| [Graduation Requirements Audit](agents/graduation-requirements-audit/workflow/README.md) | records | a call, or by hand | Graduation application | 7 | no | 9 |
+| [Interruption of Studies Request Check](agents/interruption-request-check/workflow/README.md) | records | a call, or by hand | Interruption request | 7 | no | 9 |
+| [Module Registration Prerequisite Check](agents/module-registration-prerequisite-check/workflow/README.md) | records | a call, or by hand | Module registration request | 7 | no | 9 |
+| [Sponsored Student Reporting Duty List](agents/sponsored-student-reporting/workflow/README.md) | records | a call, or by hand | Reporting review | 7 | no | 9 |
 | [Student Attendance Exception Review](agents/attendance-exception-review/workflow/README.md) | records | a call, or by hand | Month | 7 | no | 7 |
+| [Student Data Return Check](agents/student-data-return-check/workflow/README.md) | records | a call, or by hand | Return check | 7 | no | 9 |
+| [Transfer Credit Evaluation Pack](agents/transfer-credit-evaluation/workflow/README.md) | admissions | a call, or by hand | Transfer credit request | 7 | no | 9 |
+| [Annual Programme Monitoring Pack](agents/programme-monitoring-pack/workflow/README.md) | records | a call, or by hand | Monitoring review | 7 | no | 9 |
 | [Course Evaluation Summary](agents/course-evaluation-summary/workflow/README.md) | records | a call, or by hand | Course evaluation | 9 | yes | 9 |
+| [Student Outcomes Threshold Report](agents/student-outcomes-threshold/workflow/README.md) | records | a call, or by hand | Outcome report | 7 | no | 9 |
+| [Exam Adjustment Arrangement List](agents/exam-adjustment-arrangements/workflow/README.md) | timetabling | a call, or by hand | Adjustment list | 7 | no | 9 |
+| [Exam Clash and Capacity Check](agents/exam-clash-capacity-check/workflow/README.md) | timetabling | a call, or by hand | Exam timetable | 7 | no | 9 |
 | [Timetable Clash Review](agents/timetable-clash-review/workflow/README.md) | timetabling | a call, or by hand | Timetable | 7 | no | 9 |
 | [Staff Workload Allocation Check](agents/workload-allocation-check/workflow/README.md) | timetabling | a call, or by hand | Workload allocation | 7 | no | 9 |
 | [Student Fee Account Review](agents/fee-account-review/workflow/README.md) | finance | a call, or by hand | Fee account | 7 | no | 9 |
+| [Student Finance Enquiry Reply](agents/student-finance-enquiry-reply/workflow/README.md) | finance | a call, or by hand | Finance enquiry | 9 | yes | 10 |
+| [Withdrawal Fee Liability Check](agents/withdrawal-fee-liability/workflow/README.md) | finance | a call, or by hand | Withdrawal | 7 | no | 9 |
 | [Research Grant Budget Check](agents/grant-budget-check/workflow/README.md) | finance | a call, or by hand | Grant | 7 | no | 10 |
+| [Research Proposal Costing Check](agents/research-proposal-costing/workflow/README.md) | finance | a call, or by hand | Grant proposal | 7 | no | 9 |
+| [Advising Appointment Brief](agents/advising-appointment-brief/workflow/README.md) | records | a call, or by hand | Advising appointment | 7 | no | 9 |
 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/workflow/README.md) | welfare | a call, or by hand | Safeguarding concern | 7 | no | 9 |
 
 Things to know:
 
-- **Course Evaluation Summary has the pack's one model step.** Students' comments are free text, so a model sorts each into one theme of a closed list; a Code step checks the answer before anything is saved, and a run whose answer fails the check saves nothing. The check holds the answer to the comments; it cannot tell whether a theme fits its comment. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
+- **Applicant Enquiry Reply, Course Evaluation Summary, Student Finance Enquiry Reply and Transcript Grade Entry Check each have one model step, and only they.** Each model is given a closed list and the case's own words, and nothing else: in Course Evaluation Summary it sorts each comment into one theme; in Student Finance Enquiry Reply and Applicant Enquiry Reply it gives each sentence of the question one topic and copies words from it; in Transcript Grade Entry Check it gives each line of the uploaded transcript one field and copies the value it shows, never seeing the grades keyed. A Code step checks every answer before anything is saved, and a run whose answer fails the check saves nothing. The check holds the answer to the case's words; it cannot tell whether a theme, a topic or a field is the right one. Set each step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the university does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
 - **One workflow starts by an arrival.** Admission Application Check: point a subscription (`POST <university>/admin/subscriptions`) at the workflow's webhook and send `POST <university>/admin/simulate/application-received`. On a cluster the university sends events only to a public `https` address, unless the host is listed in `UNI_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start. The others start by a call: one call through each workflow's API with a case of its tests, and record what started.

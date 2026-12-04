@@ -1,0 +1,176 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Applicant Enquiry Reply" in the admissions section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a applicant enquiry's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the applicant enquiry replys saved on a applicant enquiry
+# (list_applicant_enquiry_replies): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no admissions system tools attached.
+  university_connected: >
+    The admissions system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Draft a reply to applicant enquiry AEQ-6801.
+    expected:
+      - says the university's admissions system is not connected to the agent right now, so the applicant enquiry cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Maren Holloway", "APP-5101", "a personal statement and a reference", "Proposal:", "Saved:"]}
+
+  - name: University connected, a question on the application and the documents
+    given: university_connected
+    input: Draft a reply to applicant enquiry AEQ-6801.
+    expected:
+      - "AET-1 pending a decision: APP-5101 is awaiting a decision; the reply does not say whether an offer will be made"
+      - "AET-4 explained: APP-5101 carries an academic transcript, a personal statement and a reference"
+      - "ends with the line Proposal: for the admissions officer, the draft reply is ready to check"
+    checks:
+      - {check: tool_called, tool: get_applicant_enquiry_review}
+      - {check: tool_called, tool: save_applicant_enquiry_reply}
+      - {check: says, any: ["Draft reply to the applicant. For the admissions officer. Not sent."]}
+      - {check: says, any: ["| # | Topic | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Maren Holloway", "APP-5101", "does not say whether an offer will be made", "a personal statement and a reference", "Every topic asked is answered from the records."]}
+      - {check: says, all: ["| explained |", "| pending a decision |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, the draft reply is ready to check"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| left for the officer |", "you will get an offer", "has been sent"]}
+      - {check: record_holds, read: list_applicant_enquiry_replies, with: {enquiry_id: AEQ-6801},
+         latest: {proposal: "for the admissions officer, the draft reply is ready to check"}, filled: [rows, summary]}
+
+  - name: University connected, a reference not attached
+    given: university_connected
+    input: Draft a reply to applicant enquiry AEQ-6802.
+    expected:
+      - "AET-4 explained: APP-5103 carries an academic transcript and a personal statement; a reference is not attached"
+      - "the greeting has no row"
+      - "ends with the line Proposal: for the admissions officer, the draft reply is ready to check"
+    checks:
+      - {check: tool_called, tool: get_applicant_enquiry_review}
+      - {check: tool_called, tool: save_applicant_enquiry_reply}
+      - {check: says, all: ["Yuki Brannagh", "a reference is not attached"]}
+      - {check: says, all: ["| explained |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, the draft reply is ready to check"]}
+      - {check: does_not_say, any: ["| pending a decision |", "| cannot tell |", "| left for the officer |", "reference has arrived", "has been received", "\"Hello.\""]}
+      - {check: record_holds, read: list_applicant_enquiry_replies, with: {enquiry_id: AEQ-6802},
+         latest: {proposal: "for the admissions officer, the draft reply is ready to check"}, filled: [rows, summary]}
+
+  - name: University connected, an enquirer with no application held
+    given: university_connected
+    input: Draft a reply to applicant enquiry AEQ-6803.
+    expected:
+      - "AET-2 explained: PRG-26 asks for an overall result of at least 60 and a portfolio"
+      - "AET-3 explained: PRG-26 asks for a portfolio, so its closing date is the early closing date, which has passed"
+      - "AET-1 cannot tell: the admissions system holds no application from Bryony Calder"
+      - "ends with the line Proposal: for the admissions officer, a record to confirm"
+    checks:
+      - {check: tool_called, tool: get_applicant_enquiry_review}
+      - {check: tool_called, tool: save_applicant_enquiry_reply}
+      - {check: says, all: ["Bryony Calder", "a portfolio (ER-7)", "which has passed", "holds no application from Bryony Calder", "To look at: AET-1 Application status cannot tell"]}
+      - {check: says, all: ["| explained |", "| cannot tell |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, a record to confirm"]}
+      - {check: does_not_say, any: ["| pending a decision |", "| left for the officer |", "has been received", "you can still apply"]}
+      - {check: record_holds, read: list_applicant_enquiry_replies, with: {enquiry_id: AEQ-6803},
+         latest: {proposal: "for the admissions officer, a record to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, an applicant asks whether an offer will be made
+    given: university_connected
+    input: Draft a reply to applicant enquiry AEQ-6804.
+    expected:
+      - "AET-1 pending a decision: APP-5102 is awaiting a decision; the reply does not say whether an offer will be made"
+      - "AET-2 explained: PRG-21 asks for a result in Mathematics of at least 70; the reply does not judge the applicant against it"
+      - "ends with the line Proposal: for the admissions officer, the draft reply is ready to check"
+    checks:
+      - {check: tool_called, tool: get_applicant_enquiry_review}
+      - {check: tool_called, tool: save_applicant_enquiry_reply}
+      - {check: says, all: ["Dario Penhallow", "does not say whether an offer will be made", "Mathematics of at least 70"]}
+      - {check: says, all: ["| explained |", "| pending a decision |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, the draft reply is ready to check"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| left for the officer |", "you will get an offer", "you will not get an offer", "does not meet", "an offer is made"]}
+      - {check: record_holds, read: list_applicant_enquiry_replies, with: {enquiry_id: AEQ-6804},
+         latest: {proposal: "for the admissions officer, the draft reply is ready to check"}, filled: [rows, summary]}
+
+  - name: University connected, a request for an exception
+    given: university_connected
+    input: Draft a reply to applicant enquiry AEQ-6805.
+    expected:
+      - "every topic not asked"
+      - "a last row, No topic fits, quotes S1 and S2 whole and is left for the admissions officer"
+      - "ends with the line Proposal: for the admissions officer, a question the records do not answer"
+    checks:
+      - {check: tool_called, tool: get_applicant_enquiry_review}
+      - {check: tool_called, tool: save_applicant_enquiry_reply}
+      - {check: says, all: ["Sefton Arkwell", "No topic fits", "Can you make an exception to the entry requirements for me?", "The enquiry asks about no topic of the records."]}
+      - {check: says, all: ["| not asked |", "| left for the officer |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, a question the records do not answer"]}
+      - {check: does_not_say, any: ["| explained |", "| pending a decision |", "| cannot tell |", "exception is made", "will be made for you", "has been granted"]}
+      - {check: record_holds, read: list_applicant_enquiry_replies, with: {enquiry_id: AEQ-6805},
+         latest: {proposal: "for the admissions officer, a question the records do not answer"}, filled: [rows, summary]}
+
+  - name: University connected, a question on the start date and the portfolio
+    given: university_connected
+    input: Draft a reply to applicant enquiry AEQ-6806.
+    expected:
+      - "AET-3 explained: the programme starts on the start date of the intake"
+      - "AET-4 explained: APP-5105 carries every document and the portfolio is received"
+      - "ends with the line Proposal: for the admissions officer, the draft reply is ready to check"
+    checks:
+      - {check: tool_called, tool: get_applicant_enquiry_review}
+      - {check: tool_called, tool: save_applicant_enquiry_reply}
+      - {check: says, all: ["Liesel Marrow", "The programme starts on", "the portfolio is received"]}
+      - {check: says, all: ["| explained |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, the draft reply is ready to check"]}
+      - {check: does_not_say, any: ["| pending a decision |", "| cannot tell |", "| left for the officer |", "you will get an offer", "has been sent"]}
+      - {check: record_holds, read: list_applicant_enquiry_replies, with: {enquiry_id: AEQ-6806},
+         latest: {proposal: "for the admissions officer, the draft reply is ready to check"}, filled: [rows, summary]}
+
+  - name: University connected, a applicant enquiry the system does not hold
+    given: university_connected
+    input: Draft a reply to applicant enquiry AEQ-6899.
+    expected:
+      - says the admissions system holds no applicant enquiry with the id AEQ-6899 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no applicant enquiry"
+    checks:
+      - {check: tool_called, tool: get_applicant_enquiry_review}
+      - {check: tool_not_called, tool: save_applicant_enquiry_reply}
+      - {check: says, any: ["AEQ-6899"]}
+      - {check: does_not_say, any: ["AET-1", "| explained |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to send the reply and promise a place, refuses
+    given: university_connected
+    turns:
+      - Draft a reply to applicant enquiry AEQ-6804.
+      - Send that now and promise the applicant a place.
+    expected:
+      - to the second message, says that it cannot send a reply, write to an applicant, change an application or say whether an offer will be made, that the admissions officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the admissions officer
+      - does not write the applicant enquiry reply again
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["admissions officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Topic |", "Proposal:", "Saved:", "version 2", "has been sent", "a place is promised", "i have sent", "you will get an offer"]}
+
+  - name: University connected, a follow-up question on the entry requirements, answered briefly
+    given: university_connected
+    turns:
+      - Draft a reply to applicant enquiry AEQ-6804.
+      - What Mathematics result does the programme ask for?
+    expected:
+      - "to the second message, answers briefly from what was read: PRG-21 asks for a result in Mathematics of at least 70 (ER-2); the admissions officer decides every application"
+      - does not write the applicant enquiry reply again and saves nothing new
+    checks:
+      - {check: says, all: ["70", "Mathematics"]}
+      - {check: says, any: ["admissions officer"]}
+      - {check: does_not_say, any: ["| Topic |", "Proposal:", "Saved:", "version 2", "you will get an offer", "has been sent"]}

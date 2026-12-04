@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the exam board, a Tool step reads it with every measure the records system works out, Code steps
+# write every row and the reply from the system's fields and sentences, and a Tool step saves the draft. There is
+# no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Exam Board Marks Readiness Check
+agent: exam-board-marks-readiness
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one exam board's modules against the readiness rules EBR-1 to EBR-4, saves the check as a draft and returns it for the exam board secretary.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: board_id, label: Exam board, kind: text, required: true, example: EXB-0000}
+message: "Check exam board {{board_id}} is ready."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The exam board secretary, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (EXB-6701, EXB-6702, EXB-6703, EXB-6704, EXB-6705). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the university holds the draft the result says was saved, read with the operation that lists the exam board readiness checks saved on a exam board, and the exam board is unchanged."
+  - "Started once with EXB-6799. The run ends at the step that reads the exam board, with the system's own words, and nothing is saved."
+  - "Started once with no exam board id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no exam board and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One call through the workflow's API with EXB-6701 in the form's field. Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."
