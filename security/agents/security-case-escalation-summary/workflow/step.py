@@ -1,9 +1,9 @@
 """Security Case Escalation Summary, the code steps of the workflow. Plain Python, standard library only.
 
 Security monitoring does the whole of this job but the reading of the analyst's note. The first read gives the note
-and the three closed lists; a model picks; the second read measures each pick and lists the evidence held and missing
-from the case and its playbook, as one measure for each rule SE-ES-1 to SE-ES-5 with its title, a standing in the
-words of the marks, a sentence and a source. So code writes every row.
+and the three closed lists; a model picks; the second read measures each pick and lists the evidence the case holds
+and the evidence its playbook still requires, as one measure for each rule SE-ES-1 to SE-ES-5 with its title, a
+standing in the words of the marks, a sentence and a source. So code writes every row.
 
 find_escalation(message)        the one escalation id the message names, such as SEES-9101
 checked_question(question, asked)  holds the read of the question to the escalation asked for and to its closed lists
