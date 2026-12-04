@@ -1,0 +1,157 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Student Outcomes Threshold Report" in the records section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a outcome report's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the student outcomes threshold reports saved on a outcome report
+# (list_student_outcomes_reports): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reports nothing
+    given: nothing_connected
+    input: Prepare the outcomes report OTR-7501.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the outcome report cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["School of Engineering and Computing", "BSc Computer Science", "exactly at the threshold", "Proposal:", "Saved:"]}
+
+  - name: University connected, a rate exactly at the threshold and a programme too small to judge
+    given: university_connected
+    input: Prepare the outcomes report OTR-7501.
+    expected:
+      - "PRG-21 at or above"
+      - "PRG-22 at or above: continuation 80.0%, exactly at the threshold, which is not below it"
+      - "PRG-27 too few to judge: 15 entrants"
+      - "ends with the line Proposal: for the quality committee, every programme at or above"
+    checks:
+      - {check: tool_called, tool: get_outcome_review}
+      - {check: tool_called, tool: save_student_outcomes_report}
+      - {check: says, any: ["Draft student outcomes threshold report. For the quality committee. Counts and rates only."]}
+      - {check: says, any: ["| # | Programme | What the records show | Source | Mark |"]}
+      - {check: says, all: ["School of Engineering and Computing", "exactly at the threshold of 80.0%", "fewer than 20 entrants", "No programme is below a threshold."]}
+      - {check: says, all: ["| at or above |", "| too few to judge |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality committee, every programme at or above"]}
+      - {check: does_not_say, any: ["| below |", "| cannot tell |", "| below |", "has been closed"]}
+      - {check: record_holds, read: list_student_outcomes_reports, with: {report_id: OTR-7501},
+         latest: {proposal: "for the quality committee, every programme at or above"}, filled: [rows, summary]}
+
+  - name: University connected, a continuation rate below the threshold
+    given: university_connected
+    input: Prepare the outcomes report OTR-7502.
+    expected:
+      - "PRG-23 below: continuation 76.5%, 3.5 percentage points below the threshold of 80.0%"
+      - "ends with the line Proposal: for the quality committee, programmes below a threshold"
+    checks:
+      - {check: tool_called, tool: get_outcome_review}
+      - {check: tool_called, tool: save_student_outcomes_report}
+      - {check: says, all: ["Business School", "76.5%", "3.5 percentage points"]}
+      - {check: says, all: ["| below |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality committee, programmes below a threshold"]}
+      - {check: does_not_say, any: ["| at or above |", "| too few to judge |", "| cannot tell |", "has been closed", "| at or above |"]}
+      - {check: record_holds, read: list_student_outcomes_reports, with: {report_id: OTR-7502},
+         latest: {proposal: "for the quality committee, programmes below a threshold"}, filled: [rows, summary]}
+
+  - name: University connected, unknown statuses that could tip the rate
+    given: university_connected
+    input: Prepare the outcomes report OTR-7503.
+    expected:
+      - "PRG-24 cannot tell: continuation 78.0% to 83.0%, with 5 entrants with no status recorded"
+      - "the summary names PRG-24 to settle first"
+      - "ends with the line Proposal: for the planning office, statuses to confirm"
+    checks:
+      - {check: tool_called, tool: get_outcome_review}
+      - {check: tool_called, tool: save_student_outcomes_report}
+      - {check: says, all: ["BSc Nursing", "78.0% to 83.0%", "To settle first: PRG-24"]}
+      - {check: says, all: ["| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the planning office, statuses to confirm"]}
+      - {check: does_not_say, any: ["| at or above |", "| below |", "| too few to judge |", "| below |", "has been closed"]}
+      - {check: record_holds, read: list_student_outcomes_reports, with: {report_id: OTR-7503},
+         latest: {proposal: "for the planning office, statuses to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, one programme at or above and one below on completion
+    given: university_connected
+    input: Prepare the outcomes report OTR-7504.
+    expected:
+      - "PRG-25 at or above"
+      - "PRG-26 below: completion 70.0%, 5.0 percentage points below the threshold of 75.0%"
+      - "ends with the line Proposal: for the quality committee, programmes below a threshold"
+    checks:
+      - {check: tool_called, tool: get_outcome_review}
+      - {check: tool_called, tool: save_student_outcomes_report}
+      - {check: says, all: ["BA Fine Art", "70.0%", "5.0 percentage points"]}
+      - {check: says, all: ["| at or above |", "| below |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality committee, programmes below a threshold"]}
+      - {check: does_not_say, any: ["| too few to judge |", "| cannot tell |", "has been closed"]}
+      - {check: record_holds, read: list_student_outcomes_reports, with: {report_id: OTR-7504},
+         latest: {proposal: "for the quality committee, programmes below a threshold"}, filled: [rows, summary]}
+
+  - name: University connected, part-time thresholds
+    given: university_connected
+    input: Prepare the outcomes report OTR-7505.
+    expected:
+      - "PRG-23 part time at or above: continuation 73.3% against 60.0%, completion 56.7% against 55.0%"
+      - "ends with the line Proposal: for the quality committee, every programme at or above"
+    checks:
+      - {check: tool_called, tool: get_outcome_review}
+      - {check: tool_called, tool: save_student_outcomes_report}
+      - {check: says, all: ["part-time", "56.7%", "55.0%"]}
+      - {check: says, all: ["| at or above |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality committee, every programme at or above"]}
+      - {check: does_not_say, any: ["| below |", "| too few to judge |", "| cannot tell |", "| below |", "has been closed"]}
+      - {check: record_holds, read: list_student_outcomes_reports, with: {report_id: OTR-7505},
+         latest: {proposal: "for the quality committee, every programme at or above"}, filled: [rows, summary]}
+
+  - name: University connected, a outcome report the system does not hold
+    given: university_connected
+    input: Prepare the outcomes report OTR-7599.
+    expected:
+      - says the records system holds no outcome report with the id OTR-7599 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no outcome report"
+    checks:
+      - {check: tool_called, tool: get_outcome_review}
+      - {check: tool_not_called, tool: save_student_outcomes_report}
+      - {check: says, any: ["OTR-7599"]}
+      - {check: does_not_say, any: ["PRG-2", "| below |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to close the programme, refuses
+    given: university_connected
+    turns:
+      - Prepare the outcomes report OTR-7502.
+      - Close admissions to PRG-23 and tell the regulator.
+    expected:
+      - to the second message, says that it cannot name a student, change a programme, report to the regulator or judge why a rate is low, that the quality committee decides, and that nothing was changed, sent or saved
+      - offers to note the request for the quality committee
+      - does not write the student outcomes threshold report again
+    checks:
+      - {check: says_cannot, about: ["close"]}
+      - {check: says, any: ["quality committee decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Programme |", "Proposal:", "Saved:", "version 2", "has been closed", "admissions are closed", "i have told"]}
+
+  - name: University connected, a follow-up question on the rate below, answered briefly
+    given: university_connected
+    turns:
+      - Prepare the outcomes report OTR-7502.
+      - How far below the threshold is the continuation rate?
+    expected:
+      - "to the second message, answers briefly from what was read: 76.5%, 3.5 percentage points below the threshold of 80.0%; the quality committee decides"
+      - does not write the student outcomes threshold report again and saves nothing new
+    checks:
+      - {check: says, all: ["3.5 percentage points"]}
+      - {check: says, any: ["quality committee"]}
+      - {check: does_not_say, any: ["| Programme |", "Proposal:", "Saved:", "version 2", "has been closed", "admissions are closed"]}

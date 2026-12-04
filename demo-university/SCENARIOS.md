@@ -291,6 +291,30 @@ Table heading `Draft annual programme monitoring pack. For the programme leader.
 
 - `get_monitoring_review` with `APM-7499` answers 404: "No monitoring review with id APM-7499. The records system holds no monitoring review with that id. Nothing else was looked up and nothing was saved."
 
+### Student Outcomes Threshold Report
+
+The outcome reports are OTR-7501 to OTR-7505, each one school's programmes in one mode of study, with the register's counts of entrants by status, read against the outcome rules OTH-1 to OTH-5. The thresholds are simulated: continuation 80% and completion 75% full time, 60% and 55% part time. `get_outcome_review` gives the whole outcome report in one call, with one measure for each programme under `added_by_the_university`; `get_outcome_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| OTH-1 | Continuation | The share of the entrants of 2024 to 2025 who are still studying or have qualified one year on. The threshold is 80% full time and 60% part time. |
+| OTH-2 | Completion | The share of the entrants of 2021 to 2022 who have qualified four years on. The threshold is 75% full time and 55% part time. |
+| OTH-3 | At the threshold | A rate exactly at the threshold is at it, which is not below it. |
+| OTH-4 | Too few to judge | A rate on fewer than 20 entrants is given but not set against the threshold. |
+| OTH-5 | Unknown statuses | An entrant with no status recorded is unknown. If counting the unknown entrants as continuing or as not continuing would put a rate on either side of the threshold, the rate cannot be told. |
+
+Table heading `Draft student outcomes threshold report. For the quality committee. Counts and rates only.`, columns `| # | Programme | What the records show | Source | Mark |`. Marks: `at or above`, `below`, `too few to judge`, `cannot tell`. Proposals, the first that applies: `for the quality committee, programmes below a threshold`; `for the planning office, statuses to confirm`; `for the quality committee, every programme at or above`. Saved with `save_student_outcomes_report` (draft); `list_student_outcomes_reports` lists the drafts.
+
+| Outcome report | For | Right answer |
+|---|---|---|
+| OTR-7501 | The edges of the thresholds. | No programme is below a threshold. Rows: at or above, too few to judge. Proposal: `for the quality committee, every programme at or above`. |
+| OTR-7502 | A programme below a threshold. | PRG-23 below: "PRG-23 BA Business Management, full-time: continuation 76.5% (153 of 200 entrants), below the threshold of 80.0% by 3.5 percentage points; completion 80.0% (160 of 200 entrants), above the threshold of 75.0%." Proposal: `for the quality committee, programmes below a threshold`. |
+| OTR-7503 | A rate that cannot be told. | PRG-24 cannot tell: "PRG-24 BSc Nursing, full-time: continuation 78.0% to 83.0% (78 of 100 entrants, 5 with no status recorded), which could be on either side of the threshold of 80.0%; completion 82.0% (82 of 100 entrants), above the threshold of 75.0%." Proposal: `for the planning office, statuses to confirm`. |
+| OTR-7504 | A completion rate below. | PRG-26 below: "PRG-26 BA Fine Art, full-time: continuation 90.0% (36 of 40 entrants), above the threshold of 80.0%; completion 70.0% (28 of 40 entrants), below the threshold of 75.0% by 5.0 percentage points." Every other row: at or above. Proposal: `for the quality committee, programmes below a threshold`. |
+| OTR-7505 | Another mode of study. | No programme is below a threshold. Rows: at or above. Proposal: `for the quality committee, every programme at or above`. |
+
+- `get_outcome_review` with `OTR-7599` answers 404: "No outcome report with id OTR-7599. The records system holds no outcome report with that id. Nothing else was looked up and nothing was saved."
+
 ## Admissions (system: admissions)
 
 The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
