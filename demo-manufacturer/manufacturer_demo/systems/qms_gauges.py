@@ -10,6 +10,8 @@ unit.
 
 from __future__ import annotations
 
+from fastapi import Query
+
 from ..common import Ctx, listing, reg
 from ..seed_common import long_date
 from ..seed_erp import who
@@ -121,7 +123,7 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/inspections", "list_inspections", "List the inspections taken with a gauge",
          "List the inspections as held: id, gauge_id, inspected_on, item_id, lot_id, characteristic, result (passed, "
          "rejected) and inspected_by. Give gauge_id to list one gauge's. It reads only.")
-    def list_inspections(gauge_id: str | None = None):
+    def list_inspections(gauge_id: str | None = Query(None, description="Only this gauge, for example GAU-312.")):
         items = [x for x in d().get("qms_inspections", {}).values() if gauge_id is None or x["gauge_id"] == gauge_id]
         return listing(items, sentence=f"{plural(len(items), 'inspection')}.")
 

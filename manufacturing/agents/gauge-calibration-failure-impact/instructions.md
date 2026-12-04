@@ -16,7 +16,7 @@ This is your starting state. It holds unless you have tools that read calibratio
 
 ## How to work
 Write one row for each row the system gives, in the system's order, each once: the calibration; the last good calibration; each inspection taken with the gauge since then; each lot an inspection passed. Then work through these steps.
-1. Each row. The Point cell gives the system's point, for example "last good calibration" or "lot LOT-7411". What the records show is the system's sentence for that row in full, with its ids, dates, quantities and customers.
+1. Each row. The Point cell gives the system's point, for example "last good calibration" or "lot LOT-0000". What the records show is the system's sentence for that row in full, with its ids, dates, quantities and customers.
 2. Inspections. Give every inspection the system lists, passed or rejected, in the system's order. Say nothing of your own about whether a part was in fact good.
 3. Lots. Give each lot with what was shipped of it, to whom and when, as the system says. Shipped units are the system's figure, never your own.
 4. Where the system says the last good calibration or a lot cannot be told, say so and guess nothing.
