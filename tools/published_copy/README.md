@@ -10,6 +10,7 @@ This repository stays the one source. Nothing is edited in the copy.
 - Links in its pages that pointed at a pack, or at another folder of this repository, turned into links to this repository. Links between companies stay as they are.
 - In each company, a `conftest.py` beside `pytest.ini` that leaves out the tests which check the agent packs. Those tests run here.
 - A front page, a guide for contributors, the security page, the notice, the licence and one workflow that runs each company's tests. Their text is in [`front/`](front). The counts and the table of companies are filled in when the copy is written.
+- `start_all.py`, which starts every company on its own port and on the date its tests use, and `companies.json`, the list it reads: each company's folder, name, port, date and settings.
 - `COPIED-FROM`, which names this repository and the commit.
 
 ## Write the copy

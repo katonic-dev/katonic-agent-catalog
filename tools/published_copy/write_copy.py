@@ -41,6 +41,8 @@ MARK = "COPIED-FROM"
 LINK = re.compile(r"\]\(((?:\.\./)+)([^)\s#]+)(#[^)\s]*)?\)")
 DATE = re.compile(r'^TODAY\s*=\s*"(20\d\d-\d\d-\d\d)"', re.M)
 SETTING = re.compile(r'"([A-Z][A-Z_]*_TODAY)"\s*:\s*TODAY\b')
+KEY = re.compile(r'"([A-Z][A-Z_]*_API_KEY)"\s*:\s*KEY\b')
+FIRST_PORT = 8101  # start_all.py gives the companies the ports from here on, in the order of their folders
 
 COUNT = r'''
 import contextlib, io, json, sys
@@ -167,13 +169,13 @@ def count(folder: Path) -> dict:
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-def date_of(folder: Path) -> tuple[str, str]:
-    """The setting that holds the company's date, and the date its tests start it with."""
+def date_of(folder: Path) -> tuple[str, str, str]:
+    """The setting that holds the company's date, the date its tests start it with, and the setting of its key."""
     shared = (folder / "tests" / "conftest.py").read_text(encoding="utf-8-sig")
-    setting, date = SETTING.search(shared), DATE.search(shared)
-    if not setting or not date:
-        raise SystemExit(f"STOP: {folder.name}/tests/conftest.py does not say which date the tests use")
-    return setting.group(1), date.group(1)
+    setting, date, key = SETTING.search(shared), DATE.search(shared), KEY.search(shared)
+    if not setting or not date or not key:
+        raise SystemExit(f"STOP: {folder.name}/tests/conftest.py does not say which date and key setting the tests use")
+    return setting.group(1), date.group(1), key.group(1)
 
 
 def main() -> None:
@@ -191,6 +193,7 @@ def main() -> None:
         tar.extractall(target, filter="data")
     links = point_links_at_the_source(target, companies)
 
+    listed = []
     rows, total, carried, left = [], {"systems": 0, "read": 0, "draft": 0, "change": 0, "unmarked": 0}, 0, 0
     for company in companies:
         folder = target / company
@@ -207,10 +210,13 @@ def main() -> None:
             raise SystemExit(f"STOP: {company} serves {served['unmarked']} operations that do not say what they do to the data")
         for key in total:
             total[key] += served[key]
-        setting, date = date_of(folder)
+        setting, date, key = date_of(folder)
+        port = FIRST_PORT + len(listed)
+        listed.append({"folder": company, "name": named[company]["name"], "plays": named[company]["plays"], "port": port,
+                       "date_setting": setting, "date": date, "key_setting": key})
         operations = served["read"] + served["draft"] + served["change"]
         rows.append(f"| [{named[company]['name']}]({company}/README.md) | {named[company]['plays']} | {served['systems']} "
-                    f"| {operations:,} | `{setting}={date}` |")
+                    f"| {operations:,} | `{setting}={date}` | {port} |")
         print(f"{company:20} {served['systems']:3} systems {operations:5} operations   "
               f"{tests['carried']:4} tests carried {tests['left']:4} left in the catalogue")
 
@@ -232,6 +238,8 @@ def main() -> None:
         for key, value in facts.items():
             text = text.replace(key, value)
         write(target / place, text)
+    write(target / "start_all.py", front("start_all.py"))
+    write(target / "companies.json", json.dumps(listed, indent=2) + "\n")
     shutil.copyfile(REPO / "LICENSE", target / "LICENSE")
     write(target / ".gitignore", (REPO / ".gitignore").read_text(encoding="utf-8"))
     write(target / MARK, f"{SOURCE}\n{git('rev-parse', 'HEAD')}\n")
