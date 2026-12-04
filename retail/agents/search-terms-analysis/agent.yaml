@@ -32,6 +32,11 @@ needs:
       - get_search_log
       - list_product_listings
       - save_search_terms_analysis
+  - id: search-index-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps this log in a search index, an MCP server from the Catalog that queries it
+    met_by: [Elasticsearch]
 
 demo_retailer_systems: [catalogue]
 

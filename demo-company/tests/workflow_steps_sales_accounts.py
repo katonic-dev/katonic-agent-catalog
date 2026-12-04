@@ -528,7 +528,7 @@ def check_the_workflow_file_agrees_with_its_folder_and_its_trigger(agent):
     else:
         assert trigger["schedule"] is None
     assert {c["tool"] for c in a["changes"]} == {k["tools"][1]} and not any(c["waits_for_approval"] for c in a["changes"])
-    assert [op for need in a["needs"] for op in need["operations"]] == list(k["tools"])
+    assert [op for need in a["needs"] for op in need.get("operations", [])] == list(k["tools"])
     assert flow["checks_on_a_cluster"]
     for name in ("workflow.yaml", "agent.yaml", "README.md", "instructions.md", "tests.yaml"):
         text = (folder / name).read_text(encoding="utf-8")

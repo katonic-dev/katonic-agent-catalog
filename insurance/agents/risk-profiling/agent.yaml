@@ -36,6 +36,11 @@ needs:
       - run_exposure_query
       - measure_portfolio_against_concentration_limits
       - save_portfolio_question_for_a_person
+  - id: database-server
+    kind: server
+    required: false
+    label: Optional. Where the insurer keeps these records in a database or a warehouse, an MCP server from the Catalog that queries it
+    met_by: [ClickHouse, Amazon Redshift]
 
 demo_insurer_systems: [portfolio]
 

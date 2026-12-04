@@ -41,6 +41,11 @@ needs:
     operations:
       - search_customer_guide
       - get_guide_section
+  - id: document-store-server
+    kind: server
+    required: false
+    label: Optional. Where the operator keeps these documents in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Atlassian, Notion, Box]
 
 demo_port_systems: [customs]
 

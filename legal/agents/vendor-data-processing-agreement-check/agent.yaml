@@ -32,6 +32,11 @@ needs:
     operations:
       - get_vendor_dpa_check
       - save_vendor_dpa_check
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown]
 
 demo_company_systems: [legal]
 

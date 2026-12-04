@@ -33,6 +33,11 @@ needs:
     operations:
       - get_cold_chain_excursion_review
       - save_cold_chain_excursion_review
+  - id: equipment-readings-server
+    kind: server
+    required: false
+    label: Optional. Where the operator keeps these readings in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [ThingsBoard, AWS IoT SiteWise]
 
 demo_port_systems: [freight]
 

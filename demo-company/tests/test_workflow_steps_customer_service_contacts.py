@@ -775,6 +775,6 @@ def test_a_workflow_file_is_in_the_newer_form_and_agrees_with_how_the_company_st
     for phrase in ("was started", "was built on", "passed on", "ran on"):
         assert phrase not in text
     assert a["changes"] == [{"tool": k["tools"][1], "waits_for_approval": False}]
-    ops = [op for need in a["needs"] for op in need["operations"]]
+    ops = [op for need in a["needs"] for op in need.get("operations", [])]
     assert ops[0] == k["tools"][0] and ops[-1] == k["tools"][1]
     assert set(ops) <= set(k["tools"]) | {"list_emails", "get_ticket", "list_tickets"}, "only the reads the area file names"
