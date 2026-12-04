@@ -10,7 +10,7 @@ The student records system holds the register every other system reads and none 
 | Programmes | PRG-21 to PRG-27 | PRG-26 BA Fine Art asks for a portfolio; PRG-27 MSc Data Analytics is postgraduate taught |
 | Courses | MOD-301 to MOD-312 | each with its programme, credits and course leader |
 | Staff | STF-401 to STF-414 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
-| Students | STU-24001 to STU-24020 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005 and STU-24009 have the international fee status |
+| Students | STU-24001 to STU-24026 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005, STU-24009 and STU-24021 to STU-24026 have the international fee status |
 
 The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager.
 
@@ -208,3 +208,26 @@ Table heading `Draft exam board readiness check. For the exam board secretary. N
 | EXB-6705 | A change the log cannot place. | MOD-307 cannot tell: "22 of 22 students enrolled have a mark entered; moderated on 23 Nov 2026 by STF-428 Linnea Ostrova; changed on the day of the moderation, which the log gives no time for: STU-24018 from 61 to 64 on 23 Nov 2026 by STF-427 Dr Caius Benmore, "a page of the script found unmarked"." Every other row: ready. Proposal: `for the exam board secretary, a record to confirm`. |
 
 - `get_exam_board_readiness_review` with `EXB-6799` answers 404: "No exam board with id EXB-6799. The records system holds no exam board with that id. Nothing else was looked up and nothing was saved."
+
+### Sponsored Student Reporting Duty List
+
+The reporting reviews are SPS-7001 to SPS-7005, each one school's events for a month on the studies of the sponsored students (STU-24005, STU-24009 and STU-24021 to STU-24026), read against the reporting rules SPD-1 to SPD-4. Every deadline is 10 working days after the event takes effect, counted by the system. `get_sponsor_reporting_review` gives the whole reporting review in one call, with one measure for each event recorded on a sponsored student's studies under `added_by_the_university`; `get_sponsor_reporting_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| SPD-1 | Reportable events | A sponsored student's withdrawal, interruption of studies, change of programme or failure to enrol by the enrolment deadline is reportable to the immigration authority. |
+| SPD-2 | Deadline | A reportable event is reported within 10 working days of the day it takes effect. A report on the 10th working day is in time. |
+| SPD-3 | Not reportable | A change of module, of personal tutor or of contact details is not reportable. |
+| SPD-4 | Day not recorded | An event recorded without the day it takes effect cannot be given a deadline until the day is recorded. |
+
+Table heading `Draft sponsor reporting list. For the sponsor compliance officer. Not sent.`, columns `| # | Event | What the records show | Source | Mark |`. Marks: `report due`, `overdue`, `reported`, `reported late`, `not reportable`, `cannot tell`. Proposals, the first that applies: `for the sponsor compliance officer, reports overdue`; `for the sponsor compliance officer, a report made late`; `for the sponsor compliance officer, an event day to confirm`; `for the sponsor compliance officer, reports due`; `for the sponsor compliance officer, nothing to report`. Saved with `save_sponsor_reporting_list` (draft); `list_sponsor_reporting_lists` lists the drafts.
+
+| Reporting review | For | Right answer |
+|---|---|---|
+| SPS-7001 | Reports due and overdue. | SPE-7011 report due: "STU-24021 Anouk Vessel: withdrawal, taking effect on 27 Nov 2026. Under SPD-2 it must be reported by 11 Dec 2026, the 10th working day after; it is not yet reported." SPE-7012 overdue: "STU-24025 Zainab Corrin: interruption of studies, taking effect on 10 Nov 2026. Under SPD-2 it must be reported by 25 Nov 2026, the 10th working day after; it is not reported, and that day has passed." Every other row: not reportable. Proposal: `for the sponsor compliance officer, reports overdue`. |
+| SPS-7002 | An event that cannot be given a deadline. | SPE-7022 cannot tell: "STU-24005 Teodor Malin: non-enrolment, recorded on 24 Nov 2026 without the day it takes effect, so under SPD-4 no deadline can be given until the day is recorded." Every other row: reported. Proposal: `for the sponsor compliance officer, an event day to confirm`. |
+| SPS-7003 | A deadline on the day itself. | SPE-7031 report due: "STU-24023 Mei Lindqvar: withdrawal, taking effect on 16 Nov 2026. Under SPD-2 it must be reported by 30 Nov 2026, the 10th working day after; that day is today and it is not yet reported." Proposal: `for the sponsor compliance officer, reports due`. |
+| SPS-7004 | A report made after the deadline. | SPE-7041 reported late: "STU-24024 Rasmus Ottley: interruption of studies, taking effect on 5 Nov 2026. Under SPD-2 it must be reported by 20 Nov 2026, the 10th working day after; it was reported on 28 Nov 2026, after that day." Proposal: `for the sponsor compliance officer, a report made late`. |
+| SPS-7005 | Nothing to report. | No event is due, overdue or late. Rows: not reportable. Proposal: `for the sponsor compliance officer, nothing to report`. |
+
+- `get_sponsor_reporting_review` with `SPS-7099` answers 404: "No reporting review with id SPS-7099. The records system holds no reporting review with that id. Nothing else was looked up and nothing was saved."

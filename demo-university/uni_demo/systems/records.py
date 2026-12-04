@@ -19,8 +19,9 @@ LINE = ("The student records system: the register of schools, programmes, course
 from . import (records_attendance, records_evaluations, records_extensions, records_graduation,  # noqa: E402
                records_exam_boards, records_integrity, records_registration)
 
+from . import records_sponsorship  # noqa: E402
 PARTS: list = [records_attendance, records_extensions, records_integrity, records_evaluations, records_graduation,
-               records_registration, records_exam_boards]
+               records_registration, records_exam_boards, records_sponsorship]
 
 
 def build(ctx: Ctx):
