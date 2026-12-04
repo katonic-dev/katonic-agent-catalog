@@ -38,7 +38,7 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell Risk and compliance: compliance` | 45 |
+| `Tarnwell Risk and compliance: compliance` | 47 |
 | `Tarnwell Risk and compliance: risk` | 24 |
 | `Tarnwell Risk and compliance: controls` | 36 |
 | `Tarnwell Risk and compliance: thirdparty` | 24 |
@@ -153,7 +153,7 @@ For the chat agent: a blank chat agent with its name, a description of at most 1
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
-
+| [Compliance Policy Q&A](agents/compliance-policy-qa/) | balanced | compliance | `search_compliance_policies`, `get_compliance_policy_page` | 10 |
 
 The `needs` block of its `agent.yaml` is the truth for the operations; this table repeats it. It saves nothing, so there is no draft to read after a run and no tool approval policy to set.
 

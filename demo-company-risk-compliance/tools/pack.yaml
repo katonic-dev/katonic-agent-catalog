@@ -21,6 +21,7 @@ index:
       agents:
         - policy-attestation-follow-up
         - compliance-policy-update-draft
+        - compliance-policy-qa
     - area: Enterprise and operational risk
       agents:
         - risk-self-assessment-pre-read
