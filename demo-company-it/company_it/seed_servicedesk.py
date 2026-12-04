@@ -181,6 +181,13 @@ IT_POLICY = [
      "duplicate of another is counted once. Incidents on a configuration item that has an open problem record are added "
      "to it, not to a new one. A problem record names each change on the configuration item whose work ended in the 3 "
      "days before one of its incidents began."),
+    ("ITP-20", "The asset register", "Every company device has a record in the asset register with its serial number, "
+     "model, holder and status, and only the IT asset manager changes a record. Each month the register is reconciled, "
+     "by serial number, with what the device management service saw in the 30 days before. A company device the service "
+     "saw that has no record is given one. The holder of a device is the person who uses it: where the holder did not "
+     "sign in to the device in the 30 days, or another person signed in to it on 14 or more of them, the holder is "
+     "confirmed with the holder's line manager before the record is changed. A device in stock is signed in to by no "
+     "one; where a person signed in to one, the IT asset manager finds who holds it."),
 ]
 
 
