@@ -12,4 +12,7 @@ index:
   model_line: Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
   chat_line: "@@chat@@ is a chat agent over the data and analytics department's own pages."
   # the areas of the index table in order, each with its agents in order
-  areas: []
+  areas:
+    - area: Data quality and observability
+      agents:
+        - data-quality-incident-brief

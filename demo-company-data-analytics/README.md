@@ -14,9 +14,9 @@ The agents of [the data and analytics pack](../data-analytics/README.md) are bui
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| catalogue | `/catalogue` | The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read | 2 |
+| catalogue | `/catalogue` | The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read | 4 |
 | warehouse | `/warehouse` | The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read | 2 |
-| pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 2 |
+| pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 7 |
 | reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 2 |
 | models | `/models` | The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read | 2 |
 | masterdata | `/masterdata` | The master data hub: the master data entities with their stewards, and beside them the golden records, the candidate match pairs, the match rules and the reference code lists the agents read | 2 |
@@ -49,6 +49,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Pipelines and data quality
 
 - A pipeline's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_quality_incident_review` gives one quality incident whole with its brief worked out: the first bad run from the monitor's readings, a reading exactly on the limit counting as within it; the likely cause from the change log between the last good run and the first bad run; and the tables built from the monitored table by the lineage and the dashboards that read any of them, each with its owner or with no owner on file. `save_quality_incident_brief` saves a draft for the data engineer and changes nothing else. `POST /admin/simulate/quality-incident` opens a new incident from DTI-901.
 
 ### Reporting and metrics
 
@@ -106,7 +107,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
-
+- `POST /admin/simulate/quality-incident` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "quality-incident", "item_id": "...", "system": "pipelines", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform
