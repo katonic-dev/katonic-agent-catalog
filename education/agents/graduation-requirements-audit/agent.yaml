@@ -1,0 +1,42 @@
+id: graduation-requirements-audit
+name: Graduation Requirements Audit
+pack: education
+area: Registry and academic
+summary: >
+  Reads a graduation application against the programme's requirements GRQ-1 to GRQ-4, one row for each: the total
+  credits passed, the required modules, the credits of the final year and any hold on the record, each met, unmet,
+  in progress, cannot tell or rules silent. The awards officer decides; the agent clears no student to graduate
+  and confers no award.
+
+type: workflow
+form: api
+started_by: The registry, when a student applies to graduate, or the awards officer
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The registry sends one message with the graduation application's id and reads the reply. One read gives the application with every requirement measured, each with a standing and a sentence with every count. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read a graduation application with every requirement measured, and to save a draft audit
+    operations:
+      - get_graduation_audit
+      - save_graduation_audit
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The awards officer decides whether a student is cleared to graduate. The agent clears no one and confers no award.
+  - Where the total turns on marks an exam board has not confirmed, the board confirms them first.
+  - Where a required module is no longer offered and no substitute is named, the awards officer decides.
+  - A hold is for the office that placed it and the awards officer. The agent writes to no student.
+
+# Saving a graduation requirements audit is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_graduation_audit, waits_for_approval: false}

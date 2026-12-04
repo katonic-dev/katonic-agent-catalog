@@ -140,3 +140,26 @@ Table heading `Draft course evaluation summary. For the module leader and the qu
 | CEV-5805 | Late responses. | MOD-307 Early Modern Europe; 12 of 30 by the close, 3 after it. | CE-5 rules silent; the scores are of the 12. CMT-58051 ET-3, CMT-58052 ET-4, CMT-58053 ET-5. To settle first: CE-5. Proposal: `for the quality officer, the rules do not cover it`. |
 
 - `get_course_evaluation_review` with `CEV-5899` answers 404: "No course evaluation with id CEV-5899. The records system holds no course evaluation with that id. Nothing else was looked up and nothing was saved."
+
+### Graduation Requirements Audit
+
+The graduation applications are GRA-6301 to GRA-6305, read against each programme's requirements (PRG-23, PRG-25 and PRG-27) and the graduation requirements GRQ-1 to GRQ-4. `get_graduation_audit` gives the whole graduation application in one call, with one measure for each requirement under `added_by_the_university`; `get_graduation_requirements` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| GRQ-1 | Total credits | The student has passed at least the programme's total credits. Credits still being studied are in progress. A mark not yet confirmed by an exam board is provisional: where the total turns on provisional credits, it cannot be told until the board confirms them. |
+| GRQ-2 | Required modules | The student has passed every module the programme requires. A required module the university no longer offers, with no substitute named, is not covered by the requirements: that case is for the awards officer. |
+| GRQ-3 | Final-year credits | The student has passed at least the programme's credits in the final year of study. |
+| GRQ-4 | Holds | The record carries no hold. A hold is listed with its id and the office that placed it; the awards officer decides what follows. |
+
+Table heading `Draft graduation requirements audit. For the awards officer. Not issued.`, columns `| # | Requirement | What the record shows | Source | Mark |`. Marks: `met`, `unmet`, `in progress`, `cannot tell`, `rules silent`. Proposals, the first that applies: `for the awards officer, the requirements do not cover it`; `for the awards officer, a record to confirm`; `for the awards officer, requirements unmet`; `for the awards officer, requirements still in progress`; `for the awards officer, every requirement is met`. Saved with `save_graduation_audit` (draft); `list_graduation_audits` lists the drafts.
+
+| Graduation application | For | Right answer |
+|---|---|---|
+| GRA-6301 | Every requirement met. | Every requirement is met. Rows: met. Proposal: `for the awards officer, every requirement is met`. |
+| GRA-6302 | A required module failed and a hold. | GRQ-1 unmet: "STU-24005 has passed 340 credits in all, against the 360 credits the programme requires, 20 credits short." GRQ-2 unmet: "The programme requires MOD-304 Principles of Marketing, MOD-305 Financial Accounting and MOD-312 Organisational Behaviour; STU-24005 has MOD-305 Financial Accounting not passed." GRQ-4 unmet: "The record of STU-24005 carries RHD-6321, placed by the library: two items not returned." Every other row: met. Proposal: `for the awards officer, requirements unmet`. |
+| GRA-6303 | Credits still being studied. | GRQ-1 in progress: "STU-24009 has passed 120 credits in all and 60 credits in progress, against the 180 credits the programme requires. The requirement is met only if the credits in progress are passed." GRQ-3 in progress: "STU-24009 has passed 120 credits in year 1 and 60 credits in progress, against the 180 credits the programme requires. The requirement is met only if the credits in progress are passed." Every other row: met. Proposal: `for the awards officer, requirements still in progress`. |
+| GRA-6304 | A total that turns on provisional marks. | GRQ-1 cannot tell: "STU-24017 has passed 160 credits in all, with 20 credits provisional, against the 180 credits the programme requires. The total turns on provisional credits, so it cannot be told until an exam board confirms them." GRQ-3 cannot tell: "STU-24017 has passed 160 credits in year 1, with 20 credits provisional, against the 180 credits the programme requires. The total turns on provisional credits, so it cannot be told until an exam board confirms them." Every other row: met. Proposal: `for the awards officer, a record to confirm`. |
+| GRA-6305 | A required module no longer offered. | GRQ-2 rules silent: "The programme requires MOD-307 Early Modern Europe and MOD-315 Archival Methods. MOD-315 Archival Methods is no longer offered and STU-24007 has not taken it; the requirements name no substitute, so they hold nothing for the case." Every other row: met. Proposal: `for the awards officer, the requirements do not cover it`. |
+
+- `get_graduation_audit` with `GRA-6399` answers 404: "No graduation application with id GRA-6399. The records system holds no graduation application with that id. Nothing else was looked up and nothing was saved."
