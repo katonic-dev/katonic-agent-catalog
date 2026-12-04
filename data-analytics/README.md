@@ -1,6 +1,6 @@
 # Data and analytics pack
 
-Six agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Seven agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's data and analytics systems run with their tests in [demo-company-data-analytics](../demo-company-data-analytics/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 
 ## Three things to know before you read the table
 
-- **Six workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
+- **Seven workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's data and analytics systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -24,8 +24,10 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 | | **Pipelines and transformations** | | |
 | 4 | [Failed Pipeline Run Brief](agents/failed-pipeline-run-brief/) | Prepares the brief of a failed pipeline run from its steps and log, the change log and the known errors list, with the failing step and its error, the code and source schema changes since the last good run, and the suggested fix | Workflow, event-triggered |
 | 5 | [Schema Change Impact Report](agents/schema-change-impact-report/) | Lists every downstream table, dashboard and model feature a proposed schema change reaches, from the column-level lineage, each marked breaks, owner missing or unaffected, with its owner and how often it was used | Workflow, event-triggered |
+| | **Access, privacy and sharing** | | |
+| 6 | [Data Set Access Request Check](agents/data-set-access-request-check/) | Checks a request for read access to a data set against the access policy, with whether the policy allows it, the least access that meets the purpose, the duration and the approvals required, for the data owner to decide | Workflow, event-triggered |
 | | **Data products, platform cost and the governance office** | | |
-| 6 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/) | Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options | Workflow, event-triggered |
+| 7 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/) | Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options | Workflow, event-triggered |
 
 ## How an agent reaches the company's data and analytics systems
 

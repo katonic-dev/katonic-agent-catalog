@@ -1,0 +1,32 @@
+# Data Set Access Request Check, Code step 1: the one access request id the message names. The same text as find_access_request in step.py.
+import re
+
+ID_PATTERN = '(?i)\\bDTY-\\d+\\b'
+NOTHING = 'Nothing was saved.'
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_access_request(message):
+    """The one access request id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (access_request_id: DTY-801 or access_request_id DTY-801), in the form as JSON ({"access_request_id": "DTY-801"}), with
+    the field again after it, or in the message of an arrival. An id given twice counts once. No id, or two different
+    ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(ID_PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no access request. Give the access request's id, for example DTY-801. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one access request, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_access_request(message), end="")

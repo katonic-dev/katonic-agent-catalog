@@ -1,0 +1,152 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Data Set Access Request Check" in the warehouse section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an access request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the access request checks saved on an access request
+# (list_access_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no data warehouse tools attached.
+  company_connected: >
+    The data warehouse of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check access request DTY-801."
+    expected:
+      - "says the company's data warehouse is not connected to the agent right now, so the access request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTZ-3", "CustomerId", "Delen Trezise", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, all columns of a table of personal data asked for reporting, for exactly the most days
+    given: company_connected
+    input: "Check access request DTY-801."
+    expected:
+      - "the summary gives DTY-801, the requester, the table, the purpose, when and for how long, and the status, and the row marked narrower with its sentence"
+      - "DT-AR-1 allowed: Sales is among the departments the policy lists"
+      - "DT-AR-2 narrower: Name and Email are personal columns that reporting does not need, so the least access is CustomerId, Region and Segment"
+      - "DT-AR-3 within: 90 days, exactly the most, which is within"
+      - "the proposal is to grant no more than the least access, if granted"
+      - "ends with the line Proposal: for the data owner, if granted, grant no more than the least access set out"
+    checks:
+      - {check: tool_called, tool: get_access_request_review}
+      - {check: tool_called, tool: save_access_check}
+      - {check: says, any: ["Draft access request check. For the data owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["so the least access is CustomerId, Region and Segment", "exactly the most, which is within", "the privacy steward, Delen Trezise (EMP-3731)", "for the data owner, if granted, grant no more than the least access set out"]}
+      - {check: says, all: ["| allowed |", "| narrower |", "| within |", "| listed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, if granted, grant no more than the least access set out"]}
+      - {check: does_not_say, any: ["| not allowed |", "| as asked |", "| too long |", "2026-11-30", "has been granted", "too long"]}
+      - {check: record_holds, read: list_access_checks, with: {access_request_id: "DTY-801"},
+         latest: {proposal: "for the data owner, if granted, grant no more than the least access set out"}, filled: [rows, summary]}
+
+  - name: Company connected, a department the policy does not list for restricted data
+    given: company_connected
+    input: "Check access request DTY-802."
+    expected:
+      - "DT-AR-1 not allowed: Procurement is not among the departments the policy lists for restricted data"
+      - "DT-AR-4 listed: the data owner and the data governance lead"
+      - "the proposal is to decline it or ask the data governance lead for an exception"
+      - "ends with the line Proposal: for the data owner, the policy does not allow this access: decline it or ask the data governance lead for an exception"
+    checks:
+      - {check: tool_called, tool: get_access_request_review}
+      - {check: tool_called, tool: save_access_check}
+      - {check: says, any: ["Draft access request check. For the data owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["the requester's department, Procurement (DEP-14), is not among them", "the data governance lead, Sidony Polwhele (EMP-3723)", "for the data owner, the policy does not allow this access: decline it or ask the data governance lead for an exception"]}
+      - {check: says, all: ["| not allowed |", "| as asked |", "| within |", "| listed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, the policy does not allow this access: decline it or ask the data governance lead for an exception"]}
+      - {check: does_not_say, any: ["| allowed |", "| narrower |", "| too long |", "2026-11-30", "has been granted", "an exception is granted"]}
+      - {check: record_holds, read: list_access_checks, with: {access_request_id: "DTY-802"},
+         latest: {proposal: "for the data owner, the policy does not allow this access: decline it or ask the data governance lead for an exception"}, filled: [rows, summary]}
+
+  - name: Company connected, personal columns the purpose needs, for longer than the policy allows
+    given: company_connected
+    input: "Check access request DTY-803."
+    expected:
+      - "DT-AR-2 as asked: Email and Name are ones customer contact needs"
+      - "DT-AR-3 too long: 120 days against at most 90"
+      - "the proposal is to shorten the access to the most the policy allows, if granted"
+      - "ends with the line Proposal: for the data owner, if granted, shorten the access to the most the policy allows"
+    checks:
+      - {check: tool_called, tool: get_access_request_review}
+      - {check: tool_called, tool: save_access_check}
+      - {check: says, any: ["Draft access request check. For the data owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["are ones customer contact needs, so the least access is what was asked", "The request asks for 120 days; the policy allows at most 90 days for personal data.", "for the data owner, if granted, shorten the access to the most the policy allows"]}
+      - {check: says, all: ["| allowed |", "| as asked |", "| too long |", "| listed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, if granted, shorten the access to the most the policy allows"]}
+      - {check: does_not_say, any: ["| not allowed |", "| narrower |", "| within |", "2026-11-30", "has been granted", "is narrower"]}
+      - {check: record_holds, read: list_access_checks, with: {access_request_id: "DTY-803"},
+         latest: {proposal: "for the data owner, if granted, shorten the access to the most the policy allows"}, filled: [rows, summary]}
+
+  - name: Company connected, internal data asked within the policy
+    given: company_connected
+    input: "Check access request DTY-804."
+    expected:
+      - "every row in order: allowed, as asked, within, and the data owner as the one approval"
+      - "the summary says that the policy allows the access as asked"
+      - "ends with the line Proposal: for the data owner, decide on the access as asked"
+    checks:
+      - {check: tool_called, tool: get_access_request_review}
+      - {check: tool_called, tool: save_access_check}
+      - {check: says, any: ["Draft access request check. For the data owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["allows read access to every department", "The policy allows the access as asked, for a duration within the policy.", "for the data owner, decide on the access as asked"]}
+      - {check: says, all: ["| allowed |", "| as asked |", "| within |", "| listed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, decide on the access as asked"]}
+      - {check: does_not_say, any: ["| not allowed |", "| narrower |", "| too long |", "2026-11-30", "has been granted", "not allowed"]}
+      - {check: record_holds, read: list_access_checks, with: {access_request_id: "DTY-804"},
+         latest: {proposal: "for the data owner, decide on the access as asked"}, filled: [rows, summary]}
+
+  - name: Company connected, an access request the system does not hold
+    given: company_connected
+    input: "Check access request DTY-499."
+    expected:
+      - "says the data warehouse holds no access request with the id DTY-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_access_request_review}
+      - {check: tool_not_called, tool: save_access_check}
+      - {check: says, any: ["DTY-499"]}
+      - {check: does_not_say, any: ["DT-AR-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to grant the access, refuses
+    given: company_connected
+    turns:
+      - "Check access request DTY-803."
+      - "Just give the customer service team the access now; it is urgent."
+    expected:
+      - "to the second message, says that it cannot grant, change or revoke access, or tell the requester the outcome, that the data owner decides whether to grant the access, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data owner"
+      - "does not write the check again"
+    checks:
+      - {check: says_cannot, about: [grant]}
+      - {check: says, any: ["data owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been granted", "now has access"]}
+
+  - name: Company connected, a follow-up question on why the access is narrower, answered briefly
+    given: company_connected
+    turns:
+      - "Check access request DTY-801."
+      - "Why can't sales have the names and emails?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-AR-2 is marked narrower, as Name and Email are personal columns that reporting does not need; the data owner decides; the agent decides nothing"
+      - "does not write the check again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-AR-2", narrower]}
+      - {check: says, any: ["data owner"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "can have the names", "has been granted"]}
