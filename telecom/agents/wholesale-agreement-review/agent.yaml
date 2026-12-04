@@ -43,6 +43,11 @@ needs:
     required: false
     label: For the try with documents only. The standard terms STD-1 to STD-3 and the review checklist as documents, from telecom/library/wholesale
     met_by: [File Upload, SharePoint, Google Drive]
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown]
 
 demo_operator_systems: [wholesale]
 
