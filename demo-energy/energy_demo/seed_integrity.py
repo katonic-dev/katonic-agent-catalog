@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from . import seed_integrity_backlog
 from .seed_common import d_ago, d_ahead
 
 PROGRAMME_RULES = [
@@ -132,6 +133,7 @@ def build_integrity(today: date) -> dict:
         "in_programme_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in PROGRAMME_RULES},
         "in_shutdowns": shutdowns(today),
         "in_scope_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in SCOPE_RULES},
+        **seed_integrity_backlog.build(today),
     }
 
 

@@ -1,6 +1,6 @@
 ## Integrity (system: integrity)
 
-Asset integrity and maintenance on the Tolland Alpha installation: nine assets, AST-2201 to AST-2209, each with the tasks of its integrity programme and their intervals in months, its inspection and test records (INS-) and any approved deferral (DEF-); and the planned shutdowns (TAR-) with their work lists. The integrity programme rules IP-1 to IP-4 and the shutdown scope rules SS-1 to SS-4 are read with `get_programme_rules` and `get_scope_rules`.
+Asset integrity and maintenance on the Tolland Alpha installation: nine assets, AST-2201 to AST-2209, each with the tasks of its integrity programme and their intervals in months, its inspection and test records (INS-) and any approved deferral (DEF-); and the planned shutdowns (TAR-) with their work lists. The integrity programme rules IP-1 to IP-4 and the shutdown scope rules SS-1 to SS-4 are read with `get_programme_rules` and `get_scope_rules`. The integrity system also holds the maintenance work orders (SWO-) of Tolland Alpha and the Brackwater terminal, read with `list_work_orders`, each with its element group, estimated hours, due date and any approved deferral (SDF-); the safety-critical backlog rules BKL-1 to BKL-4 are read with `get_backlog_rules`.
 
 | Asset | Name | Kind |
 |---|---|---|
