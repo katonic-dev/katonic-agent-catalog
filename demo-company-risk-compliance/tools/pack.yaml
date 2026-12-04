@@ -14,7 +14,8 @@ index:
   # the areas of the index table in order, each with its agents in order
   areas:
     - area: Regulatory change and obligations
-      agents: []
+      agents:
+        - regulatory-publication-triage
     - area: Policies and attestations
       agents: []
     - area: Enterprise and operational risk
