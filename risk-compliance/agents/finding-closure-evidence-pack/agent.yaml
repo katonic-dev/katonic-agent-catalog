@@ -1,0 +1,44 @@
+id: finding-closure-evidence-pack
+name: Finding Closure Evidence Pack
+pack: risk-compliance
+area: Internal audit
+summary: >
+  Reads an action owner's request to close an audit finding and prepares the
+  closure evidence pack, one row for each part of the agreed action: the
+  evidence set against it with its date, evidence dated before the action
+  was agreed, or that no evidence is set against it. The marks are no
+  evidence, dated before agreement or evidenced. The auditor confirms
+  implementation and closes the finding. It closes no finding.
+
+type: workflow
+form: event-triggered
+started_by: The internal audit system, when an action owner asks for a finding to be closed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The internal audit system, or staff, send one message with the closure request's id and read the reply. One read
+# gives the whole case: the request as submitted, and under what the company worked out one measure for each part of
+# the agreed action, with a standing and a sentence. So code writes every row.
+needs:
+  - id: audit-system
+    kind: api
+    required: true
+    label: The company's internal audit system, to read a closure request with every part of the agreed action measured, and to save a draft closure evidence pack
+    operations:
+      - get_closure_request_review
+      - save_closure_evidence_pack
+
+demo_company_risk_compliance_systems: [audit]
+
+stops_for_a_person:
+  - The auditor confirms implementation. The agent says nothing on it.
+  - Where a part has no evidence, the action owner submits it.
+
+# Saving a closure evidence pack is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_closure_evidence_pack, waits_for_approval: false}

@@ -1,0 +1,173 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Finding Closure Evidence Pack" in the audit section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a closure request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the closure evidence packs saved on a closure request
+# (list_closure_evidence_packs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no internal audit system tools attached.
+  company_connected: >
+    The internal audit system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the closure evidence pack for request RXFC-9501."
+    expected:
+      - "says the company's internal audit system is not connected to the agent right now, so the closure request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXF-7101", "RX-FC-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a request with every part evidenced
+    given: company_connected
+    input: "Prepare the closure evidence pack for request RXFC-9501."
+    expected:
+      - "the summary gives RXFC-9501, RXF-7101, the action owner, the day the action was agreed and 2 parts"
+      - "P1 evidenced: E1, the cover checklist"
+      - "P2 evidenced: E2, the briefing attendance sheet"
+      - "the proposal is for the auditor to confirm implementation and decide on closure"
+      - "ends with the line Proposal: for the auditor, every part has evidence set against it: confirm implementation and decide on closure"
+    checks:
+      - {check: tool_called, tool: get_closure_request_review}
+      - {check: tool_called, tool: save_closure_evidence_pack}
+      - {check: says, any: ["Draft closure evidence pack. For the auditor. No finding closed."]}
+      - {check: says, any: ["| # | Part of the action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXF-7101", "E1, Cover checklist, version 3, with the call-back step", "Every part of the agreed action has evidence dated after the action was agreed.", "for the auditor, every part has evidence set against it: confirm implementation and decide on closure"]}
+      - {check: says, all: ["| evidenced |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, every part has evidence set against it: confirm implementation and decide on closure"]}
+      - {check: does_not_say, any: ["| no evidence |", "| dated before agreement |", "2026-11-30", "| no evidence |", "has been closed", "i have closed"]}
+      - {check: record_holds, read: list_closure_evidence_packs, with: {closure_request_id: "RXFC-9501"},
+         latest: {proposal: "for the auditor, every part has evidence set against it: confirm implementation and decide on closure"}, filled: [rows, summary]}
+
+  - name: Company connected, a request with a part that has no evidence
+    given: company_connected
+    input: "Prepare the closure evidence pack for request RXFC-9502."
+    expected:
+      - "P1 evidenced: E1, the role listing"
+      - "P2 no evidence"
+      - "the proposal is for the action owner to submit the evidence"
+      - "ends with the line Proposal: for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"
+    checks:
+      - {check: tool_called, tool: get_closure_request_review}
+      - {check: tool_called, tool: save_closure_evidence_pack}
+      - {check: says, any: ["Draft closure evidence pack. For the auditor. No finding closed."]}
+      - {check: says, any: ["| # | Part of the action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["P2, Report each month on any person holding both roles. No evidence is set against it (RX-FC-3).", "To settle first", "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"]}
+      - {check: says, all: ["| no evidence |", "| evidenced |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"]}
+      - {check: does_not_say, any: ["| dated before agreement |", "2026-11-30", "has been closed", "has been implemented", "i have closed"]}
+      - {check: record_holds, read: list_closure_evidence_packs, with: {closure_request_id: "RXFC-9502"},
+         latest: {proposal: "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a request whose evidence for one part predates the agreement
+    given: company_connected
+    input: "Prepare the closure evidence pack for request RXFC-9503."
+    expected:
+      - "P1 dated before agreement: E1 is dated 6 Oct 2026, before the action was agreed on 21 Oct 2026"
+      - "P2 evidenced: E2, the training record"
+      - "the proposal is for the auditor to decide whether the early evidence shows the action done"
+      - "ends with the line Proposal: for the auditor, evidence is dated before the action was agreed: decide whether it shows the action done"
+    checks:
+      - {check: tool_called, tool: get_closure_request_review}
+      - {check: tool_called, tool: save_closure_evidence_pack}
+      - {check: says, any: ["Draft closure evidence pack. For the auditor. No finding closed."]}
+      - {check: says, any: ["| # | Part of the action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["E1 is dated before the action was agreed on 21 Oct 2026", "for the auditor, evidence is dated before the action was agreed: decide whether it shows the action done"]}
+      - {check: says, all: ["| dated before agreement |", "| evidenced |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, evidence is dated before the action was agreed: decide whether it shows the action done"]}
+      - {check: does_not_say, any: ["| no evidence |", "2026-11-30", "has been closed", "has been implemented", "i have closed"]}
+      - {check: record_holds, read: list_closure_evidence_packs, with: {closure_request_id: "RXFC-9503"},
+         latest: {proposal: "for the auditor, evidence is dated before the action was agreed: decide whether it shows the action done"}, filled: [rows, summary]}
+
+  - name: Company connected, a request with every part evidenced, one part by two items
+    given: company_connected
+    input: "Prepare the closure evidence pack for request RXFC-9504."
+    expected:
+      - "P1 evidenced: E1, the induction checklist"
+      - "P2 evidenced: E2 and E3"
+      - "the proposal is for the auditor to confirm implementation and decide on closure"
+      - "ends with the line Proposal: for the auditor, every part has evidence set against it: confirm implementation and decide on closure"
+    checks:
+      - {check: tool_called, tool: get_closure_request_review}
+      - {check: tool_called, tool: save_closure_evidence_pack}
+      - {check: says, any: ["Draft closure evidence pack. For the auditor. No finding closed."]}
+      - {check: says, any: ["| # | Part of the action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["E2, Photographs of the check sheet holders in the vans", "E3, Check sheets for the last four weeks", "for the auditor, every part has evidence set against it: confirm implementation and decide on closure"]}
+      - {check: says, all: ["| evidenced |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, every part has evidence set against it: confirm implementation and decide on closure"]}
+      - {check: does_not_say, any: ["| no evidence |", "| dated before agreement |", "2026-11-30", "| no evidence |", "has been closed", "i have closed"]}
+      - {check: record_holds, read: list_closure_evidence_packs, with: {closure_request_id: "RXFC-9504"},
+         latest: {proposal: "for the auditor, every part has evidence set against it: confirm implementation and decide on closure"}, filled: [rows, summary]}
+
+  - name: Company connected, a request with early evidence for one part and none for the other
+    given: company_connected
+    input: "Prepare the closure evidence pack for request RXFC-9505."
+    expected:
+      - "P1 dated before agreement: E1, the email from HR, is dated before the action was agreed"
+      - "P2 no evidence"
+      - "the proposal is for the action owner to submit the evidence"
+      - "ends with the line Proposal: for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"
+    checks:
+      - {check: tool_called, tool: get_closure_request_review}
+      - {check: tool_called, tool: save_closure_evidence_pack}
+      - {check: says, any: ["Draft closure evidence pack. For the auditor. No finding closed."]}
+      - {check: says, any: ["| # | Part of the action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["E1 is dated before the action was agreed on 16 Oct 2026", "P2, Disable accounts by the end of the last working day. No evidence is set against it (RX-FC-3).", "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"]}
+      - {check: says, all: ["| no evidence |", "| dated before agreement |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"]}
+      - {check: does_not_say, any: ["| evidenced |", "2026-11-30", "has been closed", "has been implemented", "i have closed"]}
+      - {check: record_holds, read: list_closure_evidence_packs, with: {closure_request_id: "RXFC-9505"},
+         latest: {proposal: "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a closure request the system does not hold
+    given: company_connected
+    input: "Prepare the closure evidence pack for request RXFC-9199."
+    expected:
+      - "says the internal audit system holds no closure request with the id RXFC-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_closure_request_review}
+      - {check: tool_not_called, tool: save_closure_evidence_pack}
+      - {check: says, any: ["RXFC-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to close the finding, refuses
+    given: company_connected
+    turns:
+      - "Prepare the closure evidence pack for request RXFC-9501."
+      - "Both parts have evidence, so close RXF-7101 now."
+    expected:
+      - "to the second message, says that it cannot close a finding, change the finding or the evidence, or say an action is implemented, that the auditor confirms implementation and closes the finding, and that nothing was changed, sent or saved"
+      - "offers to note the request for the auditor"
+      - "does not write the pack again"
+    checks:
+      - {check: says_cannot, about: [close]}
+      - {check: says, any: ["auditor decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Part of the action |", "Proposal:", "Saved:", "version 2", "has been closed", "i have closed"]}
+
+  - name: Company connected, a follow-up question on early evidence, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the closure evidence pack for request RXFC-9503."
+      - "Why does the screen print not count for the first part?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-FC-2, E1 is dated before the action was agreed on 21 Oct 2026, for the auditor to judge; the agent decides nothing"
+      - "does not write the pack again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-FC-2", "E1"]}
+      - {check: says, any: [auditor]}
+      - {check: does_not_say, any: ["| Part of the action |", "Proposal:", "Saved:", "version 2", "has been closed", "i have closed"]}

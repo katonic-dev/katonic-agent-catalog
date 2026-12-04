@@ -18,7 +18,7 @@ The agents of [the risk and compliance pack](../risk-compliance/README.md) are b
 | risk | `/risk` | The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read | 19 |
 | controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 25 |
 | thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 24 |
-| audit | `/audit` | The internal audit system: the audit universe with each area's owner, and beside it the engagements, the workpapers, the request lists, the issues and the methodology the agents read | 13 |
+| audit | `/audit` | The internal audit system: the audit universe with each area's owner, and beside it the engagements, the workpapers, the request lists, the issues and the methodology the agents read | 17 |
 | privacy | `/privacy` | The privacy and AI governance system: the system inventory with each system's owner, and beside it the data maps, the records of processing, the AI system inventory and the files the agents read | 2 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -75,6 +75,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 - An auditable area's owner is an employee of the company's register, and the system gives the owner by id.
 - `get_finding_question` gives a finding's title and its workpaper passages W1 onwards, and names no person. `get_finding_review` takes an answer with one pick for each of condition, criteria, cause and effect, each a passage and the words it rests on, and measures each: cited when it is a passage and its words stand in it; check the words, not a choice, or not in the workpapers when the answer says none. RX-RP-5 reads the management response on file. `POST /admin/simulate/audit-finding` puts a finding forward from RXF-7901.
 - `get_request_list_review` gives one open request list whole with the tracker worked out, one line for each item of the prior year's list. An item whose topic is not in this year's scope is left off. An item is received when the receipts log holds a file for it given for this engagement; a file given for the prior year's does not count. An item due on the day of the review is not yet overdue; past its due date, the line gives a chaser drafted for the area's owner, not sent. `POST /admin/simulate/request-list` adds a list from RXL-5901.
+- `get_closure_request_review` gives one closure request whole, one line for each part of the agreed action: the evidence set against it with its date, evidence dated before the agreement, or none. `POST /admin/simulate/closure-request` adds a request from RXFC-9901.
 
 ### Privacy and AI governance system
 
@@ -127,6 +128,7 @@ These routes need the key.
 - `POST /admin/simulate/action-digest` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "action-digest", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `POST /admin/simulate/attestation-follow-up` makes one new item arrive in the compliance system and tells every subscriber: `{"message": "...", "event_type": "attestation-follow-up", "item_id": "...", "system": "compliance", "demo_data": true}`.
 - `POST /admin/simulate/audit-finding` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "audit-finding", "item_id": "...", "system": "audit", "demo_data": true}`.
+- `POST /admin/simulate/closure-request` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "closure-request", "item_id": "...", "system": "audit", "demo_data": true}`.
 - `POST /admin/simulate/committee-lines` makes one new item arrive in the risk system and tells every subscriber: `{"message": "...", "event_type": "committee-lines", "item_id": "...", "system": "risk", "demo_data": true}`.
 - `POST /admin/simulate/declaration-week` makes one new item arrive in the compliance system and tells every subscriber: `{"message": "...", "event_type": "declaration-week", "item_id": "...", "system": "compliance", "demo_data": true}`.
 - `POST /admin/simulate/diligence-file` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "diligence-file", "item_id": "...", "system": "thirdparty", "demo_data": true}`.

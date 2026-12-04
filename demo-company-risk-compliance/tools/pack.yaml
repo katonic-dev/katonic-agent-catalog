@@ -47,5 +47,6 @@ index:
       agents:
         - audit-request-list-tracker
         - audit-report-preparation
+        - finding-closure-evidence-pack
     - area: Privacy and AI governance
       agents: []
