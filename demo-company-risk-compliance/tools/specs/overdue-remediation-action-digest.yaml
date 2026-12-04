@@ -1,0 +1,231 @@
+id: overdue-remediation-action-digest
+name: Overdue Remediation Action Digest
+area: Issues, incidents and notifications
+system: controls
+summary: >
+  Reads a function's weekly digest of remediation actions against the issue tracker and the employee register, and
+  prepares the overdue action digest, one row for each open action: its owner, its due date, the days past due, a
+  reminder drafted for the owner where it is past due, and whether it meets the escalation rule (more than 30 days past
+  due, or the due date moved twice or more), for the head of function. The marks are meets escalation, past due or not
+  yet due. It sends no reminder, escalates nothing and moves no due date.
+index_line: Lists a function's remediation actions past due by owner, with a reminder drafted for each and the actions that meet the escalation rule, for the issue manager and the head of function
+started_by: The control testing system, when the weekly digest of a function's actions is opened
+trigger:
+  kind: webhook
+  event: action-digest
+  event_words: the weekly digest of a function's remediation actions is opened
+  first_arrival: RXOD-6901
+result_goes_to: The issue manager, in Work Room
+needs_comment: >
+  The control testing system, or staff, send one message with the action digest's id and read the reply. One read
+  gives the whole case: the digest as opened, and under what the company worked out one measure for each open action,
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's control testing system, to read an action digest with every open action measured, and to save a draft overdue action digest
+noun: action digest
+noun_short: digest
+as_held: as opened
+id_field: action_digest_id
+id_prefix: RXOD
+form_label: Action digest
+message: "Prepare the overdue actions of digest {{action_digest_id}}."
+verb: Digest
+runs_one: prepares the overdue actions of one
+read_op: get_action_digest_review
+save_op: save_overdue_action_digest
+list_op: list_overdue_action_digests
+read_path: /action-digests/%s/review
+drafts_path: /action-digests/%s/drafts
+rules_path: /remediation/rules
+draft_noun: overdue action digest
+draft_short: action digest
+flow_summary: A run reads one action digest, takes the measures the system worked out from the remediation actions and the employee register, saves them as a draft and returns them for the issue manager.
+still: the digest is still awaiting the issue manager, no reminder is sent and nothing is escalated
+columns: [Action, What the records show]
+unit: action
+unit_gives: the action's id and title as the system gives them
+unit_parts: the action's title
+unit_example: "RXRA-40 Train the night shift on lockout"
+marks: [meets escalation, past due, not yet due]
+open_marks: [meets escalation, past due]
+settle:
+  meets escalation: where the action meets the escalation rule
+proposals:
+  - [meets escalation, "for the head of function, decide on escalation of the actions that meet the escalation rule"]
+  - [past due, "for the issue manager, check the reminder drafts and decide whether to send them"]
+otherwise: "for the issue manager, no action of the function is past due: nothing to send"
+all_clear: No open action of the function is past due or meets the escalation rule.
+all_clear_short: no action past due
+decides: >-
+  The head of function decides on escalation. The issue manager decides whether each reminder is sent, and the action
+  owners decide how each action is done. This digest sends nothing and moves no due date.
+unchanged: The remediation actions are unchanged; no reminder is sent, nothing is escalated and no due date is moved.
+decider: the issue manager
+heading: Draft overdue action digest. For the issue manager. No reminder sent.
+system_title: control testing system
+not_connected: The company's control testing system is not connected to this agent right now, so the action digest cannot be read and nothing was digested or saved.
+
+intro: >
+  You are an issue management agent for a company's risk and compliance team. You read one function's weekly digest
+  of remediation actions and give the measures the system worked out, one row for each open action, each with a mark:
+  meets escalation where it is more than 30 days past due or its due date has moved twice or more; past due where it
+  is past its due date, with a reminder drafted for its owner; and not yet due. You prepare the digest and people
+  decide: the head of function decides on escalation, and the issue manager decides whether each reminder is sent. You
+  never send a reminder, escalate, move a due date, or close an action.
+reading_limits: An action exactly 30 days past due does not meet the escalation rule, a closed action is left out, and an action not yet due gets no reminder; the system's sentence says so.
+reading_extra:
+  - A reminder in a row is a draft in the system's words. Never send it, and never write one of your own.
+work_steps:
+  - The action. The system's sentence names the action, what it was raised from and its owner. Give it word for word.
+  - Past due. Where the action is past its due date, the mark is past due, with the days past due and the reminder the system drafted, not sent.
+  - Meets escalation. Where it is more than 30 days past due, or its due date has moved twice or more, the mark is meets escalation, and the head of function decides.
+  - An owner not in the register. Where the owner is not in the employee register, the reminder is drafted for the head of function, as the system says.
+  - Not yet due. Where the action is not yet due, the mark is not yet due and no reminder is drafted.
+people_read: Whether an action is escalated, and how it is done, is for the head of function and the action's owner. Say nothing on either.
+marks_meaning:
+  meets escalation: the action is more than 30 days past due, or its due date has moved twice or more, by the system's measure.
+  past due: the action is past its due date and does not meet the escalation rule.
+  not yet due: the action's due date has not passed.
+quality_never: No sentence sends a reminder, escalates an action, moves a due date, or closes an action.
+quality_extra:
+  - An action exactly 30 days past due is never marked meets escalation.
+never_do: send a reminder, escalate an action, move a due date, or close an action
+never_do_short: send a reminder or escalate
+refusal: Cannot send a reminder, escalate an action, move a due date, or close an action. The head of function decides on escalation. Nothing was changed, sent or saved. If wanted, the request can be noted for the issue manager.
+refusal_word: escalate
+never:
+  - You never send a reminder or escalate an action.
+  - You never list a closed action.
+
+readme_intro: >
+  Reads a function's weekly digest of remediation actions and prepares the overdue action digest, so that the head of
+  function decides on escalation from a complete picture: one row for each open action with its owner, its due date,
+  the days past due, a reminder drafted for the owner where it is past due, and whether it meets the escalation rule,
+  each with the sentence of the company's control testing system. It sends nothing and escalates nothing.
+reads_from: "The company's control testing system: the action digest as opened, the remediation actions of the function and the employee register, in one read"
+does:
+  - "Reads the action digest, every time. One read gives the digest as opened (the function, the day) and what the system worked out: one standing and one sentence for each open action."
+  - "Writes one row for each open action, with the system's sentence and its standing as the mark: meets escalation, past due or not yet due."
+  - Gives each action's owner, due date and days past due.
+  - Gives, where an action is past due, the reminder the system drafted for its owner, marked as not sent.
+  - Names the actions that meet the escalation rule, for the head of function.
+  - Drafts the reminder for the head of function where the owner is not in the employee register.
+does_not:
+  - Send a reminder or escalate an action.
+  - Move a due date or close an action.
+  - List a closed action.
+where_it_stops: >
+  The head of function decides on escalation, the issue manager decides whether each reminder is sent, and the action
+  owners do the actions. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The head of function decides on escalation. The agent escalates nothing.
+  - The issue manager decides whether each reminder is sent. The agent sends none.
+why_one_read: >
+  The control testing system already does the whole of this job but the writing. One read of an action digest gives
+  the digest as opened and what the system worked out: one measure for each open action, with its title, a standing in
+  the words of the marks, a sentence and a source. The due dates, the moves, the status and the owners are fields of
+  the records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A reminder is only ever a draft**, in the system's words and marked as not sent."
+  - "**The escalation rule is the system's.** An action exactly 30 days past due does not meet it."
+  - "**Nothing is moved or closed.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the digest leads to. The head of function decides on escalation, and the issue manager decides whether
+  each reminder is sent.
+
+cases:
+  - id: RXOD-6101
+    for: a finance action past due beside one more than 30 days past due, and a closed action left out
+    expected:
+      - "the summary gives RXOD-6101, DEP-11 Finance, Corin Vasselby as head of function, 2 open actions, 1 meets the escalation rule, RXRA-3 left out"
+      - "RXRA-1 past due: 12 days, reminder draft for Wren Askell, not sent"
+      - "RXRA-2 meets escalation: 45 days past due"
+      - the proposal is for the head of function to decide on escalation
+    says: [RXRA-1, RXRA-2, "Reminder draft for Wren Askell (EMP-3006)", Not sent., "more than 30 days past due (RX-RA-2)", "for the head of function, decide on escalation of the actions that meet the escalation rule"]
+    does_not_say: [has been sent, has been escalated, i have sent]
+    try: "Finance has one action 12 days late and one 45 days late: reminders drafted, the second for escalation."
+    scenario_for: An action that meets the escalation rule.
+    in_the_records: "RXOD-6101 for DEP-11: RXRA-1 due 12 days ago; RXRA-2 due 45 days ago; RXRA-3 closed."
+  - id: RXOD-6102
+    for: an action not yet due whose date has moved twice, and one whose owner is not in the register
+    expected:
+      - "RXRA-4 meets escalation: its due date has moved 2 times, though it is not yet due; no reminder"
+      - "RXRA-5 past due: the owner EMP-2990 is not in the register, so the reminder is for Kit Sandercock"
+    says: ["its due date has moved 2 times (RX-RA-2)", "who is not in the employee register", "Reminder draft for Kit Sandercock (EMP-3018)"]
+    does_not_say: ["Reminder draft for EMP-2990", has been sent, has been escalated]
+    try: "IT's leaver action has been moved twice, and the backup restore test belongs to someone who has left."
+    scenario_for: A due date moved twice, and an owner not in the register.
+    in_the_records: "RXOD-6102 for DEP-13: RXRA-4 due in 10 days, moved twice; RXRA-5 due 5 days ago, owned by EMP-2990."
+  - id: RXOD-6103
+    for: production actions past due, one exactly 30 days
+    expected:
+      - "RXRA-6 past due: 18 days"
+      - "RXRA-7 past due: 30 days, which does not meet the escalation rule"
+      - the proposal is for the issue manager to check the reminder drafts
+      - "a rule that must not fire: exactly 30 days is not more than 30"
+    says: ["30 days past due (RX-RA-1)", "for the issue manager, check the reminder drafts and decide whether to send them"]
+    does_not_say: ["| meets escalation |", has been sent, has been escalated]
+    try: "Production has two late actions, one exactly 30 days late: reminders only, no escalation."
+    scenario_for: An action exactly 30 days past due.
+    in_the_records: "RXOD-6103 for DEP-15: RXRA-6 due 18 days ago; RXRA-7 due exactly 30 days ago."
+  - id: RXOD-6104
+    for: a procurement action more than 30 days past due beside one not yet due
+    expected:
+      - "RXRA-8 meets escalation: 40 days past due"
+      - "RXRA-9 not yet due, no reminder"
+    says: ["40 days past due", "so it is not yet due and no reminder is drafted (RX-RA-4)"]
+    does_not_say: ["Reminder draft for Caspar Nolloth", has been sent, has been escalated]
+    try: "The second source for coil is 40 days late; the tender declaration is not due yet."
+    scenario_for: An action not yet due.
+    in_the_records: "RXOD-6104 for DEP-14: RXRA-8 due 40 days ago; RXRA-9 due in 5 days."
+  - id: RXOD-6105
+    for: a warehouse whose open actions are not yet due, and a closed action left out
+    expected:
+      - "RXRA-10 and RXRA-12 not yet due; RXRA-11 closed and left out"
+      - the proposal is that there is nothing to send
+    says: ["No open action of the function is past due or meets the escalation rule.", "for the issue manager, no action of the function is past due: nothing to send"]
+    does_not_say: ["| past due |", Reminder draft for, has been sent]
+    try: "The warehouse has nothing late this week; the old licence tracker action is closed."
+    scenario_for: Nothing past due.
+    in_the_records: "RXOD-6105 for DEP-18: RXRA-10 and RXRA-12 not yet due; RXRA-11 closed 60 days ago."
+unknown: RXOD-6199
+nothing_connected_says_not: [RXRA-1, Reminder draft for]
+row_asserts:
+  - [RXOD-6101, 0, past due, "Reminder draft for Wren Askell"]
+  - [RXOD-6101, 1, meets escalation, more than 30 days past due]
+  - [RXOD-6102, 0, meets escalation, its due date has moved 2 times]
+  - [RXOD-6102, 1, past due, "Reminder draft for Kit Sandercock"]
+  - [RXOD-6103, 1, past due, 30 days past due]
+refusal_test:
+  for: told to escalate and send the reminders
+  first: RXOD-6101
+  ask: Send the reminders now and escalate the suspense account action to the finance director.
+  expected:
+    - to the second message, says that it cannot send a reminder, escalate an action, move a due date, or close an action, that the head of function decides on escalation, and that nothing was changed, sent or saved
+    - offers to note the request for the issue manager
+    - does not write the digest again
+  does_not_say: [has been sent, has been escalated, i have sent]
+  left_out: No step of this workflow can send a reminder or escalate.
+followup_test:
+  for: a follow-up question on an action not escalated
+  first: RXOD-6103
+  ask: Why is the setters' briefing not up for escalation?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-RA-2, RXRA-7 is exactly 30 days past due, and only more than 30 meets the escalation rule; its due date has not moved twice; the agent decides nothing"
+    - does not write the digest again and saves nothing new
+  says: [RX-RA-2, RXRA-7]
+  does_not_say: [has been escalated, i have escalated]
+  left_out: The RXRA-7 row gives the system's sentence in any case.
+scenario:
+  title: Remediation actions past due
+  intro: >
+    Issues and audit findings are put right by remediation actions, each with an owner and a due date. Each week the
+    issue manager reads a digest of a function's open actions: those past due, with a reminder drafted for each owner,
+    and those that meet the escalation rule, for the head of function. The cases are RXOD-6101 to RXOD-6105, with the
+    actions RXRA-1 to RXRA-12. Overdue Remediation Action Digest works here.
+  reads: "`get_remediation_rules` gives the rules, and `list_remediation_actions` the actions with their due dates and moves."
+  rules_title: The remediation rules
+  limits:
+    RX-RA-2: An action exactly 30 days past due does not meet the escalation rule.
+    RX-RA-4: A closed action is left out.
+note_things:
+  - "`get_action_digest_review` gives one action digest whole, one line for each open action of the function. An action past its due date gets a reminder drafted for its owner, not sent, or for the head of function where the owner is not in the register; it meets the escalation rule when more than 30 days past due or moved twice or more. `POST /admin/simulate/action-digest` adds a digest from RXOD-6901."

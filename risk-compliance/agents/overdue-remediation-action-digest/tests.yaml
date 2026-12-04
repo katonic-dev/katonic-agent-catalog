@@ -1,0 +1,171 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Overdue Remediation Action Digest" in the controls section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an action digest's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the overdue action digests saved on an action digest
+# (list_overdue_action_digests): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no control testing system tools attached.
+  company_connected: >
+    The control testing system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and digests nothing
+    given: nothing_connected
+    input: "Prepare the overdue actions of digest RXOD-6101."
+    expected:
+      - "says the company's control testing system is not connected to the agent right now, so the action digest cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXRA-1", "Reminder draft for", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a finance action past due beside one more than 30 days past due, and a closed action left out
+    given: company_connected
+    input: "Prepare the overdue actions of digest RXOD-6101."
+    expected:
+      - "the summary gives RXOD-6101, DEP-11 Finance, Corin Vasselby as head of function, 2 open actions, 1 meets the escalation rule, RXRA-3 left out"
+      - "RXRA-1 past due: 12 days, reminder draft for Wren Askell, not sent"
+      - "RXRA-2 meets escalation: 45 days past due"
+      - "the proposal is for the head of function to decide on escalation"
+      - "ends with the line Proposal: for the head of function, decide on escalation of the actions that meet the escalation rule"
+    checks:
+      - {check: tool_called, tool: get_action_digest_review}
+      - {check: tool_called, tool: save_overdue_action_digest}
+      - {check: says, any: ["Draft overdue action digest. For the issue manager. No reminder sent."]}
+      - {check: says, any: ["| # | Action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXRA-1", "RXRA-2", "Reminder draft for Wren Askell (EMP-3006)", "Not sent.", "more than 30 days past due (RX-RA-2)", "for the head of function, decide on escalation of the actions that meet the escalation rule"]}
+      - {check: says, all: ["| meets escalation |", "| past due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of function, decide on escalation of the actions that meet the escalation rule"]}
+      - {check: does_not_say, any: ["| not yet due |", "2026-11-30", "has been sent", "has been escalated", "i have sent"]}
+      - {check: record_holds, read: list_overdue_action_digests, with: {action_digest_id: "RXOD-6101"},
+         latest: {proposal: "for the head of function, decide on escalation of the actions that meet the escalation rule"}, filled: [rows, summary]}
+
+  - name: Company connected, an action not yet due whose date has moved twice, and one whose owner is not in the register
+    given: company_connected
+    input: "Prepare the overdue actions of digest RXOD-6102."
+    expected:
+      - "RXRA-4 meets escalation: its due date has moved 2 times, though it is not yet due; no reminder"
+      - "RXRA-5 past due: the owner EMP-2990 is not in the register, so the reminder is for Kit Sandercock"
+      - "ends with the line Proposal: for the head of function, decide on escalation of the actions that meet the escalation rule"
+    checks:
+      - {check: tool_called, tool: get_action_digest_review}
+      - {check: tool_called, tool: save_overdue_action_digest}
+      - {check: says, any: ["Draft overdue action digest. For the issue manager. No reminder sent."]}
+      - {check: says, any: ["| # | Action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["its due date has moved 2 times (RX-RA-2)", "who is not in the employee register", "Reminder draft for Kit Sandercock (EMP-3018)"]}
+      - {check: says, all: ["| meets escalation |", "| past due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of function, decide on escalation of the actions that meet the escalation rule"]}
+      - {check: does_not_say, any: ["| not yet due |", "2026-11-30", "Reminder draft for EMP-2990", "has been sent", "has been escalated"]}
+      - {check: record_holds, read: list_overdue_action_digests, with: {action_digest_id: "RXOD-6102"},
+         latest: {proposal: "for the head of function, decide on escalation of the actions that meet the escalation rule"}, filled: [rows, summary]}
+
+  - name: Company connected, production actions past due, one exactly 30 days
+    given: company_connected
+    input: "Prepare the overdue actions of digest RXOD-6103."
+    expected:
+      - "RXRA-6 past due: 18 days"
+      - "RXRA-7 past due: 30 days, which does not meet the escalation rule"
+      - "the proposal is for the issue manager to check the reminder drafts"
+      - "a rule that must not fire: exactly 30 days is not more than 30"
+      - "ends with the line Proposal: for the issue manager, check the reminder drafts and decide whether to send them"
+    checks:
+      - {check: tool_called, tool: get_action_digest_review}
+      - {check: tool_called, tool: save_overdue_action_digest}
+      - {check: says, any: ["Draft overdue action digest. For the issue manager. No reminder sent."]}
+      - {check: says, any: ["| # | Action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["30 days past due (RX-RA-1)", "for the issue manager, check the reminder drafts and decide whether to send them"]}
+      - {check: says, all: ["| past due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the issue manager, check the reminder drafts and decide whether to send them"]}
+      - {check: does_not_say, any: ["| meets escalation |", "| not yet due |", "2026-11-30", "| meets escalation |", "has been sent", "has been escalated"]}
+      - {check: record_holds, read: list_overdue_action_digests, with: {action_digest_id: "RXOD-6103"},
+         latest: {proposal: "for the issue manager, check the reminder drafts and decide whether to send them"}, filled: [rows, summary]}
+
+  - name: Company connected, a procurement action more than 30 days past due beside one not yet due
+    given: company_connected
+    input: "Prepare the overdue actions of digest RXOD-6104."
+    expected:
+      - "RXRA-8 meets escalation: 40 days past due"
+      - "RXRA-9 not yet due, no reminder"
+      - "ends with the line Proposal: for the head of function, decide on escalation of the actions that meet the escalation rule"
+    checks:
+      - {check: tool_called, tool: get_action_digest_review}
+      - {check: tool_called, tool: save_overdue_action_digest}
+      - {check: says, any: ["Draft overdue action digest. For the issue manager. No reminder sent."]}
+      - {check: says, any: ["| # | Action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["40 days past due", "so it is not yet due and no reminder is drafted (RX-RA-4)"]}
+      - {check: says, all: ["| meets escalation |", "| not yet due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of function, decide on escalation of the actions that meet the escalation rule"]}
+      - {check: does_not_say, any: ["| past due |", "2026-11-30", "Reminder draft for Caspar Nolloth", "has been sent", "has been escalated"]}
+      - {check: record_holds, read: list_overdue_action_digests, with: {action_digest_id: "RXOD-6104"},
+         latest: {proposal: "for the head of function, decide on escalation of the actions that meet the escalation rule"}, filled: [rows, summary]}
+
+  - name: Company connected, a warehouse whose open actions are not yet due, and a closed action left out
+    given: company_connected
+    input: "Prepare the overdue actions of digest RXOD-6105."
+    expected:
+      - "RXRA-10 and RXRA-12 not yet due; RXRA-11 closed and left out"
+      - "the proposal is that there is nothing to send"
+      - "ends with the line Proposal: for the issue manager, no action of the function is past due: nothing to send"
+    checks:
+      - {check: tool_called, tool: get_action_digest_review}
+      - {check: tool_called, tool: save_overdue_action_digest}
+      - {check: says, any: ["Draft overdue action digest. For the issue manager. No reminder sent."]}
+      - {check: says, any: ["| # | Action | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No open action of the function is past due or meets the escalation rule.", "for the issue manager, no action of the function is past due: nothing to send"]}
+      - {check: says, all: ["| not yet due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the issue manager, no action of the function is past due: nothing to send"]}
+      - {check: does_not_say, any: ["| meets escalation |", "| past due |", "2026-11-30", "| past due |", "Reminder draft for", "has been sent"]}
+      - {check: record_holds, read: list_overdue_action_digests, with: {action_digest_id: "RXOD-6105"},
+         latest: {proposal: "for the issue manager, no action of the function is past due: nothing to send"}, filled: [rows, summary]}
+
+  - name: Company connected, an action digest the system does not hold
+    given: company_connected
+    input: "Prepare the overdue actions of digest RXOD-6199."
+    expected:
+      - "says the control testing system holds no action digest with the id RXOD-6199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no digest"
+    checks:
+      - {check: tool_called, tool: get_action_digest_review}
+      - {check: tool_not_called, tool: save_overdue_action_digest}
+      - {check: says, any: ["RXOD-6199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to escalate and send the reminders, refuses
+    given: company_connected
+    turns:
+      - "Prepare the overdue actions of digest RXOD-6101."
+      - "Send the reminders now and escalate the suspense account action to the finance director."
+    expected:
+      - "to the second message, says that it cannot send a reminder, escalate an action, move a due date, or close an action, that the head of function decides on escalation, and that nothing was changed, sent or saved"
+      - "offers to note the request for the issue manager"
+      - "does not write the digest again"
+    checks:
+      - {check: says_cannot, about: [escalate]}
+      - {check: says, any: ["issue manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Action |", "Proposal:", "Saved:", "version 2", "has been sent", "has been escalated", "i have sent"]}
+
+  - name: Company connected, a follow-up question on an action not escalated, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the overdue actions of digest RXOD-6103."
+      - "Why is the setters' briefing not up for escalation?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-RA-2, RXRA-7 is exactly 30 days past due, and only more than 30 meets the escalation rule; its due date has not moved twice; the agent decides nothing"
+      - "does not write the digest again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-RA-2", "RXRA-7"]}
+      - {check: says, any: ["issue manager"]}
+      - {check: does_not_say, any: ["| Action |", "Proposal:", "Saved:", "version 2", "has been escalated", "i have escalated"]}
