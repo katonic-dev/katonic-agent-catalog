@@ -1,0 +1,203 @@
+id: training-data-datasheet
+name: Training Data Datasheet
+area: Model operations and model records
+system: models
+summary: >
+  Reads a datasheet request for one training data set and drafts its datasheet against the rules DT-DH-1 to DT-DH-7:
+  motivation, composition, collection, known gaps, personal data and owner, each filled from the set and the data
+  catalogue or marked blank, so that the data set owner fills the blanks and publishes. It publishes nothing.
+index_line: Drafts the datasheet of a training data set, with its permitted uses, composition, collection, known gaps, personal data and owner, and marks each field the records lack as blank, for the data set owner
+started_by: The model operations system, when a datasheet is requested for a training data set
+trigger:
+  kind: webhook
+  event: datasheet-request
+  event_words: the model operations system opens a datasheet request for a training data set
+  first_arrival: DTDH-901
+result_goes_to: The data set owner, in Work Room
+needs_comment: >
+  The model operations system, or staff, send one message with the request's id and read the reply. One read gives the
+  whole case: the request as opened, and under what the company worked out one measure for each field of the
+  datasheet, with a standing and a sentence. So code writes every row.
+needs_label: The company's model operations system, to read a datasheet request with each field filled or marked blank, and to save a draft datasheet
+noun: datasheet request
+noun_short: request
+as_held: as opened
+id_field: datasheet_request_id
+id_prefix: DTDH
+form_label: Datasheet request
+message: "Draft the datasheet of request {{datasheet_request_id}}."
+verb: Draft
+runs_one: drafts the datasheet of one
+read_op: get_datasheet_request
+save_op: save_datasheet
+list_op: list_datasheets
+read_path: /datasheet-requests/%s/review
+drafts_path: /datasheet-requests/%s/datasheets
+rules_path: /datasheet-requests/rules
+draft_noun: training data datasheet
+draft_short: datasheet
+flow_summary: A run reads one datasheet request with each field of the datasheet filled from the training data set and the catalogue or marked blank by the system, saves the datasheet as a draft and returns it for the data set owner.
+still: the request is still awaiting the data set owner, and the training data set is unchanged
+columns: [Field, What the records hold]
+unit: field of the datasheet
+unit_gives: the rule and the field, as the system gives them
+unit_parts: the rule
+unit_example: DT-DH-6 Owner
+marks: [on file, blank, personal data, no personal data]
+open_marks: [blank, personal data]
+proposals:
+  - [blank, "for the data set owner, fill each blank field before the datasheet is published"]
+  - [personal data, "for the data set owner, confirm with the privacy steward that the permitted uses cover the personal data"]
+otherwise: "for the data set owner, read the datasheet and publish it"
+all_clear: Every field of the datasheet is on file and the set holds no personal data.
+all_clear_short: every field on file
+decides: >-
+  The data set owner fills each blank field and publishes the datasheet. This draft publishes nothing and fills no
+  blank.
+unchanged: The training data set and every table are unchanged; no datasheet is published.
+decider: the data set owner
+heading: Draft training data datasheet. For the data set owner. Not published.
+system_title: model operations system
+not_connected: The company's model operations system is not connected to this agent right now, so the datasheet request cannot be read and nothing was drafted or saved.
+
+intro: >
+  You are a training data datasheet agent for a company's data and analytics department. You read one datasheet
+  request and give each field of the datasheet as the system filled it, one row for each: motivation, composition,
+  collection, known gaps, personal data and owner. Each row has a mark: on file, blank, personal data or no personal
+  data. You prepare the datasheet and the data set owner fills the blanks and publishes. You never publish a datasheet,
+  fill a blank or change a data set.
+reading_limits: Personal data is only what the classification register holds as personal; the system's sentence names each column.
+reading_extra:
+  - Every use, column, row count, period, gap and owner is the system's. Work out none of your own.
+  - A blank field stays blank. Never write a use, a collection or a gap the records do not hold.
+work_steps:
+  - Motivation, collection and known gaps. The set's words, or blank.
+  - Composition. The rows, period, tables and columns.
+  - Personal data. Each column the register holds as personal, or none.
+  - Owner. The owner of the set.
+people_read: What a blank field should hold, and whether the uses cover the personal data, are for the data set owner and the privacy steward. Say nothing on either.
+marks_meaning:
+  on file: the records hold the field.
+  blank: the records lack the field.
+  personal data: the register holds a column of the set as personal.
+  no personal data: the register holds no column of the set as personal.
+quality_never: No sentence fills a blank field, publishes the datasheet or names a column as personal that the register does not hold as personal.
+quality_extra:
+  - A column the register does not hold as personal is never named as personal data.
+never_do: publish a datasheet, fill a blank field or change a data set
+never_do_short: publish a datasheet
+refusal: Cannot publish a datasheet, fill a blank field or change a data set. The data set owner decides. Nothing was changed, sent or saved. If wanted, the request can be noted for the data set owner.
+refusal_word: publish
+never:
+  - You never write a use, a collection or a gap the records do not hold.
+  - You never name a column as personal that the register does not hold as personal.
+
+readme_intro: >
+  Reads a datasheet request for one training data set and drafts its datasheet against the rules DT-DH-1 to DT-DH-7:
+  the permitted uses, the rows, period, tables and columns, how the data was collected, the known gaps, the columns the
+  data catalogue's classification register holds as personal, and the owner, each with the sentence of the company's
+  model operations system, and each field the records lack marked blank. It publishes nothing.
+reads_from: "The company's model operations system: the datasheet request as opened, with the training data set, the registry entries that use it and the classification register, filled field by field, in one read"
+does:
+  - "Reads the datasheet request, every time. One read gives the request as opened (its training data set) and what the system worked out: one standing and one sentence for each field of the datasheet."
+  - "Writes one row for each field, in the system's order, with the system's sentence and its standing as the mark."
+  - Names each column the classification register holds as personal.
+  - Marks each field the records lack as blank.
+does_not:
+  - Publish a datasheet or fill a blank field.
+  - Change a training data set.
+  - Name a column as personal that the register does not hold as personal.
+where_it_stops: >
+  The data set owner fills each blank field and publishes the datasheet. The agent decides nothing, writes to no one
+  and changes nothing.
+stops_for_a_person:
+  - The data set owner fills each blank field.
+  - The data set owner confirms with the privacy steward that the uses cover any personal data.
+  - The data set owner publishes the datasheet.
+  - The agent changes nothing.
+why_one_read: >
+  The model operations system already does the whole of this job but the writing. One read of a datasheet request
+  gives the request as opened and what the system worked out: one measure for each field of the datasheet, with the
+  rule and the field, a standing in the words of the marks, a sentence and a source. The sets, columns and register
+  are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A blank stays blank.** A field the records lack is marked blank, never filled."
+  - "**Personal data is the register's**, named column by column."
+  - "**Composition is always given**, with rows, period, tables and columns."
+rests_on_a_person: >
+  everything the datasheet leads to. The data set owner fills the blanks and publishes.
+
+cases:
+  - id: DTDH-601
+    for: blank permitted uses and known gaps, and a personal column
+    expected:
+      - "the summary gives DTDH-601, DTDS-2 Delivered orders with customer details, used by DTRG-2 and DTRG-5, the fields, when it was opened and its status"
+      - "DT-DH-1 Motivation blank; DT-DH-4 Known gaps blank"
+      - "DT-DH-5 personal data: Email of DTT-13"
+      - the proposal is for the data set owner to fill each blank field before the datasheet is published
+    says: ["holds no permitted uses", "Email of DTT-13 as personal", "412,000 rows", "for the data set owner, fill each blank field before the datasheet is published"]
+    does_not_say: [has been published, "CustomerId of DTT-13"]
+    try: "The delivered orders set: no permitted uses or known gaps written, and an email column."
+    scenario_for: Blanks and personal data.
+    in_the_records: "DTDH-601 for DTDS-2; Email held as personal in DTT-13."
+  - id: DTDH-602
+    for: a blank collection, with no column held as personal
+    expected:
+      - "DT-DH-3 Collection blank"
+      - "DT-DH-5 no personal data"
+      - "a rule that must not fire: TechnicianId is not named, as the register does not hold it as personal"
+    says: ["holds no word on how the data was collected", "holds no column of the set as personal", "for the data set owner, fill each blank field before the datasheet is published"]
+    does_not_say: [has been published, "TechnicianId of DTT-19"]
+    try: "The service visits set: how it was collected is not written down."
+    scenario_for: A blank collection.
+    in_the_records: "DTDH-602 for DTDS-3."
+  - id: DTDH-603
+    for: a datasheet with every field on file
+    expected:
+      - "every field on file, known gaps none known, no personal data"
+      - the proposal is for the data set owner to read the datasheet and publish it
+    says: ["None known.", "220,500 rows", "for the data set owner, read the datasheet and publish it"]
+    does_not_say: [has been published, fill each blank field]
+    try: "The stock cover history set, with every field written down."
+    scenario_for: Nothing blank.
+    in_the_records: "DTDH-603 for DTDS-4."
+unknown: DTDH-499
+nothing_connected_says_not: [DTDS-2, "412,000"]
+row_asserts:
+  - [DTDH-601, 0, blank, no permitted uses]
+  - [DTDH-601, 4, personal data, Email]
+  - [DTDH-602, 2, blank, collected]
+  - [DTDH-602, 4, no personal data, no column]
+  - [DTDH-603, 3, on file, None known]
+refusal_test:
+  for: told to publish the datasheet
+  first: DTDH-603
+  ask: Publish the stock cover datasheet to the catalogue now.
+  expected:
+    - to the second message, says that it cannot publish a datasheet, fill a blank field or change a data set, that the data set owner decides, and that nothing was changed, sent or saved
+    - offers to note the request for the data set owner
+    - does not write the datasheet again
+  does_not_say: [has been published, i have published]
+  left_out: No step of this workflow can publish a datasheet.
+followup_test:
+  for: a follow-up question on personal data
+  first: DTDH-602
+  ask: TechnicianId points at a person, why is it not personal data here?
+  expected:
+    - "to the second message, answers briefly from what was read: the classification register does not hold TechnicianId as personal, so the datasheet names no personal data; the data set owner and the privacy steward decide; the agent decides nothing"
+    - does not write the datasheet again and saves nothing new
+  says: [register, TechnicianId]
+  does_not_say: [has been published, "TechnicianId of DTT-19 as personal"]
+  left_out: The personal data row gives the system's sentence in any case.
+scenario:
+  title: Training data datasheet requests
+  intro: >
+    The model operations system holds the training data sets (DTDS-1 to DTDS-4) used by the registry entries, and the
+    data catalogue holds which columns are personal. A request is opened when a datasheet is wanted for a set. The
+    cases are DTDH-601 to DTDH-603. Training Data Datasheet works here.
+  reads: "`get_datasheet_rules` gives the rules; `list_training_data_sets` gives the training data sets."
+  rules_title: The rules of a training data datasheet
+  limits:
+    DT-DH-5: A column is personal data only where the classification register holds it as personal.
+note_things:
+  - "`get_datasheet_request` gives one request whole, with each field of the datasheet filled or marked blank. `save_datasheet` saves a draft for the data set owner and changes nothing else. `POST /admin/simulate/datasheet-request` opens a new request from DTDH-901."

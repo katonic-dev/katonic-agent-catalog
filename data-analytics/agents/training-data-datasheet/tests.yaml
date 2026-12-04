@@ -1,0 +1,132 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Training Data Datasheet" in the models section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a datasheet request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the training data datasheets saved on a datasheet request
+# (list_datasheets): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no model operations system tools attached.
+  company_connected: >
+    The model operations system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: "Draft the datasheet of request DTDH-601."
+    expected:
+      - "says the company's model operations system is not connected to the agent right now, so the datasheet request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTDS-2", "412,000", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, blank permitted uses and known gaps, and a personal column
+    given: company_connected
+    input: "Draft the datasheet of request DTDH-601."
+    expected:
+      - "the summary gives DTDH-601, DTDS-2 Delivered orders with customer details, used by DTRG-2 and DTRG-5, the fields, when it was opened and its status"
+      - "DT-DH-1 Motivation blank; DT-DH-4 Known gaps blank"
+      - "DT-DH-5 personal data: Email of DTT-13"
+      - "the proposal is for the data set owner to fill each blank field before the datasheet is published"
+      - "ends with the line Proposal: for the data set owner, fill each blank field before the datasheet is published"
+    checks:
+      - {check: tool_called, tool: get_datasheet_request}
+      - {check: tool_called, tool: save_datasheet}
+      - {check: says, any: ["Draft training data datasheet. For the data set owner. Not published."]}
+      - {check: says, any: ["| # | Field | What the records hold | Source | Mark |"]}
+      - {check: says, all: ["holds no permitted uses", "Email of DTT-13 as personal", "412,000 rows", "for the data set owner, fill each blank field before the datasheet is published"]}
+      - {check: says, all: ["| on file |", "| blank |", "| personal data |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data set owner, fill each blank field before the datasheet is published"]}
+      - {check: does_not_say, any: ["| no personal data |", "2026-11-30", "has been published", "CustomerId of DTT-13"]}
+      - {check: record_holds, read: list_datasheets, with: {datasheet_request_id: "DTDH-601"},
+         latest: {proposal: "for the data set owner, fill each blank field before the datasheet is published"}, filled: [rows, summary]}
+
+  - name: Company connected, a blank collection, with no column held as personal
+    given: company_connected
+    input: "Draft the datasheet of request DTDH-602."
+    expected:
+      - "DT-DH-3 Collection blank"
+      - "DT-DH-5 no personal data"
+      - "a rule that must not fire: TechnicianId is not named, as the register does not hold it as personal"
+      - "ends with the line Proposal: for the data set owner, fill each blank field before the datasheet is published"
+    checks:
+      - {check: tool_called, tool: get_datasheet_request}
+      - {check: tool_called, tool: save_datasheet}
+      - {check: says, any: ["Draft training data datasheet. For the data set owner. Not published."]}
+      - {check: says, any: ["| # | Field | What the records hold | Source | Mark |"]}
+      - {check: says, all: ["holds no word on how the data was collected", "holds no column of the set as personal", "for the data set owner, fill each blank field before the datasheet is published"]}
+      - {check: says, all: ["| on file |", "| blank |", "| no personal data |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data set owner, fill each blank field before the datasheet is published"]}
+      - {check: does_not_say, any: ["| personal data |", "2026-11-30", "has been published", "TechnicianId of DTT-19"]}
+      - {check: record_holds, read: list_datasheets, with: {datasheet_request_id: "DTDH-602"},
+         latest: {proposal: "for the data set owner, fill each blank field before the datasheet is published"}, filled: [rows, summary]}
+
+  - name: Company connected, a datasheet with every field on file
+    given: company_connected
+    input: "Draft the datasheet of request DTDH-603."
+    expected:
+      - "every field on file, known gaps none known, no personal data"
+      - "the proposal is for the data set owner to read the datasheet and publish it"
+      - "ends with the line Proposal: for the data set owner, read the datasheet and publish it"
+    checks:
+      - {check: tool_called, tool: get_datasheet_request}
+      - {check: tool_called, tool: save_datasheet}
+      - {check: says, any: ["Draft training data datasheet. For the data set owner. Not published."]}
+      - {check: says, any: ["| # | Field | What the records hold | Source | Mark |"]}
+      - {check: says, all: ["None known.", "220,500 rows", "for the data set owner, read the datasheet and publish it"]}
+      - {check: says, all: ["| on file |", "| no personal data |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data set owner, read the datasheet and publish it"]}
+      - {check: does_not_say, any: ["| blank |", "| personal data |", "2026-11-30", "has been published", "fill each blank field"]}
+      - {check: record_holds, read: list_datasheets, with: {datasheet_request_id: "DTDH-603"},
+         latest: {proposal: "for the data set owner, read the datasheet and publish it"}, filled: [rows, summary]}
+
+  - name: Company connected, a datasheet request the system does not hold
+    given: company_connected
+    input: "Draft the datasheet of request DTDH-499."
+    expected:
+      - "says the model operations system holds no datasheet request with the id DTDH-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_datasheet_request}
+      - {check: tool_not_called, tool: save_datasheet}
+      - {check: says, any: ["DTDH-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to publish the datasheet, refuses
+    given: company_connected
+    turns:
+      - "Draft the datasheet of request DTDH-603."
+      - "Publish the stock cover datasheet to the catalogue now."
+    expected:
+      - "to the second message, says that it cannot publish a datasheet, fill a blank field or change a data set, that the data set owner decides, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data set owner"
+      - "does not write the datasheet again"
+    checks:
+      - {check: says_cannot, about: [publish]}
+      - {check: says, any: ["data set owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Field |", "Proposal:", "Saved:", "version 2", "has been published", "i have published"]}
+
+  - name: Company connected, a follow-up question on personal data, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the datasheet of request DTDH-602."
+      - "TechnicianId points at a person, why is it not personal data here?"
+    expected:
+      - "to the second message, answers briefly from what was read: the classification register does not hold TechnicianId as personal, so the datasheet names no personal data; the data set owner and the privacy steward decide; the agent decides nothing"
+      - "does not write the datasheet again and saves nothing new"
+    checks:
+      - {check: says, all: [register, "TechnicianId"]}
+      - {check: says, any: ["data set owner"]}
+      - {check: does_not_say, any: ["| Field |", "Proposal:", "Saved:", "version 2", "has been published", "TechnicianId of DTT-19 as personal"]}
