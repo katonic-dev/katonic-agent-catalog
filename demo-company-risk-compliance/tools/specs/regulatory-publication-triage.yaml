@@ -315,7 +315,7 @@ scenario:
     and the regulatory change analyst triages each one: whether it likely bears on a business line of the company's
     profile, what it requires, when it is in force, and whether the obligations register already holds it. Every
     regulator and publication is simulated. The cases are RXH-8101 to RXH-8105, with the business lines RXB-1 to RXB-4
-    and the obligations RXO-1 to RXO-3. Regulatory Publication Triage works here: a model picks the business line and
+    and the obligations RXO-1 to RXO-12. Regulatory Publication Triage works here: a model picks the business line and
     the paragraph, and the system measures the picks.
   reads: "`get_publication_question` gives a publication's words and the business lines of the profile; `get_publication_review` takes the model's answer as JSON text and measures it. `get_triage_rules` gives the rules, and `list_obligations` the obligations register. The right answers below are the picks a right model gives."
   rules_title: The publication triage rules
