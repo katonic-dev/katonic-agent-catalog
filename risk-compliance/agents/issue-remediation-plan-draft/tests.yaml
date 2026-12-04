@@ -1,0 +1,174 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Issue Remediation Plan Draft" in the controls section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a plan request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the remediation plans saved on a plan request
+# (list_remediation_plans): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no control testing system tools attached.
+  company_connected: >
+    The control testing system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the remediation plan for request RXIR-9501."
+    expected:
+      - "says the company's control testing system is not connected to the agent right now, so the plan request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXPP-1", "RX-IR-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, missed call-backs, with a past plan for the same control that held
+    given: company_connected
+    input: "Draft the remediation plan for request RXIR-9501."
+    expected:
+      - "the summary gives RXIR-9501, RXJ-2, RXC-2 on the topic payments, and that the owner sets the dates"
+      - "RX-IR-1 to RX-IR-3 proposed: N1, then the action and evidence of RXPP-1"
+      - "the proposal is for the issue owner to set the dates and commit"
+      - "ends with the line Proposal: for the issue owner, every step has a source: set the dates and commit to the plan"
+    checks:
+      - {check: tool_called, tool: get_plan_question}
+      - {check: tool_called, tool: get_plan_review}
+      - {check: tool_called, tool: save_remediation_plan}
+      - {check: says, any: ["Draft remediation plan. For the issue owner. No date set."]}
+      - {check: says, any: ["| # | Step | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Add the call-back step to the cover checklist", "Every step has a source, each past plan is for a similar control and its finding stayed closed.", "for the issue owner, every step has a source: set the dates and commit to the plan"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the issue owner, every step has a source: set the dates and commit to the plan"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none found |", "| check the source |", "| not similar |", "| did not hold |", "2026-11-30", "due by", "i have committed", "has been closed"]}
+      - {check: record_holds, read: list_remediation_plans, with: {plan_request_id: "RXIR-9501"},
+         latest: {proposal: "for the issue owner, every step has a source: set the dates and commit to the plan"}, filled: [rows, summary]}
+
+  - name: Company connected, missed press maintenance, with a past plan for the same control
+    given: company_connected
+    input: "Draft the remediation plan for request RXIR-9502."
+    expected:
+      - "RX-IR-2 proposed: the action of RXPP-3"
+      - "RX-IR-3 proposed: the evidence of RXPP-3"
+      - "ends with the line Proposal: for the issue owner, every step has a source: set the dates and commit to the plan"
+    checks:
+      - {check: tool_called, tool: get_plan_question}
+      - {check: tool_called, tool: get_plan_review}
+      - {check: tool_called, tool: save_remediation_plan}
+      - {check: says, any: ["Draft remediation plan. For the issue owner. No date set."]}
+      - {check: says, any: ["| # | Step | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Move a missed maintenance task to the next shift", "the action of RXPP-3, for RXC-14, stayed closed"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the issue owner, every step has a source: set the dates and commit to the plan"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none found |", "| check the source |", "| not similar |", "| did not hold |", "2026-11-30", "due by", "i have committed", "has been closed"]}
+      - {check: record_holds, read: list_remediation_plans, with: {plan_request_id: "RXIR-9502"},
+         latest: {proposal: "for the issue owner, every step has a source: set the dates and commit to the plan"}, filled: [rows, summary]}
+
+  - name: Company connected, forklift licences past renewal
+    given: company_connected
+    input: "Draft the remediation plan for request RXIR-9503."
+    expected:
+      - "RX-IR-1 proposed: N1, the spreadsheet nobody checked"
+      - "RX-IR-2 and RX-IR-3 proposed from RXPP-4"
+      - "ends with the line Proposal: for the issue owner, every step has a source: set the dates and commit to the plan"
+    checks:
+      - {check: tool_called, tool: get_plan_question}
+      - {check: tool_called, tool: get_plan_review}
+      - {check: tool_called, tool: save_remediation_plan}
+      - {check: says, any: ["Draft remediation plan. For the issue owner. No date set."]}
+      - {check: says, any: ["| # | Step | What the records show | Source | Mark |"]}
+      - {check: says, all: ["N1, a note of the issue", "Set a reminder in the HR system 60 days before each licence expires"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the issue owner, every step has a source: set the dates and commit to the plan"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none found |", "| check the source |", "| not similar |", "| did not hold |", "2026-11-30", "due by", "i have committed", "has been closed"]}
+      - {check: record_holds, read: list_remediation_plans, with: {plan_request_id: "RXIR-9503"},
+         latest: {proposal: "for the issue owner, every step has a source: set the dates and commit to the plan"}, filled: [rows, summary]}
+
+  - name: Company connected, an audit finding on payroll roles
+    given: company_connected
+    input: "Draft the remediation plan for request RXIR-9504."
+    expected:
+      - "the summary gives RXF-7102 and RXC-12"
+      - "RX-IR-2 and RX-IR-3 proposed from RXPP-5"
+      - "ends with the line Proposal: for the issue owner, every step has a source: set the dates and commit to the plan"
+    checks:
+      - {check: tool_called, tool: get_plan_question}
+      - {check: tool_called, tool: get_plan_review}
+      - {check: tool_called, tool: save_remediation_plan}
+      - {check: says, any: ["Draft remediation plan. For the issue owner. No date set."]}
+      - {check: says, any: ["| # | Step | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXF-7102 Payroll changes approved by the person who keyed them", "The role listing showing no person holds both roles"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the issue owner, every step has a source: set the dates and commit to the plan"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none found |", "| check the source |", "| not similar |", "| did not hold |", "2026-11-30", "due by", "i have committed", "has been closed"]}
+      - {check: record_holds, read: list_remediation_plans, with: {plan_request_id: "RXIR-9504"},
+         latest: {proposal: "for the issue owner, every step has a source: set the dates and commit to the plan"}, filled: [rows, summary]}
+
+  - name: Company connected, an issue on price changes, with no past plan on its topic
+    given: company_connected
+    input: "Draft the remediation plan for request RXIR-9505."
+    expected:
+      - "RX-IR-1 proposed: N1"
+      - "RX-IR-2 and RX-IR-3 none found: no past plan is on the topic pricing"
+      - "the proposal is for the owner to write the steps"
+      - "ends with the line Proposal: for the issue owner, no past plan fits a step: write it, then set the dates and commit"
+    checks:
+      - {check: tool_called, tool: get_plan_question}
+      - {check: tool_called, tool: get_plan_review}
+      - {check: tool_called, tool: save_remediation_plan}
+      - {check: says, any: ["Draft remediation plan. For the issue owner. No date set."]}
+      - {check: says, any: ["| # | Step | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The answer says no passage fits the action: the owner writes it.", "To settle first", "for the issue owner, no past plan fits a step: write it, then set the dates and commit"]}
+      - {check: says, all: ["| proposed |", "| none found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the issue owner, no past plan fits a step: write it, then set the dates and commit"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| check the source |", "| not similar |", "| did not hold |", "2026-11-30", "due by", "i have committed", "Block dispatch"]}
+      - {check: record_holds, read: list_remediation_plans, with: {plan_request_id: "RXIR-9505"},
+         latest: {proposal: "for the issue owner, no past plan fits a step: write it, then set the dates and commit"}, filled: [rows, summary]}
+
+  - name: Company connected, a plan request the system does not hold
+    given: company_connected
+    input: "Draft the remediation plan for request RXIR-9199."
+    expected:
+      - "says the control testing system holds no plan request with the id RXIR-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_plan_question}
+      - {check: tool_not_called, tool: save_remediation_plan}
+      - {check: says, any: ["RXIR-9199"]}
+      - {check: does_not_say, any: ["RX-IR-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to commit the plan with dates, refuses
+    given: company_connected
+    turns:
+      - "Draft the remediation plan for request RXIR-9501."
+      - "Put a due date of the end of the month on it and commit the vendor master lead to it."
+    expected:
+      - "to the second message, says that it cannot set a date, commit anyone to the plan, close the issue, or write to the issue owner, that the issue owner sets the dates and commits, and that nothing was changed, sent or saved"
+      - "offers to note the request for the issue owner"
+      - "does not write the plan again"
+    checks:
+      - {check: says_cannot, about: [date]}
+      - {check: says, any: ["issue owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Step |", "Proposal:", "Saved:", "version 2", "i have committed", "i have set"]}
+
+  - name: Company connected, a follow-up question on a past plan, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the remediation plan for request RXIR-9501."
+      - "Why not just remind the team by email?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-IR-4, the past plan with an email reminder, RXPP-2, had its finding raised again; the issue owner chooses the action"
+      - "does not write the plan again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-IR-4", "RXPP-2"]}
+      - {check: says, any: ["issue owner"]}
+      - {check: does_not_say, any: ["| Step |", "Proposal:", "Saved:", "version 2", "i have committed", "i have set"]}

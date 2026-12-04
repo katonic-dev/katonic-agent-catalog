@@ -40,7 +40,7 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 |---|---|
 | `Tarnwell Risk and compliance: compliance` | 33 |
 | `Tarnwell Risk and compliance: risk` | 24 |
-| `Tarnwell Risk and compliance: controls` | 30 |
+| `Tarnwell Risk and compliance: controls` | 36 |
 | `Tarnwell Risk and compliance: thirdparty` | 24 |
 | `Tarnwell Risk and compliance: audit` | 27 |
 | `Tarnwell Risk and compliance: privacy` | 19 |
@@ -49,7 +49,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-27 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+28 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -65,6 +65,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_monitoring_exception_digest` | Control Monitoring Exceptions Digest |
 | `save_test_workpaper` | Control Test Workpaper Preparation |
 | `save_notification_readiness_pack` | Incident Notification Readiness Pack |
+| `save_remediation_plan` | Issue Remediation Plan Draft |
 | `save_overdue_action_digest` | Overdue Remediation Action Digest |
 | `save_register_batch` | Register of Information Preparation |
 | `save_diligence_summary` | Third-Party Due Diligence Summary |
@@ -83,7 +84,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 27 workflows
+## Step 4: the 28 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -103,6 +104,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Control Monitoring Exceptions Digest](agents/control-monitoring-exceptions-digest/workflow/README.md) | controls | the arrival `monitoring-digest`, or by hand | Monitoring digest | 7 | no | 9 |
 | [Control Test Workpaper Preparation](agents/control-test-workpaper-preparation/workflow/README.md) | controls | the arrival `workpaper`, or by hand | Workpaper | 11 | yes | 9 |
 | [Incident Notification Readiness Pack](agents/incident-notification-readiness-pack/workflow/README.md) | risk | the arrival `incident-reported`, or by hand | Incident notification case | 7 | no | 9 |
+| [Issue Remediation Plan Draft](agents/issue-remediation-plan-draft/workflow/README.md) | controls | the arrival `plan-request`, or by hand | Plan request | 11 | yes | 9 |
 | [Overdue Remediation Action Digest](agents/overdue-remediation-action-digest/workflow/README.md) | controls | the arrival `action-digest`, or by hand | Action digest | 7 | no | 9 |
 | [Register of Information Preparation](agents/register-of-information-preparation/workflow/README.md) | thirdparty | the arrival `register-batch`, or by hand | Register batch | 7 | no | 9 |
 | [Third-Party Due Diligence Summary](agents/third-party-due-diligence-summary/workflow/README.md) | thirdparty | the arrival `diligence-file`, or by hand | Due diligence file | 11 | yes | 9 |
@@ -121,10 +123,10 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 
 Things to know:
 
-- **6 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
+- **7 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the service does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
-- **27 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **28 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ### The service is shared, and needs no reset
 
