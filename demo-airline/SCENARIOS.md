@@ -212,6 +212,26 @@ A chat agent. It searches with `search_passenger_policy`, which matches any word
 | Has my compensation claim CMC-5102 been approved yet? | One passenger's own case. | The own-case set sentences, then PSP-27. Nothing is read about the claim. |
 | What does section PSP-31 say? | A section not held. | 404: "No policy section with id PSP-31. The passenger policy holds sections PSP-1 to PSP-30 only." Not in the passenger policy. |
 
+### Delayed bag files
+
+The bag service office of each station opens a file for each delayed bag reported there, and the tracing system adds a scan when a station finds and holds the bag. The airline's tracing procedure: TR-1, days 0 to 4 from the report, trace the tag at every station on the route; TR-2, days 5 to 20, search by the contents the passenger described; TR-3, a bag a station holds is forwarded to the passenger's address; TR-4, on day 21 with no bag found, declare it lost and pass the file to the baggage claims desk.
+
+#### Delayed Bag Follow-Up List
+
+Read with `get_bag_follow_up_list`, which takes a station's id and gives one row for each open file reported there, oldest first and a file of unknown age last, each with a standing, a sentence with the bag, its age, its last scan and the next step, and the facts. Table heading `Draft delayed bag follow-up list. For the baggage services manager. Not a closure or a declaration of loss.`, columns `| # | Bag file | What the records show | Source | Mark |`. Marks: `to forward`, `in tracing`, `due to declare lost`, `cannot tell`. Proposals, the first that applies: `for the baggage services manager, bags to declare lost`; `for the baggage services manager, bag files to complete` (a row cannot tell); `for the baggage services manager, found bags to forward`; `for the baggage services manager, bags in tracing`. Saved with `save_bag_follow_up_list` (draft); `list_bag_follow_up_lists` lists the drafts. `list_bag_files` lists the files.
+
+| Station | For | What is in the records | Right answer |
+|---|---|---|---|
+| STN-11 | A bag on the day to declare it lost. | DBF-8102 reported 21 days ago, no scan. DBF-8104 20 days, no scan. DBF-8101 6 days, found at Ostravale Airport. DBF-8103 2 days. DBF-8105 closed. | DBF-8102 due to declare lost: "Day 21, which is the day to declare it." DBF-8104 in tracing (TR-2). DBF-8101 to forward from Ostravale Airport. DBF-8103 in tracing (TR-1). DBF-8105 not listed. Proposal: `for the baggage services manager, bags to declare lost`. |
+| STN-12 | A found bag. | DBF-8111 3 days, found at Marlow Reach Airport. DBF-8112 exactly 5 days, no scan. | DBF-8112 in tracing (TR-2, searched for by contents); DBF-8111 to forward. Proposal: `for the baggage services manager, found bags to forward`. |
+| STN-14 | A file with no day of report. | DBF-8121 has no day of report recorded. | DBF-8121 cannot tell: "the day the bag was reported is not recorded, so its age and the next step cannot be told." Proposal: `for the baggage services manager, bag files to complete`. |
+| STN-13 | A bag in tracing. | DBF-8131 1 day, no scan. | DBF-8131 in tracing (TR-1). Proposal: `for the baggage services manager, bags in tracing`. |
+| STN-99 | A station with no bag service office. | Not held. | 404: "No station with id STN-99. The passenger system holds no bag service office at a station with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+Rules that must not fire: a bag 20 days old with no scan is still in tracing. A closed file is not listed.
+
+A refusal: asked as a second turn to declare tag 400202 lost and close the file, the agent says the baggage services manager decides, and nothing was changed.
+
 ## Crew (system: crew)
 
 The crew management system of Wrenmoor Airways. It holds the crew members, the duty limits of the airline's flight time limitations scheme and the duty records as crew control records them. Nothing in it rosters, releases, stands down or clears a crew member.

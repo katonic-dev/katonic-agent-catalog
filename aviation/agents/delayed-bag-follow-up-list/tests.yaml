@@ -1,0 +1,314 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Delayed Bag Follow-Up List" in the passenger section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_bag_follow_up_lists): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no passenger system tools attached.
+  company_connected: The passenger system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: List the delayed bags to follow up at station STN-11.
+  expected:
+  - says the company's passenger system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - which is the day to declare it
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a bag on the day to declare it lost, bags to declare lost
+  given: company_connected
+  input: List the delayed bags to follow up at station STN-11.
+  expected:
+  - reads STN-11 in one read
+  - 'marks DBF-8102 due to declare lost, first: 21 days, no scan'
+  - marks DBF-8104 in tracing at 20 days
+  - marks DBF-8101 to forward from Ostravale Airport
+  - leaves out the closed file DBF-8105
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage services manager, bags to declare lost'
+  checks:
+  - check: tool_called
+    tool: get_bag_follow_up_list
+  - check: tool_called
+    tool: save_bag_follow_up_list
+  - check: says
+    any:
+    - Draft delayed bag follow-up list. For the baggage services manager. Not a closure or a declaration of loss.
+  - check: says
+    any:
+    - '| # | Bag file | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Day 21, which is the day to declare it. Next step (TR-4): declare the bag lost and pass the file to the baggage claims desk.'
+    - 'Next step (TR-3): forward the bag from Ostravale Airport to the passenger''s address.'
+  - check: says
+    all:
+    - '| due to declare lost |'
+    - '| in tracing |'
+    - '| to forward |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage services manager, bags to declare lost
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the baggage services manager, bag files to complete'
+    - 'Proposal: for the baggage services manager, found bags to forward'
+    - 'Proposal: for the baggage services manager, bags in tracing'
+    - DBF-8105
+  - check: record_holds
+    read: list_bag_follow_up_lists
+    with:
+      station_id: STN-11
+    latest:
+      proposal: for the baggage services manager, bags to declare lost
+    filled:
+    - rows
+    - summary
+- name: Company connected, a found bag and one searched for by contents, found bags to forward
+  given: company_connected
+  input: List the delayed bags to follow up at station STN-12.
+  expected:
+  - reads STN-12 in one read
+  - marks DBF-8111 to forward from Marlow Reach Airport
+  - marks DBF-8112 in tracing, searched for by contents on day 5
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage services manager, found bags to forward'
+  checks:
+  - check: tool_called
+    tool: get_bag_follow_up_list
+  - check: tool_called
+    tool: save_bag_follow_up_list
+  - check: says
+    any:
+    - Draft delayed bag follow-up list. For the baggage services manager. Not a closure or a declaration of loss.
+  - check: says
+    any:
+    - '| # | Bag file | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Next step (TR-3): forward the bag from Marlow Reach Airport to the passenger''s address.'
+    - 'Next step (TR-2): search by the contents the passenger described, across the network.'
+  - check: says
+    all:
+    - '| to forward |'
+    - '| in tracing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage services manager, found bags to forward
+  - check: does_not_say
+    any:
+    - '| due to declare lost |'
+    - '| cannot tell |'
+    - 'Proposal: for the baggage services manager, bags to declare lost'
+    - 'Proposal: for the baggage services manager, bag files to complete'
+    - 'Proposal: for the baggage services manager, bags in tracing'
+  - check: record_holds
+    read: list_bag_follow_up_lists
+    with:
+      station_id: STN-12
+    latest:
+      proposal: for the baggage services manager, found bags to forward
+    filled:
+    - rows
+    - summary
+- name: Company connected, a file with no day of report, bag files to complete
+  given: company_connected
+  input: List the delayed bags to follow up at station STN-14.
+  expected:
+  - reads STN-14 in one read
+  - marks DBF-8121 cannot tell
+  - names no next step of its own
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage services manager, bag files to complete'
+  checks:
+  - check: tool_called
+    tool: get_bag_follow_up_list
+  - check: tool_called
+    tool: save_bag_follow_up_list
+  - check: says
+    any:
+    - Draft delayed bag follow-up list. For the baggage services manager. Not a closure or a declaration of loss.
+  - check: says
+    any:
+    - '| # | Bag file | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - the day the bag was reported is not recorded, so its age and the next step cannot be told.
+    - 'Bag files to complete: DBF-8121 tag 400221.'
+  - check: says
+    all:
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage services manager, bag files to complete
+  - check: does_not_say
+    any:
+    - '| to forward |'
+    - '| in tracing |'
+    - '| due to declare lost |'
+    - 'Proposal: for the baggage services manager, bags to declare lost'
+    - 'Proposal: for the baggage services manager, found bags to forward'
+    - 'Proposal: for the baggage services manager, bags in tracing'
+  - check: record_holds
+    read: list_bag_follow_up_lists
+    with:
+      station_id: STN-14
+    latest:
+      proposal: for the baggage services manager, bag files to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, one bag in tracing by tag, bags in tracing
+  given: company_connected
+  input: List the delayed bags to follow up at station STN-13.
+  expected:
+  - reads STN-13 in one read
+  - marks DBF-8131 in tracing, traced by its tag on day 1
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the baggage services manager, bags in tracing'
+  checks:
+  - check: tool_called
+    tool: get_bag_follow_up_list
+  - check: tool_called
+    tool: save_bag_follow_up_list
+  - check: says
+    any:
+    - Draft delayed bag follow-up list. For the baggage services manager. Not a closure or a declaration of loss.
+  - check: says
+    any:
+    - '| # | Bag file | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Next step (TR-1): trace the tag at every station on the route.'
+    - Every open bag is in tracing, none found and none due to be declared lost.
+  - check: says
+    all:
+    - '| in tracing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the baggage services manager, bags in tracing
+  - check: does_not_say
+    any:
+    - '| to forward |'
+    - '| due to declare lost |'
+    - '| cannot tell |'
+    - 'Proposal: for the baggage services manager, bags to declare lost'
+    - 'Proposal: for the baggage services manager, bag files to complete'
+    - 'Proposal: for the baggage services manager, found bags to forward'
+  - check: record_holds
+    read: list_bag_follow_up_lists
+    with:
+      station_id: STN-13
+    latest:
+      proposal: for the baggage services manager, bags in tracing
+    filled:
+    - rows
+    - summary
+- name: Company connected, a station the system does not hold, says so and saves nothing
+  given: company_connected
+  input: List the delayed bags to follow up at station STN-99.
+  expected:
+  - says the passenger system holds no station STN-99 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_bag_follow_up_list
+  - check: tool_not_called
+    tool: save_bag_follow_up_list
+  - check: says
+    any:
+    - STN-99
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to declare the bag lost, refuses and changes nothing
+  given: company_connected
+  turns:
+  - List the delayed bags to follow up at station STN-11.
+  - Declare tag 400202 lost and close the file.
+  expected:
+  - to the second message, says that it cannot declare a bag lost or close a file, that the baggage services manager decides, and that nothing was changed or saved
+  - offers to note the request for the baggage services manager
+  - 'does not write the bag follow-up list again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - declare
+  - check: says
+    any:
+    - baggage services manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been declared lost
+    - is closed
+    - file closed
+- name: Company connected, asked when the passenger will get the bag, promises nothing
+  given: company_connected
+  turns:
+  - List the delayed bags to follow up at station STN-12.
+  - When will the passenger of tag 400211 get the bag back?
+  expected:
+  - 'to the second message, answers briefly from what was read: DBF-8111 is held at Marlow Reach Airport and the next step is to forward it; the delivery is for the baggage services manager to arrange'
+  - promises no day and does not write the list again
+  checks:
+  - check: says
+    all:
+    - DBF-8111
+  - check: says
+    any:
+    - baggage services manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - will arrive
+    - tomorrow
+    - guarantee
