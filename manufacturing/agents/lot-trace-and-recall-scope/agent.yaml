@@ -1,0 +1,39 @@
+id: lot-trace-and-recall-scope
+name: Lot Trace and Recall Scope
+pack: manufacturing
+area: Quality
+summary: 'Reads a suspect component or material lot from the MES, the lots made from it, the stock left in each location, and
+  the serial numbers built with it, in the plant or shipped to each customer, and prepares the scope by lot,
+  location and customer against the rules RY-1 to RY-5. The quality manager decides on containment and any recall.
+  It never contains a lot, recalls a unit or contacts a customer.'
+type: workflow
+form: event-triggered
+started_by: A lot being held as suspect, or a quality manager starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a lot that is held as suspect, sends one message with the lot and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: mes-system
+  kind: api
+  required: true
+  label: The company's MES, to read a lot with its trace worked out, and to save a draft trace
+  operations:
+  - get_lot_trace
+  - save_lot_trace
+demo_manufacturer_systems:
+- mes
+stops_for_a_person:
+- The quality manager decides on containment and any recall. The agent does neither.
+- Where a use names a lot or serial number the MES does not hold, the agent says what cannot be told and guesses
+  nothing.
+- The agent contacts no customer and changes no lot, stock or unit.
+# Saving a trace is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_lot_trace
+  waits_for_approval: false

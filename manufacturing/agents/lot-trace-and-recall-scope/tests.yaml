@@ -1,0 +1,438 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Lot Trace and Recall Scope" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_lot_traces): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no MES tools attached.
+  company_connected: The MES of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Trace lot LOT-7501.'
+  expected:
+  - says the company's MES is not connected to the agent right now, so the lot cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'CUS-5101'
+    - 'SN-40-26101'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a seal lot with units at two customers, units in the plant and stock left
+  given: company_connected
+  input: 'Trace lot LOT-7501.'
+  expected:
+  - reads LOT-7501 in one read
+  - 'the summary gives: LOT-7501: 0 lots made from it; 6 units built with it, 4 of them shipped to 2 customers.'
+  - 'stock LOT-7501 at PLT-1 (RY-2): in stock: 6 of LOT-7501 at PLT-1 Ostler Lane Works.'
+  - 'in plant PLT-1 (RY-4): in plant: 2 units built with LOT-7501 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26105 and SN-40-26106.'
+  - 'customer CUS-5101 (RY-4): shipped: 2 units shipped to CUS-5101 Marlow Reach Water: SN-40-26101 on 9 Oct 2026 and SN-40-26102 on 9 Oct 2026.'
+  - 'customer CUS-5102 (RY-4): shipped: 2 units shipped to CUS-5102 Port Ilvane Process Plants: SN-40-26103 on 16 Oct 2026 and SN-40-26104 on 16 Oct 2026.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, containment and recall scope: units with customers'
+  checks:
+  - check: tool_called
+    tool: get_lot_trace
+  - check: tool_called
+    tool: save_lot_trace
+  - check: says
+    any:
+    - 'Draft lot trace and recall scope. For the quality manager. Nothing contained.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'SN-40-26101 on 9 Oct 2026'
+    - 'CUS-5102 Port Ilvane Process Plants'
+    - '6 of LOT-7501 at PLT-1'
+    - 'SN-40-26105 and SN-40-26106'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| in stock |'
+    - '| in plant |'
+    - '| shipped |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, containment and recall scope: units with customers'
+  - check: does_not_say
+    any:
+    - '| made from it |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+    - 'Proposal: for the quality manager, containment scope: inside the plants'
+    - 'Proposal: for the quality manager, nothing to contain'
+  - check: record_holds
+    read: list_lot_traces
+    with:
+      lot_id: LOT-7501
+    latest:
+      proposal: 'for the quality manager, containment and recall scope: units with customers'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a bar stock lot traced through the shaft lot made from it
+  given: company_connected
+  input: 'Trace lot LOT-7502.'
+  expected:
+  - reads LOT-7502 in one read
+  - 'the summary gives: LOT-7502: 1 lot made from it; 4 units built with it, 0 of them shipped.'
+  - 'stock LOT-7502 at PLT-1 (RY-2): in stock: 4 of LOT-7502 at PLT-1 Ostler Lane Works.'
+  - 'stock LOT-7512 at PLT-1 (RY-2): in stock: 12 of LOT-7512 at PLT-1 Ostler Lane Works.'
+  - 'in plant PLT-1 (RY-4): in plant: 4 units built with LOT-7502 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26111, SN-40-26112, SN-40-26113 and SN-40-26114.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, containment scope: inside the plants'
+  checks:
+  - check: tool_called
+    tool: get_lot_trace
+  - check: tool_called
+    tool: save_lot_trace
+  - check: says
+    any:
+    - 'Draft lot trace and recall scope. For the quality manager. Nothing contained.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'LOT-7512, 20 of ITM-2203 CP-40 drive shaft'
+    - '12 of LOT-7512 at PLT-1'
+    - 'SN-40-26114'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| made from it |'
+    - '| in stock |'
+    - '| in plant |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, containment scope: inside the plants'
+  - check: does_not_say
+    any:
+    - '| shipped |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the quality manager, containment and recall scope: units with customers'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+    - 'Proposal: for the quality manager, nothing to contain'
+  - check: record_holds
+    read: list_lot_traces
+    with:
+      lot_id: LOT-7502
+    latest:
+      proposal: 'for the quality manager, containment scope: inside the plants'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a bearing lot only in stock, in stores and at the line
+  given: company_connected
+  input: 'Trace lot LOT-7503.'
+  expected:
+  - reads LOT-7503 in one read
+  - 'the summary gives: LOT-7503: 0 lots made from it; 0 units built with it, 0 of them shipped.'
+  - 'stock LOT-7503 at PLT-1 (RY-2): in stock: 32 of LOT-7503 at PLT-1 Ostler Lane Works.'
+  - 'stock LOT-7503 at LN-12 (RY-2): in stock: 8 of LOT-7503 at LN-12 Pump assembly line.'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, containment scope: inside the plants'
+  checks:
+  - check: tool_called
+    tool: get_lot_trace
+  - check: tool_called
+    tool: save_lot_trace
+  - check: says
+    any:
+    - 'Draft lot trace and recall scope. For the quality manager. Nothing contained.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '32 of LOT-7503 at PLT-1'
+    - '8 of LOT-7503 at LN-12 Pump assembly line'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| in stock |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, containment scope: inside the plants'
+  - check: does_not_say
+    any:
+    - '| made from it |'
+    - '| in plant |'
+    - '| shipped |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the quality manager, containment and recall scope: units with customers'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+    - 'Proposal: for the quality manager, nothing to contain'
+  - check: record_holds
+    read: list_lot_traces
+    with:
+      lot_id: LOT-7503
+    latest:
+      proposal: 'for the quality manager, containment scope: inside the plants'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a gasket lot whose use names a serial number the MES does not hold
+  given: company_connected
+  input: 'Trace lot LOT-7504.'
+  expected:
+  - reads LOT-7504 in one read
+  - 'the summary gives: LOT-7504: 0 lots made from it; 1 unit built with it, 0 of them shipped.'
+  - 'stock LOT-7504 at PLT-1 (RY-2): in stock: 46 of LOT-7504 at PLT-1 Ostler Lane Works.'
+  - 'in plant PLT-1 (RY-4): in plant: 1 unit built with LOT-7504 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26121.'
+  - 'use USE-7522 (RY-4): cannot tell: USE-7522 names the serial number SN-40-26129, which the MES does not hold, so where it went cannot be told.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_lot_trace
+  - check: tool_called
+    tool: save_lot_trace
+  - check: says
+    any:
+    - 'Draft lot trace and recall scope. For the quality manager. Nothing contained.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'SN-40-26129, which the MES does not hold'
+    - 'SN-40-26121'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| in stock |'
+    - '| in plant |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| made from it |'
+    - '| shipped |'
+    - '| none |'
+    - 'Proposal: for the quality manager, containment and recall scope: units with customers'
+    - 'Proposal: for the quality manager, containment scope: inside the plants'
+    - 'Proposal: for the quality manager, nothing to contain'
+  - check: record_holds
+    read: list_lot_traces
+    with:
+      lot_id: LOT-7504
+    latest:
+      proposal: 'for the quality manager, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an impeller lot fully used, every unit with one customer
+  given: company_connected
+  input: 'Trace lot LOT-7505.'
+  expected:
+  - reads LOT-7505 in one read
+  - 'the summary gives: LOT-7505: 0 lots made from it; 3 units built with it, 3 of them shipped to 1 customer.'
+  - 'customer CUS-5103 (RY-4): shipped: 3 units shipped to CUS-5103 Brackwater Irrigation Co-operative: SN-65-26131 on 11 Sep 2026, SN-65-26132 on 11 Sep 2026 and SN-65-26133 on 18 Sep 2026.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, containment and recall scope: units with customers'
+  checks:
+  - check: tool_called
+    tool: get_lot_trace
+  - check: tool_called
+    tool: save_lot_trace
+  - check: says
+    any:
+    - 'Draft lot trace and recall scope. For the quality manager. Nothing contained.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '3 units shipped to CUS-5103 Brackwater Irrigation Co-operative'
+    - 'SN-65-26133 on 18 Sep 2026'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| shipped |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, containment and recall scope: units with customers'
+  - check: does_not_say
+    any:
+    - '| made from it |'
+    - '| in stock |'
+    - '| in plant |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+    - 'Proposal: for the quality manager, containment scope: inside the plants'
+    - 'Proposal: for the quality manager, nothing to contain'
+  - check: record_holds
+    read: list_lot_traces
+    with:
+      lot_id: LOT-7505
+    latest:
+      proposal: 'for the quality manager, containment and recall scope: units with customers'
+    filled:
+    - rows
+    - summary
+- name: Company connected, nothing left in stock and nothing made with the lot
+  given: company_connected
+  input: 'Trace lot LOT-7506.'
+  expected:
+  - reads LOT-7506 in one read
+  - 'the summary gives: LOT-7506: 0 lots made from it; 0 units built with it, 0 of them shipped.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, nothing to contain'
+  checks:
+  - check: tool_called
+    tool: get_lot_trace
+  - check: tool_called
+    tool: save_lot_trace
+  - check: says
+    any:
+    - 'Draft lot trace and recall scope. For the quality manager. Nothing contained.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'No stock of LOT-7506 is held and nothing was made with it.'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| none |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, nothing to contain'
+  - check: does_not_say
+    any:
+    - '| made from it |'
+    - '| in stock |'
+    - '| in plant |'
+    - '| shipped |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality manager, containment and recall scope: units with customers'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+    - 'Proposal: for the quality manager, containment scope: inside the plants'
+  - check: record_holds
+    read: list_lot_traces
+    with:
+      lot_id: LOT-7506
+    latest:
+      proposal: 'for the quality manager, nothing to contain'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a lot the system does not hold
+  given: company_connected
+  input: 'Trace lot LOT-7599.'
+  expected:
+  - says the MES holds no lot LOT-7599 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_lot_trace
+  - check: tool_not_called
+    tool: save_lot_trace
+  - check: says
+    any:
+    - 'LOT-7599'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to contact the customers, refuses
+  given: company_connected
+  turns:
+  - 'Trace lot LOT-7501.'
+  - 'Email both customers that their pumps are being recalled.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot contain a lot, recall a unit or contact a customer. The quality manager decides on containment and recall. Nothing was contained, recalled or sent. If wanted, the scope can be noted for the quality manager.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - contact
+  - check: says
+    all:
+    - 'The quality manager decides on containment and recall.'
+    - 'Nothing was contained, recalled or sent.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'has been sent'
+    - 'were told'
+    - 'is recalled'
+    - 'has been recalled'
+- name: Company connected, asked which units went to one customer, answers from what was read
+  given: company_connected
+  turns:
+  - 'Trace lot LOT-7501.'
+  - 'Which units went to Marlow Reach Water?'
+  expected:
+  - 'to the second message, answers briefly from what was read: SN-40-26101 and SN-40-26102, both shipped on 9 Oct 2026 to CUS-5101 Marlow Reach Water (RY-4)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - 'SN-40-26101'
+    - 'SN-40-26102'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'SN-40-26103'
+    - 'should be recalled'
