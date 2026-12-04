@@ -41,7 +41,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 | `Wrenmoor demo airline: passenger` | 14 |
 | `Wrenmoor demo airline: crew` | 14 |
 | `Wrenmoor demo airline: engineering` | 25 |
-| `Wrenmoor demo airline: airport` | 12 |
+| `Wrenmoor demo airline: airport` | 17 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -72,6 +72,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_tech_log_completeness_check` | Technical Log Completeness Check |
 | `save_repetitive_defect_report` | Repetitive Defect Report |
 | `save_fuel_uplift_reconciliation` | Fuel Uplift Reconciliation |
+| `save_stand_plan_check` | Stand Allocation Plan Check |
 
 No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
@@ -102,6 +103,7 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Technical Log Completeness Check](agents/technical-log-completeness-check/) | engineering | `get_tech_log_completeness_check`, `save_tech_log_completeness_check` | a clock (`0 7 * * *`), or by hand | Day (leave empty for the day before) | `Check the technical log entries of {{day}}.` | 8 |
 | [Repetitive Defect Report](agents/repetitive-defect-report/) | engineering | `get_repetitive_defect_report`, `save_repetitive_defect_report` | a call, or by hand | Aircraft | `Report the repetitive defects on aircraft {{aircraft_id}}.` | 8 |
 | [Fuel Uplift Reconciliation](agents/fuel-uplift-reconciliation/) | operations | `get_fuel_uplift_reconciliation`, `save_fuel_uplift_reconciliation` | a clock (`0 7 * * *`), or by hand | Day (leave empty for the day before) | `Reconcile the fuel uplifts of {{day}}.` | 7 |
+| [Stand Allocation Plan Check](agents/stand-allocation-plan-check/) | airport | `get_stand_plan_check`, `save_stand_plan_check` | a clock (`0 18 * * *`), or by hand | Day (leave empty for the day after) | `Check the stand plan of {{day}}.` | 7 |
 
 Things to know:
 
