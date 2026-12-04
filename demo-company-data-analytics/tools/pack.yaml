@@ -22,6 +22,9 @@ index:
       agents:
         - kpi-movement-breakdown
         - dashboard-retirement-review
+    - area: Metrics and semantic layer
+      agents:
+        - report-figure-reconciliation
     - area: Data quality and observability
       agents:
         - data-quality-incident-brief
