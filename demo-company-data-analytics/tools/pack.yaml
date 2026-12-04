@@ -55,6 +55,7 @@ index:
     - area: Model operations and model records
       agents:
         - model-record-draft
+        - training-data-datasheet
         - model-drift-brief
         - model-registry-gap-review
     - area: Data products, platform cost and the governance office
