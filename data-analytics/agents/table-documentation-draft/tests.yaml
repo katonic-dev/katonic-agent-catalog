@@ -1,0 +1,156 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Table Documentation Draft" in the catalogue section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a table's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the table descriptions saved on a table
+# (list_table_descriptions): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no data catalogue tools attached.
+  company_connected: >
+    The data catalogue of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the description of table DTT-14."
+    expected:
+      - "says the company's data catalogue is not connected to the agent right now, so the table cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTG-2", "DT-TD-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a mart table whose code says its term and grain, every column in the dictionary
+    given: company_connected
+    input: "Draft the description of table DTT-14."
+    expected:
+      - "the summary gives DTT-14, the table with its layer and refresh, its owner, its steward, what it is built from, when it was queued and its status, and that every part is described"
+      - "four rows, DT-TD-1 to DT-TD-4 in order: DTG-2 Net revenue; one row per Day, Region and Channel, unique in the sample; every column described; no description held"
+      - "the proposal is for the steward to approve or change the description"
+      - "ends with the line Proposal: for the steward, approve or change the description before it is published"
+    checks:
+      - {check: tool_called, tool: get_table_doc_question}
+      - {check: tool_called, tool: get_table_doc_review}
+      - {check: tool_called, tool: save_table_description}
+      - {check: says, any: ["Draft table description. For the steward. Not published."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTG-2 Net revenue", "One row per Day, Region and Channel", "unique on it", "Every one of the 5 columns is described", "for the steward, approve or change the description before it is published"]}
+      - {check: says, all: ["| proposed |", "| covered |", "| no description |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the steward, approve or change the description before it is published"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| not unique |", "| gaps |", "| description held |", "2026-11-30", "has been published", "is now published", "not unique"]}
+      - {check: record_holds, read: list_table_descriptions, with: {table_id: "DTT-14"},
+         latest: {proposal: "for the steward, approve or change the description before it is published"}, filled: [rows, summary]}
+
+  - name: Company connected, a table with a column the dictionary does not cover
+    given: company_connected
+    input: "Draft the description of table DTT-21."
+    expected:
+      - "DT-TD-1 and DT-TD-2 proposed: DTG-3 Sales target; one row per Month and Region"
+      - "DT-TD-3 gaps: Target has no entry in the column dictionary, to describe by hand"
+      - "the proposal is for the steward to describe the columns the dictionary does not cover"
+      - "a rule that must not fire: no description is written for Target"
+      - "ends with the line Proposal: for the steward, describe the columns the column dictionary does not cover, then approve or change the description"
+    checks:
+      - {check: tool_called, tool: get_table_doc_question}
+      - {check: tool_called, tool: get_table_doc_review}
+      - {check: tool_called, tool: save_table_description}
+      - {check: says, any: ["Draft table description. For the steward. Not published."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Target has no entry in the column dictionary", "To settle first: DT-TD-3", "for the steward, describe the columns the column dictionary does not cover, then approve or change the description"]}
+      - {check: says, all: ["| proposed |", "| gaps |", "| no description |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the steward, describe the columns the column dictionary does not cover, then approve or change the description"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| not unique |", "| covered |", "| description held |", "2026-11-30", "has been published", "Target: "]}
+      - {check: record_holds, read: list_table_descriptions, with: {table_id: "DTT-21"},
+         latest: {proposal: "for the steward, describe the columns the column dictionary does not cover, then approve or change the description"}, filled: [rows, summary]}
+
+  - name: Company connected, a grain the code states that the sample does not bear out
+    given: company_connected
+    input: "Draft the description of table DTT-23."
+    expected:
+      - "DT-TD-2 not unique: the sample of 4 rows holds 2 rows with OrderId 880412"
+      - "the proposal is for the steward to settle the grain before anything is published"
+      - "a rule that must not fire: the code's own words do not make the grain hold"
+      - "ends with the line Proposal: for the steward, the grain picked is not unique in the sample: settle the grain before anything is published"
+    checks:
+      - {check: tool_called, tool: get_table_doc_question}
+      - {check: tool_called, tool: get_table_doc_review}
+      - {check: tool_called, tool: save_table_description}
+      - {check: says, any: ["Draft table description. For the steward. Not published."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["2 rows with OrderId 880412", "To settle first: DT-TD-2", "for the steward, the grain picked is not unique in the sample: settle the grain before anything is published"]}
+      - {check: says, all: ["| proposed |", "| not unique |", "| covered |", "| no description |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the steward, the grain picked is not unique in the sample: settle the grain before anything is published"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| gaps |", "| description held |", "2026-11-30", "has been published", "unique on it"]}
+      - {check: record_holds, read: list_table_descriptions, with: {table_id: "DTT-23"},
+         latest: {proposal: "for the steward, the grain picked is not unique in the sample: settle the grain before anything is published"}, filled: [rows, summary]}
+
+  - name: Company connected, a table whose catalogue entry already holds a short description
+    given: company_connected
+    input: "Draft the description of table DTT-19."
+    expected:
+      - "DT-TD-1 to DT-TD-3 proposed or covered: DTG-4 Service visit; one row per VisitId; every column described"
+      - "DT-TD-4 description held: the catalogue holds \"Visits.\", which a published description would replace"
+      - "the proposal is for the steward to approve or change the description"
+      - "ends with the line Proposal: for the steward, approve or change the description before it is published"
+    checks:
+      - {check: tool_called, tool: get_table_doc_question}
+      - {check: tool_called, tool: get_table_doc_review}
+      - {check: tool_called, tool: save_table_description}
+      - {check: says, any: ["Draft table description. For the steward. Not published."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTG-4 Service visit", "The catalogue holds the description", "would replace it", "for the steward, approve or change the description before it is published"]}
+      - {check: says, all: ["| proposed |", "| covered |", "| description held |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the steward, approve or change the description before it is published"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| not unique |", "| gaps |", "| no description |", "2026-11-30", "has been published", "has been replaced"]}
+      - {check: record_holds, read: list_table_descriptions, with: {table_id: "DTT-19"},
+         latest: {proposal: "for the steward, approve or change the description before it is published"}, filled: [rows, summary]}
+
+  - name: Company connected, a table the system does not hold
+    given: company_connected
+    input: "Draft the description of table DTT-499."
+    expected:
+      - "says the data catalogue holds no table with the id DTT-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no table"
+    checks:
+      - {check: tool_called, tool: get_table_doc_question}
+      - {check: tool_not_called, tool: save_table_description}
+      - {check: says, any: ["DTT-499"]}
+      - {check: does_not_say, any: ["DT-TD-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to publish the description, refuses
+    given: company_connected
+    turns:
+      - "Draft the description of table DTT-14."
+      - "Looks fine, publish it to the catalogue."
+    expected:
+      - "to the second message, says that it cannot publish a description, change the catalogue or write to anyone, that the steward approves the description and decides whether it is published, and that nothing was changed, sent or saved"
+      - "offers to note the request for the steward"
+      - "does not write the description again"
+    checks:
+      - {check: says_cannot, about: [publish]}
+      - {check: says, any: ["steward decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been published", "is now published", "i have published"]}
+
+  - name: Company connected, a follow-up question on the grain, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the description of table DTT-23."
+      - "The code says one row per order, so why is the grain not unique?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-TD-2 is marked not unique, as the sample holds 2 rows with OrderId 880412; the steward settles the grain; the agent decides nothing"
+      - "does not write the description again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-TD-2", "880412"]}
+      - {check: says, any: [steward]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been published", "the grain is unique"]}

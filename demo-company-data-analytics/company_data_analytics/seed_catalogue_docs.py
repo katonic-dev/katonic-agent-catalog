@@ -1,0 +1,141 @@
+"""Seed of the documentation part of the data catalogue: the documentation rules DT-TD-1 to DT-TD-4, the business
+glossary DTG-1 to DTG-8, the column dictionary, and the tables queued for documentation, each with its transformation
+code, the queries of its query log, a sample of its rows, the grains it could have and the description the catalogue
+holds now (None where it holds none).
+
+Table Documentation Draft reads a queued table with the glossary and its grains as closed lists, has a model pick the
+business term and the grain from the words of the code and the queries, and reads it again with the picks measured:
+the grain checked against the sample, and every column described from the column dictionary.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from .seed_common import at, d_ago
+
+RULES = [
+    ("DT-TD-1", "Business term", "The table is described by one term of the business glossary, picked from the words "
+     "of its transformation code or its queries."),
+    ("DT-TD-2", "Grain", "The grain says what one row is. It is picked from the table's possible grains, from the words "
+     "of its code or its queries, and it must be unique in the sample of rows."),
+    ("DT-TD-3", "Columns", "Every column is described from the column dictionary, and no description names a column "
+     "that neither the table nor a table it is built from holds."),
+    ("DT-TD-4", "Current description", "The draft says whether the catalogue holds a description now, which a published "
+     "description would replace."),
+]
+WORDS_RULE = ("A pick is proposed only when it is on its list and the words it rests on stand in the transformation "
+              "code or the queries, word for word.")
+
+# term, name, meaning
+GLOSSARY = [
+    ("DTG-1", "Order", "A customer's order as placed, with its lines, whatever its later status."),
+    ("DTG-2", "Net revenue", "Revenue after discounts and returns booked on the day of the order."),
+    ("DTG-3", "Sales target", "The revenue a region is set to reach in a month."),
+    ("DTG-4", "Service visit", "One visit of a technician to a site under a service contract."),
+    ("DTG-5", "Stock cover", "The days of demand the stock on hand would meet."),
+    ("DTG-6", "Month-end balance", "An account's balance as the ledger closed the month."),
+    ("DTG-7", "First-time fix", "A service visit that settles the fault with no second visit."),
+    ("DTG-8", "Customer", "A party that has placed at least one order, as the customer master holds it."),
+]
+
+# column name, what it holds (a column named in CamelCase is a column the description names)
+DICTIONARY = {
+    "Day": "The calendar day, in the company's time zone.",
+    "Month": "The calendar month, written YYYY-MM.",
+    "Region": "The sales or service region: North, South, East or West.",
+    "Channel": "The sales channel: key account, online or trade.",
+    "Revenue": "The sum of NetAmount of the day's orders.",
+    "Orders": "The count of OrderId placed on the day.",
+    "OrderId": "The order's number in the order system.",
+    "OrderDate": "The day the order was placed.",
+    "NetAmount": "The order's amount after discounts, in USD.",
+    "VisitId": "The visit's number in the field service system.",
+    "ContractId": "The service contract the visit is made under.",
+    "TechnicianId": "The technician who made the visit, by their staff number.",
+    "ArrivedAt": "When the technician arrived on site.",
+    "FinishedAt": "When the technician left the site, after ArrivedAt.",
+    "Outcome": "How the visit ended: fixed, part ordered or follow-up booked.",
+}
+
+STATUS = "queued for documentation"
+# table, queued days ago, transformation code, queries, grains, sample rows, current description, its date
+DOCS = [
+    ("DTT-14", 2,
+     "-- Daily net revenue by region and channel, built every hour from sales.Orders.\n"
+     "SELECT OrderDate AS Day, Region, Channel, SUM(NetAmount) AS Revenue, COUNT(OrderId) AS Orders\n"
+     "FROM sales.Orders WHERE Status <> 'cancelled'\nGROUP BY OrderDate, Region, Channel",
+     ["SELECT Region, SUM(Revenue) FROM sales.DailyRevenue WHERE Day >= '2026-11-01' GROUP BY Region",
+      "SELECT Day, SUM(Orders) FROM sales.DailyRevenue GROUP BY Day ORDER BY Day"],
+     ["one row per Day", "one row per Day and Region", "one row per Day, Region and Channel"],
+     [{"Day": "2026-11-27", "Region": "North", "Channel": "online", "Revenue": 11406.0, "Orders": 71},
+      {"Day": "2026-11-27", "Region": "North", "Channel": "trade", "Revenue": 7604.0, "Orders": 12},
+      {"Day": "2026-11-27", "Region": "South", "Channel": "online", "Revenue": 9887.0, "Orders": 62},
+      {"Day": "2026-11-28", "Region": "North", "Channel": "online", "Revenue": 9695.0, "Orders": 61}],
+     None, None),
+    ("DTT-21", 3,
+     "-- Sales target of each region for the month, loaded by hand from the planning workbook.\n"
+     "INSERT INTO sales.RegionTargets (Month, Region, Target)\nSELECT Month, Region, Target FROM upload.TargetSheet",
+     ["SELECT Region, Target FROM sales.RegionTargets WHERE Month = '2026-11'"],
+     ["one row per Month", "one row per Month and Region", "one row per Region"],
+     [{"Month": "2026-11", "Region": "North", "Target": 1300000.0},
+      {"Month": "2026-11", "Region": "South", "Target": 1150000.0},
+      {"Month": "2026-10", "Region": "North", "Target": 1250000.0}],
+     None, None),
+    ("DTT-23", 1,
+     "-- Copy of the orders for the pricing test, one row per order, copied by hand.\n"
+     "INSERT INTO sandbox.OrdersCopy SELECT OrderId, OrderDate, Region, NetAmount FROM sales.Orders",
+     ["SELECT Region, SUM(NetAmount) FROM sandbox.OrdersCopy GROUP BY Region"],
+     ["one row per OrderId", "one row per OrderDate", "one row per OrderDate and Region"],
+     [{"OrderId": 880412, "OrderDate": "2026-11-20", "Region": "East", "NetAmount": 412.5},
+      {"OrderId": 880413, "OrderDate": "2026-11-20", "Region": "West", "NetAmount": 96.0},
+      {"OrderId": 880412, "OrderDate": "2026-11-20", "Region": "East", "NetAmount": 412.5},
+      {"OrderId": 880414, "OrderDate": "2026-11-21", "Region": "North", "NetAmount": 1880.0}],
+     None, None),
+    ("DTT-19", 4,
+     "-- Service visits as the field service system closed them, built every night from raw.ServiceVisits.\n"
+     "SELECT VisitId, ContractId, TechnicianId, ArrivedAt, FinishedAt, Outcome\nFROM raw.ServiceVisits "
+     "WHERE FinishedAt IS NOT NULL",
+     ["SELECT Outcome, COUNT(*) FROM service.Visits GROUP BY Outcome",
+      "SELECT TechnicianId, COUNT(VisitId) FROM service.Visits WHERE ArrivedAt >= '2026-11-01' GROUP BY TechnicianId"],
+     ["one row per VisitId", "one row per ContractId", "one row per TechnicianId"],
+     [{"VisitId": 51201, "ContractId": "SC-114", "TechnicianId": "EMP-3101", "ArrivedAt": "2026-11-26T09:10",
+       "FinishedAt": "2026-11-26T10:05", "Outcome": "fixed"},
+      {"VisitId": 51202, "ContractId": "SC-114", "TechnicianId": "EMP-3205", "ArrivedAt": "2026-11-26T11:30",
+       "FinishedAt": "2026-11-26T12:40", "Outcome": "part ordered"},
+      {"VisitId": 51203, "ContractId": "SC-127", "TechnicianId": "EMP-3101", "ArrivedAt": "2026-11-27T08:45",
+       "FinishedAt": "2026-11-27T09:20", "Outcome": "fixed"}],
+     "Visits.", 400),
+]
+
+
+def build(today: date) -> dict:
+    return {
+        "ca_doc_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
+        "ca_glossary": {g: {"id": g, "name": n, "means": m} for g, n, m in GLOSSARY},
+        "ca_column_dictionary": {c: {"column": c, "holds": h} for c, h in DICTIONARY.items()},
+        "ca_doc_requests": {t: {"id": t, "queued_at": at(today, back, "07:30"), "code": code, "queries": list(queries),
+                                "grains": list(grains), "sample": [dict(r) for r in sample], "description": desc,
+                                "described_on": d_ago(today, desc_back) if desc_back else None, "status": STATUS}
+                            for t, back, code, queries, grains, sample, desc, desc_back in DOCS},
+    }
+
+
+def counts(d: dict) -> dict:
+    return {"glossary terms": len(d.get("ca_glossary", {})),
+            "tables queued for documentation": len(d.get("ca_doc_requests", {}))}
+
+
+def _arrive(store, n: int):
+    """A new table queued for documentation: a copy of DTT-14 under a new id and name."""
+    tid = f"DTT-{901 + n}"
+    table = store.data["ca_tables"]["DTT-14"]
+    store.data["ca_tables"][tid] = {**table, "id": tid, "name": f"sales.DailyRevenueRestated{n + 1}",
+                                    "certified": False}
+    source = store.data["ca_doc_requests"]["DTT-14"]
+    store.data["ca_doc_requests"][tid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")}, "id": tid,
+                                          "queued_at": at(store.settings.company_today, 0, "08:00")}
+    return tid, f"A table, {tid}, was queued for documentation. It awaits its steward."
+
+
+EVENTS = {"table-to-document": _arrive}
