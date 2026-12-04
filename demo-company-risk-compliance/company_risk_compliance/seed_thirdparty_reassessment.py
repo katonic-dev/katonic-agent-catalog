@@ -29,8 +29,9 @@ RULES = [
      "own check."),
 ]
 
-# third party, last assessed (days before the company date) or None
-ASSESSMENTS = [("RXV-1", 800), ("RXV-2", 200), ("RXV-3", 330), ("RXV-4", 400), ("RXV-5", None), ("RXV-6", 300)]
+# assessment, third party, last assessed (days before the company date) or None
+ASSESSMENTS = [("RXAS-1", "RXV-1", 800), ("RXAS-2", "RXV-2", 200), ("RXAS-3", "RXV-3", 330), ("RXAS-4", "RXV-4", 400),
+               ("RXAS-5", "RXV-5", None), ("RXAS-6", "RXV-6", 300)]
 
 # incident, third party, days before the company date, severity, what happened
 INCIDENTS = [
@@ -64,8 +65,9 @@ def list_record(today: date, lid, owner) -> dict:
 def build(today: date) -> dict:
     return {
         "tp_reassessment_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-        "tp_assessments": {v: {"third_party_id": v, "last_assessed_on": d_ago(today, n) if n is not None else None}
-                           for v, n in ASSESSMENTS},
+        "tp_assessments": {a: {"id": a, "third_party_id": v,
+                               "last_assessed_on": d_ago(today, n) if n is not None else None}
+                           for a, v, n in ASSESSMENTS},
         "tp_incidents": {i: {"id": i, "third_party_id": v, "on": d_ago(today, n), "severity": s, "what": w}
                          for i, v, n, s, w in INCIDENTS},
         "tp_contract_changes": {c: {"id": c, "third_party_id": v, "on": d_ago(today, n), "kind": k, "what": w}

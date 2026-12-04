@@ -38,7 +38,8 @@ def install(app, ctx: Ctx):
 
     def one(v: dict) -> dict:
         today = st.settings.company_today
-        last = d()["tp_assessments"].get(v["id"], {}).get("last_assessed_on")
+        last = next((a["last_assessed_on"] for a in d()["tp_assessments"].values() if a["third_party_id"] == v["id"]),
+                    None)
         head = f"{v['name']}, {v['tier']}."
         if last is None:
             return measure(v["id"], v["name"], "overdue",
