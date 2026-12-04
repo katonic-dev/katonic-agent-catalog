@@ -31,6 +31,7 @@ index:
       agents:
         - data-quality-incident-brief
         - data-quality-rule-proposal
+        - data-quality-scorecard
     - area: Pipelines and transformations
       agents:
         - failed-pipeline-run-brief

@@ -1,5 +1,5 @@
 """Seed of the quality incidents part of the pipelines and data quality system: the brief rules DT-QI-1 to DT-QI-4, the
-monitors DTN-1 to DTN-4 with their readings, and the quality incidents DTI-401 to DTI-404.
+monitors DTN-1 to DTN-4 with their readings, and the quality incidents DTI-401 to DTI-405.
 
 A monitor watches one measure of one table on each run of the pipeline that builds it, against a limit: at least so
 many rows loaded, or at most so much of a column left empty. Its readings are the measure as each run left it. A
@@ -44,7 +44,7 @@ COLUMNS = {"DTN-2": "CostCentre", "DTN-3": "Site"}
 
 # incident, monitor, days back and clock it was opened
 INCIDENTS = [("DTI-401", "DTN-1", 0, "08:20"), ("DTI-402", "DTN-2", 0, "02:40"), ("DTI-403", "DTN-3", 0, "08:15"),
-             ("DTI-404", "DTN-4", 0, "02:35")]
+             ("DTI-404", "DTN-4", 0, "02:35"), ("DTI-405", "DTN-3", 38, "03:10")]
 STATUS = "open, awaiting the data engineer"
 
 
