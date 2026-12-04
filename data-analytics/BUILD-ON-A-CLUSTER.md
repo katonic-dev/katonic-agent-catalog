@@ -38,7 +38,7 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell Data and analytics: catalogue` | 20 |
+| `Tarnwell Data and analytics: catalogue` | 25 |
 | `Tarnwell Data and analytics: warehouse` | 24 |
 | `Tarnwell Data and analytics: pipelines` | 42 |
 | `Tarnwell Data and analytics: reporting` | 34 |
@@ -49,7 +49,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-28 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+29 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -80,11 +80,12 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_model_record` | Model Record Draft |
 | `save_registry_gap_list` | Model Registry Gap Review |
 | `save_datasheet` | Training Data Datasheet |
+| `save_council_pack` | Data Governance Council Pack |
 | `save_cost_breakdown` | Data Platform Cost Breakdown |
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 28 workflows
+## Step 4: the 29 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -119,6 +120,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Model Record Draft](agents/model-record-draft/workflow/README.md) | models | the arrival `model-record`, or by hand | Model record request | 7 | no | 7 |
 | [Model Registry Gap Review](agents/model-registry-gap-review/workflow/README.md) | models | the arrival `registry-gap-review`, or by hand | Registry gap review | 7 | no | 7 |
 | [Training Data Datasheet](agents/training-data-datasheet/workflow/README.md) | models | the arrival `datasheet-request`, or by hand | Datasheet request | 7 | no | 7 |
+| [Data Governance Council Pack](agents/data-governance-council-pack/workflow/README.md) | catalogue | the arrival `council-pack`, or by hand | Council pack | 7 | no | 7 |
 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/workflow/README.md) | warehouse | the arrival `cost-review`, or by hand | Billing month | 7 | no | 8 |
 
 Things to know:
@@ -126,7 +128,7 @@ Things to know:
 - **2 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the service does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
-- **28 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **29 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ### The service is shared, and needs no reset
 

@@ -33,6 +33,24 @@ The tables of the warehouse are the company's shared map of its data: the agents
 
 - `list_tables` lists them; `get_table` with `DTT-11` gives sales.Orders, built from DTT-1.
 
+### Data governance council packs
+
+The governance office keeps its register in the data catalogue: the agenda items it logs (DTGI-1 to DTGI-8), each reporting on a quality incident, a scorecard, a policy exception, an access review or a lineage check, and the monthly council packs that gather them. The cases are DTGC-201 to DTGC-203. Data Governance Council Pack works here.
+
+`get_council_pack` gives the whole case in one call, with one measure for each agenda item under `added_by_the_company`. `get_council_pack_rules` gives the rules; `list_council_items` gives the agenda items.
+
+#### Data Governance Council Pack
+
+Table heading `Draft data governance council pack. For the chief data officer. Not sent.`, columns `| # | Agenda item | What it reports and the decision asked | Source | Mark |`, one row for each agenda item. Marks: `carried over`, `decision needed`, `for noting`. Proposals, the first that applies: `for the chief data officer, put each decision carried over to the council first, then each new one`; `for the chief data officer, put each decision needed to the council`; otherwise `for the chief data officer, send the pack to the council for noting`. Saved with `save_council_pack` (draft); `list_council_pack_drafts` lists the drafts. The agent's folder is [data-analytics/agents/data-governance-council-pack](../data-analytics/agents/data-governance-council-pack/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| DTGC-201 | A decision carried over. | DTGC-201; DTGI-1 also in DTGC-202 with no decision on file. | DTGI-1 carried over: "A quality issue (DTI-405), owned by Fergus Wainhouse (EMP-3033). Stock movements arrived with no Site above the limit of 1.0%, and the stock cover figures of that day were wrong. Decision asked: Agree whether the stock system must refuse a movement with no site. It was in the pack of October 2026 (DTGC-202), with no decision on file." DTGI-3 decision needed: "A policy exception, owned by Wilhelmina Corrow (EMP-3350). The sales team asks to keep customer emails in a reporting copy for 90 more days, past the 365 days the retention standard allows. Decision asked: Grant or refuse the exception for 90 days." DTGI-5 decision needed: "A lineage gap (DTLC-801), owned by Hollis Bodinnar (EMP-3724). The job DTP-9 feeds a critical sales table and is not on file, so lineage to source is broken. Decision asked: Name an owner for the job DTP-9." DTGI-2 for noting: "A quality scorecard (DTSC-801), owned by Wilhelmina Corrow (EMP-3350). The sales domain scored 97.1 against the target of 98.0, down from 98.4. No decision is asked." Proposal: `for the chief data officer, put each decision carried over to the council first, then each new one`. |
+| DTGC-202 | A decision on file. | DTGC-202; DTGI-6 decided. | DTGI-1 decision needed: "A quality issue (DTI-405), owned by Fergus Wainhouse (EMP-3033). Stock movements arrived with no Site above the limit of 1.0%, and the stock cover figures of that day were wrong. Decision asked: Agree whether the stock system must refuse a movement with no site." DTGI-6 for noting: "A quality issue, owned by Fergus Wainhouse (EMP-3033). Stock movements were loaded twice on one night; the load was rerun and the duplicates removed. Decision on file: Agreed: a duplicate check goes into the stock load." Proposal: `for the chief data officer, put each decision needed to the council`. |
+| DTGC-203 | Nothing to decide. | DTGC-203; DTGI-7 and DTGI-8. | No item asks the council for a decision. DTGI-7 for noting: "A quality scorecard (DTSC-802), owned by Rufus Haldane (EMP-3151). The finance domain scored 99.2 against the target of 98.0. No decision is asked." Proposal: `for the chief data officer, send the pack to the council for noting`. |
+
+- `get_council_pack` with `DTGC-499` answers 404: "No council pack with id DTGC-499. The data catalogue holds no council pack with that id. Nothing else was looked up and nothing was saved."
+
 ### Lineage checks
 
 The catalogue harvests a lineage graph from the jobs that ran (DTLE-1 to DTLE-15): each edge from a table to the table it builds, with the job, or to the dashboard that reads it. The table inventory says what each table is built from and what each dashboard reads, and the job inventory holds the pipelines. The cases are DTLC-801 to DTLC-803. Lineage Gap Check works here.

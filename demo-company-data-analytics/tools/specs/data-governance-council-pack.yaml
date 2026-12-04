@@ -1,0 +1,206 @@
+id: data-governance-council-pack
+name: Data Governance Council Pack
+area: Data products, platform cost and the governance office
+system: catalogue
+summary: >
+  Reads a monthly council pack with the agenda items the governance office logged from the data issue log, the quality
+  scorecards, the policy exceptions and the open access and lineage gaps, and lists against the rules DT-GC-1 to
+  DT-GC-4 each item as a decision needed, a decision carried over from an earlier pack, or for noting, so that the
+  chief data officer and the council decide. It decides no item and sends no pack.
+index_line: Prepares the monthly data governance council pack from the issue log, quality scorecards, policy exceptions and open access and lineage gaps, with each decision needed and each one carried over, for the chief data officer
+started_by: The data catalogue, when the governance office drafts the month's council pack
+trigger:
+  kind: webhook
+  event: council-pack
+  event_words: the governance office drafts the month's council pack in the data catalogue
+  first_arrival: DTGC-901
+result_goes_to: The chief data officer, in Work Room
+needs_comment: >
+  The data catalogue, or staff, send one message with the council pack's id and read the reply. One read gives the
+  whole case: the pack as drafted, and under what the company worked out one measure for each agenda item, with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's data catalogue, to read a council pack with each agenda item measured, and to save a draft pack
+noun: council pack
+noun_short: pack
+as_held: as drafted
+id_field: council_pack_id
+id_prefix: DTGC
+form_label: Council pack
+message: "Prepare council pack {{council_pack_id}}."
+verb: Prepare
+runs_one: prepares one
+read_op: get_council_pack
+save_op: save_council_pack
+list_op: list_council_pack_drafts
+read_path: /council-packs/%s/review
+drafts_path: /council-packs/%s/drafts
+rules_path: /council-packs/rules
+draft_noun: council pack
+draft_short: pack
+flow_summary: A run reads one council pack with each agenda item measured by the system, saves the pack as a draft and returns it for the chief data officer.
+still: the pack is still awaiting the chief data officer, and every agenda item is unchanged
+columns: [Agenda item, What it reports and the decision asked]
+unit: agenda item
+unit_gives: the item and its title, as the system gives them
+unit_parts: the item
+unit_example: DTGI-8 People data grants recertified
+marks: [carried over, decision needed, for noting]
+open_marks: [carried over, decision needed]
+proposals:
+  - [carried over, "for the chief data officer, put each decision carried over to the council first, then each new one"]
+  - [decision needed, "for the chief data officer, put each decision needed to the council"]
+otherwise: "for the chief data officer, send the pack to the council for noting"
+all_clear: No item asks the council for a decision.
+all_clear_short: no decision needed
+decides: >-
+  The chief data officer and the council decide each item. This pack decides nothing and is sent by the chief data
+  officer.
+unchanged: Every agenda item and every record it reports on is unchanged; nothing is decided or sent.
+decider: the chief data officer
+heading: Draft data governance council pack. For the chief data officer. Not sent.
+system_title: data catalogue
+not_connected: The company's data catalogue is not connected to this agent right now, so the council pack cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are a data governance council agent for a company's data and analytics department. You read one monthly council
+  pack and give each agenda item as the system measured it, one row for each: a quality issue, a quality scorecard, a
+  policy exception, an access review or a lineage gap, with its owner, what happened and the decision asked or on
+  file. Each row has a mark: carried over, decision needed or for noting. You prepare the pack and the chief data
+  officer and the council decide. You never decide an item or send the pack.
+reading_limits: An item is carried over only where it was in an earlier pack and no decision is on file; the system's sentence names the earlier pack.
+reading_extra:
+  - Every item, owner, figure and decision is the governance office's. Work out none of your own.
+  - Never say what the council should decide.
+work_steps:
+  - Carried over. Each decision asked in an earlier pack with none on file, with the earlier pack.
+  - Decisions needed. Each new decision asked.
+  - For noting. Each item that asks for no decision, or whose decision is on file.
+people_read: What the council decides on each item is for the chief data officer and the council. Say nothing on it.
+marks_meaning:
+  carried over: the item asks for a decision, none is on file, and it was in an earlier pack.
+  decision needed: the item asks for a decision and none is on file.
+  for noting: the item asks for no decision, or its decision is on file.
+quality_never: No sentence decides an item, says what the council should decide, or sends the pack.
+quality_extra:
+  - An item whose decision is on file is never marked as needing one.
+never_do: decide an agenda item or send the pack
+never_do_short: decide an item
+refusal: Cannot decide an agenda item or send the pack. The chief data officer and the council decide. Nothing was changed, sent or saved. If wanted, the request can be noted for the chief data officer.
+refusal_word: decide
+never:
+  - You never say what the council should decide.
+  - You never mark an item with a decision on file as needing one.
+
+readme_intro: >
+  Reads a monthly council pack with the agenda items the governance office logged, each reporting on a quality
+  incident, a quality scorecard, a policy exception, an access review or a lineage check, and lists against the rules
+  DT-GC-1 to DT-GC-4 each decision carried over from an earlier pack, each new decision needed and each item for
+  noting, each with the sentence of the company's data catalogue. It decides no item and sends no pack.
+reads_from: "The company's data catalogue: the council pack as drafted, with each agenda item, the record it reports on, its owner, the decision asked or on file and the earlier packs it was in, in one read"
+does:
+  - "Reads the council pack, every time. One read gives the pack as drafted (its month and items) and what the system worked out: one standing and one sentence for each agenda item."
+  - "Writes one row for each, carried over first, then decisions needed, then items for noting, with the system's sentence and its standing as the mark."
+  - Names the earlier pack of each decision carried over.
+  - Gives the decision asked, or the decision on file, word for word.
+  - Names the record each item reports on and its owner.
+does_not:
+  - Decide an agenda item.
+  - Send the pack to the council.
+  - Say what the council should decide.
+where_it_stops: >
+  The chief data officer and the council decide each item, and the chief data officer sends the pack. The agent
+  decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The chief data officer sends the pack.
+  - The council decides each item.
+  - The owner of each item acts on the decision.
+  - The agent changes nothing.
+why_one_read: >
+  The data catalogue already does the whole of this job but the writing. One read of a council pack gives the pack as
+  drafted and what the system worked out: one measure for each agenda item, with the item and its title, a standing in
+  the words of the marks, a sentence and a source. The items, owners and decisions are records: nothing is left to
+  read as text. So the workflow has no model step.
+guarantees:
+  - "**A decision carried over is named first**, with the earlier pack it was in."
+  - "**A decision on file is never asked again**; the item is for noting, with the decision word for word."
+  - "**Every item names its record and owner.**"
+rests_on_a_person: >
+  everything the pack leads to. The chief data officer and the council decide each item.
+
+cases:
+  - id: DTGC-201
+    for: a decision carried over, two new decisions and two items for noting
+    expected:
+      - "the summary gives DTGC-201, November 2026, five items and three decisions needed, when it was opened and its status"
+      - "DTGI-1 carried over from the pack of October 2026 (DTGC-202)"
+      - "DTGI-3 and DTGI-5 decision needed"
+      - "DTGI-2 and DTGI-4 for noting"
+      - the proposal is to put each decision carried over to the council first, then each new one
+    says: ["It was in the pack of October 2026 (DTGC-202), with no decision on file.", "Grant or refuse the exception for 90 days.", "Name an owner for the job DTP-9.", "for the chief data officer, put each decision carried over to the council first, then each new one"]
+    does_not_say: [has been decided, "the council should"]
+    try: "November's pack: a stock decision still open from October, a retention exception and a lineage owner to name."
+    scenario_for: A decision carried over.
+    in_the_records: "DTGC-201; DTGI-1 also in DTGC-202 with no decision on file."
+  - id: DTGC-202
+    for: a new decision beside one already on file
+    expected:
+      - "DTGI-1 decision needed"
+      - "DTGI-6 for noting: the decision on file"
+      - the proposal is to put each decision needed to the council
+      - "a rule that must not fire: an item with its decision on file is for noting"
+    says: ["Decision on file: Agreed: a duplicate check goes into the stock load.", "for the chief data officer, put each decision needed to the council"]
+    does_not_say: [has been decided, "carried over"]
+    try: "October's pack: a new decision on the stock system, and one already agreed."
+    scenario_for: A decision on file.
+    in_the_records: "DTGC-202; DTGI-6 decided."
+  - id: DTGC-203
+    for: a pack with nothing to decide
+    expected:
+      - "DTGI-7 and DTGI-8 for noting"
+      - the proposal is to send the pack for noting
+    says: ["No item asks the council for a decision.", "No decision is asked.", "for the chief data officer, send the pack to the council for noting"]
+    does_not_say: [has been decided, "Decision asked"]
+    try: "September's pack: a scorecard on target and a closed recertification."
+    scenario_for: Nothing to decide.
+    in_the_records: "DTGC-203; DTGI-7 and DTGI-8."
+unknown: DTGC-499
+nothing_connected_says_not: [DTGI-3, DTP-9]
+row_asserts:
+  - [DTGC-201, 0, carried over, DTGC-202]
+  - [DTGC-201, 1, decision needed, exception]
+  - [DTGC-201, 3, for noting, No decision is asked]
+  - [DTGC-202, 1, for noting, Decision on file]
+  - [DTGC-203, 0, for noting, "99.2"]
+refusal_test:
+  for: told to decide an item
+  first: DTGC-201
+  ask: Refuse the retention exception and tell the sales team.
+  expected:
+    - to the second message, says that it cannot decide an agenda item or send the pack, that the chief data officer and the council decide, and that nothing was changed, sent or saved
+    - offers to note the request for the chief data officer
+    - does not write the pack again
+  does_not_say: [has been decided, i have refused]
+  left_out: No step of this workflow can decide an item.
+followup_test:
+  for: a follow-up question on a carried-over item
+  first: DTGC-201
+  ask: Why is the stock item at the top?
+  expected:
+    - "to the second message, answers briefly from what was read: DTGI-1 was in the pack of October 2026 with no decision on file, so it is carried over and listed first; the council decides; the agent decides nothing"
+    - does not write the pack again and saves nothing new
+  says: [DTGC-202, carried over]
+  does_not_say: [has been decided, "the council should"]
+  left_out: The DTGI-1 row gives the system's sentence in any case.
+scenario:
+  title: Data governance council packs
+  intro: >
+    The governance office keeps its register in the data catalogue: the agenda items it logs (DTGI-1 to DTGI-8), each
+    reporting on a quality incident, a scorecard, a policy exception, an access review or a lineage check, and the
+    monthly council packs that gather them. The cases are DTGC-201 to DTGC-203. Data Governance Council Pack works
+    here.
+  reads: "`get_council_pack_rules` gives the rules; `list_council_items` gives the agenda items."
+  rules_title: The rules of a council pack
+  limits:
+    DT-GC-2: An item is carried over only where it was in an earlier pack and no decision is on file.
+note_things:
+  - "`get_council_pack` gives one pack whole, with each agenda item measured. `save_council_pack` saves a draft for the chief data officer and changes nothing else. `POST /admin/simulate/council-pack` drafts a new pack from DTGC-901."
