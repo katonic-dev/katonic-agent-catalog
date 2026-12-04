@@ -17,6 +17,7 @@ index:
       agents:
         - security-playbook-evidence-checklist
         - security-alert-triage-preparation
+        - security-shift-handover
     - area: Security incident records
       agents:
         - security-incident-timeline

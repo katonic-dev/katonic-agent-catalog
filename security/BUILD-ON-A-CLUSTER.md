@@ -38,7 +38,7 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell Security: monitoring` | 23 |
+| `Tarnwell Security: monitoring` | 27 |
 | `Tarnwell Security: incidents` | 14 |
 | `Tarnwell Security: mail` | 11 |
 | `Tarnwell Security: exposure` | 22 |
@@ -49,12 +49,13 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-21 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+22 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
 | `save_alert_triage_note` | Security Alert Triage Preparation |
 | `save_evidence_checklist` | Security Playbook Evidence Checklist |
+| `save_handover_note` | Security Shift Handover |
 | `save_incident_fact_sheet` | Security Incident Fact Sheet |
 | `save_severity_proposal` | Security Incident Severity Check |
 | `save_incident_timeline` | Security Incident Timeline |
@@ -77,7 +78,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 21 workflows
+## Step 4: the 22 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -87,6 +88,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 |---|---|---|---|---|---|---|
 | [Security Alert Triage Preparation](agents/security-alert-triage-preparation/workflow/README.md) | monitoring | the arrival `alert-raised`, or by hand | Alert | 11 | yes | 10 |
 | [Security Playbook Evidence Checklist](agents/security-playbook-evidence-checklist/workflow/README.md) | monitoring | the arrival `case-opened`, or by hand | Case | 7 | no | 8 |
+| [Security Shift Handover](agents/security-shift-handover/workflow/README.md) | monitoring | the arrival `shift-ended`, or by hand | Shift | 7 | no | 7 |
 | [Security Incident Fact Sheet](agents/security-incident-fact-sheet/workflow/README.md) | incidents | a call, or by hand | Incident | 7 | no | 8 |
 | [Security Incident Severity Check](agents/security-incident-severity-check/workflow/README.md) | incidents | a call, or by hand | Incident | 7 | no | 8 |
 | [Security Incident Timeline](agents/security-incident-timeline/workflow/README.md) | incidents | the arrival `incident-opened`, or by hand | Incident | 7 | no | 8 |
@@ -112,7 +114,7 @@ Things to know:
 - **3 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the service does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
-- **19 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **20 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ### The service is shared, and needs no reset
 
