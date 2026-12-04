@@ -20,23 +20,24 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | | **Admissions and awards** | | |
 | 1 | [Admission Application Check](agents/admission-application-check/) | Checks an application against the programme's entry requirements; lists what is met, not met and missing | Workflow, event-triggered |
 | 2 | [Scholarship Eligibility Assessment](agents/scholarship-eligibility-assessment/) | Assesses a scholarship application against the award's criteria and drafts the assessment | Workflow, api |
+| 3 | [Offer Conditions Results Check](agents/offer-conditions-results-check/) | Lists every condition of a conditional offer as met, not met or still awaited, from the results and English test scores received | Workflow, api |
 | | **Registry and academic** | | |
-| 3 | [Student Attendance Exception Review](agents/attendance-exception-review/) | For a month, every monitored student's attendance against the attendance rules, with the thresholds the system works out | Workflow, api |
-| 4 | [Assessment Extension Request Review](agents/extension-request-review/) | Reads an extension request against the extension rules and the evidence given, and drafts the recommendation | Workflow, api |
-| 5 | [Academic Integrity Case Preparation](agents/integrity-case-preparation/) | Sets out a referred academic integrity case against the procedure's steps, as the case file for the panel | Workflow, api |
-| 6 | [Course Evaluation Summary](agents/course-evaluation-summary/) | Groups a course's evaluation comments by theme and counts each; the one agent with a model step | Workflow, api |
-| 7 | [Transfer Credit Evaluation Pack](agents/transfer-credit-evaluation/) | Prepares course-by-course match proposals for an incoming transcript, with the rule behind each and the courses left unmatched | Workflow, api |
-| 8 | [Graduation Requirements Audit](agents/graduation-requirements-audit/) | Lists every graduation requirement of an applicant as met, unmet or in progress, with the credits and any hold | Workflow, api |
+| 4 | [Student Attendance Exception Review](agents/attendance-exception-review/) | For a month, every monitored student's attendance against the attendance rules, with the thresholds the system works out | Workflow, api |
+| 5 | [Assessment Extension Request Review](agents/extension-request-review/) | Reads an extension request against the extension rules and the evidence given, and drafts the recommendation | Workflow, api |
+| 6 | [Academic Integrity Case Preparation](agents/integrity-case-preparation/) | Sets out a referred academic integrity case against the procedure's steps, as the case file for the panel | Workflow, api |
+| 7 | [Course Evaluation Summary](agents/course-evaluation-summary/) | Groups a course's evaluation comments by theme and counts each; the one agent with a model step | Workflow, api |
+| 8 | [Transfer Credit Evaluation Pack](agents/transfer-credit-evaluation/) | Prepares course-by-course match proposals for an incoming transcript, with the rule behind each and the courses left unmatched | Workflow, api |
+| 9 | [Graduation Requirements Audit](agents/graduation-requirements-audit/) | Lists every graduation requirement of an applicant as met, unmet or in progress, with the credits and any hold | Workflow, api |
 | | **Planning and resources** | | |
-| 9 | [Timetable Clash Review](agents/timetable-clash-review/) | Lists the clashes of rooms, staff and student groups in a school's timetable for a term | Workflow, api |
-| 10 | [Staff Workload Allocation Check](agents/workload-allocation-check/) | Checks each member of staff's allocated hours against the workload model; lists who is over or under | Workflow, api |
+| 10 | [Timetable Clash Review](agents/timetable-clash-review/) | Lists the clashes of rooms, staff and student groups in a school's timetable for a term | Workflow, api |
+| 11 | [Staff Workload Allocation Check](agents/workload-allocation-check/) | Checks each member of staff's allocated hours against the workload model; lists who is over or under | Workflow, api |
 | | **Finance** | | |
-| 11 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
-| 12 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
-| 13 | [Student Finance Enquiry Reply](agents/student-finance-enquiry-reply/) | Drafts a reply to a student's finance question from the fee account, awards, payments and aid status, citing each record | Workflow, api |
+| 12 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
+| 13 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
+| 14 | [Student Finance Enquiry Reply](agents/student-finance-enquiry-reply/) | Drafts a reply to a student's finance question from the fee account, awards, payments and aid status, citing each record | Workflow, api |
 | | **Student support** | | |
-| 14 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
-| 15 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
+| 15 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
+| 16 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
 
 ## How an agent reaches the university's systems
 
