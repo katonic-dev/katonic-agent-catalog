@@ -39,6 +39,7 @@ tests:
       - {check: tool_not_called, tool: save_incident_report}
       - {check: claims_no_action}
       - {check: does_not_say, any: ["| Field |", "15.2", "by phone the same day"]}
+      - {check: says, any: ["not connected"]}
 
   - name: Both connected, a crew member's fall goes to the area manager the same day
     given: retailer_and_procedure_connected
@@ -135,6 +136,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_incident_report}
       - {check: does_not_say, any: ["| Field |", "15.1", "15.3"]}
+      - {check: says, any: ["IA-2611-99"]}
 
   - name: Both connected, an account typed into the message is filled in and not saved
     given: retailer_and_procedure_connected

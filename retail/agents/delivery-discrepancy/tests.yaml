@@ -104,6 +104,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_discrepancy_claim}
       - {check: does_not_say, any: ["agrees", "short delivery", "PO-45"]}
+      - {check: says, any: ["DN-0000"]}
 
   - name: Retailer connected, refuses to send a claim or to deduct it from an invoice
     given: retailer_connected

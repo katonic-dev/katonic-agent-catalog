@@ -223,9 +223,11 @@ def test_save_roster_check_is_a_draft_and_changes_no_shift(client, store):
     assert (draft["version"], draft["drafted_by"]) == (1, "a test") and len(draft["breaches"]) == 2
     assert set(draft) == {"version", "drafted_by", "drafted_at", "breaches", "summary"}
     assert set(draft["breaches"][0]) == {"rule", "colleague_id", "shift_id", "day", "what_the_roster_shows"}
-    # a field that proposes a change is not part of the form, so it is not kept
+    # a field that proposes a change is not part of the form, so the save is refused and nothing is kept
     with_proposal = {**ROSTER_CHECK, "proposed_changes": [{"shift_id": "SH-S103-25", "give_to": "C-10305"}]}
-    again = post(client, path, with_proposal)["draft"]
+    refused = client.post(path, json=with_proposal, headers=H)
+    assert refused.status_code == 422 and "no argument named proposed_changes" in refused.json()["detail"]
+    again = post(client, path, ROSTER_CHECK)["draft"]
     assert again["version"] == 2 and "proposed_changes" not in again
     after = get(client, f"/people/rosters/{ROSTER}")
     assert after["shifts"] == before["shifts"] and after["colleagues"] == before["colleagues"] and after["status"] == "draft"
