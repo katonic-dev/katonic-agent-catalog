@@ -1,0 +1,42 @@
+id: pump-price-change-check
+name: Pump Price Change Check
+pack: energy
+area: Fuel retail
+summary: >
+  For one price check, sets out each station's pump and price sign prices against the approved price file by the price
+  rules PPR-1 to PPR-4 as the retail system measured them. It lists every station and grade that differs and since
+  when for the pricing analyst and changes nothing.
+
+type: workflow
+form: by hand
+started_by: The pricing analyst, after each price change takes effect
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the pricing analyst, send one message with the price check's id and read the reply. One read gives the
+# whole case: the price check as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: retail-system
+    kind: api
+    required: true
+    label: The company's retail system, to read a price check with every rule measured, and to save a draft price check
+    operations:
+      - get_price_check_case
+      - save_price_check
+
+demo_energy_systems: [retail]
+
+stops_for_a_person:
+  - The pricing analyst decides what is corrected. The agent changes and sends nothing.
+  - A grade whose pumps or price sign differ from the file is named with both prices and since when.
+  - Where a station sells a grade the file does not price, the agent says so and the pricing analyst decides.
+
+# Saving is a draft kept with its author, a time and a version number. No price was changed at any station.
+changes:
+  - {tool: save_price_check, waits_for_approval: false}

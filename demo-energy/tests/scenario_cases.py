@@ -162,4 +162,9 @@ CASES: list[str] = [
     "2026-08",
     "2026-07",
     "2026-11",
+    # pump-price-change-check
+    "PCK-2501",
+    "PCK-2502",
+    "PCK-2503",
+    "PCK-2599",
 ]
