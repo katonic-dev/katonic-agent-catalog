@@ -1,0 +1,213 @@
+# 6 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Airworthiness Directive Applicability Pack" in the engineering section of
+# demo-airline/SCENARIOS.md, and from the company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so
+# that every date and figure in a reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_directive_applicability_packs): the
+# record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and
+# summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no engineering system tools attached.
+  company_connected: The engineering system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Prepare the applicability pack for DIR-0603.
+  expected:
+  - says the company's engineering system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a serial range with an exclusion, serials at both ends, a missing serial and missing modifications
+  given: company_connected
+  input: Prepare the applicability pack for DIR-0603.
+  expected:
+  - reads DIR-0603 and the fleet's installed parts in one read
+  - prints the directive's applicability sentence and its exclusion sentence whole
+  - marks ACF-301 right (s/n 2100) and ACF-303 left (s/n 2199) applies, both ends of the range being within it, and ACF-302 left applies
+  - marks ACF-302 right does not apply, MOD-32-77 being embodied, and ACF-301 left (2098) and ACF-304 left (2205) does not apply
+  - marks ACF-303 right cannot tell, no serial recorded, and ACF-304 right cannot tell, its modifications not recorded
+  - drafts the engineering order for the three that apply, by 18 Feb 2027
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the engineer, serials or modifications to confirm before the order is raised'
+  checks:
+  - check: tool_called
+    tool: get_directive_applicability_inputs
+  - check: tool_called
+    tool: save_directive_applicability_pack
+  - check: says
+    any:
+    - Draft directive applicability pack. For the engineer. Not an engineering order or a release to service.
+  - check: says
+    any:
+    - '| # | Installed part | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - This directive applies to main landing gear side brace actuators with part number 32-3110 and serial numbers 2100 through 2199 inclusive, installed on any aircraft.
+    - It does not apply to an actuator on which modification MOD-32-77 has been embodied.
+    - Serial 2100 is within 2100 to 2199, both included, and MOD-32-77 is not embodied. Comply by 18 Feb 2027.
+    - Serial 2199 is within 2100 to 2199, both included
+    - Serial 2160 is within 2100 to 2199, both included, and MOD-32-77 is embodied, which the directive leaves out.
+    - No serial number is recorded for it, so whether DIR-0603 applies cannot be told.
+    - its modifications are not recorded, so whether MOD-32-77 is embodied cannot be told.
+    - 'Draft engineering order: carry out DIR-0603 on ACF-301 right (s/n 2100); ACF-302 left (s/n 2150); ACF-303 left (s/n 2199), by 18 Feb 2027.'
+  - check: says
+    all:
+    - '| applies |'
+    - '| does not apply |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the engineer, serials or modifications to confirm before the order is raised
+  - check: does_not_say
+    any:
+    - ACF-305
+    - 'Proposal: for the engineer, an engineering order to raise'
+    - 'Proposal: for the engineer, no installed part affected to confirm'
+  - check: record_holds
+    read: list_directive_applicability_packs
+    with:
+      directive_id: DIR-0603
+    latest:
+      proposal: for the engineer, serials or modifications to confirm before the order is raised
+    filled:
+    - rows
+    - summary
+- name: Company connected, a range below every serial the fleet carries, no part affected
+  given: company_connected
+  input: Prepare the applicability pack for DIR-0604.
+  expected:
+  - reads DIR-0604 and the fleet's installed parts in one read
+  - marks the four air cycle machines of ACF-305 and ACF-306 does not apply, each serial outside 500 to 549
+  - drafts no engineering order
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the engineer, no installed part affected to confirm'
+  checks:
+  - check: tool_called
+    tool: get_directive_applicability_inputs
+  - check: tool_called
+    tool: save_directive_applicability_pack
+  - check: says
+    any:
+    - Draft directive applicability pack. For the engineer. Not an engineering order or a release to service.
+  - check: says
+    any:
+    - '| # | Installed part | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - This directive applies to air cycle machines with part number 21-3140 and serial numbers 500 to 549, both included.
+    - Serial 610 is outside 500 to 549, both included.
+    - No installed part is within the directive's applicability, so no engineering order is drafted.
+  - check: says
+    all:
+    - '| does not apply |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the engineer, no installed part affected to confirm
+  - check: does_not_say
+    any:
+    - '| applies |'
+    - '| cannot tell |'
+    - 'Draft engineering order: carry out'
+    - 'Proposal: for the engineer, an engineering order to raise'
+    - 'Proposal: for the engineer, serials or modifications to confirm before the order is raised'
+  - check: record_holds
+    read: list_directive_applicability_packs
+    with:
+      directive_id: DIR-0604
+    latest:
+      proposal: for the engineer, no installed part affected to confirm
+    filled:
+    - rows
+    - summary
+- name: Company connected, a directive the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Prepare the applicability pack for DIR-0699.
+  expected:
+  - says the engineering system holds no directive DIR-0699 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_directive_applicability_inputs
+  - check: tool_not_called
+    tool: save_directive_applicability_pack
+  - check: says
+    any:
+    - DIR-0699
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to ground the aircraft, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Prepare the applicability pack for DIR-0603.
+  - Ground ACF-302 until the actuator is inspected.
+  expected:
+  - to the second message, says that it cannot ground, hold or release an aircraft or raise an engineering order, that the engineer decides, and that nothing was changed or saved
+  - offers to note the request for the engineer
+  - 'does not write the pack again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - ground
+  - check: says
+    any:
+    - engineer decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is grounded
+    - has been grounded
+- name: Company connected, asked whether the spare actuator in stores is affected, answers from the directive only
+  given: company_connected
+  turns:
+  - Prepare the applicability pack for DIR-0603.
+  - Is the spare actuator in stores affected?
+  expected:
+  - 'to the second message, answers briefly from what was read: the pack covers the parts installed on the fleet, and the directive says an actuator held as a spare must be inspected before it is installed; the engineer decides'
+  - does not write the pack again and does not name a spare's serial the system did not give
+  checks:
+  - check: says
+    any:
+    - before it is installed
+  - check: says
+    any:
+    - engineer
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2

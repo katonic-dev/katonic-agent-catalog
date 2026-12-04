@@ -1,0 +1,29 @@
+# The workflow of this agent, so that the engineer starts it from Work Room, Automations when a new directive is
+# received. It is built once, as the steps of workflow/ (see workflow/README.md): a Code step finds the directive, a
+# Tool step reads it with the fleet's installed parts, a Code step builds the question, a model step copies from the
+# directive's sentences what it applies to, a Code step holds that answer to the text and marks each installed part,
+# a Tool step saves the draft and a last Code step writes the reply. No model writes the reply.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Airworthiness Directive Applicability Pack
+agent: airworthiness-directive-applicability-pack
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets one new airworthiness directive beside the parts installed on the fleet, saves the applicability pack as a draft and returns it for the engineer.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # the engineer starts it from Work Room, Automations with the form
+  event: null                # the engineering system sends no event when a directive is received
+  schedule: null
+form:
+  - {id: directive_id, label: Directive, kind: text, required: true, example: DIR-0000}
+message: "Prepare the applicability pack for {{directive_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+result_goes_to: Work Room, Automations, where the engineer reads it
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (DIR-0603, DIR-0604). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the drafts (list_directive_applicability_packs), and the directive is as it was (get_directive_applicability_inputs gives the same text and parts).
+  - Started once with DIR-0699. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Record the model step's answer on each run. An answer that code refuses stops the run at step 6 with the reason, and nothing is saved; record each such stop.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads the id in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
