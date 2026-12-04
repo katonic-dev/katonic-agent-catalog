@@ -1,6 +1,6 @@
 # Security pack
 
-Thirty-four agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Thirty-five agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's security systems run with their tests in [demo-company-security](../demo-company-security/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the security department, 
 
 ## Three things to know before you read the table
 
-- **Thirty-four workflows of fixed steps, eleven of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Thirty-four workflows of fixed steps, eleven of them with a model step, and one chat agent.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved. Security Policy and Playbook Q&A is a chat agent over the security department's own pages.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's security systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -59,6 +59,7 @@ Every agent follows one rule: it prepares the work for the security department, 
 | 32 | [Security Operations Metrics Report](agents/security-operations-metrics-report/) | Drafts the operational report for a period from the case log, with volumes, dispositions, time to triage and to close against target, and the backlog | Workflow, event-triggered |
 | 33 | [Phishing Simulation Results Summary](agents/phishing-simulation-results-summary/) | Summarises the results of a phishing simulation by department, with click and report rates and a proposed training plan, and lists no individual | Workflow, event-triggered |
 | 34 | [Board Security Report](agents/board-security-report/) | Drafts the quarter's narrative for the board from the incidents, the operational figures and the risk register, with the points for the board. The security lead approves and presents it | Workflow, event-triggered |
+| 35 | [Security Policy and Playbook Q&A](agents/security-policy-and-playbook-qa/) | Answers a member of staff's question on reporting, data handling, exceptions, fixes and what to do in a security event from the security pages only, with the page after every statement, in one of four answer states | Conversational, answering |
 
 ## How an agent reaches the company's security systems
 
