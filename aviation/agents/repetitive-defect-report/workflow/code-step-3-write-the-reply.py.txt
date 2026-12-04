@@ -1,0 +1,87 @@
+# Repetitive Defect Report, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Repetitive Defect Report (workflow form)"
+RULES = ((("repetitive",), (), "for the reliability engineer, repetitive defects to review"), (("cannot tell",), (), "for the reliability engineer, defect records to complete"))
+OTHERWISE = "for the reliability engineer, no repetitive defect"
+OPEN_MARKS = ("repetitive", "cannot tell")
+SETTLE_MARKS = ("cannot tell",)
+EVERY_ONE = "No chapter has a repetitive defect."
+DECIDES = "The reliability engineer decides what is done about each repetitive defect, and no engineering action is decided on the strength of this report."
+SETTLE = "Defect records to complete"
+HEADING = "Draft repetitive defect report. For the reliability engineer. Not an engineering decision."
+COLUMNS = "| # | Chapter | What the records show | Source | Mark |"
+SAVED = "as a draft repetitive defect report. No engineering action was decided and no record was changed."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _rows(case):
+    return case["added_by_the_system"]["rows"]
+
+
+def _proposal(case):
+    """The first rule of the instructions that holds, from the marks. Otherwise the last."""
+    for marks, items, proposal in RULES:
+        if any(r["standing"] in marks and (not items or r["item"].split(" ")[0] in items) for r in _rows(case)):
+            return proposal
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each system chapter, in the order the system gives them. The item is the system's, what the records show is
+    the system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "source": _plain(r["source"]) or "-",
+             "mark": r["standing"]} for r in _rows(case)]
+
+
+def summary_lines(case):
+    """At most four lines; the Saved line comes after them and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_system"]
+    lines = [worked["headline"], worked["detail"]]
+    said = ["%s, %s: %s" % (r["item"], r["standing"], _plain(r["sentence"])) for r in _rows(case) if r["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else EVERY_ONE)
+    settle = [r["item"] for r in _rows(case) if r["standing"] in SETTLE_MARKS]
+    lines.append(DECIDES + (" %s: %s." % (SETTLE, "; ".join(settle)) if settle else ""))
+    return [_plain(line) for line in lines if _plain(line)]
+
+
+def save_body(case):
+    """The fields of save_repetitive_defect_report, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"aircraft_id": case["id"], "rows": table_rows(case), "proposal": _proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The system did not say that the repetitive defect report of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("detail", "") if isinstance(saved, dict) else ""))
+    kept = {"rows": body["rows"], "proposal": body["proposal"], "summary": body["summary"]}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR or draft.get("id") != case["id"]:
+        raise SystemExit("The saved repetitive defect report of %s, version %s, does not hold the repetitive defect report that was built. No reply was written. "
+                         "Read the drafts saved on %s before relying on any of them." % (case["id"], draft["version"], case["id"]))
+    out = ["Summary"] + summary_lines(case) + ["Saved: version %s %s" % (draft["version"], SAVED), "", HEADING, "", COLUMNS,
+                                               "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_repetitive_defect_report}}
+saved = {{n_save_repetitive_defect_report}}
+print(render_reply(case, saved), end="")
