@@ -80,7 +80,13 @@ PACKS = {
 
 # The packs whose canvases this tool writes, and the packs whose canvases something else writes. A pack with a canvas
 # file must be in one of the two: the test of every pack's canvases holds the first to this tool.
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education", "it"]
+def generated_packs():
+    """The packs tools/pack_generator writes. Each names itself in tools/pack.yaml of its service, so a new one is
+    written here without a change to this file."""
+    return sorted(yaml.safe_load(p.read_text(encoding="utf-8"))["pack"] for p in REPO.glob("*/tools/pack.yaml"))
+
+
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education"] + generated_packs()
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
 }

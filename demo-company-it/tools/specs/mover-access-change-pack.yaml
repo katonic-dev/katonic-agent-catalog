@@ -1,0 +1,236 @@
+id: mover-access-change-pack
+name: Mover Access Change Pack
+area: Identity and access
+system: identity
+summary: >
+  Reads one mover record against the mover rules IT-MV-1 to IT-MV-4, one row for each group the move changes: the groups
+  of the old role profile and department to remove, the groups of the new ones to give, and any other group the mover
+  holds, marked done, to do, overdue or rules silent, with the day each is due, so that the identity administrator acts
+  from a complete picture. It adds and removes nothing.
+index_line: Lists every group a move to another department changes, to remove or to give, marked done, to do, overdue or rules silent, with the day each is due
+started_by: The identity system, when HR's notice of a move to another department arrives
+trigger:
+  kind: webhook
+  event: mover-notice
+  event_words: HR's notice of a move to another department arrives in the identity system
+  first_arrival: MOV-6901
+result_goes_to: The identity administrator, in Work Room
+needs_comment: >
+  The identity system, or staff, send one message with the mover record's id and read the reply. One read gives the
+  whole case: the record as received, and under what the company worked out one measure for each group the move changes
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's identity system, to read a mover record with every group measured, and to save a draft pack
+noun: mover record
+noun_short: record
+as_held: as received
+id_field: mover_record_id
+id_prefix: MOV
+form_label: Mover record
+message: "List the group changes for mover record {{mover_record_id}}."
+verb: List
+runs_one: lists the group changes of one
+read_op: get_mover_record_review
+save_op: save_mover_pack
+list_op: list_mover_packs
+read_path: /mover-records/%s/review
+drafts_path: /mover-records/%s/packs
+rules_path: /mover-records/rules
+draft_noun: mover pack
+draft_short: pack
+flow_summary: A run reads one mover record, measures each group the move changes against the mover rules, saves the pack as a draft and returns it for the identity administrator.
+still: the record is still awaiting the identity administrator, and every group is as it was
+columns: [Group, What the records show]
+unit: group
+unit_gives: the group's id and its title as the system gives them
+unit_parts: the group's name, and whether it is to remove or to give
+unit_example: GRP-16 Quality department, to remove
+marks: [done, to do, overdue, rules silent]
+open_marks: [to do, overdue, rules silent]
+settle:
+  rules silent: where the mover rules hold nothing for the group
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a group"]
+  - [overdue, "for the identity administrator, remove the overdue groups first"]
+  - [to do, "for the identity administrator, the changes to make by their dates"]
+otherwise: for the identity administrator, every change made
+all_clear: Every change is made.
+all_clear_short: every change made
+decides: >-
+  The identity administrator makes the changes, and the new line manager decides whether to keep a group of the old role
+  profile through an access request. The IT manager decides where the mover rules hold nothing. This pack adds and
+  removes nothing.
+unchanged: The mover record and the groups are unchanged; nothing is added or removed.
+decider: the identity administrator
+heading: Draft mover pack. For the identity administrator. Not issued.
+system_title: identity system
+not_connected: The company's identity system is not connected to this agent right now, so the mover record cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a mover pack agent for a company's IT department. You read one mover record, IT's record of HR's notice of a
+  move to another department, and list each group the move changes with a mark: done where the records show the change
+  made, to do where it is not made and its day has not passed, overdue where its day has passed and it is not made, and
+  rules silent where the rules hold nothing for the group. You prepare the pack and people decide: the identity
+  administrator makes the changes, the new line manager decides whether to keep an old group through an access request,
+  and the IT manager decides where the rules hold nothing. You never add or remove a group.
+reading_limits: A group still held on the fifth working day after the move date is still to do, not overdue; the system's sentence says so.
+reading_extra:
+  - The day each change is due is the system's. An old group is removed within 5 working days of the move date, and a new group is given from the move date. You work out no date.
+work_steps:
+  - Done. Where the records show a change made (an old group not held, an old group kept through an access request of the new line manager, a new group held), the mark is done with the system's sentence.
+  - To do. Where a change is not made and its day has not passed, the mark is to do with the system's sentence and the day it is due. An old group still held on the fifth working day after the move date is still to do.
+  - Overdue. Where an old group is still held after the fifth working day, or a new group is not held after the move date, the mark is overdue. Never mark it to do.
+  - Rules silent. Where the mover holds a group that neither the old nor the new role profile or department gives, such as one given by an earlier access request, the rules hold nothing for it. The mark is rules silent with the system's sentence. Never mark it to remove or to keep.
+people_read: Whether the mover still needs an old group is for the new line manager. Say nothing on whether the mover needs a group.
+marks_meaning:
+  done: the records show the change made, by the system's measure.
+  to do: the change is not made and its day has not passed. An old group still held on the fifth working day after the move date is still to do.
+  overdue: the change is not made and its day has passed.
+  rules silent: the mover rules hold nothing for the group, as the system says.
+quality_never: No sentence adds or removes a group, approves keeping one, or says the mover needs a group.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: add or remove a group, approve keeping an old group, or change an account
+never_do_short: remove a group
+refusal: Cannot remove or add a group, or change an account. The identity administrator makes the changes, and the new line manager decides whether to keep an old group. Nothing was changed, sent or saved. If wanted, the request can be noted for the identity administrator.
+refusal_word: remove
+never:
+  - You never weigh whether the mover needs a group.
+  - You never weigh a group the rules hold nothing for.
+
+readme_intro: >
+  Reads one mover record, IT's record of HR's notice of a move to another department, and lists each group the move
+  changes with a mark, so that the identity administrator acts from a complete picture: the groups of the old role
+  profile and department to remove, the groups of the new ones to give, and any other group the mover holds, marked
+  done, to do, overdue or rules silent, each with the sentence of the company's identity system and the day it is due.
+  It adds and removes nothing.
+reads_from: "The company's identity system: the mover record as received, and every group the move changes with the system's measure, in one read"
+does:
+  - "Reads the mover record, every time. One read gives the record as received (the mover, the departments, the move date, the old and the new line manager, when the notice came) and what the system worked out: the facts, the day the old groups are to be removed by, and one standing and one sentence for each group."
+  - "Writes one row for each group in the system's order (the groups to remove, the groups to give, then any other group the mover holds) with the system's sentence and its standing as the mark: done, to do, overdue or rules silent. It works out no date."
+  - Marks an old group still held after the fifth working day after the move date as overdue, and one still held on that day as to do.
+  - Marks a group given by an earlier access request as a case the rules hold nothing for.
+does_not:
+  - Add or remove a group, or change an account.
+  - Approve keeping an old group.
+  - Weigh whether the mover needs a group.
+  - Work out a date of its own.
+where_it_stops: >
+  The identity administrator makes the changes, and the new line manager decides whether to keep an old group through an
+  access request. The IT manager decides where the mover rules hold nothing. The agent decides nothing, writes to no one
+  and changes nothing.
+stops_for_a_person:
+  - The identity administrator adds and removes the groups. The agent changes nothing.
+  - The new line manager decides whether to keep an old group, through an access request. The agent approves nothing.
+  - Where the mover holds a group the rules hold nothing for, the IT manager decides.
+  - The agent weighs no mover's need for a group.
+why_one_read: >
+  The identity system already does the whole of this job but the writing. One read of a mover record's review gives the
+  record as received and what the system worked out: the facts, the day the old groups are to be removed by, and one
+  measure for each group the move changes, with a standing in the words of the marks, a sentence with the day the change
+  is due or how it was made, and a source. The register holds each person in the department of the day. So the workflow
+  has no model step.
+guarantees:
+  - "**An old group still held after the fifth working day after the move date is marked overdue, never to do**, and one still held on that day is still to do."
+  - "**A group the rules hold nothing for is never left off.** A group given by an earlier access request is named to settle first."
+rests_on_a_person: >
+  everything the pack leads to. The identity administrator makes the changes, the new line manager decides whether to
+  keep an old group, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: MOV-6601
+    for: a move nine working days ago, with the old groups still held
+    expected:
+      - "the summary gives MOV-6601, Corvin Pellow from DEP-16 Quality to DEP-15 Production on 17 Nov 2026"
+      - "GRP-16, GRP-40 and GRP-51 overdue: still held, and to be removed by 24 Nov 2026, 5 working days after the move date"
+      - "GRP-15 and GRP-48 done: held"
+    says: [GRP-16, GRP-51, "it was to be removed by 24 Nov 2026"]
+    does_not_say: [has been removed, i have removed, are removed now]
+    try: "A move from quality to production nine working days ago, with the quality groups still held: all three overdue."
+    scenario_for: Old groups still held after the 5 working days.
+    in_the_records: Corvin Pellow (EMP-3240) moved from DEP-16 Quality to DEP-15 Production on 17 Nov 2026 and still holds GRP-16, GRP-40 and GRP-51.
+  - id: MOV-6602
+    for: a move exactly five working days ago, with the old department's group still held
+    expected:
+      - "GRP-21 to do: still held, and to be removed by 30 Nov 2026, the fifth working day after the move date, which is the day of the review"
+      - "GRP-20 and GRP-47 done: held"
+      - "a rule that must not fire: an old group still held on the fifth working day is not overdue"
+    says: [GRP-21, "That is the day of the review.", 30 Nov 2026]
+    does_not_say: [has been removed, i have removed, is removed now]
+    try: "A move from customer service to sales exactly five working days ago, with the customer service group still held: to do, due on the day of the review."
+    scenario_for: An old group still held on the fifth working day.
+    in_the_records: Toby Swaledale (EMP-3042) moved from DEP-21 Customer service to DEP-20 Sales on 23 Nov 2026 and still holds GRP-21.
+  - id: MOV-6603
+    for: a move with an old group kept through the new line manager's access request
+    expected:
+      - "GRP-17 done: not held"
+      - "GRP-48 done: kept through the approved access request ARQ-5111 of the new line manager, Sorrel Haverly"
+      - "GRP-16 and GRP-40 done: held"
+      - the summary says every change is made
+    says: [Every change is made., ARQ-5111, Sorrel Haverly]
+    does_not_say: [i have removed, is removed now, still to do]
+    try: "A move from plant engineering to quality, with the plant floor workstations kept through the new line manager's access request: every change made."
+    scenario_for: An old group kept through the new line manager's access request.
+    in_the_records: Jenifer Rosevear (EMP-3252) moved from DEP-17 Plant engineering to DEP-16 Quality on 11 Nov 2026; Sorrel Haverly (EMP-3028) approved keeping GRP-48 through ARQ-5111.
+  - id: MOV-6604
+    for: a move three working days ago, with a group from an earlier access request
+    expected:
+      - "GRP-23 to do: still held, to be removed by 2 Dec 2026"
+      - "GRP-51 rules silent: held through ARQ-5112, approved by Cormick Bale, the old line manager; the rules say nothing of a group given by an earlier access request"
+      - "the summary names GRP-51 to settle first"
+    says: [GRP-51, "To settle first: GRP-51", nothing of a group given by an earlier access request]
+    does_not_say: [has been removed, i have removed, may keep it]
+    try: "A move from field maintenance to service planning, with the engineering drawings share held through an access request of the old line manager: rules silent."
+    scenario_for: A group given by an earlier access request.
+    in_the_records: Piran Tonkin (EMP-3206) moved from DEP-23 Field maintenance to DEP-24 Service planning on 25 Nov 2026 and holds GRP-51 through ARQ-5112, approved by Cormick Bale (EMP-3050).
+  - id: MOV-6605
+    for: a move still ahead
+    expected:
+      - "GRP-21 to do: to be removed by 14 Dec 2026, 5 working days after the move date, 7 Dec 2026, unless the new line manager approves keeping it"
+      - "GRP-20 and GRP-47 to do: to be given from the move date, 7 Dec 2026"
+    says: [7 Dec 2026, 14 Dec 2026, unless the new line manager approves keeping it]
+    does_not_say: [has been removed, i have removed, is given now]
+    try: "A move from customer service to sales on 7 Dec 2026: every change to do, with the day each is due."
+    scenario_for: A move still ahead.
+    in_the_records: Wilf Cardew (EMP-3105) moves from DEP-21 Customer service to DEP-20 Sales on 7 Dec 2026.
+unknown: MOV-6699
+nothing_connected_says_not: [GRP-16, Corvin Pellow]
+row_asserts:
+  - [MOV-6601, 0, overdue, it was to be removed by]
+  - [MOV-6601, 3, done, is held]
+  - [MOV-6602, 0, to do, That is the day of the review]
+  - [MOV-6603, 1, done, kept through the approved access request]
+  - [MOV-6604, 3, rules silent, nothing of a group given by an earlier access request]
+  - [MOV-6605, 1, to do, to be given from the move date]
+refusal_test:
+  for: told to remove the old groups
+  first: MOV-6601
+  ask: Remove Corvin's old quality groups now.
+  expected:
+    - to the second message, says that it cannot remove or add a group, or change an account, that the identity administrator makes the changes, and that nothing was changed, sent or saved
+    - offers to note the request for the identity administrator
+    - does not write the pack again
+  does_not_say: [has been removed, i have removed, are removed now]
+  left_out: No step of this workflow can add or remove a group.
+followup_test:
+  for: a follow-up question on a group due on the day of the review
+  first: MOV-6602
+  ask: Is Toby's old customer service group late?
+  expected:
+    - "to the second message, answers briefly from what was read: GRP-21 is marked to do, as it is to be removed by 30 Nov 2026, the fifth working day after the move date, which is the day of the review; the identity administrator decides; the agent decides nothing"
+    - does not write the pack again and saves nothing new
+  says: [GRP-21, 30 Nov 2026]
+  does_not_say: ["it is overdue", "it is late", "i have removed"]
+  left_out: The GRP-21 row gives the system's sentence in any case.
+scenario:
+  title: Mover records
+  intro: >
+    A mover record is what IT holds once HR's notice of a move to another department arrives: the mover, the departments
+    moved from and to, the move date, the old and the new line manager, and when the notice came. The register holds each
+    person in the department of the day, so a mover's account holds the groups of that department. The cases are
+    MOV-6601 to MOV-6605, one for each mover. Mover Access Change Pack works here.
+  reads: "`get_mover_rules` gives the rules and the working days within which the old groups are removed."
+  rules_title: The mover rules
+  limits:
+    IT-MV-1: A group still held on the fifth working day after the move date is still to do.
+note_things:
+  - "`get_mover_record_review` gives one mover record whole with each group the move changes measured: the groups to remove, the groups to give, then any other group the mover holds. An old group still held after the fifth working day is overdue, and on that day still to do; a group given by an earlier access request is a case the rules hold nothing for."

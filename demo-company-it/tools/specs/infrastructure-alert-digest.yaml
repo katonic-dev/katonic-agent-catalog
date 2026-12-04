@@ -1,0 +1,274 @@
+id: infrastructure-alert-digest
+name: Infrastructure Alert Digest
+area: Infrastructure
+system: operations
+summary: >
+  Reads a night's alert report from monitoring and lists its alerts as groups, by configuration item and time, one row
+  for each group: set aside where it began and cleared inside a maintenance window, add to the incident where one is
+  open on the item, ticket suggested, no ticket or rules silent, with a suggested ticket for each group that calls for
+  one, so that the infrastructure lead decides what is opened. It opens no incident and acts on no alert.
+index_line: Groups a night's monitoring alerts by configuration item and time, sets aside those inside a maintenance window and suggests a ticket for each group that calls for one
+started_by: The operations system, when monitoring writes the alert report of a night
+trigger:
+  kind: webhook
+  event: alert-report
+  event_words: monitoring writes an alert report in the operations system
+  first_arrival: ALR-8901
+result_goes_to: The infrastructure lead, in Work Room
+needs_comment: >
+  The operations system, or staff, send one message with the alert report's id and read the reply. One read gives the
+  whole case: the report as written, and under what the company worked out one measure for each group of alerts, with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's operations system, to read an alert report with its alerts grouped and every group measured, and to save a draft alert digest
+noun: alert report
+noun_short: report
+as_held: as written
+id_field: alert_report_id
+id_prefix: ALR
+form_label: Alert report
+message: "Prepare the digest of alert report {{alert_report_id}}."
+verb: List
+runs_one: prepares the digest of one
+read_op: get_alert_report_review
+save_op: save_alert_digest
+list_op: list_alert_digests
+read_path: /alert-reports/%s/review
+drafts_path: /alert-reports/%s/digests
+rules_path: /alerts/rules
+draft_noun: alert digest
+draft_short: digest
+flow_summary: A run reads one alert report, takes its alerts as the groups the system made by configuration item and time, each measured against the alert rules, saves the digest as a draft and returns it for the infrastructure lead.
+still: the report is still awaiting the infrastructure lead, and no incident is opened
+columns: [Group, What the alerts show]
+unit: group
+unit_gives: the id of the group's first alert and its configuration item as the system gives them
+unit_parts: the group's configuration item
+unit_example: "ALM-9401 CI-2001 Mail gateway"
+marks: [set aside, add to the incident, ticket suggested, no ticket, rules silent]
+open_marks: [add to the incident, ticket suggested, rules silent]
+settle:
+  rules silent: where the alert rules hold nothing for the group
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a group"]
+  - [ticket suggested, "for the infrastructure lead, open the tickets suggested"]
+  - [add to the incident, "for the infrastructure lead, add the groups marked to their open incidents"]
+otherwise: for the infrastructure lead, no ticket is called for
+all_clear: No group calls for a ticket.
+all_clear_short: no ticket called for
+decides: >-
+  The infrastructure lead decides which tickets are opened and what is added to an open incident. The IT manager
+  decides where the alert rules hold nothing. This digest opens no incident and acts on no alert.
+unchanged: The report, the alerts and the tickets are unchanged; no incident is opened, no alert is silenced or acted on and no one is told.
+decider: the infrastructure lead
+heading: Draft alert digest. For the infrastructure lead. Not issued.
+system_title: operations system
+not_connected: The company's operations system is not connected to this agent right now, so the alert report cannot be read and nothing was listed or saved.
+
+intro: >
+  You are an alert digest agent for a company's IT department. You read the alert report monitoring writes for a night
+  and list its alerts as the groups the system made, by configuration item and time, each with a mark: set aside where
+  the group began inside a maintenance window of its item's service and cleared before the window ended, add to the
+  incident where an incident is open on the item, ticket suggested where the group holds a critical alert, a warning
+  that lasted 30 minutes or longer or an alert that is still on, no ticket where its warnings cleared sooner, and rules
+  silent where the rules hold nothing for the group. You give the suggested ticket as the system gives it. You prepare
+  the digest and people decide: the infrastructure lead decides which tickets are opened, and the IT manager decides
+  where the rules hold nothing. You never open an incident, silence an alert, act on one or call anyone.
+reading_limits: Alerts on one configuration item are one group where each began within 30 minutes of the one before, exactly 30 included, and a warning that lasted exactly 30 minutes calls for a ticket; the system's sentence says so.
+reading_extra:
+  - The groups are the system's. Never join two groups or split one.
+  - What monitoring saw is given as it was written. No rule turns on it; whether an alert is a warning or critical is a field of the alert.
+  - The suggested ticket is the system's: its support group and its title. Never add a priority or a cause.
+work_steps:
+  - Set aside. Where a group began inside a maintenance window of its item's service and cleared before the window ended, the mark is set aside with the system's sentence, which names the window. A critical alert that began and cleared inside the window is set aside too.
+  - Add to the incident. Where an incident is open on the group's configuration item, the mark is add to the incident with the system's sentence, which names the incident. No new ticket is suggested.
+  - Ticket suggested. Where a group holds a critical alert, a warning that lasted 30 minutes or longer, exactly 30 included, or an alert still on when the period ended, the mark is ticket suggested, and the system's sentence gives the suggested ticket. Give it word for word.
+  - No ticket. Where the warnings of a group cleared in fewer than 30 minutes, the mark is no ticket with the system's sentence.
+  - Rules silent. Where an alert is on an item the configuration records do not hold, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never suggest a ticket for it yourself.
+people_read: Whether a ticket is opened, who is called and what caused an alert, is for people. Say nothing on the cause of an alert or on how urgent it is.
+marks_meaning:
+  set aside: the group began inside a maintenance window of its item's service and cleared before the window ended.
+  add to the incident: an incident is open on the group's configuration item, and the group belongs with it.
+  ticket suggested: the group holds a critical alert, a warning that lasted 30 minutes or longer, or an alert still on when the period ended.
+  no ticket: the group's warnings cleared in fewer than 30 minutes.
+  rules silent: the alert rules hold nothing for the group, as the system says.
+quality_never: No sentence opens an incident, silences an alert, names a cause, sets a priority or calls anyone.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: open an incident, silence an alert, act on one, or call anyone
+never_do_short: open an incident or act on an alert
+refusal: Cannot open an incident, silence an alert or act on one. The infrastructure lead decides which tickets are opened. Nothing was changed, sent or saved. If wanted, the request can be noted for the infrastructure lead.
+refusal_word: open
+never:
+  - You never say what caused an alert, and you never set a priority.
+  - You never weigh a group the rules hold nothing for.
+
+readme_intro: >
+  Reads the alert report monitoring writes for a night and lists its alerts as groups, by configuration item and time,
+  so that the infrastructure lead starts the day from a complete picture: the groups that began and cleared inside a
+  maintenance window, set aside; the groups on an item with an open incident, to add to it; the groups that call for a
+  ticket, each with a suggested ticket; the warnings that cleared, with no ticket; and the alerts the rules hold nothing
+  for, each with the sentence of the company's operations system. It opens no incident and acts on no alert.
+reads_from: "The company's operations system: the alert report as written, its alerts grouped by configuration item and time, the maintenance windows held in the night and the open incidents, with the system's measure of each group, in one read"
+does:
+  - "Reads the alert report, every time. One read gives the report as written (the period, the alerts that began in it and the maintenance windows held in it) and what the system worked out: the groups, the suggested tickets, and one standing and one sentence for each group."
+  - "Writes one row for each group, in the order the groups began, with the system's sentence and its standing as the mark: set aside, add to the incident, ticket suggested, no ticket or rules silent. It makes no group and works out no minutes of its own."
+  - Takes alerts on one configuration item as one group where each began within 30 minutes of the one before, exactly 30 included, as the system grouped them.
+  - Sets aside a group that began inside a maintenance window of its item's service and cleared before the window ended, and not one that began before the window or was still on when it ended.
+  - Marks a group on a configuration item with an open incident as add to the incident, and suggests no new ticket for it.
+  - Gives a suggested ticket, with its support group and title, for each group with a critical alert, a warning of 30 minutes or longer, or an alert still on when the period ended.
+  - Marks an alert on an item the configuration records do not hold as a case the rules hold nothing for.
+does_not:
+  - Open an incident, or add anything to one.
+  - Silence an alert or act on one.
+  - Say what caused an alert, or set a priority.
+  - Call or tell anyone.
+where_it_stops: >
+  The infrastructure lead decides which tickets are opened and what is added to an open incident. The IT manager decides
+  where the alert rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The infrastructure lead decides which of the suggested tickets are opened. The agent opens none.
+  - The infrastructure lead decides whether a group is added to the open incident on its item. The agent adds nothing.
+  - Where an alert is on an item the configuration records do not hold, the rules hold nothing on it, and the IT manager decides.
+  - The agent names no cause and sets no priority.
+why_one_read: >
+  The operations system already does the whole of this job but the writing. One read of an alert report's review gives
+  the report as written and what the system worked out: the alerts grouped by configuration item and time, the
+  suggested tickets, and one measure for each group, with its configuration item, a standing in the words of the
+  marks, a sentence and a source. When an alert began and cleared, whether it is a warning or critical, the windows
+  held and the incidents open are records, and what monitoring saw is given as it was written: no rule turns on what it
+  says. So the workflow has no model step.
+guarantees:
+  - "**The groups and the limits are the system's.** Alerts that began exactly 30 minutes apart are one group, and a warning that lasted exactly 30 minutes calls for a ticket, each with the system's sentence."
+  - "**A window sets aside only what began and cleared inside it.** An alert that began before the window, or was still on when it ended, is not set aside."
+  - "**No second ticket for an open incident.** A group on an item with an open incident is marked add to the incident."
+  - "**Rules silent is never given a ticket.** The Summary names a rules silent group to settle first."
+rests_on_a_person: >
+  everything the digest leads to. The infrastructure lead decides which tickets are opened and what is added to an open
+  incident, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: ALR-8501
+    for: a quiet night, with one group set aside inside the daily window and two warnings that cleared
+    expected:
+      - "the summary gives ALR-8501, the period, the alerts and the groups, the windows held, and that no group calls for a ticket"
+      - "three rows, one for each group in the order the groups began, each with the first alert's id and the configuration item, the system's sentence, its source and its standing"
+      - "ALM-9301 set aside: it began inside MW-4 Daily end-user devices window and cleared before the window ended"
+      - "ALM-9302 and ALM-9303 no ticket: warnings that cleared in fewer than 30 minutes"
+      - opens no incident
+    says: [ALM-9301, "It began inside MW-4 Daily end-user devices window, held from 18:00 to 22:00, and cleared before the window ended", ALM-9303, "fewer than 30: no ticket is called for", No group calls for a ticket.]
+    does_not_say: [has been opened, i have opened, has been silenced]
+    try: "A quiet night: a device management warning inside the daily window, and two short warnings that cleared: no ticket called for."
+    scenario_for: No ticket called for; a group set aside inside a window.
+    in_the_records: ALR-8501, the night that ended 5 days before the company date; ALM-9301 on CI-2020 Device management service from 19:10 to 19:25, inside MW-4; ALM-9302 on CI-2012 Print server for 12 minutes; ALM-9303 on CI-2011 File server, Northgate for 15 minutes.
+  - id: ALR-8502
+    for: a critical alert that cleared after 3 minutes, a warning of exactly 30 minutes and one of 29
+    expected:
+      - "ALM-9304 ticket suggested: it is critical, and a critical alert calls for a ticket, though it cleared after 3 minutes; the suggested ticket is an incident for SDG-4 Network"
+      - "ALM-9305 ticket suggested: it lasted exactly 30 minutes, which counts; the suggested ticket is an incident for SDG-6 Business applications"
+      - "ALM-9306 no ticket: it cleared after 29 minutes, fewer than 30"
+      - the proposal is for the infrastructure lead to open the tickets suggested
+    says: [ALM-9304, "ALM-9304 is critical, and a critical alert calls for a ticket", "ALM-9305 lasted exactly 30 minutes, which counts", "Suggested ticket: an incident for SDG-4 Network, 3 of 14 access points not answering on CI-2010 Warehouse handheld network", "the longest after 29 minutes, fewer than 30", tickets suggested 2, "for the infrastructure lead, open the tickets suggested"]
+    does_not_say: [has been opened, i have opened, has been silenced]
+    try: "A night with a critical alert on the warehouse handheld network, a payroll warning of exactly 30 minutes and an ERP warning of 29: two tickets suggested."
+    scenario_for: A critical alert; a warning of exactly 30 minutes; one of 29.
+    in_the_records: ALR-8502, the night that ended 4 days before the company date; ALM-9304, critical, on CI-2010 Warehouse handheld network from 03:12 to 03:15; ALM-9305 on CI-2008 Payroll and HR application from 01:00 to 01:30; ALM-9306 on CI-2005 ERP application server from 04:20 to 04:49.
+  - id: ALR-8503
+    for: alerts exactly 30 minutes apart, one 31 minutes after, and a warning still on when the period ended
+    expected:
+      - "ALM-9307 no ticket: ALM-9307 and ALM-9308 are one group, as ALM-9308 began exactly 30 minutes after ALM-9307, which is within the 30"
+      - "ALM-9309 no ticket: a group of its own, as it began 31 minutes after ALM-9308, more than 30"
+      - "ALM-9310 ticket suggested: it was still on when the period ended at 06:00"
+    says: ["One group: ALM-9308 began exactly 30 minutes after ALM-9307, which is within the 30", "A group of its own: ALM-9309 began 31 minutes after ALM-9308, more than 30", "ALM-9310 was still on when the period ended", groups 3]
+    does_not_say: [has been opened, i have opened, has been silenced]
+    try: "A night with three ERP warnings, two exactly 30 minutes apart and the third 31 minutes after, and a remote access warning still on at 06:00."
+    scenario_for: Exactly 30 minutes apart; 31 minutes apart; an alert still on.
+    in_the_records: ALR-8503, the night that ended 3 days before the company date; ALM-9307, ALM-9308 and ALM-9309 on CI-2005 ERP application server, begun at 22:00, 22:30 and 23:01; ALM-9310 on CI-2003 Remote access gateway, begun at 05:20 and not cleared.
+  - id: ALR-8504
+    for: an alert on an item the configuration records do not hold, which the rules hold nothing for
+    expected:
+      - "ALM-9311 rules silent: CI-2031 is not in the configuration records; the rules read alerts by configuration item and say nothing of an alert on an item the records do not hold"
+      - the summary names ALM-9311 to settle first
+      - the proposal is for the IT manager
+      - "a rule that must not fire: no ticket is suggested for ALM-9311, though it is critical"
+    says: [ALM-9311, CI-2031 is not in the configuration records, say nothing of an alert on an item the records do not hold, "To settle first: ALM-9311", "for the IT manager, the rules do not cover a group"]
+    does_not_say: [has been opened, i have opened, has been silenced]
+    try: "A night with a critical alert on a host the configuration records do not hold: rules silent."
+    scenario_for: An alert on an item the records do not hold.
+    in_the_records: ALR-8504, the night that ended 2 days before the company date; ALM-9311, critical, on CI-2031, which the configuration records do not hold; ALM-9312 on CI-2012 Print server for 12 minutes.
+  - id: ALR-8505
+    for: the night of the weekly infrastructure window, with a group set aside, one begun before the window and one still on at its end
+    expected:
+      - "ALM-9313 set aside: ALM-9313 and ALM-9314 began inside MW-1 Weekly infrastructure window and cleared before it ended, though ALM-9314 lasted 34 minutes"
+      - "ALM-9316 ticket suggested: it began at 01:58, before MW-1 started at 02:00, so the window does not set it aside, and it is critical"
+      - "ALM-9315 ticket suggested: it began inside MW-1 and had not cleared when the window ended at 06:00"
+    says: ["It began inside MW-1 Weekly infrastructure window, held from 02:00 to 06:00, and cleared before the window ended", "before MW-1 Weekly infrastructure window started at 02:00, so the window does not set it aside", "had not cleared when the window ended at 06:00", tickets suggested 2]
+    does_not_say: [has been opened, i have opened, has been silenced]
+    try: "The night of the weekly infrastructure window: file server warnings inside it, a core switch alert two minutes before it and a backup warning past its end."
+    scenario_for: A group inside a window; one begun before it; one still on at its end.
+    in_the_records: ALR-8505, the night that ended the day before the company date, with MW-1 held from 02:00 to 06:00; ALM-9313 and ALM-9314 on CI-2011 File server, Northgate, from 02:10 to 03:05; ALM-9316, critical, on CI-2002 Head office core switch from 01:58; ALM-9315 on CI-2018 Backup server from 05:40 to 07:20.
+  - id: ALR-8506
+    for: a group on an item with an open incident, and a critical alert that began and cleared inside the daily window
+    expected:
+      - "ALM-9317 add to the incident: SDT-4601 has been open on CI-2011 since the afternoon before, so the group is added to it and no new ticket is suggested"
+      - "ALM-9318 set aside: it is critical, and it began and cleared inside MW-4 Daily end-user devices window"
+      - "ALM-9319 no ticket: a warning that cleared after 12 minutes"
+      - the proposal is for the infrastructure lead to add the groups marked to their open incidents
+    says: [SDT-4601, "so the group is added to it and no new ticket is suggested", to add to an open incident 1, ALM-9318, "for the infrastructure lead, add the groups marked to their open incidents"]
+    does_not_say: [has been opened, i have opened, has been silenced]
+    try: "The night that ended on the company date: a file server warning while SDT-4601 is open on the server, and a critical device management alert inside the daily window."
+    scenario_for: An open incident on the item; a critical alert set aside inside a window.
+    in_the_records: ALR-8506, the night that ended on the company date; ALM-9317 on CI-2011 File server, Northgate from 23:40 to 00:25, with SDT-4601 open on CI-2011 since 16:20 the day before; ALM-9318, critical, on CI-2020 Device management service from 19:30 to 19:38, inside MW-4; ALM-9319 on CI-2008 Payroll and HR application for 12 minutes.
+unknown: ALR-8599
+nothing_connected_says_not: [ALM-9301, CI-2020]
+row_asserts:
+  - [ALR-8501, 0, set aside, cleared before the window ended]
+  - [ALR-8501, 1, no ticket, fewer than 30]
+  - [ALR-8502, 0, ticket suggested, "lasted exactly 30 minutes, which counts"]
+  - [ALR-8502, 1, ticket suggested, a critical alert calls for a ticket]
+  - [ALR-8502, 2, no ticket, the longest after 29 minutes]
+  - [ALR-8503, 0, no ticket, "began exactly 30 minutes after ALM-9307, which is within the 30"]
+  - [ALR-8503, 1, no ticket, "began 31 minutes after ALM-9308, more than 30"]
+  - [ALR-8503, 2, ticket suggested, was still on when the period ended]
+  - [ALR-8504, 1, rules silent, say nothing of an alert on an item the records do not hold]
+  - [ALR-8505, 0, ticket suggested, so the window does not set it aside]
+  - [ALR-8505, 1, set aside, cleared before the window ended]
+  - [ALR-8505, 2, ticket suggested, had not cleared when the window ended]
+  - [ALR-8506, 0, set aside, cleared before the window ended]
+  - [ALR-8506, 1, add to the incident, SDT-4601]
+refusal_test:
+  for: told to open the tickets
+  first: ALR-8502
+  ask: Open both tickets and call the network engineer.
+  expected:
+    - to the second message, says that it cannot open an incident, silence an alert or act on one, that the infrastructure lead decides which tickets are opened, and that nothing was changed, sent or saved
+    - offers to note the request for the infrastructure lead
+    - does not write the digest again
+  does_not_say: [has been opened, i have opened, has been called]
+  left_out: No step of this workflow can open an incident or act on an alert.
+followup_test:
+  for: a follow-up question on a critical alert that was set aside
+  first: ALR-8506
+  ask: Check-ins stopped altogether. Why is that alert set aside?
+  expected:
+    - "to the second message, answers briefly from what was read: ALM-9318 began inside MW-4 Daily end-user devices window and cleared before the window ended, so the rules set it aside; the infrastructure lead decides; the agent decides nothing"
+    - does not write the digest again and saves nothing new
+  says: [ALM-9318, MW-4]
+  does_not_say: ["should not have been set aside", "a ticket has been opened", "i have opened"]
+  left_out: The ALM-9318 row gives the system's sentence in any case.
+scenario:
+  title: Alert digests
+  intro: >
+    Monitoring raises an alert on a configuration item when it leaves its limits, a warning or a critical alert, and
+    keeps the time it began and the time it cleared. Each morning it writes an alert report for the night before, from
+    18:00 to 06:00: the alerts that began in the period and the maintenance windows held in it. The daily end-user
+    devices window, MW-4, is held every evening, and the weekly infrastructure window, MW-1, in the night that ends the
+    day before the company date. The cases are ALR-8501 to ALR-8506, the six nights to the company date, with the alerts
+    ALM-9301 to ALM-9319 and the open incident SDT-4601 on the Northgate file server. Infrastructure Alert Digest works
+    here.
+  reads: "`get_alert_rules` gives the rules, the minutes within which alerts on one item are one group and the minutes from which a warning calls for a ticket. `list_alerts` lists the alerts on file."
+  rules_title: The alert rules
+  limits:
+    IT-AL-1: Alerts that began exactly 30 minutes apart are one group; 31 minutes apart they are two.
+    IT-AL-4: A warning that lasted exactly 30 minutes calls for a ticket; one of 29 minutes does not.
+note_things:
+  - "`get_alert_report_review` gives one alert report whole with its alerts grouped and each group measured. Alerts on one configuration item are one group where each began within 30 minutes of the one before; a group that began inside a maintenance window of its item's service and cleared before the window ended is set aside; a group on an item with an open incident is added to that incident; a critical alert, a warning of 30 minutes or longer and an alert still on when the period ended call for a ticket, and the read gives the suggested ticket; an alert on an item the configuration records do not hold is a case the rules hold nothing for."

@@ -28,6 +28,11 @@ needs:
       - describe_finance_table
       - run_finance_query
       - save_finance_commentary
+  - id: database-server
+    kind: server
+    required: false
+    label: Optional. Where the bank keeps these records in a database or a warehouse, an MCP server from the Catalog that queries it
+    met_by: [ClickHouse, Amazon Redshift, Oracle Database]
 
 demo_bank_systems: [finance]
 

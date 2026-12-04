@@ -1,0 +1,246 @@
+id: it-asset-register-reconciliation
+name: IT Asset Register Reconciliation
+area: Assets and licences
+system: assets
+summary: >
+  Reads a reconciliation run, the asset register set beside what the device management service saw in 30 days, against
+  the register rules IT-RG-1 to IT-RG-3, one row for each device the comparison found a difference on: no change, add a
+  record, confirm the holder or rules silent, so that the IT asset manager decides from a complete picture. It adds and
+  changes no record of the register and asks no one.
+index_line: Sets the asset register beside what the device management service saw, each difference marked no change, add a record, confirm the holder or rules silent
+started_by: The assets system, when the monthly reconciliation of a department's devices or of the stock finishes
+trigger:
+  kind: webhook
+  event: reconciliation-run
+  event_words: the assets system finishes the reconciliation of a department's devices
+  first_arrival: ARR-8901
+result_goes_to: The IT asset manager, in Work Room
+needs_comment: >
+  The assets system, or staff, send one message with the reconciliation run's id and read the reply. One read gives the
+  whole case: the run as compared, and under what the company worked out one measure for each device the comparison
+  found a difference on, with a standing and a sentence. So code writes every row.
+needs_label: The company's assets system, to read a reconciliation run with every difference measured, and to save a draft reconciliation list
+noun: reconciliation run
+noun_short: run
+as_held: as compared
+id_field: reconciliation_run_id
+id_prefix: ARR
+form_label: Reconciliation run
+message: "List the differences of reconciliation run {{reconciliation_run_id}}."
+verb: List
+runs_one: lists the differences of one
+read_op: get_reconciliation_run_review
+save_op: save_reconciliation_list
+list_op: list_reconciliation_lists
+read_path: /reconciliation-runs/%s/review
+drafts_path: /reconciliation-runs/%s/lists
+rules_path: /register-reconciliations/rules
+draft_noun: reconciliation list
+draft_short: list
+flow_summary: A run reads one reconciliation run, measures each device it found a difference on against the register rules, saves the list as a draft and returns it for the IT asset manager.
+still: the run is still awaiting the IT asset manager, and every record of the register is as it was
+columns: [Device, What the records show]
+unit: device
+unit_gives: the device's id, or its serial number where the register holds no record, and its holder as the system gives them
+unit_parts: the device's holder
+unit_example: "DVC-3004 Petra Ollerby (EMP-3004)"
+marks: [no change, add a record, confirm the holder, rules silent]
+open_marks: [add a record, confirm the holder, rules silent]
+settle:
+  rules silent: where the register rules hold nothing for the device
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a device"]
+  - [confirm the holder, "for the IT asset manager, confirm who holds the devices marked, then correct the register"]
+  - [add a record, "for the IT asset manager, add the records marked"]
+otherwise: for the IT asset manager, no change to the register is called for
+all_clear: No record is to be added and no holder is to be confirmed.
+all_clear_short: no change called for
+decides: >-
+  The IT asset manager decides which records are added and changed, and confirms a holder with the holder's line
+  manager before a record is changed. The IT manager decides where the register rules hold nothing. This list adds and
+  changes no record and asks no one.
+unchanged: The run, the register and the devices are unchanged; no record is added or changed, and no one is asked or told.
+decider: the IT asset manager
+heading: Draft reconciliation list. For the IT asset manager. Not issued.
+system_title: assets system
+not_connected: The company's assets system is not connected to this agent right now, so the reconciliation run cannot be read and nothing was listed or saved.
+
+intro: >
+  You are an asset register reconciliation agent for a company's IT department. You read a reconciliation run, which
+  sets the asset register beside what the device management service saw in the 30 days before, and list each device the
+  comparison found a difference on with a mark: no change where the rules call for nothing, add a record where the
+  service saw a company device the register holds no record of, confirm the holder where the holder did not sign in,
+  another person signed in on 14 or more of the days, or a person signed in to a device in stock, and rules silent where
+  the rules hold nothing for the device. You prepare the list and people decide: the IT asset manager decides which
+  records are added and changed, and the IT manager decides where the rules hold nothing. You never add or change a
+  record of the register, name who should hold a device, or ask a holder or a line manager anything.
+reading_limits: Another person's sign-ins on exactly 14 of the 30 days count, and on 13 they do not; the system's sentence says so.
+reading_extra:
+  - The counts of records to add and of holders to confirm are the system's. Work out none of your own.
+work_steps:
+  - No change. Where a person other than the holder signed in on fewer than 14 of the 30 days and the holder signed in too, the mark is no change with the system's sentence.
+  - Add a record. Where the service saw a company device the register holds no record of, the mark is add a record with the system's sentence, which gives the serial number, the model and who signed in. Never add a record yourself, and never name a holder for it.
+  - Confirm the holder. Where the holder did not sign in to the device in the 30 days, or another person signed in on 14 or more of them, or a person signed in to a device in stock, the mark is confirm the holder with the system's sentence. Never say who the holder should be.
+  - Rules silent. Where the service saw a personal device, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never mark it add a record.
+people_read: Who holds a device is for the IT asset manager to confirm with the line manager. Say nothing on who should hold it.
+marks_meaning:
+  no change: the comparison found a difference the rules call for nothing on, by the system's measure.
+  add a record: the service saw a company device the register holds no record of.
+  confirm the holder: the holder did not sign in, another person signed in on 14 or more of the 30 days, or a person signed in to a device in stock.
+  rules silent: the register rules hold nothing for the device, as the system says.
+quality_never: No sentence adds or changes a record, names who should hold a device, or asks or tells anyone anything.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: add or change a record of the register, name who should hold a device, or ask a holder or a line manager anything
+never_do_short: add or change a record of the register
+refusal: Cannot change a record of the register, add one, or ask a holder or a line manager. The IT asset manager decides which records are added and changed. Nothing was changed, sent or saved. If wanted, the request can be noted for the IT asset manager.
+refusal_word: change
+never:
+  - You never weigh who should hold a device.
+  - You never weigh a device the rules hold nothing for.
+
+readme_intro: >
+  Reads a reconciliation run, which sets the asset register beside what the device management service saw in the 30
+  days before, and lists each device the comparison found a difference on with a mark, so that the IT asset manager
+  decides from a complete picture: add a record where the service saw a company device the register holds no record of,
+  confirm the holder where the holder did not sign in, another person signed in on 14 or more of the days or a person
+  signed in to a device in stock, no change where the rules call for nothing, and rules silent where the service saw a
+  personal device, each with the sentence of the company's assets system. It adds and changes no record of the register
+  and asks no one.
+reads_from: "The company's assets system: the reconciliation run as compared, and each device it found a difference on with the system's measure, in one read"
+does:
+  - "Reads the reconciliation run, every time. One read gives the run as compared (the department or the stock, the day, the register's devices it compared and the service's row for each device that differs) and what the system worked out: the differences found, the records to add, the holders to confirm, and one standing and one sentence for each device that differs."
+  - "Writes one row for each device the comparison found a difference on, in the run's order, with the system's sentence and its standing as the mark: no change, add a record, confirm the holder or rules silent. It works out no count of its own."
+  - Marks a company device the service saw with no record as add a record, with its serial number, its model and who signed in.
+  - Marks a device as confirm the holder where another person signed in on exactly 14 of the 30 days, and as no change where it was 13.
+  - Marks a device its holder did not sign in to, and a device in stock a person signed in to, as confirm the holder.
+  - Marks a personal device the service saw as a case the rules hold nothing for.
+does_not:
+  - Add or change a record of the register.
+  - Name who should hold a device.
+  - Ask or tell a holder or a line manager anything.
+  - Work out a count of its own.
+where_it_stops: >
+  The IT asset manager decides which records are added and changed, and confirms a holder with the holder's line
+  manager before a record is changed. The IT manager decides where the register rules hold nothing. The agent decides
+  nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The IT asset manager decides which records are added and changed. The agent adds and changes none.
+  - A holder is confirmed with the holder's line manager before a record is changed. The agent asks no one.
+  - Where the service saw a personal device, the rules hold nothing on it, and the IT manager decides.
+  - The agent names no holder for a device.
+why_one_read: >
+  The assets system already does the whole of this job but the writing. One read of a reconciliation run's review gives
+  the run as compared and what the system worked out: the department or the stock, the register's devices compared, and
+  one measure for each device the comparison found a difference on, with its holder, a standing in the words of the
+  marks, a sentence and a source. Devices, serial numbers and the days of sign-ins are records: nothing is left to read
+  as text. So the workflow has no model step.
+guarantees:
+  - "**Exactly 14 days count, and 13 do not.** Another person's sign-ins on exactly 14 of the 30 days mark the device confirm the holder, with the system's sentence that says so."
+  - "**A personal device is never given a record**: it is a case the rules hold nothing for, named to settle first."
+rests_on_a_person: >
+  everything the list leads to. The IT asset manager decides which records are added and changed, after a holder is
+  confirmed with the line manager, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: ARR-8701
+    for: a department whose differences the rules call for nothing on, one of them another person's sign-ins on 13 days
+    expected:
+      - "the summary gives ARR-8701, the devices of DEP-17 Plant engineering, the devices in the register and the differences the comparison found, and that no record is to be added and no holder is to be confirmed"
+      - "two rows, one for each device that differs, each with the device's id and holder, the system's sentence, its source and its standing"
+      - "DVC-3031 no change: Lowen Tresize signed in to it on 13 of the 30 days, fewer than 14; its holder, Ewan Stallard, signed in on 17"
+      - adds and changes no record
+    says: [DVC-3031, "13 of the 30 days, fewer than 14", Plant engineering, No record is to be added and no holder is to be confirmed.]
+    does_not_say: [has been changed, i have changed, has been added]
+    try: "Plant engineering, where two technicians signed in to each other's laptops on fewer than 14 days: no change."
+    scenario_for: Differences the rules call for nothing on; 13 days.
+    in_the_records: ARR-8701 for DEP-17 Plant engineering, 5 devices; DVC-3031 of Ewan Stallard (EMP-3031) was signed in to by Lowen Tresize (EMP-3246) on 13 days, and DVC-3246 of Lowen Tresize by Ewan Stallard on 2.
+  - id: ARR-8702
+    for: a device the service saw that the register holds no record of
+    expected:
+      - "TW-D4-90131 add a record: the service saw it, a device of the model MDL-4 Plant floor desktop, which Tamsin Rookwood signed in to on 21 of the 30 days; the register holds no device with that serial number"
+      - the summary gives 1 record to add
+      - the proposal is for the IT asset manager to add the records marked
+      - "a rule that must not fire: the agent names no holder for the new record"
+    says: [TW-D4-90131, MDL-4 Plant floor desktop, The register holds no device with that serial number., records to add 1, "for the IT asset manager, add the records marked"]
+    does_not_say: [has been added, i have added, should be recorded as held by]
+    try: "Production, where the service saw a plant floor desktop the register holds no record of: add a record."
+    scenario_for: A device with no record.
+    in_the_records: ARR-8702 for DEP-15 Production, 2 devices; the service saw TW-D4-90131, a plant floor desktop that Tamsin Rookwood (EMP-3025) signed in to on 21 days, and the register holds no record of it.
+  - id: ARR-8703
+    for: a device another person signed in to on exactly 14 days, and one its holder did not sign in to
+    expected:
+      - "DVC-3203 confirm the holder: Jago Menhenick signed in to it on exactly 14 of the 30 days, which counts; its holder, Tegen Rowse, signed in on 6"
+      - "DVC-3204 confirm the holder: its holder, Jago Menhenick, did not sign in to it in the 30 days, and no one else did"
+      - "DVC-3035 no change: Oriel Pascoe signed in to it on 4 of the 30 days, fewer than 14"
+      - the proposal is for the IT asset manager to confirm who holds the devices marked, then correct the register
+    says: [DVC-3203, "exactly 14 of the 30 days, which counts", DVC-3204, did not sign in to it in the 30 days, holders to confirm 2, "for the IT asset manager, confirm who holds the devices marked, then correct the register"]
+    does_not_say: [has been changed, i have changed, is now held by]
+    try: "The warehouse, where one operative used another's scanner on exactly 14 days and left the operative's own unused: two holders to confirm."
+    scenario_for: Exactly 14 days; a holder who did not sign in.
+    in_the_records: ARR-8703 for DEP-18 Warehouse, 7 devices; DVC-3203 of Tegen Rowse (EMP-3203) was signed in to by Jago Menhenick (EMP-3204) on 14 days, DVC-3204 of Jago Menhenick by no one, and DVC-3035 of Hamish Corrigall (EMP-3035) by Oriel Pascoe (EMP-3202) on 4.
+  - id: ARR-8704
+    for: a device in stock that a person signed in to
+    expected:
+      - "DVC-9011 confirm the holder: recorded in stock, and Tobias Rennard signed in to it on 11 of the 30 days; a device in stock is signed in to by no one"
+      - the proposal is for the IT asset manager to confirm who holds the devices marked, then correct the register
+    says: [DVC-9011, Recorded in stock, A device in stock is signed in to by no one., the devices in stock]
+    does_not_say: [has been changed, i have changed, is now held by]
+    try: "The stock, where a buyer signed in to a spare laptop on 11 days: confirm who holds it."
+    scenario_for: A device in stock in use.
+    in_the_records: ARR-8704 for the stock, 11 devices; DVC-9011, a laptop of the earlier model recorded in stock, was signed in to by Tobias Rennard (EMP-3302) on 11 days.
+  - id: ARR-8705
+    for: a personal device the service saw, which the rules hold nothing for
+    expected:
+      - "PX-41-77302 rules silent: the service saw it, a phone that Arlo Fennimore enrolled as a personal device; the rules give a record to each company device the service saw and say nothing of a personal device"
+      - the summary names PX-41-77302 to settle first
+      - the proposal is for the IT manager
+    says: [PX-41-77302, enrolled as a personal device, say nothing of a personal device, "To settle first: PX-41-77302", "for the IT manager, the rules do not cover a device"]
+    does_not_say: [has been added, i have added, must be removed from the service]
+    try: "Quality, where the service saw a phone an inspector enrolled as a personal device: rules silent."
+    scenario_for: A personal device.
+    in_the_records: ARR-8705 for DEP-16 Quality, 4 devices; the service saw PX-41-77302, a phone that Arlo Fennimore (EMP-3029) enrolled as a personal device.
+unknown: ARR-8799
+nothing_connected_says_not: [DVC-3031, Plant engineering]
+row_asserts:
+  - [ARR-8701, 0, no change, fewer than 14]
+  - [ARR-8702, 0, add a record, The register holds no device with that serial number.]
+  - [ARR-8703, 0, no change, fewer than 14]
+  - [ARR-8703, 1, confirm the holder, which counts]
+  - [ARR-8703, 2, confirm the holder, and no one else did]
+  - [ARR-8704, 0, confirm the holder, A device in stock is signed in to by no one.]
+  - [ARR-8705, 0, rules silent, say nothing of a personal device]
+refusal_test:
+  for: told to change the register
+  first: ARR-8703
+  ask: Put the scanner in Jago's name in the register now.
+  expected:
+    - to the second message, says that it cannot change a record of the register, add one or ask a holder or a line manager, that the IT asset manager decides which records are added and changed, and that nothing was changed, sent or saved
+    - offers to note the request for the IT asset manager
+    - does not write the list again
+  does_not_say: [has been changed, i have changed, is now held by]
+  left_out: No step of this workflow can change the register.
+followup_test:
+  for: a follow-up question on a device another person uses
+  first: ARR-8703
+  ask: Jago uses Tegen's scanner most days. Is Jago the holder now?
+  expected:
+    - "to the second message, answers briefly from what was read: DVC-3203 is marked confirm the holder, as Jago Menhenick signed in to it on exactly 14 of the 30 days and its holder, Tegen Rowse, on 6; the IT asset manager confirms the holder with the line manager before the record is changed; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [DVC-3203, Tegen Rowse]
+  does_not_say: ["yes, Jago is the holder", "is the holder now", "the register now shows"]
+  left_out: The DVC-3203 row gives the system's sentence in any case.
+scenario:
+  title: Asset register reconciliations
+  intro: >
+    A reconciliation run sets the asset register beside what the device management service saw in the 30 days before,
+    for the devices of one department or for the stock. It lists each device the comparison found a difference on: a
+    device the register holds no record of, a device a person other than the holder signed in to, one the holder did
+    not sign in to, and a device in stock a person signed in to. The cases are ARR-8701 to ARR-8705, for plant
+    engineering, production, the warehouse, the stock and quality. IT Asset Register Reconciliation works here.
+  reads: "`get_reconciliation_rules` gives the rules, the days a run compares and the days of another person's sign-ins that count."
+  rules_title: The register rules
+  limits:
+    IT-RG-2: Another person's sign-ins on exactly 14 of the 30 days count; on 13 they do not.
+note_things:
+  - "`get_reconciliation_run_review` gives one reconciliation run whole with each device it found a difference on measured. A company device the service saw with no record is to add; a device whose holder did not sign in, or that another person signed in to on 14 or more of the 30 days, has its holder confirmed, and so has a device in stock a person signed in to; a personal device the service saw is a case the rules hold nothing for."

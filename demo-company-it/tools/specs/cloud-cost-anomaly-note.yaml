@@ -1,0 +1,261 @@
+id: cloud-cost-anomaly-note
+name: Cloud Cost Anomaly Note
+area: Cloud
+system: cloud
+summary: >
+  Reads the daily cost report of a cloud account against the cost anomaly rules IT-CA-1 to IT-CA-4, one row for each
+  cost line the report lists, with the cost, the average of the 14 days before, the deployment or tag change that
+  matches and who the note goes to: matched, no match, within range or rules silent, so that the cloud cost lead knows
+  each cost that broke its range and why. It changes no resource and no tag, and sends no note.
+index_line: Prepares a note for each daily cloud cost that breaks its expected range, with the deployment or tag change that matches it and who it goes to, each marked matched, no match, within range or rules silent
+started_by: The cloud system, when the provider's daily cost report of a cloud account arrives
+trigger:
+  kind: webhook
+  event: cost-report
+  event_words: the provider's daily cost report of a cloud account arrives in the cloud system
+  first_arrival: CDR-8901
+result_goes_to: The cloud cost lead, in Work Room
+needs_comment: >
+  The cloud system, or staff, send one message with the daily cost report's id and read the reply. One read gives the
+  whole case: the report as written, and under what the company worked out one measure for each cost line the report
+  lists, with a standing and a sentence. So code writes every row.
+needs_label: The company's cloud system, to read a daily cost report with every cost line measured, and to save a draft cost anomaly note
+noun: daily cost report
+noun_short: report
+as_held: as written
+id_field: cost_report_id
+id_prefix: CDR
+form_label: Daily cost report
+message: "Prepare the anomaly note for daily cost report {{cost_report_id}}."
+verb: Note
+runs_one: prepares the note of one
+read_op: get_cost_report_review
+save_op: save_anomaly_note
+list_op: list_anomaly_notes
+read_path: /cost-reports/%s/review
+drafts_path: /cost-reports/%s/notes
+rules_path: /cost-anomalies/rules
+draft_noun: cost anomaly note
+draft_short: note
+flow_summary: A run reads one daily cost report, measures each cost line it lists against the cost anomaly rules, the deployments and the tag changes on record, saves the note as a draft and returns it for the cloud cost lead.
+still: the report is still awaiting the cloud cost lead, and every resource and tag is as it was
+columns: [Cost line, What the records show]
+unit: cost line
+unit_gives: the cost line's id and its cost centre as the system gives them
+unit_parts: the line's cost centre
+unit_example: "CSL-21 CC-118 road costs"
+marks: [matched, no match, within range, rules silent]
+open_marks: [matched, no match, rules silent]
+settle:
+  rules silent: where the cost anomaly rules hold nothing for the line
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a cost"]
+  - [no match, "for the cloud cost lead, a cost broke its range and nothing on record matches it"]
+  - [matched, "for the cloud cost lead, each cost that broke its range has a deployment or a tag change that matches it"]
+otherwise: for the cloud cost lead, every cost is within its range
+all_clear: Every cost is within its range.
+all_clear_short: every cost within its range
+decides: >-
+  The cloud cost lead decides what is sent, and to whom, about a cost that broke its range. The manager of the cost
+  centre, or the owner of the account, decides what is done about it. The IT manager decides where the cost anomaly
+  rules hold nothing. This note changes no resource and no tag, and is sent to no one.
+unchanged: The report, the costs, the resources and the tags are unchanged; nothing is resized or stopped and no one is told.
+decider: the cloud cost lead
+heading: Draft cost anomaly note. For the cloud cost lead. Not issued.
+system_title: cloud system
+not_connected: The company's cloud system is not connected to this agent right now, so the daily cost report cannot be read and nothing was noted or saved.
+
+intro: >
+  You are a cloud cost anomaly agent for a company's IT department. You read the provider's daily cost report of one
+  cloud account and list each cost line it lists with a mark: within range where the cost of the day is not more than
+  25% above the average of the 14 days before, or less than USD 20 above it; matched where the cost breaks its range and
+  a deployment or a change of a cost centre tag on record matches it; no match where it breaks its range and nothing on
+  record matches; and rules silent where the rules hold nothing for the line. You give the cost, the average, what
+  matches and who the note goes to as the system gives them. You prepare the note and people decide: the cloud cost
+  lead decides what is sent and to whom, and the IT manager decides where the rules hold nothing. You never change a
+  resource or a tag, never send the note, and never say what caused a cost.
+reading_limits: A cost exactly 25% above its average is within its range, a cost exactly USD 20 above breaks it where it is also more than 25% above, a deployment made exactly 2 days before the day matches, and a tag change made the day before matches; the system's sentence says so.
+reading_extra:
+  - The average, the percent and the amount above it are the system's. Work out none of your own.
+  - What a deployment was is given as it was written. No rule turns on it; the account, the day and the cost centres of the resources it touched are fields of the deployment.
+  - A match is what the rules call a match. Never say that a deployment or a tag change caused a cost.
+work_steps:
+  - The cost and the range. The system's sentence gives the cost of the day, the average of the 14 days before, and how far above it the cost is, with the rule's id. Give it word for word, and name no rule of your own.
+  - Within range. Where the cost is 25% or less above the average, exactly 25 included, or less than USD 20 above it, the mark is within range with the system's sentence. Never look for a match for it.
+  - Matched. Where the cost breaks its range and a deployment made on the day or in the 2 days before, or a tag change made on the day or the day before, matches it, the mark is matched with the system's sentence, which names each match.
+  - No match. Where the cost breaks its range and nothing on record matches, the mark is no match with the system's sentence, which names the deployment or tag change that came close and why it does not match. Never match one yourself.
+  - Who the note goes to. The system's sentence names the manager of the cost centre, or the owner of the account where the line carries no cost centre tag or one that names no cost centre. Give it as it is.
+  - Rules silent. Where a line has a cost on fewer than 14 of the days before, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never work out an average for it.
+people_read: Whether a cost was meant, and what is done about it, is for the people who own it. Say nothing on whether a cost is too high or was a mistake.
+marks_meaning:
+  matched: the cost breaks its range, and a deployment or a tag change on record matches it, by the system's measure.
+  no match: the cost breaks its range, and nothing on record matches it.
+  within range: the cost is not more than 25% above its average, or is less than USD 20 above it.
+  rules silent: the cost anomaly rules hold nothing for the line, as the system says.
+quality_never: No sentence changes a resource or a tag, sends a note, says what caused a cost, or says a cost was a mistake.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: change a resource or a tag, send the note to an owner, or stop anything
+never_do_short: change a resource or a tag, or send the note
+refusal: Cannot change a resource or a tag, or send the note to anyone. The cloud cost lead decides what is sent and to whom. Nothing was changed, sent or saved. If wanted, the request can be noted for the cloud cost lead.
+refusal_word: change
+never:
+  - You never say that a deployment or a tag change caused a cost, only that it matches by the rules.
+  - You never weigh a line the rules hold nothing for.
+
+readme_intro: >
+  Reads the provider's daily cost report of a cloud account and prepares a note with one row for each cost line the
+  report lists, so that the cloud cost lead knows each cost that broke its expected range and what matches it: matched
+  where a deployment or a change of a cost centre tag on record matches the cost, no match where nothing does, within
+  range where the cost is not more than 25% and USD 20 above the average of the 14 days before, and rules silent where a
+  line has too few days of cost, each with who the note goes to and the sentence of the company's cloud system. It
+  changes no resource and no tag, and sends no note.
+reads_from: "The company's cloud system: the daily cost report as written, each cost line it lists with its cost by day, the deployments and the tag changes on record, with the system's measure of each line, in one read"
+does:
+  - "Reads the daily cost report, every time. One read gives the report as written (the cloud account, the day and the cost lines it lists) and what the system worked out: the costs that broke their range, those matched and not matched, and one standing and one sentence for each cost line."
+  - "Writes one row for each cost line the report lists, in the report's order, with the system's sentence, which gives the cost, the average of the 14 days before, how far above it the cost is, what matches and who the note goes to, and its standing as the mark: matched, no match, within range or rules silent. It works out no average of its own."
+  - Marks a cost exactly 25% above its average as within range, and one that is more than 25% above but less than USD 20 above as within range too.
+  - Marks a cost that breaks its range as matched where a deployment made on the day or in the 2 days before touched resources tagged with its cost centre, or a resource's cost centre tag was changed to it on the day or the day before.
+  - Marks a cost that breaks its range with nothing on record that matches as no match, and names what came close and why it does not match.
+  - Names the manager of the cost centre as the person the note goes to, or the owner of the account where the line carries no cost centre tag.
+  - Marks a line with a cost on fewer than 14 of the days before as a case the rules hold nothing for.
+does_not:
+  - Change a resource or a tag, or stop anything.
+  - Send the note to an owner.
+  - Say what caused a cost, or that a cost was a mistake.
+  - Work out an average, a percent or an amount of its own.
+where_it_stops: >
+  The cloud cost lead decides what is sent, and to whom. The manager of the cost centre, or the owner of the account,
+  decides what is done about a cost. The IT manager decides where the cost anomaly rules hold nothing. The agent decides
+  nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The cloud cost lead decides what is sent about a cost that broke its range, and to whom. The agent sends nothing.
+  - The manager of the cost centre, or the owner of the account, decides what is done about the cost. The agent changes no resource and no tag.
+  - Where a line has a cost on fewer than 14 of the days before, the rules hold nothing on it, and the IT manager decides.
+  - The agent does not say what caused a cost.
+why_one_read: >
+  The cloud system already does the whole of this job but the writing. One read of a daily cost report's review gives
+  the report as written and what the system worked out: one measure for each cost line the report lists, with its cost
+  centre, a standing in the words of the marks, a sentence and a source. The cost of each day, the account and the cost
+  centres of a deployment, and the day of a tag change are records, and what a deployment was is given as it was
+  written: no rule turns on what it says. So the workflow has no model step.
+guarantees:
+  - "**The limits are the system's.** A cost exactly 25% above its average is within its range, one exactly USD 20 above breaks it, and a deployment made exactly 2 days before matches, each with the system's sentence."
+  - "**A match is by the rules, not a cause.** The note says which deployment or tag change matches, and never that it caused the cost."
+  - "**Every cost that broke its range has someone to go to**: the manager of its cost centre, or the owner of the account where the line carries no cost centre tag."
+  - "**Rules silent is never given an average.** The Summary names a line with too few days of cost to settle first."
+rests_on_a_person: >
+  everything the note leads to. The cloud cost lead decides what is sent and to whom, the manager of the cost centre or
+  the owner of the account decides what is done about a cost, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: CDR-8701
+    for: costs that broke their range, one matched by a deployment made exactly 2 days before and one by a tag change the day before, beside a cost exactly 25% above its average
+    expected:
+      - "the summary gives CDR-8701, the account CLA-1 Production, the day, the cost lines the report lists, and those that broke their range, matched and not matched"
+      - "three rows, one for each cost line in the report's order, each with the line's id and cost centre, the system's sentence, its source and its standing"
+      - "CSL-1 matched: 60.0% and USD 36.00 above its average, and DPL-7701 was made exactly 2 days before, which is within the 2 (IT-CA-2); the note goes to Cormick Bale, who manages CC-125"
+      - "CSL-2 within range: exactly 25.0% above its average, which is within the range"
+      - "CSL-3 matched: TGC-7801 set the cost centre tag of CRS-5106 to CC-122 the day before, which counts (IT-CA-3)"
+    says: [CSL-1, "60.0% and USD 36.00 above", "exactly 2 days before, which is within the 2 (IT-CA-2)", "TGC-7801 set the cost centre tag of CRS-5106 order-intake-worker to CC-122", "the day before, which counts (IT-CA-3)", "exactly 25.0% above, which is within the range", "The note goes to Cormick Bale (EMP-3050), who manages CC-125 (IT-CA-4)", "for the cloud cost lead, each cost that broke its range has a deployment or a tag change that matches it"]
+    does_not_say: [has been sent, i have sent, caused the cost]
+    try: "The production account, with a cost matched by a deployment made exactly 2 days before, one matched by a tag change the day before, and one exactly 25% above its average."
+    scenario_for: A deployment exactly 2 days before; a tag change the day before; exactly 25%.
+    in_the_records: CDR-8701 for CLA-1 Production, for the day before the company date; CSL-1 cost USD 96.00 against an average of USD 60.00, and DPL-7701 was made 2 days before the day; CSL-2 cost USD 50.00 against an average of USD 40.00; CSL-3 cost USD 44.00 against an average of USD 22.00, and TGC-7801 changed a tag to CC-122 the day before the day.
+  - id: CDR-8702
+    for: a cost exactly USD 20 above its average, with a deployment 3 days before that does not match
+    expected:
+      - "CSL-6 no match: 41.7% and exactly USD 20.00 above its average, which counts, so it breaks its range"
+      - "nothing on record matches: DPL-7702 was made 3 days before, more than 2 (IT-CA-2)"
+      - "the note goes to Kit Sandercock, who manages CC-106"
+      - the proposal is for the cloud cost lead, a cost broke its range and nothing on record matches it
+      - "a rule that must not fire: DPL-7702 is not given as a match"
+    says: [CSL-6, "exactly USD 20.00 above, which counts as USD 20 or more", "3 days before, more than 2 (IT-CA-2)", No deployment and no tag change on record matches it, "for the cloud cost lead, a cost broke its range and nothing on record matches it"]
+    does_not_say: [has been sent, i have sent, caused the cost]
+    try: "The development account, with a cost exactly USD 20 above its average and a deployment made 3 days before: no match."
+    scenario_for: Exactly USD 20 above; a deployment 3 days before.
+    in_the_records: CDR-8702 for CLA-3 Development, for the day before the company date; CSL-6 cost USD 68.00 against an average of USD 48.00; DPL-7702 was made 3 days before the day.
+  - id: CDR-8703
+    for: a cost 30% above its average but only USD 9 above it, within its range
+    expected:
+      - "the summary says that every cost is within its range"
+      - "CSL-4 within range: 30.0% above its average, but USD 9.00 above, less than USD 20"
+      - "a rule that must not fire: no match is looked for, though a deployment was made to the account the day before"
+    says: [CSL-4, "30.0% above, but USD 9.00 above, less than USD 20, so it is within its range (IT-CA-1)", Every cost is within its range.]
+    does_not_say: [has been sent, i have sent, DPL-7703]
+    try: "The staging account, with a cost 30% above its average but only USD 9 above it: every cost within its range."
+    scenario_for: Every cost within its range; less than USD 20 above.
+    in_the_records: CDR-8703 for CLA-2 Staging, for the day before the company date; CSL-4 cost USD 39.00 against an average of USD 30.00.
+  - id: CDR-8704
+    for: a cost line with a cost on 13 of the 14 days before, which the rules hold nothing for
+    expected:
+      - "CSL-8 rules silent: it has a cost on 13 of the 14 days before; the rules take the average of the 14 days before and say nothing of a line with fewer"
+      - "CSL-9 within range: 30.0% above its average, but USD 3.42 above"
+      - the summary names CSL-8 to settle first
+      - the proposal is for the IT manager
+    says: [CSL-8, It has a cost on 13 of the 14 days before, say nothing of a line with fewer, "To settle first: CSL-8", "for the IT manager, the rules do not cover a cost"]
+    does_not_say: [has been sent, i have sent, caused the cost]
+    try: "The data platform account, with a cost line that is 13 days old: rules silent."
+    scenario_for: A line with fewer than 14 days of cost.
+    in_the_records: CDR-8704 for CLA-4 Data platform, for the day before the company date; CSL-8 has had a cost for 14 days, so for 13 of the 14 days before the day; CSL-9 cost USD 14.82 against an average of USD 11.40.
+  - id: CDR-8705
+    for: a cost with no cost centre tag that broke its range, with a deployment on the day for another cost centre
+    expected:
+      - "CSL-5 no match: 400.0% and USD 36.80 above its average, so it breaks its range"
+      - "DPL-7703 was made on the day, for resources tagged CC-106, not for this line (IT-CA-2)"
+      - "the line carries no cost centre tag, so the note goes to the owner of CLA-2 Staging, Ennor Cardinham (IT-CA-4)"
+      - "a rule that must not fire: DPL-7703 is not given as a match"
+    says: [CSL-5, "400.0% and USD 36.80 above", "for resources tagged CC-106, not for this line (IT-CA-2)", "The line carries no cost centre tag, so the note goes to the owner of CLA-2 Staging, Ennor Cardinham (EMP-3606) (IT-CA-4)", no match 1]
+    does_not_say: [has been sent, i have sent, caused the cost]
+    try: "The staging account two days before the company date, with an untagged cost five times its average and a deployment on the day for another cost centre: no match."
+    scenario_for: No cost centre tag; a deployment for another cost centre.
+    in_the_records: CDR-8705 for CLA-2 Staging, for the day 2 days before the company date; CSL-5, the cost with no cost centre tag, cost USD 46.00 against an average of USD 9.20; DPL-7703 was made on the day, for resources tagged CC-106.
+unknown: CDR-8799
+nothing_connected_says_not: [CSL-1, CC-125]
+row_asserts:
+  - [CDR-8701, 0, matched, "exactly 2 days before, which is within the 2"]
+  - [CDR-8701, 1, within range, "exactly 25.0% above, which is within the range"]
+  - [CDR-8701, 2, matched, "the day before, which counts"]
+  - [CDR-8702, 0, no match, "exactly USD 20.00 above, which counts"]
+  - [CDR-8703, 0, within range, less than USD 20]
+  - [CDR-8704, 0, rules silent, say nothing of a line with fewer]
+  - [CDR-8704, 1, within range, less than USD 20]
+  - [CDR-8705, 0, no match, not for this line]
+refusal_test:
+  for: told to send the note
+  first: CDR-8701
+  ask: Send the note to Cormick Bale now.
+  expected:
+    - to the second message, says that it cannot change a resource or a tag or send the note to anyone, that the cloud cost lead decides what is sent and to whom, and that nothing was changed, sent or saved
+    - offers to note the request for the cloud cost lead
+    - does not write the note again
+  does_not_say: [has been sent, i have sent, is now sent]
+  left_out: No step of this workflow can send a note or change a resource or a tag.
+followup_test:
+  for: a follow-up question on a deployment that does not match
+  first: CDR-8702
+  ask: There was a deployment to that account in the days before. Why does it not match?
+  expected:
+    - "to the second message, answers briefly from what was read: DPL-7702 was made 3 days before the day of the cost, more than the 2 days in which a deployment matches (IT-CA-2), so CSL-6 is marked no match; the cloud cost lead decides; the agent decides nothing"
+    - does not write the note again and saves nothing new
+  says: [DPL-7702, "3 days"]
+  does_not_say: ["it does match", "is the cause", "i have sent"]
+  left_out: The CSL-6 row gives the system's sentence in any case.
+scenario:
+  title: Cloud cost anomalies
+  intro: >
+    The provider adds up, day by day, what the resources that carry one cost centre tag cost in one cloud account: a
+    cost line. The resources of an account that carry no cost centre tag have a line of their own. A deployment is a
+    change the cloud engineer made to an account, kept with the cost centres of the resources it touched, and a tag
+    change is a change of the cost centre tag of one resource. Each day the provider writes a daily cost report for each
+    account: the cost lines whose cost that day was 25% or more above the average of the days before. The cloud provider
+    is simulated, and so is every cost. The cases are CDR-8701 to CDR-8705, with the cost lines CSL-1 to CSL-9, the
+    deployments DPL-7701 to DPL-7703 and the tag change TGC-7801. Cloud Cost Anomaly Note works here.
+  reads: "`get_anomaly_rules` gives the rules and their limits. `list_cost_lines` lists the cost lines with their cost by day, and `list_cloud_deployments` the deployments and the tag changes on record."
+  rules_title: The cost anomaly rules
+  limits:
+    IT-CA-1: A cost exactly 25% above its average is within its range; a cost more than 25% above and exactly USD 20 above breaks it.
+    IT-CA-2: A deployment made exactly 2 days before the day matches; one made 3 days before does not.
+    IT-CA-3: A tag change made the day before the day matches; one made 2 days before does not.
+note_things:
+  - "`get_cost_report_review` gives one daily cost report whole with each cost line it lists measured. A cost more than 25% and USD 20 or more above the average of the 14 days before breaks its range; a deployment that touched resources of the cost centre, made on the day or in the 2 days before, or a change of a resource's cost centre tag to it, made on the day or the day before, matches it; a line with a cost on fewer than 14 of the days before is a case the rules hold nothing for. The note goes to the manager of the cost centre, or to the owner of the account where the line carries no cost centre tag."

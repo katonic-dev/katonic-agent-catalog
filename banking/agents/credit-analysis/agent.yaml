@@ -43,6 +43,11 @@ needs:
     required: true
     label: The bank's customer records, to read the customer's existing credit exposure
     operations: [get_customer_exposure]
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown]
 
 demo_bank_systems: [lending, core]
 

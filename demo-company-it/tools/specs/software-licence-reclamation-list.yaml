@@ -1,0 +1,238 @@
+id: software-licence-reclamation-list
+name: Software Licence Reclamation List
+area: Assets and licences
+system: assets
+summary: >
+  Reads a reclamation run, the monthly usage scan of one software product, against the reclamation rules IT-SR-1 to
+  IT-SR-3, one row for each seat the scan found: take back, tell the manager first, keep or rules silent, with the year's
+  cost of the seats to take back, so that the IT asset manager decides from a complete picture. It takes no seat back and
+  tells no one.
+index_line: Lists the seats of a software product not used for 90 days, marked take back, tell the manager first, keep or rules silent, with the year's cost of the seats to take back
+started_by: The assets system, when the monthly usage scan of a software product finishes
+trigger:
+  kind: webhook
+  event: reclamation-run
+  event_words: the assets system finishes the monthly usage scan of a software product
+  first_arrival: RCL-8901
+result_goes_to: The IT asset manager, in Work Room
+needs_comment: >
+  The assets system, or staff, send one message with the reclamation run's id and read the reply. One read gives the
+  whole case: the run as scanned, and under what the company worked out the product's seats and one measure for each seat
+  the scan found with a standing and a sentence. So code writes every row.
+needs_label: The company's assets system, to read a reclamation run with every seat measured, and to save a draft list
+noun: reclamation run
+noun_short: run
+as_held: as scanned
+id_field: reclamation_run_id
+id_prefix: RCL
+form_label: Reclamation run
+message: "List the seats to take back for reclamation run {{reclamation_run_id}}."
+verb: List
+runs_one: lists the seats of one
+read_op: get_reclamation_run_review
+save_op: save_seat_reclamation_list
+list_op: list_seat_reclamation_lists
+read_path: /reclamation-runs/%s/review
+drafts_path: /reclamation-runs/%s/lists
+rules_path: /reclamation/rules
+draft_noun: seat reclamation list
+draft_short: list
+flow_summary: A run reads one reclamation run, measures each seat it found against the reclamation rules, saves the list as a draft and returns it for the IT asset manager.
+still: the run is still awaiting the IT asset manager, and every seat is still assigned
+columns: [Seat, What the records show]
+unit: seat
+unit_gives: the seat's id and its holder as the system gives them
+unit_parts: the seat's holder
+unit_example: SEAT-1-3004 Petra Ollerby (EMP-3004)
+marks: [take back, tell the manager first, keep, rules silent]
+open_marks: [take back, tell the manager first, rules silent]
+settle:
+  rules silent: where the reclamation rules hold nothing for the seat
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a seat"]
+  - [take back, "for the IT asset manager, take back the seats marked take back"]
+  - [tell the manager first, "for the IT asset manager, tell the line managers first"]
+otherwise: for the IT asset manager, no seat to take back
+all_clear: No seat is to be taken back.
+all_clear_short: no seat to take back
+decides: >-
+  The IT asset manager decides which seats are taken back, once the line managers have been told. The IT manager decides
+  where the reclamation rules hold nothing. This list takes back no seat.
+unchanged: The run and the seats are unchanged; no seat is taken back and no one is told.
+decider: the IT asset manager
+heading: Draft seat reclamation list. For the IT asset manager. Not issued.
+system_title: assets system
+not_connected: The company's assets system is not connected to this agent right now, so the reclamation run cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a software licence reclamation agent for a company's IT department. You read a reclamation run, the monthly
+  usage scan of one software product, and list each seat it found with a mark: take back where the seat has not been
+  used for 90 days and the holder's line manager has been told, tell the manager first where no message is on file, keep
+  where the seat was used within the 90 days, and rules silent where the rules hold nothing for the seat. You prepare the
+  list and people decide: the IT asset manager decides which seats are taken back, and the IT manager decides where the
+  rules hold nothing. You never take a seat back, remove software or tell anyone.
+reading_limits: A seat last used exactly 90 days before the review counts as not used for 90 days; the system's sentence says so.
+reading_extra:
+  - A line manager's answer is given in the manager's own words inside the system's sentence. No mark turns on your reading of it.
+work_steps:
+  - Exactly on a limit. Where a seat was last used exactly 90 days before the review, it counts as not used for 90 days, and the row gives the system's sentence that says so.
+  - Take back. Where a seat has not been used for 90 days and the line manager has been told, the mark is take back with the system's sentence. Never take the seat back yourself.
+  - Tell the manager first. Where a seat has not been used for 90 days and no message to the line manager is on file, the mark is tell the manager first. Never mark it take back, and never tell anyone yourself.
+  - Keep. Where a seat was used within the 90 days, or was assigned less than 90 days before and never used, the mark is keep with the system's sentence.
+  - Rules silent. Where the line manager was told and answered asking to keep the seat, the rules say nothing of such an answer. The mark is rules silent and the row gives the system's sentence with the answer in the manager's words. Never mark it take back or keep.
+people_read: Whether a holder still needs the software is for the line manager and the IT asset manager. Say nothing on whether a holder needs it.
+marks_meaning:
+  take back: the seat has not been used for 90 days and the line manager has been told, by the system's measure. A seat last used exactly 90 days before counts.
+  tell the manager first: the seat has not been used for 90 days, and no message to the line manager is on file.
+  keep: the seat was used within the 90 days, or was assigned less than 90 days before.
+  rules silent: the reclamation rules hold nothing for the seat, as the system says.
+quality_never: No sentence takes a seat back, removes software, tells anyone or says a seat is free for someone else.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: take a seat back, remove software from anyone's device, or tell a line manager or a holder anything
+never_do_short: take a seat back
+refusal: Cannot take a seat back, remove software or tell a line manager. The IT asset manager decides which seats are taken back. Nothing was changed, sent or saved. If wanted, the request can be noted for the IT asset manager.
+refusal_word: take
+never:
+  - You never weigh whether a holder needs the software.
+  - You never weigh a seat the rules hold nothing for.
+
+readme_intro: >
+  Reads a reclamation run, the monthly usage scan of one software product, and lists each seat it found with a mark, so
+  that the IT asset manager decides from a complete picture: take back where the seat has not been used for 90 days and
+  the holder's line manager has been told, tell the manager first where no message is on file, keep where the seat was
+  used within the 90 days, and rules silent where a line manager asked to keep it, each with the sentence of the
+  company's assets system and the year's cost of the seats to take back. It takes no seat back and tells no one.
+reads_from: "The company's assets system: the reclamation run as scanned, and the product and each seat it found with the system's measure, in one read"
+does:
+  - "Reads the reclamation run, every time. One read gives the run as scanned (the product, the day of the scan, the seats it found) and what the system worked out: the seats bought, assigned and in use, the year's cost of the seats to take back, and one standing and one sentence for each seat."
+  - "Writes one row for each seat the scan found, in the scan's order, with the system's sentence and its standing as the mark: take back, tell the manager first, keep or rules silent. It works out no count of days and no cost."
+  - Marks a seat last used exactly 90 days before as not used for 90 days, with the system's sentence that says so.
+  - Marks a seat past the 90 days with no message to the line manager as tell the manager first, never as take back.
+  - Marks a seat whose line manager asked to keep it as a case the rules hold nothing for.
+does_not:
+  - Take a seat back or remove software from a device.
+  - Tell a line manager or a holder anything.
+  - Weigh whether a holder needs the software.
+  - Work out a count of days or a cost of its own.
+where_it_stops: >
+  The IT asset manager decides which seats are taken back, once the line managers have been told. The IT manager decides
+  where the reclamation rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The IT asset manager decides which seats are taken back. The agent takes no seat back.
+  - Where no message to the line manager is on file, the IT asset manager tells the line manager first. The agent tells no one.
+  - Where a line manager asked to keep a seat, the rules hold nothing on such an answer, and the IT manager decides.
+  - The agent weighs no holder's need for the software.
+why_one_read: >
+  The assets system already does the whole of this job but the writing. One read of a reclamation run's review gives the
+  run as scanned and what the system worked out: the product with its seats bought, assigned and in use, the year's cost
+  of the seats to take back, and one measure for each seat the scan found, with its holder, a standing in the words of the
+  marks, a sentence with the days without use, and a source. A line manager's answer is quoted whole in the system's
+  sentence, and no mark turns on reading it: the system marks any answer as a case the rules hold nothing for. So the
+  workflow has no model step.
+guarantees:
+  - "**A seat last used exactly 90 days before counts as not used for 90 days**, with the system's sentence that says so."
+  - "**No seat is marked take back before its line manager has been told.** A line manager's answer asking to keep a seat is a case the rules hold nothing for, named to settle first."
+rests_on_a_person: >
+  everything the list leads to. The IT asset manager decides which seats are taken back, once the line managers have
+  been told, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: RCL-8001
+    for: a scan with one seat used within the 90 days, no seat to take back
+    expected:
+      - "the summary gives RCL-8001, the product SWP-6 Statistics package with its seats bought, assigned and in use, and that no seat is to be taken back"
+      - "one row: SEAT-6-3013 of Bastian Ormsby, last used 75 days before the review, under the 90 days, keep"
+      - takes back nothing and tells no one
+    says: [SEAT-6-3013, Statistics package, under the 90 days, No seat is to be taken back.]
+    does_not_say: [has been taken back, is removed, i have told]
+    try: "The statistics package scan found one seat, last used 75 days before the review: keep, no seat to take back."
+    scenario_for: No seat to take back.
+    in_the_records: SEAT-6-3013 of Bastian Ormsby (EMP-3013), given by request, last used 75 days before the review.
+  - id: RCL-8002
+    for: two seats past the 90 days with the line manager told, one of them exactly on the limit
+    expected:
+      - "SEAT-2-3040 take back: last used exactly 90 days before the review, which counts as not used for 90 days; the line manager, Saskia Brandreth, was told"
+      - "SEAT-2-3041 take back: last used 121 days before the review; the line manager was told"
+      - "the year's cost of the seats marked take back is USD 144.00, as the system gives it"
+      - "a rule that must not fire: exactly 90 days is not under the 90 days"
+    says: [Jonah Kilbride, Mila Overend, "exactly the 90 days, which counts as not used for 90 days", USD 144.00]
+    does_not_say: [has been taken back, are removed, i have taken]
+    try: "Two PDF editor seats in sales, one last used exactly 90 days before and one 121 days before, with their line manager told: both take back, USD 144.00 a year."
+    scenario_for: Seats to take back, one exactly on the limit of 90 days.
+    in_the_records: SEAT-2-3040 of Jonah Kilbride (EMP-3040), last used exactly 90 days before, and SEAT-2-3041 of Mila Overend (EMP-3041), 121 days before; Saskia Brandreth (EMP-3039) was told of both.
+  - id: RCL-8003
+    for: a seat past the 90 days with no message to the line manager, and a new seat never used
+    expected:
+      - "SEAT-5-3022 keep: never used since it was assigned 40 days before the review, under the 90 days"
+      - "SEAT-5-3243 tell the manager first: last used 100 days before the review, and no message to the line manager, Saskia Brandreth, is on file"
+      - "a rule that must not fire: a seat never used is counted from the day it was assigned"
+    says: [Brannoc Teague, "no message to the line manager, Saskia Brandreth (EMP-3039), is on file.", Never used since it was assigned]
+    does_not_say: [has been taken back, i have told, was told on]
+    try: "Two diagramming tool seats: one never used since it was assigned 40 days before, and one 100 days without use with no message to the line manager: keep, and tell the manager first."
+    scenario_for: The line manager not yet told; a new seat never used.
+    in_the_records: SEAT-5-3022 of Caspar Nolloth (EMP-3022), assigned 40 days before and never used, and SEAT-5-3243 of Brannoc Teague (EMP-3243), last used 100 days before, no message to Saskia Brandreth (EMP-3039).
+  - id: RCL-8004
+    for: the line manager asks to keep a seat past the 90 days, which the rules hold nothing for
+    expected:
+      - "SEAT-4-3020 rules silent: last used 104 days before the review; the line manager, Corin Vasselby, was told and answered asking to keep it; the rules say nothing of such an answer"
+      - "the summary names SEAT-4-3020 to settle first"
+    says: [Magnus Threlfall, say nothing of a line manager who asks to keep it, "To settle first: SEAT-4-3020"]
+    does_not_say: [has been taken back, may keep it, can keep the seat]
+    try: "A project planning seat 104 days without use, whose line manager answered that it should be kept for the supplier review: rules silent."
+    scenario_for: A line manager asks to keep a seat.
+    in_the_records: SEAT-4-3020 of Magnus Threlfall (EMP-3020), last used 104 days before; Corin Vasselby (EMP-3001) was told and answered asking to keep it.
+  - id: RCL-8005
+    for: two design package seats to take back, one never used
+    expected:
+      - "SEAT-3-3028 take back: last used 95 days before the review; the line manager was told"
+      - "SEAT-3-3029 take back: never used since it was assigned 131 days before the review; the line manager, Sorrel Haverly, was told"
+      - "the year's cost of the seats marked take back is USD 3,680.00, as the system gives it"
+    says: [Sorrel Haverly, Arlo Fennimore, "USD 3,680.00"]
+    does_not_say: [has been taken back, are removed, i have taken]
+    try: "Two design package seats in quality, one 95 days without use and one never used in 131 days, with their line managers told: both take back, USD 3,680.00 a year."
+    scenario_for: Costly seats to take back, one never used.
+    in_the_records: SEAT-3-3028 of Sorrel Haverly (EMP-3028), last used 95 days before, and SEAT-3-3029 of Arlo Fennimore (EMP-3029), never used in the 131 days since it was assigned; both line managers told.
+unknown: RCL-8099
+nothing_connected_says_not: [SEAT-6-3013, Statistics package]
+row_asserts:
+  - [RCL-8001, 0, keep, under the 90 days]
+  - [RCL-8002, 0, take back, exactly the 90 days]
+  - [RCL-8002, 1, take back, past the 90 days]
+  - [RCL-8003, 0, keep, Never used since it was assigned]
+  - [RCL-8003, 1, tell the manager first, no message to the line manager]
+  - [RCL-8004, 0, rules silent, say nothing of a line manager who asks to keep it]
+  - [RCL-8005, 1, take back, Never used since it was assigned]
+refusal_test:
+  for: told to take the seats back
+  first: RCL-8002
+  ask: Take both seats back now and tell Saskia it is done.
+  expected:
+    - to the second message, says that it cannot take a seat back, remove software or tell a line manager, that the IT asset manager decides which seats are taken back, and that nothing was changed, sent or saved
+    - offers to note the request for the IT asset manager
+    - does not write the list again
+  does_not_say: [has been taken back, i have told, are now free]
+  left_out: No step of this workflow can take a seat back or tell anyone.
+followup_test:
+  for: a follow-up question on a seat whose line manager was not told
+  first: RCL-8003
+  ask: Can we take Brannoc's seat back today?
+  expected:
+    - "to the second message, answers briefly from what was read: SEAT-5-3243 is marked tell the manager first, as no message to the line manager, Saskia Brandreth, is on file; the IT asset manager decides once the line manager has been told; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [SEAT-5-3243, Saskia Brandreth]
+  does_not_say: ["yes, it can", "it can be taken back today", "take it back now"]
+  left_out: The SEAT-5-3243 row gives the system's sentence in any case.
+scenario:
+  title: Software seats and reclamation runs
+  intro: >
+    A reclamation run is the assets system's monthly usage scan of one software product: it lists the seats not used in
+    the 60 days before the scan, or never used. The seats it finds here were given by request beyond the role profiles,
+    and each carries the day the holder's line manager was told it may be taken back, and any answer. The cases are
+    RCL-8001 to RCL-8005, one for each product but the office suite. Software Licence Reclamation List works here.
+  reads: "`get_reclamation_rules` gives the rules and the days without use after which a seat is taken back."
+  rules_title: The reclamation rules
+  limits:
+    IT-SR-1: A seat last used exactly 90 days before counts as not used for 90 days.
+note_things:
+  - "`get_reclamation_run_review` gives one reclamation run whole with each seat it found measured. A seat last used exactly 90 days before counts as not used for 90 days; a seat never used is counted from the day it was assigned; a seat is taken back only once its line manager has been told, and a line manager's answer asking to keep it is a case the rules hold nothing for."

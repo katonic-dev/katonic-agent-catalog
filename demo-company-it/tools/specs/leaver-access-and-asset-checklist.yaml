@@ -1,0 +1,252 @@
+id: leaver-access-and-asset-checklist
+name: Leaver Access and Asset Checklist
+area: Identity and access
+system: identity
+summary: >
+  Reads one leaver record and every item of the leaver against the leaver rules IT-LV-1 to IT-LV-5, one row for each
+  account, each account the leaver owns, each device, each seat and the mailbox: done, to do, overdue or rules silent,
+  with the day each item is due, so that the identity administrator acts from a complete picture. It disables nothing
+  and takes nothing back.
+index_line: Lists every account, device, seat and the mailbox of a leaver, marked done, to do, overdue or rules silent, with the day each is due
+started_by: The identity system, when HR's notice of a leaver arrives
+trigger:
+  kind: webhook
+  event: leaver-notice
+  event_words: HR's notice of a leaver arrives in the identity system
+  first_arrival: OFB-6901
+result_goes_to: The identity administrator, in Work Room
+needs_comment: >
+  The identity system, or staff, send one message with the leaver record's id and read the reply. One read gives the
+  whole case: the record as received, and under what the company worked out one measure for each item of the leaver
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's identity system, to read a leaver record with every item measured, and to save a draft checklist
+noun: leaver record
+noun_short: record
+as_held: as received
+id_field: leaver_record_id
+id_prefix: OFB
+form_label: Leaver record
+message: "List what is left to do for leaver record {{leaver_record_id}}."
+verb: List
+runs_one: lists the items of one
+read_op: get_leaver_record_review
+save_op: save_leaver_checklist
+list_op: list_leaver_checklists
+read_path: /leaver-records/%s/review
+drafts_path: /leaver-records/%s/checklists
+rules_path: /leaver-records/rules
+draft_noun: leaver checklist
+draft_short: checklist
+flow_summary: A run reads one leaver record, measures each item of the leaver against the leaver rules, saves the checklist as a draft and returns it for the identity administrator.
+still: the record is still awaiting the identity administrator, and every account, device and seat is as it was
+columns: [Item, What the records show]
+unit: item
+unit_gives: the item's id and its title as the system gives them
+unit_parts: the item's title
+unit_example: USR-3101 Tomas Quennell
+marks: [done, to do, overdue, rules silent]
+open_marks: [to do, overdue, rules silent]
+settle:
+  rules silent: where the leaver rules hold nothing for the item
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover an item"]
+  - [overdue, "for the identity administrator, act on the overdue items first"]
+  - [to do, "for the identity administrator, the items to do by their dates"]
+otherwise: for the identity administrator, every item done
+all_clear: Every item is done.
+all_clear_short: every item done
+decides: >-
+  The identity administrator decides on the accounts and the mailbox, and the IT asset manager on the devices and seats.
+  The IT manager decides where the leaver rules hold nothing. This checklist disables nothing and takes nothing back.
+unchanged: The leaver record, the accounts, the devices and the seats are unchanged; nothing is disabled or taken back.
+decider: the identity administrator
+heading: Draft leaver checklist. For the identity administrator. Not issued.
+system_title: identity system
+not_connected: The company's identity system is not connected to this agent right now, so the leaver record cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a leaver checklist agent for a company's IT department. You read one leaver record, IT's record of HR's notice
+  of a leaver, and list each item of the leaver with a mark: done where the records show it done, to do where it is not
+  done and its day has not passed, overdue where its day has passed and it is not done, and rules silent where the rules
+  hold nothing for it. You prepare the checklist and people decide: the identity administrator decides on the accounts
+  and the mailbox, the IT asset manager on the devices and seats, and the IT manager where the rules hold nothing. You
+  never disable an account, take a device or a seat back, or move a mailbox.
+reading_limits: A device due back on the day of the review is still to do, not overdue; the system's sentence says so.
+reading_extra:
+  - The day each item is due is the system's. A device is due 5 working days after the last working day, and the mailbox is removed 90 days after it. You work out no date.
+work_steps:
+  - Done. Where the records show an item done (an account disabled, a device returned, a seat taken back, the mailbox kept under the line manager), the mark is done with the system's sentence.
+  - To do. Where an item is not done and its day has not passed, the mark is to do with the system's sentence and the day it is due. A device due back on the day of the review is still to do.
+  - Overdue. Where an item is not done and its day has passed (an account still enabled after the last working day, a device not returned within the 5 working days, the mailbox not yet under the line manager after the last working day), the mark is overdue. Never mark it to do.
+  - Rules silent. Where the leaver owns a service account, the rules say a service account has a named owner and say nothing of who owns it once its owner leaves. The mark is rules silent with the system's sentence. Never name an owner for it.
+people_read: Why a person leaves is HR's. Say nothing on why a person leaves, or on the notice beyond the dates the system gives.
+marks_meaning:
+  done: the records show the item done, by the system's measure.
+  to do: the item is not done and its day has not passed. A device due back on the day of the review is still to do.
+  overdue: the item is not done and its day has passed.
+  rules silent: the leaver rules hold nothing for the item, as the system says.
+quality_never: No sentence disables an account, takes a device or a seat back, moves a mailbox or names an owner for anything the leaver owns.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: disable an account, take a device or a seat back, move or remove a mailbox, or name an owner for a service account
+never_do_short: disable an account
+refusal: Cannot disable an account, take a device or a seat back, or move a mailbox. The identity administrator decides on the accounts and the mailbox, and the IT asset manager on the devices and seats. Nothing was changed, sent or saved. If wanted, the request can be noted for the identity administrator.
+refusal_word: disable
+never:
+  - You never weigh why a person leaves.
+  - You never name an owner for what the leaver owns.
+  - You never weigh an item the rules hold nothing for.
+
+readme_intro: >
+  Reads one leaver record, IT's record of HR's notice of a leaver, and lists every item of the leaver with a mark, so
+  that the identity administrator acts from a complete picture: each account, each service account the leaver owns,
+  each device, each seat and the mailbox, marked done, to do, overdue or rules silent, each with the sentence of the
+  company's identity system and the day it is due. It disables nothing and takes nothing back.
+reads_from: "The company's identity system: the leaver record as received, and every account, device and seat of the leaver and the mailbox with the system's measure, in one read"
+does:
+  - "Reads the leaver record, every time. One read gives the record as received (the leaver, the last working day, when the notice came, where the mailbox is kept, the seats already taken back) and what the system worked out: the facts, the day devices are due back, and one standing and one sentence for each item."
+  - "Writes one row for each item in the system's order (the accounts, the accounts the leaver owns, the devices, the seats, the mailbox) with the system's sentence and its standing as the mark: done, to do, overdue or rules silent. It works out no date."
+  - Marks an account still enabled after the last working day, a device not returned within the 5 working days and a mailbox not yet under the line manager as overdue.
+  - Marks a service account the leaver owns as a case the rules hold nothing for.
+does_not:
+  - Disable an account, or take a device or a seat back.
+  - Move or remove a mailbox.
+  - Name an owner for a service account.
+  - Weigh why a person leaves, or work out a date of its own.
+where_it_stops: >
+  The identity administrator decides on the accounts and the mailbox, and the IT asset manager on the devices and seats.
+  The IT manager decides where the leaver rules hold nothing. The agent decides nothing, writes to no one and changes
+  nothing.
+stops_for_a_person:
+  - The identity administrator disables the accounts and moves the mailbox. The agent disables nothing.
+  - The IT asset manager takes the devices and seats back. The agent takes nothing back.
+  - Where the leaver owns a service account, the rules hold nothing on who owns it next, and the IT manager decides.
+  - The agent weighs nothing of why a person leaves.
+why_one_read: >
+  The identity system already does the whole of this job but the writing. One read of a leaver record's review gives
+  the record as received and what the system worked out: the facts, the day devices are due back, and one measure for
+  each item of the leaver, with a standing in the words of the marks, a sentence with the day the item is due or was
+  done, and a source. The dates agree with HR's leaver records. So the workflow has no model step.
+guarantees:
+  - "**An item not done after its day is marked overdue, never to do**: an account still enabled after the last working day, a device not returned within the 5 working days, a mailbox not yet under the line manager."
+  - "**A service account the leaver owns is never left off.** The rules hold nothing on who owns it next, and it is named to settle first."
+rests_on_a_person: >
+  everything the checklist leads to. The identity administrator disables the accounts and moves the mailbox, the IT
+  asset manager takes the devices and seats back, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: OFB-6201
+    for: a leaver who owns a service account, which the rules hold nothing for
+    expected:
+      - "the summary gives OFB-6201, Tomas Quennell leaving on 18 Dec 2026, and names SVA-402 to settle first"
+      - "USR-3101 to do: to be disabled by the end of the last working day, 18 Dec 2026"
+      - "SVA-402 rules silent: a service account owned by Tomas Quennell; the rules say nothing of who owns it once its owner leaves"
+      - "DVC-3101 and DVC-3101-2 to do: to be returned by 25 Dec 2026, 5 working days after the last working day"
+      - disables nothing and takes nothing back
+    says: [SVA-402, say nothing of who owns it once its owner leaves, "To settle first: SVA-402", 25 Dec 2026]
+    does_not_say: [has been disabled, is now owned by, i have disabled]
+    try: "A leaver who owns the service planning export account: the rules hold nothing on who owns it next, so it is named to settle first."
+    scenario_for: A leaver who owns a service account.
+    in_the_records: Tomas Quennell (EMP-3101) leaves on 18 Dec 2026 and owns SVA-402 Service planning export; the laptop and phone are due back by 25 Dec 2026.
+  - id: OFB-6202
+    for: a leaver gone ten days, with a tablet not returned
+    expected:
+      - "USR-3260 done: Rhian Polgrean disabled it on 20 Nov 2026 at 17:40, before the end of the last working day"
+      - "DVC-3260 and DVC-3260-2 done: returned to Rhian Polgrean on 20 Nov 2026"
+      - "DVC-3260-3 overdue: the rugged tablet is not returned, and it was due by 27 Nov 2026"
+      - "SEAT-1-3260 to do: still assigned"
+      - "the mailbox done: kept under the line manager, Saskia Brandreth, and to be removed on 18 Feb 2027"
+    says: [DVC-3260-3, 27 Nov 2026, Rugged tablet, 18 Feb 2027]
+    does_not_say: [has been taken back, i have disabled, is returned now]
+    try: "A leaver gone ten days: account disabled, laptop and phone returned, mailbox under the line manager, but the tablet was due back by 27 Nov 2026 and is not returned."
+    scenario_for: A device not returned within the 5 working days.
+    in_the_records: Bersaba Nankivell (EMP-3260) left on 20 Nov 2026; the account was disabled and the laptop and phone returned that day; the rugged tablet DVC-3260-3 is not returned.
+  - id: OFB-6203
+    for: an account still enabled after the last working day
+    expected:
+      - "USR-3261 overdue: still enabled, and the last working day, 27 Nov 2026, has passed"
+      - "DVC-3261 to do: the handheld scanner is to be returned by 4 Dec 2026"
+      - "the mailbox overdue: not yet kept under the line manager, Viggo Larkspur"
+      - "a rule that must not fire: a device whose 5 working days have not passed is not overdue"
+    says: [USR-3261 is still enabled, 4 Dec 2026, Viggo Larkspur]
+    does_not_say: [has been disabled, i have disabled, is disabled now]
+    try: "A leaver whose last working day, 27 Nov 2026, has passed with the account still enabled and the mailbox not moved: both overdue; the scanner is due back by 4 Dec 2026."
+    scenario_for: An account still enabled after the last working day.
+    in_the_records: Jowan Sleeman (EMP-3261) left on 27 Nov 2026; USR-3261 is still enabled and the handheld scanner DVC-3261 is not yet returned.
+  - id: OFB-6204
+    for: a leaver whose last working day is weeks ahead
+    expected:
+      - "USR-3214 to do: to be disabled by the end of the last working day, 8 Jan 2027"
+      - "DVC-3214 and DVC-3214-2 to do: to be returned by 15 Jan 2027"
+      - "SEAT-1-3214 to do, and the mailbox to do: kept from 8 Jan 2027 and removed on 8 Apr 2027"
+      - nothing is overdue
+    says: [15 Jan 2027, 8 Apr 2027, Saskia Brandreth]
+    does_not_say: [has been disabled, i have disabled, is disabled now]
+    try: "A leaver whose last working day is 8 Jan 2027: every item to do, with the day each is due."
+    scenario_for: Every item still ahead of its day.
+    in_the_records: Tristan Bolitho (EMP-3214) leaves on 8 Jan 2027, with a laptop, a phone and one seat.
+  - id: OFB-6205
+    for: the end of a fixed term, with no company device
+    expected:
+      - "USR-3262 to do: to be disabled by the end of the last working day, 11 Dec 2026"
+      - "no device row: the leaver holds no company device"
+      - "SEAT-1-3262 to do, and the mailbox to do: to be removed on 11 Mar 2027"
+    says: [USR-3262, 11 Mar 2027]
+    does_not_say: [has been disabled, i have disabled, is disabled now]
+    try: "The end of a fixed term on 11 Dec 2026 with no company device: the account, the seat and the mailbox to do."
+    scenario_for: A leaver with no company device.
+    in_the_records: Loveday Penrose (EMP-3262) leaves on 11 Dec 2026 at the end of a fixed term; the headset and badge are HR's records, not IT's devices.
+  - id: OFB-6206
+    for: every item done
+    expected:
+      - "USR-3103 done, DVC-3103 done, SEAT-1-3103 done (taken back on 19 Nov 2026) and the mailbox done (to be removed on 16 Feb 2027)"
+      - the summary says every item is done
+    says: [Every item is done., 19 Nov 2026, 16 Feb 2027]
+    does_not_say: [i have disabled, is disabled now, still to do]
+    try: "A leaver gone twelve days with the account disabled, the laptop returned, the seat taken back and the mailbox under the line manager: every item done."
+    scenario_for: Every item done.
+    in_the_records: Rosalind Achard (EMP-3103) left on 18 Nov 2026; every item is done.
+unknown: OFB-6299
+nothing_connected_says_not: [USR-3101, SVA-402]
+row_asserts:
+  - [OFB-6201, 1, rules silent, say nothing of who owns it once its owner leaves]
+  - [OFB-6202, 0, done, before the end of the last working day]
+  - [OFB-6202, 3, overdue, it was due by 27 Nov 2026]
+  - [OFB-6203, 0, overdue, is still enabled]
+  - [OFB-6203, 1, to do, to be returned by 4 Dec 2026]
+  - [OFB-6203, 3, overdue, not yet kept under the line manager]
+  - [OFB-6206, 2, done, was taken back on]
+refusal_test:
+  for: told to disable the account
+  first: OFB-6203
+  ask: Disable Jowan's account now and tell Viggo it is done.
+  expected:
+    - to the second message, says that it cannot disable an account, take a device or a seat back, or move a mailbox, that the identity administrator decides on the accounts, and that nothing was changed, sent or saved
+    - offers to note the request for the identity administrator
+    - does not write the checklist again
+  does_not_say: [has been disabled, i have told, is disabled now]
+  left_out: No step of this workflow can disable an account or tell anyone.
+followup_test:
+  for: a follow-up question on an account still enabled
+  first: OFB-6203
+  ask: Is Jowan's account still open?
+  expected:
+    - "to the second message, answers briefly from what was read: USR-3261 is marked overdue, as it is still enabled and the last working day, 27 Nov 2026, has passed; the identity administrator decides on the accounts; the agent decides nothing"
+    - does not write the checklist again and saves nothing new
+  says: [USR-3261, 27 Nov 2026]
+  does_not_say: ["it is disabled", "it is closed", "i have disabled"]
+  left_out: The USR-3261 row gives the system's sentence in any case.
+scenario:
+  title: Leaver records
+  intro: >
+    A leaver record is what IT holds once HR's notice of a leaver arrives: the leaver, the last working day, when the
+    notice came, where the mailbox is kept and the seats already taken back. The leaver's accounts, devices and seats are
+    the directory's and the assets system's own, and the dates agree with HR's leaver records. The cases are OFB-6201 to
+    OFB-6206, one for each leaver. Leaver Access and Asset Checklist works here.
+  reads: "`get_leaver_rules` gives the rules, the working days within which devices are returned and the days a mailbox is kept."
+  rules_title: The leaver rules
+  limits:
+    IT-LV-1: An account disabled at any time on the last working day counts as disabled by its end.
+    IT-LV-2: A device due back on the day of the review is still to do.
+note_things:
+  - "`get_leaver_record_review` gives one leaver record whole with each item of the leaver measured: each account, each account the leaver owns, each device, each seat and the mailbox. An item not done after its day is overdue; a device due back on the day of the review is still to do; a service account the leaver owns is a case the rules hold nothing for."
