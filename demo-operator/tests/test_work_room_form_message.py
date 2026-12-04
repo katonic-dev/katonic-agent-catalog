@@ -37,3 +37,10 @@ def test_fraud_detection_reads_the_account_or_the_empty_field_of_the_work_room_f
     assert s.form_words(work_room(account_id="")) == s.form_words(json.dumps({"account_id": ""})) == ""
     assert s.find_account(work_room(account_id="ACC-1104")) == s.find_account(json.dumps({"account_id": "ACC-1104"}))
     assert s.find_account(work_room(account_id="")) == s.find_account(json.dumps({"account_id": ""}))
+
+
+def test_fraud_detection_reads_the_whole_list_when_the_work_room_form_leaves_the_field_out():
+    """A field left empty is not in what the Work Room sends: the message holds the Work Room's own fields alone."""
+    s = step("fraud-detection")
+    assert s.form_words(work_room()) == ""
+    assert s.find_account(work_room()) == s.find_account(json.dumps({"account_id": ""})) == s.WHOLE
