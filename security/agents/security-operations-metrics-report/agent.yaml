@@ -1,0 +1,44 @@
+id: security-operations-metrics-report
+name: Security Operations Metrics Report
+pack: security
+area: Awareness, reporting and policy
+summary: >
+  Reads one reporting period with the case log of the security operations
+  room, and drafts the operational report: the volume of cases, the
+  dispositions of the closed ones with their shares, the median time to
+  triage and to close against their targets, and the backlog with every case
+  older than 7 days named. A median exactly at its target meets it. It
+  changes no case and no target.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when a reporting period is closed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Security monitoring, or staff, send one message with the period's id and read the reply. One read gives the whole
+# case: the period as held, and under what the company worked out one measure for each metric with a standing and a
+# sentence. So code writes every row and works out every figure.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read a reporting period with each operational metric worked out, and to save a draft metrics report
+    operations:
+      - get_period_metrics
+      - save_metrics_report
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - The reason for a missed target is given by the security operations lead, not by the agent.
+  - The report is sent by the security operations lead.
+
+# Saving a metrics report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_metrics_report, waits_for_approval: false}
