@@ -1,7 +1,7 @@
 """Data Subject Request, the workflow's Code steps as one plain Python file.
 
 The same functions are pasted into the four Code steps (code-step-N-*.py.txt). This file runs on a laptop and is held to the
-invented operator by demo-operator/tests/test_workflow_steps_data_subject_request.py. Standard library only.
+simulated operator by demo-operator/tests/test_workflow_steps_data_subject_request.py. Standard library only.
 
 Step 2 takes the request's id from the message. Step 6 checks the three reads (the request with where the customer's records
 are, the privacy procedure and the data map) and builds the question for the model: what the request's own text asks for,

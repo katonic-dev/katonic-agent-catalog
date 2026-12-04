@@ -12,7 +12,7 @@ summary: A run drafts the response to one tender from the approved answers and c
 trigger:
   kind: call
   also_by_hand: true         # the bid manager starts it from Work Room, Automations with the form
-  called_by: The system that registers a tender, with the tender's id. No such system is part of the invented operator, so on a cluster the call is made by hand against the workflow's API address
+  called_by: The system that registers a tender, with the tender's id. No such system is part of the simulated operator, so on a cluster the call is made by hand against the workflow's API address
   event: null
   schedule: null
 form:

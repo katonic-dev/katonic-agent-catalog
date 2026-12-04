@@ -1,7 +1,7 @@
 """Settlement Reconciliation, the fixed steps as plain Python: the logic of the four Code steps of workflow/README.md.
 
 Standard library only. Each Code step of the workflow holds the functions it needs from this file, unchanged, and a test next to
-the invented operator (demo-operator/tests/test_workflow_steps_settlement_reconciliation.py) holds each code-step text to this
+the simulated operator (demo-operator/tests/test_workflow_steps_settlement_reconciliation.py) holds each code-step text to this
 file and plays the model's part with right and wrong answers.
 
 The wholesale system does every sum and every match: the read of the statement, and the measure of each row against the

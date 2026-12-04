@@ -226,7 +226,7 @@ class DisputeOutcome(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The billing system of the invented operator. It holds bills with their lines, the usage records and the purchase records "
+        "The billing system of the simulated operator. It holds bills with their lines, the usage records and the purchase records "
         "behind the lines, seven tariffs with numbered terms, nine rating rules with their dates, the eight adjustment rules, "
         "disputed charges, and the runs that set rated usage beside billed amounts after a bill cycle closes. It does every sum: "
         "the total of a bill, the difference from the previous bill line by line, a monthly charge for part of a period, the age "

@@ -1,7 +1,7 @@
 """Regulatory Monitoring, the workflow's Code steps as one plain Python file.
 
 The same functions are pasted into the four Code steps (code-step-N-*.py.txt). This file runs on a laptop and is held to the
-invented operator by demo-operator/tests/test_workflow_steps_regulatory_monitoring.py. Standard library only.
+simulated operator by demo-operator/tests/test_workflow_steps_regulatory_monitoring.py. Standard library only.
 
 Step 2 reads the message: the date of the last run, or one publication's id. Step 5 checks the two reads (the publications
 and the obligations register) and builds the question for the model: each publication that is not already noted, with its

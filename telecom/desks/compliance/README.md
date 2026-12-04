@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a telecom operator's compliance team. Two kinds of case sit in one queue, by the date each is due. A return owed to the regulator is prepared item by item of its format, with every figure the compliance system worked out, for the compliance officer. A data subject request is set against the privacy procedure and the data map, with what is in scope, what concerns other people and what is kept by law, for the privacy officer. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (an invented operator), its regulator the Meridia Communications Authority, the Meridia Data Protection Office, its returns, its customers and their requests are invented. Nothing here is a real person, a real return or a real decision, and nothing is sent to any regulator or any person.
+Larkstone Telecom (a simulated operator), its regulator the Meridia Communications Authority, the Meridia Data Protection Office, its returns, its customers and their requests are invented. Nothing here is a real person, a real return or a real decision, and nothing is sent to any regulator or any person.
 
 ## The two kinds of case
 
@@ -137,7 +137,7 @@ The kind of a case is the value of its "Kind of work" field: `Return` or `Data s
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the id with its colon. Each is the reply the workflow of Regulatory Return Preparation or of Data Subject Request writes when its `step.py` is run on a laptop against the invented operator at the operator date 28 November 2026, with the model's part played by the right answer of the compliance section of the operator's scenario list. So every id, figure, date and sentence of the system in them is what the operator returns. Each full reply says on its Saved line that it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the id with its colon. Each is the reply the workflow of Regulatory Return Preparation or of Data Subject Request writes when its `step.py` is run on a laptop against the simulated operator at the operator date 28 November 2026, with the model's part played by the right answer of the compliance section of the operator's scenario list. So every id, figure, date and sentence of the system in them is what the operator returns. Each full reply says on its Saved line that it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/telecom/desks/compliance/desk.config.json node demo/fake-platform.js

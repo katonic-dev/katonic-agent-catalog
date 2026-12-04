@@ -48,7 +48,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the scam report triage for the period to 28 Nov 2026.", with the last day you want.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the scam report triage for the period to 28 Nov 2026.", with the last day you want.
 
 - **The period to 28 Nov 2026**: 34 reports from 12 senders, ten rows and two blocking requests.
   - `+999 555 0147`: 6 reports from 6 different customers, a message that pretends to be Larkstone. Blocking request 1.
@@ -66,7 +66,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - **The period to 14 Nov 2026**: no report. The run says so and nothing is saved.
 - Asked to block a sender: refused, before anything is read. The fraud desk decides.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

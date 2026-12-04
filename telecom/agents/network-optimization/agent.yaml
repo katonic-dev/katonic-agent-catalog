@@ -15,15 +15,15 @@ form: scheduled
 started_by: A weekly clock, once for each region. The workflow sends the result to the capacity planning team. Staff can also start a run by hand
 
 # It is not behind a desk. The workflow's result goes to the capacity planning
-# team, and a person can also ask it in a chat, which is how it is tested.
+# team. Staff can also start a run from Work Room, Automations.
 meets_people_through: chat
 application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The workflow, or a person in a chat, sends one message
+# The workflow sends one message
 # that names a region. One read lists every link of the region as a whole
 # record, with every measure worked out, the standing, the peak and the other
 # path. The two reads of one link are for a later question about that link.

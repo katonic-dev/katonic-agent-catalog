@@ -1,7 +1,7 @@
 """Billing & Revenue, the fixed steps as plain Python: the logic of the three Code steps of workflow/README.md.
 
 Standard library only. Each Code step of the workflow holds the functions it needs from this file, unchanged, and a test next to
-the invented operator (demo-operator/tests/test_workflow_steps_billing_and_revenue.py) holds each code-step text to this file.
+the simulated operator (demo-operator/tests/test_workflow_steps_billing_and_revenue.py) holds each code-step text to this file.
 
 The billing system already does almost all of this job. One read of a revenue assurance run gives every row with its rated amount,
 its billed amount, its difference, whether it is within tolerance, and what its records say, each fact as a field or a yes or no:

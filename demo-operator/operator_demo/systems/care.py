@@ -318,7 +318,7 @@ class CallBackRequest(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The care system of the invented operator. It holds the complaints log, the complaints code as nine numbered clauses "
+        "The care system of the simulated operator. It holds the complaints log, the complaints code as nine numbered clauses "
         "CC-1 to CC-9 with the four public holidays of Meridia, the draft responses saved for the complaints officer, and the "
         "requests that a member of the care team rings a customer. The system counts every date the code sets: the last day to "
         "acknowledge in working days, the last day for the final response, and the first day the customer may go to the "
@@ -614,7 +614,7 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "change", "complaint_id": c["id"], "status": c["status"],
                 "final_response_given": c["final_response_given"], "sent": c["responses_sent"][-1],
                 "message": (f"The response of draft version {version} is recorded as the final response on {c['id']}, sent by "
-                            f"{body.sent_by.strip()} on {long_date(today())}. No letter and no email left the invented operator.")}
+                            f"{body.sent_by.strip()} on {long_date(today())}. No letter and no email left the simulated operator.")}
 
     @reg(app, "post", "/complaints/{complaint_id}/remedies", "record_complaint_remedy",
          "Record what a complaints officer decided to give on a complaint (change)",

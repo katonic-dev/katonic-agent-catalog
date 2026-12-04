@@ -15,7 +15,7 @@
 states:
   nothing_connected: The agent as built, with no change system tools attached.
   operator_connected: >
-    The change system of the invented operator connected and its three tools
+    The change system of the simulated operator connected and its three tools
     attached. The operator started with OPERATOR_TODAY=2026-11-28.
 
 tests:

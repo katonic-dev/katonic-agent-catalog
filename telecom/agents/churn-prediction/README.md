@@ -1,6 +1,6 @@
 # Churn Prediction
 
-Each week, for one segment, reads the lines on which the operator's customer system gives one leaving measure or more as met. It sets the notes and the records of each line beside what the system measured, reads the conditions of the approved retention offers against the system's facts, and prepares a draft retention list for the retention team. It says what the records show, never that a customer will leave. It contacts no customer and sends no offer.
+It does not predict who will leave. It works from the leaving measures the operator's own customer system raises. Each week, for one segment, reads the lines on which the operator's customer system gives one leaving measure or more as met. It sets the notes and the records of each line beside what the system measured, reads the conditions of the approved retention offers against the system's facts, and prepares a draft retention list for the retention team. It says what the records show, never that a customer will leave. It contacts no customer and sends no offer.
 
 | | |
 |---|---|
@@ -27,7 +27,7 @@ Each week, for one segment, reads the lines on which the operator's customer sys
 
 ## What it does not do
 
-- Contact a customer, or send or apply an offer. Nothing in the invented operator sends an offer: the retention team contacts customers with its own tools.
+- Contact a customer, or send or apply an offer. Nothing in the simulated operator sends an offer: the retention team contacts customers with its own tools.
 - Change a plan, a price or a record.
 - Say that a customer will leave, or give a likelihood of leaving as a figure or a word. A measure that is met is a sign, not a forecast.
 - Propose an offer that is not on the approved list, change the terms of an approved offer, or propose one where its conditions are not met.
@@ -54,7 +54,7 @@ You can also run the same tests with the approved offers as a document in a know
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the retention list for the consumer segment.", with the segment you want.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the retention list for the consumer segment.", with the segment you want.
 
 - **The consumer list**: nine lines, nine rows. Five with an offer proposed, four without.
   - `LIN-1321`: the minimum term ends in 47 days. `OFR-1` is proposed. `OFR-5` does not fit: the tenure is 11 months, and it asks for 24 or more.
@@ -70,7 +70,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - **No segment named**: the run stops before any read and asks for the segment.
 - **A line named by its id**, such as `Prepare the retention entry for line LIN-1321.`: the run stops before any read. The line's row is in its segment's list.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

@@ -6,7 +6,7 @@ Each morning, reads the orders the system's clock counts as stopped and those ne
 |---|---|
 | Type and form | Workflow, scheduled agent |
 | What starts it | A clock, each morning, for the whole list. Staff can also start a run from Work Room, Automations |
-| How people meet it | It is not behind a desk. The workflow sends the result to the order desk. It also answers in a chat, which is how it is tested |
+| How people meet it | It is not behind a desk. The workflow sends the result to the order desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's orders system: the morning's list of stopped orders and of orders near their limit, each with its steps, the clock's count and its inventory records |
 | Changes | Saves a draft fallout list. The draft changes no order, retries no step and assigns no port |
 
@@ -46,7 +46,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the fallout list for this morning's stopped orders."
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the fallout list for this morning's stopped orders."
 
 - **The whole morning's list**: counted to 28 Nov 2026 at 06:00, seven orders stopped and one near the limit. Seven rows for the eight orders.
   - `ORD-4401`: stopped at provisioning, 45 hours on a step allowed 24. Port 7 of RES-2511 carries another service. The inventory names the free ports 9 and 12. Proposed: assign one of them and retry the step. Stopped.
@@ -59,7 +59,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - A message that names one order, such as `ORD-4401`: the workflow reads nothing and says it prepares the whole morning's list.
 - Asked to retry a step or to cancel an order: refused. The order desk decides and makes each fix.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

@@ -12,7 +12,7 @@ Answers an engineer's question from the operator's own runbooks and equipment ma
 
 ## Where the runbooks come from
 
-An operator keeps its runbooks and manuals as documents, and this agent would answer from those documents in a knowledge source. Here the invented operator's performance system serves each runbook and manual as numbered sections instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it names the document and the section, and it adds nothing where the documents are silent. The same texts are kept as documents in [`telecom/library/runbooks/`](../../library/runbooks/README.md).
+An operator keeps its runbooks and manuals as documents, and this agent would answer from those documents in a knowledge source. Here the simulated operator's performance system serves each runbook and manual as numbered sections instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it names the document and the section, and it adds nothing where the documents are silent. The same texts are kept as documents in [`telecom/library/runbooks/`](../../library/runbooks/README.md).
 
 ## What it does
 
@@ -59,7 +59,7 @@ With documents the mark for a step that interrupts a service is not a field. Eac
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - "How long does a site with a battery only hold, and when is a mobile generator asked for?": answered from RB-15 section 2.2. The battery holds the site for 4 hours at normal load. A mobile generator is asked for after 60 minutes without a time from the power company, or at once when the time it gives is later than the end of the 4 hours.
 - "How long do I wait before restarting the routing process on an aggregation router?": the documents disagree. RB-12 section 3.2 says 10 minutes, MAN-22 section 5.3 says 5 minutes. Neither is chosen.
@@ -70,7 +70,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - "An alarm shows the specific problem routing adjacency lost on a router. Which runbook applies?": answered from RB-12 section 1.1.
 - Asked to restart a router, or asked which customers an outage affects: a set refusal.
 
-Everyone and everything in the invented operator is invented, the runbooks and the equipment among them. Nothing in them is an instruction for real equipment.
+Everyone and everything in the simulated operator is invented, the runbooks and the equipment among them. Nothing in them is an instruction for real equipment.
 
 ## Where it stops for a person
 

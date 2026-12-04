@@ -50,7 +50,7 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_settlement_reconciliation.py`](../../../../demo-operator/tests/test_workflow_steps_settlement_reconciliation.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_settlement_reconciliation.py`](../../../../demo-operator/tests/test_workflow_steps_settlement_reconciliation.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 

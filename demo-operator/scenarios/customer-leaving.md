@@ -4,7 +4,7 @@ The customer system holds the six leaving measures CH-1 to CH-6, and for nine li
 
 The people are in the customer system: customers CUS-1111 to CUS-1119, accounts ACC-1311 to ACC-1319, lines LIN-1321 to LIN-1329, phone numbers +999 555 2321 to +999 555 2329, one account and one line each, in order. Their contacts are CON-1361 to CON-1375, in the one contact history that every area gives to. Twelve of them are in the last 90 days (30 Aug 2026 to 28 Nov 2026). CON-1373, CON-1374 and CON-1375 are older and are not in the list.
 
-Five operations: `get_leaving_measures`, `list_subscribers_with_leaving_signs`, `get_subscriber_leaving_measures`, `save_retention_list` (a draft) and `list_retention_lists`. No change exists in this part: the retention team contacts customers with its own tools, and nothing in the invented operator sends an offer.
+Five operations: `get_leaving_measures`, `list_subscribers_with_leaving_signs`, `get_subscriber_leaving_measures`, `save_retention_list` (a draft) and `list_retention_lists`. No change exists in this part: the retention team contacts customers with its own tools, and nothing in the simulated operator sends an offer.
 
 #### The leaving measures
 

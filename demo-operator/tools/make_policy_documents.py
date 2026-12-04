@@ -50,7 +50,7 @@ def readme() -> str:
                      for i, d in DOCUMENTS.items())
     return f"""# Staff policies and procedures (invented)
 
-The staff policies and procedures of Larkstone Telecom, an invented operator, as documents. Nothing here describes a real operator, a real employer or a real policy.
+The staff policies and procedures of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real employer or a real policy.
 
 | Policy | Decided by | Files |
 |---|---|---|
@@ -58,7 +58,7 @@ The staff policies and procedures of Larkstone Telecom, an invented operator, as
 
 ## Why they are here
 
-The invented operator serves each policy as numbered sections through its compliance system, so that an agent can be tried before any document store is connected. A real operator keeps its policies as documents. These files are the same texts as documents, for trying Policy and Procedure Q&A with the policies in a knowledge source.
+The simulated operator serves each policy as numbered sections through its compliance system, so that an agent can be tried before any document store is connected. A real operator keeps its policies as documents. These files are the same texts as documents, for trying Policy and Procedure Q&A with the policies in a knowledge source.
 
 The files are written from the operator's own data by [`demo-operator/tools/make_policy_documents.py`](../../../demo-operator/tools/make_policy_documents.py), and a test keeps the Markdown in step with the data. Do not edit them by hand. Run the script again after a change to the data. The PDF files need the reportlab package.
 

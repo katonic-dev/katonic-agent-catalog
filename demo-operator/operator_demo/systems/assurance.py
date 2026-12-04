@@ -202,7 +202,7 @@ def _overlap(start_a: str, end_a: str | None, start_b: str, end_b: str) -> bool:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The assurance system of the invented operator. It holds the alarms the network raised, the trouble tickets, the outages, "
+        "The assurance system of the simulated operator. It holds the alarms the network raised, the trouble tickets, the outages, "
         "the incidents with the notes typed on the incident call, the alarm reference and the format of a post-incident review. "
         "It does the counting and the matching: where each alarm sits against the equipment asked about, the minutes between "
         "times, the changes carried out before a fault, what depends on the equipment, and the order of an incident's timeline. "

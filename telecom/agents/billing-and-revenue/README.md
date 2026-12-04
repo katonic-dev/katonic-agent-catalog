@@ -4,7 +4,7 @@ After a bill cycle closes, reads the run that sets what the rating gives beside 
 
 | | |
 |---|---|
-| Type and form | Workflow, scheduled agent |
+| Type and form | Workflow, event-triggered agent |
 | What starts it | A bill cycle closing: the comparison of that cycle starts the workflow. Staff can also start a run from Work Room, Automations |
 | How people meet it | An application: the Revenue assurance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's billing system: one revenue assurance run with every row and its records |
@@ -45,7 +45,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the revenue assurance findings for run RA-4301.", with the run you want.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the revenue assurance findings for run RA-4301.", with the run you want.
 
 - `RA-4301`: the cycle that closed on 20 Nov 2026. 13 rows, net difference USD -29.27. Eight groups:
   - rows 1, 2 and 3: international calls rated under RR-08, which ended on 31 Oct 2026. 3 rows, USD -6.20.
@@ -60,7 +60,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `RA-4303`: the business accounts' cycle that closed on 25 Nov 2026. The usage file of 24 Nov 2026 was not loaded. The four rows are grouped and every group is marked incomplete. Proposal: for the revenue assurance team, the comparison is incomplete.
 - `RA-4399`: the system holds no such run. The run stops at the read and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

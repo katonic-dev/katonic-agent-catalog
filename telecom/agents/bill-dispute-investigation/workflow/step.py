@@ -1,7 +1,7 @@
 """Bill Dispute Investigation, the fixed steps as plain Python: the logic of the four Code steps of workflow/README.md.
 
 Standard library only. Each Code step of the workflow holds the functions it needs from this file, unchanged, and a test next to
-the invented operator (demo-operator/tests/test_workflow_steps_bill_dispute_investigation.py) holds each code-step text to this
+the simulated operator (demo-operator/tests/test_workflow_steps_bill_dispute_investigation.py) holds each code-step text to this
 file and plays the model's part with right and wrong answers.
 
 The billing system does every sum and every count: the age of the charge, the amount against the limit, the usage check, the

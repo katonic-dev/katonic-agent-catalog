@@ -49,11 +49,11 @@ Notes on the code:
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A Code step's output is written `"$n_<step>.result"`.
 - Each of the two later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - `save_revenue_assurance_findings` takes the run's id in its path and the body's fields as its arguments. If the builder takes the body under one name instead, give it `{"run_id": "$<step 2>.result", "body": "$<step 4>.json"}`.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_billing_and_revenue.py`](../../../../demo-operator/tests/test_workflow_steps_billing_and_revenue.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_billing_and_revenue.py`](../../../../demo-operator/tests/test_workflow_steps_billing_and_revenue.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
-The agent's form is scheduled: a run follows each bill cycle. The cycle closes on a day of the month and its comparison is made some days later, so what starts the workflow is the arrival of the comparison, not a clock of its own. A workflow starts with a Request step that takes one message, so the arrival, or a member of staff in Work Room, Automations, sends one message that holds the run's id, for example `Prepare the revenue assurance findings for run RA-4301.` Step 2 takes the id by one pattern, `RA-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check once it is built: the operator raises the event `bill-cycle-closed` with `POST /admin/simulate/bill-cycle-closed`, and its new run's id fills the form's field.
+A run follows each bill cycle. The cycle closes on a day of the month and its comparison is made some days later, so what starts the workflow is the arrival of the comparison, not a clock of its own. A workflow starts with a Request step that takes one message, so the arrival, or a member of staff in Work Room, Automations, sends one message that holds the run's id, for example `Prepare the revenue assurance findings for run RA-4301.` Step 2 takes the id by one pattern, `RA-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check once it is built: the operator raises the event `bill-cycle-closed` with `POST /admin/simulate/bill-cycle-closed`, and its new run's id fills the form's field.
 
 ## The model's prompt
 
@@ -101,7 +101,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 
 ## What the test of the steps checks
 
-[`test_workflow_steps_billing_and_revenue.py`](../../../../demo-operator/tests/test_workflow_steps_billing_and_revenue.py) checks the steps locally against the invented operator at `OPERATOR_TODAY=2026-11-28`. No model is involved.
+[`test_workflow_steps_billing_and_revenue.py`](../../../../demo-operator/tests/test_workflow_steps_billing_and_revenue.py) checks the steps locally against the simulated operator at `OPERATOR_TODAY=2026-11-28`. No model is involved.
 
 - The three runs each give a body the operator saves as a draft, read back from its list of drafts saved in billing with no row in no group, and a reply that passes every check of the reply in that run's test in [`../tests.yaml`](../tests.yaml). Each group's cause cell, rows and mark are the ones the scenarios give, and each count and total in the table is the one the system added at the save. The run is the same after the save and no correction is recorded. A second run saves version 2 and says so.
 - `RA-4399` answers 404 with the system's words, and step 4 given that answer stops with the two sentences of the test, which pass its checks. Nothing is saved.
@@ -111,7 +111,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 - `step.py` imports the standard library only.
 - Each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, for each of the three runs, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or how the save's arguments must be given.
+These checks run the code alone. How a cluster's builder hands over the variables and the save's arguments shows only in a run on a cluster.
 
 ## What this workflow does not do
 

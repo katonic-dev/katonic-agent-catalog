@@ -14,23 +14,23 @@ type: workflow
 form: scheduled
 started_by: A clock, each morning, for the whole list. The workflow sends the result to the order desk. Staff can also start a run by hand
 
-# It is not behind a desk. The workflow's result goes to the order desk, and a
-# person can also ask it in a chat, which is how it is tested.
+# It is not behind a desk. The workflow's result goes to the order desk. Staff
+# can also start a run from Work Room, Automations.
 meets_people_through: chat
 application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The workflow, or a person in a chat, sends one message that asks for the
+# The workflow sends one message that asks for the
 # morning's list. One read gives every stopped order and every order near its
 # limit, each whole: its steps with their messages, the clock's count, what the
 # inventory holds for the service, the equipment and the port the order names,
 # and any porting request that names its number. So no order is read by itself
 # for the list, and the agent holds no read of the inventory and none of a
-# porting request. The read of one order is for one order asked for by its id
-# in a chat. The search of the orders is not held: no case needs it.
+# porting request. The read of one order is for one order asked for by its id.
+# The search of the orders is not held: no case needs it.
 needs:
   - id: orders-system
     kind: api

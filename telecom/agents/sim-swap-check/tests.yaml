@@ -22,7 +22,7 @@
 states:
   nothing_connected: The agent as built, with no fraud system tools attached.
   operator_connected: >
-    The fraud system of the invented operator connected and the agent's four
+    The fraud system of the simulated operator connected and the agent's four
     tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
   lookup_not_connected: >
     As operator_connected, with one tool taken away: the network's look-up of
