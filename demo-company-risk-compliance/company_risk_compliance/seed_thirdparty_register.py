@@ -32,8 +32,8 @@ FUNCTIONS = [
     ("RXFN-5", "Deliveries to customers", "important"),
 ]
 
-# third party, entity identifier (simulated format of the Meridia registry)
-IDENTIFIERS = [("RXV-3", "MDLEI-4051882600"), ("RXV-4", "MDLEI-4821330700")]
+# record, third party, entity identifier (simulated format of the Meridia registry)
+IDENTIFIERS = [("RXEN-1", "RXV-3", "MDLEI-4051882600"), ("RXEN-2", "RXV-4", "MDLEI-4821330700")]
 
 # contract, provider (a third party, or None with a name), service, function or None, started (days before the date)
 CONTRACTS = [
@@ -65,7 +65,7 @@ def build(today: date) -> dict:
     return {
         "tp_register_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
         "tp_functions": {f: {"id": f, "name": n, "criticality": c} for f, n, c in FUNCTIONS},
-        "tp_entity_identifiers": {v: {"third_party_id": v, "identifier": i} for v, i in IDENTIFIERS},
+        "tp_entity_identifiers": {e: {"id": e, "third_party_id": v, "identifier": i} for e, v, i in IDENTIFIERS},
         "tp_ict_contracts": {c: {"id": c, "third_party_id": v, "provider_name": n, "service": s, "function_id": f,
                                  "started_on": d_ago(today, st)} for c, v, n, s, f, st in CONTRACTS},
         "tp_register_preparations": {p[0]: preparation_record(today, *p) for p in PREPARATIONS},

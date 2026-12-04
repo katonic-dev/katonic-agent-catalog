@@ -45,7 +45,8 @@ def install(app, ctx: Ctx):
 
     def one(c: dict) -> dict:
         v = d()["tp_parties"].get(c["third_party_id"] or "")
-        ident = d()["tp_entity_identifiers"].get(c["third_party_id"] or "", {}).get("identifier")
+        ident = next((e["identifier"] for e in d()["tp_entity_identifiers"].values()
+                      if e["third_party_id"] == c["third_party_id"]), None)
         f = d()["tp_functions"].get(c["function_id"] or "")
         provider = f"{v['id']} {v['name']}" if v else c["provider_name"]
         row = (f"Draft row: {c['id']}, {c['service']}, from {provider}"
