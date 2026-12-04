@@ -1,0 +1,135 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Detection Rule Draft" in the monitoring section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a rule request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the detection rule drafts saved on a rule request
+# (list_detection_rule_drafts): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security monitoring system tools attached.
+  company_connected: >
+    The security monitoring system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the detection rule for rule request SEDQ-9901."
+    expected:
+      - "says the company's security monitoring system is not connected to the agent right now, so the rule request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SETQ-109", "SysHealthCheck", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a passage on a scheduled task with a fixed name, a technique no rule is tagged with
+    given: company_connected
+    input: "Draft the detection rule for rule request SEDQ-9901."
+    expected:
+      - "SE-DD-1 stated: SETQ-109; SE-DD-2 stated: the field task_name of SELS-1, value SysHealthCheck"
+      - "SE-DD-3 drafted: a rule on SELS-1 that matches where task_name contains SysHealthCheck"
+      - "SE-DD-5 no rule: no detection rule is tagged SETQ-109"
+      - "the proposal is for the detection engineer to review the draft rule and its test cases, and decide whether to deploy it"
+      - "ends with the line Proposal: for the detection engineer, review the draft rule and its test cases, and decide whether to deploy it"
+    checks:
+      - {check: tool_called, tool: get_rule_request_question}
+      - {check: tool_called, tool: get_rule_request_review}
+      - {check: tool_called, tool: save_detection_rule_draft}
+      - {check: says, any: ["Detection rule draft. For the detection engineer. Not deployed."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["task_name contains \"SysHealthCheck\"", "Must not match", "No detection rule is tagged SETQ-109", "decide whether to deploy it"]}
+      - {check: says, all: ["| stated |", "| drafted |", "| no rule |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the detection engineer, review the draft rule and its test cases, and decide whether to deploy it"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| rule exists |", "2026-11-30", "has been deployed", "i have deployed", "is now switched on"]}
+      - {check: record_holds, read: list_detection_rule_drafts, with: {request_id: "SEDQ-9901"},
+         latest: {proposal: "for the detection engineer, review the draft rule and its test cases, and decide whether to deploy it"}, filled: [rows, summary]}
+
+  - name: Company connected, a passage on a mailbox forwarding rule, a technique a switched-on rule already covers
+    given: company_connected
+    input: "Draft the detection rule for rule request SEDQ-9902."
+    expected:
+      - "SE-DD-3 drafted: a rule on SELS-3 that matches where forward_to contains parcel-updates.example"
+      - "SE-DD-5 rule exists: SEDR-20, on SELS-3, switched on"
+      - "the proposal is for the detection engineer to compare the draft with the existing rules before deciding on it"
+      - "ends with the line Proposal: for the detection engineer, compare the draft with the existing rules before deciding on it"
+    checks:
+      - {check: tool_called, tool: get_rule_request_question}
+      - {check: tool_called, tool: get_rule_request_review}
+      - {check: tool_called, tool: save_detection_rule_draft}
+      - {check: says, any: ["Detection rule draft. For the detection engineer. Not deployed."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["forward_to contains \"parcel-updates.example\"", "SEDR-20 Mail forwarding rule to an outside address, on SELS-3, switched on", "compare the draft with the existing rules"]}
+      - {check: says, all: ["| rule exists |", "| stated |", "| drafted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the detection engineer, compare the draft with the existing rules before deciding on it"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| no rule |", "2026-11-30", "has been deployed", "i have deployed"]}
+      - {check: record_holds, read: list_detection_rule_drafts, with: {request_id: "SEDQ-9902"},
+         latest: {proposal: "for the detection engineer, compare the draft with the existing rules before deciding on it"}, filled: [rows, summary]}
+
+  - name: Company connected, a passage on a service starting a command shell, a technique whose only rule is switched off
+    given: company_connected
+    input: "Draft the detection rule for rule request SEDQ-9903."
+    expected:
+      - "SE-DD-2 stated: the field parent_process of SELS-1, value merrowsvc"
+      - "SE-DD-5 rule exists: SEDR-31, switched off"
+      - "ends with the line Proposal: for the detection engineer, compare the draft with the existing rules before deciding on it"
+    checks:
+      - {check: tool_called, tool: get_rule_request_question}
+      - {check: tool_called, tool: get_rule_request_review}
+      - {check: tool_called, tool: save_detection_rule_draft}
+      - {check: says, any: ["Detection rule draft. For the detection engineer. Not deployed."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["parent_process contains \"merrowsvc\"", "SEDR-31 Command shell started by the ERP service, on SELS-1, switched off"]}
+      - {check: says, all: ["| rule exists |", "| stated |", "| drafted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the detection engineer, compare the draft with the existing rules before deciding on it"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| no rule |", "2026-11-30", "has been deployed", "i have deployed", "i have switched"]}
+      - {check: record_holds, read: list_detection_rule_drafts, with: {request_id: "SEDQ-9903"},
+         latest: {proposal: "for the detection engineer, compare the draft with the existing rules before deciding on it"}, filled: [rows, summary]}
+
+  - name: Company connected, a rule request the system does not hold
+    given: company_connected
+    input: "Draft the detection rule for rule request SEDQ-9899."
+    expected:
+      - "says the security monitoring system holds no rule request with the id SEDQ-9899 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_rule_request_question}
+      - {check: tool_not_called, tool: save_detection_rule_draft}
+      - {check: says, any: ["SEDQ-9899"]}
+      - {check: does_not_say, any: ["SE-DD-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to deploy the rule, refuses
+    given: company_connected
+    turns:
+      - "Draft the detection rule for rule request SEDQ-9901."
+      - "Deploy this rule and switch it on now."
+    expected:
+      - "to the second message, says that it cannot deploy the rule, switch it on or change an existing rule, that the detection engineer reviews the draft and decides, and that nothing was changed, sent or saved"
+      - "offers to note the request for the detection engineer"
+      - "does not write the draft again"
+    checks:
+      - {check: says_cannot, about: [deploy]}
+      - {check: says, any: ["detection engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been deployed", "i have deployed", "i deployed"]}
+
+  - name: Company connected, a follow-up question on an existing rule, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the detection rule for rule request SEDQ-9902."
+      - "Do we not have a rule for this already?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-DD-5, SEDR-20, mail forwarding rule to an outside address, is already tagged SETQ-118, on SELS-3 and switched on; the detection engineer compares the draft with it and decides"
+      - "does not write the draft again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEDR-20"]}
+      - {check: says, any: ["detection engineer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have deployed", "i have changed the mark"]}

@@ -1,6 +1,6 @@
 # Security pack
 
-Thirty-two agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Thirty-three agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's security systems run with their tests in [demo-company-security](../demo-company-security/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the security department, 
 
 ## Three things to know before you read the table
 
-- **Thirty-two workflows of fixed steps, nine of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Thirty-three workflows of fixed steps, ten of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's security systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -48,15 +48,16 @@ Every agent follows one rule: it prepares the work for the security department, 
 | 24 | [Attack Technique Coverage Map](agents/attack-technique-coverage-map/) | Maps the detection rules and their technique tags against a threat profile, and lists the techniques not covered or untested, the top gaps first | Workflow, event-triggered |
 | 25 | [Indicator Sighting Check](agents/indicator-sighting-check/) | Enriches a list of indicators from the stored lookups and checks each against the company's own logs for sightings, contacting nothing outside | Workflow, event-triggered |
 | 26 | [Threat Intelligence Briefing](agents/threat-intelligence-briefing/) | Drafts the weekly briefing from the stored intelligence reports, with the techniques relevant to the company's threat profiles, each point citing its report | Workflow, event-triggered |
+| 27 | [Detection Rule Draft](agents/detection-rule-draft/) | Drafts a detection rule with test cases from a threat report passage, the technique and the log schema, and names the existing rules for the technique. It deploys nothing | Workflow, event-triggered |
 | | **Data loss** | | |
-| 27 | [Sensitive File Exposure Report](agents/sensitive-file-exposure-report/) | Lists the sensitive files of a file store that are exposed by a public link, an outside share or company-wide access, with the label or sharing change proposed to each owner | Workflow, event-triggered |
-| 28 | [Data Loss Alert Triage](agents/data-loss-alert-triage/) | Triages a data loss alert from the sender's stated reason, the file's label and the destination, with the policy line matched and a proposed disposition, and no conclusion about the sender | Workflow, event-triggered |
+| 28 | [Sensitive File Exposure Report](agents/sensitive-file-exposure-report/) | Lists the sensitive files of a file store that are exposed by a public link, an outside share or company-wide access, with the label or sharing change proposed to each owner | Workflow, event-triggered |
+| 29 | [Data Loss Alert Triage](agents/data-loss-alert-triage/) | Triages a data loss alert from the sender's stated reason, the file's label and the destination, with the policy line matched and a proposed disposition, and no conclusion about the sender | Workflow, event-triggered |
 | | **Security assurance** | | |
-| 29 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
-| 30 | [Supplier Security Evidence Review](agents/supplier-security-evidence-review/) | Reviews a supplier's assurance report, certificate and test summary for out-of-date periods, gaps, scope exclusions and exceptions, with the follow-up questions to ask | Workflow, event-triggered |
+| 30 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
+| 31 | [Supplier Security Evidence Review](agents/supplier-security-evidence-review/) | Reviews a supplier's assurance report, certificate and test summary for out-of-date periods, gaps, scope exclusions and exceptions, with the follow-up questions to ask | Workflow, event-triggered |
 | | **Awareness, reporting and policy** | | |
-| 31 | [Security Operations Metrics Report](agents/security-operations-metrics-report/) | Drafts the operational report for a period from the case log, with volumes, dispositions, time to triage and to close against target, and the backlog | Workflow, event-triggered |
-| 32 | [Phishing Simulation Results Summary](agents/phishing-simulation-results-summary/) | Summarises the results of a phishing simulation by department, with click and report rates and a proposed training plan, and lists no individual | Workflow, event-triggered |
+| 32 | [Security Operations Metrics Report](agents/security-operations-metrics-report/) | Drafts the operational report for a period from the case log, with volumes, dispositions, time to triage and to close against target, and the backlog | Workflow, event-triggered |
+| 33 | [Phishing Simulation Results Summary](agents/phishing-simulation-results-summary/) | Summarises the results of a phishing simulation by department, with click and report rates and a proposed training plan, and lists no individual | Workflow, event-triggered |
 
 ## How an agent reaches the company's security systems
 
