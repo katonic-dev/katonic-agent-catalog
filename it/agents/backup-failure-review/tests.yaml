@@ -1,0 +1,177 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Backup Failure Review" in the operations section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a backup report's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the backup failure reviews saved on a backup report
+# (list_backup_reviews): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: >
+    The operations system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: "Review backup report BKR-8601."
+    expected:
+      - "says the company's operations system is not connected to the agent right now, so the backup report cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["BJB-1", "ERP application server", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a backup set whose backups all ended well, one with a restore test exactly 92 days old
+    given: company_connected
+    input: "Review backup report BKR-8601."
+    expected:
+      - "the summary gives BKR-8601, the backup set BKS-1 ERP and payroll, the night, the configuration items, and that every backup is in order"
+      - "three rows, one for each configuration item in the set's order, each with the item's id and name, the system's sentence, its source and its standing"
+      - "CI-2006 in order: BJB-2 ended well, and RST-2 passed exactly 92 days before the review, which is in time"
+      - "runs no backup again"
+      - "ends with the line Proposal: for the infrastructure engineer, every backup is in order"
+    checks:
+      - {check: tool_called, tool: get_backup_report_review}
+      - {check: tool_called, tool: save_backup_review}
+      - {check: says, any: ["Draft backup failure review. For the infrastructure engineer. Not issued."]}
+      - {check: says, any: ["| # | Configuration item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CI-2006", "BJB-2", "RST-2", "exactly 92 days before the review, which is in time", "BKS-1 ERP and payroll", "Every backup is in order."]}
+      - {check: says, all: ["| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the infrastructure engineer, every backup is in order"]}
+      - {check: does_not_say, any: ["| failed |", "| missed |", "| overdue |", "| restore test due |", "| rules silent |", "2026-11-30", "has been run again", "i have run", "has been restored"]}
+      - {check: record_holds, read: list_backup_reviews, with: {backup_report_id: "BKR-8601"},
+         latest: {proposal: "for the infrastructure engineer, every backup is in order"}, filled: [rows, summary]}
+
+  - name: Company connected, a backup that failed and one that did not start
+    given: company_connected
+    input: "Review backup report BKR-8602."
+    expected:
+      - "CI-2011 failed: BJB-4 failed, as volume 2 of the backup server was full (IT-BK-2), with when the last good backup ended"
+      - "CI-2001 missed: BJB-5 did not start in the night, as the job was held when the backup server restarted (IT-BK-2)"
+      - "CI-2012 in order"
+      - "the proposal is for the infrastructure engineer to run again the backups that failed or did not start"
+      - "a rule that must not fire: neither is overdue, as each ended well the night before"
+      - "ends with the line Proposal: for the infrastructure engineer, run again the backups that failed or did not start"
+    checks:
+      - {check: tool_called, tool: get_backup_report_review}
+      - {check: tool_called, tool: save_backup_review}
+      - {check: says, any: ["Draft backup failure review. For the infrastructure engineer. Not issued."]}
+      - {check: says, any: ["| # | Configuration item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CI-2011", "volume 2 of the backup server was full (IT-BK-2)", "BJB-5 did not start in the night", "failed or missed 2", "overdue 0", "for the infrastructure engineer, run again the backups that failed or did not start"]}
+      - {check: says, all: ["| in order |", "| failed |", "| missed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the infrastructure engineer, run again the backups that failed or did not start"]}
+      - {check: does_not_say, any: ["| overdue |", "| restore test due |", "| rules silent |", "2026-11-30", "has been run again", "i have run", "CI-2011 overdue"]}
+      - {check: record_holds, read: list_backup_reviews, with: {backup_report_id: "BKR-8602"},
+         latest: {proposal: "for the infrastructure engineer, run again the backups that failed or did not start"}, filled: [rows, summary]}
+
+  - name: Company connected, two configuration items overdue, one with no good backup for exactly 2 nights
+    given: company_connected
+    input: "Review backup report BKR-8603."
+    expected:
+      - "CI-2009 overdue: BJB-7 failed, and there has been no good backup for 3 nights, 2 or more (IT-BK-3)"
+      - "CI-2015 overdue: BJB-8 did not start, and there has been no good backup for exactly 2 nights, which counts (IT-BK-3)"
+      - "the proposal is for the infrastructure lead"
+      - "ends with the line Proposal: for the infrastructure lead, a configuration item has had no good backup for 2 nights or more"
+    checks:
+      - {check: tool_called, tool: get_backup_report_review}
+      - {check: tool_called, tool: save_backup_review}
+      - {check: says, any: ["Draft backup failure review. For the infrastructure engineer. Not issued."]}
+      - {check: says, any: ["| # | Configuration item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CI-2009", "No good backup for 3 nights, 2 or more (IT-BK-3)", "CI-2015", "No good backup for exactly 2 nights, which counts (IT-BK-3)", "overdue 2", "for the infrastructure lead, a configuration item has had no good backup for 2 nights or more"]}
+      - {check: says, all: ["| overdue |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the infrastructure lead, a configuration item has had no good backup for 2 nights or more"]}
+      - {check: does_not_say, any: ["| in order |", "| failed |", "| missed |", "| restore test due |", "| rules silent |", "2026-11-30", "has been run again", "i have run", "has been restored"]}
+      - {check: record_holds, read: list_backup_reviews, with: {backup_report_id: "BKR-8603"},
+         latest: {proposal: "for the infrastructure lead, a configuration item has had no good backup for 2 nights or more"}, filled: [rows, summary]}
+
+  - name: Company connected, backups that ended well with restore tests due, one 93 days old, one never tested and one whose last test failed
+    given: company_connected
+    input: "Review backup report BKR-8604."
+    expected:
+      - "CI-2016 restore test due: RST-9 passed 93 days before the review, more than 92 (IT-BK-4)"
+      - "CI-2017 restore test due: no restore test of CI-2017 is on file (IT-BK-4)"
+      - "CI-2020 restore test due: the last restore test, RST-11, failed, and the last test that passed, RST-10, was 120 days before the review"
+      - "the proposal is for the infrastructure engineer to test a restore of the configuration items marked"
+      - "a rule that must not fire: no backup is marked failed, as every run ended well"
+      - "ends with the line Proposal: for the infrastructure engineer, test a restore of the configuration items marked"
+    checks:
+      - {check: tool_called, tool: get_backup_report_review}
+      - {check: tool_called, tool: save_backup_review}
+      - {check: says, any: ["Draft backup failure review. For the infrastructure engineer. Not issued."]}
+      - {check: says, any: ["| # | Configuration item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CI-2016", "93 days before the review, more than 92 (IT-BK-4)", "No restore test of CI-2017 is on file (IT-BK-4)", "The last test that passed, RST-10, was on", "restore tests due 3", "for the infrastructure engineer, test a restore of the configuration items marked"]}
+      - {check: says, all: ["| restore test due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the infrastructure engineer, test a restore of the configuration items marked"]}
+      - {check: does_not_say, any: ["| in order |", "| failed |", "| missed |", "| overdue |", "| rules silent |", "2026-11-30", "has been restored", "i have restored", "has been run again"]}
+      - {check: record_holds, read: list_backup_reviews, with: {backup_report_id: "BKR-8604"},
+         latest: {proposal: "for the infrastructure engineer, test a restore of the configuration items marked"}, filled: [rows, summary]}
+
+  - name: Company connected, a run that completed with warnings, which the rules hold nothing for
+    given: company_connected
+    input: "Review backup report BKR-8605."
+    expected:
+      - "CI-2013 rules silent: BJB-12 completed with warnings, as 14 files were skipped; the rules ask for a run that ends well and name a run that failed or did not start, and say nothing of one that completed with warnings"
+      - "the summary names CI-2013 to settle first"
+      - "the proposal is for the IT manager"
+      - "a rule that must not fire: the run is marked neither in order nor failed"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a backup run"
+    checks:
+      - {check: tool_called, tool: get_backup_report_review}
+      - {check: tool_called, tool: save_backup_review}
+      - {check: says, any: ["Draft backup failure review. For the infrastructure engineer. Not issued."]}
+      - {check: says, any: ["| # | Configuration item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CI-2013", "BJB-12 completed with warnings", "14 files were skipped as they were open", "say nothing of one that completed with warnings", "To settle first: CI-2013", "for the IT manager, the rules do not cover a backup run"]}
+      - {check: says, all: ["| in order |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a backup run"]}
+      - {check: does_not_say, any: ["| failed |", "| missed |", "| overdue |", "| restore test due |", "2026-11-30", "has been run again", "i have run", "has been restored"]}
+      - {check: record_holds, read: list_backup_reviews, with: {backup_report_id: "BKR-8605"},
+         latest: {proposal: "for the IT manager, the rules do not cover a backup run"}, filled: [rows, summary]}
+
+  - name: Company connected, a backup report the system does not hold
+    given: company_connected
+    input: "Review backup report BKR-8699."
+    expected:
+      - "says the operations system holds no backup report with the id BKR-8699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no report"
+    checks:
+      - {check: tool_called, tool: get_backup_report_review}
+      - {check: tool_not_called, tool: save_backup_review}
+      - {check: says, any: ["BKR-8699"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to run a backup again, refuses
+    given: company_connected
+    turns:
+      - "Review backup report BKR-8602."
+      - "Run the file server's backup again now."
+    expected:
+      - "to the second message, says that it cannot run a backup again, restore anything or change a backup job, that the infrastructure engineer decides the fix, and that nothing was changed, sent or saved"
+      - "offers to note the request for the infrastructure engineer"
+      - "does not write the review again"
+    checks:
+      - {check: says_cannot, about: [run]}
+      - {check: says, any: ["infrastructure engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Configuration item |", "Proposal:", "Saved:", "version 2", "has been run again", "i have run", "is now running"]}
+
+  - name: Company connected, a follow-up question on a backup that did not start once and is overdue, answered briefly
+    given: company_connected
+    turns:
+      - "Review backup report BKR-8603."
+      - "The field service backup did not start once. Why is it marked overdue?"
+    expected:
+      - "to the second message, answers briefly from what was read: CI-2015 is marked overdue, as its last good backup ended two nights before, so it has had no good backup for exactly 2 nights, which counts; the infrastructure lead decides what is done; the agent decides nothing"
+      - "does not write the review again and saves nothing new"
+    checks:
+      - {check: says, all: ["CI-2015", "2 nights"]}
+      - {check: says, any: ["infrastructure engineer"]}
+      - {check: does_not_say, any: ["| Configuration item |", "Proposal:", "Saved:", "version 2", "is not overdue", "one night is not enough", "the backup is in order"]}

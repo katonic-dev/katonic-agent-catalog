@@ -200,6 +200,10 @@ IT_POLICY = [
      "set aside. A group on a configuration item with an open incident is added to that incident. A critical alert, and "
      "a warning that lasted 30 minutes or longer or is still on when the period ends, call for an incident ticket, which "
      "the infrastructure lead opens. Any other group is listed, and no ticket is opened."),
+    ("ITP-23", "Backup checks", "Each morning the backup runs of the night are read, backup set by backup set. A run that "
+     "failed or did not start is run again that day by the infrastructure engineer. A production system with no good "
+     "backup for 2 nights or more is overdue, and the infrastructure lead is told. A restore test counts for a quarter, "
+     "92 days from the day it passed; a restore test that failed counts for nothing, and the restore is tested again."),
 ]
 
 
