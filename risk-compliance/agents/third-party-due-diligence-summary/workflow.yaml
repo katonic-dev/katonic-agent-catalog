@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code
+# step finds the due diligence file, a Tool step reads its question, a model step picks from the question's closed
+# lists with the words each pick rests on, a second Tool step reads the due diligence file with that answer measured by
+# the third-party risk system, Code steps write every row and the reply from the system's fields and sentences,
+# and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Third-Party Due Diligence Summary
+agent: third-party-due-diligence-summary
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one due diligence file's question, has a model pick the passage that says each of the six points or none for a gap, reads the file with the picks measured against the due diligence rules RX-DD-1 to RX-DD-6, saves the summary as a draft and returns it for the third-party risk analyst.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: diligence-file
+  schedule: null
+form:
+  - {id: file_id, label: Due diligence file, kind: text, required: true, example: RXG-0000}
+message: "Summarise due diligence file {{file_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The third-party risk analyst, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RXG-9101 to RXG-9105). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the due diligence summarys saved on a due diligence file, and the file is still awaiting the third-party risk analyst, and the third party is not rated."
+  - "Started once with RXG-9199. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with no due diligence file id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no due diligence file and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/diligence-file on the company starts one run for the due diligence file that arrived (RXG-9901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

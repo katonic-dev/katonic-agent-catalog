@@ -17,7 +17,7 @@ The agents of [the risk and compliance pack](../risk-compliance/README.md) are b
 | compliance | `/compliance` | The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read | 8 |
 | risk | `/risk` | The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read | 10 |
 | controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 20 |
-| thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 7 |
+| thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 12 |
 | audit | `/audit` | The internal audit system: the audit universe with each area's owner, and beside it the engagements, the workpapers, the request lists, the issues and the methodology the agents read | 13 |
 | privacy | `/privacy` | The privacy and AI governance system: the system inventory with each system's owner, and beside it the data maps, the records of processing, the AI system inventory and the files the agents read | 2 |
 
@@ -58,6 +58,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Third-party risk system
 
 - A third party's relationship owner is an employee of the company's register, and the system gives the owner by id. Every third party is simulated.
+- `get_diligence_question` gives a file's documents D1 onwards, leaving out security documents, which are named in the review's facts as left for the security team. `get_diligence_review` takes an answer with a pick for each of the six points (or none) and measures each: cited, check the words, not a choice or gap; RX-DD-1 also checks the company number against the vendor master, and RX-DD-2 and RX-DD-3 the dates (548 and 365 days). `POST /admin/simulate/diligence-file` adds a file from RXG-9901.
 - `get_intake_request_review` gives one intake request whole with the questionnaire pre-filled, one line for each question and check RX-TI-1 to RX-TI-8. An answer is the request's own words, and a question the request leaves open is not answered. A spend of exactly USD 50,000 a year is at or above the line. The vendor check looks for the same company number or the same name in the vendor master, and the service check for a current service in the same category. `POST /admin/simulate/intake-request` adds a request from RXN-2901.
 
 ### Internal audit system
@@ -115,6 +116,7 @@ These routes need the key.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/audit-finding` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "audit-finding", "item_id": "...", "system": "audit", "demo_data": true}`.
+- `POST /admin/simulate/diligence-file` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "diligence-file", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
 - `POST /admin/simulate/evidence-round` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "evidence-round", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `POST /admin/simulate/intake-request` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "intake-request", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
 - `POST /admin/simulate/monitoring-digest` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "monitoring-digest", "item_id": "...", "system": "controls", "demo_data": true}`.
