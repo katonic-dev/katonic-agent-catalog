@@ -14,7 +14,7 @@ The agents of [the risk and compliance pack](../risk-compliance/README.md) are b
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| compliance | `/compliance` | The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read | 33 |
+| compliance | `/compliance` | The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read | 39 |
 | risk | `/risk` | The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read | 24 |
 | controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 36 |
 | thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 24 |
@@ -41,6 +41,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Compliance system
 
 - A business line's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_policy_update_question` gives a request's impact note lines N1 onwards, the clauses C1 onwards (the policy being updated first, then the policy beside it) and the rule text sections R1 onwards. `get_policy_update_review` takes an answer with a pick for each of change, clause and rule (or none) and measures each: proposed, check the words, not a choice, none found, new clause or check the source; for the clause it checks the policy. `POST /admin/simulate/policy-update` adds a request from RXPD-9901.
 - `get_assessment_round_review` gives one round whole, one line for each compliance risk: last year's likelihood and impact with the evidence since, nothing new, or a first assessment. `POST /admin/simulate/assessment-round` adds a round from RXCA-9901.
 - `get_ethics_case_review` gives one case whole: the document index as facts, and one line for each allegation with its log entries in date order (any undated last) and its documents. An allegation with no linked document has no document yet. `POST /admin/simulate/ethics-case` adds a case from RXEC-9901.
 - `get_declaration_week_review` gives one week whole, one line for each declaration: the other party as the vendor or customer list holds it, the value against the threshold (USD 100 for a gift, USD 250 for hospitality), the approval on file and any live tender naming the party as a bidder. A conflict always needs approval. `POST /admin/simulate/declaration-week` adds a week from RXGW-9901.
@@ -154,6 +155,7 @@ These routes need the key.
 - `POST /admin/simulate/monitoring-digest` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "monitoring-digest", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `POST /admin/simulate/plan-draft` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "plan-draft", "item_id": "...", "system": "audit", "demo_data": true}`.
 - `POST /admin/simulate/plan-request` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "plan-request", "item_id": "...", "system": "controls", "demo_data": true}`.
+- `POST /admin/simulate/policy-update` makes one new item arrive in the compliance system and tells every subscriber: `{"message": "...", "event_type": "policy-update", "item_id": "...", "system": "compliance", "demo_data": true}`.
 - `POST /admin/simulate/reassessment-list` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "reassessment-list", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
 - `POST /admin/simulate/records-check` makes one new item arrive in the privacy system and tells every subscriber: `{"message": "...", "event_type": "records-check", "item_id": "...", "system": "privacy", "demo_data": true}`.
 - `POST /admin/simulate/register-batch` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "register-batch", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
