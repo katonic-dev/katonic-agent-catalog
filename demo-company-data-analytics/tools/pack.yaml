@@ -27,6 +27,7 @@ index:
       agents:
         - report-figure-reconciliation
         - semantic-model-draft
+        - metric-definition-draft
         - conflicting-metric-check
     - area: Data quality and observability
       agents:
