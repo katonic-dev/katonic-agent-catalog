@@ -167,6 +167,13 @@ def create_app(env: dict | None = None) -> FastAPI:
                 "subscriptions": len(store.subscriptions),
                 "changed_by": {name: rec["sets"] for name, rec in sorted(store.changed.items())}}
 
+    @admin.get("/changes")
+    async def changes(values: bool = False):
+        sets = store.changes(values)
+        return {"compared_with": "the starting data", "changed": bool(sets), "record_sets": sets,
+                "arrivals": dict(store.simulated),
+                "changed_by": {name: rec["sets"] for name, rec in sorted(store.changed.items())}}
+
     @admin.get("/events")
     async def get_events():
         return {"count": len(store.events), "items": list(store.events)}

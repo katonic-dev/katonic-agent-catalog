@@ -156,7 +156,7 @@ def build(ctx: Ctx):
                 raise not_found("watchlist entry", i, "Entry ids appear in screening alerts and in screen_name results.")
         return listing([d()["watchlist"][i] for i in ids], entry_ids=ids)
 
-    @reg(app, "post", "/search", "screen_name", "Screen a name against the watchlist",
+    @reg(app, "post", "/search", "screen_name", "Screen a name against the watchlist (reads only)",
          "Screen a name, with an optional date of birth and nationality (the two-letter code, for example XB, or the country's name, for "
          "example Brevnia: either matches), against the watchlist. Returns hits with entry_id, "
          "name, score from 0 to 100 and, for each hit, which of date of birth and nationality agree. Only a read: nothing is stored.")
