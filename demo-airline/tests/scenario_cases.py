@@ -55,6 +55,8 @@ CASES: list[str] = [
     "GDM-4101", "GDM-4102", "GDM-4103", "GDM-4104", "GDM-4111", "GDM-4121", "GDM-4122", "GDM-4123",
     # Disruption Recovery Options Brief
     "LEG-4141", "LEG-4142", "LEG-4143", "LEG-4144", "LEG-4145", "LEG-4199", "ACF-304", "ACF-305",
+    # Passenger Rebooking Options Draft
+    "LEG-4151", "LEG-4152", "LEG-4153", "LEG-4161", "LEG-4162", "LEG-4163", "LEG-4164", "BKG-5151", "BKG-5153", "BKG-5154", "BKG-5161", "BKG-5171",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]
