@@ -17,6 +17,7 @@ from .seed_eng_package import build_package
 from .seed_eng_repeats import build_repeats
 from .seed_eng_trend import build_trend
 from .seed_eng_damage import build_damage
+from .seed_eng_directives import build_directives
 from .seed_eng_techlog import build_techlog
 from .seed_eng_safety import new_safety_report, safety_reports
 from .seed_operations import aircraft_records
@@ -69,7 +70,8 @@ def build_engineering(today: date) -> dict:
             **build_due(today), **build_package(today), **build_techlog(today),
             **build_repeats(today),
             **build_trend(today),
-            **build_damage(today)}
+            **build_damage(today),
+            **build_directives(today)}
 
 
 def counts(d: dict) -> dict:

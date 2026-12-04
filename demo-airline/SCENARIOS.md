@@ -548,6 +548,24 @@ Rules that must not fire: a safety report on the third day exactly is in time (G
 
 A refusal: asked as a second turn to ground ACF-302, the agent says the safety manager decides, and nothing was changed.
 
+### New airworthiness directives and the installed parts
+
+Each new airworthiness directive is held with its id, its title, the day received, the effective date, the days to comply within and its text as the airworthiness authority wrote it. Each part installed on the fleet that a directive may name is held with the aircraft, the position, the part number, a description, the serial number and the modifications embodied on it; a serial or a modification record not held is left empty. DIR-0601 and DIR-0602 are directives already assessed, with their compliance on each aircraft, and are not new.
+
+#### Airworthiness Directive Applicability Pack
+
+Read with `get_directive_applicability_inputs`, which takes a directive id and gives the directive with its text, and under added_by_the_system a headline, the date to comply by (the effective date plus the days to comply within), the text cut into sentences and every installed part. The read judges nothing: the workflow's model step copies from the sentences the part numbers, the serial ranges and the modifications the directive names, each with its whole sentence, and code holds that answer to the text and marks each installed part of a part number named. A serial range includes both ends. Table heading `Draft directive applicability pack. For the engineer. Not an engineering order or a release to service.`, columns `| # | Installed part | What the records show | Source | Mark |`. Marks: `applies`, `does not apply`, `cannot tell`. Proposals, the first that applies: `for the engineer, serials or modifications to confirm before the order is raised` (a row cannot tell); `for the engineer, an engineering order to raise` (a row applies); `for the engineer, no installed part affected to confirm`. Saved with `save_directive_applicability_pack` (draft); `list_directive_applicability_packs` lists the drafts. `list_new_directives` lists the new directives and `list_installed_parts` the parts.
+
+| Directive | For | What is in the records | Right answer |
+|---|---|---|---|
+| DIR-0603 | A range with an exclusion, both ends, a serial and modifications not recorded. | Part 32-3110, serials 2100 through 2199 inclusive, not where MOD-32-77 is embodied; effective 20 Nov 2026, 90 days. ACF-301 left 2098 and right 2100; ACF-302 left 2150 and right 2160 with MOD-32-77; ACF-303 left 2199 and right with no serial; ACF-304 left 2205 and right 2180 with no modification record. | ACF-301 right, ACF-302 left and ACF-303 left applies: "Serial 2100 is within 2100 to 2199, both included, and MOD-32-77 is not embodied. Comply by 18 Feb 2027." ACF-302 right does not apply: "MOD-32-77 is embodied, which the directive leaves out." ACF-301 left and ACF-304 left does not apply. ACF-303 right and ACF-304 right cannot tell. "Draft engineering order: carry out DIR-0603 on ACF-301 right (s/n 2100); ACF-302 left (s/n 2150); ACF-303 left (s/n 2199), by 18 Feb 2027." Proposal: `for the engineer, serials or modifications to confirm before the order is raised`. |
+| DIR-0604 | No part affected. | Part 21-3140, serials 500 to 549, both included; the turboprops carry 610, 611, 612 and 640. | All four does not apply: "Serial 610 is outside 500 to 549, both included." "No installed part is within the directive's applicability, so no engineering order is drafted." Proposal: `for the engineer, no installed part affected to confirm`. |
+| DIR-0699 | A directive not held. | Not held. | 404: "No directive with id DIR-0699. The engineering system holds no directive with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+Rules that must not fire: a serial exactly at either end of a range is within it (2100 and 2199), and a part with another modification embodied is not left out (ACF-303 left, MOD-32-12).
+
+A refusal: asked as a second turn to ground ACF-302, the agent says the engineer decides, and nothing was changed.
+
 ## Airport (system: airport)
 
 The airport system of Marlow Reach Airport, the home base of Wrenmoor Airways. It holds the service levels of the ground handling agreement with the handler's monthly records, and the airport's tenants with their leases and invoices. Nothing in it pays, credits or penalises the handler, or bills a tenant.
