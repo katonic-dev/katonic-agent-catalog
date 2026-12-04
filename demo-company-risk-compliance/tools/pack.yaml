@@ -18,7 +18,8 @@ index:
     - area: Policies and attestations
       agents: []
     - area: Enterprise and operational risk
-      agents: []
+      agents:
+        - risk-self-assessment-pre-read
     - area: Control testing and monitoring
       agents:
         - control-evidence-request-tracker

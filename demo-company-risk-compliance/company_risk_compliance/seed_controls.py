@@ -24,6 +24,11 @@ ROWS = [
     ("RXC-10", "Price change approved before it takes effect", "EMP-3350", "each change"),
     ("RXC-11", "Due diligence before a new supplier's first order", "EMP-3020", "each new supplier"),
     ("RXC-12", "Payroll changes checked by a second person", "EMP-3017", "each payroll run"),
+    ("RXC-13", "Press guards checked at the start of each shift", "EMP-3025", "each shift"),
+    ("RXC-14", "Planned maintenance of the presses", "EMP-3030", "monthly"),
+    ("RXC-15", "Stock count of the high-value lines", "EMP-3034", "monthly"),
+    ("RXC-16", "Review of key suppliers' delivery performance", "EMP-3020", "quarterly"),
+    ("RXC-17", "Conflict declaration by each member of a tender panel", "EMP-3020", "each tender"),
 ]
 
 
