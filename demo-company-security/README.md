@@ -17,7 +17,7 @@ The agents of [the security pack](../security/README.md) are built against these
 | monitoring | `/monitoring` | Security monitoring: the log sources the security team collects, and beside them the alerts with their linked events, the cases with their notes, the playbooks, the shifts, the detection rules and the stored threat intelligence the agents read | 2 |
 | incidents | `/incidents` | The security incident register: the severity levels an incident is given, and beside them the incidents with their timelines, facts and actions the agents read | 2 |
 | mail | `/mail` | Mail protection: the approved reply wording for each verdict, and beside it the reported emails with their headers and stored scan verdicts, and the phishing simulations the agents read | 2 |
-| exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 2 |
+| exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 6 |
 | access | `/access` | Access security: the privileged roles, and beside them the accounts, sign-ins, role assignments, the group audit log, the leaver list and the non-human identities the agents read | 2 |
 | assurance | `/assurance` | Security assurance: the security policy library, and beside it the customer questionnaires, the past approved answers, the certificates, the supplier assurance files and the security risk register the agents read | 2 |
 
@@ -53,6 +53,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Exposure management
 
 - An asset's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_scan_run_ranking` gives one scan run whole with each open finding ranked, in rank order: fix first for a vulnerability on the known-exploited list on an asset that faces the internet or is critical, fix next for one on another asset or a score of 9.0 or more on an asset of critical or high criticality, no fix published where only a workaround exists, fix in cycle for the rest. A score of exactly 9.0 counts as critical. `save_fix_shortlist` saves a draft for the vulnerability management lead and changes nothing else. `POST /admin/simulate/scan-run` adds a scan run from SESR-5901.
 
 ### Access security
 
@@ -106,7 +107,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
-
+- `POST /admin/simulate/scan-run` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "scan-run", "item_id": "...", "system": "exposure", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform

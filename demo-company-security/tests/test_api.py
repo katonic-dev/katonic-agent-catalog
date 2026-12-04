@@ -24,7 +24,15 @@ REAL_NAMES = ("microsoft", "azure", "aws", "amazon", "google", "okta", "intune",
               "jira", "zendesk", "servicenow", "salesforce", "oracle", "vmware", "dell", "lenovo", "apple", "macbook", "iphone",
               "adobe", "autocad", "slack", "zoom", "active directory", "entra", "office 365", "m365", "sharepoint", "outlook",
               "github", "atlassian", "freshservice", "moveworks", "flexera", "cloudhealth", "kubecost", "pagerduty", "splunk",
-              "cisco", "juniper", "fortinet", "palo alto", "sap", "workday")
+              "cisco", "juniper", "fortinet", "palo alto", "sap", "workday",
+              # the security field
+              "sentinelone", "qradar", "xsoar", "prisma cloud", "check point", "zscaler", "netskope", "proofpoint",
+              "mimecast", "knowbe4", "cofense", "abnormal security", "tenable", "nessus", "qualys", "rapid7", "wiz",
+              "orca security", "lacework", "snyk", "sailpoint", "cyberark", "beyondtrust", "ping identity",
+              "duo security", "darktrace", "vectra", "exabeam", "securonix", "sumo logic", "logrhythm", "arctic wolf",
+              "mandiant", "recorded future", "virustotal", "shodan", "mitre", "att&ck", "cisa", "nist", "onetrust",
+              "vanta", "drata", "securityscorecard", "bitsight", "varonis", "symantec", "mcafee", "trellix", "sophos",
+              "trend micro", "kaspersky", "bitdefender", "carbon black", "tanium", "secureworks")
 
 
 def all_text(value) -> str:
