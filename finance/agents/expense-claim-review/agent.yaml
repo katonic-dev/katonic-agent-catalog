@@ -41,6 +41,11 @@ needs:
     operations:
       - get_expense_claim_review
       - save_expense_claim_review
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown, Handwriting OCR]
 
 demo_company_systems: [payables]
 
