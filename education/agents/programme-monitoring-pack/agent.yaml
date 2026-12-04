@@ -1,0 +1,42 @@
+id: programme-monitoring-pack
+name: Annual Programme Monitoring Pack
+pack: education
+area: Quality
+summary: >
+  Reads a programme's year from the records system (students enrolled, progression, final-year awards, the themes
+  of the course evaluations and the actions agreed the year before) and prepares the yearly monitoring pack with
+  counts only, the small-numbers rule applied. It names no student and no member of staff; the programme leader
+  writes the commentary.
+
+type: workflow
+form: api
+started_by: The quality office, once a year for each programme
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The quality office sends one message with the monitoring review's id and reads the reply. One read gives the review with every section counted, each with a standing and a sentence. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read a monitoring review with every section counted, and to save a draft pack
+    operations:
+      - get_monitoring_review
+      - save_programme_monitoring_pack
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The programme leader writes the commentary and the actions for the coming year. The agent writes neither.
+  - A section with no data is confirmed by the quality office before the pack goes to committee.
+  - The agent names no student and no member of staff, and gives every count under 5 as fewer than 5.
+  - The agent changes no programme.
+
+# Saving a programme monitoring pack is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_programme_monitoring_pack, waits_for_approval: false}
