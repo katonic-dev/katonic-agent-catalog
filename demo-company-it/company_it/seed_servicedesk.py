@@ -219,6 +219,14 @@ IT_POLICY = [
      "to the cost centre, made on the day or the day before. The note on a cost that broke its range goes to the manager "
      "of the cost centre; a cost with no cost centre tag, or with a tag that names no cost centre, goes to the owner of "
      "its account. The cloud cost lead decides what is sent."),
+    ("ITP-26", "Cloud showback", "Each month the cost of each cloud account is shown to the cost centres. The cost of a "
+     "resource goes to the cost centre its tag names. A charge of the account that belongs to no resource is shared among "
+     "the cost centres in proportion to the cost that goes to each, each share rounded down to the cent, with the cents "
+     "left over going to the largest. The cost of resources with no cost centre tag is shown on its own line and takes "
+     "no share; where it is more than 5% of the account's bill, the owner of the account tags the resources before the "
+     "next month's report. The cost of a resource whose tag names no cost centre of the register is shown on its own "
+     "line, and the report is not signed off until the tag is put right. The lines add up to the account's bill. The IT "
+     "finance manager signs the report off."),
 ]
 
 
