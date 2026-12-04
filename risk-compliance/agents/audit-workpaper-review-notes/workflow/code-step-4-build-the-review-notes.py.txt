@@ -1,0 +1,107 @@
+# Audit Workpaper Review Notes, Code step 4: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = 'Audit Workpaper Review Notes (workflow form)'
+NOTHING = 'Nothing was saved.'
+MARKS = ('noted', 'check the words', 'not a choice', 'missing step', 'short sample', 'evidence gap', 'unsupported conclusion')
+RULES = ('RX-WR-1', 'RX-WR-2', 'RX-WR-3', 'RX-WR-4', 'RX-WR-5')
+ALLOWED = {'RX-WR-1': ('noted', 'check the words', 'not a choice', 'missing step'), 'RX-WR-2': ('noted', 'check the words', 'not a choice', 'missing step'), 'RX-WR-3': ('noted', 'check the words', 'not a choice', 'missing step', 'short sample'), 'RX-WR-4': ('noted', 'check the words', 'not a choice', 'missing step', 'evidence gap'), 'RX-WR-5': ('noted', 'check the words', 'not a choice', 'missing step', 'unsupported conclusion')}
+OPEN_MARKS = ('check the words', 'not a choice', 'missing step', 'short sample', 'evidence gap', 'unsupported conclusion')
+SETTLE = {'check the words': 'check the words it rests on', 'not a choice': 'review the workpaper by hand', 'missing step': 'ask the preparer to add it', 'short sample': 'send it back', 'evidence gap': 'ask for the document', 'unsupported conclusion': 'send it back'}
+PROPOSALS = (('not a choice', 'for the reviewer, a pick is missing or not one of the passages: review the workpaper by hand'), ('check the words', 'for the reviewer, check the words a pick rests on, then the notes'), ('unsupported conclusion', 'for the reviewer, the conclusion does not agree with the exceptions recorded: send it back to the preparer'), ('evidence gap', 'for the reviewer, a document named as evidence is not on file: ask the preparer for it'), ('short sample', 'for the reviewer, the sample is smaller than the method asks: send it back to the preparer'), ('missing step', 'for the reviewer, a step of the method is missing: ask the preparer to add it'))
+OTHERWISE = 'for the reviewer, every step of the method is shown: read the workpaper and decide on sign-off'
+WORKED_KEYS = ('day_of_the_review', 'facts', 'measures', 'standing_by_item')
+MEASURE_KEYS = ('item', 'title', 'standing', 'sentence', 'source')
+ALL_CLEAR = 'Every step of the method is shown, the sample is the size the method asks, the evidence is on file and the conclusion agrees with the exceptions.'
+DECIDES = 'The reviewer reads the notes, sends the workpaper back to the preparer or signs it off. These notes sign nothing off.'
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_company"]["measures"]
+
+
+def checked_read(case, asked=""):
+    """The read of the case, held to the workpaper asked for and to the parts the reply is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("The read did not come back as one workpaper with its measures. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("The message names %s and the workpaper that was read is %s. %s" % (asked, case["id"], NOTHING))
+    worked = case["added_by_the_company"]
+    missing = [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the reply is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    for m in _measures(case):
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("a measure lacks %s" % ", ".join(lacks))
+        elif m["standing"] not in MARKS:
+            faults.append('%s has the standing "%s", which is not one of: %s' % (m["item"], m["standing"], ", ".join(MARKS)))
+        elif ALLOWED and m["item"] in ALLOWED and m["standing"] not in ALLOWED[m["item"]]:
+            faults.append('%s has the standing "%s", which that rule does not give' % (m["item"], m["standing"]))
+        elif not _plain(m["sentence"]) or not _plain(m["title"]):
+            faults.append("%s has no sentence or no title" % m["item"])
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    items = [m["item"] for m in _measures(case)]
+    if RULES and items != list(RULES):
+        raise SystemExit("The read of %s does not agree with itself: the measures are %s and the rules are %s, each once, in "
+                         "order. %s" % (case["id"], "; ".join(items) or "none", ", ".join(RULES), NOTHING))
+    if not items or len(items) != len(set(items)):
+        raise SystemExit("The read of %s does not agree with itself: it gives no measure, or one item twice. %s" % (case["id"], NOTHING))
+    if worked["standing_by_item"] != {m["item"]: m["standing"] for m in _measures(case)}:
+        raise SystemExit("The read of %s does not agree with itself: the standings by item are not the standings of the "
+                         "measures. %s" % (case["id"], NOTHING))
+    return case
+
+
+def proposal(case):
+    """The proposal: the first of the instructions' list whose mark a row holds, else the last."""
+    standings = [m["standing"] for m in _measures(case)]
+    for mark, words in PROPOSALS:
+        if mark in standings:
+            return words
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each measure of the system, in its order. The item is its id and title, what the records show is the
+    system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain("%s %s" % (m["item"], m["title"])), "what_the_records_show": _plain(m["sentence"]),
+             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is written once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    lines = ["%s: %s." % (case["id"], "; ".join("%s %s" % (f["label"], f["value"]) for f in worked["facts"]))]
+    said = ["%s %s: %s" % (m["item"], m["standing"], _plain(m["sentence"])) for m in _measures(case)
+            if m["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else ALL_CLEAR)
+    settle = ["%s, %s" % (m["item"], SETTLE[m["standing"]]) for m in _measures(case) if m["standing"] in SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_workpaper_review_notes, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"workpaper_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_workpaper_review}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_workpaper.result"))), end="")
