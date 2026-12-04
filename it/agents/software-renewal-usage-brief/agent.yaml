@@ -1,0 +1,46 @@
+id: software-renewal-usage-brief
+name: Software Renewal Usage Brief
+pack: it
+area: Assets and licences
+summary: >
+  Reads a software renewal, a product whose yearly term nears its end,
+  against the renewal rules IT-RN-1 to IT-RN-5, one row for each: the seats
+  in use, the seats assigned to no one, the contract's minimum, the vendor's
+  notice date and the cost of the new term against the term before. It gives
+  the seats proposed and what they cost, so that the contract owner decides
+  the seats renewed. It renews nothing and writes to no vendor.
+
+type: workflow
+form: event-triggered
+started_by: The assets system, when a software product's yearly term nears its end
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The assets system, or staff, send one message with the renewal's id and read the reply. One read gives the whole
+# case: the renewal as raised, and under what the company worked out the seats proposed, the costs and one measure for
+# each renewal rule with a standing and a sentence. So code writes every row.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The company's assets system, to read a software renewal with every renewal rule measured, and to save a draft brief
+    operations:
+      - get_renewal_review
+      - save_renewal_usage_brief
+
+demo_company_it_systems: [assets]
+
+stops_for_a_person:
+  - The contract owner decides the seats renewed. The agent renews nothing.
+  - Where the new term costs more than the term before, the IT finance manager approves it. The agent calls no cost approved.
+  - Where the vendor's notice date has passed, the rules hold nothing on the renewal, and the IT manager decides.
+  - The agent weighs no holder's need for the software.
+
+# Saving a renewal usage brief is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_renewal_usage_brief, waits_for_approval: false}

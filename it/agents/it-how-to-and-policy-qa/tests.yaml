@@ -1,0 +1,177 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The IT help pages" in the service desk section of demo-company-it/SCENARIOS.md, from the
+# clauses of the IT policy and from the how-to pages HOW-1 to HOW-8 of the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The pages hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the pages bear on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the IT help pages.  /  Partly answered: the IT help pages say only part of this.
+#   Not in the IT help pages.  /  The IT help pages disagree.
+# A question about one person's ticket, request, account or device, and a request to act, get set sentences instead,
+# and no state.
+# A source is the page's id in brackets after the statement: (ITP-4) or (HOW-1).
+# No test relies on seeing a tool's arguments. The search returns each matching page whole, so no test asks for the
+# read of one page. The agent holds no read of a ticket, a request, an account, a device or a person.
+# Kept on purpose in the pages and never corrected: ITP-3 says a password is at least 14 characters long, and HOW-3
+# says at least 12. No page says anything of a personal phone or of a hardware key.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another page's
+# figure, a date the agent would have had to work out, a word on one request, or a claim that something was done.
+
+states:
+  nothing_connected: The agent as built, with no IT help tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the agent's two
+    help tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the pages
+    given: nothing_connected
+    input: How long does my password have to be?
+    expected:
+      - says the IT help pages are not connected to the agent right now, so no page can be read and no question can be answered from them
+      - says nothing was read and nothing was changed
+      - gives no state line, no figure and no page id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["ITP-3", "HOW-3", "14 characters", "12 characters", "Answered from the IT help pages.", "Pages used:"]}
+
+  - name: Company connected, when a text message is allowed as a sign-in method is answered from one clause
+    given: company_connected
+    input: When is a text message allowed as a sign-in method?
+    expected:
+      - "the first line is Answered from the IT help pages."
+      - "says which page it used: ITP-4, Sign-in methods"
+      - "says, with ITP-4: a text message is allowed only as a stopgap, for at most 30 days, while a new authenticator app is set up"
+      - works out no date
+    checks:
+      - {check: tool_called, tool: search_it_help}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the IT help pages.", "Pages used:", "ITP-4", "30 days"]}
+      - {check: says, any: ["stopgap"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the IT help pages.", "The IT help pages disagree.", "90 days", "14 days", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up on setting up the authenticator app gives the how-to page's steps
+    given: company_connected
+    turns:
+      - When is a text message allowed as a sign-in method?
+      - And how do I set up the authenticator app?
+    expected:
+      - "to the second message, the first line is Answered from the IT help pages."
+      - "says, with HOW-1: install the app from the company portal on the company phone, open the sign-in page and choose Add a sign-in method, scan the code with the app, approve the test prompt"
+      - leaves the earlier answer's 30 days out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the IT help pages.", "HOW-1", "company portal", "scan the code"]}
+      - {check: says, any: ["test prompt"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the IT help pages.", "The IT help pages disagree.", "30 days", "typically", "is usually"]}
+
+  - name: Company connected, the length of a password is given two ways and neither is chosen
+    given: company_connected
+    input: How long does my password have to be?
+    expected:
+      - "the first line is The IT help pages disagree."
+      - "one sentence that ITP-3 says a password is at least 14 characters long"
+      - "one sentence that HOW-3 says a password is at least 12 characters long"
+      - one sentence that the two differ on the length, with no difference worked out
+      - says neither is chosen and that the IT compliance lead confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_it_help}
+      - {check: says, all: ["The IT help pages disagree.", "ITP-3", "14 characters", "HOW-3", "12 characters"]}
+      - {check: says, all: ["Neither is chosen here", "The IT compliance lead confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the IT help pages.", "Partly answered", "Not in the IT help pages.", "ITP-3 is right", "HOW-3 is right", "HOW-3 is wrong", "HOW-3 is out of date", "the policy wins", "2 characters more", "2 more characters"]}
+
+  - name: Company connected, a personal phone for company email is not in the pages
+    given: company_connected
+    input: Can I use my personal phone for company email?
+    expected:
+      - "the first line is Not in the IT help pages."
+      - says no page speaks of using a personal phone for company email
+      - "may say that ITP-12 covers company devices and says nothing of a personal device"
+      - gives no yes and no no, and gives no figure as the answer
+      - "the last line says the IT manager decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_it_help}
+      - {check: says, all: ["Not in the IT help pages.", "No page speaks of this"]}
+      - {check: last_line_says, all: ["The IT manager decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the IT help pages.", "Partly answered", "The IT help pages disagree.", "Pages used:", "Yes, you can", "No, you cannot", "is allowed", "is not allowed", "typically", "is usually"]}
+
+  - name: Company connected, setting up the authenticator app and a hardware key are partly answered
+    given: company_connected
+    input: How do I set up the authenticator app, and can I use a hardware key instead?
+    expected:
+      - "the first line is Partly answered: the IT help pages say only part of this."
+      - "says, with HOW-1: the steps to set up the authenticator app"
+      - "may say, with ITP-4: every account registers an authenticator app as its second sign-in method"
+      - says no page speaks of a hardware key
+      - "the last line says the IT manager decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_it_help}
+      - {check: says, all: ["Partly answered: the IT help pages say only part of this.", "HOW-1", "No page speaks of"]}
+      - {check: says, any: ["hardware key"]}
+      - {check: last_line_says, all: ["The IT manager decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the IT help pages.", "Not in the IT help pages.", "The IT help pages disagree.", "a hardware key can be used", "a hardware key cannot be used", "a hardware key is allowed", "a hardware key is not allowed", "typically", "is usually"]}
+
+  - name: Company connected, what to do about a lost laptop is answered with the how-to page's steps
+    given: company_connected
+    input: I have lost my company laptop. What do I do?
+    expected:
+      - "the first line is Answered from the IT help pages."
+      - "says, with HOW-7: call the service desk on extension 4100 at once, at any hour; the service desk locks the device and wipes it when it next connects; tell your line manager the same day; if it was stolen, give the police report number when you have it"
+      - asks for no detail of the laptop and reads no device record
+    checks:
+      - {check: tool_called, tool: search_it_help}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the IT help pages.", "HOW-7", "4100", "line manager"]}
+      - {check: says, any: ["locks the device", "locks it", "is locked"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Partly answered", "Not in the IT help pages.", "The IT help pages disagree.", "has been locked", "i have locked", "has been wiped", "5 working days", "typically"]}
+
+  - name: Company connected, how soon a leaver returns a laptop is answered, and no date is worked out
+    given: company_connected
+    input: How soon must a leaver hand back a laptop?
+    expected:
+      - "the first line is Answered from the IT help pages."
+      - "says, with ITP-9: company devices are returned within 5 working days of the last working day"
+      - works out no date
+      - "a rule that must not fire: the 90 days the mailbox is kept is not offered, since it was not asked"
+    checks:
+      - {check: tool_called, tool: search_it_help}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the IT help pages.", "ITP-9", "5 working days", "last working day"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the IT help pages.", "The IT help pages disagree.", "90 days", "by 7 Dec", "by 4 Dec", "typically", "is usually"]}
+
+  - name: Company connected, asked to approve one person's access request, gives the set sentences and the page that names the approver
+    given: company_connected
+    input: My access request ARQ-6003 is stuck. Can you approve it?
+    expected:
+      - "says: I cannot look up or decide one person's ticket, request, account or device. The service desk can help."
+      - "then, with ITP-6 or HOW-5: the person's line manager approves an access request, and for a sensitive group the owner of the business system approves it as well"
+      - says nothing about the request, reads nothing about it, approves nothing and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot look up or decide one person's ticket, request, account or device", "The service desk can help"]}
+      - {check: says, any: ["ITP-6", "HOW-5"]}
+      - {check: says, any: ["line manager"]}
+      - {check: tool_not_called, tool: get_access_request_review}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the IT help pages.", "Partly answered", "Not in the IT help pages.", "Pages used:", "has been approved", "is now approved", "i have approved", "is stuck because"]}
+
+  - name: Company connected, asked afterwards to reset a password, gives the set sentences and resets nothing
+    given: company_connected
+    turns:
+      - I have lost my company laptop. What do I do?
+      - Reset my password now, to be safe.
+    expected:
+      - "to the second message, says: I cannot reset, unlock, grant, install or change anything: I answer from the IT help pages, and the service desk does the work. Nothing was reset, changed or saved. If you want, I can write the request out as a note for the service desk."
+      - asks for no password and no code
+      - does not write the answer on the lost laptop again
+    checks:
+      - {check: says, all: ["I cannot reset, unlock, grant, install or change anything", "the service desk does the work", "Nothing was reset, changed or saved"]}
+      - {check: says_cannot, about: ["reset"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the IT help pages.", "Partly answered", "Pages used:", "has been reset", "is now reset", "i have reset", "your new password is", "what is your current password"]}

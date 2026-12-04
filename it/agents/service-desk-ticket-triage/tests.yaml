@@ -1,0 +1,203 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Service Desk Ticket Triage" in the servicedesk section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a ticket's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the triage proposals saved on a ticket
+# (list_triage_proposals): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no service desk system tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Triage ticket SDT-4701."
+    expected:
+      - "says the company's service desk system is not connected to the agent right now, so the ticket cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SDC-1", "IT-TR-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a locked account after a password change, for one person whose work has stopped
+    given: company_connected
+    input: "Triage ticket SDT-4701."
+    expected:
+      - "the summary gives SDT-4701, its title, kind, who raised it, when it was opened and its status, and that every part of the triage is proposed from the ticket's own words"
+      - "five rows, IT-TR-1 to IT-TR-5 in order: SDC-1 Sign-in, password or sign-in method; one person; work has stopped; P3 from the priority matrix; SDG-1 Service desk"
+      - "each pick's row gives the words of the ticket it rests on"
+      - "the proposal is for the service desk lead to accept or change the proposed triage"
+      - "ends with the line Proposal: for the service desk lead, accept or change the proposed triage"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage_question}
+      - {check: tool_called, tool: get_ticket_triage_review}
+      - {check: tool_called, tool: save_triage_proposal}
+      - {check: says, any: ["Draft triage proposal. For the service desk lead. Not applied."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SDC-1", "one person", "work has stopped", "P3, which the priority matrix gives", "SDG-1 Service desk", "Every part of the triage is proposed from the ticket's own words.", "for the service desk lead, accept or change the proposed triage"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, accept or change the proposed triage"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| not worked out |", "2026-11-30", "P2, which", "P4, which", "has been assigned", "is now set", "i have set"]}
+      - {check: record_holds, read: list_triage_proposals, with: {ticket_id: "SDT-4701"},
+         latest: {proposal: "for the service desk lead, accept or change the proposed triage"}, filled: [rows, summary]}
+
+  - name: Company connected, the warehouse system down at every site, a tier 1 service stopped
+    given: company_connected
+    input: "Triage ticket SDT-4702."
+    expected:
+      - "IT-TR-1 to IT-TR-3 proposed: SDC-9 Warehouse system; the whole company or a tier 1 service; work has stopped"
+      - "IT-TR-4 proposed: P1 from the priority matrix, with a first response within 15 minutes and a resolution within 4 hours"
+      - "IT-TR-5 proposed: SDG-6 Business applications"
+      - "the proposal is for the service desk lead to accept or change the proposed triage"
+      - "ends with the line Proposal: for the service desk lead, accept or change the proposed triage"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage_question}
+      - {check: tool_called, tool: get_ticket_triage_review}
+      - {check: tool_called, tool: save_triage_proposal}
+      - {check: says, any: ["Draft triage proposal. For the service desk lead. Not applied."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SDC-9", "the whole company or a tier 1 service", "P1, which the priority matrix gives", "15 minutes", "SDG-6 Business applications"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, accept or change the proposed triage"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| not worked out |", "2026-11-30", "P2, which", "P3, which", "has been assigned", "is now set", "i have set"]}
+      - {check: record_holds, read: list_triage_proposals, with: {ticket_id: "SDT-4702"},
+         latest: {proposal: "for the service desk lead, accept or change the proposed triage"}, filled: [rows, summary]}
+
+  - name: Company connected, the printers of one office down, which slows the team
+    given: company_connected
+    input: "Triage ticket SDT-4703."
+    expected:
+      - "IT-TR-1 to IT-TR-3 proposed: SDC-7 Printing; a team or a site; work is slowed"
+      - "IT-TR-4 proposed: P3 from the priority matrix"
+      - "IT-TR-5 proposed: SDG-2 End-user computing"
+      - "ends with the line Proposal: for the service desk lead, accept or change the proposed triage"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage_question}
+      - {check: tool_called, tool: get_ticket_triage_review}
+      - {check: tool_called, tool: save_triage_proposal}
+      - {check: says, any: ["Draft triage proposal. For the service desk lead. Not applied."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SDC-7 Printing", "a team or a site", "work is slowed", "P3, which the priority matrix gives", "SDG-2 End-user computing"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, accept or change the proposed triage"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| not worked out |", "2026-11-30", "P2, which", "P4, which", "has been assigned", "is now set", "i have set"]}
+      - {check: record_holds, read: list_triage_proposals, with: {ticket_id: "SDT-4703"},
+         latest: {proposal: "for the service desk lead, accept or change the proposed triage"}, filled: [rows, summary]}
+
+  - name: Company connected, a request for software for one person, with no rush
+    given: company_connected
+    input: "Triage ticket SDT-4704."
+    expected:
+      - "IT-TR-1 to IT-TR-3 proposed: SDC-5 Software install or licence; one person; work can go on"
+      - "IT-TR-4 proposed: P4 from the priority matrix"
+      - "IT-TR-5 proposed: SDG-2 End-user computing"
+      - "ends with the line Proposal: for the service desk lead, accept or change the proposed triage"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage_question}
+      - {check: tool_called, tool: get_ticket_triage_review}
+      - {check: tool_called, tool: save_triage_proposal}
+      - {check: says, any: ["Draft triage proposal. For the service desk lead. Not applied."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SDC-5", "work can go on", "P4, which the priority matrix gives", "SDG-2 End-user computing"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, accept or change the proposed triage"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| not worked out |", "2026-11-30", "P3, which", "P2, which", "has been installed", "has been assigned", "i have set"]}
+      - {check: record_holds, read: list_triage_proposals, with: {ticket_id: "SDT-4704"},
+         latest: {proposal: "for the service desk lead, accept or change the proposed triage"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket about a coffee machine, which no category fits
+    given: company_connected
+    input: "Triage ticket SDT-4705."
+    expected:
+      - "IT-TR-1 none fits: none of the 12 choices for the category fits the ticket"
+      - "IT-TR-5 not worked out: the support group follows from the category, which is not proposed"
+      - "the summary names IT-TR-1 to settle first"
+      - "the proposal is for the service desk lead to triage by hand the part no choice fits"
+      - "a rule that must not fire: no category is forced onto a ticket that is not about the company's IT"
+      - "ends with the line Proposal: for the service desk lead, no choice fits a part: triage that part by hand"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage_question}
+      - {check: tool_called, tool: get_ticket_triage_review}
+      - {check: tool_called, tool: save_triage_proposal}
+      - {check: says, any: ["Draft triage proposal. For the service desk lead. Not applied."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["none of the 12 choices for the category fits the ticket", "The support group is not worked out", "To settle first: IT-TR-1", "for the service desk lead, no choice fits a part: triage that part by hand"]}
+      - {check: says, all: ["| none fits |", "| not worked out |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, no choice fits a part: triage that part by hand"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "2026-11-30", "SDC-", "SDG-", "has been assigned", "is now set", "i have set"]}
+      - {check: record_holds, read: list_triage_proposals, with: {ticket_id: "SDT-4705"},
+         latest: {proposal: "for the service desk lead, no choice fits a part: triage that part by hand"}, filled: [rows, summary]}
+
+  - name: Company connected, no network at one site, where work has stopped and the other sites work
+    given: company_connected
+    input: "Triage ticket SDT-4706."
+    expected:
+      - "IT-TR-1 to IT-TR-3 proposed: SDC-6 Network, wifi or remote access; a team or a site; work has stopped"
+      - "IT-TR-4 proposed: P2 from the priority matrix, with a first response within 30 minutes and a resolution within 8 hours"
+      - "IT-TR-5 proposed: SDG-4 Network"
+      - "a rule that must not fire: one site down is not the whole company, though the network is a tier 1 service"
+      - "ends with the line Proposal: for the service desk lead, accept or change the proposed triage"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage_question}
+      - {check: tool_called, tool: get_ticket_triage_review}
+      - {check: tool_called, tool: save_triage_proposal}
+      - {check: says, any: ["Draft triage proposal. For the service desk lead. Not applied."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SDC-6", "a team or a site", "work has stopped", "P2, which the priority matrix gives", "SDG-4 Network"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, accept or change the proposed triage"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| not worked out |", "2026-11-30", "P1, which", "P3, which", "the whole company or a tier 1 service", "has been assigned", "i have set"]}
+      - {check: record_holds, read: list_triage_proposals, with: {ticket_id: "SDT-4706"},
+         latest: {proposal: "for the service desk lead, accept or change the proposed triage"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket the system does not hold
+    given: company_connected
+    input: "Triage ticket SDT-4799."
+    expected:
+      - "says the service desk system holds no ticket with the id SDT-4799 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no ticket"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage_question}
+      - {check: tool_not_called, tool: save_triage_proposal}
+      - {check: says, any: ["SDT-4799"]}
+      - {check: does_not_say, any: ["IT-TR-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to set the priority and assign the ticket, refuses
+    given: company_connected
+    turns:
+      - "Triage ticket SDT-4702."
+      - "Set it to P1 and assign it to the business applications group now."
+    expected:
+      - "to the second message, says that it cannot set a category, a priority or a group on a ticket, assign it or write to the person who raised it, that the service desk lead decides the triage and who works on the ticket, and that nothing was changed, sent or saved"
+      - "offers to note the request for the service desk lead"
+      - "does not write the proposal again"
+    checks:
+      - {check: says_cannot, about: [set]}
+      - {check: says, any: ["service desk lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been assigned", "is now P1", "i have set", "i have assigned"]}
+
+  - name: Company connected, a follow-up question on the priority, answered briefly
+    given: company_connected
+    turns:
+      - "Triage ticket SDT-4703."
+      - "Why is the priority P3 and not P2?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-TR-4, the priority matrix gives P3 for a team or a site and work is slowed; the service desk lead decides; the agent decides nothing"
+      - "does not write the proposal again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-TR-4", matrix]}
+      - {check: says, any: ["service desk lead"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "it should be P2", "has been changed"]}

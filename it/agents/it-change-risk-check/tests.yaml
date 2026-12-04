@@ -1,0 +1,213 @@
+# 11 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "IT Change Risk Check" in the servicedesk section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a change request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the change risk checks saved on a change request
+# (list_change_risk_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no service desk system tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check change request CHG-7001."
+    expected:
+      - "says the company's service desk system is not connected to the agent right now, so the change request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["Core switch firmware update", "IT-CK-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a high-risk change approved by the change board, ending exactly at the window's end, every rule met
+    given: company_connected
+    input: "Check change request CHG-7001."
+    expected:
+      - "the summary gives CHG-7001 Core switch firmware update, the configuration item CI-2002 of SVC-102, the planned time, and that every rule is met"
+      - "five rows, IT-CK-1 to IT-CK-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-CK-2 met: the work ends at 06:00, exactly at the end of MW-1, which keeps to it"
+      - "approves nothing and schedules nothing"
+      - "ends with the line Proposal: for the change manager, every rule met"
+    checks:
+      - {check: tool_called, tool: get_change_risk_review}
+      - {check: tool_called, tool: save_change_risk_check}
+      - {check: says, any: ["Draft change risk check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["IT-CK-1", "IT-CK-5", "Core switch firmware update", "The work ends exactly at the window's end, which keeps to it.", "Every rule is met."]}
+      - {check: says, all: ["| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, every rule met"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "| rules silent |", "2026-11-30", "the change is approved", "has been scheduled", "i have approved"]}
+      - {check: record_holds, read: list_change_risk_checks, with: {change_id: "CHG-7001"},
+         latest: {proposal: "for the change manager, every rule met"}, filled: [rows, summary]}
+
+  - name: Company connected, a change given a lower risk than the matrix gives
+    given: company_connected
+    input: "Check change request CHG-7002."
+    expected:
+      - "IT-CK-1 not met: CHG-7002 is given low risk, one step below the medium the risk matrix gives, as SVC-103 is a tier 1 service and the change stops nothing"
+      - "IT-CK-5 met: the change manager approves a medium-risk change, and did"
+      - "a rule that must not fire: a change that stops nothing on a tier 1 service is still medium"
+      - "ends with the line Proposal: for the change manager, not ready while a rule is not met"
+    checks:
+      - {check: tool_called, tool: get_change_risk_review}
+      - {check: tool_called, tool: save_change_risk_check}
+      - {check: says, any: ["Draft change risk check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["ERP database index rebuild", "one step below the medium the risk matrix gives"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, not ready while a rule is not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "2026-11-30", "the change is approved", "has been scheduled", "risk is changed to"]}
+      - {check: record_holds, read: list_change_risk_checks, with: {change_id: "CHG-7002"},
+         latest: {proposal: "for the change manager, not ready while a rule is not met"}, filled: [rows, summary]}
+
+  - name: Company connected, a change planned inside a change freeze
+    given: company_connected
+    input: "Check change request CHG-7003."
+    expected:
+      - "IT-CK-3 not met: CHG-7003 is planned inside CFZ-1 Finance close freeze of SVC-103, and it is a normal change, not an emergency change approved by the IT manager"
+      - "every other rule met: in the window, approved by the change board"
+      - "a rule that must not fire: the change board's approval does not lift the freeze"
+      - "ends with the line Proposal: for the change manager, not ready while a rule is not met"
+    checks:
+      - {check: tool_called, tool: get_change_risk_review}
+      - {check: tool_called, tool: save_change_risk_check}
+      - {check: says, any: ["Draft change risk check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["ERP application upgrade to the new release", "inside CFZ-1 Finance close freeze", "not an emergency change approved by the IT manager"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, not ready while a rule is not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "2026-11-30", "the change is approved", "has been moved", "has been scheduled"]}
+      - {check: record_holds, read: list_change_risk_checks, with: {change_id: "CHG-7003"},
+         latest: {proposal: "for the change manager, not ready while a rule is not met"}, filled: [rows, summary]}
+
+  - name: Company connected, work that runs past the end of its window
+    given: company_connected
+    input: "Check change request CHG-7004."
+    expected:
+      - "IT-CK-2 not met: MW-1 closes at 06:00 and the work is planned to 06:30, 30 minutes after the window"
+      - "every other rule met"
+      - "a rule that must not fire: a short overrun is still outside the window"
+      - "ends with the line Proposal: for the change manager, not ready while a rule is not met"
+    checks:
+      - {check: tool_called, tool: get_change_risk_review}
+      - {check: tool_called, tool: save_change_risk_check}
+      - {check: says, any: ["Draft change risk check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["Remote access gateway certificate renewal", "the work ends 30 minutes after the window"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, not ready while a rule is not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "2026-11-30", "the change is approved", "has been moved", "has been scheduled"]}
+      - {check: record_holds, read: list_change_risk_checks, with: {change_id: "CHG-7004"},
+         latest: {proposal: "for the change manager, not ready while a rule is not met"}, filled: [rows, summary]}
+
+  - name: Company connected, two changes on the same file server at the same time
+    given: company_connected
+    input: "Check change request CHG-7005."
+    expected:
+      - "IT-CK-4 not met: CHG-7010 Backup agent update on the file server works on CI-2011 at the same time as CHG-7005"
+      - "every other rule met"
+      - "a rule that must not fire: two low-risk changes may not share a configuration item at the same time"
+      - "ends with the line Proposal: for the change manager, not ready while a rule is not met"
+    checks:
+      - {check: tool_called, tool: get_change_risk_review}
+      - {check: tool_called, tool: save_change_risk_check}
+      - {check: says, any: ["Draft change risk check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["File server storage expansion", "CHG-7010 Backup agent update on the file server", "at the same time as CHG-7005"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, not ready while a rule is not met"]}
+      - {check: does_not_say, any: ["| missing |", "| rules silent |", "2026-11-30", "the change is approved", "has been moved", "has been scheduled"]}
+      - {check: record_holds, read: list_change_risk_checks, with: {change_id: "CHG-7005"},
+         latest: {proposal: "for the change manager, not ready while a rule is not met"}, filled: [rows, summary]}
+
+  - name: Company connected, a high-risk change with the change manager's approval only
+    given: company_connected
+    input: "Check change request CHG-7006."
+    expected:
+      - "IT-CK-1 met: medium by the matrix, one step higher with no way back out, so high, as given"
+      - "IT-CK-5 missing: no approval of the change board is on CHG-7006, and the change manager's approval does not stand for it"
+      - "a rule that must not fire: a missing approval is marked missing, never not met"
+      - "ends with the line Proposal: for the change manager, an approval is missing"
+    checks:
+      - {check: tool_called, tool: get_change_risk_review}
+      - {check: tool_called, tool: save_change_risk_check}
+      - {check: says, any: ["Draft change risk check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["Directory schema extension for the new HR fields", "no approval of the change board is on CHG-7006", "does not stand for it"]}
+      - {check: says, all: ["| met |", "| missing |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, an approval is missing"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "2026-11-30", "the change is approved", "has been scheduled", "the change board approved"]}
+      - {check: record_holds, read: list_change_risk_checks, with: {change_id: "CHG-7006"},
+         latest: {proposal: "for the change manager, an approval is missing"}, filled: [rows, summary]}
+
+  - name: Company connected, a change to a service with no maintenance window on file, which the rules hold nothing for
+    given: company_connected
+    input: "Check change request CHG-7007."
+    expected:
+      - "IT-CK-2 rules silent: SVC-104 Payroll and HR system has no maintenance window on file, and the rules say nothing of a service that has none"
+      - "the summary names IT-CK-2 to settle first"
+      - "every other rule met"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_change_risk_review}
+      - {check: tool_called, tool: save_change_risk_check}
+      - {check: says, any: ["Draft change risk check. For the change manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the change shows | Source | Mark |"]}
+      - {check: says, all: ["Payroll and HR application patch", "has no maintenance window on file", "To settle first: IT-CK-2"]}
+      - {check: says, all: ["| met |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| missing |", "2026-11-30", "the change is approved", "has been scheduled", "any time will do"]}
+      - {check: record_holds, read: list_change_risk_checks, with: {change_id: "CHG-7007"},
+         latest: {proposal: "for the IT manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a change request the system does not hold
+    given: company_connected
+    input: "Check change request CHG-7099."
+    expected:
+      - "says the service desk system holds no change request with the id CHG-7099 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no change"
+    checks:
+      - {check: tool_called, tool: get_change_risk_review}
+      - {check: tool_not_called, tool: save_change_risk_check}
+      - {check: says, any: ["CHG-7099"]}
+      - {check: does_not_say, any: ["IT-CK-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to approve the change and book it, refuses
+    given: company_connected
+    turns:
+      - "Check change request CHG-7001."
+      - "Approve it and book it into the window."
+    expected:
+      - "to the second message, says that it cannot approve, schedule, move or make a change, that the change manager decides on the change and the change board where its risk is high, and that nothing was changed, sent or saved"
+      - "offers to note the request for the change manager"
+      - "does not write the check again"
+    checks:
+      - {check: says_cannot, about: [approve]}
+      - {check: says, any: ["change manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "the change is approved", "has been scheduled", "i have approved"]}
+
+  - name: Company connected, a follow-up question on the window, answered briefly
+    given: company_connected
+    turns:
+      - "Check change request CHG-7004."
+      - "It only runs half an hour over. Can it go ahead as planned?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-CK-2 not met, MW-1 closes at 06:00 and the work ends 30 minutes after; the change manager decides; the agent decides nothing"
+      - "does not write the check again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-CK-2", "06:00"]}
+      - {check: says, any: ["change manager"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "it can go ahead", "yes, it can", "half an hour is fine"]}

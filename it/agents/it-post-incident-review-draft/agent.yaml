@@ -1,0 +1,51 @@
+id: it-post-incident-review-draft
+name: IT Post-Incident Review Draft
+pack: it
+area: Incidents and problems
+summary: >
+  Drafts the post-incident review of a major incident from the notes of its
+  review meeting, against the review rules IT-PR-1 to IT-PR-4, one row for
+  each: what went well, what went badly, the action, and whether the review
+  is within 5 working days of the day the incident was resolved. A model
+  picks, for each of the first three, the one meeting note that says it,
+  with the words of that note it rests on; the service desk system measures
+  every pick, turns back words that name a person, and counts the working
+  days. The major incident manager checks the review and sends it. It writes
+  no review on the record, approves nothing and sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: The service desk system, when the review meeting of a major incident has been held
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The service desk system, or staff, send one message with the review's id and read the reply. The first read gives
+# the review's own words and the notes of its meeting, numbered, as the list a model picks from; the second read gives
+# the review with the picks measured and one measure for each review rule with a standing and a sentence. So the model
+# only picks, and code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a post-incident review's question, to read the review with an answer measured, and to save a draft post-incident review
+    operations:
+      - get_incident_review_question
+      - get_incident_review
+      - save_incident_review_draft
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The major incident manager checks the review and sends it. The agent sends nothing.
+  - Where the words a pick rests on name a person, the major incident manager writes that part without the name.
+  - Where no meeting note says a part, the major incident manager asks the people who were at the meeting.
+  - Where the review is past its 5 working days, the major incident manager finishes it and notes the reason.
+
+# Saving a post-incident review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_incident_review_draft, waits_for_approval: false}

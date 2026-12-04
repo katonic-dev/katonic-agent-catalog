@@ -1,0 +1,46 @@
+id: software-licence-position
+name: Software Licence Position
+pack: it
+area: Assets and licences
+summary: >
+  Reads a licence position run, the software inventory of one product,
+  against the position rules IT-LP-1 to IT-LP-3, one row for each install
+  the scan found: covered, no seat, remove or rules silent, with the seats
+  free, the seats short and a year's cost of the seats short, so that the IT
+  asset manager decides from a complete picture. It removes no install and
+  assigns or buys no seat.
+
+type: workflow
+form: event-triggered
+started_by: The assets system, when the software inventory of a product finishes
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The assets system, or staff, send one message with the licence position run's id and read the reply. One read gives
+# the whole case: the run as scanned, and under what the company worked out the product's seats and one measure for
+# each install the scan found with a standing and a sentence. So code writes every row.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The company's assets system, to read a licence position run with every install measured, and to save a draft position
+    operations:
+      - get_position_run_review
+      - save_licence_position
+
+demo_company_it_systems: [assets]
+
+stops_for_a_person:
+  - The IT asset manager decides which installs are removed and which are given a seat. The agent removes and assigns nothing.
+  - Where seats are short, the IT asset manager asks the contract owner whether seats are bought. The agent buys none.
+  - Where an install is a viewer edition, the rules hold nothing on it, and the IT manager decides.
+  - The agent weighs no holder's need for the software.
+
+# Saving a licence position is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_licence_position, waits_for_approval: false}

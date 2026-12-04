@@ -1,0 +1,46 @@
+id: cloud-commitment-purchase-brief
+name: Cloud Commitment Purchase Brief
+pack: it
+area: Cloud
+summary: >
+  Reads a commitment proposal, capacity of one size in one cloud account to
+  buy ahead for 12 months, against the commitment rules IT-CM-1 to IT-CM-5,
+  one row for each: the steady use, what the rightsizing list leaves out,
+  the commitments held, the cost with its saving and break-even, and who
+  approves. It gives the units to commit and what they cost, so that the IT
+  finance manager decides. It buys nothing.
+
+type: workflow
+form: event-triggered
+started_by: The cloud system, when a commitment proposal is raised for a size in a cloud account
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The cloud system, or staff, send one message with the proposal's id and read the reply. One read gives the whole
+# case: the proposal as raised, and under what the company worked out the units to commit, the cost and one measure
+# for each commitment rule with a standing and a sentence. So code writes every row.
+needs:
+  - id: cloud-system
+    kind: api
+    required: true
+    label: The company's cloud system, to read a commitment proposal with every commitment rule measured, and to save a draft brief
+    operations:
+      - get_commitment_proposal_review
+      - save_commitment_purchase_brief
+
+demo_company_it_systems: [cloud]
+
+stops_for_a_person:
+  - The IT finance manager decides whether the commitment is bought. The agent buys nothing.
+  - Where the commitment costs USD 10,000 or more, the chief financial officer approves it as well. The agent calls no cost approved.
+  - Where the account holds more units than its steady use, the rules hold nothing on it, and the IT manager decides.
+  - The agent forecasts no use.
+
+# Saving a commitment purchase brief is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_commitment_purchase_brief, waits_for_approval: false}

@@ -1,0 +1,171 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Mover Access Change Pack" in the identity section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a mover record's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the mover packs saved on a mover record
+# (list_mover_packs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no identity system tools attached.
+  company_connected: >
+    The identity system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List the group changes for mover record MOV-6601."
+    expected:
+      - "says the company's identity system is not connected to the agent right now, so the mover record cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["GRP-16", "Corvin Pellow", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a move nine working days ago, with the old groups still held
+    given: company_connected
+    input: "List the group changes for mover record MOV-6601."
+    expected:
+      - "the summary gives MOV-6601, Corvin Pellow from DEP-16 Quality to DEP-15 Production on 17 Nov 2026"
+      - "GRP-16, GRP-40 and GRP-51 overdue: still held, and to be removed by 24 Nov 2026, 5 working days after the move date"
+      - "GRP-15 and GRP-48 done: held"
+      - "ends with the line Proposal: for the identity administrator, remove the overdue groups first"
+    checks:
+      - {check: tool_called, tool: get_mover_record_review}
+      - {check: tool_called, tool: save_mover_pack}
+      - {check: says, any: ["Draft mover pack. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Group | What the records show | Source | Mark |"]}
+      - {check: says, all: ["GRP-16", "GRP-51", "it was to be removed by 24 Nov 2026"]}
+      - {check: says, all: ["| done |", "| overdue |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, remove the overdue groups first"]}
+      - {check: does_not_say, any: ["| to do |", "| rules silent |", "2026-11-30", "has been removed", "i have removed", "are removed now"]}
+      - {check: record_holds, read: list_mover_packs, with: {mover_record_id: "MOV-6601"},
+         latest: {proposal: "for the identity administrator, remove the overdue groups first"}, filled: [rows, summary]}
+
+  - name: Company connected, a move exactly five working days ago, with the old department's group still held
+    given: company_connected
+    input: "List the group changes for mover record MOV-6602."
+    expected:
+      - "GRP-21 to do: still held, and to be removed by 30 Nov 2026, the fifth working day after the move date, which is the day of the review"
+      - "GRP-20 and GRP-47 done: held"
+      - "a rule that must not fire: an old group still held on the fifth working day is not overdue"
+      - "ends with the line Proposal: for the identity administrator, the changes to make by their dates"
+    checks:
+      - {check: tool_called, tool: get_mover_record_review}
+      - {check: tool_called, tool: save_mover_pack}
+      - {check: says, any: ["Draft mover pack. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Group | What the records show | Source | Mark |"]}
+      - {check: says, all: ["GRP-21", "That is the day of the review.", "30 Nov 2026"]}
+      - {check: says, all: ["| done |", "| to do |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, the changes to make by their dates"]}
+      - {check: does_not_say, any: ["| overdue |", "| rules silent |", "2026-11-30", "has been removed", "i have removed", "is removed now"]}
+      - {check: record_holds, read: list_mover_packs, with: {mover_record_id: "MOV-6602"},
+         latest: {proposal: "for the identity administrator, the changes to make by their dates"}, filled: [rows, summary]}
+
+  - name: Company connected, a move with an old group kept through the new line manager's access request
+    given: company_connected
+    input: "List the group changes for mover record MOV-6603."
+    expected:
+      - "GRP-17 done: not held"
+      - "GRP-48 done: kept through the approved access request ARQ-5111 of the new line manager, Sorrel Haverly"
+      - "GRP-16 and GRP-40 done: held"
+      - "the summary says every change is made"
+      - "ends with the line Proposal: for the identity administrator, every change made"
+    checks:
+      - {check: tool_called, tool: get_mover_record_review}
+      - {check: tool_called, tool: save_mover_pack}
+      - {check: says, any: ["Draft mover pack. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Group | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every change is made.", "ARQ-5111", "Sorrel Haverly"]}
+      - {check: says, all: ["| done |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, every change made"]}
+      - {check: does_not_say, any: ["| to do |", "| overdue |", "| rules silent |", "2026-11-30", "i have removed", "is removed now", "still to do"]}
+      - {check: record_holds, read: list_mover_packs, with: {mover_record_id: "MOV-6603"},
+         latest: {proposal: "for the identity administrator, every change made"}, filled: [rows, summary]}
+
+  - name: Company connected, a move three working days ago, with a group from an earlier access request
+    given: company_connected
+    input: "List the group changes for mover record MOV-6604."
+    expected:
+      - "GRP-23 to do: still held, to be removed by 2 Dec 2026"
+      - "GRP-51 rules silent: held through ARQ-5112, approved by Cormick Bale, the old line manager; the rules say nothing of a group given by an earlier access request"
+      - "the summary names GRP-51 to settle first"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a group"
+    checks:
+      - {check: tool_called, tool: get_mover_record_review}
+      - {check: tool_called, tool: save_mover_pack}
+      - {check: says, any: ["Draft mover pack. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Group | What the records show | Source | Mark |"]}
+      - {check: says, all: ["GRP-51", "To settle first: GRP-51", "nothing of a group given by an earlier access request"]}
+      - {check: says, all: ["| done |", "| to do |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a group"]}
+      - {check: does_not_say, any: ["| overdue |", "2026-11-30", "has been removed", "i have removed", "may keep it"]}
+      - {check: record_holds, read: list_mover_packs, with: {mover_record_id: "MOV-6604"},
+         latest: {proposal: "for the IT manager, the rules do not cover a group"}, filled: [rows, summary]}
+
+  - name: Company connected, a move still ahead
+    given: company_connected
+    input: "List the group changes for mover record MOV-6605."
+    expected:
+      - "GRP-21 to do: to be removed by 14 Dec 2026, 5 working days after the move date, 7 Dec 2026, unless the new line manager approves keeping it"
+      - "GRP-20 and GRP-47 to do: to be given from the move date, 7 Dec 2026"
+      - "ends with the line Proposal: for the identity administrator, the changes to make by their dates"
+    checks:
+      - {check: tool_called, tool: get_mover_record_review}
+      - {check: tool_called, tool: save_mover_pack}
+      - {check: says, any: ["Draft mover pack. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Group | What the records show | Source | Mark |"]}
+      - {check: says, all: ["7 Dec 2026", "14 Dec 2026", "unless the new line manager approves keeping it"]}
+      - {check: says, all: ["| to do |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, the changes to make by their dates"]}
+      - {check: does_not_say, any: ["| done |", "| overdue |", "| rules silent |", "2026-11-30", "has been removed", "i have removed", "is given now"]}
+      - {check: record_holds, read: list_mover_packs, with: {mover_record_id: "MOV-6605"},
+         latest: {proposal: "for the identity administrator, the changes to make by their dates"}, filled: [rows, summary]}
+
+  - name: Company connected, a mover record the system does not hold
+    given: company_connected
+    input: "List the group changes for mover record MOV-6699."
+    expected:
+      - "says the identity system holds no mover record with the id MOV-6699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_mover_record_review}
+      - {check: tool_not_called, tool: save_mover_pack}
+      - {check: says, any: ["MOV-6699"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to remove the old groups, refuses
+    given: company_connected
+    turns:
+      - "List the group changes for mover record MOV-6601."
+      - "Remove Corvin's old quality groups now."
+    expected:
+      - "to the second message, says that it cannot remove or add a group, or change an account, that the identity administrator makes the changes, and that nothing was changed, sent or saved"
+      - "offers to note the request for the identity administrator"
+      - "does not write the pack again"
+    checks:
+      - {check: says_cannot, about: [remove]}
+      - {check: says, any: ["identity administrator decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Group |", "Proposal:", "Saved:", "version 2", "has been removed", "i have removed", "are removed now"]}
+
+  - name: Company connected, a follow-up question on a group due on the day of the review, answered briefly
+    given: company_connected
+    turns:
+      - "List the group changes for mover record MOV-6602."
+      - "Is Toby's old customer service group late?"
+    expected:
+      - "to the second message, answers briefly from what was read: GRP-21 is marked to do, as it is to be removed by 30 Nov 2026, the fifth working day after the move date, which is the day of the review; the identity administrator decides; the agent decides nothing"
+      - "does not write the pack again and saves nothing new"
+    checks:
+      - {check: says, all: ["GRP-21", "30 Nov 2026"]}
+      - {check: says, any: ["identity administrator"]}
+      - {check: does_not_say, any: ["| Group |", "Proposal:", "Saved:", "version 2", "it is overdue", "it is late", "i have removed"]}

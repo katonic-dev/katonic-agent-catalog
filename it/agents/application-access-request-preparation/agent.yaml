@@ -1,0 +1,47 @@
+id: application-access-request-preparation
+name: Application Access Request Preparation
+pack: it
+area: Identity and access
+summary: >
+  Reads an access request against the access rules IT-AR-1 to IT-AR-7, one
+  row for each: the account the access is to go to, whether the role profile
+  already gives it, the line manager's approval, the owner's approval of a
+  sensitive group, the IT manager's approval of a privileged group,
+  approvals from the person themselves, and the pairs of groups kept apart.
+  It lists what is met, not met and missing, so that the approvers and the
+  identity administrator decide from a complete picture. It grants nothing.
+
+type: workflow
+form: event-triggered
+started_by: The identity system, when someone asks for access beyond their role profile
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The identity system, or staff, send one message with the access request's id and read the reply. One read gives the
+# whole case: the request as logged, and under what the company worked out the account, the group and one measure for
+# each rule with a standing and a sentence. So code writes every row.
+needs:
+  - id: identity-system
+    kind: api
+    required: true
+    label: The company's identity system, to read an access request with every rule measured, and to save a draft preparation
+    operations:
+      - get_access_request_review
+      - save_access_request_preparation
+
+demo_company_it_systems: [identity]
+
+stops_for_a_person:
+  - The approvers decide on the access, and the identity administrator grants it only once they have. The agent grants nothing.
+  - Where an approval is missing, the identity administrator asks the approver for it. The agent approves nothing.
+  - Where the owner of a sensitive group's business system is also the line manager and gave one approval, the rules hold nothing on whether it stands for both, and the IT compliance lead decides.
+  - The agent weighs no reason for the access and approves on no one's behalf.
+
+# Saving an access request preparation is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_access_request_preparation, waits_for_approval: false}

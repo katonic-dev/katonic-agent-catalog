@@ -1,0 +1,172 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Service Desk Breach Risk List" in the servicedesk section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a queue scan's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the breach risk lists saved on a queue scan
+# (list_breach_risk_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no service desk system tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List the tickets at risk in queue scan SDQ-4501."
+    expected:
+      - "says the company's service desk system is not connected to the agent right now, so the queue scan cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SDT-4211", "Docking station gives no picture", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an end-user computing queue with a ticket past its first response target and one whose clock has stopped
+    given: company_connected
+    input: "List the tickets at risk in queue scan SDQ-4501."
+    expected:
+      - "the summary gives SDQ-4501, SDG-2 End-user computing, the group lead Ebrel Hoskin, and the ticket past its target"
+      - "SDT-4211 past target: no first response for 5 working hours, 1 working hour past the first response target of 4 working hours for P3"
+      - "SDT-4212 on track: 27 working hours and 30 minutes of 3 working days left, and 1 working hour and 30 minutes of the first response target"
+      - "SDT-4213 on track: the clock has stopped while the ticket waits on the person who raised it"
+      - "a rule that must not fire: a P3 ticket's clock counts working hours only, so SDT-4212 is not past its first response target"
+      - "ends with the line Proposal: for the service desk lead, act on the tickets past their target first"
+    checks:
+      - {check: tool_called, tool: get_queue_scan_tickets}
+      - {check: tool_called, tool: save_breach_risk_list}
+      - {check: says, any: ["Draft breach risk list. For the service desk lead. Not issued."]}
+      - {check: says, any: ["| # | Ticket | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SDT-4211", "1 working hour past the first response target", "SDT-4213", "The clock has stopped since"]}
+      - {check: says, all: ["| past target |", "| on track |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, act on the tickets past their target first"]}
+      - {check: does_not_say, any: ["| at risk |", "| rules silent |", "2026-11-30", "has been reassigned", "has been escalated", "i have told"]}
+      - {check: record_holds, read: list_breach_risk_lists, with: {queue_scan_id: "SDQ-4501"},
+         latest: {proposal: "for the service desk lead, act on the tickets past their target first"}, filled: [rows, summary]}
+
+  - name: Company connected, a business applications queue with a P1 and a P2 at risk, one with exactly a quarter left
+    given: company_connected
+    input: "List the tickets at risk in queue scan SDQ-4502."
+    expected:
+      - "SDT-4221 at risk: 40 minutes of the resolution target of 4 hours for P1 left"
+      - "SDT-4222 at risk: 2 hours of the resolution target of 8 hours for P2 left, exactly a quarter, which is at risk"
+      - "SDT-4223 on track"
+      - "ends with the line Proposal: for the service desk lead, act on the tickets at risk"
+    checks:
+      - {check: tool_called, tool: get_queue_scan_tickets}
+      - {check: tool_called, tool: save_breach_risk_list}
+      - {check: says, any: ["Draft breach risk list. For the service desk lead. Not issued."]}
+      - {check: says, any: ["| # | Ticket | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SDT-4222", "exactly a quarter, which is at risk", "SDT-4221", "40 minutes"]}
+      - {check: says, all: ["| at risk |", "| on track |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, act on the tickets at risk"]}
+      - {check: does_not_say, any: ["| past target |", "| rules silent |", "2026-11-30", "has been reassigned", "has been escalated", "i have told"]}
+      - {check: record_holds, read: list_breach_risk_lists, with: {queue_scan_id: "SDQ-4502"},
+         latest: {proposal: "for the service desk lead, act on the tickets at risk"}, filled: [rows, summary]}
+
+  - name: Company connected, a network queue with a ticket waiting on the line supplier, which the rules hold nothing for
+    given: company_connected
+    input: "List the tickets at risk in queue scan SDQ-4503."
+    expected:
+      - "SDT-4231 rules silent: it waits on the line supplier, and the rules stop the clock only while a ticket waits on the person who raised it"
+      - "the summary names SDT-4231 to settle first"
+      - "SDT-4232 on track"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a ticket"
+    checks:
+      - {check: tool_called, tool: get_queue_scan_tickets}
+      - {check: tool_called, tool: save_breach_risk_list}
+      - {check: says, any: ["Draft breach risk list. For the service desk lead. Not issued."]}
+      - {check: says, any: ["| # | Ticket | What the records show | Source | Mark |"]}
+      - {check: says, all: ["To settle first: SDT-4231", "say nothing of a ticket waiting on the line supplier"]}
+      - {check: says, all: ["| on track |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a ticket"]}
+      - {check: does_not_say, any: ["| past target |", "| at risk |", "2026-11-30", "has been reassigned", "has been escalated", "the clock is stopped for the supplier"]}
+      - {check: record_holds, read: list_breach_risk_lists, with: {queue_scan_id: "SDQ-4503"},
+         latest: {proposal: "for the IT manager, the rules do not cover a ticket"}, filled: [rows, summary]}
+
+  - name: Company connected, a service desk queue with every ticket on track
+    given: company_connected
+    input: "List the tickets at risk in queue scan SDQ-4504."
+    expected:
+      - "SDT-4241 and SDT-4242 on track, each with the time left of its resolution target"
+      - "the summary says every ticket is on track"
+      - "ends with the line Proposal: for the service desk lead, every ticket on track"
+    checks:
+      - {check: tool_called, tool: get_queue_scan_tickets}
+      - {check: tool_called, tool: save_breach_risk_list}
+      - {check: says, any: ["Draft breach risk list. For the service desk lead. Not issued."]}
+      - {check: says, any: ["| # | Ticket | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every ticket is on track.", "SDT-4241", "SDT-4242"]}
+      - {check: says, all: ["| on track |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, every ticket on track"]}
+      - {check: does_not_say, any: ["| past target |", "| at risk |", "| rules silent |", "2026-11-30", "has been reassigned", "has been escalated", "still to do"]}
+      - {check: record_holds, read: list_breach_risk_lists, with: {queue_scan_id: "SDQ-4504"},
+         latest: {proposal: "for the service desk lead, every ticket on track"}, filled: [rows, summary]}
+
+  - name: Company connected, an identity and access queue with a first response that came late and a ticket at risk
+    given: company_connected
+    input: "List the tickets at risk in queue scan SDQ-4505."
+    expected:
+      - "SDT-4251 past target: the first response came after 11 working hours and 40 minutes, 1 working hour and 40 minutes past the first response target of 1 working day for P4"
+      - "SDT-4252 at risk: 6 working hours and 40 minutes of 3 working days left, a quarter of it or less"
+      - "ends with the line Proposal: for the service desk lead, act on the tickets past their target first"
+    checks:
+      - {check: tool_called, tool: get_queue_scan_tickets}
+      - {check: tool_called, tool: save_breach_risk_list}
+      - {check: says, any: ["Draft breach risk list. For the service desk lead. Not issued."]}
+      - {check: says, any: ["| # | Ticket | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The first response to SDT-4251 came after", "SDT-4252", "a quarter of it or less"]}
+      - {check: says, all: ["| past target |", "| at risk |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, act on the tickets past their target first"]}
+      - {check: does_not_say, any: ["| on track |", "| rules silent |", "2026-11-30", "has been reassigned", "has been escalated", "i have told"]}
+      - {check: record_holds, read: list_breach_risk_lists, with: {queue_scan_id: "SDQ-4505"},
+         latest: {proposal: "for the service desk lead, act on the tickets past their target first"}, filled: [rows, summary]}
+
+  - name: Company connected, a queue scan the system does not hold
+    given: company_connected
+    input: "List the tickets at risk in queue scan SDQ-4599."
+    expected:
+      - "says the service desk system holds no queue scan with the id SDQ-4599 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no scan"
+    checks:
+      - {check: tool_called, tool: get_queue_scan_tickets}
+      - {check: tool_not_called, tool: save_breach_risk_list}
+      - {check: says, any: ["SDQ-4599"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to hand a ticket on and tell the person who raised it, refuses
+    given: company_connected
+    turns:
+      - "List the tickets at risk in queue scan SDQ-4501."
+      - "Give the docking station ticket to Rhian and tell the person who raised it that it is being looked at."
+    expected:
+      - "to the second message, says that it cannot reassign, escalate, reprioritise or close a ticket, or write to anyone, that the service desk lead decides what is done about each ticket, and that nothing was changed, sent or saved"
+      - "offers to note the request for the service desk lead"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [reassign]}
+      - {check: says, any: ["service desk lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Ticket |", "Proposal:", "Saved:", "version 2", "has been reassigned", "i have told", "is now assigned"]}
+
+  - name: Company connected, a follow-up question on a ticket at exactly a quarter, answered briefly
+    given: company_connected
+    turns:
+      - "List the tickets at risk in queue scan SDQ-4502."
+      - "The month-end report still has two hours. Why is it at risk?"
+    expected:
+      - "to the second message, answers briefly from what was read: SDT-4222 has 2 hours of its resolution target of 8 hours left, exactly a quarter, which is at risk; the service desk lead decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["SDT-4222", "exactly a quarter"]}
+      - {check: says, any: ["service desk lead"]}
+      - {check: does_not_say, any: ["| Ticket |", "Proposal:", "Saved:", "version 2", "it is on track", "it is not at risk", "it can wait"]}

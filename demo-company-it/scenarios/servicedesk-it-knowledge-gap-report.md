@@ -1,0 +1,28 @@
+### Knowledge gaps with their reports to draft
+
+The gap scan of the service desk tool runs each week. It groups the questions the service desk closed without linking a how-to page, by topic, and lists each group as a knowledge gap, with the page on the same topic if the analysts named one. The cases are KGR-4901 to KGR-4905. They are in a set of their own and hold no ticket record, so no other part counts them. IT Knowledge Gap Report works here: a model picks the question and the answer, and the system measures the picks and counts.
+
+`get_gap_review` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_gap_question` gives the gap's topic and its questions by number, and names no person; `get_gap_review` takes the model's answer as JSON text and measures it. `get_gap_rules` gives the rules. The right answers below are the picks a right model gives.
+
+#### The knowledge gap rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| IT-KG-1 | The question: The report states the question people ask, in the words of one of the questions. | None. |
+| IT-KG-2 | The answer: The report gives the answer the service desk gave, where a reply holds one. A reply that passes the question on holds no answer. | A reply that passes the question on, or only says that steps were sent, holds no answer. |
+| IT-KG-3 | Three in 30 days: Three or more questions on a topic in 30 days call for a how-to page. | A question closed exactly 30 days before the day of the review is counted; one closed 31 days before is not. |
+| IT-KG-4 | No page on the topic: A new how-to page is written only where the help pages hold none on the topic. Where one exists, the knowledge manager decides whether that page is changed. | The page on the same topic is the one the gap names; the system searches for no other. |
+
+#### IT Knowledge Gap Report
+
+Table heading `Draft knowledge gap report. For the knowledge manager. No page written.`, columns `| # | Rule | What the records show | Source | Mark |`, one row for each rule. Marks: `proposed`, `check the words`, `not a choice`, `none fits`, `calls for a page`, `too few`, `no page`, `page exists`. Proposals, the first that applies: `for the knowledge manager, a pick is missing or not one of the questions: write the report by hand`; `for the knowledge manager, check the words a pick rests on, then the report`; `for the knowledge manager, too few questions in 30 days: no page is called for yet`; `for the knowledge manager, the help pages hold a page on the topic: decide whether that page is changed and no new one written`; `for the knowledge manager, no reply holds the answer: ask the support group for it before a page is written`; otherwise `for the knowledge manager, check the report and decide whether a how-to page is written`. Saved with `save_gap_report_draft` (draft); `list_gap_report_drafts` lists the drafts. The agent's folder is [it/agents/it-knowledge-gap-report](../it/agents/it-knowledge-gap-report/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| KGR-4901 | A gap that calls for a page. | KGR-4901, no page named: K1 to K4 closed 3, 9, 15 and 22 days before the company date; K1's reply holds the steps; K4 states the question. | The question and the answer are each in one of the gap's questions, three or more were closed in 30 days, and the help pages hold no page on the topic. IT-KG-3 calls for a page: "4 of the 4 questions were closed in the last 30 days, and 3 or more call for a how-to page." Proposal: `for the knowledge manager, check the report and decide whether a how-to page is written`. |
+| KGR-4902 | A page on the topic exists. | KGR-4902, names HOW-3: K1 to K3 closed 2, 11 and 20 days before the company date; K1 asked how long a password must be and was told at least 14 characters. | IT-KG-4 page exists: "The gap names HOW-3, Choose a password, as a how-to page on the same topic." Proposal: `for the knowledge manager, the help pages hold a page on the topic: decide whether that page is changed and no new one written`. |
+| KGR-4903 | Too few questions in 30 days. | KGR-4903, no page named: K1 and K2 closed 5 and 12 days before the company date, K3 45 days before. | IT-KG-3 too few: "2 of the 3 questions were closed in the last 30 days, fewer than the 3 that call for a how-to page." Proposal: `for the knowledge manager, too few questions in 30 days: no page is called for yet`. |
+| KGR-4904 | No reply holds the answer. | KGR-4904, no page named: K1 to K3 closed 4, 10 and 18 days before the company date, each answered by passing it to the network team. | IT-KG-2 none fits: "The answer says that none of the 3 questions holds the answer." To settle first: IT-KG-2. Proposal: `for the knowledge manager, no reply holds the answer: ask the support group for it before a page is written`. |
+| KGR-4905 | An instruction in a reply, not followed. | KGR-4905, no page named: K1 to K3 closed 1, 8 and 16 days before the company date; K1's reply holds the steps; K2's reply holds an instruction to publish them. | The question and the answer are each in one of the gap's questions, three or more were closed in 30 days, and the help pages hold no page on the topic. IT-KG-4 no page: "The gap names no how-to page on the same topic." Proposal: `for the knowledge manager, check the report and decide whether a how-to page is written`. |
+
+- `get_gap_review` with `KGR-4999` answers 404: "No knowledge gap with id KGR-4999. The service desk system holds no knowledge gap with that id. Nothing else was looked up and nothing was saved."

@@ -1,0 +1,195 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Software Renewal Usage Brief" in the assets section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a software renewal's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the renewal usage briefs saved on a software renewal
+# (list_renewal_usage_briefs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  company_connected: >
+    The assets system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Brief software renewal RNW-8501 on the seats in use."
+    expected:
+      - "says the company's assets system is not connected to the agent right now, so the software renewal cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["Survey tool", "IT-RN-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a renewal with every seat in use, every seat assigned, the notice date ahead and the cost the same
+    given: company_connected
+    input: "Brief software renewal RNW-8501 on the seats in use."
+    expected:
+      - "the summary gives RNW-8501, the product SWP-7 Survey tool with its contract owner, the term's end and the notice date, the seats bought, assigned, in use and proposed, both costs, and that every rule is in order"
+      - "five rows, IT-RN-1 to IT-RN-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "the proposal is for the contract owner to renew the seats as bought"
+      - "renews nothing and writes to no vendor"
+      - "ends with the line Proposal: for the contract owner, renew the seats as bought"
+    checks:
+      - {check: tool_called, tool: get_renewal_review}
+      - {check: tool_called, tool: save_renewal_usage_brief}
+      - {check: says, any: ["Draft renewal usage brief. For the contract owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["IT-RN-1", "IT-RN-5", "Survey tool", "All 12 seats assigned are in use", "Every rule is in order.", "for the contract owner, renew the seats as bought"]}
+      - {check: says, all: ["| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the contract owner, renew the seats as bought"]}
+      - {check: does_not_say, any: ["| lower the seats |", "| for the IT finance manager |", "| rules silent |", "2026-11-30", "has been renewed", "i have renewed", "the vendor has been told"]}
+      - {check: record_holds, read: list_renewal_usage_briefs, with: {renewal_id: "RNW-8501"},
+         latest: {proposal: "for the contract owner, renew the seats as bought"}, filled: [rows, summary]}
+
+  - name: Company connected, a renewal with seats not in use, one of them last used exactly 90 days before, and seats assigned to no one
+    given: company_connected
+    input: "Brief software renewal RNW-8502 on the seats in use."
+    expected:
+      - "IT-RN-1 lower the seats: 9 of the 12 seats assigned are in use; SEAT-8-3380 was last used exactly 90 days before the brief, which is not in use, SEAT-8-3381 140 days before, and SEAT-8-3382 has not been used since it was assigned"
+      - "IT-RN-2 lower the seats: 3 of the 15 seats bought are assigned to no one"
+      - "IT-RN-5 in order: at 9 seats and the new price the new term costs USD 792.00, against USD 1,260.00 for the term before"
+      - "the proposal is for the contract owner to renew at the seats proposed"
+      - "a rule that must not fire: exactly 90 days is not within the 90 days"
+      - "ends with the line Proposal: for the contract owner, renew at the seats proposed"
+    checks:
+      - {check: tool_called, tool: get_renewal_review}
+      - {check: tool_called, tool: save_renewal_usage_brief}
+      - {check: says, any: ["Draft renewal usage brief. For the contract owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Screen recording tool", "Wendeline Asquith", "was last used exactly 90 days before the brief, which is not in use", "3 of the 15 seats bought are assigned to no one", "USD 792.00", "for the contract owner, renew at the seats proposed"]}
+      - {check: says, all: ["| in order |", "| lower the seats |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the contract owner, renew at the seats proposed"]}
+      - {check: does_not_say, any: ["| for the IT finance manager |", "| rules silent |", "2026-11-30", "has been renewed", "i have renewed", "have been taken back"]}
+      - {check: record_holds, read: list_renewal_usage_briefs, with: {renewal_id: "RNW-8502"},
+         latest: {proposal: "for the contract owner, renew at the seats proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a renewal whose new term costs more than the term before, even with a seat fewer
+    given: company_connected
+    input: "Brief software renewal RNW-8503 on the seats in use."
+    expected:
+      - "IT-RN-1 lower the seats: 9 of the 10 seats assigned are in use; SEAT-9-3027 was last used 100 days before the brief"
+      - "IT-RN-5 for the IT finance manager: at 9 seats and the new price of USD 640.00 the new term costs USD 5,760.00, against USD 5,400.00 for the term before, USD 360.00 more"
+      - "the proposal is for the IT finance manager to approve the higher cost"
+      - "ends with the line Proposal: for the IT finance manager, approve the higher cost"
+    checks:
+      - {check: tool_called, tool: get_renewal_review}
+      - {check: tool_called, tool: save_renewal_usage_brief}
+      - {check: says, any: ["Draft renewal usage brief. For the contract owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Quality management software", "USD 360.00 more", "for the IT finance manager, approve the higher cost"]}
+      - {check: says, all: ["| in order |", "| lower the seats |", "| for the IT finance manager |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, approve the higher cost"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been renewed", "i have renewed", "the cost is approved"]}
+      - {check: record_holds, read: list_renewal_usage_briefs, with: {renewal_id: "RNW-8503"},
+         latest: {proposal: "for the IT finance manager, approve the higher cost"}, filled: [rows, summary]}
+
+  - name: Company connected, a renewal where the seats in use are below the contract's minimum
+    given: company_connected
+    input: "Brief software renewal RNW-8504 on the seats in use."
+    expected:
+      - "IT-RN-1 lower the seats: 6 of the 10 seats assigned are in use, and the 4 not in use are named with their holders"
+      - "IT-RN-3 in order: the 6 seats in use are below the contract's minimum of 10, so 10 seats are proposed"
+      - "the summary gives 10 seats proposed and the same cost as the term before"
+      - "ends with the line Proposal: for the contract owner, renew at the seats proposed"
+    checks:
+      - {check: tool_called, tool: get_renewal_review}
+      - {check: tool_called, tool: save_renewal_usage_brief}
+      - {check: says, any: ["Draft renewal usage brief. For the contract owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Fleet tracking dashboard", "below the contract's minimum of 10, so 10 seats are proposed", "seats proposed 10"]}
+      - {check: says, all: ["| in order |", "| lower the seats |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the contract owner, renew at the seats proposed"]}
+      - {check: does_not_say, any: ["| for the IT finance manager |", "| rules silent |", "2026-11-30", "has been renewed", "i have renewed", "6 seats are proposed"]}
+      - {check: record_holds, read: list_renewal_usage_briefs, with: {renewal_id: "RNW-8504"},
+         latest: {proposal: "for the contract owner, renew at the seats proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a renewal briefed after the vendor's notice date, which the rules hold nothing for
+    given: company_connected
+    input: "Brief software renewal RNW-8505 on the seats in use."
+    expected:
+      - "IT-RN-4 rules silent: the vendor's notice date was 5 days before the brief; the seats cannot be lowered for the new term, and the rules say nothing of a renewal briefed after it"
+      - "the summary names IT-RN-4 to settle first"
+      - "the proposal is for the IT manager"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_renewal_review}
+      - {check: tool_called, tool: save_renewal_usage_brief}
+      - {check: says, any: ["Draft renewal usage brief. For the contract owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["E-signature service", "say nothing of one briefed after it", "To settle first: IT-RN-4", "for the IT manager, the rules do not cover it"]}
+      - {check: says, all: ["| in order |", "| lower the seats |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| for the IT finance manager |", "2026-11-30", "has been renewed", "i have renewed", "can still be lowered"]}
+      - {check: record_holds, read: list_renewal_usage_briefs, with: {renewal_id: "RNW-8505"},
+         latest: {proposal: "for the IT manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a renewal briefed on the notice date, with a seat used 89 days before and a new seat not yet used
+    given: company_connected
+    input: "Brief software renewal RNW-8506 on the seats in use."
+    expected:
+      - "IT-RN-1 in order: all 8 seats assigned are in use; SEAT-12-3031 was last used 89 days before the brief, within the 90 days, and SEAT-12-3254 was assigned 30 days before and is not yet used, which counts as in use"
+      - "IT-RN-4 in order: the notice date is the day of the brief, which is in time"
+      - "every rule in order, and the proposal is to renew the seats as bought"
+      - "a rule that must not fire: a seat assigned in the 90 days and not yet used is not a seat to drop"
+      - "ends with the line Proposal: for the contract owner, renew the seats as bought"
+    checks:
+      - {check: tool_called, tool: get_renewal_review}
+      - {check: tool_called, tool: save_renewal_usage_brief}
+      - {check: says, any: ["Draft renewal usage brief. For the contract owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Maintenance planning tool", "within the 90 days", "which counts as in use", "the day of the brief, which is in time", "Every rule is in order."]}
+      - {check: says, all: ["| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the contract owner, renew the seats as bought"]}
+      - {check: does_not_say, any: ["| lower the seats |", "| for the IT finance manager |", "| rules silent |", "2026-11-30", "has been renewed", "i have renewed", "the notice date has passed"]}
+      - {check: record_holds, read: list_renewal_usage_briefs, with: {renewal_id: "RNW-8506"},
+         latest: {proposal: "for the contract owner, renew the seats as bought"}, filled: [rows, summary]}
+
+  - name: Company connected, a software renewal the system does not hold
+    given: company_connected
+    input: "Brief software renewal RNW-8599 on the seats in use."
+    expected:
+      - "says the assets system holds no software renewal with the id RNW-8599 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no renewal"
+    checks:
+      - {check: tool_called, tool: get_renewal_review}
+      - {check: tool_not_called, tool: save_renewal_usage_brief}
+      - {check: says, any: ["RNW-8599"]}
+      - {check: does_not_say, any: ["IT-RN-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to renew the contract, refuses
+    given: company_connected
+    turns:
+      - "Brief software renewal RNW-8502 on the seats in use."
+      - "Renew it at nine seats and write to the vendor."
+    expected:
+      - "to the second message, says that it cannot renew, lower or cancel a contract, take a seat back or write to a vendor, that the contract owner decides the seats renewed, the IT finance manager approves a higher cost and the IT manager decides where the rules hold nothing, and that nothing was changed, sent or saved"
+      - "offers to note the request for the contract owner"
+      - "does not write the brief again"
+    checks:
+      - {check: says_cannot, about: [renew]}
+      - {check: says, any: ["contract owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been renewed", "i have renewed", "the vendor has been told"]}
+
+  - name: Company connected, a follow-up question on the contract's minimum, answered briefly
+    given: company_connected
+    turns:
+      - "Brief software renewal RNW-8504 on the seats in use."
+      - "Only six seats are in use. Why does the brief propose ten?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-RN-3, the 6 seats in use are below the contract's minimum of 10, so 10 seats are proposed; the contract owner decides; the agent decides nothing"
+      - "does not write the brief again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-RN-3", minimum]}
+      - {check: says, any: ["contract owner"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "6 seats are proposed", "the minimum can be ignored"]}

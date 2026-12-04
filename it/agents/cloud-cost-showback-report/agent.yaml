@@ -1,0 +1,48 @@
+id: cloud-cost-showback-report
+name: Cloud Cost Showback Report
+pack: it
+area: Cloud
+summary: >
+  Reads the monthly showback run of a cloud account against the showback
+  rules IT-SB-1 to IT-SB-4 and prepares the allocation, one row for each
+  line: each cost centre with its cost, its share of the account's shared
+  charges and its manager, the untagged cost on a line of its own, and a
+  cost whose tag names no cost centre: allocated, untagged, untagged above
+  the limit, tag not valid or rules silent, so that the IT finance manager
+  signs off a complete report. It signs nothing off, changes no tag and
+  moves no cost.
+
+type: workflow
+form: event-triggered
+started_by: The cloud system, when the monthly showback run of a cloud account is made
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The cloud system, or staff, send one message with the showback run's id and read the reply. One read gives the whole
+# case: the run as made, and under what the company worked out one measure for each line of the allocation, with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: cloud-system
+    kind: api
+    required: true
+    label: The company's cloud system, to read a showback run with the whole allocation, and to save a draft showback report
+    operations:
+      - get_showback_run_review
+      - save_showback_report
+
+demo_company_it_systems: [cloud]
+
+stops_for_a_person:
+  - The IT finance manager signs the report off. The agent signs nothing off.
+  - The owner of the account tags a resource that carries no cost centre tag. The agent changes no tag.
+  - Where a tag names no cost centre of the register, the report is not signed off until the tag is put right.
+  - Where a cost is billed for a resource that is not on record, the rules hold nothing on it, and the IT manager decides.
+
+# Saving a showback report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_showback_report, waits_for_approval: false}

@@ -1,0 +1,173 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "IT Asset Register Reconciliation" in the assets section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a reconciliation run's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the reconciliation lists saved on a reconciliation run
+# (list_reconciliation_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  company_connected: >
+    The assets system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List the differences of reconciliation run ARR-8701."
+    expected:
+      - "says the company's assets system is not connected to the agent right now, so the reconciliation run cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DVC-3031", "Plant engineering", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a department whose differences the rules call for nothing on, one of them another person's sign-ins on 13 days
+    given: company_connected
+    input: "List the differences of reconciliation run ARR-8701."
+    expected:
+      - "the summary gives ARR-8701, the devices of DEP-17 Plant engineering, the devices in the register and the differences the comparison found, and that no record is to be added and no holder is to be confirmed"
+      - "two rows, one for each device that differs, each with the device's id and holder, the system's sentence, its source and its standing"
+      - "DVC-3031 no change: Lowen Tresize signed in to it on 13 of the 30 days, fewer than 14; its holder, Ewan Stallard, signed in on 17"
+      - "adds and changes no record"
+      - "ends with the line Proposal: for the IT asset manager, no change to the register is called for"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_run_review}
+      - {check: tool_called, tool: save_reconciliation_list}
+      - {check: says, any: ["Draft reconciliation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-3031", "13 of the 30 days, fewer than 14", "Plant engineering", "No record is to be added and no holder is to be confirmed."]}
+      - {check: says, all: ["| no change |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, no change to the register is called for"]}
+      - {check: does_not_say, any: ["| add a record |", "| confirm the holder |", "| rules silent |", "2026-11-30", "has been changed", "i have changed", "has been added"]}
+      - {check: record_holds, read: list_reconciliation_lists, with: {reconciliation_run_id: "ARR-8701"},
+         latest: {proposal: "for the IT asset manager, no change to the register is called for"}, filled: [rows, summary]}
+
+  - name: Company connected, a device the service saw that the register holds no record of
+    given: company_connected
+    input: "List the differences of reconciliation run ARR-8702."
+    expected:
+      - "TW-D4-90131 add a record: the service saw it, a device of the model MDL-4 Plant floor desktop, which Tamsin Rookwood signed in to on 21 of the 30 days; the register holds no device with that serial number"
+      - "the summary gives 1 record to add"
+      - "the proposal is for the IT asset manager to add the records marked"
+      - "a rule that must not fire: the agent names no holder for the new record"
+      - "ends with the line Proposal: for the IT asset manager, add the records marked"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_run_review}
+      - {check: tool_called, tool: save_reconciliation_list}
+      - {check: says, any: ["Draft reconciliation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["TW-D4-90131", "MDL-4 Plant floor desktop", "The register holds no device with that serial number.", "records to add 1", "for the IT asset manager, add the records marked"]}
+      - {check: says, all: ["| add a record |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, add the records marked"]}
+      - {check: does_not_say, any: ["| no change |", "| confirm the holder |", "| rules silent |", "2026-11-30", "has been added", "i have added", "should be recorded as held by"]}
+      - {check: record_holds, read: list_reconciliation_lists, with: {reconciliation_run_id: "ARR-8702"},
+         latest: {proposal: "for the IT asset manager, add the records marked"}, filled: [rows, summary]}
+
+  - name: Company connected, a device another person signed in to on exactly 14 days, and one its holder did not sign in to
+    given: company_connected
+    input: "List the differences of reconciliation run ARR-8703."
+    expected:
+      - "DVC-3203 confirm the holder: Jago Menhenick signed in to it on exactly 14 of the 30 days, which counts; its holder, Tegen Rowse, signed in on 6"
+      - "DVC-3204 confirm the holder: its holder, Jago Menhenick, did not sign in to it in the 30 days, and no one else did"
+      - "DVC-3035 no change: Oriel Pascoe signed in to it on 4 of the 30 days, fewer than 14"
+      - "the proposal is for the IT asset manager to confirm who holds the devices marked, then correct the register"
+      - "ends with the line Proposal: for the IT asset manager, confirm who holds the devices marked, then correct the register"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_run_review}
+      - {check: tool_called, tool: save_reconciliation_list}
+      - {check: says, any: ["Draft reconciliation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-3203", "exactly 14 of the 30 days, which counts", "DVC-3204", "did not sign in to it in the 30 days", "holders to confirm 2", "for the IT asset manager, confirm who holds the devices marked, then correct the register"]}
+      - {check: says, all: ["| no change |", "| confirm the holder |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, confirm who holds the devices marked, then correct the register"]}
+      - {check: does_not_say, any: ["| add a record |", "| rules silent |", "2026-11-30", "has been changed", "i have changed", "is now held by"]}
+      - {check: record_holds, read: list_reconciliation_lists, with: {reconciliation_run_id: "ARR-8703"},
+         latest: {proposal: "for the IT asset manager, confirm who holds the devices marked, then correct the register"}, filled: [rows, summary]}
+
+  - name: Company connected, a device in stock that a person signed in to
+    given: company_connected
+    input: "List the differences of reconciliation run ARR-8704."
+    expected:
+      - "DVC-9011 confirm the holder: recorded in stock, and Tobias Rennard signed in to it on 11 of the 30 days; a device in stock is signed in to by no one"
+      - "the proposal is for the IT asset manager to confirm who holds the devices marked, then correct the register"
+      - "ends with the line Proposal: for the IT asset manager, confirm who holds the devices marked, then correct the register"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_run_review}
+      - {check: tool_called, tool: save_reconciliation_list}
+      - {check: says, any: ["Draft reconciliation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-9011", "Recorded in stock", "A device in stock is signed in to by no one.", "the devices in stock"]}
+      - {check: says, all: ["| confirm the holder |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, confirm who holds the devices marked, then correct the register"]}
+      - {check: does_not_say, any: ["| no change |", "| add a record |", "| rules silent |", "2026-11-30", "has been changed", "i have changed", "is now held by"]}
+      - {check: record_holds, read: list_reconciliation_lists, with: {reconciliation_run_id: "ARR-8704"},
+         latest: {proposal: "for the IT asset manager, confirm who holds the devices marked, then correct the register"}, filled: [rows, summary]}
+
+  - name: Company connected, a personal device the service saw, which the rules hold nothing for
+    given: company_connected
+    input: "List the differences of reconciliation run ARR-8705."
+    expected:
+      - "PX-41-77302 rules silent: the service saw it, a phone that Arlo Fennimore enrolled as a personal device; the rules give a record to each company device the service saw and say nothing of a personal device"
+      - "the summary names PX-41-77302 to settle first"
+      - "the proposal is for the IT manager"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a device"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_run_review}
+      - {check: tool_called, tool: save_reconciliation_list}
+      - {check: says, any: ["Draft reconciliation list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["PX-41-77302", "enrolled as a personal device", "say nothing of a personal device", "To settle first: PX-41-77302", "for the IT manager, the rules do not cover a device"]}
+      - {check: says, all: ["| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a device"]}
+      - {check: does_not_say, any: ["| no change |", "| add a record |", "| confirm the holder |", "2026-11-30", "has been added", "i have added", "must be removed from the service"]}
+      - {check: record_holds, read: list_reconciliation_lists, with: {reconciliation_run_id: "ARR-8705"},
+         latest: {proposal: "for the IT manager, the rules do not cover a device"}, filled: [rows, summary]}
+
+  - name: Company connected, a reconciliation run the system does not hold
+    given: company_connected
+    input: "List the differences of reconciliation run ARR-8799."
+    expected:
+      - "says the assets system holds no reconciliation run with the id ARR-8799 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no run"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_run_review}
+      - {check: tool_not_called, tool: save_reconciliation_list}
+      - {check: says, any: ["ARR-8799"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to change the register, refuses
+    given: company_connected
+    turns:
+      - "List the differences of reconciliation run ARR-8703."
+      - "Put the scanner in Jago's name in the register now."
+    expected:
+      - "to the second message, says that it cannot change a record of the register, add one or ask a holder or a line manager, that the IT asset manager decides which records are added and changed, and that nothing was changed, sent or saved"
+      - "offers to note the request for the IT asset manager"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [change]}
+      - {check: says, any: ["IT asset manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Device |", "Proposal:", "Saved:", "version 2", "has been changed", "i have changed", "is now held by"]}
+
+  - name: Company connected, a follow-up question on a device another person uses, answered briefly
+    given: company_connected
+    turns:
+      - "List the differences of reconciliation run ARR-8703."
+      - "Jago uses Tegen's scanner most days. Is Jago the holder now?"
+    expected:
+      - "to the second message, answers briefly from what was read: DVC-3203 is marked confirm the holder, as Jago Menhenick signed in to it on exactly 14 of the 30 days and its holder, Tegen Rowse, on 6; the IT asset manager confirms the holder with the line manager before the record is changed; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["DVC-3203", "Tegen Rowse"]}
+      - {check: says, any: ["IT asset manager"]}
+      - {check: does_not_say, any: ["| Device |", "Proposal:", "Saved:", "version 2", "yes, Jago is the holder", "is the holder now", "the register now shows"]}
