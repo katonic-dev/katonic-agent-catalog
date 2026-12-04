@@ -1,6 +1,6 @@
 """Seed of the service desk system, the base: the IT services with their tier and owner, the configuration items behind
 them, the support groups with their members, the ticket categories, the priority matrix with its targets, and the IT
-policy ITP-1 to ITP-17 that every rule of the IT pack is taken from.
+policy that every rule of the IT pack is taken from.
 
 A part of the service desk system adds its own records beside these, each in a module seed_servicedesk_<part>.py, found
 by file name. A part never changes a record of this file.
@@ -193,6 +193,13 @@ IT_POLICY = [
      "within 180 days is replaced before that day. A device is replaced by the approved replacement of its model, which "
      "the IT asset manager orders, and the old device is collected when the new one is handed over. A device in stock "
      "whose model's support ends within 180 days is not issued again and is retired."),
+    ("ITP-22", "Monitoring and alerts", "Every monitored configuration item raises an alert when it leaves its limits, a "
+     "warning or a critical alert, kept with the time it began and the time it cleared. Each morning the alerts of the "
+     "night are read as groups: alerts on one configuration item that began within 30 minutes of one another are one "
+     "group. A group that began inside a maintenance window of its item's service and cleared before the window ended is "
+     "set aside. A group on a configuration item with an open incident is added to that incident. A critical alert, and "
+     "a warning that lasted 30 minutes or longer or is still on when the period ends, call for an incident ticket, which "
+     "the infrastructure lead opens. Any other group is listed, and no ticket is opened."),
 ]
 
 
