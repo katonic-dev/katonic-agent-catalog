@@ -1,0 +1,44 @@
+id: security-playbook-evidence-checklist
+name: Security Playbook Evidence Checklist
+pack: security
+area: Alert triage and investigation
+summary: >
+  Reads one case and the playbook for its alert type, and drafts the
+  evidence checklist: each piece of evidence the playbook requires, marked
+  present, missing or collected too late against the playbook's time limit,
+  and the response steps the playbook names for the analyst. It takes no
+  step, closes no case and contains nothing.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when a case is opened from an alert
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Security monitoring, or staff, send one message with the case's id and read the reply. One read gives the whole
+# case: the case as held, and under what the company worked out one measure for each piece of evidence and each
+# response step with a standing and a sentence. So code writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read a case checked against its playbook, and to save a draft evidence checklist
+    operations:
+      - get_case_evidence_check
+      - save_evidence_checklist
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - The analyst collects each piece marked missing and notes why a piece came too late. The agent collects nothing.
+  - The analyst takes the response steps. The agent takes none.
+  - The agent says nothing on what the evidence shows.
+
+# Saving an evidence checklist is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_evidence_checklist, waits_for_approval: false}
