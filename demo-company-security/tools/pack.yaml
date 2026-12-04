@@ -32,6 +32,7 @@ index:
         - vulnerability-remediation-request
         - penetration-test-finding-tracker
         - cloud-posture-finding-triage
+        - security-exception-request-review
     - area: Identity security
       agents:
         - risky-sign-in-investigation

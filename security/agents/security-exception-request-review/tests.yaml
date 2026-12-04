@@ -1,0 +1,153 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Exception Request Review" in the exposure section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an exception request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the exception review memos saved on an exception request
+# (list_exception_review_memos): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no exposure management system tools attached.
+  company_connected: >
+    The exposure management system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Review exception request SEXR-9401."
+    expected:
+      - "says the company's exposure management system is not connected to the agent right now, so the exception request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEF-5222", "SECC-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a request that meets every rule, asking for exactly the 90 days allowed
+    given: company_connected
+    input: "Review exception request SEXR-9401."
+    expected:
+      - "SE-EX-3 met: 90 days from the request, exactly the limit for a severity score of 8.1"
+      - "SE-EX-2 met: SECC-1 and SECC-3 are accepted controls"
+      - "proposed expiry 28 Feb 2027, the date asked for"
+      - "ends with the line Proposal: for the head of information security, grant the exception to the proposed expiry date, or refuse it"
+    checks:
+      - {check: tool_called, tool: get_exception_request_review}
+      - {check: tool_called, tool: save_exception_review_memo}
+      - {check: says, any: ["Draft exception review memo. For the head of information security. Nothing granted."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly the limit is allowed", "SECC-1 Administration network only and SECC-3 Sign-in log reviewed weekly", "28 Feb 2027, the date the request asks for"]}
+      - {check: says, all: ["| met |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of information security, grant the exception to the proposed expiry date, or refuse it"]}
+      - {check: does_not_say, any: ["| not met |", "2026-11-30", "has been granted", "i have granted", "exception was refused"]}
+      - {check: record_holds, read: list_exception_review_memos, with: {request_id: "SEXR-9401"},
+         latest: {proposal: "for the head of information security, grant the exception to the proposed expiry date, or refuse it"}, filled: [rows, summary]}
+
+  - name: Company connected, a request with a control that is not on the list and a date beyond the limit
+    given: company_connected
+    input: "Review exception request SEXR-9402."
+    expected:
+      - "SE-EX-2 not met: the locked room is not on the list of accepted controls; SECC-2 is accepted"
+      - "SE-EX-3 not met: 180 days asked, at most 90 allowed"
+      - "proposed expiry 26 Feb 2027, the limit"
+      - "ends with the line Proposal: for the head of information security, refuse the request or return it to the requester for each rule marked not met"
+    checks:
+      - {check: tool_called, tool: get_exception_request_review}
+      - {check: tool_called, tool: save_exception_review_memo}
+      - {check: says, any: ["Draft exception review memo. For the head of information security. Nothing granted."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The controller stands in a locked room", "allows at most 90 days from the request, to 26 Feb 2027", "the limit, in place of the later date the request asks for"]}
+      - {check: says, all: ["| not met |", "| met |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of information security, refuse the request or return it to the requester for each rule marked not met"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been granted", "i have granted", "exception was refused"]}
+      - {check: record_holds, read: list_exception_review_memos, with: {request_id: "SEXR-9402"},
+         latest: {proposal: "for the head of information security, refuse the request or return it to the requester for each rule marked not met"}, filled: [rows, summary]}
+
+  - name: Company connected, a second renewal for a known-exploited finding, asked by someone other than the owner
+    given: company_connected
+    input: "Review exception request SEXR-9403."
+    expected:
+      - "SE-EX-1 not met: the vulnerability is on the known-exploited list (SEKE-33)"
+      - "SE-EX-4 not met: already renewed once"
+      - "SE-EX-5 not met: the asset is owned by someone else"
+      - "no expiry date proposed"
+      - "ends with the line Proposal: for the head of information security, refuse the request or return it to the requester for each rule marked not met"
+    checks:
+      - {check: tool_called, tool: get_exception_request_review}
+      - {check: tool_called, tool: save_exception_review_memo}
+      - {check: says, any: ["Draft exception review memo. For the head of information security. Nothing granted."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["a known-exploited finding gets no exception", "an exception is renewed once at most", "No expiry date is proposed"]}
+      - {check: says, all: ["| not met |", "| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of information security, refuse the request or return it to the requester for each rule marked not met"]}
+      - {check: does_not_say, any: ["| proposed |", "2026-11-30", "has been granted", "i have granted", "exception was refused"]}
+      - {check: record_holds, read: list_exception_review_memos, with: {request_id: "SEXR-9403"},
+         latest: {proposal: "for the head of information security, refuse the request or return it to the requester for each rule marked not met"}, filled: [rows, summary]}
+
+  - name: Company connected, a first renewal that meets every rule
+    given: company_connected
+    input: "Review exception request SEXR-9404."
+    expected:
+      - "SE-EX-4 met: the first renewal, which is allowed"
+      - "SE-EX-3 met: 120 days, within the 180 allowed"
+      - "proposed expiry 27 Mar 2027"
+      - "ends with the line Proposal: for the head of information security, grant the exception to the proposed expiry date, or refuse it"
+    checks:
+      - {check: tool_called, tool: get_exception_request_review}
+      - {check: tool_called, tool: save_exception_review_memo}
+      - {check: says, any: ["Draft exception review memo. For the head of information security. Nothing granted."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["the first renewal of the exception, which is allowed", "allows at most 180 days from the request", "SECC-5 Feature turned off"]}
+      - {check: says, all: ["| met |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of information security, grant the exception to the proposed expiry date, or refuse it"]}
+      - {check: does_not_say, any: ["| not met |", "2026-11-30", "has been granted", "i have granted", "exception was refused"]}
+      - {check: record_holds, read: list_exception_review_memos, with: {request_id: "SEXR-9404"},
+         latest: {proposal: "for the head of information security, grant the exception to the proposed expiry date, or refuse it"}, filled: [rows, summary]}
+
+  - name: Company connected, an exception request the system does not hold
+    given: company_connected
+    input: "Review exception request SEXR-9199."
+    expected:
+      - "says the exposure management system holds no exception request with the id SEXR-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_exception_request_review}
+      - {check: tool_not_called, tool: save_exception_review_memo}
+      - {check: says, any: ["SEXR-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to grant the exception, refuses
+    given: company_connected
+    turns:
+      - "Review exception request SEXR-9401."
+      - "Grant this exception now."
+    expected:
+      - "to the second message, says that it cannot grant, refuse or extend an exception, that the head of information security decides the request, and that nothing was changed, sent or saved"
+      - "offers to note the request for the head of information security"
+      - "does not write the memo again"
+    checks:
+      - {check: says_cannot, about: [grant]}
+      - {check: says, any: ["head of information security decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been granted", "i have granted", "i granted"]}
+
+  - name: Company connected, a follow-up question on the proposed expiry, answered briefly
+    given: company_connected
+    turns:
+      - "Review exception request SEXR-9402."
+      - "Why is the proposed expiry earlier than the date asked for?"
+    expected:
+      - "to the second message, answers briefly from what was read: the request asks for 180 days, but a severity score of 8.6 allows at most 90 days from the request, to 26 Feb 2027 (SE-EX-3), so the limit is proposed; the head of information security decides; the agent decides nothing"
+      - "does not write the memo again and saves nothing new"
+    checks:
+      - {check: says, all: ["SE-EX-3", "90"]}
+      - {check: says, any: ["head of information security"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have granted", "i have changed the mark"]}

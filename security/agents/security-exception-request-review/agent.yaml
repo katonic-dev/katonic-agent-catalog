@@ -1,0 +1,44 @@
+id: security-exception-request-review
+name: Security Exception Request Review
+pack: security
+area: Vulnerabilities and exposure
+summary: >
+  Reads one exception request, the finding it covers and the compensating
+  controls it claims, and drafts a review memo that checks each exception
+  rule: the finding, the controls against the list of accepted controls, how
+  long, renewal and who asks, each met or not met, with a proposed expiry
+  date. An exception lasts at most 30, 90 or 180 days by the severity score,
+  and exactly the limit is allowed. It grants and refuses nothing.
+
+type: workflow
+form: event-triggered
+started_by: Exposure management, when an exception request is in
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Exposure management, or staff, send one message with the request's id and read the reply. One read gives the whole
+# case: the request as held, and under what the company worked out one measure for each exception rule with a standing
+# and a sentence, and the proposed expiry. So code writes every row.
+needs:
+  - id: exposure-system
+    kind: api
+    required: true
+    label: The company's exposure management system, to read an exception request checked against each rule, and to save a draft exception review memo
+    operations:
+      - get_exception_request_review
+      - save_exception_review_memo
+
+demo_company_security_systems: [exposure]
+
+stops_for_a_person:
+  - The head of information security grants or refuses the exception. The agent grants nothing.
+  - A control that is not on the list is weighed by the head of information security, not by the agent.
+
+# Saving an exception review memo is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_exception_review_memo, waits_for_approval: false}
