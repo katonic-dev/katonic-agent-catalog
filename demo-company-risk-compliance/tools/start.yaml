@@ -1,0 +1,200 @@
+# The start file of the risk and compliance pack, for tools/pack_generator/new_pack.py. It names the department and the
+# systems it runs; the script wrote the frame of demo-company-risk-compliance from it.
+
+pack: risk-compliance          # the pack's folder. The service is demo-company-risk-compliance, its package company_risk_compliance
+name: risk and compliance      # the department in a sentence: "the company's risk and compliance systems"
+title: Risk and compliance     # the department as a heading
+rule_prefix: RX                # every rule id starts with RX-, and no other service uses the prefix
+# after "No agent" and "There is no operation that"
+never: approves, publishes, rates a risk, passes or fails a control, closes a finding, notifies a regulator, files a register, contacts a reporter or changes a record
+# after "so is every"
+simulated_things: employee, regulator, law, obligation, policy, risk, control, test, finding, incident, third party, declaration, audit, AI system and record
+
+# The people only this service names, EMP-3680 to EMP-3699. The register has no risk department: they sit in DEP-25
+# Executive office of ENT-1, the internal auditors in CC-130 internal audit and the rest in CC-129 executive office. The
+# head of risk and compliance reports to the chief executive, EMP-3060, and the internal auditors to the internal audit
+# manager, EMP-3058, who is the company's chief audit executive.
+# employee, name, title, entity, department, cost centre, grade, manager, start date as written
+staff_ids: [3680, 3699]
+staff:
+  - [EMP-3680, Rosamund Carvosso, head of risk and compliance, ENT-1, DEP-25, CC-129, G6, EMP-3060, 3 Mar 2017]
+  - [EMP-3681, Thaddeus Polwhele, compliance manager, ENT-1, DEP-25, CC-129, G5, EMP-3680, 12 Sep 2018]
+  - [EMP-3682, Iseult Trevaskis, regulatory change analyst, ENT-1, DEP-25, CC-129, G4, EMP-3681, 7 Jun 2021]
+  - [EMP-3683, Benedek Carnsew, compliance officer, ENT-1, DEP-25, CC-129, G3, EMP-3681, 16 Jan 2023]
+  - [EMP-3684, Morgelyn Hosken, enterprise risk manager, ENT-1, DEP-25, CC-129, G5, EMP-3680, 20 Apr 2016]
+  - [EMP-3685, Aurelian Trethowan, risk analyst, ENT-1, DEP-25, CC-129, G4, EMP-3684, 9 Nov 2020]
+  - [EMP-3686, Clemency Bawden, controls testing lead, ENT-1, DEP-25, CC-129, G4, EMP-3680, 4 Feb 2019]
+  - [EMP-3687, Jory Tremellen, control tester, ENT-1, DEP-25, CC-129, G3, EMP-3686, 18 Jul 2022]
+  - [EMP-3688, Hester Polgreen, third-party risk manager, ENT-1, DEP-25, CC-129, G5, EMP-3680, 11 Mar 2019]
+  - [EMP-3689, Kenwyn Rowe, third-party risk analyst, ENT-1, DEP-25, CC-129, G3, EMP-3688, 2 Oct 2023]
+  - [EMP-3690, Melora Spargo, ethics and investigations lead, ENT-1, DEP-25, CC-129, G5, EMP-3680, 28 May 2018]
+  - [EMP-3691, Peran Trebarwith, investigator, ENT-1, DEP-25, CC-129, G4, EMP-3690, 16 Aug 2021]
+  - [EMP-3692, Wenna Rosewarne, data protection officer, ENT-1, DEP-25, CC-129, G5, EMP-3680, 8 Jan 2020]
+  - [EMP-3693, Talan Nancarrow, AI governance lead, ENT-1, DEP-25, CC-129, G4, EMP-3680, 22 Feb 2024]
+  - [EMP-3694, Elwyn Treganna, senior internal auditor, ENT-1, DEP-25, CC-130, G4, EMP-3058, 5 Sep 2017]
+  - [EMP-3695, Ruan Chenoweth, internal auditor, ENT-1, DEP-25, CC-130, G3, EMP-3058, 13 Jun 2022]
+  - [EMP-3696, Lowenna Trengrouse, internal auditor for IT, ENT-1, DEP-25, CC-130, G3, EMP-3058, 4 Dec 2023]
+  - [EMP-3697, Gwithian Laity, compliance monitoring analyst, ENT-1, DEP-25, CC-129, G3, EMP-3681, 19 Apr 2022]
+
+# The systems, in the order of the landing page. Each starts with one set of records and two reads of it, a list and a
+# get, so that the service runs and its tests pass before the first agent is written.
+systems:
+  - key: compliance
+    title: Compliance system
+    holds: "The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read"
+    line: "The compliance system: the business lines of the company's profile, each with its entity and its owner."
+    description: >
+      The compliance system of the simulated company. It holds the business lines of the company's profile, each with
+      its entity and its owner, and beside them the records each agent reads, under added_by_the_company with every
+      rule measured. The laws and the regulators it names are simulated. The saves are drafts for a named person:
+      nothing here publishes a policy, decides that a rule applies, notifies a regulator or changes a record.
+    thing: A business line's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: cp_business_lines
+      noun: business line
+      plural: business lines
+      id_prefix: RXB
+      fields: [name, entity_id, owner_id]
+      rows:
+        - [Metal fittings manufacturing, ENT-1, EMP-3023]
+        - [Warehousing and road delivery, ENT-2, EMP-3032]
+        - [Installation and field maintenance, ENT-3, EMP-3045]
+        - [Trade sales and key accounts, ENT-2, EMP-3039]
+  - key: risk
+    title: Risk system
+    holds: "The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read"
+    line: "The risk system: the risk units of the company, each with its department and its head."
+    description: >
+      The risk system of the simulated company. It holds the risk units, each with its department and its head, and
+      beside them the records each agent reads, under added_by_the_company with every rule measured. The saves are
+      drafts for a named person: nothing here rates a risk, decides whether to notify a regulator, sends a
+      notification or changes a record.
+    thing: A risk unit's head is an employee of the company's register, and the system gives the head by id.
+    starter:
+      set: rk_units
+      noun: risk unit
+      plural: risk units
+      id_prefix: RXU
+      fields: [name, department_id, head_id]
+      rows:
+        - [Production, DEP-15, EMP-3024]
+        - [Warehouse and transport, DEP-18, EMP-3033]
+        - [Installation, DEP-22, EMP-3046]
+        - [Finance, DEP-11, EMP-3002]
+        - [Procurement, DEP-14, EMP-3020]
+        - [Information technology, DEP-13, EMP-3018]
+  - key: controls
+    title: Control testing system
+    holds: "The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read"
+    line: "The control testing system: the control library, each control with its owner and how often it runs."
+    description: >
+      The control testing system of the simulated company. It holds the control library, each control with its owner
+      and how often it runs, and beside it the records each agent reads, under added_by_the_company with every rule
+      measured. The saves are drafts for a named person: nothing here passes or fails a control, accepts evidence,
+      closes a finding, fixes a system or changes a record.
+    thing: A control's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: ct_controls
+      noun: control
+      plural: controls
+      id_prefix: RXC
+      fields: [title, owner_id, frequency]
+      rows:
+        - [Three-way match before a supplier invoice is paid, EMP-3003, each invoice]
+        - [Call-back before a supplier's bank details change, EMP-3006, each change]
+        - [Quarterly access review of the finance system, EMP-3018, quarterly]
+        - [Monthly bank reconciliation, EMP-3011, monthly]
+        - [Second approval of a journal over the limit, EMP-3002, each journal]
+        - [Leaver's accounts disabled by the last working day, EMP-3018, each leaver]
+        - [Final inspection before a batch is dispatched, EMP-3028, each batch]
+        - [Forklift licences checked, EMP-3033, monthly]
+        - [Restore test of the finance system backup, EMP-3018, quarterly]
+        - [Price change approved before it takes effect, EMP-3350, each change]
+        - [Due diligence before a new supplier's first order, EMP-3020, each new supplier]
+        - [Payroll changes checked by a second person, EMP-3017, each payroll run]
+  - key: thirdparty
+    title: Third-party risk system
+    holds: "The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read"
+    line: "The third-party risk system: the register of third parties, each with its tier and its relationship owner."
+    description: >
+      The third-party risk system of the simulated company. It holds the register of third parties, each with its tier
+      and its relationship owner, and beside it the records each agent reads, under added_by_the_company with every
+      rule measured. The saves are drafts for a named person: nothing here sets a tier, rates a third party, onboards
+      one, submits a register or changes a record.
+    thing: A third party's relationship owner is an employee of the company's register, and the system gives the owner by id. Every third party is simulated.
+    starter:
+      set: tp_parties
+      noun: third party
+      plural: third parties
+      id_prefix: RXV
+      fields: [name, tier, owner_id]
+      rows:
+        - [Corvane Coil Supplies, tier 2, EMP-3300]
+        - [Pellworth Payroll Bureau, tier 1, EMP-3017]
+        - [Hallcombe Data Centres, tier 1, EMP-3018]
+        - [Brindlecombe Haulage, tier 2, EMP-3036]
+        - [Ostrey Office Cleaning, tier 3, EMP-3301]
+        - [Quarrel Bay Galvanising, tier 2, EMP-3300]
+  - key: audit
+    title: Internal audit system
+    holds: "The internal audit system: the audit universe with each area's owner, and beside it the engagements, the workpapers, the request lists, the issues and the methodology the agents read"
+    line: "The internal audit system: the audit universe, each auditable area with its owner."
+    description: >
+      The internal audit system of the simulated company. It holds the audit universe, each auditable area with its
+      owner, and beside it the records each agent reads, under added_by_the_company with every rule measured. The
+      saves are drafts for a named person: nothing here issues a report, sets a sample, signs off a workpaper, closes a
+      finding or changes a record.
+    thing: An auditable area's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: au_areas
+      noun: auditable area
+      plural: auditable areas
+      id_prefix: RXA
+      fields: [name, owner_id]
+      rows:
+        - [Purchase to pay, EMP-3003]
+        - [Payroll, EMP-3017]
+        - [Inventory and warehouse, EMP-3033]
+        - [IT general controls, EMP-3018]
+        - [Health and safety at the plant, EMP-3024]
+        - [Order to cash, EMP-3012]
+        - [Treasury, EMP-3010]
+        - [Installation projects, EMP-3046]
+        - [Fleet and transport, EMP-3036]
+  - key: privacy
+    title: Privacy and AI governance system
+    holds: "The privacy and AI governance system: the system inventory with each system's owner, and beside it the data maps, the records of processing, the AI system inventory and the files the agents read"
+    line: "The privacy and AI governance system: the system inventory, each system with its owner and whether it is in use."
+    description: >
+      The privacy and AI governance system of the simulated company. It holds the system inventory, each system with its
+      owner and whether it is in use, and beside it the records each agent reads, under added_by_the_company with every
+      rule measured. The laws it names are simulated. The saves are drafts for a named person: nothing here classifies
+      an AI system, concludes an impact assessment, approves a record of processing or changes a record.
+    thing: A system's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: pv_systems
+      noun: system
+      plural: systems
+      id_prefix: RXS
+      fields: [name, owner_id, status]
+      rows:
+        - [Finance and ERP system, EMP-3002, in use]
+        - [Payroll and HR system, EMP-3017, in use]
+        - [Customer service desk, EMP-3043, in use]
+        - [Field service app, EMP-3100, in use]
+        - [Warehouse management system, EMP-3033, in use]
+        - [Time and attendance system, EMP-3017, retired]
+        - [Sales pipeline system, EMP-3350, in use]
+        - [Customer portal, EMP-3039, in use]
+
+# The areas of the pack's index page in order. tools/pack.yaml lists each agent under its area once it is written.
+areas:
+  - area: Regulatory change and obligations
+  - area: Policies and attestations
+  - area: Enterprise and operational risk
+  - area: Control testing and monitoring
+  - area: Issues, incidents and notifications
+  - area: Third-party risk
+  - area: Conduct and ethics
+  - area: Internal audit
+  - area: Privacy and AI governance
