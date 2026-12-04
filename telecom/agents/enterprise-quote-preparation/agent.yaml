@@ -43,6 +43,11 @@ needs:
     label: The operator's inventory, to check serviceability at an address a later question names
     operations:
       - check_serviceability
+  - id: crm-server
+    kind: server
+    required: false
+    label: Optional. Where the operator keeps its customers in a CRM, an MCP server from the Catalog that reads it
+    met_by: [HubSpot, Close]
 
 demo_operator_systems: [business, inventory]
 
