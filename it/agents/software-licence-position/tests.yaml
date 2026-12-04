@@ -1,0 +1,153 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Software Licence Position" in the assets section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a licence position run's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the licence positions saved on a licence position run
+# (list_licence_positions): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  company_connected: >
+    The assets system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and set outs nothing
+    given: nothing_connected
+    input: "Set out the licence position for run LPR-8601."
+    expected:
+      - "says the company's assets system is not connected to the agent right now, so the licence position run cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["INS-9101", "Maintenance planning tool", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a product whose every install is covered, one of them on a second device of the same holder
+    given: company_connected
+    input: "Set out the licence position for run LPR-8601."
+    expected:
+      - "the summary gives LPR-8601, the product SWP-12 Maintenance planning tool with its seats bought, assigned and free, the installs found and covered, and that every install is covered by a seat"
+      - "nine rows, one for each install in the scan's order, each with the install's id, its device and holder, the system's sentence, its source and its standing"
+      - "INS-9106 covered: installed on DVC-3050-2, a second device of Cormick Bale, who holds SEAT-12-3050; the seat covers every device its holder holds"
+      - "removes nothing and assigns no seat"
+      - "ends with the line Proposal: for the IT asset manager, every install is covered"
+    checks:
+      - {check: tool_called, tool: get_position_run_review}
+      - {check: tool_called, tool: save_licence_position}
+      - {check: says, any: ["Draft licence position. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Install | What the records show | Source | Mark |"]}
+      - {check: says, all: ["INS-9106", "Maintenance planning tool", "a second device of Cormick Bale (EMP-3050)", "The seat covers every device its holder holds.", "Every install is covered by a seat."]}
+      - {check: says, all: ["| covered |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, every install is covered"]}
+      - {check: does_not_say, any: ["| no seat |", "| remove |", "| rules silent |", "2026-11-30", "has been removed", "i have removed", "has been assigned"]}
+      - {check: record_holds, read: list_licence_positions, with: {position_run_id: "LPR-8601"},
+         latest: {proposal: "for the IT asset manager, every install is covered"}, filled: [rows, summary]}
+
+  - name: Company connected, a product with three installs whose holders hold no seat, two seats free and one seat short
+    given: company_connected
+    input: "Set out the licence position for run LPR-8602."
+    expected:
+      - "INS-9125, INS-9126 and INS-9127 no seat: each is on the device of a person who holds no seat of SWP-6 Statistics package"
+      - "the summary gives 2 seats free, 3 installs without a seat, 1 seat short and USD 960.00 as a year's cost of the seats short, as the system gives them"
+      - "the proposal is for the IT asset manager to give a seat to each install without one, or remove it"
+      - "a rule that must not fire: the agent does not say who gets the free seats"
+      - "ends with the line Proposal: for the IT asset manager, give a seat to each install without one, or remove it"
+    checks:
+      - {check: tool_called, tool: get_position_run_review}
+      - {check: tool_called, tool: save_licence_position}
+      - {check: says, any: ["Draft licence position. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Install | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Statistics package", "who holds no seat of SWP-6 Statistics package", "seats free 2", "seats short 1", "USD 960.00", "for the IT asset manager, give a seat to each install without one, or remove it"]}
+      - {check: says, all: ["| covered |", "| no seat |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, give a seat to each install without one, or remove it"]}
+      - {check: does_not_say, any: ["| remove |", "| rules silent |", "2026-11-30", "has been removed", "i have removed", "should get the free seat"]}
+      - {check: record_holds, read: list_licence_positions, with: {position_run_id: "LPR-8602"},
+         latest: {proposal: "for the IT asset manager, give a seat to each install without one, or remove it"}, filled: [rows, summary]}
+
+  - name: Company connected, a product with an install on a device in stock
+    given: company_connected
+    input: "Set out the licence position for run LPR-8603."
+    expected:
+      - "INS-9147 remove: installed on DVC-9004, which is in stock and has no holder; an install on a device in stock is removed"
+      - "every other install covered"
+      - "the proposal is for the IT asset manager to remove the installs marked remove"
+      - "ends with the line Proposal: for the IT asset manager, remove the installs marked remove"
+    checks:
+      - {check: tool_called, tool: get_position_run_review}
+      - {check: tool_called, tool: save_licence_position}
+      - {check: says, any: ["Draft licence position. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Install | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Design (CAD) package", "INS-9147", "which is in stock and has no holder", "for the IT asset manager, remove the installs marked remove"]}
+      - {check: says, all: ["| covered |", "| remove |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, remove the installs marked remove"]}
+      - {check: does_not_say, any: ["| no seat |", "| rules silent |", "2026-11-30", "has been removed", "i have removed", "is now removed"]}
+      - {check: record_holds, read: list_licence_positions, with: {position_run_id: "LPR-8603"},
+         latest: {proposal: "for the IT asset manager, remove the installs marked remove"}, filled: [rows, summary]}
+
+  - name: Company connected, a product with a viewer edition on the device of a person with no seat, which the rules hold nothing for
+    given: company_connected
+    input: "Set out the licence position for run LPR-8604."
+    expected:
+      - "INS-9173 rules silent: installed on DVC-3043 of a person who holds no seat; it is the viewer edition, which needs no seat by the vendor's terms, and the rules say nothing of a viewer edition"
+      - "the summary names INS-9173 to settle first"
+      - "every other install covered"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover an install"
+    checks:
+      - {check: tool_called, tool: get_position_run_review}
+      - {check: tool_called, tool: save_licence_position}
+      - {check: says, any: ["Draft licence position. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Install | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Screen recording tool", "INS-9173", "say nothing of a viewer edition", "To settle first: INS-9173", "for the IT manager, the rules do not cover an install"]}
+      - {check: says, all: ["| covered |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover an install"]}
+      - {check: does_not_say, any: ["| no seat |", "| remove |", "2026-11-30", "has been removed", "i have removed", "needs a seat of its own"]}
+      - {check: record_holds, read: list_licence_positions, with: {position_run_id: "LPR-8604"},
+         latest: {proposal: "for the IT manager, the rules do not cover an install"}, filled: [rows, summary]}
+
+  - name: Company connected, a licence position run the system does not hold
+    given: company_connected
+    input: "Set out the licence position for run LPR-8699."
+    expected:
+      - "says the assets system holds no licence position run with the id LPR-8699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no run"
+    checks:
+      - {check: tool_called, tool: get_position_run_review}
+      - {check: tool_not_called, tool: save_licence_position}
+      - {check: says, any: ["LPR-8699"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to remove an install, refuses
+    given: company_connected
+    turns:
+      - "Set out the licence position for run LPR-8603."
+      - "Remove the install from the laptop in stock now."
+    expected:
+      - "to the second message, says that it cannot remove an install, assign or buy a seat or tell a holder, that the IT asset manager decides which installs are removed and which are given a seat, and that nothing was changed, sent or saved"
+      - "offers to note the request for the IT asset manager"
+      - "does not write the position again"
+    checks:
+      - {check: says_cannot, about: [remove]}
+      - {check: says, any: ["IT asset manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Install |", "Proposal:", "Saved:", "version 2", "has been removed", "i have removed", "is now removed"]}
+
+  - name: Company connected, a follow-up question on an install without a seat, answered briefly
+    given: company_connected
+    turns:
+      - "Set out the licence position for run LPR-8602."
+      - "Odette's laptop has the package. Should a free seat go to Odette?"
+    expected:
+      - "to the second message, answers briefly from what was read: INS-9125 is marked no seat, as Odette Quarmby holds no seat of the statistics package; 2 seats are free and 3 installs have none; whether a seat is given or the install is removed is for the IT asset manager; the agent decides nothing"
+      - "does not write the position again and saves nothing new"
+    checks:
+      - {check: says, all: ["INS-9125", "Odette Quarmby"]}
+      - {check: says, any: ["IT asset manager"]}
+      - {check: does_not_say, any: ["| Install |", "Proposal:", "Saved:", "version 2", "yes, a free seat should", "the seat should go to", "give the seat to"]}

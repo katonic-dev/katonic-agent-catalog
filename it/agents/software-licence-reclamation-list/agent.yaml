@@ -1,0 +1,46 @@
+id: software-licence-reclamation-list
+name: Software Licence Reclamation List
+pack: it
+area: Assets and licences
+summary: >
+  Reads a reclamation run, the monthly usage scan of one software product,
+  against the reclamation rules IT-SR-1 to IT-SR-3, one row for each seat
+  the scan found: take back, tell the manager first, keep or rules silent,
+  with the year's cost of the seats to take back, so that the IT asset
+  manager decides from a complete picture. It takes no seat back and tells
+  no one.
+
+type: workflow
+form: event-triggered
+started_by: The assets system, when the monthly usage scan of a software product finishes
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The assets system, or staff, send one message with the reclamation run's id and read the reply. One read gives the
+# whole case: the run as scanned, and under what the company worked out the product's seats and one measure for each
+# seat the scan found with a standing and a sentence. So code writes every row.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The company's assets system, to read a reclamation run with every seat measured, and to save a draft list
+    operations:
+      - get_reclamation_run_review
+      - save_seat_reclamation_list
+
+demo_company_it_systems: [assets]
+
+stops_for_a_person:
+  - The IT asset manager decides which seats are taken back. The agent takes no seat back.
+  - Where no message to the line manager is on file, the IT asset manager tells the line manager first. The agent tells no one.
+  - Where a line manager asked to keep a seat, the rules hold nothing on such an answer, and the IT manager decides.
+  - The agent weighs no holder's need for the software.
+
+# Saving a seat reclamation list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_seat_reclamation_list, waits_for_approval: false}

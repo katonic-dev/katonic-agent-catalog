@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code
+# step finds the post-incident review, a Tool step reads its question, a model step picks from the question's closed
+# lists with the words each pick rests on, a second Tool step reads the post-incident review with that answer measured by
+# the service desk system, Code steps write every row and the reply from the system's fields and sentences,
+# and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: IT Post-Incident Review Draft
+agent: it-post-incident-review-draft
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one post-incident review's question, has a model pick the meeting notes that say what went well, what went badly and the action, reads the review with the picks measured against the review rules IT-PR-1 to IT-PR-4, saves the review as a draft and returns it for the major incident manager.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: review-meeting-held
+  schedule: null
+form:
+  - {id: review_id, label: Post-incident review, kind: text, required: true, example: PIR-0000}
+message: "Draft post-incident review {{review_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The major incident manager, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (PIR-4201 to PIR-4205). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the post-incident reviews saved on a post-incident review, and the review is still to be written, and nothing was approved or sent."
+  - "Started once with PIR-4299. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with no post-incident review id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no post-incident review and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/review-meeting-held on the company starts one run for the post-incident review that arrived (PIR-5941 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

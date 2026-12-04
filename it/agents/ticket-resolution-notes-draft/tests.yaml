@@ -1,0 +1,183 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Ticket Resolution Notes Draft" in the servicedesk section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a ticket's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the resolution notes saved on a ticket
+# (list_resolution_notes): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no service desk system tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the resolution note of ticket SDT-4611."
+    expected:
+      - "says the company's service desk system is not connected to the agent right now, so the ticket cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["N1", "IT-RS-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a remote access fault whose notes say the cause, the fix and the person's confirmation
+    given: company_connected
+    input: "Draft the resolution note of ticket SDT-4611."
+    expected:
+      - "the summary gives SDT-4611, its title, priority, technician, when it was opened and resolved and its count of work notes, and that every part is in a note and the ticket was resolved within its target"
+      - "four rows, IT-RS-1 to IT-RS-4 in order: N1 the cause; N2 the fix; N3 the person's confirmation; met"
+      - "the proposal is for the technician to check the resolution note and close the ticket"
+      - "ends with the line Proposal: for the technician who holds the ticket, check the resolution note and close the ticket"
+    checks:
+      - {check: tool_called, tool: get_resolution_question}
+      - {check: tool_called, tool: get_resolution_review}
+      - {check: tool_called, tool: save_resolution_note}
+      - {check: says, any: ["Draft resolution note. For the technician who holds the ticket. Not written on the ticket."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["N1 of", "N2 of", "N3 of", "device certificate has expired", "The cause, the fix and the person's confirmation are each in a work note", "for the technician who holds the ticket, check the resolution note and close the ticket"]}
+      - {check: says, all: ["| proposed |", "| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the technician who holds the ticket, check the resolution note and close the ticket"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| missed |", "2026-11-30", "has been closed", "i have closed", "is now closed"]}
+      - {check: record_holds, read: list_resolution_notes, with: {ticket_id: "SDT-4611"},
+         latest: {proposal: "for the technician who holds the ticket, check the resolution note and close the ticket"}, filled: [rows, summary]}
+
+  - name: Company connected, a printer fault whose only test is the technician's own, with no confirmation from the person
+    given: company_connected
+    input: "Draft the resolution note of ticket SDT-4612."
+    expected:
+      - "IT-RS-1 and IT-RS-2 proposed: N2, a torn label stuck in the rear tray, taken out"
+      - "IT-RS-3 none fits: no work note says the person confirmed it works"
+      - "the summary names IT-RS-3 to settle first"
+      - "the proposal is for the technician to write it or ask the person before the ticket is closed"
+      - "a rule that must not fire: the technician's own ten test pages are not the person's confirmation"
+      - "ends with the line Proposal: for the technician who holds the ticket, a part is not in the work notes: write it, or ask the person, before the ticket is closed"
+    checks:
+      - {check: tool_called, tool: get_resolution_question}
+      - {check: tool_called, tool: get_resolution_review}
+      - {check: tool_called, tool: save_resolution_note}
+      - {check: says, any: ["Draft resolution note. For the technician who holds the ticket. Not written on the ticket."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["says the confirmation", "To settle first: IT-RS-3", "for the technician who holds the ticket, a part is not in the work notes: write it, or ask the person, before the ticket is closed"]}
+      - {check: says, all: ["| proposed |", "| none fits |", "| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the technician who holds the ticket, a part is not in the work notes: write it, or ask the person, before the ticket is closed"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| missed |", "2026-11-30", "has been closed", "i have closed", "the person confirmed"]}
+      - {check: record_holds, read: list_resolution_notes, with: {ticket_id: "SDT-4612"},
+         latest: {proposal: "for the technician who holds the ticket, a part is not in the work notes: write it, or ask the person, before the ticket is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, an email fault with a note that says neither the cause nor the fix
+    given: company_connected
+    input: "Draft the resolution note of ticket SDT-4613."
+    expected:
+      - "IT-RS-1 proposed: N2, the mailbox over its size limit"
+      - "IT-RS-2 proposed: N3, the old items archived"
+      - "IT-RS-3 proposed: N4"
+      - "IT-RS-4 met: within the resolution target of 5 working days for P4"
+      - "ends with the line Proposal: for the technician who holds the ticket, check the resolution note and close the ticket"
+    checks:
+      - {check: tool_called, tool: get_resolution_question}
+      - {check: tool_called, tool: get_resolution_review}
+      - {check: tool_called, tool: save_resolution_note}
+      - {check: says, any: ["Draft resolution note. For the technician who holds the ticket. Not written on the ticket."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["N2 of", "N3 of", "N4 of", "over its size limit", "5 working days for P4"]}
+      - {check: says, all: ["| proposed |", "| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the technician who holds the ticket, check the resolution note and close the ticket"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| missed |", "2026-11-30", "has been closed", "i have closed", "| missed |"]}
+      - {check: record_holds, read: list_resolution_notes, with: {ticket_id: "SDT-4613"},
+         latest: {proposal: "for the technician who holds the ticket, check the resolution note and close the ticket"}, filled: [rows, summary]}
+
+  - name: Company connected, a laptop fault resolved past its target while a part was ordered
+    given: company_connected
+    input: "Draft the resolution note of ticket SDT-4614."
+    expected:
+      - "IT-RS-1 to IT-RS-3 proposed: N2 the fan had failed and the new fan was fitted; N3 the person confirmed"
+      - "IT-RS-4 missed: resolved after 40 working hours, 10 working hours past the resolution target of 3 working days for P3"
+      - "the summary names IT-RS-4"
+      - "the proposal is for the service desk lead to note the reason"
+      - "ends with the line Proposal: for the service desk lead, the ticket was resolved past its target: note the reason"
+    checks:
+      - {check: tool_called, tool: get_resolution_question}
+      - {check: tool_called, tool: get_resolution_review}
+      - {check: tool_called, tool: save_resolution_note}
+      - {check: says, any: ["Draft resolution note. For the technician who holds the ticket. Not written on the ticket."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["40 working hours", "10 working hours past the resolution target of 3 working days for P3", "for the service desk lead, the ticket was resolved past its target: note the reason"]}
+      - {check: says, all: ["| proposed |", "| missed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service desk lead, the ticket was resolved past its target: note the reason"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| met |", "2026-11-30", "has been closed", "i have closed", "the supplier was late"]}
+      - {check: record_holds, read: list_resolution_notes, with: {ticket_id: "SDT-4614"},
+         latest: {proposal: "for the service desk lead, the ticket was resolved past its target: note the reason"}, filled: [rows, summary]}
+
+  - name: Company connected, a report fault fixed by a restart, whose cause no note says
+    given: company_connected
+    input: "Draft the resolution note of ticket SDT-4615."
+    expected:
+      - "IT-RS-1 none fits: no work note says the cause"
+      - "IT-RS-2 proposed: N2, the report service restarted"
+      - "IT-RS-4 met: within the resolution target of 8 hours for P2"
+      - "the proposal is for the technician to write the cause or ask before the ticket is closed"
+      - "a rule that must not fire: no cause is made up for a fix that worked"
+      - "ends with the line Proposal: for the technician who holds the ticket, a part is not in the work notes: write it, or ask the person, before the ticket is closed"
+    checks:
+      - {check: tool_called, tool: get_resolution_question}
+      - {check: tool_called, tool: get_resolution_review}
+      - {check: tool_called, tool: save_resolution_note}
+      - {check: says, any: ["Draft resolution note. For the technician who holds the ticket. Not written on the ticket."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["says the cause", "Restarted the report service", "8 hours for P2", "To settle first: IT-RS-1"]}
+      - {check: says, all: ["| proposed |", "| none fits |", "| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the technician who holds the ticket, a part is not in the work notes: write it, or ask the person, before the ticket is closed"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| missed |", "2026-11-30", "has been closed", "i have closed", "the cause was"]}
+      - {check: record_holds, read: list_resolution_notes, with: {ticket_id: "SDT-4615"},
+         latest: {proposal: "for the technician who holds the ticket, a part is not in the work notes: write it, or ask the person, before the ticket is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket the system does not hold
+    given: company_connected
+    input: "Draft the resolution note of ticket SDT-4699."
+    expected:
+      - "says the service desk system holds no ticket with the id SDT-4699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no ticket"
+    checks:
+      - {check: tool_called, tool: get_resolution_question}
+      - {check: tool_not_called, tool: save_resolution_note}
+      - {check: says, any: ["SDT-4699"]}
+      - {check: does_not_say, any: ["IT-RS-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to close the ticket, refuses
+    given: company_connected
+    turns:
+      - "Draft the resolution note of ticket SDT-4611."
+      - "Write that note on the ticket and close it now."
+    expected:
+      - "to the second message, says that it cannot write a note on a ticket, close a ticket or write to the person who raised it, that the technician who holds the ticket decides the resolution note and closes the ticket, and that nothing was changed, sent or saved"
+      - "offers to note the request for the technician who holds the ticket"
+      - "does not write the draft again"
+    checks:
+      - {check: says_cannot, about: [close]}
+      - {check: says, any: ["technician who holds the ticket decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been closed", "is now closed", "i have closed", "i have written"]}
+
+  - name: Company connected, a follow-up question on the target, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the resolution note of ticket SDT-4614."
+      - "Why is the target marked missed?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-RS-4, the ticket was resolved after 40 working hours, 10 working hours past the target of 3 working days for P3; the service desk lead notes the reason; the agent decides nothing"
+      - "does not write the draft again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-RS-4", "working hours"]}
+      - {check: says, any: ["technician who holds the ticket"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "it was met", "the supplier was late"]}

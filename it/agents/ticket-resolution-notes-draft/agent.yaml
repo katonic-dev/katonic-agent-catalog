@@ -1,0 +1,51 @@
+id: ticket-resolution-notes-draft
+name: Ticket Resolution Notes Draft
+pack: it
+area: Service desk
+summary: >
+  Drafts the resolution note of a resolved ticket from the work notes its
+  technician kept, against the resolution rules IT-RS-1 to IT-RS-4, one row
+  for each: the cause, the fix, whether the person who raised it confirmed
+  it works, and whether it was resolved within the target of its priority. A
+  model picks, for the cause, the fix and the confirmation, the one work
+  note that says it, with the words of that note it rests on; the service
+  desk system measures every pick and works out the time to resolve on the
+  ticket's clock. The technician who holds the ticket checks the note and
+  closes the ticket. It writes nothing on the ticket and closes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The service desk system, when a ticket is resolved and its resolution note is to be written
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The service desk system, or staff, send one message with the ticket's id and read the reply. The first read gives
+# the ticket's own words and its work notes, numbered, as the list a model picks from; the second read gives the
+# ticket with the picks measured and one measure for each resolution rule with a standing and a sentence. So the model
+# only picks, and code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a resolved ticket's resolution question, to read the ticket with an answer measured, and to save a draft resolution note
+    operations:
+      - get_resolution_question
+      - get_resolution_review
+      - save_resolution_note
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The technician who holds the ticket checks the note and closes the ticket. The agent writes nothing on it.
+  - Where no work note says the person confirmed it works, the technician asks the person before closing.
+  - Where the ticket was resolved past its target, the service desk lead notes the reason.
+  - The agent weighs nothing beyond the work notes.
+
+# Saving a resolution note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_resolution_note, waits_for_approval: false}

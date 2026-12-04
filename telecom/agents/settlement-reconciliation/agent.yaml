@@ -39,6 +39,11 @@ needs:
       - get_settlement_statement
       - measure_statement_against_own_records
       - save_settlement_differences
+  - id: database-server
+    kind: server
+    required: false
+    label: Optional. Where the operator keeps these records in a database or a warehouse, an MCP server from the Catalog that queries it
+    met_by: [ClickHouse, Amazon Redshift]
 
 demo_operator_systems: [wholesale]
 

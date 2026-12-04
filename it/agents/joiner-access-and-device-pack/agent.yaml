@@ -1,0 +1,48 @@
+id: joiner-access-and-device-pack
+name: Joiner Access and Device Pack
+pack: it
+area: Identity and access
+summary: >
+  Reads a joiner request against the joiner rules IT-JN-1 to IT-JN-5, one
+  row for each: when the account may be made and that it stays disabled
+  until the start date, the groups, software and devices of the role
+  profile, extras asked without an access request, and any earlier account
+  of the same person. It gives what is to be made, given and issued, and
+  lists what is met, not met and missing, so that the identity administrator
+  decides from a complete picture. It makes nothing and gives nothing.
+
+type: workflow
+form: event-triggered
+started_by: The identity system, when HR's notice of a starter arrives
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The identity system, or staff, send one message with the joiner request's id and read the reply. One read gives the
+# whole case: the request as received, and under what the company worked out the starter, the role profile, the
+# groups, software and devices to give and one measure for each rule with a standing and a sentence. So code writes
+# every row.
+needs:
+  - id: identity-system
+    kind: api
+    required: true
+    label: The company's identity system, to read a joiner request with every rule measured, and to save a draft pack
+    operations:
+      - get_joiner_request_review
+      - save_joiner_pack
+
+demo_company_it_systems: [identity]
+
+stops_for_a_person:
+  - The identity administrator decides what is made and given. The agent makes no account and gives nothing.
+  - The IT asset manager issues the devices, and decides what to do where none is free. The agent issues nothing.
+  - Extras beyond the role profile wait for an access request, which the approvers decide. The agent adds none.
+  - Where the directory holds an earlier contractor account of the same person, the rules hold nothing on it, and the IT manager decides.
+
+# Saving a joiner pack is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_joiner_pack, waits_for_approval: false}

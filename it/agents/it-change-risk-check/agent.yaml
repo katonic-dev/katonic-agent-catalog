@@ -1,0 +1,46 @@
+id: it-change-risk-check
+name: IT Change Risk Check
+pack: it
+area: Changes
+summary: >
+  Reads a change request against the change rules IT-CK-1 to IT-CK-5, one
+  row for each: the risk the risk matrix gives, the maintenance window, the
+  change freezes, other changes on the same configuration item at the same
+  time, and the approval the risk needs. It lists what is met, not met and
+  missing, so that the change manager decides from a complete picture. It
+  approves nothing and schedules nothing.
+
+type: workflow
+form: event-triggered
+started_by: The service desk tool, when a change request is raised
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The service desk tool, or staff, send one message with the change request's id and read the reply. One read gives
+# the whole case: the change as requested, and under what the company worked out the services, the risk the matrix
+# gives and one measure for each rule with a standing and a sentence. So code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a change request with every change rule measured, and to save a draft check
+    operations:
+      - get_change_risk_review
+      - save_change_risk_check
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The change manager decides whether the change goes ahead, and the change board where its risk is high. The agent approves nothing and schedules nothing.
+  - Where the approval the risk needs is missing, the change manager takes the change to the change board. The agent approves on no one's behalf.
+  - Where a service the change works on has no maintenance window on file, the rules hold nothing on when its work may be done, and the IT manager decides.
+  - The agent weighs no change's worth and suggests no other time.
+
+# Saving a change risk check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_change_risk_check, waits_for_approval: false}

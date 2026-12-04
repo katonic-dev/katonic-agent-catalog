@@ -41,6 +41,16 @@ needs:
     operations:
       - get_forecast_preparation
       - save_forecast_preparation
+  - id: crm-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps these records in a CRM, an MCP server from the Catalog that reads it
+    met_by: [HubSpot, Close]
+  - id: database-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps these records in a database or a warehouse, an MCP server from the Catalog that queries it
+    met_by: [ClickHouse, Amazon Redshift]
 
 demo_company_systems: [sales]
 

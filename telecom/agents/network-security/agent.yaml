@@ -36,6 +36,11 @@ needs:
     operations:
       - get_security_alert
       - save_security_writeup
+  - id: metrics-server
+    kind: server
+    required: false
+    label: Optional. Where the operator keeps these readings in a monitoring system, an MCP server from the Catalog that reads it
+    met_by: [Grafana, Prometheus, Dynatrace, CloudWatch]
 
 demo_operator_systems: [assurance]
 
