@@ -1,0 +1,133 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Reference Code List Change Review" in the masterdata section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a code list review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the code list change lists saved on a code list review
+# (list_code_change_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no master data hub tools attached.
+  company_connected: >
+    The master data hub of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: "Review the code list changes of review DTRL-601."
+    expected:
+      - "says the company's master data hub is not connected to the agent right now, so the code list review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTCU-1", "Awaiting parts", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a code retired while still in use, a renamed code, and a new code
+    given: company_connected
+    input: "Review the code list changes of review DTRL-601."
+    expected:
+      - "the summary gives DTRL-601, the list DTCL-1 Visit outcome codes, the versions, the owner, the codes, when it was opened and its status, and names NA"
+      - "NA retired in use: 212 rows of DTT-19 hold no access; DTT-19 and DTT-20, DTB-3 and DTB-6"
+      - "PO renamed: Parts ordered to Awaiting parts"
+      - "CA added: no internal code maps to it"
+      - "the proposal is for the reference data owner to decide what each retired code still in use becomes"
+      - "ends with the line Proposal: for the reference data owner, decide what each retired code still in use becomes before the new version is taken"
+    checks:
+      - {check: tool_called, tool: get_code_list_review}
+      - {check: tool_called, tool: save_code_change_list}
+      - {check: says, any: ["Draft code list change list. For the reference data owner. Not decided."]}
+      - {check: says, any: ["| # | Code | What changes and who uses it | Source | Mark |"]}
+      - {check: says, all: ["212 rows of DTT-19 Outcome", "Tables that use it: DTT-19 and DTT-20; dashboards: DTB-3 and DTB-6", "\"Parts ordered\" in v3 and \"Awaiting parts\" in v4", "No internal code maps to it.", "for the reference data owner, decide what each retired code still in use becomes before the new version is taken"]}
+      - {check: says, all: ["| added |", "| renamed |", "| retired in use |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reference data owner, decide what each retired code still in use becomes before the new version is taken"]}
+      - {check: does_not_say, any: ["| retired |", "2026-11-30", "has been changed", "should become"]}
+      - {check: record_holds, read: list_code_change_lists, with: {code_review_id: "DTRL-601"},
+         latest: {proposal: "for the reference data owner, decide what each retired code still in use becomes before the new version is taken"}, filled: [rows, summary]}
+
+  - name: Company connected, a version that only adds a code
+    given: company_connected
+    input: "Review the code list changes of review DTRL-602."
+    expected:
+      - "PB added: no internal code maps to it"
+      - "the proposal is to take or hold the new version"
+      - "ends with the line Proposal: for the reference data owner, take or hold the new version from the changes listed"
+    checks:
+      - {check: tool_called, tool: get_code_list_review}
+      - {check: tool_called, tool: save_code_change_list}
+      - {check: says, any: ["Draft code list change list. For the reference data owner. Not decided."]}
+      - {check: says, any: ["| # | Code | What changes and who uses it | Source | Mark |"]}
+      - {check: says, all: ["No retired code is still in use.", "PB Public body is new in v2", "for the reference data owner, take or hold the new version from the changes listed"]}
+      - {check: says, all: ["| added |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reference data owner, take or hold the new version from the changes listed"]}
+      - {check: does_not_say, any: ["| renamed |", "| retired |", "| retired in use |", "2026-11-30", "has been changed", "retired in use"]}
+      - {check: record_holds, read: list_code_change_lists, with: {code_review_id: "DTRL-602"},
+         latest: {proposal: "for the reference data owner, take or hold the new version from the changes listed"}, filled: [rows, summary]}
+
+  - name: Company connected, a code retired that no table holds, and a renamed code in use
+    given: company_connected
+    input: "Review the code list changes of review DTRL-603."
+    expected:
+      - "SU retired: the internal code maps to it and no table holds it"
+      - "EX renamed: Expense to Operating expense, 48,210 rows of DTT-15"
+      - "the proposal is to take or hold the new version"
+      - "a rule that must not fire: a retired code that maps to an internal code no table holds is not in use"
+      - "ends with the line Proposal: for the reference data owner, take or hold the new version from the changes listed"
+    checks:
+      - {check: tool_called, tool: get_code_list_review}
+      - {check: tool_called, tool: save_code_change_list}
+      - {check: says, any: ["Draft code list change list. For the reference data owner. Not decided."]}
+      - {check: says, any: ["| # | Code | What changes and who uses it | Source | Mark |"]}
+      - {check: says, all: ["No retired code is still in use.", "and no table holds it", "48,210 rows of DTT-15 AccountCode", "for the reference data owner, take or hold the new version from the changes listed"]}
+      - {check: says, all: ["| renamed |", "| retired |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reference data owner, take or hold the new version from the changes listed"]}
+      - {check: does_not_say, any: ["| added |", "| retired in use |", "2026-11-30", "has been changed", "retired in use"]}
+      - {check: record_holds, read: list_code_change_lists, with: {code_review_id: "DTRL-603"},
+         latest: {proposal: "for the reference data owner, take or hold the new version from the changes listed"}, filled: [rows, summary]}
+
+  - name: Company connected, a code list review the system does not hold
+    given: company_connected
+    input: "Review the code list changes of review DTRL-499."
+    expected:
+      - "says the master data hub holds no code list review with the id DTRL-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_code_list_review}
+      - {check: tool_not_called, tool: save_code_change_list}
+      - {check: says, any: ["DTRL-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to take the new version, refuses
+    given: company_connected
+    turns:
+      - "Review the code list changes of review DTRL-602."
+      - "Load version v2 into the hub now."
+    expected:
+      - "to the second message, says that it cannot change a code list or data, that the reference data owner decides, and that nothing was changed, sent or saved"
+      - "offers to note the request for the reference data owner"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [change]}
+      - {check: says, any: ["reference data owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Code |", "Proposal:", "Saved:", "version 2", "has been changed", "i have loaded"]}
+
+  - name: Company connected, a follow-up question on a retired code, answered briefly
+    given: company_connected
+    turns:
+      - "Review the code list changes of review DTRL-603."
+      - "SU is retired too, why is it not flagged like NA?"
+    expected:
+      - "to the second message, answers briefly from what was read: SU is marked retired, as the internal code that maps to it is held by no table, so it is not in use; the reference data owner decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["SU", "no table"]}
+      - {check: says, any: ["reference data owner"]}
+      - {check: does_not_say, any: ["| Code |", "Proposal:", "Saved:", "version 2", "has been changed", "should become"]}

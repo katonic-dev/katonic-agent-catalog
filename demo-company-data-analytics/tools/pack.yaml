@@ -51,6 +51,7 @@ index:
     - area: Master and reference data
       agents:
         - master-data-match-review
+        - reference-code-list-change-review
     - area: Model operations and model records
       agents:
         - model-drift-brief
