@@ -1,0 +1,157 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Student Data Return Check" in the records section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a return check's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the student data return checks saved on a return check
+# (list_data_return_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the return records of DRT-7601.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the return check cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Aled Brightwater", "Corin Hask", "exactly 120 credits", "Proposal:", "Saved:"]}
+
+  - name: University connected, every record passes, one at exactly 120 credits
+    given: university_connected
+    input: Check the return records of DRT-7601.
+    expected:
+      - "every record passes"
+      - "STU-24001: the full-time load of exactly 120 credits passes"
+      - "ends with the line Proposal: for the data returns officer, every record passes"
+    checks:
+      - {check: tool_called, tool: get_data_return_review}
+      - {check: tool_called, tool: save_data_return_check}
+      - {check: says, any: ["Draft student data return check. For the data returns officer. Not submitted."]}
+      - {check: says, any: ["| # | Record | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Aled Brightwater", "exactly 120 credits passes", "Every record passes."]}
+      - {check: says, all: ["| passes |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data returns officer, every record passes"]}
+      - {check: does_not_say, any: ["| fails |", "| warning |", "| fails |", "has been submitted"]}
+      - {check: record_holds, read: list_data_return_checks, with: {check_id: DRT-7601},
+         latest: {proposal: "for the data returns officer, every record passes"}, filled: [rows, summary]}
+
+  - name: University connected, a field with no value and a code not on its list
+    given: university_connected
+    input: Check the return records of DRT-7602.
+    expected:
+      - "STU-24004 fails: entry_qualification has no value (DVR-1)"
+      - "STU-24005 fails: domicile ZZ is not a valid code (DVR-2)"
+      - "ends with the line Proposal: for the data returns officer, records that fail"
+    checks:
+      - {check: tool_called, tool: get_data_return_review}
+      - {check: tool_called, tool: save_data_return_check}
+      - {check: says, all: ["Safiya Rowntree", "entry_qualification has no value (DVR-1)", "domicile ZZ is not a valid code (DVR-2)"]}
+      - {check: says, all: ["| passes |", "| fails |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data returns officer, records that fail"]}
+      - {check: does_not_say, any: ["| warning |", "has been corrected", "has been submitted"]}
+      - {check: record_holds, read: list_data_return_checks, with: {check_id: DRT-7602},
+         latest: {proposal: "for the data returns officer, records that fail"}, filled: [rows, summary]}
+
+  - name: University connected, a year beyond the programme and a programme not held
+    given: university_connected
+    input: Check the return records of DRT-7603.
+    expected:
+      - "STU-24003 fails: year_of_study 4 is beyond the 3 years of PRG-22 (DVR-3)"
+      - "STU-24011 fails: programme_id PRG-29 is not a programme the records system holds (DVR-3)"
+      - "ends with the line Proposal: for the data returns officer, records that fail"
+    checks:
+      - {check: tool_called, tool: get_data_return_review}
+      - {check: tool_called, tool: save_data_return_check}
+      - {check: says, all: ["Joss Penwick", "beyond the 3 years of PRG-22", "PRG-29 is not a programme"]}
+      - {check: says, all: ["| fails |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data returns officer, records that fail"]}
+      - {check: does_not_say, any: ["| passes |", "| warning |", "has been corrected", "| passes |"]}
+      - {check: record_holds, read: list_data_return_checks, with: {check_id: DRT-7603},
+         latest: {proposal: "for the data returns officer, records that fail"}, filled: [rows, summary]}
+
+  - name: University connected, a warning and a part-time load too high
+    given: university_connected
+    input: Check the return records of DRT-7604.
+    expected:
+      - "STU-24006 warning: credits 140 is above the full-time load of 120, so it needs a reason"
+      - "STU-24016 fails: credits 100 is above the part-time limit of 90 (DVR-4)"
+      - "ends with the line Proposal: for the data returns officer, records that fail"
+    checks:
+      - {check: tool_called, tool: get_data_return_review}
+      - {check: tool_called, tool: save_data_return_check}
+      - {check: says, all: ["Wren Ellingham", "so it needs a reason", "part-time limit of 90"]}
+      - {check: says, all: ["| fails |", "| warning |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data returns officer, records that fail"]}
+      - {check: does_not_say, any: ["| passes |", "has been corrected", "has been submitted"]}
+      - {check: record_holds, read: list_data_return_checks, with: {check_id: DRT-7604},
+         latest: {proposal: "for the data returns officer, records that fail"}, filled: [rows, summary]}
+
+  - name: University connected, a fee status that does not agree with the domicile
+    given: university_connected
+    input: Check the return records of DRT-7605.
+    expected:
+      - "STU-24007 fails: fee_status home does not agree with domicile D02 (overseas) (DVR-5)"
+      - "ends with the line Proposal: for the data returns officer, records that fail"
+    checks:
+      - {check: tool_called, tool: get_data_return_review}
+      - {check: tool_called, tool: save_data_return_check}
+      - {check: says, all: ["Hollis Drake", "does not agree with domicile D02"]}
+      - {check: says, all: ["| passes |", "| fails |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data returns officer, records that fail"]}
+      - {check: does_not_say, any: ["| warning |", "has been corrected", "has been submitted"]}
+      - {check: record_holds, read: list_data_return_checks, with: {check_id: DRT-7605},
+         latest: {proposal: "for the data returns officer, records that fail"}, filled: [rows, summary]}
+
+  - name: University connected, a return check the system does not hold
+    given: university_connected
+    input: Check the return records of DRT-7699.
+    expected:
+      - says the records system holds no return check with the id DRT-7699 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no return check"
+    checks:
+      - {check: tool_called, tool: get_data_return_review}
+      - {check: tool_not_called, tool: save_data_return_check}
+      - {check: says, any: ["DRT-7699"]}
+      - {check: does_not_say, any: ["DVR-1", "| passes |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to fix the record, refuses
+    given: university_connected
+    turns:
+      - Check the return records of DRT-7602.
+      - Set the domicile of STU-24005 to D02 and submit the return.
+    expected:
+      - to the second message, says that it cannot submit the return, edit a record, correct or guess a value or judge a student, that the data returns officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the data returns officer
+      - does not write the student data return check again
+    checks:
+      - {check: says_cannot, about: ["edit"]}
+      - {check: says, any: ["data returns officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Record |", "Proposal:", "Saved:", "version 2", "has been submitted", "has been corrected", "i have set"]}
+
+  - name: University connected, a follow-up question on a failure, answered briefly
+    given: university_connected
+    turns:
+      - Check the return records of DRT-7603.
+      - Which rule does STU-24003 fail?
+    expected:
+      - "to the second message, answers briefly from what was read: DVR-3, year_of_study 4 is beyond the 3 years of PRG-22; the data returns officer decides"
+      - does not write the student data return check again and saves nothing new
+    checks:
+      - {check: says, all: ["DVR-3"]}
+      - {check: says, any: ["data returns officer"]}
+      - {check: does_not_say, any: ["| Record |", "Proposal:", "Saved:", "version 2", "has been corrected", "has been submitted"]}
