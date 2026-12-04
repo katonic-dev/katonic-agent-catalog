@@ -135,4 +135,10 @@ CHECKS = {
         "APS-1903": "for the well integrity engineer, annuli to act on",
         "APS-1904": "for the well integrity engineer, the annulus rules are silent",
     }, "APS-1999"),
+    "anomaly_review": ("/integrity/inspection-runs/%s/anomalies", {
+        "ILR-2001": "for the pipeline integrity engineer, anomalies needing immediate response",
+        "ILR-2002": "for the pipeline integrity engineer, anomalies to schedule",
+        "ILR-2003": "for the pipeline integrity engineer, anomalies needing immediate response",
+        "ILR-2004": "for the pipeline integrity engineer, the anomaly rules are silent",
+    }, "ILR-2099"),
 }

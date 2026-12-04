@@ -125,4 +125,10 @@ CASES: list[str] = [
     "APS-1903",
     "APS-1904",
     "APS-1999",
+    # pipeline-inspection-anomaly-review
+    "ILR-2001",
+    "ILR-2002",
+    "ILR-2003",
+    "ILR-2004",
+    "ILR-2099",
 ]
