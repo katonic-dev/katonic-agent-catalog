@@ -1,0 +1,43 @@
+id: daily-production-variance-report
+name: Daily Production Variance Report
+pack: energy
+area: Production and wells
+summary: >
+  For one daily production report of the Tolland Alpha installation, sets out each well's oil for the day against its
+  expected rate from its latest accepted well test, as the hydrocarbons system measured it against the variance rules
+  DPV-1 to DPV-4, with the downtime and cause the operators recorded for each well off target. It lists the wells off
+  target for the production engineer and changes nothing.
+
+type: workflow
+form: by hand
+started_by: The production engineer, each morning once the day's production report is in
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the production engineer, send one message with the daily production report's id and read the reply. One read gives the
+# whole case: the daily production report as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hydrocarbons-system
+    kind: api
+    required: true
+    label: The company's hydrocarbons system, to read a daily production report with every rule measured, and to save a draft variance report
+    operations:
+      - get_variance_report_case
+      - save_variance_report
+
+demo_energy_systems: [hydrocarbons]
+
+stops_for_a_person:
+  - The production engineer decides what is looked into on each well. The agent changes no well setting, target or forecast.
+  - A well off target with no downtime or cause recorded is named for the production engineer; the agent gives no cause of its own.
+  - Where a well has no accepted well test in the 90 days, the agent says the rules are silent and gives no expected rate of its own.
+
+# Saving is a draft kept with its author, a time and a version number. The report is unchanged: no well setting, target or forecast was changed.
+changes:
+  - {tool: save_variance_report, waits_for_approval: false}

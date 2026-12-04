@@ -63,4 +63,10 @@ CASES: list[str] = [
     "NOM-5503",
     "NOM-5504",
     "NOM-5599",
+    # daily-production-variance-report
+    "DPR-1101",
+    "DPR-1102",
+    "DPR-1103",
+    "DPR-1104",
+    "DPR-1199",
 ]

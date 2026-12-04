@@ -73,4 +73,10 @@ CHECKS = {
         "NOM-5503": "for the lifting coordinator, points that do not agree",
         "NOM-5504": "for the lifting coordinator, the lifting agreement is silent",
     }, "NOM-5599"),
+    "variance_report": ("/hydrocarbons/daily-reports/%s/variance", {
+        "DPR-1101": "for the production engineer, every well on target",
+        "DPR-1102": "for the production engineer, wells off target to look into",
+        "DPR-1103": "for the production engineer, wells off target to look into",
+        "DPR-1104": "for the production engineer, the variance rules are silent",
+    }, "DPR-1199"),
 }

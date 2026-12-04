@@ -1,0 +1,29 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
+# finds the daily production report, a Tool step reads it with every rule measured, Code steps write every row from the hydrocarbons
+# system's fields and sentences and the reply, and a Tool step saves the draft. The system gives every standing and
+# sentence, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Daily Production Variance Report
+agent: daily-production-variance-report
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets out one daily production report's wells against the variance rules DPV-1 to DPV-4, saves it as a draft and returns it for the production engineer.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+  # Started by hand from Work Room, Automations with the daily production report's id.
+form:
+  - {id: report_id, label: Daily production report, kind: text, required: true, example: DPR-0000}
+message: "Report the production variance of daily production report {{report_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The production engineer, in Work Room
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that sends one message to the company connected (DPR-1101, DPR-1102, DPR-1103, DPR-1104). A test passes at five passes in a row.
+  - After each of those runs the company holds the draft the result says was saved, read with list_variance_reports, and the daily production report is as it was.
+  - Started once with DPR-1199. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentence that says the message names no daily production report.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads it in each shape its README names.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
