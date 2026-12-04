@@ -1,0 +1,46 @@
+id: ai-system-technical-file-check
+name: AI System Technical File Check
+pack: risk-compliance
+area: Privacy and AI governance
+summary: >
+  Reads the technical file of an AI system (model cards, data sheets, test
+  logs and the rest) against the headings of Schedule 4 of the simulated
+  Meridia Artificial Intelligence Act, and prepares the check, one row for
+  each heading: present, partial, out of date (a document for an older
+  version) or missing, with the document it rests on. The marks are missing,
+  out of date, partial or present. High-risk duties of the simulated Act
+  apply from 2 December 2027. The system owner writes the file and the AI
+  governance committee accepts it. It writes nothing in the file.
+
+type: workflow
+form: event-triggered
+started_by: The privacy and AI governance system, when an AI system's owner asks for its technical file to be checked
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The privacy and AI governance system, or staff, send one message with the check's id and read the reply. One read
+# gives the whole case: the check as asked, and under what the company worked out one measure for each heading of
+# Schedule 4, with a standing and a sentence. So code writes every row.
+needs:
+  - id: privacy-system
+    kind: api
+    required: true
+    label: The company's privacy and AI governance system, to read a technical file check with every heading measured, and to save a draft technical file check
+    operations:
+      - get_technical_file_check_review
+      - save_technical_file_check
+
+demo_company_risk_compliance_systems: [privacy]
+
+stops_for_a_person:
+  - The system owner writes the missing and partial headings. The agent writes nothing.
+  - The AI governance committee accepts the file.
+
+# Saving a technical file check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_technical_file_check, waits_for_approval: false}
