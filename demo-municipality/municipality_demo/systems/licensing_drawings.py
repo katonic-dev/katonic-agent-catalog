@@ -37,7 +37,10 @@ def register(app, ctx: Ctx) -> None:
         return st.data
 
     def lookup(ident: str):
-        return d().get("lc_permit_drawings", {}).get(ident.upper())
+        # The set is keyed DRW- and the number, so that no key is an id another record set holds; each record keeps
+        # the application's id.
+        ident = ident.upper()
+        return d().get("lc_permit_drawings", {}).get("DRW-" + ident[4:]) if ident.startswith("BPA-") else None
 
     def whole(r: dict) -> dict:
         data = d()

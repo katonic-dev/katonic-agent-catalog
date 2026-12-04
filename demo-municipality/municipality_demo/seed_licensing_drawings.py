@@ -75,7 +75,7 @@ FORMS = {
 
 def build_drawings(today: date) -> dict:
     return {"lc_drawing_figures": {i: {"id": i, "figure": w, "unit": u} for i, w, u in FIGURES},
-            "lc_permit_drawings": {k: {"id": k, "sheets": [dict(x) for x in v], "form_figures": dict(FORMS.get(k, {}))}
+            "lc_permit_drawings": {"DRW-" + k[4:]: {"id": k, "sheets": [dict(x) for x in v], "form_figures": dict(FORMS.get(k, {}))}
                                    for k, v in SHEETS.items()}}
 
 
