@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 from datetime import date
 
-from . import seed_hse_leaks, seed_hse_releases
+from . import seed_hse_leaks, seed_hse_releases, seed_hse_water
 from .seed_common import at, d_ago, d_ahead
 from .seed_operations import CONTROL_OF_WORK_RULES
 
@@ -194,6 +194,7 @@ def build_hse(today: date) -> dict:
         "hs_procedures": {s: {"id": s, "title": t, "text": x} for s, t, x in procedures()},
         **seed_hse_releases.build(today),
         **seed_hse_leaks.build(today),
+        **seed_hse_water.build(today),
     }
 
 
