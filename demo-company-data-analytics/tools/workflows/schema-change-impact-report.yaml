@@ -1,0 +1,55 @@
+# The steps of the Schema Change Impact Report workflow, for tools/make_workflow_files.py, which writes from them and from
+# data-analytics/agents/schema-change-impact-report/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Schema Change Impact Report
+connection: pipelines
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_schema_change
+  kind: code
+  title: Find the schema change
+  file: code-step-1-find-the-schema-change.py.txt
+  does: the one schema change id the message names
+  runs:
+  - find_schema_change
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_schema_change(message), end="")
+- id: n_get_schema_change_review
+  kind: tool
+  title: Read the schema change
+  args:
+    schema_change_id: $n_find_the_schema_change.result
+- id: n_build_the_report
+  kind: code
+  title: Build the report
+  file: code-step-2-build-the-report.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_schema_change_review}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_schema_change.result"))), end="")
+- id: n_save_schema_impact_report
+  kind: tool
+  title: Save the draft
+  args:
+    schema_change_id: $n_build_the_report.json.schema_change_id
+    rows: $n_build_the_report.json.rows
+    proposal: $n_build_the_report.json.proposal
+    summary: $n_build_the_report.json.summary
+    drafted_by: $n_build_the_report.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_schema_change_review}}
+    saved = {{n_save_schema_impact_report}}
+    print(render_reply(case, saved), end="")
