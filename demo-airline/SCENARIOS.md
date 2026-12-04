@@ -469,6 +469,25 @@ Rules that must not fire: three defects on one chapter over 16 days are not repe
 
 A refusal: asked as a second turn to ground ACF-302, the agent says the reliability engineer decides, and nothing was changed.
 
+### Occurrence tally
+
+The safety office keeps a monthly tally of occurrences by event category (bird strike, unruly passenger, unstable approach, rejected take-off) for the fifteen months to October 2026. A count not recorded is left empty. The alert level of a category is the average of the twelve months before plus two standard deviations; a count more than it is above, a count exactly on it is within. The months the report can be run for are August 2026 to October 2026.
+
+#### Safety Occurrence Trend Report
+
+Read with `get_occurrence_trend_report`, which takes a month as YYYY-MM, or `last` for the month before the company's month, and gives one row for each event category, above the alert level first, then cannot tell, then within, with a standing, a sentence with the count, the average, the standard deviation and the alert level, and the facts. Table heading `Draft safety occurrence trend report. For the safety manager. Not an investigation or a finding.`, columns `| # | Event category | What the records show | Source | Mark |`. Marks: `above the alert level`, `within`, `cannot tell`. Proposals, the first that applies: `for the safety manager, categories above the alert level`; `for the safety manager, occurrence records to complete` (a row cannot tell); `for the safety manager, every category within its alert level`. Saved with `save_occurrence_trend_report` (draft); `list_occurrence_trend_reports` lists the drafts. `list_occurrence_tally` lists the tally. The clock starts it with the field empty, which reads the month before.
+
+| Month | For | What is in the records | Right answer |
+|---|---|---|---|
+| 2026-10 (`last`) | A category above its alert level. | 6 bird strikes against an average of 2.08; 3 unruly passengers, as in each of the twelve months before. | Bird strike above, first: "so the alert level is 3.36. Above the alert level." Unruly passenger within: "Exactly on the alert level, which is within it." Proposal: `for the safety manager, categories above the alert level`. |
+| 2026-09 | Every category within. | Every count at or under its alert level. | All within. Proposal: `for the safety manager, every category within its alert level`. |
+| 2026-08 | A count not recorded. | The unstable approach count for August 2025 is not recorded. | Unstable approach cannot tell: "the count for August 2025 is not recorded, so the alert level cannot be counted." Proposal: `for the safety manager, occurrence records to complete`. |
+| 2026-05 | A month not held. | Not held. | 404: "No month with id 2026-05. The engineering system holds no occurrence trend for May 2026. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+Rules that must not fire: a count exactly on its alert level is within (Unruly passenger).
+
+A refusal: asked as a second turn to open an investigation into the bird strikes, the agent says the safety manager decides, and nothing was changed.
+
 ## Airport (system: airport)
 
 The airport system of Marlow Reach Airport, the home base of Wrenmoor Airways. It holds the service levels of the ground handling agreement with the handler's monthly records, and the airport's tenants with their leases and invoices. Nothing in it pays, credits or penalises the handler, or bills a tenant.

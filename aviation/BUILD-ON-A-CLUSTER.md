@@ -40,7 +40,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 | `Wrenmoor demo airline: operations` | 32 |
 | `Wrenmoor demo airline: passenger` | 14 |
 | `Wrenmoor demo airline: crew` | 14 |
-| `Wrenmoor demo airline: engineering` | 25 |
+| `Wrenmoor demo airline: engineering` | 29 |
 | `Wrenmoor demo airline: airport` | 17 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
@@ -74,6 +74,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_fuel_uplift_reconciliation` | Fuel Uplift Reconciliation |
 | `save_stand_plan_check` | Stand Allocation Plan Check |
 | `save_slot_usage_report` | Slot Usage Report |
+| `save_occurrence_trend_report` | Safety Occurrence Trend Report |
 
 No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
@@ -106,6 +107,7 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Fuel Uplift Reconciliation](agents/fuel-uplift-reconciliation/) | operations | `get_fuel_uplift_reconciliation`, `save_fuel_uplift_reconciliation` | a clock (`0 7 * * *`), or by hand | Day (leave empty for the day before) | `Reconcile the fuel uplifts of {{day}}.` | 7 |
 | [Stand Allocation Plan Check](agents/stand-allocation-plan-check/) | airport | `get_stand_plan_check`, `save_stand_plan_check` | a clock (`0 18 * * *`), or by hand | Day (leave empty for the day after) | `Check the stand plan of {{day}}.` | 7 |
 | [Slot Usage Report](agents/slot-usage-report/) | operations | `get_slot_usage_report`, `save_slot_usage_report` | a call, or by hand | Station | `Report the slot usage at station {{station_id}}.` | 7 |
+| [Safety Occurrence Trend Report](agents/safety-occurrence-trend-report/) | engineering | `get_occurrence_trend_report`, `save_occurrence_trend_report` | a clock (`0 6 3 * *`), or by hand | Month (leave empty for the month before) | `Report the safety occurrence trend for {{month}}.` | 7 |
 
 Things to know:
 

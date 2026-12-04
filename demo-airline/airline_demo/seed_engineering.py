@@ -15,6 +15,7 @@ from .seed_common import d_ago
 from .seed_eng_due import build_due
 from .seed_eng_package import build_package
 from .seed_eng_repeats import build_repeats
+from .seed_eng_trend import build_trend
 from .seed_eng_techlog import build_techlog
 from .seed_eng_safety import new_safety_report, safety_reports
 from .seed_operations import aircraft_records
@@ -65,7 +66,8 @@ def build_engineering(today: date) -> dict:
             "en_review_files": [{"id": a["id"]} for a in aircraft_records(today)],
             "en_safety_reports": {r["id"]: r for r in safety_reports(today)},
             **build_due(today), **build_package(today), **build_techlog(today),
-            **build_repeats(today)}
+            **build_repeats(today),
+            **build_trend(today)}
 
 
 def counts(d: dict) -> dict:
