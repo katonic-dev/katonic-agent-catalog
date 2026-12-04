@@ -18,13 +18,13 @@ from fastapi import Path
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date
 from ..seed_operations import aircraft_of
-from . import en_due, en_package, en_safety
+from . import en_due, en_package, en_safety, en_techlog
 from .shared import as_received, plural, register_drafts, row, tally
 
 KEY = "engineering"
 TITLE = "Engineering"
 LINE = "Maintenance and safety: deferred defects with their categories and limits, and the safety reports."
-PARTS: list = [en_safety, en_due, en_package]  # the modules that register an agent's operations on this app
+PARTS: list = [en_safety, en_due, en_package, en_techlog]  # the modules that register an agent's operations on this app
 OWN = {"review_drafts": "deferral_reviews"}
 MARKS = ("within limit", "due", "overdue", "cannot tell")
 PROPOSALS = ("for the maintenance controller, a deferral overdue", "for the maintenance controller, a deferral record to complete",

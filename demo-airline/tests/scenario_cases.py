@@ -39,6 +39,8 @@ CASES: list[str] = [
     "DBF-8101", "DBF-8102", "DBF-8103", "DBF-8104", "DBF-8105", "DBF-8111", "DBF-8112", "DBF-8121", "DBF-8131", "STN-99",
     # Crew Qualification Expiry List
     "CRM-2105", "CRM-2199",
+    # Technical Log Completeness Check
+    "TLG-9101", "TLG-9102", "TLG-9111", "TLG-9112", "TLG-9121", "TLG-9122", "TLG-9131", "DFR-3199",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]

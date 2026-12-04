@@ -1,0 +1,43 @@
+id: technical-log-completeness-check
+name: Technical Log Completeness Check
+pack: aviation
+area: Engineering
+summary: >
+  Checks one day's technical log entries for the fields each needs: a defect
+  description and a certifying signature on every entry, the rectification and
+  the part number of a part replaced on a rectified entry, and a deferral
+  reference the engineering system holds on a deferred one. It prepares the
+  check for the technical records supervisor. It certifies no entry.
+
+type: workflow
+form: request-response
+started_by: The clock each morning for the day before, or the technical records supervisor from Work Room
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the day's technical log entries, each checked for the fields its action needs, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: engineering-system
+    kind: api
+    required: true
+    label: The airline's engineering system, to read a day's technical log entries checked, and to save a draft technical log completeness check
+    operations:
+      - get_tech_log_completeness_check
+      - save_tech_log_completeness_check
+
+demo_airline_systems: [engineering]
+
+stops_for_a_person:
+  - The technical records supervisor decides how each entry is completed. The agent certifies nothing and changes no entry.
+  - Where an entry's action is not stated, the agent marks it cannot tell. The technical records supervisor reviews the entry.
+  - The agent gives no engineering judgement on a defect or a rectification.
+
+# Saving a technical log completeness check is a draft kept with its author, a time and a version number. It leaves the technical log entries as they were.
+changes:
+  - {tool: save_tech_log_completeness_check, waits_for_approval: false}
