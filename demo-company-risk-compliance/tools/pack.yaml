@@ -48,5 +48,6 @@ index:
         - audit-request-list-tracker
         - audit-report-preparation
         - finding-closure-evidence-pack
+        - audit-sample-selection-proposal
     - area: Privacy and AI governance
       agents: []
