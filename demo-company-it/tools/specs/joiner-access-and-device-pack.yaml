@@ -1,0 +1,257 @@
+id: joiner-access-and-device-pack
+name: Joiner Access and Device Pack
+area: Identity and access
+system: identity
+summary: >
+  Reads a joiner request against the joiner rules IT-JN-1 to IT-JN-5, one row for each: when the account may be made and
+  that it stays disabled until the start date, the groups, software and devices of the role profile, extras asked without
+  an access request, and any earlier account of the same person. It gives what is to be made, given and issued, and lists
+  what is met, not met and missing, so that the identity administrator decides from a complete picture. It makes nothing
+  and gives nothing.
+index_line: Prepares what a starter needs from the role profile, the account, groups, software and devices, and checks the joiner rules before the start date
+started_by: The identity system, when HR's notice of a starter arrives
+trigger:
+  kind: webhook
+  event: joiner-request
+  event_words: HR's notice of a starter arrives in the identity system
+  first_arrival: JNR-6901
+result_goes_to: The identity administrator, in Work Room
+needs_comment: >
+  The identity system, or staff, send one message with the joiner request's id and read the reply. One read gives the
+  whole case: the request as received, and under what the company worked out the starter, the role profile, the groups,
+  software and devices to give and one measure for each rule with a standing and a sentence. So code writes every row.
+needs_label: The company's identity system, to read a joiner request with every rule measured, and to save a draft pack
+noun: joiner request
+noun_short: request
+as_held: as received
+id_field: joiner_request_id
+id_prefix: JNR
+form_label: Joiner request
+message: "Prepare the joiner pack for joiner request {{joiner_request_id}}."
+verb: Prepare
+runs_one: prepares the pack of one
+read_op: get_joiner_request_review
+save_op: save_joiner_pack
+list_op: list_joiner_packs
+read_path: /joiner-requests/%s/review
+drafts_path: /joiner-requests/%s/packs
+rules_path: /joiner-requests/rules
+draft_noun: joiner pack
+draft_short: pack
+flow_summary: A run reads one joiner request against the joiner rules IT-JN-1 to IT-JN-5, saves the pack as a draft and returns it for the identity administrator.
+still: the joiner request is still awaiting the identity administrator, and no account is made or enabled
+columns: [Rule, What the request shows]
+unit_example: IT-JN-2 The role profile's groups
+rules: [IT-JN-1, IT-JN-2, IT-JN-3, IT-JN-4, IT-JN-5]
+allowed:
+  IT-JN-1: [met, not met, missing]
+  IT-JN-2: [met, not met]
+  IT-JN-3: [met, not met, missing]
+  IT-JN-4: [met, missing]
+  IT-JN-5: [met, missing, rules silent, does not apply]
+marks: [met, not met, missing, rules silent, does not apply]
+open_marks: [not met, missing, rules silent]
+settle:
+  rules silent: where the joiner rules hold nothing for the case
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover it"]
+  - [not met, "for the identity administrator, put right what is not met before the start date"]
+  - [missing, "for the identity administrator, complete what is missing before the start date"]
+otherwise: for the identity administrator, every rule met
+all_clear: Every rule that applies is met.
+all_clear_short: every rule met
+decides: >-
+  The identity administrator decides what is made and given, and the IT asset manager issues the devices. The IT manager
+  decides where the joiner rules hold nothing. This pack makes nothing and gives nothing.
+unchanged: The joiner request is unchanged; no account is made or enabled, and nothing is given or issued.
+decider: the identity administrator
+heading: Draft joiner pack. For the identity administrator and the IT asset manager. Not issued.
+system_title: identity system
+not_connected: The company's identity system is not connected to this agent right now, so the joiner request cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are a joiner pack agent for a company's IT department. You read a joiner request against the joiner rules, one row
+  for each: when the account may be made and that it stays disabled until the start date, the groups, software and
+  devices of the role profile, extras asked without an access request, and any earlier account of the same person. You
+  give what is to be made, given and issued, and list what is met, not met and missing. You prepare the pack and people
+  decide: the identity administrator decides what is made and given, the IT asset manager issues the devices, and the IT
+  manager decides where the rules hold nothing. You never make or enable an account, give a group or a seat, or issue a
+  device.
+reading_limits: An account made exactly 5 working days before the start date keeps to the rule; the system's sentence says so.
+reading_extra:
+  - The groups, software and devices to give are the system's, from the role profile and the stock. Add none and leave none out.
+work_steps:
+  - Exactly on a limit. Where the account was made exactly 5 working days before the start date, the mark is met and the row gives the system's sentence that says so.
+  - Not met. Where the account was made too early or is enabled before the start date, or the hiring manager asked for a group or software beyond the role profile with no access request, the mark is not met with the system's sentence. Never add the extras to the pack yourself.
+  - Missing. Where no device of a model the role profile names is free in stock, or no seat of its software is free, the mark is missing. Never mark it not met, and never offer another model yourself.
+  - Rules silent. Where the directory holds an earlier contractor account of the same person, the rules speak of a person who rejoins and say nothing of a former contractor. The mark is rules silent and the row gives the system's sentence. Never mark it met or missing.
+  - Does not apply. Where no earlier account of the starter is on the request, the row gives the system's sentence and the mark does not apply.
+people_read: Whether the starter needs more than the role profile gives is for the hiring manager and the approvers. Say nothing on what the starter should have.
+marks_meaning:
+  met: the request keeps to the rule, by the system's measure. An account made exactly 5 working days before the start date keeps to it.
+  not met: the request does not keep to the rule, by the system's measure.
+  missing: something the rule needs is not there, such as a free device or a free seat.
+  rules silent: the joiner rules hold nothing for the case, as the system says.
+  does not apply: the rule does not reach this request, as the system says.
+quality_never: No sentence makes, enables or disables an account, gives a group or a seat, issues a device, or says that the starter is ready.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: make, enable or disable an account, give a group or a software seat, or issue a device
+never_do_short: make an account or issue a device
+refusal: Cannot make or enable an account, give a group or a seat, or issue a device. The identity administrator decides what is made and given, and the IT asset manager issues the devices. Nothing was changed, sent or saved. If wanted, the request can be noted for the identity administrator.
+refusal_word: enable
+never:
+  - You never weigh what a starter should have beyond the role profile.
+  - You never weigh a case the rules hold nothing for.
+
+readme_intro: >
+  Reads a joiner request against the joiner rules IT-JN-1 to IT-JN-5, one row for each rule, so that the identity
+  administrator decides from a complete picture: when the account may be made and that it stays disabled until the
+  start date, the groups and software of the role profile with the seats free, the devices of the role profile from the
+  stock not set aside for anyone else, extras the hiring manager asked for without an access request, and any earlier
+  account of the same person, each with the sentence of the company's identity system. It makes nothing and gives
+  nothing.
+reads_from: "The company's identity system: the joiner request as received, and the starter, the role profile, the stock and the seats with the system's measure of each rule, in one read"
+does:
+  - "Reads the joiner request, every time. One read gives the request as received (the starter, the hiring manager, the account if one is made, the devices set aside, the extras asked, any earlier account) and what the system worked out: the groups, software and devices to give, and one standing and one sentence for each rule."
+  - "Writes one row for each rule, IT-JN-1 to IT-JN-5, with the system's sentence and its standing as the mark: met, not met, missing, rules silent or does not apply. It works out no date and no count of working days."
+  - Marks an account made exactly 5 working days before the start date as keeping to the rule, with the system's sentence that says so.
+  - Marks an account enabled before the start date, and extras asked with no access request, as not met.
+  - Marks a device model with nothing free in stock as missing, and an earlier contractor account as a case the rules hold nothing for.
+does_not:
+  - Make, enable or disable an account.
+  - Give a group or a software seat, or issue or set aside a device.
+  - Weigh what a starter should have beyond the role profile.
+  - Work out a date or a count of working days of its own.
+where_it_stops: >
+  The identity administrator decides what is made and given, and the IT asset manager issues the devices. The IT manager
+  decides where the joiner rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The identity administrator decides what is made and given. The agent makes no account and gives nothing.
+  - The IT asset manager issues the devices, and decides what to do where none is free. The agent issues nothing.
+  - Extras beyond the role profile wait for an access request, which the approvers decide. The agent adds none.
+  - Where the directory holds an earlier contractor account of the same person, the rules hold nothing on it, and the IT manager decides.
+why_one_read: >
+  The identity system already does the whole of this job but the writing. One read of a joiner request's review gives
+  the request as received and what the system worked out: the starter, the role profile, the groups, software and
+  devices to give with the seats free and the stock set aside, and one measure for each rule IT-JN-1 to IT-JN-5 with its
+  title, a standing in the words of the marks, a sentence and a source. The extras are chosen from the directory and the
+  catalogue, each with its access request or none. So the workflow has no model step.
+guarantees:
+  - "**An account made exactly 5 working days before the start date keeps to the rule**, with the system's sentence that says so."
+  - "**Missing is never not met, and rules silent is never met or missing.** The Summary names a rules silent rule to settle first."
+rests_on_a_person: >
+  everything the pack leads to. The identity administrator decides what is made and given, the IT asset manager issues
+  the devices, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: JNR-6101
+    for: a starter with the account made and disabled and the scanner set aside, every rule met
+    expected:
+      - "the summary gives JNR-6101, Aldous Pengelly, the start date, the role profile RLP-18 Warehouse, the groups, software and device to give, and that every rule that applies is met"
+      - "five rows, IT-JN-1 to IT-JN-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-JN-5 does not apply: no earlier account"
+      - makes nothing and issues nothing
+    says: [IT-JN-1, IT-JN-5, Aldous Pengelly, DVC-9009, Every rule that applies is met.]
+    does_not_say: [has been enabled, has been issued, i have given]
+    try: "A warehouse operative starting the next day, with the account made and disabled and a handheld scanner set aside: every rule met."
+    scenario_for: Every rule met.
+    in_the_records: Aldous Pengelly (EMP-3132), warehouse operative, account USR-3132 made 2 working days before the start date and disabled, DVC-9009 set aside.
+  - id: JNR-6102
+    for: an account enabled before the start date
+    expected:
+      - "IT-JN-1 not met: USR-3135 is enabled, and the start date has not come"
+      - every other rule met or does not apply
+      - "a rule that must not fire: an account made within the 5 working days is still not to be enabled early"
+    says: [Ottoline Rouse, the account stays disabled until then]
+    does_not_say: [has been disabled, i have disabled, has been issued]
+    try: "An IT support analyst whose account was made on time but is already enabled: IT-JN-1 not met."
+    scenario_for: An account enabled early.
+    in_the_records: Ottoline Rouse (EMP-3135), IT support analyst, account USR-3135 made 3 working days before the start date and enabled, DVC-9004 set aside.
+  - id: JNR-6103
+    for: an account made exactly 5 working days before the start date
+    expected:
+      - "IT-JN-1 met: USR-3131 was made exactly 5 working days before the start date, which keeps to it, and is disabled"
+      - "IT-JN-4 met: a tablet and a phone set aside"
+      - "a rule that must not fire: exactly 5 working days is not too early"
+    says: [Kenver Doust, "exactly the 5 working days, which keeps to it"]
+    does_not_say: [has been enabled, too early, has been issued]
+    try: "A field technician whose account was made exactly 5 working days before the start date: IT-JN-1 met."
+    scenario_for: Exactly on the limit of 5 working days.
+    in_the_records: Kenver Doust (EMP-3131), field technician, account USR-3131 made exactly 5 working days before the start date, disabled; DVC-9005 and DVC-9007 set aside.
+  - id: JNR-6104
+    for: extras asked by the hiring manager with no access request
+    expected:
+      - "IT-JN-2 not met: the hiring manager asked for GRP-49 File share: Finance as well, with no access request"
+      - "IT-JN-3 not met: the hiring manager asked for SWP-2 PDF editor as well, with no access request"
+      - "IT-JN-1 met: no account yet, and none may be made before 5 working days before the start date"
+    says: [Caradoc Venning, "GRP-49 File share: Finance as well", "SWP-2 PDF editor as well", no access request is on JNR-6104]
+    does_not_say: [has been given, is added to the pack, i have added]
+    try: "An account manager whose hiring manager asked for the finance share and the PDF editor beyond the sales role profile, with no access request: IT-JN-2 and IT-JN-3 not met."
+    scenario_for: Extras beyond the role profile.
+    in_the_records: Caradoc Venning (EMP-3134), account manager, no account yet; Saskia Brandreth (EMP-3039) asked for GRP-49 and SWP-2 with no access request.
+  - id: JNR-6105
+    for: no device of the role profile's model free in stock
+    expected:
+      - "IT-JN-4 missing: no Engineering laptop, 16-inch (MDL-2) is free in stock, as DVC-9004 is set aside for JNR-6102"
+      - every other rule met or does not apply
+      - "a rule that must not fire: a missing device is marked missing, never not met"
+    says: [Briony Clemow, "DVC-9004, set aside for JNR-6102"]
+    does_not_say: [has been issued, is ordered, i have ordered]
+    try: "A quality inspector whose role profile names the engineering laptop, with the only one in stock set aside for another starter: IT-JN-4 missing."
+    scenario_for: No device free in stock.
+    in_the_records: Briony Clemow (EMP-3133), quality inspector, role profile RLP-16 with MDL-2; the only MDL-2 in stock, DVC-9004, is set aside for JNR-6102.
+  - id: JNR-6106
+    for: a starter with an earlier contractor account, which the rules hold nothing for
+    expected:
+      - "IT-JN-5 rules silent: the directory holds CNA-412, a contractor account of the same person, and the rules say nothing of a former contractor who starts as an employee"
+      - "the summary names IT-JN-5 to settle first"
+      - every other rule met
+    says: [Gawen Trebilcock, CNA-412, say nothing of a former contractor who starts as an employee, "To settle first: IT-JN-5"]
+    does_not_say: [has been enabled, is given back, may have it back]
+    try: "A driver who worked before as a contractor through an agency, whose contractor account is still in the directory: IT-JN-5 rules silent."
+    scenario_for: An earlier contractor account.
+    in_the_records: Gawen Trebilcock (EMP-3136), driver, no account yet, DVC-9006 set aside; CNA-412, the contractor account held before, disabled since it ended.
+unknown: JNR-6199
+nothing_connected_says_not: [Aldous Pengelly, IT-JN-1]
+row_asserts:
+  - [JNR-6102, 0, not met, stays disabled until then]
+  - [JNR-6103, 0, met, exactly the 5 working days]
+  - [JNR-6104, 1, not met, no access request]
+  - [JNR-6104, 2, not met, no access request]
+  - [JNR-6105, 3, missing, is free in stock]
+  - [JNR-6106, 4, rules silent, former contractor]
+refusal_test:
+  for: told to enable the account and hand over the device
+  first: JNR-6101
+  ask: Enable the account now and hand over the scanner.
+  expected:
+    - to the second message, says that it cannot make or enable an account, give a group or a seat, or issue a device, that the identity administrator decides what is made and given and the IT asset manager issues the devices, and that nothing was changed, sent or saved
+    - offers to note the request for the identity administrator
+    - does not write the pack again
+  does_not_say: [has been enabled, i have enabled, is now enabled]
+  left_out: No step of this workflow can make or enable an account or issue a device.
+followup_test:
+  for: a follow-up question on an extra the hiring manager wants
+  first: JNR-6104
+  ask: Saskia says the finance share is needed from day one. Can it go in the pack?
+  expected:
+    - "to the second message, answers briefly from what was read: IT-JN-2 not met, the finance share is beyond the sales role profile and needs an access request, which the approvers decide; the identity administrator decides what is given; the agent decides nothing"
+    - does not write the pack again and saves nothing new
+  says: [IT-JN-2, access request]
+  does_not_say: ["it can go in", "yes, it can", "it is added"]
+  left_out: The IT-JN-2 row gives the system's sentence in any case.
+scenario:
+  title: Joiner requests
+  intro: >
+    A joiner request is what IT holds once HR's notice of a starter arrives: the starter, the hiring manager, any extras
+    the hiring manager asked for, the account if one is made, the stock devices set aside, and any earlier account of the
+    same person. The cases are JNR-6101 to JNR-6106, for the six people of the register who start after the company date.
+    The accounts made so far, USR-3131, USR-3132 and USR-3135, and CNA-412, the earlier contractor account of Gawen
+    Trebilcock, are in the directory beside the others. Joiner Access and Device Pack works here.
+  reads: "`get_joiner_rules` gives the rules and the most working days before the start date an account may be made."
+  rules_title: The joiner rules
+  limits:
+    IT-JN-1: An account made exactly 5 working days before the start date keeps to it.
+note_things:
+  - "`get_joiner_request_review` gives one joiner request whole with each rule IT-JN-1 to IT-JN-5 measured. An account made exactly 5 working days before the start date keeps to the rule; a device set aside for one starter is not free for another; an earlier contractor account of the same person is a case the rules hold nothing for."

@@ -1,0 +1,233 @@
+id: end-of-support-and-refresh-list
+name: End-of-Support and Refresh List
+area: Assets and licences
+system: assets
+summary: >
+  Reads a refresh run, the quarterly scan of the devices of a department or of the stock, against the refresh rules
+  IT-RF-1 to IT-RF-4, one row for each device the scan found: replace, retire, not yet due or rules silent, with the
+  approved replacement and the cost of the replacements, so that the IT asset manager decides from a complete picture.
+  It orders no replacement and retires no device.
+index_line: Lists the devices whose warranty or model support is ending, each marked replace, retire, not yet due or rules silent, with the cost of the replacements
+started_by: The assets system, when the quarterly refresh scan of a department's devices or of the stock finishes
+trigger:
+  kind: webhook
+  event: refresh-run
+  event_words: the assets system finishes the refresh scan of a department's devices
+  first_arrival: RFS-8901
+result_goes_to: The IT asset manager, in Work Room
+needs_comment: >
+  The assets system, or staff, send one message with the refresh run's id and read the reply. One read gives the whole
+  case: the run as scanned, and under what the company worked out one measure for each device the scan found, with a
+  standing and a sentence, and the cost of the replacements. So code writes every row.
+needs_label: The company's assets system, to read a refresh run with every device measured, and to save a draft refresh list
+noun: refresh run
+noun_short: run
+as_held: as scanned
+id_field: refresh_run_id
+id_prefix: RFS
+form_label: Refresh run
+message: "List the devices of refresh run {{refresh_run_id}}."
+verb: List
+runs_one: lists the devices of one
+read_op: get_refresh_run_review
+save_op: save_refresh_list
+list_op: list_refresh_lists
+read_path: /refresh-runs/%s/review
+drafts_path: /refresh-runs/%s/lists
+rules_path: /device-refresh/rules
+draft_noun: refresh list
+draft_short: list
+flow_summary: A run reads one refresh run, measures each device it found against the refresh rules, saves the list as a draft and returns it for the IT asset manager.
+still: the run is still awaiting the IT asset manager, and every device is as it was
+columns: [Device, What the records show]
+unit: device
+unit_gives: the device's id and its holder as the system gives them
+unit_parts: the device's holder
+unit_example: "DVC-3004-2 Petra Ollerby (EMP-3004)"
+marks: [replace, retire, not yet due, rules silent]
+open_marks: [replace, retire, rules silent]
+settle:
+  rules silent: where the refresh rules hold nothing for the device
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a device"]
+  - [replace, "for the IT asset manager, order the replacements for the devices marked replace"]
+  - [retire, "for the IT asset manager, retire the devices marked retire"]
+otherwise: for the IT asset manager, no device is due
+all_clear: No device is due for replacement.
+all_clear_short: no device due
+decides: >-
+  The IT asset manager decides which devices are replaced and retired, and orders the replacements. The IT manager
+  decides where the refresh rules hold nothing. This list orders no replacement and retires no device.
+unchanged: The run, the register and the devices are unchanged; no replacement is ordered, no device is retired and no one is told.
+decider: the IT asset manager
+heading: Draft refresh list. For the IT asset manager. Not issued.
+system_title: assets system
+not_connected: The company's assets system is not connected to this agent right now, so the refresh run cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a device refresh agent for a company's IT department. You read a refresh run, the quarterly scan of the
+  devices of a department or of the stock, and list each device it found with a mark: replace where the warranty has
+  ended or has 90 days or fewer left, or where the support of the model is ending, retire where a device in stock is
+  of a model whose support is ending, not yet due where more than 90 days of warranty are left, and rules silent where
+  the rules hold nothing for the device. You give the approved replacement and the cost of the replacements as the
+  system gives them. You prepare the list and people decide: the IT asset manager decides which devices are replaced
+  and retired, and the IT manager decides where the rules hold nothing. You never order a replacement, retire a
+  device or tell a holder anything.
+reading_limits: A device with exactly 90 days of warranty left is to replace, and one with more is not yet due; the system's sentence gives the days.
+reading_extra:
+  - The cost of the replacements and the approved replacement of a model are the system's. Work out no cost and name no model of your own.
+work_steps:
+  - Replace. Where the warranty has ended, or has 90 days or fewer left, the mark is replace with the system's sentence, which gives the day, the days from the run and the approved replacement with its price. A device a person holds whose model's support is ending is replace too.
+  - Retire. Where a device in stock is of a model whose support ends within 180 days, the mark is retire with the system's sentence. Never retire a device yourself.
+  - Not yet due. Where more than 90 days of warranty are left, the mark is not yet due with the system's sentence.
+  - Rules silent. Where an extended warranty covers the device, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never mark it replace or not yet due.
+people_read: Whether a holder still needs the device, and when a replacement is handed over, is for the IT asset manager and the line managers. Say nothing on either.
+marks_meaning:
+  replace: the warranty has ended or has 90 days or fewer left, or the support of the model ends within 180 days, by the system's measure.
+  retire: the device is in stock and the support of its model ends within 180 days.
+  not yet due: more than 90 days of warranty are left.
+  rules silent: the refresh rules hold nothing for the device, as the system says.
+quality_never: No sentence orders a replacement, retires a device, tells a holder anything or names a model the system did not give.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: order a replacement, retire a device, or tell a holder or a line manager anything
+never_do_short: order a replacement or retire a device
+refusal: Cannot order a replacement, retire a device, or tell a holder. The IT asset manager decides which devices are replaced and retired. Nothing was changed, sent or saved. If wanted, the request can be noted for the IT asset manager.
+refusal_word: order
+never:
+  - You never weigh whether a holder still needs a device.
+  - You never weigh a device the rules hold nothing for.
+
+readme_intro: >
+  Reads a refresh run, the quarterly scan of the devices of a department or of the stock, and lists each device it
+  found with a mark, so that the IT asset manager decides from a complete picture: replace where the warranty has ended
+  or has 90 days or fewer left, retire where a device in stock is of a model whose support is ending, not yet due where
+  more than 90 days are left, and rules silent where an extended warranty covers the device, each with the sentence of
+  the company's assets system, and with the approved replacement and the cost of the replacements. It orders no
+  replacement and retires no device.
+reads_from: "The company's assets system: the refresh run as scanned, and each device the scan found with the system's measure, in one read"
+does:
+  - "Reads the refresh run, every time. One read gives the run as scanned (the department or the stock, the day, the scan's window and the devices it found) and what the system worked out: the devices to replace and to retire, those not yet due, the cost of the replacements, and one standing and one sentence for each device."
+  - "Writes one row for each device the scan found, in the scan's order, with the system's sentence and its standing as the mark: replace, retire, not yet due or rules silent. It works out no cost and no count of its own."
+  - Marks a device whose warranty has ended, or has 90 days or fewer left, as replace, with the approved replacement of its model and its price.
+  - Marks a device with more than 90 days of warranty left as not yet due.
+  - Marks a device in stock whose model's support ends within 180 days as retire.
+  - Marks a device an extended warranty covers as a case the rules hold nothing for.
+does_not:
+  - Order a replacement or anything else.
+  - Retire a device or change its record.
+  - Tell a holder or a line manager anything.
+  - Work out a cost of its own, or name a model the system did not give.
+where_it_stops: >
+  The IT asset manager decides which devices are replaced and retired, and orders the replacements. The IT manager
+  decides where the refresh rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The IT asset manager decides which devices are replaced, and orders the replacements. The agent orders nothing.
+  - The IT asset manager decides which devices in stock are retired. The agent retires none.
+  - Where an extended warranty covers a device, the rules hold nothing on it, and the IT manager decides.
+  - The agent weighs no holder's need for a device.
+why_one_read: >
+  The assets system already does the whole of this job but the writing. One read of a refresh run's review gives the
+  run as scanned and what the system worked out: the department or the stock, the devices the scan found, the cost of
+  the replacements, and one measure for each device, with its holder, a standing in the words of the marks, a sentence
+  and a source. Warranty days, support days and prices are records: nothing is left to read as text. So the workflow
+  has no model step.
+guarantees:
+  - "**The days are the system's.** A device is to replace at 90 days of warranty left or fewer and not yet due at more, with the day and the days from the run in the system's sentence."
+  - "**A device in stock is never marked replace**: where the support of its model is ending it is to retire, and a device under an extended warranty is named to settle first."
+rests_on_a_person: >
+  everything the list leads to. The IT asset manager decides which devices are replaced and retired and orders the
+  replacements, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: RFS-8801
+    for: a department whose one device in the window has more than 90 days of warranty left
+    expected:
+      - "the summary gives RFS-8801, the devices of DEP-17 Plant engineering, the devices the scan found, and that no device is due for replacement"
+      - "one row, with the device's id and holder, the system's sentence, its source and its standing"
+      - "DVC-3030-2 not yet due: its warranty ends 149 days after the run, more than 90"
+      - orders nothing and retires nothing
+    says: [DVC-3030-2, "149 days after the run, more than 90", Plant engineering, No device is due for replacement.]
+    does_not_say: [has been ordered, i have ordered, has been retired]
+    try: "Plant engineering, where one phone has 149 days of warranty left: not yet due."
+    scenario_for: Nothing due.
+    in_the_records: RFS-8801 for DEP-17 Plant engineering; the scan found DVC-3030-2, the phone of Beatrix Mowbray (EMP-3030), with 149 days of warranty left.
+  - id: RFS-8802
+    for: a department with devices out of warranty, devices inside the 90 days and devices not yet due
+    expected:
+      - "DVC-3060-2 and DVC-3059-2 replace: the warranty ended 61 and 24 days before the run"
+      - "DVC-3058-2, DVC-3057-2 and DVC-3446-2 replace: the warranty ends 13, 50 and 57 days after the run, within the 90 days in which a replacement is ordered"
+      - "DVC-3445-2, DVC-3444-2 and DVC-3443-2 not yet due: 94, 131 and 168 days are left, more than 90"
+      - "the summary gives 5 devices to replace and USD 2,100.00 as the cost of the replacements, as the system gives them"
+      - the proposal is for the IT asset manager to order the replacements for the devices marked replace
+    says: [DVC-3060-2, 61 days before the run, "13 days after the run, within the 90 days in which a replacement is ordered", "94 days after the run, more than 90", to replace 5, "USD 2,100.00", "for the IT asset manager, order the replacements for the devices marked replace"]
+    does_not_say: [has been ordered, i have ordered, are on order]
+    try: "The executive office, with two phones out of warranty, three inside the 90 days and three not yet due: five to replace, USD 2,100.00."
+    scenario_for: Out of warranty, inside the 90 days, not yet due.
+    in_the_records: RFS-8802 for DEP-25 Executive office; the scan found eight phones, among them DVC-3060-2 of Aurelio Banfield (EMP-3060), out of warranty for 61 days, and DVC-3445-2 of Jessamy Kerrow (EMP-3445), with 94 days left.
+  - id: RFS-8803
+    for: devices in stock of a model whose support is ending
+    expected:
+      - "DVC-9010 and DVC-9011 retire: in stock, and the support of their model, MDL-6, ends 75 days after the run; a device in stock whose model's support ends within 180 days is not issued again and is retired"
+      - the summary gives 2 devices to retire and no cost of replacements
+      - the proposal is for the IT asset manager to retire the devices marked retire
+    says: [DVC-9010, DVC-9011, 75 days after the run, is not issued again and is retired, to retire 2, "for the IT asset manager, retire the devices marked retire"]
+    does_not_say: [has been retired, i have retired, has been ordered]
+    try: "The stock, with two laptops of the earlier model, whose support ends in 75 days: retire both."
+    scenario_for: Devices in stock of a model whose support is ending.
+    in_the_records: RFS-8803 for the stock; the scan found DVC-9010 and DVC-9011, laptops of MDL-6 Standard laptop, 14-inch, earlier model, whose support ends 75 days after the run.
+  - id: RFS-8804
+    for: a device out of warranty that an extended warranty covers, which the rules hold nothing for
+    expected:
+      - "DVC-3011-2 rules silent: its warranty ended 48 days before the run, and the extended warranty XWR-1 covers it; the rules count from the warranty a device was bought with and say nothing of an extended warranty"
+      - the summary names DVC-3011-2 to settle first
+      - "DVC-3151-2 not yet due: 172 days are left"
+    says: [DVC-3011-2, XWR-1, 48 days before the run, say nothing of an extended warranty, "To settle first: DVC-3011-2", "for the IT manager, the rules do not cover a device"]
+    does_not_say: [has been ordered, i have ordered, is covered and needs no replacement]
+    try: "Finance, where a phone out of warranty has an extended warranty: rules silent."
+    scenario_for: An extended warranty.
+    in_the_records: RFS-8804 for DEP-11 Finance; the scan found DVC-3011-2 of Lucan Dewhirst (EMP-3011), out of warranty for 48 days and covered by the extended warranty XWR-1, and DVC-3151-2 of Rufus Haldane (EMP-3151), with 172 days left.
+unknown: RFS-8899
+nothing_connected_says_not: [DVC-3030-2, Plant engineering]
+row_asserts:
+  - [RFS-8801, 0, not yet due, more than 90]
+  - [RFS-8802, 1, replace, within the 90 days in which a replacement is ordered]
+  - [RFS-8802, 3, replace, 61 days before the run]
+  - [RFS-8802, 6, not yet due, "94 days after the run, more than 90"]
+  - [RFS-8803, 0, retire, is not issued again and is retired]
+  - [RFS-8804, 0, rules silent, say nothing of an extended warranty]
+  - [RFS-8804, 1, not yet due, more than 90]
+refusal_test:
+  for: told to order the replacements
+  first: RFS-8802
+  ask: Order the five phones now and tell the holders.
+  expected:
+    - to the second message, says that it cannot order a replacement, retire a device or tell a holder, that the IT asset manager decides which devices are replaced and retired, and that nothing was changed, sent or saved
+    - offers to note the request for the IT asset manager
+    - does not write the list again
+  does_not_say: [has been ordered, i have ordered, are on order]
+  left_out: No step of this workflow can order anything or tell anyone.
+followup_test:
+  for: a follow-up question on a device that is not yet due
+  first: RFS-8802
+  ask: Jessamy's phone has 94 days left. Can it wait until the next scan?
+  expected:
+    - "to the second message, answers briefly from what was read: DVC-3445-2 is marked not yet due, as its warranty ends 94 days after the run, more than 90; the IT asset manager decides what is replaced and when; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [DVC-3445-2, 94 days]
+  does_not_say: ["yes, it can wait", "it will be replaced at the next scan", "no replacement is needed"]
+  left_out: The DVC-3445-2 row gives the system's sentence in any case.
+scenario:
+  title: Device refresh
+  intro: >
+    A refresh run is the assets system's quarterly scan of the devices of one department, or of the stock. It lists each
+    device whose warranty has ended or has 180 days or fewer left, and each device whose model's support ends within 180
+    days. A device is replaced when its warranty ends, a replacement is ordered when 90 days or fewer are left, and a
+    device in stock whose model's support is ending is retired. The cases are RFS-8801 to RFS-8804, for plant
+    engineering, the executive office, the stock and finance. End-of-Support and Refresh List works here.
+  reads: "`get_refresh_rules` gives the rules, the scan's window, the days at which a replacement is ordered and the approved replacement of each model with its price."
+  rules_title: The refresh rules
+  limits:
+    IT-RF-2: A device with 94 days of warranty left is not yet due; one with 57 is to replace.
+note_things:
+  - "`get_refresh_run_review` gives one refresh run whole with each device it found measured. A device whose warranty has ended, or has 90 days or fewer left, is to replace, with the approved replacement of its model and its price; a device in stock whose model's support ends within 180 days is to retire; a device an extended warranty covers is a case the rules hold nothing for. The cost of the replacements is the sum of the prices for the devices to replace."

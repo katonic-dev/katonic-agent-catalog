@@ -51,6 +51,7 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`demo-company-it/`](demo-company-it/README.md) | The IT systems of Tarnwell Group, simulated: service desk, identity, assets, operations and cloud behind an API, each with an OpenAPI file and an MCP address |
 | [`demo-company/`](demo-company/README.md) | Tarnwell Group, an invented company: its register, payables, ledger, receivables, people, payroll, procurement and department systems behind an API, each with an OpenAPI file and an MCP address, shared by the finance, HR, procurement and sales packs |
 | [`docs/`](docs/agent-folder-format.md) | The format every agent folder follows |
+| [`tools/pack_generator/`](tools/pack_generator/README.md) | The generator of a department pack: an agent is written from one spec file and proved on its simulated company, and a new pack is started from one start file |
 
 ## How the pieces fit
 
