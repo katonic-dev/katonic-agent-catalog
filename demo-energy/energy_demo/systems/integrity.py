@@ -10,7 +10,8 @@ from __future__ import annotations
 from fastapi import HTTPException, Path
 
 from ..common import Ctx, listing, make_subapp, reg
-from . import integrity_annulus, integrity_assets, integrity_backlog, integrity_deferrals, integrity_shutdowns
+from . import (integrity_annulus, integrity_assets, integrity_backlog, integrity_deferrals, integrity_pipelines,
+               integrity_shutdowns)
 
 KEY = "integrity"
 TITLE = "Integrity"
@@ -27,7 +28,8 @@ def build(ctx: Ctx):
         "maintenance work orders, each with its element group, estimated hours, due date and any approved deferral, the "
         "weekly backlog reports and the safety-critical backlog rules BKL-1 to BKL-4, and the requests to defer "
         "safety-critical maintenance with the deferral procedure MDR-1 to MDR-5; and the annulus pressure surveys of the "
-        "wells with the annulus pressure rules ANP-1 to ANP-4. The saves are drafts. Nothing here "
+        "wells with the annulus pressure rules ANP-1 to ANP-4; and the inline inspection runs of the pipelines with "
+        "their anomalies and the anomaly response rules PIA-1 to PIA-4. The saves are drafts. Nothing here "
         "declares an asset fit for service, defers a task, completes a work order or approves a scope."))
     st = ctx.store
 
@@ -74,4 +76,5 @@ def build(ctx: Ctx):
     integrity_backlog.register(app, ctx)
     integrity_deferrals.register(app, ctx)
     integrity_annulus.register(app, ctx)
+    integrity_pipelines.register(app, ctx)
     return app

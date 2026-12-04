@@ -127,7 +127,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## Integrity (system: integrity)
 
-Asset integrity and maintenance on the Tolland Alpha installation: nine assets, AST-2201 to AST-2209, each with the tasks of its integrity programme and their intervals in months, its inspection and test records (INS-) and any approved deferral (DEF-); and the planned shutdowns (TAR-) with their work lists. The integrity programme rules IP-1 to IP-4 and the shutdown scope rules SS-1 to SS-4 are read with `get_programme_rules` and `get_scope_rules`. The integrity system also holds the maintenance work orders (SWO-) of Tolland Alpha and the Brackwater terminal, read with `list_work_orders`, each with its element group, estimated hours, due date and any approved deferral (SDF-); the safety-critical backlog rules BKL-1 to BKL-4 are read with `get_backlog_rules`. Requests to defer a work order (SDR-) are checked against the deferral procedure MDR-1 to MDR-5, read with `get_deferral_procedure`. The annulus pressure surveys of the wells (APS-) give each annulus's maximum allowable pressure, a reading for each of the last seven days and any bleed-down; the annulus pressure rules ANP-1 to ANP-4 are read with `get_annulus_rules`.
+Asset integrity and maintenance on the Tolland Alpha installation: nine assets, AST-2201 to AST-2209, each with the tasks of its integrity programme and their intervals in months, its inspection and test records (INS-) and any approved deferral (DEF-); and the planned shutdowns (TAR-) with their work lists. The integrity programme rules IP-1 to IP-4 and the shutdown scope rules SS-1 to SS-4 are read with `get_programme_rules` and `get_scope_rules`. The integrity system also holds the maintenance work orders (SWO-) of Tolland Alpha and the Brackwater terminal, read with `list_work_orders`, each with its element group, estimated hours, due date and any approved deferral (SDF-); the safety-critical backlog rules BKL-1 to BKL-4 are read with `get_backlog_rules`. Requests to defer a work order (SDR-) are checked against the deferral procedure MDR-1 to MDR-5, read with `get_deferral_procedure`. The annulus pressure surveys of the wells (APS-) give each annulus's maximum allowable pressure, a reading for each of the last seven days and any bleed-down; the annulus pressure rules ANP-1 to ANP-4 are read with `get_annulus_rules`. The inline inspection runs (ILR-) of the export pipelines and infield lines give each pipeline's design data and the anomalies reported (ANM-); the anomaly response rules PIA-1 to PIA-4 are read with `get_anomaly_rules`.
 
 | Asset | Name | Kind |
 |---|---|---|
@@ -251,6 +251,27 @@ Annulus pressure surveys (APS-) of the Tolland Alpha wells, each with every annu
 | `APS-1999` | Not held | The read answers 404: "No annulus survey with id APS-1999. The integrity system holds no annulus survey with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/annulus-pressure-review/tests.yaml) give the least a right reply holds.
+
+### Pipeline Inspection Anomaly Review
+
+Inline inspection runs (ILR-) of the pipelines between Tolland Alpha and the Brackwater terminal and the infield lines, each with the pipeline's design data and its anomalies (ANM-). One read, `get_anomaly_review_case`, gives the inspection run whole with every rule measured; `save_anomaly_review` saves a draft and `list_anomaly_reviews` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PIA-1 | immediate response | Metal loss of 80% of the wall or more, or a dent with metal loss, is marked immediate, with its response due 5 days after the report was received. |
+| PIA-2 | scheduled response | Metal loss of 50% to under 80% of the wall, or a dent of 6% of the diameter or more, is marked scheduled, with its response due 180 days after the report. Exactly 50%, or exactly 6%, is scheduled, and the row says so. |
+| PIA-3 | monitoring | Any other metal loss or dent is marked monitor. |
+| PIA-4 | the features covered | A feature other than metal loss or a dent is marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `ILR-2001` | Metal loss needing immediate response, and exactly 50% scheduled | PIA-1 immediate; PIA-2 scheduled; PIA-3 monitor | for the pipeline integrity engineer, anomalies needing immediate response |
+| `ILR-2002` | A dent to schedule | PIA-2 scheduled; PIA-3 monitor | for the pipeline integrity engineer, anomalies to schedule |
+| `ILR-2003` | A dent with metal loss | PIA-1 immediate; PIA-3 monitor | for the pipeline integrity engineer, anomalies needing immediate response |
+| `ILR-2004` | A feature the rules do not cover | PIA-4 rules silent; PIA-3 monitor | for the pipeline integrity engineer, the anomaly rules are silent |
+| `ILR-2099` | Not held | The read answers 404: "No inspection run with id ILR-2099. The integrity system holds no inspection run with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/pipeline-inspection-anomaly-review/tests.yaml) give the least a right reply holds.
 
 ## Hydrocarbons (system: hydrocarbons)
 

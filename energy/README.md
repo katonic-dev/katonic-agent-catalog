@@ -34,6 +34,7 @@ Every agent follows one rule: it prepares the work, and a named role decides. No
 | 21 | [Maintenance Deferral Request Check](agents/maintenance-deferral-request-check/) | Reads a request to defer safety-critical maintenance against the deferral procedure, lists what is missing, a repeat deferral and the signatures due | Workflow, by hand | Technical authority |
 | | **Well and pipeline integrity** | | | |
 | 22 | [Annulus Pressure Review](agents/annulus-pressure-review/) | Reads each annulus's pressure readings against its allowable pressure and its bleed-downs, lists the annuli over the limit or building up again | Workflow, by hand | Well integrity engineer |
+| 23 | [Pipeline Inspection Anomaly Review](agents/pipeline-inspection-anomaly-review/) | Reads an inline inspection run's anomalies against the pipeline's design data and the response rules, lists each as immediate, scheduled or monitor with its due date | Workflow, by hand | Pipeline integrity engineer |
 | | **Hydrocarbon accounting** | | | |
 | 4 | [Production Allocation Reconciliation](agents/production-allocation-reconciliation/) | Reads metered production against the allocation to wells and partners, lists the differences over tolerance | Workflow, by hand | Hydrocarbon accountant |
 | 5 | [Joint Venture Billing Check](agents/joint-venture-billing-check/) | Reads a joint interest billing against the operating agreement and the approved budget, lists charges to query | Workflow, API | Joint venture accountant |
