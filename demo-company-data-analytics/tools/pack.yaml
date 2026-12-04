@@ -22,6 +22,7 @@ index:
     - area: Reports and dashboards
       agents:
         - kpi-movement-breakdown
+        - dashboard-summary-draft
         - dashboard-retirement-review
     - area: Metrics and semantic layer
       agents:

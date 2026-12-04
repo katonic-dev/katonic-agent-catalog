@@ -1,0 +1,51 @@
+id: dashboard-summary-draft
+name: Dashboard Summary Draft
+pack: data-analytics
+area: Reports and dashboards
+summary: >
+  Drafts the written summary of a published edition of an operational
+  dashboard, against the summary rules DT-DS-1 to DT-DS-6, one row for each:
+  the headline, the note that explains it, whether every figure of that note
+  is in the edition, the other movements and the metric definitions. A model
+  picks the headline cell and the note, each with the words of the edition
+  it rests on; the reporting and metrics system measures every pick, checks
+  every number of the note against the edition's cells, and ties every other
+  figure to its cell. The report owner edits and sends it. Finance reports
+  stay with the finance pack. It sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: The reporting and metrics system, when an edition of an operational dashboard is published
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The reporting and metrics system, or staff, send one message with the edition's id and read the reply. The first
+# read gives the edition's cells and notes and the closed lists a model picks from; the second read gives the edition
+# with the picks measured, the note's figures checked and one measure for each summary rule with a standing and a
+# sentence. So the model only picks, and code writes every row.
+needs:
+  - id: reporting-system
+    kind: api
+    required: true
+    label: The company's reporting and metrics system, to read an edition's summary question, to read the edition with an answer measured, and to save a draft summary
+    operations:
+      - get_summary_question
+      - get_summary_review
+      - save_dashboard_summary
+
+demo_company_data_analytics_systems: [reporting]
+
+stops_for_a_person:
+  - The report owner edits and sends the summary. The agent sends nothing.
+  - Where a note holds a figure the edition does not, the report owner checks it.
+  - Where no note explains the headline, the report owner adds the reason or leaves it out.
+  - The agent weighs nothing beyond the edition's cells and notes.
+
+# Saving a dashboard summary is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_dashboard_summary, waits_for_approval: false}
