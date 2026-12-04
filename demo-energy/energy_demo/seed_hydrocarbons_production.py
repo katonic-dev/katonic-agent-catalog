@@ -15,6 +15,9 @@ from .seed_common import d_ago
 PRODUCING_WELLS = {"AST-2201": "TA-03", "AST-2208": "TA-05", "AST-2202": "TA-07", "AST-2209": "TA-09"}
 VARIANCE_TOLERANCE_PERCENT = 10
 TEST_DAYS = 90
+MIN_DURATION_HOURS = 12
+MIN_STABLE_HOURS = 6
+CHANGE_PERCENT = 25
 
 VARIANCE_RULES = [
     ("DPV-1", "Expected rate", "A well's expected rate is the oil rate of its latest accepted well test taken in the 90 days up "
@@ -27,10 +30,21 @@ VARIANCE_RULES = [
                                   "way to tell whether it is off target."),
 ]
 
+VALIDATION_RULES = [
+    ("WTV-1", "Duration", "A well test runs for at least 12 hours. Exactly 12 hours meets the rule."),
+    ("WTV-2", "Stable period", "A well test ends with at least 6 hours of stable flow."),
+    ("WTV-3", "Separator readings", "A well test records the oil rate, the water cut and the gas rate at the test separator."),
+    ("WTV-4", "Earlier tests", "A well test's oil rate is within 25% of the well's latest accepted test taken before it. A "
+                               "larger change is to be queried before the test is used. A well with no earlier accepted test "
+                               "has nothing to compare with."),
+    ("WTV-5", "Method", "These rules cover tests through the test separator, and no other method."),
+]
+
 
 def well_tests(today: date) -> dict:
-    def wt(tid, well, days_ago, oil, decision, hours=12, stable=6, water=20, gas=1500):
-        return {"id": tid, "well": well, "tested_on": d_ago(today, days_ago), "duration_hours": hours, "stable_hours": stable,
+    def wt(tid, well, days_ago, oil, decision, hours=12, stable=6, water=20, gas=1500, method="test separator"):
+        return {"id": tid, "well": well, "tested_on": d_ago(today, days_ago), "method": method, "duration_hours": hours,
+                "stable_hours": stable,
                 "separator": {"oil_bbl_per_day": oil, "water_cut_percent": water, "gas_mscf_per_day": gas},
                 "decision": decision}
 
@@ -40,6 +54,9 @@ def well_tests(today: date) -> dict:
         wt("WTR-1203", "AST-2202", 30, 2000, "accepted", water=31, gas=900),
         wt("WTR-1204", "AST-2209", 10, 1500, "rejected", hours=4, stable=1, water=12, gas=700),
         wt("WTR-1205", "AST-2202", 120, 2200, "accepted", water=27, gas=950),
+        wt("WTR-1206", "AST-2208", 2, 3900, "pending", hours=14, stable=8, water=22, gas=1600),
+        wt("WTR-1207", "AST-2201", 3, 5300, "pending", hours=24, stable=12, water=19, gas=2200, method="multiphase meter"),
+        wt("WTR-1208", "AST-2209", 1, 1450, "pending", hours=16, stable=7, water=13, gas=None),
     ]}
 
 
@@ -68,4 +85,5 @@ def build(today: date) -> dict:
         "hc_well_tests": well_tests(today),
         "hc_daily_reports": daily_reports(today),
         "hc_variance_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in VARIANCE_RULES},
+        "hc_validation_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in VALIDATION_RULES},
     }

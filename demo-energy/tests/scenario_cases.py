@@ -99,4 +99,11 @@ CASES: list[str] = [
     "2026-08",
     "2026-07",
     "2026-11",
+    # well-test-validation
+    "WTR-1203",
+    "WTR-1204",
+    "WTR-1206",
+    "WTR-1207",
+    "WTR-1208",
+    "WTR-1299",
 ]

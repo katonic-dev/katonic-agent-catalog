@@ -210,7 +210,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## Hydrocarbons (system: hydrocarbons)
 
-Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4) and deferment (PDR-1 to PDR-4). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`.
+Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4), deferment (PDR-1 to PDR-4) and validation (WTV-1 to WTV-5). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with its method and the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`.
 
 A month is written `YYYY-MM`. On 30 Nov 2026 the last closed month is October 2026 (`2026-10`); November 2026 (`2026-11`) is not closed and is held by none of the monthly records.
 
@@ -342,6 +342,29 @@ Months of production loss records of the Tolland Deep field, each with the plann
 | `2026-11` | Not held | The read answers 404: "No production deferment records for the period 2026-11. The hydrocarbons system holds no month of production deferment records with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/production-deferment-report/tests.yaml) give the least a right reply holds.
+
+### Well Test Validation
+
+Well tests (WTR-) of the Tolland Alpha wells, each with its method, duration, stable period, separator readings and the production engineer's decision. One read, `get_test_validation_case`, gives the well test whole with every rule measured; `save_test_validation` saves a draft and `list_test_validations` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| WTV-1 | the duration | A test that ran for at least 12 hours is marked met; a shorter one not met. Exactly 12 hours meets the rule, and the row says so. |
+| WTV-2 | the stable period | A test that ended with at least 6 hours of stable flow is marked met; less is not met. |
+| WTV-3 | the separator readings | A test with the oil rate, the water cut and the gas rate recorded is marked met; one with any of them not recorded is marked missing. |
+| WTV-4 | the earlier tests | A test whose oil rate is within 25% of the well's latest accepted test before it is marked met; a larger change is marked to query. A well with no earlier accepted test is marked no earlier test. |
+| WTV-5 | the method | A test taken by a method other than the test separator has one row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `WTR-1203` | A valid test of exactly 12 hours | WTV-1 met; WTV-2 met; WTV-3 met; WTV-4 met | for the production engineer, valid for allocation |
+| `WTR-1204` | A test too short and not stable long enough | WTV-1 not met; WTV-2 not met; WTV-3 met; WTV-4 no earlier test | for the production engineer, not valid for allocation |
+| `WTR-1206` | A rate 30% over the earlier accepted test | WTV-1 met; WTV-2 met; WTV-3 met; WTV-4 to query | for the production engineer, a change to query before use |
+| `WTR-1207` | A test by a multiphase meter | WTV-5 rules silent | for the production engineer, the test rules are silent |
+| `WTR-1208` | A test with no gas rate recorded | WTV-1 met; WTV-2 met; WTV-3 missing; WTV-4 no earlier test | for the production engineer, not valid for allocation |
+| `WTR-1299` | Not held | The read answers 404: "No well test with id WTR-1299. The hydrocarbons system holds no well test with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/well-test-validation/tests.yaml) give the least a right reply holds.
 
 ## HSE (system: hse)
 
