@@ -153,4 +153,11 @@ CHECKS = {
         "FMR-2103": "for the measurement engineer, meters to correct or prove",
         "FMR-2104": "for the measurement engineer, the meter rules are silent",
     }, "FMR-2199"),
+    "event_classification": ("/hse/releases/%s/classification", {
+        "PSR-2201": "for the process safety lead, a proposed tier 2 event to confirm",
+        "PSR-2202": "for the process safety lead, a proposed tier 1 event to confirm",
+        "PSR-2203": "for the process safety lead, a proposed tier 1 event to confirm",
+        "PSR-2204": "for the process safety lead, below tier 2, to confirm",
+        "PSR-2205": "for the process safety lead, the event rules are silent",
+    }, "PSR-2299"),
 }
