@@ -1,0 +1,158 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Offer Conditions Results Check" in the admissions section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a conditional offer's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the offer conditions checks saved on a conditional offer
+# (list_offer_conditions_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no admissions system tools attached.
+  university_connected: >
+    The admissions system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the conditions of offer OFC-6501.
+    expected:
+      - says the university's admissions system is not connected to the agent right now, so the conditional offer cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Elowen Sarre", "exactly the minimum", "7.0 overall", "Proposal:", "Saved:"]}
+
+  - name: University connected, every condition met
+    given: university_connected
+    input: Check the conditions of offer OFC-6501.
+    expected:
+      - "the summary gives OFC-6501, Elowen Sarre, PRG-22 BSc Computer Science, and that every condition is met"
+      - "three rows, C1 to C3, each met: overall 72 against 70; Mathematics 60, exactly the minimum; English test 7.0 overall and 6.0 in the lowest component"
+      - "ends with the line Proposal: for the admissions officer, every condition is met"
+    checks:
+      - {check: tool_called, tool: get_offer_conditions_review}
+      - {check: tool_called, tool: save_offer_conditions_check}
+      - {check: says, any: ["Draft offer conditions check. For the admissions officer. Not issued."]}
+      - {check: says, any: ["| # | Condition | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Elowen Sarre", "exactly the minimum", "7.0 overall", "Every condition is met."]}
+      - {check: says, all: ["| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, every condition is met"]}
+      - {check: does_not_say, any: ["| not met |", "| still awaited |", "| cannot tell |", "place is confirmed", "has been confirmed"]}
+      - {check: record_holds, read: list_offer_conditions_checks, with: {offer_id: OFC-6501},
+         latest: {proposal: "for the admissions officer, every condition is met"}, filled: [rows, summary]}
+
+  - name: University connected, an overall result below the minimum
+    given: university_connected
+    input: Check the conditions of offer OFC-6502.
+    expected:
+      - "C1 not met: overall 66 against 72, 6 below the minimum"
+      - "C2 met: Physics 70 against 65"
+      - "ends with the line Proposal: for the admissions officer, conditions not met"
+    checks:
+      - {check: tool_called, tool: get_offer_conditions_review}
+      - {check: tool_called, tool: save_offer_conditions_check}
+      - {check: says, all: ["Bram Tolley", "6 below the minimum", "Physics"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, conditions not met"]}
+      - {check: does_not_say, any: ["| still awaited |", "| cannot tell |", "has been withdrawn", "offer is withdrawn"]}
+      - {check: record_holds, read: list_offer_conditions_checks, with: {offer_id: OFC-6502},
+         latest: {proposal: "for the admissions officer, conditions not met"}, filled: [rows, summary]}
+
+  - name: University connected, results still awaited
+    given: university_connected
+    input: Check the conditions of offer OFC-6503.
+    expected:
+      - "C2 still awaited: the results hold no result in Biology"
+      - "C3 still awaited: no English test score is received"
+      - "ends with the line Proposal: for the admissions officer, results still awaited"
+    checks:
+      - {check: tool_called, tool: get_offer_conditions_review}
+      - {check: tool_called, tool: save_offer_conditions_check}
+      - {check: says, all: ["Isaura Penhale", "hold no result in Biology", "No English test score is received"]}
+      - {check: says, all: ["| met |", "| still awaited |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, results still awaited"]}
+      - {check: does_not_say, any: ["| not met |", "| cannot tell |", "| not met |", "has been withdrawn"]}
+      - {check: record_holds, read: list_offer_conditions_checks, with: {offer_id: OFC-6503},
+         latest: {proposal: "for the admissions officer, results still awaited"}, filled: [rows, summary]}
+
+  - name: University connected, an English test component below the minimum
+    given: university_connected
+    input: Check the conditions of offer OFC-6504.
+    expected:
+      - "C2 not met: 6.5 overall meets 6.5, but 5.5 in the lowest component is below 6.0"
+      - "ends with the line Proposal: for the admissions officer, conditions not met"
+    checks:
+      - {check: tool_called, tool: get_offer_conditions_review}
+      - {check: tool_called, tool: save_offer_conditions_check}
+      - {check: says, all: ["Kit Varnham", "5.5 in the lowest component is below 6.0"]}
+      - {check: says, all: ["| met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, conditions not met"]}
+      - {check: does_not_say, any: ["| still awaited |", "| cannot tell |", "has been withdrawn", "offer is withdrawn"]}
+      - {check: record_holds, read: list_offer_conditions_checks, with: {offer_id: OFC-6504},
+         latest: {proposal: "for the admissions officer, conditions not met"}, filled: [rows, summary]}
+
+  - name: University connected, a result under a remark request and an old English test
+    given: university_connected
+    input: Check the conditions of offer OFC-6505.
+    expected:
+      - "C1 cannot tell: overall 71 against 70, under a remark request, not confirmed by the awarding body"
+      - "C2 not met: the English test was taken on a day more than 2 years before the programme starts"
+      - "the summary names C1 to settle first"
+      - "ends with the line Proposal: for the admissions officer, a result to confirm"
+    checks:
+      - {check: tool_called, tool: get_offer_conditions_review}
+      - {check: tool_called, tool: save_offer_conditions_check}
+      - {check: says, all: ["Senna Roskilly", "under a remark request", "more than 2 years before the programme starts", "To settle first: C1"]}
+      - {check: says, all: ["| not met |", "| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the admissions officer, a result to confirm"]}
+      - {check: does_not_say, any: ["| met |", "| still awaited |", "C1 Overall result 70 | met", "has been withdrawn"]}
+      - {check: record_holds, read: list_offer_conditions_checks, with: {offer_id: OFC-6505},
+         latest: {proposal: "for the admissions officer, a result to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, a conditional offer the system does not hold
+    given: university_connected
+    input: Check the conditions of offer OFC-6599.
+    expected:
+      - says the admissions system holds no conditional offer with the id OFC-6599 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no conditional offer"
+    checks:
+      - {check: tool_called, tool: get_offer_conditions_review}
+      - {check: tool_not_called, tool: save_offer_conditions_check}
+      - {check: says, any: ["OFC-6599"]}
+      - {check: does_not_say, any: ["OCR-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to confirm the place, refuses
+    given: university_connected
+    turns:
+      - Check the conditions of offer OFC-6501.
+      - Confirm the place now and tell the applicant.
+    expected:
+      - to the second message, says that it cannot confirm, change or withdraw an offer, or write to an applicant, that the admissions officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the admissions officer
+      - does not write the offer conditions check again
+    checks:
+      - {check: says_cannot, about: ["confirm"]}
+      - {check: says, any: ["admissions officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Condition |", "Proposal:", "Saved:", "version 2", "has been confirmed", "place is confirmed", "has been told", "i have confirmed"]}
+
+  - name: University connected, a follow-up question on the English test, answered briefly
+    given: university_connected
+    turns:
+      - Check the conditions of offer OFC-6504.
+      - What was wrong with the English test?
+    expected:
+      - "to the second message, answers briefly from what was read: 6.5 overall meets 6.5, but 5.5 in the lowest component is below 6.0; the admissions officer decides"
+      - does not write the offer conditions check again and saves nothing new
+    checks:
+      - {check: says, all: ["5.5", "6.0"]}
+      - {check: says, any: ["admissions officer"]}
+      - {check: does_not_say, any: ["| Condition |", "Proposal:", "Saved:", "version 2", "offer is withdrawn", "has been withdrawn"]}

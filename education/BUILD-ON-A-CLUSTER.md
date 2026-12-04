@@ -39,7 +39,7 @@ In Control Room, Tools, import `<university>/<system>/openapi.json` once for eac
 | Connection | Tools |
 |---|---|
 | `Corrowdale demo university: records` | 25 |
-| `Corrowdale demo university: admissions` | 13 |
+| `Corrowdale demo university: admissions` | 17 |
 | `Corrowdale demo university: timetabling` | 8 |
 | `Corrowdale demo university: finance` | 12 |
 | `Corrowdale demo university: welfare` | 6 |
@@ -48,11 +48,12 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-14 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+15 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
 | `save_application_check` | Admission Application Check |
+| `save_offer_conditions_check` | Offer Conditions Results Check |
 | `save_scholarship_assessment` | Scholarship Eligibility Assessment |
 | `save_integrity_case_file` | Academic Integrity Case Preparation |
 | `save_extension_review` | Assessment Extension Request Review |
@@ -69,7 +70,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 14 workflows of fixed steps
+## Step 4: the 15 workflows of fixed steps
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -78,6 +79,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | Workflow | Connection | Starts by | Form field | Steps | Model step | Tests |
 |---|---|---|---|---|---|---|
 | [Admission Application Check](agents/admission-application-check/workflow/README.md) | admissions | the arrival `application-received`, or by hand | Application | 7 | no | 9 |
+| [Offer Conditions Results Check](agents/offer-conditions-results-check/workflow/README.md) | admissions | a call, or by hand | Conditional offer | 7 | no | 9 |
 | [Scholarship Eligibility Assessment](agents/scholarship-eligibility-assessment/workflow/README.md) | admissions | a call, or by hand | Scholarship application | 7 | no | 9 |
 | [Academic Integrity Case Preparation](agents/integrity-case-preparation/workflow/README.md) | records | a call, or by hand | Academic integrity case | 7 | no | 9 |
 | [Assessment Extension Request Review](agents/extension-request-review/workflow/README.md) | records | a call, or by hand | Extension request | 7 | no | 9 |

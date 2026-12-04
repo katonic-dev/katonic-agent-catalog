@@ -1,0 +1,41 @@
+id: offer-conditions-results-check
+name: Offer Conditions Results Check
+pack: education
+area: Admissions and awards
+summary: >
+  Reads a conditional offer against the results and any English test score received, and lists every condition of
+  the offer as met, not met, still awaited or cannot tell, with the minimum and the result received. The
+  admissions officer decides; the agent never confirms, changes or withdraws an offer.
+
+type: workflow
+form: api
+started_by: The admissions office, when results are received for a conditional offer, or the admissions officer
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The admissions office sends one message with the offer's id and reads the reply. One read gives the offer with every condition measured against the results received, each with a standing and a sentence. So code writes every row.
+needs:
+  - id: admissions-system
+    kind: api
+    required: true
+    label: The university's admissions system, to read a conditional offer with every condition measured, and to save a draft check
+    operations:
+      - get_offer_conditions_review
+      - save_offer_conditions_check
+
+demo_university_systems: [admissions]
+
+stops_for_a_person:
+  - The admissions officer decides whether an offer is confirmed, changed or withdrawn. The agent does none of these.
+  - A result under a remark request is confirmed by the awarding body before it is judged.
+  - A condition still awaited stays open until the result is received.
+  - The agent writes to no applicant and promises no place.
+
+# Saving a offer conditions check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_offer_conditions_check, waits_for_approval: false}

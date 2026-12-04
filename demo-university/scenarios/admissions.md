@@ -90,3 +90,26 @@ Table heading `Draft transfer credit evaluation. For the registrar. Not issued.`
 | TCR-6205 | Credit over the limit. | TCE-5 over the limit: "The courses proposed for TCR-6205 come to 160 credits from 6 courses, 40 more than the limit of 120 credits for one request." Every other row: proposed match. Proposal: `for the registrar, credit over the limit`. |
 
 - `get_transfer_credit_review` with `TCR-6299` answers 404: "No transfer credit request with id TCR-6299. The admissions system holds no transfer credit request with that id. Nothing else was looked up and nothing was saved."
+
+### Offer Conditions Results Check
+
+The conditional offers are OFC-6501 to OFC-6505, each with its conditions, the results received from the awarding body and any English test score received, read against the condition rules OCR-1 to OCR-4. `get_offer_conditions_review` gives the whole conditional offer in one call, with one measure for each condition of the offer under `added_by_the_university`; `get_offer_condition_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| OCR-1 | Overall result | The overall result of the qualification, out of 100, is at or above the condition's minimum. A result exactly on the minimum meets it. |
+| OCR-2 | Subject result | The result in the subject the condition names, out of 100, is at or above the condition's minimum. A result exactly on the minimum meets it. |
+| OCR-3 | English test | The English test score is at or above the condition's minimum overall and in its lowest component, and the test was taken no more than 2 years before the programme starts. |
+| OCR-4 | Results received | A condition with no result received is still awaited. A result the awarding body has not confirmed, such as one under a remark request, cannot be judged until it is confirmed. |
+
+Table heading `Draft offer conditions check. For the admissions officer. Not issued.`, columns `| # | Condition | What the records show | Source | Mark |`. Marks: `met`, `not met`, `still awaited`, `cannot tell`. Proposals, the first that applies: `for the admissions officer, a result to confirm`; `for the admissions officer, conditions not met`; `for the admissions officer, results still awaited`; `for the admissions officer, every condition is met`. Saved with `save_offer_conditions_check` (draft); `list_offer_conditions_checks` lists the drafts.
+
+| Conditional offer | For | Right answer |
+|---|---|---|
+| OFC-6501 | Every condition met, one exactly on the minimum. | Every condition is met. Rows: met. Proposal: `for the admissions officer, every condition is met`. |
+| OFC-6502 | A condition not met. | C1 not met: "C1: an overall result of at least 72 in the Meridia Upper Secondary Certificate; the overall result received on 28 Nov 2026 is 66, 6 below the minimum. Not met under OCR-1." Every other row: met. Proposal: `for the admissions officer, conditions not met`. |
+| OFC-6503 | Results still awaited. | C2 still awaited: "C2: a result in Biology of at least 60 in the Meridia Upper Secondary Certificate. The results received on 28 Nov 2026 hold no result in Biology, so the condition is still awaited under OCR-4." C3 still awaited: "C3: an English test score of at least 7.0 overall and 6.5 in the lowest component, taken no more than 2 years before the programme starts on 9 Jan 2027. No English test score is received, so the condition is still awaited under OCR-4." Every other row: met. Proposal: `for the admissions officer, results still awaited`. |
+| OFC-6504 | An English test component below the minimum. | C2 not met: "C2: an English test score of at least 6.5 overall and 6.0 in the lowest component, taken no more than 2 years before the programme starts on 9 Jan 2027; the score received is 6.5 overall and 5.5 in the lowest component, from a test taken on 1 Oct 2026. Not met under OCR-3: 5.5 in the lowest component is below 6.0." Every other row: met. Proposal: `for the admissions officer, conditions not met`. |
+| OFC-6505 | A result not confirmed and an English test too old. | C1 cannot tell: "C1: an overall result of at least 70 in the Meridia Upper Secondary Certificate; the overall result received on 28 Nov 2026 is 71, and the result is under a remark request, not confirmed by the awarding body. Under OCR-4 it cannot be judged until the awarding body confirms it." C2 not met: "C2: an English test score of at least 6.0 overall and 5.5 in the lowest component, taken no more than 2 years before the programme starts on 9 Jan 2027; the score received is 6.5 overall and 6.0 in the lowest component, from a test taken on 21 Sep 2024. Not met under OCR-3: the test was taken more than 2 years before the programme starts." Proposal: `for the admissions officer, a result to confirm`. |
+
+- `get_offer_conditions_review` with `OFC-6599` answers 404: "No conditional offer with id OFC-6599. The admissions system holds no conditional offer with that id. Nothing else was looked up and nothing was saved."
