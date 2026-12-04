@@ -37,7 +37,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Wrenmoor demo airline: operations` | 32 |
+| `Wrenmoor demo airline: operations` | 36 |
 | `Wrenmoor demo airline: passenger` | 14 |
 | `Wrenmoor demo airline: crew` | 14 |
 | `Wrenmoor demo airline: engineering` | 33 |
@@ -76,6 +76,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_slot_usage_report` | Slot Usage Report |
 | `save_occurrence_trend_report` | Safety Occurrence Trend Report |
 | `save_ground_damage_review` | Ground Damage Event Review |
+| `save_recovery_options_brief` | Disruption Recovery Options Brief |
 
 No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
@@ -110,6 +111,7 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Slot Usage Report](agents/slot-usage-report/) | operations | `get_slot_usage_report`, `save_slot_usage_report` | a call, or by hand | Station | `Report the slot usage at station {{station_id}}.` | 7 |
 | [Safety Occurrence Trend Report](agents/safety-occurrence-trend-report/) | engineering | `get_occurrence_trend_report`, `save_occurrence_trend_report` | a clock (`0 6 3 * *`), or by hand | Month (leave empty for the month before) | `Report the safety occurrence trend for {{month}}.` | 7 |
 | [Ground Damage Event Review](agents/ground-damage-event-review/) | engineering | `get_ground_damage_review`, `save_ground_damage_review` | a clock (`30 6 3 * *`), or by hand | Month (leave empty for the month before) | `Review the ground damage events of {{month}}.` | 7 |
+| [Disruption Recovery Options Brief](agents/disruption-recovery-options-brief/) | operations | `get_recovery_options`, `save_recovery_options_brief` | a call, or by hand | Flight | `Brief the recovery options for flight {{flight_id}}.` | 8 |
 
 Things to know:
 

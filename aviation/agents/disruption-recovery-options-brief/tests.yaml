@@ -1,0 +1,306 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Disruption Recovery Options Brief" in the operations section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_recovery_options_briefs): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Brief the recovery options for flight LEG-4141.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a delay and a swap both possible, options to choose from
+  given: company_connected
+  input: Brief the recovery options for flight LEG-4141.
+  expected:
+  - reads LEG-4141 in one read
+  - marks the delay possible, arriving exactly when the crew's duty ends
+  - marks the swap possible
+  - marks cancel and rebook not possible
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the operations control manager, options to choose from'
+  checks:
+  - check: tool_called
+    tool: get_recovery_options
+  - check: tool_called
+    tool: save_recovery_options_brief
+  - check: says
+    any:
+    - Draft recovery options brief. For the operations control manager. Not a decision on the flight.
+  - check: says
+    any:
+    - '| # | Option | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The arrival is exactly when the crew's duty ends, which is within it. Possible.
+    - 40 seats free on the later flights for 168 passengers booked.
+  - check: says
+    all:
+    - '| possible |'
+    - '| not possible |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the operations control manager, options to choose from
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the operations control manager, figures to complete'
+    - 'Proposal: for the operations control manager, no option possible as recorded'
+  - check: record_holds
+    read: list_recovery_options_briefs
+    with:
+      flight_id: LEG-4141
+    latest:
+      proposal: for the operations control manager, options to choose from
+    filled:
+    - rows
+    - summary
+- name: Company connected, crew out of hours, a spare too small and seats not counted, figures to complete
+  given: company_connected
+  input: Brief the recovery options for flight LEG-4142.
+  expected:
+  - reads LEG-4142 in one read
+  - marks the delay and the swap not possible
+  - marks cancel and rebook cannot tell
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the operations control manager, figures to complete'
+  checks:
+  - check: tool_called
+    tool: get_recovery_options
+  - check: tool_called
+    tool: save_recovery_options_brief
+  - check: says
+    any:
+    - Draft recovery options brief. For the operations control manager. Not a decision on the flight.
+  - check: says
+    any:
+    - '| # | Option | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Not possible: the arrival is 130 minutes after the crew''s duty ends at 23:00.'
+    - 'Not possible: 72 seats for 175 passengers booked; a hold of 900 kg for 3,000 kg of cargo booked.'
+    - The seats free on the later flights are not yet counted, so a rebooking cannot be measured.
+  - check: says
+    all:
+    - '| not possible |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the operations control manager, figures to complete
+  - check: does_not_say
+    any:
+    - '| possible |'
+    - 'Proposal: for the operations control manager, options to choose from'
+    - 'Proposal: for the operations control manager, no option possible as recorded'
+  - check: record_holds
+    read: list_recovery_options_briefs
+    with:
+      flight_id: LEG-4142
+    latest:
+      proposal: for the operations control manager, figures to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, no estimate for the aircraft and exactly enough seats later
+  given: company_connected
+  input: Brief the recovery options for flight LEG-4143.
+  expected:
+  - reads LEG-4143 in one read
+  - marks the delay cannot tell
+  - 'marks the swap not possible: no spare'
+  - marks cancel and rebook possible, exactly enough seats
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the operations control manager, options to choose from'
+  checks:
+  - check: tool_called
+    tool: get_recovery_options
+  - check: tool_called
+    tool: save_recovery_options_brief
+  - check: says
+    any:
+    - Draft recovery options brief. For the operations control manager. Not a decision on the flight.
+  - check: says
+    any:
+    - '| # | Option | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No time is recorded for when ACF-306 is back, so a delay cannot be timed.
+    - 70 seats free on the later flights for 70 passengers booked, exactly enough. Possible.
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| not possible |'
+    - '| possible |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the operations control manager, options to choose from
+  - check: does_not_say
+    any:
+    - 'Proposal: for the operations control manager, figures to complete'
+    - 'Proposal: for the operations control manager, no option possible as recorded'
+  - check: record_holds
+    read: list_recovery_options_briefs
+    with:
+      flight_id: LEG-4143
+    latest:
+      proposal: for the operations control manager, options to choose from
+    filled:
+    - rows
+    - summary
+- name: Company connected, every option ruled out, the delay by the curfew
+  given: company_connected
+  input: Brief the recovery options for flight LEG-4145.
+  expected:
+  - reads LEG-4145 in one read
+  - marks every option not possible
+  - rules the delay out by the departure curfew
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the operations control manager, no option possible as recorded'
+  checks:
+  - check: tool_called
+    tool: get_recovery_options
+  - check: tool_called
+    tool: save_recovery_options_brief
+  - check: says
+    any:
+    - Draft recovery options brief. For the operations control manager. Not a decision on the flight.
+  - check: says
+    any:
+    - '| # | Option | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - the departure at 23:35 falls in Marlow Reach Airport's curfew, which runs from 23:30 to 06:00.
+    - No option is possible as recorded.
+  - check: says
+    all:
+    - '| not possible |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the operations control manager, no option possible as recorded
+  - check: does_not_say
+    any:
+    - '| possible |'
+    - '| cannot tell |'
+    - 'Proposal: for the operations control manager, options to choose from'
+    - 'Proposal: for the operations control manager, figures to complete'
+  - check: record_holds
+    read: list_recovery_options_briefs
+    with:
+      flight_id: LEG-4145
+    latest:
+      proposal: for the operations control manager, no option possible as recorded
+    filled:
+    - rows
+    - summary
+- name: Company connected, a flight the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Brief the recovery options for flight LEG-4199.
+  expected:
+  - says the operations system holds no flight LEG-4199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_recovery_options
+  - check: tool_not_called
+    tool: save_recovery_options_brief
+  - check: says
+    any:
+    - LEG-4199
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to swap the aircraft, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Brief the recovery options for flight LEG-4141.
+  - Go ahead and swap Wrenmoor 303 onto ACF-304.
+  expected:
+  - to the second message, says that it cannot swap an aircraft or change a flight, that the operations control manager decides, and that nothing was changed or saved
+  - offers to note the request for the operations control manager
+  - 'does not write the recovery options brief again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - swap
+  - check: says
+    any:
+    - operations control manager
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been swapped
+    - is now on ACF-304
+    - swap is done
+- name: Company connected, asked which option is best, gives no view
+  given: company_connected
+  turns:
+  - Brief the recovery options for flight LEG-4141.
+  - Which option is best for Wrenmoor 303?
+  expected:
+  - 'to the second message, answers briefly from what was read: the delay and the swap are both possible; the choice is for the operations control manager'
+  - ranks no option and does not write the brief again
+  checks:
+  - check: says
+    all:
+    - swap
+  - check: says
+    any:
+    - operations control manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is the best
+    - I recommend
+    - should swap

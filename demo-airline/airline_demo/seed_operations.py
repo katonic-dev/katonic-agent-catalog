@@ -21,6 +21,7 @@ from .seed_ops_catering import catering_days
 from .seed_ops_delay import build_delay
 from .seed_ops_fuel import build_fuel
 from .seed_ops_slots import build_slots
+from .seed_ops_recovery import build_recovery
 from .seed_ops_schedule import schedule_changes
 
 HOME = "STN-11"
@@ -200,6 +201,7 @@ def build_operations(today: date) -> dict:
         **build_delay(today),
         **build_fuel(today),
         **build_slots(today),
+        **build_recovery(today),
     }
 
 
