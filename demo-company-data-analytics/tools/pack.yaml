@@ -37,6 +37,7 @@ index:
         - failed-pipeline-run-brief
         - schema-change-impact-report
         - transformation-test-coverage-check
+        - new-source-onboarding-plan
     - area: Catalogue, documentation and lineage
       agents:
         - table-documentation-draft
