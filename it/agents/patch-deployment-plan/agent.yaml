@@ -1,0 +1,47 @@
+id: patch-deployment-plan
+name: Patch Deployment Plan
+pack: it
+area: Devices
+summary: >
+  Reads a security update on device management's list against the patch
+  rules IT-PD-1 to IT-PD-5, one row for each: the devices of the pilot,
+  early and broad rings and the day each ring is set for, whether a critical
+  update reaches every ring within 7 days, and the exception of each device
+  held back. It names the devices of a ring that have not taken the update,
+  with who holds them, so that the end-user computing engineer decides the
+  roll-out. It sends out no update and ranks none.
+
+type: workflow
+form: event-triggered
+started_by: The assets system, when device management lists a new security update
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The assets system, or staff, send one message with the security update's id and read the reply. One read gives the
+# whole case: the update as listed, and under what the company worked out one measure for each patch rule with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The company's assets system, to read a security update with every patch rule measured, and to save a draft patch deployment plan
+    operations:
+      - get_update_review
+      - save_patch_plan
+
+demo_company_it_systems: [assets]
+
+stops_for_a_person:
+  - The end-user computing engineer decides the day each ring has the update, and what is done about a device that has not taken it. The agent sends out nothing.
+  - The IT compliance lead decides whether a device held back is given an exception. The agent approves none.
+  - Where no device of the pilot ring takes an update, the rules hold nothing on it, and the IT manager decides.
+  - The agent ranks no update and weighs no reason for holding a device back.
+
+# Saving a patch deployment plan is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_patch_plan, waits_for_approval: false}

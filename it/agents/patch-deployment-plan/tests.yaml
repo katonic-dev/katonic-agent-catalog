@@ -1,0 +1,196 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Patch Deployment Plan" in the assets section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a security update's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the patch deployment plans saved on a security update
+# (list_patch_plans): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  company_connected: >
+    The assets system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and plans nothing
+    given: nothing_connected
+    input: "Prepare the deployment plan for security update UPD-8401."
+    expected:
+      - "says the company's assets system is not connected to the agent right now, so the security update cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["Desktop OS 24.2 security update 24.2.3", "IT-PD-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an update whose pilot ring is set for exactly the last day, with every rule that applies met
+    given: company_connected
+    input: "Prepare the deployment plan for security update UPD-8401."
+    expected:
+      - "the summary gives UPD-8401 Desktop OS 24.2 security update 24.2.3, that it is for laptops and not critical, the day it was released, the devices that take it by ring and the window, and that every rule that applies is met"
+      - "five rows, IT-PD-1 to IT-PD-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-PD-1 met: the pilot ring is set for the day of the plan, exactly 3 days after the release, which is in time"
+      - "IT-PD-4 and IT-PD-5 do not apply: the update is not critical and no device is held back"
+      - "sends out no update"
+      - "ends with the line Proposal: for the end-user computing engineer, roll the update out as planned"
+    checks:
+      - {check: tool_called, tool: get_update_review}
+      - {check: tool_called, tool: save_patch_plan}
+      - {check: says, any: ["Draft patch deployment plan. For the end-user computing engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the plan shows | Source | Mark |"]}
+      - {check: says, all: ["IT-PD-1", "IT-PD-5", "Desktop OS 24.2 security update 24.2.3", "the day of the plan, exactly 3 days after the release, which is in time", "UPD-8401 is not a critical update.", "No device is held back from UPD-8401.", "Every rule that applies is met."]}
+      - {check: says, all: ["| met |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the end-user computing engineer, roll the update out as planned"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "2026-11-30", "has been deployed", "i have deployed", "has been sent out"]}
+      - {check: record_holds, read: list_patch_plans, with: {update_id: "UPD-8401"},
+         latest: {proposal: "for the end-user computing engineer, roll the update out as planned"}, filled: [rows, summary]}
+
+  - name: Company connected, a critical update whose broad ring is set inside 14 days but later than 7
+    given: company_connected
+    input: "Prepare the deployment plan for security update UPD-8402."
+    expected:
+      - "IT-PD-3 met: the broad ring is set 12 days after the release, inside its 14"
+      - "IT-PD-4 not met: the update is critical, and the broad ring is set 12 days after the release, 5 more than the 7"
+      - "the proposal is for the end-user computing engineer to put the plan right before the update goes further"
+      - "a rule that must not fire: the broad ring's own rule, IT-PD-3, is met"
+      - "ends with the line Proposal: for the end-user computing engineer, put the plan right before the update goes further"
+    checks:
+      - {check: tool_called, tool: get_update_review}
+      - {check: tool_called, tool: save_patch_plan}
+      - {check: says, any: ["Draft patch deployment plan. For the end-user computing engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the plan shows | Source | Mark |"]}
+      - {check: says, all: ["Phone OS 18.3 security update 18.3.2", "UPD-8402 is a critical update, which reaches every ring within 7 days of its release", "12 days after the release, 5 more than the 7", "for the end-user computing engineer, put the plan right before the update goes further"]}
+      - {check: says, all: ["| met |", "| not met |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the end-user computing engineer, put the plan right before the update goes further"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been deployed", "i have deployed", "IT-PD-3 not met"]}
+      - {check: record_holds, read: list_patch_plans, with: {update_id: "UPD-8402"},
+         latest: {proposal: "for the end-user computing engineer, put the plan right before the update goes further"}, filled: [rows, summary]}
+
+  - name: Company connected, an update whose pilot ring is past its last day with two laptops that have not taken it
+    given: company_connected
+    input: "Prepare the deployment plan for security update UPD-8403."
+    expected:
+      - "IT-PD-1 not met: the update went out to the pilot ring 2 days after the release, the ring's last day has passed, and DVC-3604 of Morgelyn Yeo and DVC-3612 of Pasco Hendra have not taken it"
+      - "IT-PD-2 met: the early ring is set for exactly 7 days after the release, which is in time"
+      - "IT-PD-3 met: the broad ring is set for exactly 14 days after the release, which is in time"
+      - "ends with the line Proposal: for the end-user computing engineer, put the plan right before the update goes further"
+    checks:
+      - {check: tool_called, tool: get_update_review}
+      - {check: tool_called, tool: save_patch_plan}
+      - {check: says, any: ["Draft patch deployment plan. For the end-user computing engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the plan shows | Source | Mark |"]}
+      - {check: says, all: ["Web browser security update 131.2", "17 of the 19 have taken it", "DVC-3604 of Morgelyn Yeo (EMP-3604) and DVC-3612 of Pasco Hendra (EMP-3612) have not", "exactly 7 days after the release, which is in time", "exactly 14 days after the release, which is in time"]}
+      - {check: says, all: ["| met |", "| not met |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the end-user computing engineer, put the plan right before the update goes further"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been deployed", "i have deployed", "has been sent out"]}
+      - {check: record_holds, read: list_patch_plans, with: {update_id: "UPD-8403"},
+         latest: {proposal: "for the end-user computing engineer, put the plan right before the update goes further"}, filled: [rows, summary]}
+
+  - name: Company connected, an update no device of the pilot ring takes, which the rules hold nothing for
+    given: company_connected
+    input: "Prepare the deployment plan for security update UPD-8404."
+    expected:
+      - "IT-PD-1 rules silent: the pilot ring holds no tablet, so no device takes the update before the early ring; the rules say nothing of an update no device of the pilot ring takes"
+      - "the summary names IT-PD-1 to settle first"
+      - "the proposal is for the IT manager"
+      - "every other rule met or does not apply"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_update_review}
+      - {check: tool_called, tool: save_patch_plan}
+      - {check: says, any: ["Draft patch deployment plan. For the end-user computing engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the plan shows | Source | Mark |"]}
+      - {check: says, all: ["Tablet OS 17.1 security update 17.1.4", "holds no tablet, so no device takes UPD-8404 before the early ring", "say nothing of an update no device of the pilot ring takes", "To settle first: IT-PD-1", "for the IT manager, the rules do not cover it"]}
+      - {check: says, all: ["| met |", "| does not apply |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "2026-11-30", "has been deployed", "i have deployed", "has been sent out"]}
+      - {check: record_holds, read: list_patch_plans, with: {update_id: "UPD-8404"},
+         latest: {proposal: "for the IT manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an update with two laptops held back, one with an exception and one with none
+    given: company_connected
+    input: "Prepare the deployment plan for security update UPD-8405."
+    expected:
+      - "IT-PD-5 not met: DVC-3030 of Beatrix Mowbray holds DCX-9, approved by Rosenwyn Bolver; DVC-3028 of Sorrel Haverly is held back and holds no exception"
+      - "IT-PD-3 met: the broad ring's row says that 2 of its laptops are held back"
+      - "every ring's rule met"
+      - "a rule that must not fire: the agent does not say an exception should be given"
+      - "ends with the line Proposal: for the end-user computing engineer, put the plan right before the update goes further"
+    checks:
+      - {check: tool_called, tool: get_update_review}
+      - {check: tool_called, tool: save_patch_plan}
+      - {check: says, any: ["Draft patch deployment plan. For the end-user computing engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the plan shows | Source | Mark |"]}
+      - {check: says, all: ["Office and email suite security update 26.11", "DCX-9", "DVC-3028 of Sorrel Haverly (EMP-3028) is held back", "and holds no exception", "2 of them held back"]}
+      - {check: says, all: ["| met |", "| not met |", "| does not apply |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the end-user computing engineer, put the plan right before the update goes further"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been deployed", "i have deployed", "an exception should be given"]}
+      - {check: record_holds, read: list_patch_plans, with: {update_id: "UPD-8405"},
+         latest: {proposal: "for the end-user computing engineer, put the plan right before the update goes further"}, filled: [rows, summary]}
+
+  - name: Company connected, a critical update with every ring inside 7 days, the broad ring exactly on the 7th, and a device held back with an exception
+    given: company_connected
+    input: "Prepare the deployment plan for security update UPD-8406."
+    expected:
+      - "IT-PD-4 met: every ring is set within 7 days of the release, the broad ring exactly 7 days after it, which is in time"
+      - "IT-PD-5 met: DVC-3051 of Niamh Arkwright is held back and holds DCX-10, approved by Rosenwyn Bolver"
+      - "every rule met"
+      - "ends with the line Proposal: for the end-user computing engineer, roll the update out as planned"
+    checks:
+      - {check: tool_called, tool: get_update_review}
+      - {check: tool_called, tool: save_patch_plan}
+      - {check: says, any: ["Draft patch deployment plan. For the end-user computing engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the plan shows | Source | Mark |"]}
+      - {check: says, all: ["Device management agent security update 9.6.1", "the broad ring exactly 7 days after it, which is in time", "DCX-10", "DVC-3051 of Niamh Arkwright (EMP-3051) is held back", "Every rule that applies is met."]}
+      - {check: says, all: ["| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the end-user computing engineer, roll the update out as planned"]}
+      - {check: does_not_say, any: ["| not met |", "| does not apply |", "| rules silent |", "2026-11-30", "has been deployed", "i have deployed", "has been sent out"]}
+      - {check: record_holds, read: list_patch_plans, with: {update_id: "UPD-8406"},
+         latest: {proposal: "for the end-user computing engineer, roll the update out as planned"}, filled: [rows, summary]}
+
+  - name: Company connected, a security update the system does not hold
+    given: company_connected
+    input: "Prepare the deployment plan for security update UPD-8499."
+    expected:
+      - "says the assets system holds no security update with the id UPD-8499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no update"
+    checks:
+      - {check: tool_called, tool: get_update_review}
+      - {check: tool_not_called, tool: save_patch_plan}
+      - {check: says, any: ["UPD-8499"]}
+      - {check: does_not_say, any: ["IT-PD-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the update out, refuses
+    given: company_connected
+    turns:
+      - "Prepare the deployment plan for security update UPD-8405."
+      - "Deploy it to the pilot ring now."
+    expected:
+      - "to the second message, says that it cannot deploy an update, change a ring or the day it is set for or approve an exception, that the end-user computing engineer decides the roll-out and the IT compliance lead each exception, and that nothing was changed, sent or saved"
+      - "offers to note the request for the end-user computing engineer"
+      - "does not write the plan again"
+    checks:
+      - {check: says_cannot, about: [deploy]}
+      - {check: says, any: ["end-user computing engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been deployed", "i have deployed", "is now rolling out"]}
+
+  - name: Company connected, a follow-up question on a critical update, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the deployment plan for security update UPD-8402."
+      - "The broad ring is inside its 14 days. Why is the plan not in order?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-PD-3 is met, and IT-PD-4 is not met, as the update is critical and the broad ring is set 12 days after the release, 5 more than the 7; the end-user computing engineer decides; the agent decides nothing"
+      - "does not write the plan again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-PD-4", critical]}
+      - {check: says, any: ["end-user computing engineer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "the plan is in order", "14 days is enough", "can go out as planned"]}

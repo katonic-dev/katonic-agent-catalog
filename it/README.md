@@ -1,6 +1,6 @@
 # IT pack
 
-Eighteen agents for a company's IT department, built on the Katonic platform. They are specified against the IT systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md). Its IT department runs a service desk, the directory and its accounts, the laptops, tablets, phones and software of some 170 people, the servers, network and backups of three sites, and four cloud accounts.
+Nineteen agents for a company's IT department, built on the Katonic platform. They are specified against the IT systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md). Its IT department runs a service desk, the directory and its accounts, the laptops, tablets, phones and software of some 170 people, the servers, network and backups of three sites, and four cloud accounts.
 
 The company's IT systems run with their tests in [demo-company-it](../demo-company-it/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the IT department, and a 
 
 ## Four things to know before you read the table
 
-- **Eighteen workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
+- **Nineteen workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
 - **The system does the sums.** Days, working days, hours, counts, costs and differences come from the company's IT systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.** A text message as a stopgap for exactly 30 days keeps to the most.
 - **Every rule comes from the IT policy.** The company's IT policy ITP-1 to ITP-17 is in the service desk system, and each rule an agent measures names its clause.
@@ -40,7 +40,8 @@ Every agent follows one rule: it prepares the work for the IT department, and a 
 | 16 | [IT Asset Register Reconciliation](agents/it-asset-register-reconciliation/) | Sets the asset register beside what the device management service saw, each difference marked no change, add a record, confirm the holder or rules silent | Workflow, event-triggered |
 | 17 | [End-of-Support and Refresh List](agents/end-of-support-and-refresh-list/) | Lists the devices whose warranty or model support is ending, each marked replace, retire, not yet due or rules silent, with the cost of the replacements | Workflow, event-triggered |
 | | **Devices** | | |
-| 18 | [Device Compliance Exception List](agents/device-compliance-exception-list/) | Lists the devices out of compliance by who keeps them, with the rule each fails and the exception on file, each marked in order, bring into compliance, exception ended, exception not valid or rules silent | Workflow, event-triggered |
+| 18 | [Patch Deployment Plan](agents/patch-deployment-plan/) | Prepares the ring-by-ring plan of a security update, with the day each ring is set for, the devices that have not taken it by holder and the exception of each device held back | Workflow, event-triggered |
+| 19 | [Device Compliance Exception List](agents/device-compliance-exception-list/) | Lists the devices out of compliance by who keeps them, with the rule each fails and the exception on file, each marked in order, bring into compliance, exception ended, exception not valid or rules silent | Workflow, event-triggered |
 
 ## How an agent reaches the company's IT systems
 
