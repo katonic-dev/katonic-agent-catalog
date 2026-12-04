@@ -22,6 +22,7 @@ index:
     - area: Vulnerabilities and exposure
       agents:
         - vulnerability-fix-shortlist
+        - vulnerability-remediation-request
     - area: Identity security
       agents:
         - risky-sign-in-investigation
