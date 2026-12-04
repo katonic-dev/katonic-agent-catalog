@@ -8,3 +8,5 @@ Things to know
 - The plant procedures PP-1 to PP-20 are searched by any word with `search_plant_procedures` and read one at a time with `get_procedure_section`; PP-7 and PP-8 give different times for reporting a near miss, on purpose.
 - Arrival: `non-conformance-raised` (NCR-8170 onwards), from two rotating templates.
 - Arrival: `warranty-claim-received` (WCL-9170 onwards), from two rotating templates.
+- A failed calibration GCR-7401 to GCR-7406 is traced by `get_gauge_impact`: measurements from the day of the gauge's last good calibration to the day of the failure, both days included, and the lots they passed with what was shipped of each (GI-1 to GI-5).
+- Arrival: `gauge-calibration-failed` (GCR-7470 onwards), from two rotating templates.

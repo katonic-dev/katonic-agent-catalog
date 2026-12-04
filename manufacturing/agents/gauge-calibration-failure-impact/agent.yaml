@@ -1,0 +1,37 @@
+id: gauge-calibration-failure-impact
+name: Gauge Calibration Failure Impact
+pack: manufacturing
+area: Quality
+summary: 'Reads a gauge''s failed calibration from the QMS and every inspection taken with the gauge since its last good
+  calibration, and lists the inspections, the lots those inspections passed and the units shipped from them, to whom
+  and when, against the rules GI-1 to GI-5. It never quarantines a lot, recalls a unit or tells a customer.'
+type: workflow
+form: event-triggered
+started_by: A gauge failing its calibration, or a quality engineer starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a gauge that fails its calibration, sends one message with the calibration and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a calibration with its impact worked out, and to save a draft impact review
+  operations:
+  - get_gauge_impact
+  - save_gauge_impact
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The quality engineer decides on any quarantine, recall or notice to a customer. The agent does none of these.
+- Where the last good calibration or a lot is not held, the agent says what cannot be told and guesses nothing.
+- The agent changes no inspection result, no lot and no shipment.
+# Saving a impact review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_gauge_impact
+  waits_for_approval: false
