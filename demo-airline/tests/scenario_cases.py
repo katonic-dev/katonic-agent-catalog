@@ -33,6 +33,8 @@ CASES: list[str] = [
     "2026-12", "2027-01", "2027-02", "2027-06",
     # Maintenance Work Package Draft
     "CHK-9101", "CHK-9102", "CHK-9103", "CHK-9104", "CHK-9199", "DIR-0601", "DIR-0602",
+    # Flight Delay Code Review
+    "2026-W48", "2026-W47", "2026-W46", "2026-W40", "DLY-7101", "DLY-7102", "DLY-7103", "DLY-7111", "DLY-7113", "DLY-7121",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]
