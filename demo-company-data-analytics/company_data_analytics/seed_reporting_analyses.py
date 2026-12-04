@@ -28,8 +28,9 @@ TOLERANCE = 0.005
 CORE_FORMS = {"DTL-1": ("DTT-11", "SUM(NetAmount)"), "DTL-2": ("DTT-11", "COUNT(OrderId)")}
 STANDARD_FILTERS = {"DTT-11": "Status <> 'cancelled'", "DTT-19": "FinishedAt IS NOT NULL"}
 KEYS = {"DTT-11": ["OrderId"], "DTT-12": ["OrderId", "LineNo"], "DTT-13": ["CustomerId"],
-        "DTT-14": ["Day", "Region", "Channel"], "DTT-20": ["Week", "Region"], "DTT-21": ["Month", "Region"],
-        "DTT-23": []}
+        "DTT-14": ["Day", "Region", "Channel"], "DTT-15": ["EntryId"], "DTT-16": ["Month", "AccountCode", "Entity"],
+        "DTT-17": ["MovementId"], "DTT-18": ["Day", "ProductCode", "Site"], "DTT-20": ["Week", "Region"],
+        "DTT-21": ["Month", "Region"], "DTT-23": []}
 
 STATUS = "drafted, awaiting review"
 

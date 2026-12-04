@@ -17,7 +17,7 @@ The agents of [the data and analytics pack](../data-analytics/README.md) are bui
 | catalogue | `/catalogue` | The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read | 15 |
 | warehouse | `/warehouse` | The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read | 14 |
 | pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 24 |
-| reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 29 |
+| reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 34 |
 | models | `/models` | The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read | 6 |
 | masterdata | `/masterdata` | The master data hub: the master data entities with their stewards, and beside them the golden records, the candidate match pairs, the match rules and the reference code lists the agents read | 2 |
 
@@ -67,6 +67,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 - `get_retirement_review` gives one retirement review whole, with every dashboard of its workspace: its owner, its last view, its views in the window and the tables it reads. `save_retirement_list` saves a draft for the BI lead and changes nothing else. `POST /admin/simulate/retirement-review` opens a new review from DTRV-901.
 - `get_movement_review` gives one movement request whole with its breakdown worked out: the total change, each region's and each channel's share of it, and the members that moved against it. `save_movement_breakdown` saves a draft for the analyst and changes nothing else. `POST /admin/simulate/movement-asked` asks a new request from DTKM-901.
 - `get_reconciliation_review` gives one reconciliation request whole, with the gap split into the parts made by filters, timing, date basis, source table and definition, and what is left. `save_reconciliation` saves a draft for the analyst and changes nothing else. `POST /admin/simulate/figures-differ` raises a new request from DTRC-901.
+- `get_semantic_request_review` gives one semantic model request whole, with each join, measure and dimension of its domain's query log, each join that may multiply rows flagged. `save_semantic_model` saves a draft for the analytics engineer and changes nothing else. `POST /admin/simulate/semantic-request` raises a new request from DTSM-901.
 
 ### Model registry
 
@@ -135,6 +136,7 @@ These routes need the key.
 - `POST /admin/simulate/question-asked` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "question-asked", "item_id": "...", "system": "reporting", "demo_data": true}`.
 - `POST /admin/simulate/retirement-review` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "retirement-review", "item_id": "...", "system": "reporting", "demo_data": true}`.
 - `POST /admin/simulate/schema-change` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "schema-change", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/semantic-request` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "semantic-request", "item_id": "...", "system": "reporting", "demo_data": true}`.
 - `POST /admin/simulate/table-to-document` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "table-to-document", "item_id": "...", "system": "catalogue", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
