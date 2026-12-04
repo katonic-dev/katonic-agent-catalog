@@ -33,6 +33,7 @@ index:
         - risky-sign-in-investigation
         - privileged-access-review-preparation
         - dormant-and-ownerless-account-check
+        - privileged-group-change-review
     - area: Detection and threat intelligence
       agents:
         - noisy-detection-rule-report
