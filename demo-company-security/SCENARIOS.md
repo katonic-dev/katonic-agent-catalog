@@ -21,6 +21,24 @@ The security monitoring system: the log sources the security team collects, each
 - `get_log_source` with `SELS-1` gives Endpoint agent.
 - `get_log_source` with `SELS-999` answers 404: "No log source with id SELS-999. The log sources are SELS-1 to SELS-6."
 
+### Coverage of a threat profile
+
+Security monitoring holds the company's catalogue of attack techniques and its inventory of detection rules, each tagged with the technique it was written for, switched on or off, with the day it was last tested. A threat profile names a kind of attacker the company expects and the techniques that kind uses, each with a priority. A coverage review is for one profile. The cases are SECV-9501 to SECV-9503. Attack Technique Coverage Map works here.
+
+`get_coverage_review_map` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_coverage_rules` gives the coverage rules, the threat profiles and the 200 days.
+
+#### Attack Technique Coverage Map
+
+Table heading `Draft coverage map. For the detection engineer. No rule changed.`, columns `| # | Technique | What the records show | Source | Mark |`, one row for each rule. Marks: `not covered`, `untested`, `covered`. Proposals, the first that applies: `for the detection engineer, write or switch on a rule for each technique marked not covered, the high priority ones first`; `for the detection engineer, test the rules of each technique marked untested`; otherwise `for the detection engineer, keep the rules as they are: every technique of the profile is covered`. Saved with `save_coverage_map` (draft); `list_coverage_maps` lists the drafts. The agent's folder is [security/agents/attack-technique-coverage-map](../security/agents/attack-technique-coverage-map/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| SECV-9501 | Gaps in the coverage of a profile. | SECV-9501 is for SETP-1, nine techniques; SEDR-31 is switched off and SEDR-32 was never tested. | SETQ-107 not covered: "SETQ-107 Command shell started by a service (running code), high priority in the profile. Every rule tagged with it is switched off: SEDR-31 Command shell started by the ERP service (switched off, tested 26 Oct 2025, 400 days before)." SETQ-109 not covered: "SETQ-109 New scheduled task to stay on a host (staying in), high priority in the profile. No detection rule is tagged with it." SETQ-122 untested: "SETQ-122 Logs cleared on a host (hiding), medium priority in the profile. No rule tagged with it was tested in the last 200 days: SEDR-32 Event log cleared on a server (switched on, never tested)." SETQ-110 covered: "SETQ-110 New local administrator account (staying in), medium priority in the profile. Covered by SEDR-23 New local administrator account (switched on, tested 14 May 2026, 200 days before, exactly the 200 days that count)." To settle first: SETQ-107, SETQ-109, SETQ-122. Proposal: `for the detection engineer, write or switch on a rule for each technique marked not covered, the high priority ones first`. |
+| SECV-9502 | A profile that is covered. | SECV-9502 is for SETP-2, five techniques. | Every technique of the profile is covered by a rule that is switched on and tested. Proposal: `for the detection engineer, keep the rules as they are: every technique of the profile is covered`. |
+| SECV-9503 | A single gap. | SECV-9503 is for SETP-3, five techniques; no rule is tagged SETQ-114. | SETQ-114 not covered: "SETQ-114 Listing accounts and groups (looking around), medium priority in the profile. No detection rule is tagged with it." To settle first: SETQ-114. Proposal: `for the detection engineer, write or switch on a rule for each technique marked not covered, the high priority ones first`. |
+
+- `get_coverage_review_map` with `SECV-9199` answers 404: "No coverage review with id SECV-9199. Security monitoring holds no coverage review with that id. Nothing else was looked up and nothing was saved."
+
 ### Detection reviews and the noise report
 
 A detection review covers a group of detection rules for one calendar month. For each rule it holds the alerts the queue closed that month as false positives and as true positives, and the alerts still open, which are not judged. Each rule has its owner and the technique it is tagged with. The cases are SEDV-6101 to SEDV-6104. Noisy Detection Rule Report works here.

@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the coverage review, a Tool step reads it with every measure the security monitoring system works out, Code steps
+# write every row and the reply from the system's fields and sentences, and a Tool step saves the draft. There is
+# no model step. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Attack Technique Coverage Map
+agent: attack-technique-coverage-map
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one coverage review, measures each technique of its threat profile against the detection rules tagged with it, saves the map as a draft and returns it for the detection engineer.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: coverage-review
+  schedule: null
+form:
+  - {id: review_id, label: Coverage review, kind: text, required: true, example: SECV-0000}
+message: "Draft the coverage map of coverage review {{review_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The detection engineer, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (SECV-9501 to SECV-9503). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the coverage maps saved on a coverage review, and the review is still open, and every detection rule is unchanged."
+  - "Started once with SECV-9199. The run ends at the step that reads the coverage review, with the system's own words, and nothing is saved."
+  - "Started once with no coverage review id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no coverage review and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/coverage-review on the company starts one run for the coverage review that arrived (SECV-9591 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."
