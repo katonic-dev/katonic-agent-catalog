@@ -17,6 +17,9 @@ ROWS = [
     ("DTP-3", "Stock movements load", "every hour", "EMP-3735"),
     ("DTP-4", "Service visits load", "every night", "EMP-3726"),
     ("DTP-5", "Customer records load", "every night", "EMP-3727"),
+    ("DTP-6", "Supplier records load", "every night", "EMP-3735"),
+    ("DTP-7", "Forecast features build", "every night", "EMP-3730"),
+    ("DTP-8", "Price list load", "every night", "EMP-3726"),
 ]
 
 

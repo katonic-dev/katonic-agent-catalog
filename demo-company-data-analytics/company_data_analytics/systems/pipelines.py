@@ -43,7 +43,7 @@ def build(ctx: Ctx):
         record = d().get(SET, {}).get(pipeline_id.strip().upper())
         if record is None:
             raise not_found("pipeline", pipeline_id.strip().upper(),
-                            "The pipelines are DTP-1 to DTP-5.")
+                            "The pipelines are DTP-1 to DTP-8.")
         return dict(record)
 
     for part in parts_of(KEY):

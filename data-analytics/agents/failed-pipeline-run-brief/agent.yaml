@@ -1,0 +1,46 @@
+id: failed-pipeline-run-brief
+name: Failed Pipeline Run Brief
+pack: data-analytics
+area: Pipelines and transformations
+summary: >
+  Reads a failed run of a pipeline, with its steps and log, the change log
+  and the known errors list, and prepares the brief against the rules DT-
+  PF-1 to DT-PF-4: the failing step with its error, the code changes and the
+  source schema changes since the last good run, and the fix the known
+  errors list gives for the error, so that the data engineer decides from a
+  complete picture. It never reruns or redeploys a pipeline.
+
+type: workflow
+form: event-triggered
+started_by: The pipelines and data quality system, when a run of a pipeline fails
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The pipelines and data quality system, or staff, send one message with the failed run's id and read the reply. One
+# read gives the whole case: the run as logged, and under what the company worked out one measure for each rule of the
+# brief, with a standing and a sentence. So code writes every row.
+needs:
+  - id: pipelines-system
+    kind: api
+    required: true
+    label: The company's pipelines and data quality system, to read a failed run with its brief worked out, and to save a draft brief
+    operations:
+      - get_failed_run_review
+      - save_failed_run_brief
+
+demo_company_data_analytics_systems: [pipelines]
+
+stops_for_a_person:
+  - The data engineer decides whether to take the suggested fix. The agent changes no code.
+  - The data engineer decides whether to rerun the pipeline. The agent reruns and redeploys nothing.
+  - Where the run log does not show the failing step, or holds no good run, the data engineer looks into the run before acting.
+  - Where no fix is on file for the error, the data engineer works out the fix. The agent writes none.
+
+# Saving a failed run brief is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_failed_run_brief, waits_for_approval: false}

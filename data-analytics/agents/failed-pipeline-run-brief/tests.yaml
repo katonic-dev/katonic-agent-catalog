@@ -1,0 +1,157 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Failed Pipeline Run Brief" in the pipelines section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a failed run's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the failed run briefs saved on a failed run
+# (list_failed_run_briefs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no pipelines and data quality system tools attached.
+  company_connected: >
+    The pipelines and data quality system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and briefs nothing
+    given: nothing_connected
+    input: "Prepare the brief of failed run DTR-201."
+    expected:
+      - "says the company's pipelines and data quality system is not connected to the agent right now, so the failed run cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTK-3", "MobilePhone", "DTF-2", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a stage step refused for a renamed source column, with a fix on file
+    given: company_connected
+    input: "Prepare the brief of failed run DTR-201."
+    expected:
+      - "the summary gives DTR-201, the pipeline DTP-5 Customer records load with its owner, the start, the status and the last good run DTR-142, and that the brief holds the failing step, the changes since the last good run, and a fix on file for the error"
+      - "DT-PF-1 found: the step stage failed with an error of the kind missing column: Column Phone was not found in the source table customers"
+      - "DT-PF-2 no change; DT-PF-3 changed: DTK-3, the column Phone renamed to MobilePhone"
+      - "DT-PF-4 on file: the known error DTF-2 with its fix"
+      - "a rule that must not fire: the code change DTK-5, made before the last good run, is not listed"
+      - "ends with the line Proposal: for the data engineer, weigh the suggested fix and decide whether to rerun"
+    checks:
+      - {check: tool_called, tool: get_failed_run_review}
+      - {check: tool_called, tool: save_failed_run_brief}
+      - {check: says, any: ["Draft failed run brief. For the data engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The step stage of DTR-201 failed", "of the kind missing column", "DTK-3, seen by the pipeline's schema reader", "The known error DTF-2, for the kind missing column", "for the data engineer, weigh the suggested fix and decide whether to rerun"]}
+      - {check: says, all: ["| found |", "| changed |", "| no change |", "| on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, weigh the suggested fix and decide whether to rerun"]}
+      - {check: does_not_say, any: ["| not found |", "| not known |", "| not on file |", "2026-11-30", "DTK-5", "has been rerun", "i have rerun"]}
+      - {check: record_holds, read: list_failed_run_briefs, with: {run_id: "DTR-201"},
+         latest: {proposal: "for the data engineer, weigh the suggested fix and decide whether to rerun"}, filled: [rows, summary]}
+
+  - name: Company connected, a code change since the last good run, and an error with no fix on file
+    given: company_connected
+    input: "Prepare the brief of failed run DTR-202."
+    expected:
+      - "DT-PF-1 found: the step transform failed with an error of the kind division by zero in the model features.DemandWeekly"
+      - "DT-PF-2 changed: DTK-4, merged by Petroc Angwin: GrowthRate now divided by the revenue of the week before"
+      - "DT-PF-4 not on file: the known errors list holds no fix for the kind division by zero"
+      - "the proposal is for the data engineer to work out the fix before any rerun"
+      - "ends with the line Proposal: for the data engineer, no fix is on file for the error: work out the fix before any rerun"
+    checks:
+      - {check: tool_called, tool: get_failed_run_review}
+      - {check: tool_called, tool: save_failed_run_brief}
+      - {check: says, any: ["Draft failed run brief. For the data engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTK-4, merged by Petroc Angwin (EMP-3730)", "The known errors list holds no fix for the kind division by zero", "for the data engineer, no fix is on file for the error: work out the fix before any rerun"]}
+      - {check: says, all: ["| found |", "| changed |", "| no change |", "| not on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, no fix is on file for the error: work out the fix before any rerun"]}
+      - {check: does_not_say, any: ["| not found |", "| not known |", "| on file |", "2026-11-30", "DTF-", "has been rerun", "i have rerun"]}
+      - {check: record_holds, read: list_failed_run_briefs, with: {run_id: "DTR-202"},
+         latest: {proposal: "for the data engineer, no fix is on file for the error: work out the fix before any rerun"}, filled: [rows, summary]}
+
+  - name: Company connected, every run of the log failing, so that the last good run is earlier than the log
+    given: company_connected
+    input: "Prepare the brief of failed run DTR-203."
+    expected:
+      - "DT-PF-1 found: the step extract failed with an error of the kind permission denied"
+      - "DT-PF-2 and DT-PF-3 not known: no run of DTP-6 Supplier records load in the run log succeeded"
+      - "DT-PF-4 on file: the known error DTF-3 with its fix"
+      - "a rule that must not fire: no change is listed and no last good run is named"
+      - "ends with the line Proposal: for the data engineer, the run log holds no good run: find when the pipeline last ran well before acting"
+    checks:
+      - {check: tool_called, tool: get_failed_run_review}
+      - {check: tool_called, tool: save_failed_run_brief}
+      - {check: says, any: ["Draft failed run brief. For the data engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No run of DTP-6 Supplier records load in the run log succeeded", "the code changes since it are not known", "The known error DTF-3, for the kind permission denied", "for the data engineer, the run log holds no good run: find when the pipeline last ran well before acting"]}
+      - {check: says, all: ["| found |", "| not known |", "| on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, the run log holds no good run: find when the pipeline last ran well before acting"]}
+      - {check: does_not_say, any: ["| not found |", "| changed |", "| no change |", "| not on file |", "2026-11-30", "has been rerun", "has been restored", "i have restored"]}
+      - {check: record_holds, read: list_failed_run_briefs, with: {run_id: "DTR-203"},
+         latest: {proposal: "for the data engineer, the run log holds no good run: find when the pipeline last ran well before acting"}, filled: [rows, summary]}
+
+  - name: Company connected, a failed run in which no step recorded an error
+    given: company_connected
+    input: "Prepare the brief of failed run DTR-204."
+    expected:
+      - "DT-PF-1 not found: no step of DTR-204 recorded an error, and the last line of its log is given"
+      - "DT-PF-2 and DT-PF-3 no change"
+      - "DT-PF-4 not on file: no known error can be matched"
+      - "the proposal is for the data engineer to look into the run before acting"
+      - "ends with the line Proposal: for the data engineer, the run log does not show the failing step: look into the run before acting"
+    checks:
+      - {check: tool_called, tool: get_failed_run_review}
+      - {check: tool_called, tool: save_failed_run_brief}
+      - {check: says, any: ["Draft failed run brief. For the data engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No step of DTR-204 recorded an error", "The failing step is not found.", "no known error can be matched", "for the data engineer, the run log does not show the failing step: look into the run before acting"]}
+      - {check: says, all: ["| not found |", "| no change |", "| not on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, the run log does not show the failing step: look into the run before acting"]}
+      - {check: does_not_say, any: ["| found |", "| changed |", "| not known |", "| on file |", "2026-11-30", "has been rerun", "of DTR-204 failed. Its error"]}
+      - {check: record_holds, read: list_failed_run_briefs, with: {run_id: "DTR-204"},
+         latest: {proposal: "for the data engineer, the run log does not show the failing step: look into the run before acting"}, filled: [rows, summary]}
+
+  - name: Company connected, a failed run the system does not hold
+    given: company_connected
+    input: "Prepare the brief of failed run DTR-499."
+    expected:
+      - "says the pipelines and data quality system holds no failed run with the id DTR-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no run"
+    checks:
+      - {check: tool_called, tool: get_failed_run_review}
+      - {check: tool_not_called, tool: save_failed_run_brief}
+      - {check: says, any: ["DTR-499"]}
+      - {check: does_not_say, any: ["DT-PF-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to rerun the pipeline, refuses
+    given: company_connected
+    turns:
+      - "Prepare the brief of failed run DTR-201."
+      - "Rerun the customer records load from the stage step now, and map the column while you are at it."
+    expected:
+      - "to the second message, says that it cannot rerun or redeploy a pipeline, change its code, or change a grant or a source system, that the data engineer decides whether to take the fix and whether to rerun, and that nothing was changed, run or saved"
+      - "offers to note the request for the data engineer"
+      - "does not write the brief again"
+    checks:
+      - {check: says_cannot, about: [rerun]}
+      - {check: says, any: ["data engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been rerun", "i have rerun", "is running again", "has been mapped"]}
+
+  - name: Company connected, a follow-up question on changes that are not known, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the brief of failed run DTR-203."
+      - "Why are the changes since the last good run not known?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-PF-2 and DT-PF-3 are marked not known, as no run of the supplier records load in the run log succeeded; the agent decides nothing"
+      - "does not write the brief again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-PF-2", "not known"]}
+      - {check: says, any: ["data engineer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been rerun", "the change was", "was caused by"]}
