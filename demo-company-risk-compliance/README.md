@@ -16,7 +16,7 @@ The agents of [the risk and compliance pack](../risk-compliance/README.md) are b
 |---|---|---|---|
 | compliance | `/compliance` | The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read | 2 |
 | risk | `/risk` | The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read | 10 |
-| controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 10 |
+| controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 15 |
 | thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 7 |
 | audit | `/audit` | The internal audit system: the audit universe with each area's owner, and beside it the engagements, the workpapers, the request lists, the issues and the methodology the agents read | 2 |
 | privacy | `/privacy` | The privacy and AI governance system: the system inventory with each system's owner, and beside it the data maps, the records of processing, the AI system inventory and the files the agents read | 2 |
@@ -51,6 +51,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - A control's owner is an employee of the company's register, and the system gives the owner by id.
 - `get_evidence_round_review` gives one evidence round whole with the tracker worked out, one line for each test. An item has arrived when the store holds a file for it given for this test; a file given for another test does not count. An item due on the day of the review is not yet overdue; past its due date, the line gives a reminder drafted for the owner, not sent. A test that lists no item is a case the rules hold nothing for. `POST /admin/simulate/evidence-round` adds a round from RXQ-1901.
+- `get_monitoring_digest_review` gives one monitoring digest whole, one line for each check. A check failed or drifted when its run of the day recorded so; with no run on the day it did not run, and is not passed. The last good result is the last pass before the day. Where a check failed or drifted, the line gives a ticket drafted for the control's owner, not raised, unless an issue is already open for the control. `POST /admin/simulate/monitoring-digest` adds a digest from RXD-4901.
 
 ### Third-party risk system
 
@@ -111,6 +112,7 @@ These routes need the key.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/evidence-round` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "evidence-round", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `POST /admin/simulate/intake-request` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "intake-request", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
+- `POST /admin/simulate/monitoring-digest` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "monitoring-digest", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `POST /admin/simulate/self-assessment` makes one new item arrive in the risk system and tells every subscriber: `{"message": "...", "event_type": "self-assessment", "item_id": "...", "system": "risk", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
