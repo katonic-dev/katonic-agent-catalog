@@ -25,6 +25,8 @@ CASES: list[str] = [
     "ASR-8101", "ASR-8102", "ASR-8103", "ASR-8104", "ASR-8105", "ASR-8106", "ASR-8199", "SRT-1", "SRT-2", "SRT-3",
     # Catering Uplift Reconciliation
     "2026-11-29", "2026-11-28", "2026-11-27", "2026-11-26", "2026-11-01",
+    # Aircraft Maintenance Due List
+    "MPT-101", "MPT-102", "MPT-103", "MPT-104", "MPT-202", "ACF-306",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]

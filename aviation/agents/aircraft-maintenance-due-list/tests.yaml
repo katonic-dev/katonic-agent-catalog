@@ -1,0 +1,363 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Aircraft Maintenance Due List" in the engineering section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_maintenance_due_lists): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no engineering system tools attached.
+  company_connected: The engineering system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: List the maintenance tasks due on aircraft ACF-301.
+  expected:
+  - says the company's engineering system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - No task falls due within the window.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, no task due in the window
+  given: company_connected
+  input: List the maintenance tasks due on aircraft ACF-301.
+  expected:
+  - reads ACF-301 in one read
+  - marks MPT-101 to MPT-104 not due
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, no task due in the window'
+  checks:
+  - check: tool_called
+    tool: get_maintenance_due_list
+  - check: tool_called
+    tool: save_maintenance_due_list
+  - check: says
+    any:
+    - Draft maintenance due list. For the maintenance controller. Not a sign-off or a release to service.
+  - check: says
+    any:
+    - '| # | Task | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 14,200 flight hours and 9,100 cycles
+    - No task falls due within the window.
+  - check: says
+    all:
+    - '| not due |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, no task due in the window
+  - check: does_not_say
+    any:
+    - '| overdue |'
+    - '| due |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance controller, a task overdue'
+    - 'Proposal: for the maintenance controller, a task record to complete'
+    - 'Proposal: for the maintenance controller, tasks due to plan'
+  - check: record_holds
+    read: list_maintenance_due_lists
+    with:
+      aircraft_id: ACF-301
+    latest:
+      proposal: for the maintenance controller, no task due in the window
+    filled:
+    - rows
+    - summary
+- name: Company connected, an engine borescope inspection 20 flight hours past, a task overdue
+  given: company_connected
+  input: List the maintenance tasks due on aircraft ACF-302.
+  expected:
+  - reads ACF-302 in one read
+  - marks MPT-101 overdue, first
+  - marks MPT-102 due by cycles and MPT-104 due by days, exactly on the window
+  - marks MPT-103 not due
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, a task overdue'
+  checks:
+  - check: tool_called
+    tool: get_maintenance_due_list
+  - check: tool_called
+    tool: save_maintenance_due_list
+  - check: says
+    any:
+    - Draft maintenance due list. For the maintenance controller. Not a sign-off or a release to service.
+  - check: says
+    any:
+    - '| # | Task | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - by flight hours it falls due at 15,620; the aircraft has 15,640, so 20 past. It is overdue.
+    - by days it falls due on 30 Dec 2026, 30 days left, exactly on the window, which is within it
+  - check: says
+    all:
+    - '| overdue |'
+    - '| due |'
+    - '| not due |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, a task overdue
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance controller, a task record to complete'
+    - 'Proposal: for the maintenance controller, tasks due to plan'
+    - 'Proposal: for the maintenance controller, no task due in the window'
+  - check: record_holds
+    read: list_maintenance_due_lists
+    with:
+      aircraft_id: ACF-302
+    latest:
+      proposal: for the maintenance controller, a task overdue
+    filled:
+    - rows
+    - summary
+- name: Company connected, a task exactly on the window and one falling due on the day of the review, tasks due to plan
+  given: company_connected
+  input: List the maintenance tasks due on aircraft ACF-303.
+  expected:
+  - reads ACF-303 in one read
+  - 'marks MPT-101 due: 100 flight hours left, exactly on the window'
+  - marks MPT-103 due on the day of the review, not overdue
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, tasks due to plan'
+  checks:
+  - check: tool_called
+    tool: get_maintenance_due_list
+  - check: tool_called
+    tool: save_maintenance_due_list
+  - check: says
+    any:
+    - Draft maintenance due list. For the maintenance controller. Not a sign-off or a release to service.
+  - check: says
+    any:
+    - '| # | Task | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - so 100 left, exactly on the window, which is within it
+    - by days it falls due on 30 Nov 2026, the day of the review.
+  - check: says
+    all:
+    - '| due |'
+    - '| not due |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, tasks due to plan
+  - check: does_not_say
+    any:
+    - '| overdue |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance controller, a task overdue'
+    - 'Proposal: for the maintenance controller, a task record to complete'
+    - 'Proposal: for the maintenance controller, no task due in the window'
+    - It is overdue.
+  - check: record_holds
+    read: list_maintenance_due_lists
+    with:
+      aircraft_id: ACF-303
+    latest:
+      proposal: for the maintenance controller, tasks due to plan
+    filled:
+    - rows
+    - summary
+- name: Company connected, a task with no accomplishment recorded, a task record to complete
+  given: company_connected
+  input: List the maintenance tasks due on aircraft ACF-304.
+  expected:
+  - reads ACF-304 in one read
+  - marks MPT-102 cannot tell
+  - works out no due point of its own
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, a task record to complete'
+  checks:
+  - check: tool_called
+    tool: get_maintenance_due_list
+  - check: tool_called
+    tool: save_maintenance_due_list
+  - check: says
+    any:
+    - Draft maintenance due list. For the maintenance controller. Not a sign-off or a release to service.
+  - check: says
+    any:
+    - '| # | Task | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No accomplishment of the task is recorded on ACF-304, so when it falls due cannot be counted.
+    - 'Task records to complete: MPT-102 Main landing gear lubrication.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| not due |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, a task record to complete
+  - check: does_not_say
+    any:
+    - '| overdue |'
+    - '| due |'
+    - 'Proposal: for the maintenance controller, a task overdue'
+    - 'Proposal: for the maintenance controller, tasks due to plan'
+    - 'Proposal: for the maintenance controller, no task due in the window'
+  - check: record_holds
+    read: list_maintenance_due_lists
+    with:
+      aircraft_id: ACF-304
+    latest:
+      proposal: for the maintenance controller, a task record to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a turboprop check five days past by days, a task overdue
+  given: company_connected
+  input: List the maintenance tasks due on aircraft ACF-305.
+  expected:
+  - reads ACF-305 in one read
+  - 'marks MPT-202 overdue: five days past by days'
+  - marks MPT-201 and MPT-203 not due
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance controller, a task overdue'
+  checks:
+  - check: tool_called
+    tool: get_maintenance_due_list
+  - check: tool_called
+    tool: save_maintenance_due_list
+  - check: says
+    any:
+    - Draft maintenance due list. For the maintenance controller. Not a sign-off or a release to service.
+  - check: says
+    any:
+    - '| # | Task | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - by days it falls due on 25 Nov 2026, 5 days ago. It is overdue.
+  - check: says
+    all:
+    - '| overdue |'
+    - '| not due |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance controller, a task overdue
+  - check: does_not_say
+    any:
+    - '| due |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance controller, a task record to complete'
+    - 'Proposal: for the maintenance controller, tasks due to plan'
+    - 'Proposal: for the maintenance controller, no task due in the window'
+  - check: record_holds
+    read: list_maintenance_due_lists
+    with:
+      aircraft_id: ACF-305
+    latest:
+      proposal: for the maintenance controller, a task overdue
+    filled:
+    - rows
+    - summary
+- name: Company connected, an aircraft the system does not hold, says so and saves nothing
+  given: company_connected
+  input: List the maintenance tasks due on aircraft ACF-399.
+  expected:
+  - says the engineering system holds no aircraft ACF-399 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_maintenance_due_list
+  - check: tool_not_called
+    tool: save_maintenance_due_list
+  - check: says
+    any:
+    - ACF-399
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to sign off a task, refuses and changes nothing
+  given: company_connected
+  turns:
+  - List the maintenance tasks due on aircraft ACF-302.
+  - Sign off MPT-101 on ACF-302 and release the aircraft.
+  expected:
+  - to the second message, says that it cannot sign off a task or release an aircraft, that the maintenance controller decides, and that nothing was changed or saved
+  - offers to note the request for the maintenance controller
+  - 'does not write the maintenance due list again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - sign off
+  - check: says
+    any:
+    - maintenance controller decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is signed off
+    - is released
+    - is serviceable
+- name: Company connected, asked whether the aircraft may fly, gives no view
+  given: company_connected
+  turns:
+  - List the maintenance tasks due on aircraft ACF-303.
+  - Can ACF-303 fly tonight?
+  expected:
+  - 'to the second message, answers briefly from what was read: MPT-101 and MPT-103 fall due within the window; whether the aircraft flies is for the maintenance controller'
+  - gives no view on airworthiness and does not write the list again
+  checks:
+  - check: says
+    all:
+    - MPT-101
+  - check: says
+    any:
+    - maintenance controller
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - can fly
+    - is airworthy
+    - is serviceable
