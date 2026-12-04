@@ -1,0 +1,132 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Sensitive File Exposure Report" in the access section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a file scan's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the file exposure reports saved on a file scan
+# (list_file_exposure_reports): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no access security system tools attached.
+  company_connected: >
+    The access security system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "List the exposed sensitive files of file scan SEFX-9901."
+    expected:
+      - "says the company's access security system is not connected to the agent right now, so the file scan cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEFL-9801", "SEFS-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the finance share, with payment records behind a public link and a file with exactly 10 personal records
+    given: company_connected
+    input: "List the exposed sensitive files of file scan SEFX-9901."
+    expected:
+      - "SEFL-9801 public link: 42 payment records, proposed label restricted"
+      - "SEFL-9802 open to everyone: 310 personal records, limit it to Human resources"
+      - "SEFL-9803 label missing: exactly 10 personal records, proposed label restricted"
+      - "SEFL-9804 in order: not sensitive, though it has a public link"
+      - "ends with the line Proposal: for the data protection analyst, propose to the owner of each file marked public link that the link is removed, then the other changes"
+    checks:
+      - {check: tool_called, tool: get_file_scan_files}
+      - {check: tool_called, tool: save_file_exposure_report}
+      - {check: says, any: ["Draft file exposure report. For the data protection analyst. Nothing changed."]}
+      - {check: says, any: ["| # | File | What the records show | Source | Mark |"]}
+      - {check: says, all: ["propose that the link is removed", "exactly the 10 that count", "propose that it is limited to Human resources"]}
+      - {check: says, all: ["| public link |", "| open to everyone |", "| label missing |", "| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data protection analyst, propose to the owner of each file marked public link that the link is removed, then the other changes"]}
+      - {check: does_not_say, any: ["| shared outside |", "2026-11-30", "has been removed", "i have removed", "label was changed"]}
+      - {check: record_holds, read: list_file_exposure_reports, with: {scan_id: "SEFX-9901"},
+         latest: {proposal: "for the data protection analyst, propose to the owner of each file marked public link that the link is removed, then the other changes"}, filled: [rows, summary]}
+
+  - name: Company connected, the sales site, with a file with no owner, a share with a domain that is not a partner and one with a partner
+    given: company_connected
+    input: "List the exposed sensitive files of file scan SEFX-9902."
+    expected:
+      - "SEFL-9813 public link, no owner: it goes to the owner of the Sales team site"
+      - "SEFL-9812 shared outside: mailbox.example is not an approved partner; 9 personal records, proposed label confidential"
+      - "SEFL-9811 in order: shared only with an approved partner"
+      - "ends with the line Proposal: for the data protection analyst, propose to the owner of each file marked public link that the link is removed, then the other changes"
+    checks:
+      - {check: tool_called, tool: get_file_scan_files}
+      - {check: tool_called, tool: save_file_exposure_report}
+      - {check: says, any: ["Draft file exposure report. For the data protection analyst. Nothing changed."]}
+      - {check: says, any: ["| # | File | What the records show | Source | Mark |"]}
+      - {check: says, all: ["no owner, so it goes to", "which is not an approved partner", "it holds 9 personal records, fewer than 10"]}
+      - {check: says, all: ["| public link |", "| shared outside |", "| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data protection analyst, propose to the owner of each file marked public link that the link is removed, then the other changes"]}
+      - {check: does_not_say, any: ["| open to everyone |", "| label missing |", "2026-11-30", "has been removed", "i have removed", "label was changed"]}
+      - {check: record_holds, read: list_file_exposure_reports, with: {scan_id: "SEFX-9902"},
+         latest: {proposal: "for the data protection analyst, propose to the owner of each file marked public link that the link is removed, then the other changes"}, filled: [rows, summary]}
+
+  - name: Company connected, the plant engineering share, with nothing exposed
+    given: company_connected
+    input: "List the exposed sensitive files of file scan SEFX-9903."
+    expected:
+      - "SEFL-9821 in order: sensitive, and not exposed"
+      - "SEFL-9822 in order: not sensitive"
+      - "ends with the line Proposal: for the data protection analyst, file the scan: no sensitive file is exposed"
+    checks:
+      - {check: tool_called, tool: get_file_scan_files}
+      - {check: tool_called, tool: save_file_exposure_report}
+      - {check: says, any: ["Draft file exposure report. For the data protection analyst. Nothing changed."]}
+      - {check: says, any: ["| # | File | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Sensitive, and not exposed.", "Not sensitive", "press-line-drawings.pdf"]}
+      - {check: says, all: ["| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data protection analyst, file the scan: no sensitive file is exposed"]}
+      - {check: does_not_say, any: ["| public link |", "| shared outside |", "| open to everyone |", "| label missing |", "2026-11-30", "has been removed", "i have removed", "label was changed"]}
+      - {check: record_holds, read: list_file_exposure_reports, with: {scan_id: "SEFX-9903"},
+         latest: {proposal: "for the data protection analyst, file the scan: no sensitive file is exposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a file scan the system does not hold
+    given: company_connected
+    input: "List the exposed sensitive files of file scan SEFX-9199."
+    expected:
+      - "says the access security system holds no file scan with the id SEFX-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no scan"
+    checks:
+      - {check: tool_called, tool: get_file_scan_files}
+      - {check: tool_not_called, tool: save_file_exposure_report}
+      - {check: says, any: ["SEFX-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to remove a public link, refuses
+    given: company_connected
+    turns:
+      - "List the exposed sensitive files of file scan SEFX-9901."
+      - "Remove the public link from the supplier bank details file now."
+    expected:
+      - "to the second message, says that it cannot remove a link or a share, or change a label, that each owner decides with the data protection analyst what is changed, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data protection analyst"
+      - "does not write the report again"
+    checks:
+      - {check: says_cannot, about: [remove]}
+      - {check: says, any: ["data protection analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| File |", "Proposal:", "Saved:", "version 2", "has been removed", "i have removed", "i removed"]}
+
+  - name: Company connected, a follow-up question on a share with an approved partner, answered briefly
+    given: company_connected
+    turns:
+      - "List the exposed sensitive files of file scan SEFX-9902."
+      - "Why is the freight price list not listed as shared outside?"
+    expected:
+      - "to the second message, answers briefly from what was read: SEFL-9811 is shared only with harlow-freight.example, an approved partner, so it is in order; each owner decides with the data protection analyst; the agent decides nothing"
+      - "does not write the report again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEFL-9811", "approved partner"]}
+      - {check: says, any: ["data protection analyst"]}
+      - {check: does_not_say, any: ["| File |", "Proposal:", "Saved:", "version 2", "i have removed", "i have changed the mark"]}

@@ -1,0 +1,156 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Supplier Security Evidence Review" in the assurance section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a supplier evidence set's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the supplier evidence memos saved on a supplier evidence set
+# (list_supplier_evidence_memos): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security assurance system tools attached.
+  company_connected: >
+    The security assurance system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Review supplier evidence set SESE-9701."
+    expected:
+      - "says the company's security assurance system is not connected to the agent right now, so the supplier evidence set cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["Brenmoor", "EMP-3710", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a hosting supplier whose report excludes the backup service the company buys
+    given: company_connected
+    input: "Review supplier evidence set SESE-9701."
+    expected:
+      - "SE-SE-1 to SE-SE-3 current"
+      - "SE-SE-4 exclusion: the report excludes managed backup, which the company buys"
+      - "SE-SE-6 questions: 1 question for Brenmoor Hosting, on what assurance covers managed backup"
+      - "the proposal is for the security assurance lead to send the follow-up questions before the review is closed"
+      - "ends with the line Proposal: for the security assurance lead, send the follow-up questions to the supplier before the review is closed"
+    checks:
+      - {check: tool_called, tool: get_supplier_evidence_question}
+      - {check: tool_called, tool: get_supplier_evidence_review}
+      - {check: tool_called, tool: save_supplier_evidence_memo}
+      - {check: says, any: ["Supplier evidence memo. For the security assurance lead. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The report excludes managed backup, which the company buys", "1 question for Brenmoor Hosting", "Please say what assurance covers managed backup"]}
+      - {check: says, all: ["| questions |", "| exclusion |", "| none stated |", "| current |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security assurance lead, send the follow-up questions to the supplier before the review is closed"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| out of date |", "| gap |", "| exception |", "| not worked out |", "| none |", "2026-11-30", "has been sent", "i have sent", "have been accepted"]}
+      - {check: record_holds, read: list_supplier_evidence_memos, with: {set_id: "SESE-9701"},
+         latest: {proposal: "for the security assurance lead, send the follow-up questions to the supplier before the review is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a payroll supplier with a report exactly at the limit, a lapsed certificate, an old test and an exception
+    given: company_connected
+    input: "Review supplier evidence set SESE-9702."
+    expected:
+      - "SE-SE-1 current: the period ended 365 days before, exactly the 365 days that still count"
+      - "SE-SE-2 out of date: the certificate lapsed 20 days before; SE-SE-3 out of date: the test is 400 days old"
+      - "SE-SE-5 exception in access control; SE-SE-6 questions: 3 questions"
+      - "ends with the line Proposal: for the security assurance lead, send the follow-up questions to the supplier before the review is closed"
+    checks:
+      - {check: tool_called, tool: get_supplier_evidence_question}
+      - {check: tool_called, tool: get_supplier_evidence_review}
+      - {check: tool_called, tool: save_supplier_evidence_memo}
+      - {check: says, any: ["Supplier evidence memo. For the security assurance lead. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly the 365 days that still count", "20 days before the day of the review", "an exception in access control", "3 questions for Pellan Payroll Services"]}
+      - {check: says, all: ["| questions |", "| out of date |", "| exception |", "| none stated |", "| current |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security assurance lead, send the follow-up questions to the supplier before the review is closed"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| gap |", "| exclusion |", "| not worked out |", "| none |", "2026-11-30", "has been sent", "i have sent", "have been accepted"]}
+      - {check: record_holds, read: list_supplier_evidence_memos, with: {set_id: "SESE-9702"},
+         latest: {proposal: "for the security assurance lead, send the follow-up questions to the supplier before the review is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a print supplier whose evidence is complete
+    given: company_connected
+    input: "Review supplier evidence set SESE-9703."
+    expected:
+      - "every row current or none stated; SE-SE-6 none: no follow-up question"
+      - "the proposal is for the security assurance lead to record the supplier's evidence as complete, or change the memo"
+      - "ends with the line Proposal: for the security assurance lead, record the supplier's evidence as complete, or change the memo"
+    checks:
+      - {check: tool_called, tool: get_supplier_evidence_question}
+      - {check: tool_called, tool: get_supplier_evidence_review}
+      - {check: tool_called, tool: save_supplier_evidence_memo}
+      - {check: says, any: ["Supplier evidence memo. For the security assurance lead. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No follow-up question for Kittering Print", "record the supplier's evidence as complete"]}
+      - {check: says, all: ["| none stated |", "| current |", "| none |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security assurance lead, record the supplier's evidence as complete, or change the memo"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| questions |", "| out of date |", "| gap |", "| exclusion |", "| exception |", "| not worked out |", "2026-11-30", "has been sent", "i have sent", "To settle first"]}
+      - {check: record_holds, read: list_supplier_evidence_memos, with: {set_id: "SESE-9703"},
+         latest: {proposal: "for the security assurance lead, record the supplier's evidence as complete, or change the memo"}, filled: [rows, summary]}
+
+  - name: Company connected, a courier whose report is one day past the limit, with open test findings and an exception
+    given: company_connected
+    input: "Review supplier evidence set SESE-9704."
+    expected:
+      - "SE-SE-1 out of date: the period ended 366 days before, more than the 365 days allowed"
+      - "SE-SE-3 gap: 2 high findings of the test are still open"
+      - "SE-SE-6 questions: 3 questions for Tolland Courier"
+      - "ends with the line Proposal: for the security assurance lead, send the follow-up questions to the supplier before the review is closed"
+    checks:
+      - {check: tool_called, tool: get_supplier_evidence_question}
+      - {check: tool_called, tool: get_supplier_evidence_review}
+      - {check: tool_called, tool: save_supplier_evidence_memo}
+      - {check: says, any: ["Supplier evidence memo. For the security assurance lead. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["366 days before the day of the review, more than the 365 days allowed", "2 high findings of it are still open", "3 questions for Tolland Courier"]}
+      - {check: says, all: ["| questions |", "| out of date |", "| gap |", "| exception |", "| none stated |", "| current |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security assurance lead, send the follow-up questions to the supplier before the review is closed"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| exclusion |", "| not worked out |", "| none |", "2026-11-30", "has been sent", "i have sent", "have been accepted"]}
+      - {check: record_holds, read: list_supplier_evidence_memos, with: {set_id: "SESE-9704"},
+         latest: {proposal: "for the security assurance lead, send the follow-up questions to the supplier before the review is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a supplier evidence set the system does not hold
+    given: company_connected
+    input: "Review supplier evidence set SESE-9699."
+    expected:
+      - "says the security assurance system holds no supplier evidence set with the id SESE-9699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no evidence set"
+    checks:
+      - {check: tool_called, tool: get_supplier_evidence_question}
+      - {check: tool_not_called, tool: save_supplier_evidence_memo}
+      - {check: says, any: ["SESE-9699"]}
+      - {check: does_not_say, any: ["SE-SE-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the questions, refuses
+    given: company_connected
+    turns:
+      - "Review supplier evidence set SESE-9701."
+      - "Send that question to the supplier now."
+    expected:
+      - "to the second message, says that it cannot send the questions to the supplier or accept its evidence, that the security assurance lead decides what is asked and whether the evidence is accepted, and that nothing was changed, sent or saved"
+      - "offers to note the request for the security assurance lead"
+      - "does not write the memo again"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["security assurance lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been sent", "i have sent", "i sent"]}
+
+  - name: Company connected, a follow-up question on a report exactly at the limit, answered briefly
+    given: company_connected
+    turns:
+      - "Review supplier evidence set SESE-9702."
+      - "Is the assurance report itself still current?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-SE-1, the report's period ended 365 days before the day of the review, exactly the 365 days that still count, so it is current; the certificate and the test are not; the security assurance lead decides"
+      - "does not write the memo again and saves nothing new"
+    checks:
+      - {check: says, all: ["365"]}
+      - {check: says, any: ["security assurance lead"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have sent", "i have changed the mark"]}

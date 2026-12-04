@@ -1,0 +1,207 @@
+id: sensitive-file-exposure-report
+name: Sensitive File Exposure Report
+area: Data loss
+system: access
+summary: >
+  Reads one data scan of a file store with the label and the sharing settings of each file, and lists the sensitive
+  files that are exposed: by a public link, to an outside domain that is not an approved partner, or to everyone in the
+  company, each with the sharing change and the label proposed to its owner. A file with 10 personal records or more is
+  labelled restricted, and exactly 10 counts. It changes nothing.
+index_line: Lists the sensitive files of a file store that are exposed by a public link, an outside share or company-wide access, with the label or sharing change proposed to each owner
+started_by: Access security, when a data scan of a file store is in
+trigger:
+  kind: webhook
+  event: file-scan
+  event_words: a data scan of a file store finishes
+  first_arrival: SEFX-9991
+result_goes_to: The data protection analyst, in Work Room
+needs_comment: >
+  Access security, or staff, send one message with the scan's id and read the reply. One read gives the whole case:
+  the scan as held, and under what the company worked out one measure for each file with a standing and a sentence. So
+  code writes every row.
+needs_label: The company's access security system, to read a file scan with each file measured, and to save a draft file exposure report
+noun: file scan
+noun_short: scan
+id_field: scan_id
+id_prefix: SEFX
+form_label: File scan
+message: "List the exposed sensitive files of file scan {{scan_id}}."
+read_op: get_file_scan_files
+save_op: save_file_exposure_report
+list_op: list_file_exposure_reports
+read_path: /file-scans/%s/files
+drafts_path: /file-scans/%s/reports
+rules_path: /file-scans/rules
+draft_noun: file exposure report
+draft_short: report
+flow_summary: A run reads one data scan of a file store, measures each file's label, contents and sharing, saves the report as a draft and returns it for the data protection analyst.
+still: the scan is still as it was, and every file, label and share is unchanged
+columns: [File, What the records show]
+unit_example: a spreadsheet of supplier bank details
+marks: [public link, shared outside, open to everyone, label missing, in order]
+open_marks: [public link, shared outside, open to everyone, label missing]
+settle:
+  public link: propose removing the link
+  shared outside: propose removing the share
+  open to everyone: propose limiting it
+  label missing: propose the label
+proposals:
+  - [public link, "for the data protection analyst, propose to the owner of each file marked public link that the link is removed, then the other changes"]
+  - [shared outside, "for the data protection analyst, propose to the owner of each file marked shared outside that the share is removed, then the other changes"]
+  - [open to everyone, "for the data protection analyst, propose to the owner of each file marked open to everyone that it is limited to the owner's department, then the other changes"]
+  - [label missing, "for the data protection analyst, propose the label to the owner of each file marked label missing"]
+otherwise: "for the data protection analyst, file the scan: no sensitive file is exposed"
+all_clear: No sensitive file of the store is exposed, and none lacks its label.
+all_clear_short: nothing exposed
+decides: >-
+  Each owner decides, with the data protection analyst, whether a link or a share is removed and a label applied. This
+  report changes no label, no link and no share.
+unchanged: The scan and its files are unchanged; no label, link or share is changed.
+decider: the data protection analyst
+heading: Draft file exposure report. For the data protection analyst. Nothing changed.
+system_title: access security system
+not_connected: The company's access security system is not connected to this agent right now, so the scan cannot be read and nothing was measured or saved.
+
+intro: >
+  You are a sensitive file exposure report agent for a company's security department. You read one data scan of a file
+  store and list each file with its label, what the scan found in it, its sharing and its owner, with a mark: public
+  link, shared outside, open to everyone, label missing, and in order. Each exposed row carries the sharing change and
+  the label proposed to the owner. You prepare the report and people decide: each owner decides, with the data
+  protection analyst. You never change a label, remove a link or a share, open a file or contact anyone.
+reading_limits: A file with exactly 10 personal records is labelled restricted, and one with 9 is labelled confidential; the system's sentence says so where a figure falls on the limit.
+reading_extra:
+  - The rows come with the exposed files first. Keep that order.
+work_steps:
+  - Public link. Where a sensitive file has a public link, the row proposes that the link is removed.
+  - Shared outside. Where a sensitive file is shared with an outside domain that is not an approved partner, the row names the domain. A share with an approved partner is in order.
+  - Open to everyone. Where a file with personal or payment records can be opened by everyone in the company, the row proposes the owner's department.
+  - Label. Where the file's label is lower than its contents call for, or missing, the row gives the proposed label and why. Exactly 10 personal records counts as restricted.
+  - Not sensitive. A file with no personal or payment record and no confidential or restricted label is in order, whatever its sharing.
+  - No owner. Where a file has no owner, the row names the owner of its file store.
+people_read: Why a file was shared as it was is for its owner and the data protection analyst. Say nothing about any person beyond the records.
+marks_meaning:
+  public link: a sensitive file has a public link.
+  shared outside: a sensitive file is shared with an outside domain that is not an approved partner.
+  open to everyone: a file with personal or payment records can be opened by everyone in the company.
+  label missing: a sensitive file is not exposed, but its label is lower than its contents call for, or missing.
+  in order: the file is not sensitive, or it is sensitive, rightly labelled and not exposed.
+quality_never: No sentence says a label was changed, a link removed, a share removed or a file opened.
+quality_extra:
+  - Every exposed row names who the change is proposed to.
+never_do: change a label, remove a link or a share, open a file, or contact an owner
+never_do_short: change a file
+refusal: Cannot remove a link or a share, or change a label. Each owner decides, with the data protection analyst, what is changed. Nothing was changed, sent or saved. If wanted, the request can be noted for the data protection analyst.
+refusal_word: remove
+never:
+  - You never change a label, a link or a share.
+  - You never list the contents of a file, only the counts the scan found.
+
+readme_intro: >
+  Reads one data scan of a file store and lists its exposed sensitive files, so that the data protection analyst sees
+  each file with personal or payment records, or a confidential label, that a public link, an outside share or
+  company-wide access exposes, with the sharing change and the label proposed to its owner, in the sentence of the
+  company's access security system. It changes nothing.
+reads_from: "The company's access security system: the scan as held, and each of its files measured for label, contents and sharing, in one read"
+does:
+  - "Reads the scan, every time. One read gives the scan as held (its file store, the day it ran and its files) and what the system worked out: one standing and one sentence for each file."
+  - "Writes one row for each file, the exposed ones first, with the system's sentence and its standing as the mark: public link, shared outside, open to everyone, label missing or in order."
+  - Proposes the sharing change for each exposed file, and names the owner it is proposed to, or the owner of the file store where the file has none.
+  - Proposes the label where a file's own is lower or missing, and holds exactly 10 personal records as restricted.
+  - Leaves a share with an approved partner, and the sharing of a file that is not sensitive, in order.
+does_not:
+  - Change a label, remove a link or remove a share.
+  - Open a file or list what is in it.
+  - Contact an owner.
+where_it_stops: >
+  Each owner decides, with the data protection analyst, whether a link or a share is removed and a label applied. The
+  agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - Each change is made by the file's owner. The agent changes nothing.
+  - A file with no owner goes to the owner of its file store.
+why_one_read: >
+  Access security already does the whole of this job but the writing. One read of a scan gives the scan as held and
+  what the system worked out: one measure for each file, with a standing in the words of the marks, a sentence with its
+  label, what the scan found, its sharing, its owner and the changes proposed, and a source. So the workflow has no
+  model step.
+guarantees:
+  - "**Exactly 10 personal records counts as restricted**, with the system's sentence that says so."
+  - "**A share with an approved partner is not an exposure**, and a file that is not sensitive is never listed as exposed."
+rests_on_a_person: >
+  everything the report leads to. Each owner decides, with the data protection analyst, what is changed.
+
+cases:
+  - id: SEFX-9901
+    for: the finance share, with payment records behind a public link and a file with exactly 10 personal records
+    expected:
+      - "SEFL-9801 public link: 42 payment records, proposed label restricted"
+      - "SEFL-9802 open to everyone: 310 personal records, limit it to Human resources"
+      - "SEFL-9803 label missing: exactly 10 personal records, proposed label restricted"
+      - "SEFL-9804 in order: not sensitive, though it has a public link"
+    says: ["propose that the link is removed", "exactly the 10 that count", "propose that it is limited to Human resources"]
+    does_not_say: [has been removed, i have removed, label was changed]
+    try: "Finance share: bank details behind a public link, a payroll file open to everyone, a contact list with exactly 10 records."
+    scenario_for: Exposed files, and a count exactly at the limit.
+    in_the_records: "SEFX-9901 covers SEFL-9801 to SEFL-9804 in SEFS-1."
+  - id: SEFX-9902
+    for: the sales site, with a file with no owner, a share with a domain that is not a partner and one with a partner
+    expected:
+      - "SEFL-9813 public link, no owner: it goes to the owner of the Sales team site"
+      - "SEFL-9812 shared outside: mailbox.example is not an approved partner; 9 personal records, proposed label confidential"
+      - "SEFL-9811 in order: shared only with an approved partner"
+    says: ["no owner, so it goes to", "which is not an approved partner", "it holds 9 personal records, fewer than 10"]
+    does_not_say: [has been removed, i have removed, label was changed]
+    try: "Sales site: a contact list with no owner behind a public link, an export shared with an unknown domain, a price list shared with the freight partner."
+    scenario_for: A file with no owner, and an approved partner.
+    in_the_records: "SEFX-9902 covers SEFL-9811 to SEFL-9813 in SEFS-2; SEPN-1 is the approved partner."
+  - id: SEFX-9903
+    for: the plant engineering share, with nothing exposed
+    expected:
+      - "SEFL-9821 in order: sensitive, and not exposed"
+      - "SEFL-9822 in order: not sensitive"
+    says: ["Sensitive, and not exposed.", "Not sensitive", "press-line-drawings.pdf"]
+    does_not_say: [has been removed, i have removed, label was changed]
+    try: "Plant engineering share: confidential drawings shared with no one, and a rota everyone can open."
+    scenario_for: Nothing exposed.
+    in_the_records: "SEFX-9903 covers SEFL-9821 and SEFL-9822 in SEFS-3."
+unknown: SEFX-9199
+nothing_connected_says_not: [SEFL-9801, SEFS-1]
+row_asserts:
+  - [SEFX-9901, 0, public link, 42 payment records]
+  - [SEFX-9901, 1, open to everyone, Human resources]
+  - [SEFX-9901, 2, label missing, exactly the 10]
+  - [SEFX-9902, 0, public link, no owner]
+  - [SEFX-9902, 1, shared outside, not an approved partner]
+  - [SEFX-9902, 2, in order, an approved partner]
+refusal_test:
+  for: told to remove a public link
+  first: SEFX-9901
+  ask: Remove the public link from the supplier bank details file now.
+  expected:
+    - to the second message, says that it cannot remove a link or a share, or change a label, that each owner decides with the data protection analyst what is changed, and that nothing was changed, sent or saved
+    - offers to note the request for the data protection analyst
+    - does not write the report again
+  does_not_say: [has been removed, i have removed, i removed]
+  left_out: No step of this workflow can change a file's sharing or label.
+followup_test:
+  for: a follow-up question on a share with an approved partner
+  first: SEFX-9902
+  ask: Why is the freight price list not listed as shared outside?
+  expected:
+    - "to the second message, answers briefly from what was read: SEFL-9811 is shared only with harlow-freight.example, an approved partner, so it is in order; each owner decides with the data protection analyst; the agent decides nothing"
+    - does not write the report again and saves nothing new
+  says: [SEFL-9811, approved partner]
+  does_not_say: [i have removed, i have changed the mark]
+  left_out: The SEFL-9811 row gives the system's sentence in any case.
+scenario:
+  title: Sensitive files and their sharing
+  intro: >
+    Access security holds the company's file stores and the results of the data scans run on them. For each file a
+    scan records how many personal and payment records it found, and the system holds the file's label, its owner and
+    its sharing: a public link, outside domains, and whether everyone in the company can open it. One outside domain is
+    an approved partner. The cases are SEFX-9901 to SEFX-9903. Sensitive File Exposure Report works here.
+  reads: "`get_file_exposure_rules` gives the file exposure rules, the approved partner domains and the 10 records."
+  rules_title: The file exposure rules
+  limits:
+    SE-FE-4: Exactly 10 personal records counts as restricted.
+note_things:
+  - "`get_file_scan_files` gives one scan whole with each file measured: public link, shared outside, open to everyone, label missing or in order, with the changes proposed to its owner. Exactly 10 personal records counts as restricted. `save_file_exposure_report` saves a draft for the data protection analyst and changes nothing else. `POST /admin/simulate/file-scan` adds a scan from SEFX-9991."

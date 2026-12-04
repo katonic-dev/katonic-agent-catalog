@@ -1,0 +1,45 @@
+id: privileged-group-change-review
+name: Privileged Group Change Review
+pack: security
+area: Identity security
+summary: >
+  Reads one group change review, the directory audit log's changes to group
+  members over a window, and lists each change to an administrator group
+  matched to its access ticket: matched where an approved ticket names the
+  same group, member and action and the change came within 7 days of its
+  approval; ticket does not match where any of that fails or the approver's
+  own account was added; and no ticket. Changes to other groups are not
+  reviewed. It reverses nothing.
+
+type: workflow
+form: event-triggered
+started_by: Access security, when the week's group change review is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Access security, or staff, send one message with the review's id and read the reply. One read gives the whole case:
+# the review as held, and under what the company worked out one measure for each change to an administrator group with
+# a standing and a sentence. So code writes every row.
+needs:
+  - id: access-system
+    kind: api
+    required: true
+    label: The company's access security system, to read a group change review with each change matched to its ticket, and to save a draft group change list
+    operations:
+      - get_group_change_review_changes
+      - save_group_change_list
+
+demo_company_security_systems: [access]
+
+stops_for_a_person:
+  - The identity security engineer decides whether a change with no ticket, or one that does not match, stands. The agent reverses nothing.
+  - The agent contacts no one about a change.
+
+# Saving a group change list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_group_change_list, waits_for_approval: false}

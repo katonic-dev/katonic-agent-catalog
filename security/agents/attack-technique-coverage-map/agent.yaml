@@ -1,0 +1,44 @@
+id: attack-technique-coverage-map
+name: Attack Technique Coverage Map
+pack: security
+area: Detection and threat intelligence
+summary: >
+  Reads one coverage review, the threat profile it is for and the inventory
+  of detection rules with their technique tags, and drafts a coverage map:
+  each technique of the profile not covered, untested or covered, the gaps
+  first and the high priority ones first. A technique is covered where a
+  rule tagged with it is switched on and was tested in the last 200 days,
+  and a test exactly 200 days before counts. It writes and tests no rule.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when a coverage review is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Security monitoring, or staff, send one message with the review's id and read the reply. One read gives the whole
+# case: the review as held, and under what the company worked out one measure for each technique of the profile with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read a coverage review with each technique of its threat profile measured, and to save a draft coverage map
+    operations:
+      - get_coverage_review_map
+      - save_coverage_map
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - A rule for a technique that is not covered is written by the detection engineer. The agent writes none.
+  - A rule is tested by the detection engineer.
+
+# Saving a coverage map is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_coverage_map, waits_for_approval: false}

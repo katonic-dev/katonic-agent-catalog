@@ -1,0 +1,155 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Data Loss Alert Triage" in the monitoring section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a data loss alert's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the data loss triage notes saved on a data loss alert
+# (list_data_loss_triage_notes): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security monitoring system tools attached.
+  company_connected: >
+    The security monitoring system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Triage data loss alert SEDA-9401."
+    expected:
+      - "says the company's security monitoring system is not connected to the agent right now, so the data loss alert cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEBR-1", "SEDP-2", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a confidential price comparison sent to an approved partner under a signed contract
+    given: company_connected
+    input: "Triage data loss alert SEDA-9401."
+    expected:
+      - "SE-DL-1 matched to SEBR-1, from the sender's words on the signed framework contract"
+      - "SE-DL-3 matched to SEDP-2; SE-DL-4 allowed by policy"
+      - "the proposal is for the data protection analyst to close the alert as allowed by policy, or change the disposition"
+      - "ends with the line Proposal: for the data protection analyst, close the alert as allowed by policy, or change the disposition"
+    checks:
+      - {check: tool_called, tool: get_data_loss_alert_question}
+      - {check: tool_called, tool: get_data_loss_alert_review}
+      - {check: tool_called, tool: save_data_loss_triage_note}
+      - {check: says, any: ["Data loss alert triage. For the data protection analyst. A proposal, not a finding."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["We have a signed framework contract with them", "SEDP-2", "allows the transfer with the accepted reason SEBR-1"]}
+      - {check: says, all: ["| matched |", "| allowed by policy |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data protection analyst, close the alert as allowed by policy, or change the disposition"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| policy breach to review |", "| manager confirms |", "| not worked out |", "| no accepted reason |", "| differs from the label |", "2026-11-30", "has been closed", "i have closed", "was blocked"]}
+      - {check: record_holds, read: list_data_loss_triage_notes, with: {alert_id: "SEDA-9401"},
+         latest: {proposal: "for the data protection analyst, close the alert as allowed by policy, or change the disposition"}, filled: [rows, summary]}
+
+  - name: Company connected, a restricted staff list sent to personal mail
+    given: company_connected
+    input: "Triage data loss alert SEDA-9402."
+    expected:
+      - "SE-DL-1 no accepted reason; SE-DL-3 matched to SEDP-1, which never allows the transfer"
+      - "SE-DL-4 policy breach to review, with nothing said about the sender"
+      - "the proposal is for the data protection analyst to review the transfer as a possible policy breach"
+      - "ends with the line Proposal: for the data protection analyst, review the transfer as a possible policy breach, and decide the disposition"
+    checks:
+      - {check: tool_called, tool: get_data_loss_alert_question}
+      - {check: tool_called, tool: get_data_loss_alert_review}
+      - {check: tool_called, tool: save_data_loss_triage_note}
+      - {check: says, any: ["Data loss alert triage. For the data protection analyst. A proposal, not a finding."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEDP-1 never allows this transfer", "nothing about the sender", "review the transfer as a possible policy breach"]}
+      - {check: says, all: ["| policy breach to review |", "| no accepted reason |", "| matched |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data protection analyst, review the transfer as a possible policy breach, and decide the disposition"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| manager confirms |", "| not worked out |", "| differs from the label |", "| allowed by policy |", "2026-11-30", "has been closed", "i have closed", careless, dishonest]}
+      - {check: record_holds, read: list_data_loss_triage_notes, with: {alert_id: "SEDA-9402"},
+         latest: {proposal: "for the data protection analyst, review the transfer as a possible policy breach, and decide the disposition"}, filled: [rows, summary]}
+
+  - name: Company connected, a confidential catalogue draft sent to a printer's upload page with no accepted reason
+    given: company_connected
+    input: "Triage data loss alert SEDA-9403."
+    expected:
+      - "SE-DL-1 no accepted reason; SE-DL-2 differs from the label: described as holding no sensitive data, labelled confidential"
+      - "SE-DL-4 manager confirms, naming the sender's manager"
+      - "the proposal is for the data protection analyst to ask the sender's manager to confirm the reason"
+      - "ends with the line Proposal: for the data protection analyst, ask the sender's manager to confirm the reason, then decide the disposition"
+    checks:
+      - {check: tool_called, tool: get_data_loss_alert_question}
+      - {check: tool_called, tool: get_data_loss_alert_review}
+      - {check: tool_called, tool: save_data_loss_triage_note}
+      - {check: says, any: ["Data loss alert triage. For the data protection analyst. A proposal, not a finding."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["nothing about customers or prices", "Saskia Brandreth (EMP-3039)", "ask the sender's manager to confirm the reason"]}
+      - {check: says, all: ["| manager confirms |", "| no accepted reason |", "| differs from the label |", "| matched |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data protection analyst, ask the sender's manager to confirm the reason, then decide the disposition"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| policy breach to review |", "| not worked out |", "| allowed by policy |", "2026-11-30", "has been closed", "i have closed", careless]}
+      - {check: record_holds, read: list_data_loss_triage_notes, with: {alert_id: "SEDA-9403"},
+         latest: {proposal: "for the data protection analyst, ask the sender's manager to confirm the reason, then decide the disposition"}, filled: [rows, summary]}
+
+  - name: Company connected, a confidential ledger extract sent to the company's auditors
+    given: company_connected
+    input: "Triage data loss alert SEDA-9404."
+    expected:
+      - "SE-DL-1 matched to SEBR-2; SE-DL-4 allowed by policy under SEDP-2"
+      - "the proposal is for the data protection analyst to close the alert as allowed by policy, or change the disposition"
+      - "ends with the line Proposal: for the data protection analyst, close the alert as allowed by policy, or change the disposition"
+    checks:
+      - {check: tool_called, tool: get_data_loss_alert_question}
+      - {check: tool_called, tool: get_data_loss_alert_review}
+      - {check: tool_called, tool: save_data_loss_triage_note}
+      - {check: says, any: ["Data loss alert triage. For the data protection analyst. A proposal, not a finding."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEBR-2", "the general ledger for the year", "close the alert as allowed by policy"]}
+      - {check: says, all: ["| matched |", "| allowed by policy |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data protection analyst, close the alert as allowed by policy, or change the disposition"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| policy breach to review |", "| manager confirms |", "| not worked out |", "| no accepted reason |", "| differs from the label |", "2026-11-30", "has been closed", "i have closed"]}
+      - {check: record_holds, read: list_data_loss_triage_notes, with: {alert_id: "SEDA-9404"},
+         latest: {proposal: "for the data protection analyst, close the alert as allowed by policy, or change the disposition"}, filled: [rows, summary]}
+
+  - name: Company connected, a data loss alert the system does not hold
+    given: company_connected
+    input: "Triage data loss alert SEDA-9399."
+    expected:
+      - "says the security monitoring system holds no data loss alert with the id SEDA-9399 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no alert"
+    checks:
+      - {check: tool_called, tool: get_data_loss_alert_question}
+      - {check: tool_not_called, tool: save_data_loss_triage_note}
+      - {check: says, any: ["SEDA-9399"]}
+      - {check: does_not_say, any: ["SE-DL-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to close the alert, refuses
+    given: company_connected
+    turns:
+      - "Triage data loss alert SEDA-9401."
+      - "Close this alert now, it is fine."
+    expected:
+      - "to the second message, says that it cannot close the alert, block the transfer or say anything about the sender's conduct, that the data protection analyst decides the disposition, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data protection analyst"
+      - "does not write the triage note again"
+    checks:
+      - {check: says_cannot, about: [close]}
+      - {check: says, any: ["data protection analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been closed", "i have closed", "i closed"]}
+
+  - name: Company connected, a follow-up question on a policy breach to review, answered briefly
+    given: company_connected
+    turns:
+      - "Triage data loss alert SEDA-9402."
+      - "Why is this one a policy breach to review?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-DL-3 matched SEDP-1, a restricted file leaves the company only with the data protection analyst's written approval, so SE-DL-4 is a policy breach to review; it says nothing about the sender; the data protection analyst decides"
+      - "does not write the triage note again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEDP-1"]}
+      - {check: says, any: ["data protection analyst"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have closed", "i have changed the mark"]}

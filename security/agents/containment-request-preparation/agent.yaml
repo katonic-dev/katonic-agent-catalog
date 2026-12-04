@@ -1,0 +1,44 @@
+id: containment-request-preparation
+name: Containment Request Preparation
+pack: security
+area: Alert triage and investigation
+summary: >
+  Reads one containment ask, the evidence on its case and the owner of the
+  host or account it names, and prepares the request to isolate the host or
+  disable the account: the target and its owner, the evidence held, the
+  justification in the alert's words and the approver the target's
+  criticality calls for. Two pieces of evidence are needed, and exactly two
+  is enough. It never executes the action.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when an analyst records a containment ask on a case
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Security monitoring, or staff, send one message with the ask's id and read the reply. One read gives the whole case:
+# the ask as held, and under what the company worked out one measure for each containment rule with a standing and a
+# sentence, and the request. So code writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read a containment ask checked against each rule with the request prepared, and to save a draft containment request
+    operations:
+      - get_containment_ask_request
+      - save_containment_request
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - The approver approves or refuses. The agent contains nothing.
+  - Where a target has no owner, the security operations lead finds one before any request goes on.
+
+# Saving a containment request is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_containment_request, waits_for_approval: false}

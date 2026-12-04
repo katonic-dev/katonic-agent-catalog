@@ -1,0 +1,55 @@
+# The steps of the Phishing Reporter Reply workflow, for tools/make_workflow_files.py, which writes from them and from
+# security/agents/phishing-reporter-reply/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Phishing Reporter Reply
+connection: mail
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_confirmed_verdict
+  kind: code
+  title: Find the confirmed verdict
+  file: code-step-1-find-the-confirmed-verdict.py.txt
+  does: the one confirmed verdict id the message names
+  runs:
+  - find_verdict
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_verdict(message), end="")
+- id: n_get_confirmed_verdict_replies
+  kind: tool
+  title: Read the confirmed verdict
+  args:
+    verdict_id: $n_find_the_confirmed_verdict.result
+- id: n_build_the_reply_set
+  kind: code
+  title: Build the reply set
+  file: code-step-2-build-the-reply-set.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_confirmed_verdict_replies}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_confirmed_verdict.result"))), end="")
+- id: n_save_reporter_reply_set
+  kind: tool
+  title: Save the draft
+  args:
+    verdict_id: $n_build_the_reply_set.json.verdict_id
+    rows: $n_build_the_reply_set.json.rows
+    proposal: $n_build_the_reply_set.json.proposal
+    summary: $n_build_the_reply_set.json.summary
+    drafted_by: $n_build_the_reply_set.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_confirmed_verdict_replies}}
+    saved = {{n_save_reporter_reply_set}}
+    print(render_reply(case, saved), end="")

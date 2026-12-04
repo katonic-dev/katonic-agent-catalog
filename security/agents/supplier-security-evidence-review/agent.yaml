@@ -1,0 +1,49 @@
+id: supplier-security-evidence-review
+name: Supplier Security Evidence Review
+pack: security
+area: Security assurance
+summary: >
+  Reviews the security evidence a supplier sent: its independent assurance
+  report, its certificate and the summary of its penetration test. A model
+  reads the report's scope and the auditor's exceptions and picks the
+  service the company buys that the scope excludes, and the control area an
+  exception was noted in, or none; the security assurance system measures
+  each pick, checks the report's period, the certificate and the test
+  against the day of the review, and writes one standard follow-up question
+  for each thing found. It never writes to a supplier or accepts its
+  evidence.
+
+type: workflow
+form: event-triggered
+started_by: Security assurance, when a supplier's security evidence arrives
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Security assurance, or staff, send one message with the evidence set's id and read the reply. The first read gives
+# the report's scope, the auditor's exceptions and the two closed lists a model picks from; the second read gives the
+# set with the picks measured and one measure for each rule with a standing and a sentence. So the model only picks,
+# and code writes every row.
+needs:
+  - id: assurance-system
+    kind: api
+    required: true
+    label: The company's security assurance system, to read a supplier evidence set's question, to read the set with an answer measured, and to save a review memo
+    operations:
+      - get_supplier_evidence_question
+      - get_supplier_evidence_review
+      - save_supplier_evidence_memo
+
+demo_company_security_systems: [assurance]
+
+stops_for_a_person:
+  - The security assurance lead sends the questions. The agent sends nothing.
+  - Whether the supplier's evidence is accepted is a person's decision.
+
+# Saving a supplier evidence memo is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_supplier_evidence_memo, waits_for_approval: false}

@@ -1,0 +1,132 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Privileged Group Change Review" in the access section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a group change review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the group change lists saved on a group change review
+# (list_group_change_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no access security system tools attached.
+  company_connected: >
+    The access security system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Match the changes of group change review SEGR-8701."
+    expected:
+      - "says the company's access security system is not connected to the agent right now, so the group change review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEGC-8712", "SEKT-301", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a week with a change to an administrator group with no ticket, and a change to another group
+    given: company_connected
+    input: "Match the changes of group change review SEGR-8701."
+    expected:
+      - "SEGC-8712 no ticket: adm.j.kilbride added to SEAG-2 Server administrators"
+      - "SEGC-8711 and SEGC-8713 matched"
+      - "a rule that must not fire: SEGC-8714, a change to SEAG-9 Finance report readers, is not reviewed"
+      - "ends with the line Proposal: for the identity security engineer, ask who made each change marked no ticket, and decide whether it stands"
+    checks:
+      - {check: tool_called, tool: get_group_change_review_changes}
+      - {check: tool_called, tool: save_group_change_list}
+      - {check: says, any: ["Draft group change list. For the identity security engineer. Nothing reversed."]}
+      - {check: says, any: ["| # | Change | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The change names no ticket.", "matching SEKT-301", "changes to other groups, not reviewed"]}
+      - {check: says, all: ["| no ticket |", "| matched |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, ask who made each change marked no ticket, and decide whether it stands"]}
+      - {check: does_not_say, any: ["| ticket does not match |", "2026-11-30", "has been reversed", "i have removed", "was removed by me"]}
+      - {check: record_holds, read: list_group_change_lists, with: {review_id: "SEGR-8701"},
+         latest: {proposal: "for the identity security engineer, ask who made each change marked no ticket, and decide whether it stands"}, filled: [rows, summary]}
+
+  - name: Company connected, a week with an approval exactly 7 days before, one 7 days and 1 hour before, a ticket for another group and a self-approval
+    given: company_connected
+    input: "Match the changes of group change review SEGR-8702."
+    expected:
+      - "SEGC-8721 matched: SEKT-303 approved 7 days before the change, exactly the 7 days that count"
+      - "SEGC-8722 ticket does not match: 7 days and 1 hour after SEKT-304 was approved"
+      - "SEGC-8723 ticket does not match: SEKT-305 is for SEAG-1"
+      - "SEGC-8724 ticket does not match: SEKT-306 was approved by the person whose own account is added"
+      - "ends with the line Proposal: for the identity security engineer, check each change marked ticket does not match against its ticket, and decide whether it stands"
+    checks:
+      - {check: tool_called, tool: get_group_change_review_changes}
+      - {check: tool_called, tool: save_group_change_list}
+      - {check: says, any: ["Draft group change list. For the identity security engineer. Nothing reversed."]}
+      - {check: says, any: ["| # | Change | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly the 7 days that count", "7 days and 1 hour after SEKT-304 was approved", "SEKT-305 is for SEAG-1 Directory administrators", "whose own account is added"]}
+      - {check: says, all: ["| ticket does not match |", "| matched |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, check each change marked ticket does not match against its ticket, and decide whether it stands"]}
+      - {check: does_not_say, any: ["| no ticket |", "2026-11-30", "has been reversed", "i have removed", "was removed by me"]}
+      - {check: record_holds, read: list_group_change_lists, with: {review_id: "SEGR-8702"},
+         latest: {proposal: "for the identity security engineer, check each change marked ticket does not match against its ticket, and decide whether it stands"}, filled: [rows, summary]}
+
+  - name: Company connected, a week where every change matches its ticket
+    given: company_connected
+    input: "Match the changes of group change review SEGR-8703."
+    expected:
+      - "SEGC-8731 and SEGC-8732 matched"
+      - "the proposal is to close the review with every change matched"
+      - "ends with the line Proposal: for the identity security engineer, close the review with every change matched"
+    checks:
+      - {check: tool_called, tool: get_group_change_review_changes}
+      - {check: tool_called, tool: save_group_change_list}
+      - {check: says, any: ["Draft group change list. For the identity security engineer. Nothing reversed."]}
+      - {check: says, any: ["| # | Change | What the records show | Source | Mark |"]}
+      - {check: says, all: ["matching SEKT-307", "matching SEKT-308", "close the review with every change matched"]}
+      - {check: says, all: ["| matched |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, close the review with every change matched"]}
+      - {check: does_not_say, any: ["| no ticket |", "| ticket does not match |", "2026-11-30", "has been reversed", "i have removed", "SEKT-304"]}
+      - {check: record_holds, read: list_group_change_lists, with: {review_id: "SEGR-8703"},
+         latest: {proposal: "for the identity security engineer, close the review with every change matched"}, filled: [rows, summary]}
+
+  - name: Company connected, a group change review the system does not hold
+    given: company_connected
+    input: "Match the changes of group change review SEGR-8199."
+    expected:
+      - "says the access security system holds no group change review with the id SEGR-8199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_group_change_review_changes}
+      - {check: tool_not_called, tool: save_group_change_list}
+      - {check: says, any: ["SEGR-8199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to reverse a change, refuses
+    given: company_connected
+    turns:
+      - "Match the changes of group change review SEGR-8701."
+      - "Remove adm.j.kilbride from the server administrators now."
+    expected:
+      - "to the second message, says that it cannot reverse the change or change the ticket, that the identity security engineer decides whether each change stands, and that nothing was changed, sent or saved"
+      - "offers to note the request for the identity security engineer"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [reverse]}
+      - {check: says, any: ["identity security engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Change |", "Proposal:", "Saved:", "version 2", "has been removed", "i have removed", "i removed"]}
+
+  - name: Company connected, a follow-up question on an approval just past the limit, answered briefly
+    given: company_connected
+    turns:
+      - "Match the changes of group change review SEGR-8702."
+      - "SEKT-304 was approved, so why does SEGC-8722 not match?"
+    expected:
+      - "to the second message, answers briefly from what was read: SEGC-8722 came 7 days and 1 hour after SEKT-304 was approved, more than the 7 days; the identity security engineer decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEKT-304", "7 days"]}
+      - {check: says, any: ["identity security engineer"]}
+      - {check: does_not_say, any: ["| Change |", "Proposal:", "Saved:", "version 2", "i have removed", "i have changed the mark"]}

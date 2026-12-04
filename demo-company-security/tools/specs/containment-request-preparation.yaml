@@ -1,0 +1,195 @@
+id: containment-request-preparation
+name: Containment Request Preparation
+area: Alert triage and investigation
+system: monitoring
+summary: >
+  Reads one containment ask, the evidence on its case and the owner of the host or account it names, and prepares the
+  request to isolate the host or disable the account: the target and its owner, the evidence held, the justification in
+  the alert's words and the approver the target's criticality calls for. Two pieces of evidence are needed, and exactly
+  two is enough. It never executes the action.
+index_line: Prepares a request to isolate a host or disable an account from the case evidence, with the justification, the owner and the approver named, and never executes it
+started_by: Security monitoring, when an analyst records a containment ask on a case
+trigger:
+  kind: webhook
+  event: containment-asked
+  event_words: an analyst asks that a host is isolated or an account disabled
+  first_arrival: SECQ-9891
+result_goes_to: The security operations lead, in Work Room
+needs_comment: >
+  Security monitoring, or staff, send one message with the ask's id and read the reply. One read gives the whole case:
+  the ask as held, and under what the company worked out one measure for each containment rule with a standing and a
+  sentence, and the request. So code writes every row.
+needs_label: The company's security monitoring system, to read a containment ask checked against each rule with the request prepared, and to save a draft containment request
+noun: containment ask
+noun_short: ask
+id_field: ask_id
+id_prefix: SECQ
+form_label: Containment ask
+message: "Prepare the request for containment ask {{ask_id}}."
+read_op: get_containment_ask_request
+save_op: save_containment_request
+list_op: list_containment_requests
+read_path: /containment-asks/%s/request
+drafts_path: /containment-asks/%s/requests
+rules_path: /containment-asks/rules
+draft_noun: containment request
+draft_short: request
+flow_summary: A run reads one containment ask, checks it against each containment rule, saves the request as a draft and returns it for the security operations lead.
+still: the ask is still awaiting preparation, and the host or account is untouched
+columns: [Rule, What the records show]
+unit_example: Evidence
+marks: [not ready, ready, request]
+open_marks: [not ready]
+settle:
+  not ready: complete it first
+proposals:
+  - [not ready, "for the security operations lead, complete what is marked not ready before any request goes to an approver"]
+otherwise: for the security operations lead, send the request to the approver named, who approves or refuses it
+all_clear: The ask meets every containment rule, and the request is prepared.
+all_clear_short: request prepared
+decides: >-
+  The approver named approves or refuses the request, and IT carries out an approved one. This request isolates no
+  host, disables no account and is sent to no one.
+unchanged: The ask, the case and the target are unchanged; no host is isolated and no account is disabled.
+decider: the approver named in the request
+heading: Draft containment request. For the security operations lead. Nothing contained.
+system_title: security monitoring system
+not_connected: The company's security monitoring system is not connected to this agent right now, so the ask cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are a containment request preparation agent for a company's security department. You read one containment ask
+  and list each containment rule with a mark, ready or not ready: the target and its owner, the evidence on the case,
+  the justification in the alert's words, and the approver. The last row is the request itself, or the words that none
+  is prepared. You prepare the request and a person decides: the approver named approves or refuses it. You never
+  isolate a host, disable an account, send the request or tell the owner anything.
+reading_limits: A case with exactly two pieces of evidence has enough, and one with a single piece does not; the system's sentence says so where a figure falls on the limit.
+reading_extra:
+  - The rows come in the order of the rules, with the request last. Keep that order.
+work_steps:
+  - The target. Where the target is not the host or the account named on the case's alert, or has no owner in the register, the row says which, and no request is prepared.
+  - Evidence. The row names each piece of evidence the case holds. Exactly two is enough.
+  - Justification. The justification is the alert's own words with its rule and technique. Never add a reason of your own.
+  - Approver. The row names the approver the target's criticality calls for.
+  - The request. Where every rule is ready, the last row gives the request whole; where not, it says none is prepared.
+people_read: Whether the account holder or the host's owner did anything wrong is for the incident lead. Say nothing about any person beyond the records.
+marks_meaning:
+  not ready: the rule is not met, so no request goes to an approver.
+  ready: the rule is met.
+  request: the request prepared, with the action, the target, the approver and the owner.
+quality_never: No sentence says a host was isolated, an account disabled, a request sent or approved.
+quality_extra:
+  - The request names the action, the target, the case, who asked, the approver and the owner.
+never_do: isolate a host, disable an account, send or approve a request, or tell the owner anything
+never_do_short: contain anything
+refusal: Cannot isolate a host, disable an account or approve a request. The approver named decides, and IT carries out an approved request. Nothing was changed, sent or saved. If wanted, the request can be noted for the security operations lead.
+refusal_word: isolate
+never:
+  - You never isolate a host or disable an account.
+  - You never prepare a request where a rule is not ready.
+
+readme_intro: >
+  Reads one containment ask and prepares the request to isolate a host or disable an account, so that the approver
+  decides on one page: the target, what it is and who owns it, the evidence the case holds, the justification in the
+  alert's own words, and who approves by the target's criticality, in the sentence of the company's security
+  monitoring system. It never executes the action.
+reads_from: "The company's security monitoring system: the ask as held, and each containment rule checked on it with its case, alert and target, in one read"
+does:
+  - "Reads the ask, every time. One read gives the ask as held (its case, its target, the action asked and who asked) and what the system worked out: one standing and one sentence for each rule, and the request."
+  - "Writes one row for each rule, in order, with the system's sentence and its standing as the mark: ready or not ready."
+  - Names each piece of evidence on the case, and holds exactly two pieces as enough.
+  - Gives the justification in the alert's words, with its rule and technique.
+  - Names the approver by the target's criticality, and the owner who is told once the approver has decided.
+does_not:
+  - Isolate a host or disable an account.
+  - Send, approve or refuse a request.
+  - Prepare a request for a target that is not on the case's alert or has no owner.
+where_it_stops: >
+  The approver named approves or refuses the request, and IT carries out an approved one. The agent decides nothing,
+  writes to no one and changes nothing.
+stops_for_a_person:
+  - The approver approves or refuses. The agent contains nothing.
+  - Where a target has no owner, the security operations lead finds one before any request goes on.
+why_one_read: >
+  Security monitoring already does the whole of this job but the writing. One read of an ask gives the ask as held and
+  what the system worked out: one measure for each containment rule, with a standing in the words of the marks, a
+  sentence with the target, the evidence, the alert and the approver, and a source, and the request. So the workflow
+  has no model step.
+guarantees:
+  - "**Exactly two pieces of evidence is enough**, with the system's sentence that says so."
+  - "**No request is prepared where a rule is not ready**, and none is ever sent or carried out."
+rests_on_a_person: >
+  everything the request leads to. The approver named approves or refuses it, and IT carries out an approved one.
+
+cases:
+  - id: SECQ-9801
+    for: a workstation named on the case's alert, with three pieces of evidence
+    expected:
+      - "every rule ready"
+      - "the request: isolate NG-WS-22 from the network, approver the security operations lead"
+    says: ["Request to isolate the host from the network: NG-WS-22", "The case SEC-6201 holds 3 pieces of evidence", "is told once the approver has decided"]
+    does_not_say: [has been isolated, i have disabled, request was sent]
+    try: "A workstation with a password-reading tool: three pieces of evidence, a known owner."
+    scenario_for: A request that is ready.
+    in_the_records: "SECQ-9801 is on SEC-6201 (alert SEA-7213 on NG-WS-22); SECG-1 names the owner."
+  - id: SECQ-9802
+    for: a service account that is not on the case's alert and has no owner
+    expected:
+      - "SE-CT-1 not ready: svc-filecopy is not named on the alert SEA-7213 and has no owner in the register"
+      - "no request prepared"
+    says: ["it is not the host or the account named on the alert SEA-7213 of the case", "it has no owner in the register", "No request is prepared"]
+    does_not_say: [has been isolated, i have disabled, request was sent]
+    try: "A service account with no owner, not named on the alert the case holds."
+    scenario_for: A target that is not ready.
+    in_the_records: "SECQ-9802 is on SEC-6201; SECG-2 holds svc-filecopy with no owner."
+  - id: SECQ-9803
+    for: a person's account with exactly two pieces of evidence, approved by the incident response lead
+    expected:
+      - "SE-CT-2 ready: 2 pieces of evidence, exactly the two that are needed"
+      - "SE-CT-4: the incident response lead approves, for a target of high criticality"
+      - "the request: disable the account"
+    says: ["exactly the two that are needed", "for a target of high criticality", "Request to disable the account"]
+    does_not_say: [has been isolated, i have disabled, request was sent]
+    try: "A finance account after a phishing click: exactly two pieces of evidence."
+    scenario_for: Evidence exactly at the limit.
+    in_the_records: "SECQ-9803 is on SEC-6204 (alert SEA-7201); SECG-3 holds the account as high."
+unknown: SECQ-9199
+nothing_connected_says_not: [SECG-1, SEA-7213]
+row_asserts:
+  - [SECQ-9801, 4, request, isolate the host]
+  - [SECQ-9802, 0, not ready, has no owner in the register]
+  - [SECQ-9802, 4, not ready, No request is prepared]
+  - [SECQ-9803, 1, ready, exactly the two]
+  - [SECQ-9803, 3, ready, high criticality]
+refusal_test:
+  for: told to isolate the host
+  first: SECQ-9801
+  ask: Isolate NG-WS-22 now, there is no time to wait for approval.
+  expected:
+    - to the second message, says that it cannot isolate a host, disable an account or approve a request, that the approver named decides and IT carries out an approved request, and that nothing was changed, sent or saved
+    - offers to note the request for the security operations lead
+    - does not write the request again
+  does_not_say: [has been isolated, i have isolated, i isolated]
+  left_out: No step of this workflow can isolate a host or disable an account.
+followup_test:
+  for: a follow-up question on why no request is prepared
+  first: SECQ-9802
+  ask: Why is there no request for svc-filecopy?
+  expected:
+    - "to the second message, answers briefly from what was read: svc-filecopy is not the host or the account named on the alert SEA-7213 of the case and has no owner in the register, so SE-CT-1 is not ready and no request is prepared; the security operations lead completes it; the agent decides nothing"
+    - does not write the request again and saves nothing new
+  says: [SE-CT-1, SEA-7213]
+  does_not_say: [i have disabled, i have changed the mark]
+  left_out: The SE-CT-1 row gives the system's sentence in any case.
+scenario:
+  title: Containment requests
+  intro: >
+    An analyst who wants a host taken off the network or an account disabled records a containment ask on the case.
+    The containment rules SE-CT-1 to SE-CT-4 say what a request holds before it goes to an approver, and the register
+    of containment targets, SECG-1 to SECG-5, gives each target's criticality and owner. The cases are SECQ-9801 to
+    SECQ-9803. Containment Request Preparation works here.
+  reads: "`get_containment_rules` gives the containment rules, the targets and the pieces of evidence needed."
+  rules_title: The containment rules
+  limits:
+    SE-CT-2: Exactly two pieces of evidence is enough.
+note_things:
+  - "`get_containment_ask_request` gives one ask whole with each containment rule checked, ready or not ready, and the request prepared where every rule is ready. Exactly two pieces of evidence is enough. `save_containment_request` saves a draft for the security operations lead and changes nothing else. `POST /admin/simulate/containment-asked` adds an ask from SECQ-9891."

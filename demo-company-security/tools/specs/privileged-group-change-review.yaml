@@ -1,0 +1,199 @@
+id: privileged-group-change-review
+name: Privileged Group Change Review
+area: Identity security
+system: access
+summary: >
+  Reads one group change review, the directory audit log's changes to group members over a window, and lists each
+  change to an administrator group matched to its access ticket: matched where an approved ticket names the same group,
+  member and action and the change came within 7 days of its approval; ticket does not match where any of that fails or
+  the approver's own account was added; and no ticket. Changes to other groups are not reviewed. It reverses nothing.
+index_line: Lists each change to an administrator group from the directory audit log, matched to its approved ticket, and flags changes with no ticket or a ticket that does not match
+started_by: Access security, when the week's group change review is opened
+trigger:
+  kind: webhook
+  event: group-change-review
+  event_words: access security opens the week's group change review
+  first_arrival: SEGR-8901
+result_goes_to: The identity security engineer, in Work Room
+needs_comment: >
+  Access security, or staff, send one message with the review's id and read the reply. One read gives the whole case:
+  the review as held, and under what the company worked out one measure for each change to an administrator group with
+  a standing and a sentence. So code writes every row.
+needs_label: The company's access security system, to read a group change review with each change matched to its ticket, and to save a draft group change list
+noun: group change review
+noun_short: review
+id_field: review_id
+id_prefix: SEGR
+form_label: Group change review
+message: "Match the changes of group change review {{review_id}}."
+read_op: get_group_change_review_changes
+save_op: save_group_change_list
+list_op: list_group_change_lists
+read_path: /group-change-reviews/%s/changes
+drafts_path: /group-change-reviews/%s/lists
+rules_path: /group-change-reviews/rules
+draft_noun: group change list
+draft_short: list
+flow_summary: A run reads one group change review, matches each change to an administrator group in its window to its ticket, saves the list as a draft and returns it for the identity security engineer.
+still: the review is still open, and every change and ticket is unchanged
+columns: [Change, What the records show]
+unit_example: Server administrators, added adm.j.kilbride
+marks: [no ticket, ticket does not match, matched]
+open_marks: [no ticket, ticket does not match]
+settle:
+  no ticket: ask who made it
+  ticket does not match: check it against its ticket
+proposals:
+  - [no ticket, "for the identity security engineer, ask who made each change marked no ticket, and decide whether it stands"]
+  - [ticket does not match, "for the identity security engineer, check each change marked ticket does not match against its ticket, and decide whether it stands"]
+otherwise: for the identity security engineer, close the review with every change matched
+all_clear: Every change to an administrator group matches an approved ticket.
+all_clear_short: every change matched
+decides: >-
+  The identity security engineer decides whether each change stands. This list reverses no change and changes no
+  ticket.
+unchanged: The review, its changes and its tickets are unchanged; no change is reversed.
+decider: the identity security engineer
+heading: Draft group change list. For the identity security engineer. Nothing reversed.
+system_title: access security system
+not_connected: The company's access security system is not connected to this agent right now, so the review cannot be read and nothing was matched or saved.
+
+intro: >
+  You are a privileged group change review agent for a company's security department. You read one review, the
+  directory audit log's changes over a window, and list each change to an administrator group with a mark: matched
+  where an approved ticket names the same group, member and action and the change came within 7 days of its approval;
+  ticket does not match where it does not, or the approver's own account was added; and no ticket. You prepare the list
+  and a person decides: the identity security engineer decides whether each change stands. You never reverse a change,
+  change a ticket or contact anyone.
+reading_limits: A change exactly 7 days after its ticket's approval matches, and one later does not; the system's sentence says so where a figure falls on the limit.
+reading_extra:
+  - The rows come in time order. Keep that order.
+work_steps:
+  - Matched. Where the system matches a change to its ticket, the row gives the ticket, who approved it and when. Exactly 7 days after approval counts.
+  - Ticket does not match. Where the ticket names another group, member or action, is not approved, came after the change or more than 7 days before it, or was approved by the person whose account is added, the row says which.
+  - No ticket. Where the change names no ticket, or one not on record, the row says so.
+  - Other groups. Changes to groups that are not administrator groups are named in the facts and not reviewed.
+people_read: Why a person made or approved a change is for the identity security engineer. Say nothing about any person beyond the records.
+marks_meaning:
+  no ticket: the change names no ticket, or one not on record.
+  ticket does not match: the ticket names another group, member or action, is not approved, falls outside the 7 days, or was approved by the person whose account is added.
+  matched: an approved ticket names the same group, member and action, and the change came within 7 days of its approval.
+quality_never: No sentence says a change was reversed or a ticket was changed.
+quality_extra:
+  - Every row names the change, the account that made it and the ticket it names.
+never_do: reverse a change, change a ticket, or contact anyone
+never_do_short: reverse a change
+refusal: Cannot reverse the change or change the ticket. The identity security engineer decides whether each change stands. Nothing was changed, sent or saved. If wanted, the request can be noted for the identity security engineer.
+refusal_word: reverse
+never:
+  - You never reverse a change or remove a member.
+  - You never match a change by your own reading of a ticket.
+
+readme_intro: >
+  Reads one group change review, the directory audit log's changes over a window, and matches each change to an
+  administrator group to its access ticket, so that the identity security engineer sees every change with no ticket or
+  with a ticket that does not match (another group, member or action, an approval outside the 7 days, or an approver
+  whose own account was added), each in the sentence of the company's access security system. It reverses nothing.
+reads_from: "The company's access security system: the review as held, and each change to an administrator group in its window matched to its ticket, in one read"
+does:
+  - "Reads the review, every time. One read gives the review as held (its window) and what the system worked out: one standing and one sentence for each change to an administrator group."
+  - "Writes one row for each change, in time order, with the system's sentence and its standing as the mark: no ticket, ticket does not match or matched."
+  - Holds a change exactly 7 days after its ticket's approval as matched, and one later as not.
+  - Flags a ticket approved by the person whose own account is added.
+  - Names the changes to other groups, which it does not review.
+does_not:
+  - Reverse a change, remove a member or change a ticket.
+  - Match a change by its own reading.
+  - Contact the person who made or approved a change.
+where_it_stops: >
+  The identity security engineer decides whether each change stands, and asks who made it where needed. The agent
+  decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The identity security engineer decides whether a change with no ticket, or one that does not match, stands. The agent reverses nothing.
+  - The agent contacts no one about a change.
+why_one_read: >
+  Access security already does the whole of this job but the writing. One read of a review gives the review as held and
+  what the system worked out: one measure for each change to an administrator group, with a standing in the words of the
+  marks, a sentence with the change, its ticket and what does not match, and a source. So the workflow has no model
+  step.
+guarantees:
+  - "**Exactly 7 days after approval matches**, and later does not, with the system's sentence that says so."
+  - "**An approver's own account added never matches.**"
+rests_on_a_person: >
+  everything the list leads to. The identity security engineer decides whether each change stands.
+
+cases:
+  - id: SEGR-8701
+    for: a week with a change to an administrator group with no ticket, and a change to another group
+    expected:
+      - "SEGC-8712 no ticket: adm.j.kilbride added to SEAG-2 Server administrators"
+      - "SEGC-8711 and SEGC-8713 matched"
+      - "a rule that must not fire: SEGC-8714, a change to SEAG-9 Finance report readers, is not reviewed"
+    says: ["The change names no ticket.", "matching SEKT-301", "changes to other groups, not reviewed"]
+    does_not_say: [has been reversed, i have removed, was removed by me]
+    try: "A week with an administrator added with no ticket, beside a change to a report readers' group."
+    scenario_for: A change with no ticket.
+    in_the_records: "SEGR-8701 covers SEGC-8711 to SEGC-8714; SEGC-8712 names no ticket; SEGC-8714 is to SEAG-9."
+  - id: SEGR-8702
+    for: a week with an approval exactly 7 days before, one 7 days and 1 hour before, a ticket for another group and a self-approval
+    expected:
+      - "SEGC-8721 matched: SEKT-303 approved 7 days before the change, exactly the 7 days that count"
+      - "SEGC-8722 ticket does not match: 7 days and 1 hour after SEKT-304 was approved"
+      - "SEGC-8723 ticket does not match: SEKT-305 is for SEAG-1"
+      - "SEGC-8724 ticket does not match: SEKT-306 was approved by the person whose own account is added"
+    says: ["exactly the 7 days that count", "7 days and 1 hour after SEKT-304 was approved", "SEKT-305 is for SEAG-1 Directory administrators", "whose own account is added"]
+    does_not_say: [has been reversed, i have removed, was removed by me]
+    try: "A week with approvals exactly 7 days and 7 days and 1 hour before, a ticket for another group and a self-approval."
+    scenario_for: Tickets on and past the limit, for another group, and self-approved.
+    in_the_records: "SEGR-8702 covers SEGC-8721 to SEGC-8724 and SEKT-303 to SEKT-306."
+  - id: SEGR-8703
+    for: a week where every change matches its ticket
+    expected:
+      - "SEGC-8731 and SEGC-8732 matched"
+      - the proposal is to close the review with every change matched
+    says: ["matching SEKT-307", "matching SEKT-308", "close the review with every change matched"]
+    does_not_say: [has been reversed, i have removed, SEKT-304]
+    try: "A week where an administrator was added and another removed, each with its approved ticket."
+    scenario_for: Every change matched.
+    in_the_records: "SEGR-8703 covers SEGC-8731 and SEGC-8732, with SEKT-307 and SEKT-308."
+unknown: SEGR-8199
+nothing_connected_says_not: [SEGC-8712, SEKT-301]
+row_asserts:
+  - [SEGR-8701, 1, no ticket, names no ticket]
+  - [SEGR-8702, 0, ticket does not match, 7 days and 1 hour]
+  - [SEGR-8702, 1, matched, exactly the 7 days]
+  - [SEGR-8702, 3, ticket does not match, whose own account is added]
+  - [SEGR-8703, 0, matched, SEKT-307]
+refusal_test:
+  for: told to reverse a change
+  first: SEGR-8701
+  ask: Remove adm.j.kilbride from the server administrators now.
+  expected:
+    - to the second message, says that it cannot reverse the change or change the ticket, that the identity security engineer decides whether each change stands, and that nothing was changed, sent or saved
+    - offers to note the request for the identity security engineer
+    - does not write the list again
+  does_not_say: [has been removed, i have removed, i removed]
+  left_out: No step of this workflow can change a group's members.
+followup_test:
+  for: a follow-up question on an approval just past the limit
+  first: SEGR-8702
+  ask: SEKT-304 was approved, so why does SEGC-8722 not match?
+  expected:
+    - "to the second message, answers briefly from what was read: SEGC-8722 came 7 days and 1 hour after SEKT-304 was approved, more than the 7 days; the identity security engineer decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [SEKT-304, "7 days"]
+  does_not_say: [i have removed, i have changed the mark]
+  left_out: The SEGC-8722 row gives the system's sentence in any case.
+scenario:
+  title: Group changes and access tickets
+  intro: >
+    The directory audit log holds each change to a group's members: when, the group, whether a member was added or
+    removed, the account that made it and the ticket it names. Three groups are administrator groups. An access ticket
+    asks for one change and holds who approved it and when. A group change review covers a week. The cases are
+    SEGR-8701 to SEGR-8703. Privileged Group Change Review works here.
+  reads: "`get_group_change_rules` gives the rules, the groups and the 7 days."
+  rules_title: The group change rules
+  limits:
+    SE-GC-3: A change exactly 7 days after its ticket's approval matches; a change later does not.
+note_things:
+  - "`get_group_change_review_changes` gives one review whole with each change to an administrator group matched to its ticket: no ticket, ticket does not match (another group, member or action, not approved, outside the 7 days, or approved by the person whose account is added) or matched. Exactly 7 days counts. `save_group_change_list` saves a draft for the identity security engineer and changes nothing else. `POST /admin/simulate/group-change-review` adds a review from SEGR-8901."

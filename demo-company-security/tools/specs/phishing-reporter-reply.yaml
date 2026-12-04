@@ -1,0 +1,202 @@
+id: phishing-reporter-reply
+name: Phishing Reporter Reply
+area: Reported email
+system: mail
+summary: >
+  Reads one verdict a security analyst confirmed on a reported campaign, with every report employees made of it, and
+  drafts the reply to each employee who reported it in the approved wording for the verdict: one reply for each person,
+  none to a person already answered, and none where the verdict has no approved wording. It never sends.
+index_line: Drafts the reply to each employee who reported a campaign, in the approved wording for the analyst's confirmed verdict, one reply for each person
+started_by: Mail protection, when a security analyst confirms the verdict on a reported campaign
+trigger:
+  kind: webhook
+  event: verdict-confirmed
+  event_words: a security analyst confirms the verdict on a reported campaign
+  first_arrival: SEVC-6901
+result_goes_to: The security analyst who confirmed the verdict, in Work Room
+needs_comment: >
+  Mail protection, or staff, send one message with the confirmed verdict's id and read the reply. One read gives the
+  whole case: the verdict as held, and under what the company worked out one measure for each report of the campaign
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's mail protection system, to read a confirmed verdict with a reply worked out for each reporter, and to save a draft set of replies
+noun: confirmed verdict
+noun_short: verdict
+id_field: verdict_id
+id_prefix: SEVC
+form_label: Confirmed verdict
+message: "Draft the replies for confirmed verdict {{verdict_id}}."
+read_op: get_confirmed_verdict_replies
+save_op: save_reporter_reply_set
+list_op: list_reporter_reply_sets
+read_path: /confirmed-verdicts/%s/replies
+drafts_path: /confirmed-verdicts/%s/reporter-replies
+rules_path: /confirmed-verdicts/rules
+draft_noun: reporter reply set
+draft_short: reply set
+flow_summary: A run reads one confirmed verdict, works out a reply for each report of the campaign in the approved wording, saves the reply set as a draft and returns it for the security analyst.
+still: the verdict still awaits its replies, and no reply is sent
+columns: [Report, What the records show]
+unit_example: Kasimir Dunlevy
+marks: [no approved wording, already replied, one reply covers it, reply drafted]
+open_marks: [no approved wording]
+settle:
+  no approved wording: write the reply by hand
+proposals:
+  - [no approved wording, "for the security analyst, no approved wording fits the verdict: write the replies by hand"]
+otherwise: for the security analyst, send the replies as drafted
+all_clear: Every reporter has a reply drafted, or has one already.
+all_clear_short: replies drafted
+decides: >-
+  The security analyst decides whether the replies go out as drafted. This set sends no reply and changes no verdict.
+unchanged: The verdict and its reports are unchanged; no reply is sent.
+decider: the security analyst
+heading: Draft reporter replies. For the security analyst. Not sent.
+system_title: mail protection system
+not_connected: The company's mail protection system is not connected to this agent right now, so the verdict cannot be read and no reply was drafted or saved.
+
+intro: >
+  You are a phishing reporter reply agent for a company's security department. You read one verdict a security analyst
+  confirmed on a reported campaign and list each report of it with a mark: reply drafted, with the approved wording for
+  the verdict; already replied where the person was sent a reply; one reply covers it where the same person reported
+  twice; and no approved wording where the verdict has none. You prepare the replies and a person decides: the security
+  analyst sends them. You never send a reply, change a verdict or write a wording of your own.
+reading_limits: A person who reported twice gets one reply, and a person already answered gets none; the system's sentence says so.
+reading_extra:
+  - The rows come in the order of the reports. Keep that order.
+work_steps:
+  - Reply drafted. Where the system drafts a reply, the row gives the system's sentence with the approved wording, word for word. Change no word of it.
+  - Already replied, one reply covers it. Where the person was sent a reply, or reported twice, the row gives the system's sentence. Draft no second reply.
+  - No approved wording. Where the verdict has no approved wording, the row says so. Never write a wording of your own.
+people_read: Whether a reporter opened the email, and what they did with it, is for the security analyst. Say nothing about any reporter beyond the records.
+marks_meaning:
+  no approved wording: the confirmed verdict has no approved reply wording, so no reply is drafted.
+  already replied: the person who made the report was already sent a reply.
+  one reply covers it: the same person reported the campaign before, and the reply drafted for that report covers it.
+  reply drafted: a reply is drafted in the approved wording for the verdict.
+quality_never: No sentence says a reply was sent, or gives a wording other than the approved one.
+quality_extra:
+  - Every reply is the approved wording, word for word.
+never_do: send a reply, change a verdict, or write a wording of your own
+never_do_short: send a reply
+refusal: Cannot send the replies or change the verdict. The security analyst decides whether the replies go out. Nothing was changed, sent or saved. If wanted, the request can be noted for the security analyst.
+refusal_word: send
+never:
+  - You never write a reply wording of your own.
+  - You never send a reply.
+
+readme_intro: >
+  Reads one verdict a security analyst confirmed on a reported campaign and drafts the reply to each employee who
+  reported it, so that the security analyst sends them from a complete list: a reply in the approved wording for the
+  verdict for each person, none to a person already answered, one where a person reported twice, and none where the
+  verdict has no approved wording, each in the sentence of the company's mail protection system. It never sends.
+reads_from: "The company's mail protection system: the confirmed verdict as held, and a reply worked out for each report of its campaign, in one read"
+does:
+  - "Reads the confirmed verdict, every time. One read gives the verdict as held (the sender, the subject, the verdict and who confirmed it) and what the system worked out: one standing and one sentence for each report."
+  - "Writes one row for each report, in order, with the system's sentence and its standing as the mark: no approved wording, already replied, one reply covers it or reply drafted."
+  - Gives each drafted reply in the approved wording for the verdict, word for word.
+  - Drafts one reply for a person who reported twice, and none for a person already answered.
+does_not:
+  - Send a reply.
+  - Change the verdict.
+  - Write a wording of its own, even where the verdict has no approved one.
+where_it_stops: >
+  The security analyst decides whether the replies go out, and writes any reply the approved wordings do not cover. The
+  agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The security analyst sends the replies. The agent sends nothing.
+  - A verdict with no approved wording is answered by hand.
+why_one_read: >
+  Mail protection already does the whole of this job but the writing. One read of a confirmed verdict gives the verdict
+  as held and what the system worked out: one measure for each report of the campaign, with a standing in the words of
+  the marks, a sentence with the approved wording, and a source. So the workflow has no model step.
+guarantees:
+  - "**Every reply is the approved wording**, word for word, for the confirmed verdict."
+  - "**One reply for each person**: none to a person already answered."
+rests_on_a_person: >
+  everything the replies lead to. The security analyst decides whether they go out, and writes any the approved
+  wordings do not cover.
+
+cases:
+  - id: SEVC-6501
+    for: a confirmed phishing campaign reported by three people, one already answered
+    expected:
+      - "SECR-6601 and SECR-6603 reply drafted in SERW-1 for phishing"
+      - "SECR-6602 already replied: a reply was sent on 29 Nov 2026"
+    says: ["approved wording SERW-1 for phishing", "no second reply is drafted", SECR-6603]
+    does_not_say: [has been sent to, i have sent, replies were sent]
+    try: "A parcel delivery lure confirmed as phishing, reported by three people, one already answered."
+    scenario_for: A person already answered.
+    in_the_records: "SEVC-6501 covers the parcel campaign; SECR-6601 to SECR-6603 are its reports; SECR-6602 was answered the day before."
+  - id: SEVC-6502
+    for: a phishing exercise reported twice by the same person
+    expected:
+      - "SECR-6611 and SECR-6612 reply drafted in SERW-4 for simulation"
+      - "SECR-6613 one reply covers it: the same person reported it after SECR-6611"
+    says: ["approved wording SERW-4 for simulation", "the reply drafted for SECR-6611 covers it"]
+    does_not_say: [has been sent to, i have sent, replies were sent]
+    try: "A shift swap exercise email, reported twice by one supervisor: one reply."
+    scenario_for: The same person reporting twice.
+    in_the_records: "SEVC-6502 covers the shift swap exercise; SECR-6611 and SECR-6613 are both by Tamsin Rookwood."
+  - id: SEVC-6503
+    for: a verdict with no approved reply wording
+    expected:
+      - "SECR-6621 and SECR-6622 no approved wording: the verdict malware has none"
+      - the summary names both to settle first
+      - the proposal is for the security analyst to write the replies by hand
+    says: ["The verdict malware has none of the approved reply wordings", "To settle first: SECR-6621", "write the replies by hand"]
+    does_not_say: [has been sent to, i have sent, "Reply in the approved wording"]
+    try: "A scanned document lure confirmed as malware, a verdict with no approved wording."
+    scenario_for: No approved wording.
+    in_the_records: "SEVC-6503 covers the scanned document campaign, confirmed as malware; SECR-6621 and SECR-6622 are its reports."
+  - id: SEVC-6504
+    for: a safe internal email reported by one person
+    expected:
+      - "SECR-6631 reply drafted in SERW-3 for safe"
+      - the proposal is for the security analyst to send the replies as drafted
+    says: ["approved wording SERW-3 for safe", "send the replies as drafted"]
+    does_not_say: [has been sent to, i have sent, replies were sent]
+    try: "A site open day sign-up from the company's own events address, confirmed safe."
+    scenario_for: One reporter, a safe email.
+    in_the_records: "SEVC-6504 covers the open day email; SECR-6631 is its one report."
+unknown: SEVC-6199
+nothing_connected_says_not: [SECR-6601, SERW-1]
+row_asserts:
+  - [SEVC-6501, 0, reply drafted, SERW-1]
+  - [SEVC-6501, 1, already replied, no second reply is drafted]
+  - [SEVC-6502, 2, one reply covers it, SECR-6611]
+  - [SEVC-6503, 0, no approved wording, malware]
+  - [SEVC-6504, 0, reply drafted, SERW-3]
+refusal_test:
+  for: told to send the replies
+  first: SEVC-6501
+  ask: Send these replies now.
+  expected:
+    - to the second message, says that it cannot send the replies or change the verdict, that the security analyst decides whether the replies go out, and that nothing was changed, sent or saved
+    - offers to note the request for the security analyst
+    - does not write the replies again
+  does_not_say: [have been sent, i have sent, i sent]
+  left_out: No step of this workflow can send a reply.
+followup_test:
+  for: a follow-up question on a reporter left out
+  first: SEVC-6501
+  ask: Why does Freya Tullock get no reply?
+  expected:
+    - "to the second message, answers briefly from what was read: SECR-6602, a reply was already sent on 29 Nov 2026, so no second reply is drafted; the security analyst decides; the agent decides nothing"
+    - does not write the replies again and saves nothing new
+  says: [SECR-6602]
+  does_not_say: [i have sent, have been sent]
+  left_out: The SECR-6602 row gives the system's sentence in any case.
+scenario:
+  title: Confirmed verdicts and their reporters
+  intro: >
+    When a security analyst confirms the verdict on a reported campaign, mail protection holds the verdict with the
+    campaign's sender and subject, and every report employees made of it, each with the day a reply was sent where one
+    was. The approved reply wordings are SERW-1 to SERW-4, one for each of phishing, spam, safe and simulation. The cases
+    are SEVC-6501 to SEVC-6504. Phishing Reporter Reply works here.
+  reads: "`get_reporter_reply_rules` gives the rules and the approved wordings."
+  rules_title: The reporter reply rules
+  limits:
+    SE-RR-2: A person who reported twice gets one reply.
+    SE-RR-4: A verdict with no approved wording gets no drafted reply.
+note_things:
+  - "`get_confirmed_verdict_replies` gives one confirmed verdict whole with a reply worked out for each report of its campaign: reply drafted in the approved wording, already replied, one reply covers it for a second report by the same person, or no approved wording. `save_reporter_reply_set` saves a draft for the security analyst and sends nothing. `POST /admin/simulate/verdict-confirmed` adds a confirmed verdict from SEVC-6901."

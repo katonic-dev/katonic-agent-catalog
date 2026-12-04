@@ -1,0 +1,44 @@
+id: sensitive-file-exposure-report
+name: Sensitive File Exposure Report
+pack: security
+area: Data loss
+summary: >
+  Reads one data scan of a file store with the label and the sharing
+  settings of each file, and lists the sensitive files that are exposed: by
+  a public link, to an outside domain that is not an approved partner, or to
+  everyone in the company, each with the sharing change and the label
+  proposed to its owner. A file with 10 personal records or more is labelled
+  restricted, and exactly 10 counts. It changes nothing.
+
+type: workflow
+form: event-triggered
+started_by: Access security, when a data scan of a file store is in
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Access security, or staff, send one message with the scan's id and read the reply. One read gives the whole case:
+# the scan as held, and under what the company worked out one measure for each file with a standing and a sentence. So
+# code writes every row.
+needs:
+  - id: access-system
+    kind: api
+    required: true
+    label: The company's access security system, to read a file scan with each file measured, and to save a draft file exposure report
+    operations:
+      - get_file_scan_files
+      - save_file_exposure_report
+
+demo_company_security_systems: [access]
+
+stops_for_a_person:
+  - Each change is made by the file's owner. The agent changes nothing.
+  - A file with no owner goes to the owner of its file store.
+
+# Saving a file exposure report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_file_exposure_report, waits_for_approval: false}

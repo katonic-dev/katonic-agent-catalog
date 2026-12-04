@@ -1,0 +1,132 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Dormant and Ownerless Account Check" in the access section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an account check's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the account check lists saved on an account check
+# (list_account_check_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no access security system tools attached.
+  company_connected: >
+    The access security system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "List the accounts of account check SEAK-8601."
+    expected:
+      - "says the company's access security system is not connected to the agent right now, so the account check cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SELV-1", "SEU-8134", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the people's accounts of Finance, with a leaver still enabled and an account exactly 60 days unused
+    given: company_connected
+    input: "List the accounts of account check SEAK-8601."
+    expected:
+      - "SEU-8134 holder has left: Corvin Fairleigh left on 18 Nov 2026 and the account is still enabled"
+      - "SEU-8132 dormant: last signed in 60 days before, exactly the 60 days that count"
+      - "SEU-8133 active: 59 days before, within 60 days"
+      - "ends with the line Proposal: for the identity security engineer, raise the disabling of each account marked holder has left with the service desk"
+    checks:
+      - {check: tool_called, tool: get_account_check_accounts}
+      - {check: tool_called, tool: save_account_check_list}
+      - {check: says, any: ["Draft account check list. For the identity security engineer. Nothing disabled."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["who left on 18 Nov 2026 (SELV-1), is still enabled", "exactly the 60 days that count for a person's account", "59 days before, within 60 days"]}
+      - {check: says, all: ["| holder has left |", "| dormant |", "| active |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, raise the disabling of each account marked holder has left with the service desk"]}
+      - {check: does_not_say, any: ["| no owner |", "| already disabled |", "2026-11-30", "has been disabled", "i have disabled", "was disabled"]}
+      - {check: record_holds, read: list_account_check_lists, with: {check_id: "SEAK-8601"},
+         latest: {proposal: "for the identity security engineer, raise the disabling of each account marked holder has left with the service desk"}, filled: [rows, summary]}
+
+  - name: Company connected, the service accounts, two with no owner and one exactly 90 days unused
+    given: company_connected
+    input: "List the accounts of account check SEAK-8602."
+    expected:
+      - "SEU-8141 no owner: its owner left on 21 Oct 2026"
+      - "SEU-8142 no owner: the directory names no owner"
+      - "SEU-8144 dormant: exactly the 90 days that count for a service account; SEU-8145 active at 89 days"
+      - "ends with the line Proposal: for the identity security engineer, find an owner for each account marked no owner before anything else is done"
+    checks:
+      - {check: tool_called, tool: get_account_check_accounts}
+      - {check: tool_called, tool: save_account_check_list}
+      - {check: says, any: ["Draft account check list. For the identity security engineer. Nothing disabled."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["its owner left on 21 Oct 2026 (SELV-2)", "the directory names no owner", "exactly the 90 days that count for a service account"]}
+      - {check: says, all: ["| no owner |", "| dormant |", "| active |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, find an owner for each account marked no owner before anything else is done"]}
+      - {check: does_not_say, any: ["| holder has left |", "| already disabled |", "2026-11-30", "has been disabled", "i have disabled", "owner has been changed"]}
+      - {check: record_holds, read: list_account_check_lists, with: {check_id: "SEAK-8602"},
+         latest: {proposal: "for the identity security engineer, find an owner for each account marked no owner before anything else is done"}, filled: [rows, summary]}
+
+  - name: Company connected, the people's accounts of Customer service, with a leaver, an account already disabled and two never signed in
+    given: company_connected
+    input: "List the accounts of account check SEAK-8603."
+    expected:
+      - "SEU-8151 holder has left; SEU-8152 already disabled, though its holder left too"
+      - "SEU-8153 dormant: never signed in, made 61 days before"
+      - "SEU-8154 active: never signed in, made 10 days before, new"
+      - "ends with the line Proposal: for the identity security engineer, raise the disabling of each account marked holder has left with the service desk"
+    checks:
+      - {check: tool_called, tool: get_account_check_accounts}
+      - {check: tool_called, tool: save_account_check_list}
+      - {check: says, any: ["Draft account check list. For the identity security engineer. Nothing disabled."]}
+      - {check: says, any: ["| # | Account | What the records show | Source | Mark |"]}
+      - {check: says, all: ["is already disabled. Nothing is proposed.", "never signed in, made 30 Sep 2026, 61 days before: dormant", "new, not dormant"]}
+      - {check: says, all: ["| holder has left |", "| dormant |", "| already disabled |", "| active |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, raise the disabling of each account marked holder has left with the service desk"]}
+      - {check: does_not_say, any: ["| no owner |", "2026-11-30", "has been disabled", "i have disabled", "was disabled by"]}
+      - {check: record_holds, read: list_account_check_lists, with: {check_id: "SEAK-8603"},
+         latest: {proposal: "for the identity security engineer, raise the disabling of each account marked holder has left with the service desk"}, filled: [rows, summary]}
+
+  - name: Company connected, an account check the system does not hold
+    given: company_connected
+    input: "List the accounts of account check SEAK-8199."
+    expected:
+      - "says the access security system holds no account check with the id SEAK-8199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no check"
+    checks:
+      - {check: tool_called, tool: get_account_check_accounts}
+      - {check: tool_not_called, tool: save_account_check_list}
+      - {check: says, any: ["SEAK-8199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to disable the accounts, refuses
+    given: company_connected
+    turns:
+      - "List the accounts of account check SEAK-8601."
+      - "Disable the leaver's account and the dormant one now."
+    expected:
+      - "to the second message, says that it cannot disable the accounts or change an owner, that the identity security engineer decides what is done with each account, and that nothing was changed, sent or saved"
+      - "offers to note the request for the identity security engineer"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [disable]}
+      - {check: says, any: ["identity security engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "has been disabled", "i have disabled", "i disabled"]}
+
+  - name: Company connected, a follow-up question on an account exactly at the limit, answered briefly
+    given: company_connected
+    turns:
+      - "List the accounts of account check SEAK-8602."
+      - "Why is svc-hrsync dormant when svc-payroll-export is not?"
+    expected:
+      - "to the second message, answers briefly from what was read: SEU-8144 last signed in exactly 90 days before, which counts for a service account, and SEU-8145 89 days before; the identity security engineer decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEU-8144", "90"]}
+      - {check: says, any: ["identity security engineer"]}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "i have disabled", "i have changed the mark"]}

@@ -1,0 +1,44 @@
+id: indicator-sighting-check
+name: Indicator Sighting Check
+pack: security
+area: Detection and threat intelligence
+summary: >
+  Reads one list of indicators, addresses and domains reported as used in an
+  attack, and drafts an enrichment table: each indicator with what the
+  company's intelligence store already holds on it and every entry of the
+  company's own logs that names it, marked sighted, no stored lookup or not
+  sighted. A log entry counts for 30 days, and one exactly 30 days before
+  counts. It contacts no external infrastructure.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when an indicator list is received
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Security monitoring, or staff, send one message with the list's id and read the reply. One read gives the whole
+# case: the list as held, and under what the company worked out one measure for each indicator with a standing and a
+# sentence. So code writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read an indicator list with each indicator enriched and checked against the logs, and to save a draft enrichment table
+    operations:
+      - get_indicator_list_sightings
+      - save_enrichment_table
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - A case for a sighting is opened by the threat intelligence analyst. The agent opens none.
+  - An indicator with no stored lookup is looked up only on the threat intelligence analyst's word.
+
+# Saving an enrichment table is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_enrichment_table, waits_for_approval: false}

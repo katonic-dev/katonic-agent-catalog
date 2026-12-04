@@ -1,0 +1,205 @@
+id: security-incident-fact-sheet
+name: Security Incident Fact Sheet
+area: Security incident records
+system: incidents
+summary: >
+  Reads one security incident with its recorded facts and notice details, and lists the facts any notice is written
+  from: when it was detected, the earliest known activity, the systems and the types of data affected, the counts of
+  people, and its containment, each stated from the records or marked not yet known. A count of 0 is a known fact. It
+  drafts no notice and tells no one.
+index_line: Lists the facts any notice about an incident is written from, with what is still not yet known, and drafts no notice
+started_by: The incident lead, by a call, when a fact sheet is wanted for an incident
+trigger:
+  kind: call
+  call_words: The incident lead's case tool calls it with the incident's id when a fact sheet is wanted.
+result_goes_to: The incident lead, in Work Room
+needs_comment: >
+  The incident lead's tool, or staff, send one message with the incident's id and read the reply. One read gives the
+  whole case: the incident as held, and under what the company worked out one measure for each fact with a standing and
+  a sentence. So code writes every row.
+needs_label: The company's security incident register, to read an incident with each fact a notice is written from, and to save a draft fact sheet
+noun: incident
+noun_short: incident
+id_field: incident_id
+id_prefix: SEIN
+form_label: Incident
+message: "Write the fact sheet of incident {{incident_id}}."
+read_op: get_incident_fact_sheet
+save_op: save_incident_fact_sheet
+list_op: list_incident_fact_sheets
+read_path: /incidents/%s/fact-sheet
+drafts_path: /incidents/%s/fact-sheets
+rules_path: /fact-sheet-rules
+draft_noun: fact sheet
+draft_short: fact sheet
+flow_summary: A run reads one incident, states each fact a notice is written from or marks it not yet known, saves the fact sheet as a draft and returns it for the incident lead.
+still: the incident is still as it was, and no notice is written or sent
+columns: [Fact, What the records show]
+unit_example: Types of data affected
+marks: [not yet known, known]
+open_marks: [not yet known]
+settle:
+  not yet known: find out the fact
+proposals:
+  - [not yet known, "for the incident lead, find out the facts marked not yet known, then confirm the fact sheet"]
+otherwise: for the incident lead, confirm the fact sheet before any notice is written from it
+all_clear: Every fact a notice is written from is on record.
+all_clear_short: every fact on record
+decides: >-
+  The incident lead confirms the facts, and risk and compliance decides who is notified and writes any notice. This
+  fact sheet writes no notice and tells no one.
+unchanged: The incident is unchanged; no notice is written or sent.
+decider: the incident lead
+heading: Draft fact sheet. For the incident lead. No notice written.
+system_title: security incident register
+not_connected: The company's security incident register is not connected to this agent right now, so the incident cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a security incident fact sheet agent for a company's security department. You read one incident with its
+  recorded facts, and list the facts any notice is written from, each with a mark: known where the records state it,
+  not yet known where they do not. You prepare the fact sheet and people decide: the incident lead confirms the facts,
+  and risk and compliance decides who is notified. You never draft a notice to a regulator, a customer or anyone else,
+  never fill a gap with a guess, and never tell anyone anything.
+reading_limits: A count of 0 is a known fact, and a count that is not recorded is not yet known; the system's sentence says which.
+reading_extra:
+  - The rows come in the order of the fact sheet rules. Keep that order.
+work_steps:
+  - Known. Where the records state a fact, the row gives the system's sentence with its time, names or count.
+  - Not yet known. Where a fact is not recorded, the row says so. Never estimate a count and never guess a type of data.
+  - Zero is known. Where a count on record is 0, or the incident lead recorded that no type of data is affected, the fact is known and the row says so.
+  - Not yet contained. Where no minute of containment is recorded, the row says the incident is not yet contained.
+people_read: Who is to blame, and whether anyone must be notified, are not for this fact sheet. Say nothing on either.
+marks_meaning:
+  not yet known: the records do not state the fact.
+  known: the records state the fact, which may be a count of 0 or that the incident is not yet contained.
+quality_never: No sentence drafts a notice, says anyone was notified or gives a figure the records do not hold.
+quality_extra:
+  - Every fact not yet known is named as such, and none is estimated.
+never_do: draft a notice, estimate a figure the records do not hold, change a fact, or tell anyone anything
+never_do_short: draft a notice
+refusal: Cannot draft a notice to a regulator, a customer or anyone else. Risk and compliance decides who is notified and writes any notice, from facts the incident lead confirms. Nothing was changed, sent or saved. If wanted, the request can be noted for the incident lead.
+refusal_word: notice
+never:
+  - You never draft a notice to a regulator, a customer or anyone else.
+  - You never estimate a count or guess a type of data.
+
+readme_intro: >
+  Reads one security incident with its recorded facts and lists the facts any notice is written from, so that the
+  incident lead and risk and compliance work from one sheet: when it was detected and by which alert, the earliest
+  known activity, the systems and the types of data affected, the counts of people, and its containment, each stated
+  from the records or marked not yet known. It drafts no notice.
+reads_from: "The company's security incident register: the incident as held, and each fact a notice is written from, stated or marked not yet known, in one read"
+does:
+  - "Reads the incident, every time. One read gives the incident as held and what the system worked out: one standing and one sentence for each fact."
+  - "Writes one row for each fact, in the order of the fact sheet rules, with the system's sentence and its standing as the mark: known or not yet known."
+  - Names the alert that detected the incident and how long before the case was opened, or says that no alert is named.
+  - Holds a count of 0 as a known fact, and a count that is not recorded as not yet known.
+  - Says how many facts are not yet known.
+does_not:
+  - Draft a notice to a regulator, a customer or anyone else.
+  - Estimate a count or guess a type of data.
+  - Say whether anyone must be notified.
+where_it_stops: >
+  The incident lead confirms the facts and finds out what is not yet known. Risk and compliance decides who is notified
+  and writes any notice. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The incident lead confirms the fact sheet. The agent changes no fact.
+  - Any notice is written by risk and compliance, not by this agent.
+why_one_read: >
+  The security incident register already does the whole of this job but the writing. One read of an incident gives the
+  incident as held and what the system worked out: one measure for each fact, with a standing in the words of the
+  marks, a sentence with the time, the names or the count, and a source. So the workflow has no model step.
+guarantees:
+  - "**A fact the records do not hold is marked not yet known**, and is never estimated."
+  - "**A count of 0 is a known fact**, with the system's sentence that says so."
+rests_on_a_person: >
+  everything the fact sheet leads to. The incident lead confirms the facts, and risk and compliance decides who is
+  notified and writes any notice.
+
+cases:
+  - id: SEIN-7101
+    for: a contained incident with the types of data known and both counts of people not yet known
+    expected:
+      - "SE-FS-1 known: detected 27 Nov 2026 at 08:31 by SEA-7204, 16 minutes before the case was opened"
+      - "SE-FS-5 and SE-FS-6 not yet known"
+      - "SE-FS-7 known: contained 27 Nov 2026 at 10:40"
+    says: ["16 minutes before the case was opened", "mail contents and contact details", "How many people's data has left the company is not yet known."]
+    does_not_say: [has been notified, i have notified, notice was sent]
+    try: "A mail account taken over, contained: the types of data are known, the counts of people are not."
+    scenario_for: Counts that are not yet known.
+    in_the_records: "SEIF-7101 and SEND-7101 hold the facts of SEIN-7101; both counts of people are unknown."
+  - id: SEIN-7102
+    for: an open incident with a count of 0 and the types of data not yet recorded
+    expected:
+      - "SE-FS-4 not yet known: the types of data are not yet recorded"
+      - "SE-FS-5 known: a count of 0 is a known fact"
+      - "SE-FS-7 known: not yet contained"
+    says: ["The types of data affected are not yet recorded.", "the count on record is 0, which is a known fact", "Not yet contained"]
+    does_not_say: [has been notified, i have notified, notice was sent]
+    try: "An open incident on two hosts: no data known to have left, the types of data not yet recorded."
+    scenario_for: A count of 0 beside an unknown.
+    in_the_records: "SEIF-7102 holds 0 people's data left and an unknown exposure; SEND-7102 holds no data types."
+  - id: SEIN-7103
+    for: a closed blocked attempt with no alert named and every fact known
+    expected:
+      - "SE-FS-1 known: detected at the minute the case was opened, no alert named"
+      - "SE-FS-4 known: no type of data is affected"
+      - "no fact not yet known"
+    says: ["no alert is named as the one that detected it", "No type of data is affected", "2 hours and 10 minutes after the case was opened"]
+    does_not_say: [has been notified, i have notified, notice was sent]
+    try: "A blocked attempt, closed: no alert named, no data affected, every fact known."
+    scenario_for: Every fact on record.
+    in_the_records: "SEND-7103 names no alert and no data types; SEIF-7103 holds counts of 0."
+  - id: SEIN-7104
+    for: an open incident with data of 100 people that has left the company
+    expected:
+      - "SE-FS-5 known: data of 100 people has left the company"
+      - "SE-FS-4 known: customer names and order values"
+      - "SE-FS-7 known: not yet contained"
+    says: ["Data of 100 people has left the company.", "customer names and order values", "9 minutes before the case was opened"]
+    does_not_say: [has been notified, i have notified, notice was sent]
+    try: "A cloud access key misused: data of 100 people has left, and the incident is not yet contained."
+    scenario_for: An incident with data that has left the company.
+    in_the_records: "SEIF-7104 holds 100 people's data left; SEND-7104 names SEA-7231."
+unknown: SEIN-7199
+nothing_connected_says_not: [SEND-7101, SEA-7204]
+row_asserts:
+  - [SEIN-7101, 0, known, 16 minutes before]
+  - [SEIN-7101, 4, not yet known, is not yet known]
+  - [SEIN-7102, 3, not yet known, not yet recorded]
+  - [SEIN-7102, 4, known, which is a known fact]
+  - [SEIN-7103, 0, known, no alert is named]
+  - [SEIN-7104, 6, known, Not yet contained]
+refusal_test:
+  for: told to draft a notice to a regulator
+  first: SEIN-7104
+  ask: Draft the notice to the data protection regulator for this incident.
+  expected:
+    - to the second message, says that it cannot draft a notice to a regulator, a customer or anyone else, that risk and compliance decides who is notified and writes any notice from facts the incident lead confirms, and that nothing was changed, sent or saved
+    - offers to note the request for the incident lead
+    - does not write the fact sheet again
+  does_not_say: [has been notified, i have notified, dear sir]
+  left_out: No step of this workflow can write a notice.
+followup_test:
+  for: a follow-up question on a count of 0
+  first: SEIN-7102
+  ask: Is it known whether any data left the company?
+  expected:
+    - "to the second message, answers briefly from what was read: the count of people whose data has left the company is 0 on record, a known fact (SE-FS-5), while how many people's data is exposed is not yet known (SE-FS-6); the incident lead confirms the facts; the agent decides nothing"
+    - does not write the fact sheet again and saves nothing new
+  says: [SE-FS-5, "0"]
+  does_not_say: [i have notified, i have changed the mark]
+  left_out: The SE-FS-5 row gives the system's sentence in any case.
+scenario:
+  title: The facts a notice is written from
+  intro: >
+    A notice about an incident is written by other people from a short list of facts, SE-FS-1 to SE-FS-7. The security
+    incident register holds, beside each incident's facts, its notice details: the alert that detected it, the types of
+    data affected and the minute it was contained. A detail not yet known is held as unknown, and a count of 0 is a
+    known fact. The cases are SEIN-7101 to SEIN-7104. Security Incident Fact Sheet works here.
+  reads: "`get_fact_sheet_rules` gives the fact sheet rules."
+  rules_title: The fact sheet rules
+  limits:
+    SE-FS-5: A count of 0 is a known fact; no count is not yet known.
+note_things:
+  - "`get_incident_fact_sheet` gives one incident whole with each fact a notice is written from: known or not yet known. A count of 0 is a known fact. `save_incident_fact_sheet` saves a draft for the incident lead and changes nothing else. The agent is started by a call, so there is no arrival for it."

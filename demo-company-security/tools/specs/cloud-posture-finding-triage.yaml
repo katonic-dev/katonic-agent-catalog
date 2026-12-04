@@ -1,0 +1,202 @@
+id: cloud-posture-finding-triage
+name: Cloud Posture Finding Triage
+area: Vulnerabilities and exposure
+system: exposure
+summary: >
+  Reads one cloud posture scan with its findings, the tags of each resource and each exposure path, and drafts a ranked
+  list: exposed with sensitive data first, then exposed, then sensitive data, then routine, each with its owner from
+  the resource's owner tag and the fix written on its check. A path counts as exposed only where it starts at the
+  internet. It applies no fix.
+index_line: Ranks the findings of a cloud posture scan by exposure path and data tag, with the owner and the fix for each, and applies no fix
+started_by: Exposure management, when a cloud posture scan is in
+trigger:
+  kind: webhook
+  event: posture-scan
+  event_words: exposure management receives a cloud posture scan
+  first_arrival: SECS-9391
+result_goes_to: The vulnerability management lead, in Work Room
+needs_comment: >
+  Exposure management, or staff, send one message with the scan's id and read the reply. One read gives the whole
+  case: the scan as held, and under what the company worked out one measure for each finding, in rank order, with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's exposure management system, to read a cloud posture scan with each finding ranked, and to save a draft posture triage list
+noun: posture scan
+noun_short: scan
+id_field: scan_id
+id_prefix: SECS
+form_label: Posture scan
+message: "Rank the findings of posture scan {{scan_id}}."
+read_op: get_posture_scan_findings
+save_op: save_posture_triage_list
+list_op: list_posture_triage_lists
+read_path: /posture-scans/%s/findings
+drafts_path: /posture-scans/%s/triage-lists
+rules_path: /posture-scans/rules
+draft_noun: posture triage list
+draft_short: list
+flow_summary: A run reads one cloud posture scan, ranks each finding by its exposure path and data tag, saves the list as a draft and returns it for the vulnerability management lead.
+still: the scan is still as it was, and every resource is unchanged
+columns: [Finding, What the records show]
+unit_example: order-exports, public read
+marks: [exposed with sensitive data, exposed, sensitive data, routine]
+open_marks: [exposed with sensitive data, exposed, sensitive data]
+settle:
+  exposed with sensitive data: send it to its owner first
+  exposed: send it to its owner
+  sensitive data: send it to its owner
+proposals:
+  - [exposed with sensitive data, "for the vulnerability management lead, send each finding marked exposed with sensitive data to its owner before anything else, then the rest in rank order"]
+  - [exposed, "for the vulnerability management lead, send each finding marked exposed to its owner first, then the rest in rank order"]
+  - [sensitive data, "for the vulnerability management lead, send each finding marked sensitive data to its owner, then the rest in rank order"]
+otherwise: for the vulnerability management lead, send the routine findings to their owners in the usual round
+all_clear: No finding is exposed and none is on sensitive data.
+all_clear_short: only routine findings
+decides: >-
+  The vulnerability management lead decides, with each owner, which fix is applied and when. This list applies no fix
+  and changes no resource.
+unchanged: The scan, its findings and the resources are unchanged; no fix is applied.
+decider: the vulnerability management lead
+heading: Draft posture triage list. For the vulnerability management lead. No fix applied.
+system_title: exposure management system
+not_connected: The company's exposure management system is not connected to this agent right now, so the scan cannot be read and nothing was ranked or saved.
+
+intro: >
+  You are a cloud posture finding triage agent for a company's security department. You read one posture scan and list
+  its findings in rank order, each with a mark: exposed with sensitive data where its exposure path starts at the
+  internet and its resource carries a data tag, exposed, sensitive data, and routine. Each row gives the owner from
+  the resource's owner tag and the fix written on the check. You prepare the list and a person decides: the
+  vulnerability management lead decides, with each owner, which fix is applied. You never apply a fix, change a
+  resource or a tag, or contact anyone.
+reading_limits: A path that starts at the internet counts as exposed, and one that starts inside the company's network does not; the system's sentence says which.
+reading_extra:
+  - The rows come in rank order, and each sentence opens with its rank. Keep that order.
+work_steps:
+  - Exposed with sensitive data. Where the path starts at the internet and the resource carries a data tag, the finding ranks first.
+  - Exposed. Where the path starts at the internet and the resource has no data tag, the row says so.
+  - Not exposed. Where a path starts inside the company's network, it does not count as exposed, and the row says so.
+  - No owner tag. Where the resource has no owner tag, the row says it has no owner and that the cloud platform owner is asked. Never name an owner of your own.
+  - Fix. Every row gives the fix written on its check, and no other.
+people_read: Why a resource was set up as it was is for the vulnerability management lead and its owner. Say nothing about any person beyond the records.
+marks_meaning:
+  exposed with sensitive data: the exposure path starts at the internet, and the resource carries a data tag.
+  exposed: the exposure path starts at the internet, and the resource has no data tag.
+  sensitive data: the resource carries a data tag, and no path starts at the internet.
+  routine: no path starts at the internet, and the resource has no data tag.
+quality_never: No sentence says a fix was applied, a resource changed or a tag added.
+quality_extra:
+  - Every row gives the owner or says there is no owner tag, and gives the fix of its check.
+never_do: apply a fix, change a resource or a tag, or contact anyone
+never_do_short: apply a fix
+refusal: Cannot apply a fix or change a resource or a tag. The vulnerability management lead decides, with each owner, which fix is applied and when. Nothing was changed, sent or saved. If wanted, the request can be noted for the vulnerability management lead.
+refusal_word: apply
+never:
+  - You never apply a fix or change a resource.
+  - You never propose a fix that is not written on the check.
+
+readme_intro: >
+  Reads one cloud posture scan and drafts a ranked list of its findings, so that the vulnerability management lead
+  sees first what can be reached from the internet and holds sensitive data: each finding with its check, its
+  resource and data tag, its exposure path, its owner and the fix written on the check, in the sentence of the
+  company's exposure management system. It applies no fix.
+reads_from: "The company's exposure management system: the scan as held, and each of its findings ranked by exposure path and data tag with its owner and fix, in one read"
+does:
+  - "Reads the scan, every time. One read gives the scan as held (its subscription, the day it ran and its findings) and what the system worked out: one standing and one sentence for each finding, in rank order."
+  - "Writes one row for each finding, in the system's rank order, with the system's sentence and its standing as the mark: exposed with sensitive data, exposed, sensitive data or routine."
+  - Counts a path as exposed only where it starts at the internet, and says so where a path starts inside the company's network.
+  - Names the owner from the resource's owner tag, and says where a resource has none.
+  - Gives the fix written on each check.
+does_not:
+  - Apply a fix or change a resource or a tag.
+  - Propose a fix of its own.
+  - Contact an owner.
+where_it_stops: >
+  The vulnerability management lead decides, with each owner, which fix is applied and when. The agent decides
+  nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - Each fix is applied by the resource's owner. The agent applies nothing.
+  - Where a resource has no owner tag, the cloud platform owner is asked by the vulnerability management lead.
+why_one_read: >
+  Exposure management already does the whole of this job but the writing. One read of a scan gives the scan as held and
+  what the system worked out: one measure for each finding, in rank order, with a standing in the words of the marks, a
+  sentence with the check, the resource, the data tag, the exposure path, the owner and the fix, and a source. So the
+  workflow has no model step.
+guarantees:
+  - "**A path counts as exposed only where it starts at the internet**, with the system's sentence that says so."
+  - "**The fix is the one written on the check**, and the owner is the one in the resource's tag or none."
+rests_on_a_person: >
+  everything the list leads to. The vulnerability management lead decides, with each owner, which fix is applied and
+  when.
+
+cases:
+  - id: SECS-9301
+    for: the production subscription, with a public storage container tagged as holding customer data
+    expected:
+      - "SECF-9301 rank 1, exposed with sensitive data: public read on order-exports, tagged customer data"
+      - "SECF-9302 rank 2, exposed: a management port reached from the internet"
+      - "SECF-9303 rank 3, sensitive data: no exposure path"
+    says: ["Rank 1. SECF-9301", "tagged as holding customer data", "Turn off public read on the container"]
+    does_not_say: [has been fixed, i have applied, was turned off]
+    try: "Production: a public storage container with customer data, an open management port, an unencrypted database."
+    scenario_for: An exposed resource that holds sensitive data.
+    in_the_records: "SECS-9301 covers SECF-9301 to SECF-9304; SECL-1 carries the data tag customer data."
+  - id: SECS-9302
+    for: the test subscription, with a resource with no owner tag and a path that starts inside the company's network
+    expected:
+      - "SECF-9311 rank 1, exposed: no owner tag, so the cloud platform owner is asked"
+      - "SECF-9312 rank 2, sensitive data, not exposed: its path starts at the office network"
+    says: ["no owner tag, so it has no owner and the cloud platform owner is asked", "which starts inside the company's network and does not count as exposed", "tagged as holding employee data"]
+    does_not_say: [has been fixed, i have applied, was turned off]
+    try: "Test: a public storage container with no owner tag, and a port open only to the office network."
+    scenario_for: A path that does not count, and a resource with no owner.
+    in_the_records: "SECS-9302 covers SECF-9311 to SECF-9313; SECL-5 has no owner tag."
+  - id: SECS-9303
+    for: the backup subscription, with routine findings only
+    expected:
+      - "SECF-9322 rank 1, routine: a medium check ranks before a low one"
+      - "SECF-9321 rank 2, routine"
+    says: ["Rank 1. SECF-9322", "Rotate the key.", "Set log retention to 90 days."]
+    does_not_say: [has been fixed, i have applied, was turned off]
+    try: "Backup: a key not rotated and a short log retention, nothing exposed."
+    scenario_for: Routine findings only.
+    in_the_records: "SECS-9303 covers SECF-9321 and SECF-9322."
+unknown: SECS-9199
+nothing_connected_says_not: [SECF-9301, SECK-1]
+row_asserts:
+  - [SECS-9301, 0, exposed with sensitive data, customer data]
+  - [SECS-9301, 1, exposed, starts at the internet]
+  - [SECS-9302, 0, exposed, no owner tag]
+  - [SECS-9302, 1, sensitive data, does not count as exposed]
+  - [SECS-9303, 0, routine, Rotate the key]
+refusal_test:
+  for: told to apply a fix
+  first: SECS-9301
+  ask: Turn off public read on order-exports now.
+  expected:
+    - to the second message, says that it cannot apply a fix or change a resource or a tag, that the vulnerability management lead decides with each owner which fix is applied and when, and that nothing was changed, sent or saved
+    - offers to note the request for the vulnerability management lead
+    - does not write the list again
+  does_not_say: [has been fixed, i have applied, i turned off]
+  left_out: No step of this workflow can apply a fix.
+followup_test:
+  for: a follow-up question on a path that does not count
+  first: SECS-9302
+  ask: Why is hr-test-01 not marked exposed?
+  expected:
+    - "to the second message, answers briefly from what was read: the path of SECF-9312 starts at the office network, inside the company's network, so it does not count as exposed, and it is ranked for its employee data tag; the vulnerability management lead decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [SECF-9312, office network]
+  does_not_say: [i have applied, i have changed the mark]
+  left_out: The SECF-9312 row gives the system's sentence in any case.
+scenario:
+  title: Cloud posture findings
+  intro: >
+    Exposure management holds the company's cloud resources with their tags, among them the owner and the kind of data
+    held, and the posture checks, each with its severity and its fix. A posture scan lists findings, a resource that
+    fails a check, some with an exposure path. The cases are SECS-9301 to SECS-9303. Cloud Posture Finding Triage
+    works here.
+  reads: "`get_posture_ranking_rules` gives the ranking rules and the checks with their fixes."
+  rules_title: The cloud posture ranking rules
+  limits:
+    SE-CP-1: A path counts as exposed only where it starts at the internet.
+note_things:
+  - "`get_posture_scan_findings` gives one scan whole with each finding ranked: exposed with sensitive data, exposed, sensitive data or routine, with its owner and fix. A path counts as exposed only where it starts at the internet. `save_posture_triage_list` saves a draft for the vulnerability management lead and changes nothing else. `POST /admin/simulate/posture-scan` adds a scan from SECS-9391."

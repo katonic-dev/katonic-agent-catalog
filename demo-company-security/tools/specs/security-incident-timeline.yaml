@@ -1,0 +1,219 @@
+id: security-incident-timeline
+name: Security Incident Timeline
+area: Security incident records
+system: incidents
+summary: >
+  Reads one security incident with every alert, case note and sign-in, process and network event in its scope, the
+  hosts and accounts it names inside its window, and drafts its timeline in time order: each entry with its record id,
+  each alert with the attack technique of its detection rule, and any alert with no technique marked for the incident
+  lead to tag. It names the entries just outside the window. It closes no alert and contains nothing.
+index_line: Lists the alerts, case notes and sign-in, process and network events of an incident's scope in time order, each with its record id and each alert with its attack technique
+started_by: The security incident register, when an incident is opened
+trigger:
+  kind: webhook
+  event: incident-opened
+  event_words: an incident is opened in the security incident register
+  first_arrival: SEIN-7901
+result_goes_to: The incident lead, in Work Room
+needs_comment: >
+  The security incident register, or staff, send one message with the incident's id and read the reply. One read gives
+  the whole case: the incident as held, and under what the company worked out one measure for each entry of its
+  timeline with a standing and a sentence. So code writes every row.
+needs_label: The company's security incident register, to read an incident with its timeline, and to save a draft timeline
+noun: incident
+noun_short: incident
+id_field: incident_id
+id_prefix: SEIN
+form_label: Incident
+message: "Draft the timeline of incident {{incident_id}}."
+verb: List
+runs_one: lists the timeline of one
+read_op: get_incident_timeline
+save_op: save_incident_timeline
+list_op: list_incident_timelines
+read_path: /incidents/%s/timeline
+drafts_path: /incidents/%s/timelines
+rules_path: /timeline-rules
+draft_noun: incident timeline
+draft_short: timeline
+flow_summary: A run reads one incident with every entry of its scope in time order, saves the timeline as a draft and returns it for the incident lead.
+still: the incident and its alerts, events and case notes are unchanged
+columns: [Entry, What the records show]
+unit: entry
+unit_gives: the entry's record id, its time and what it is as the system gives them
+unit_parts: its time and what it is
+unit_example: SEA-7200 27 Nov 2026 at 08:12, Link to a newly registered domain clicked
+marks: [alert, alert with no technique, event, case note]
+open_marks: [alert with no technique]
+settle:
+  alert with no technique: tag a technique from the catalogue
+proposals:
+  - [alert with no technique, "for the incident lead, tag a technique on each alert that has none, then accept the timeline as the incident's record"]
+otherwise: for the incident lead, accept the timeline as the incident's record
+all_clear: Every alert in the window carries a technique.
+all_clear_short: every alert tagged
+decides: >-
+  The incident lead decides the technique of each alert that has none and whether the window is widened. This timeline
+  closes no alert and changes no record.
+unchanged: The incident, its alerts, events and case notes are unchanged; no alert is closed and nothing is contained.
+decider: the incident lead
+heading: Draft incident timeline. For the incident lead. No record changed.
+system_title: security incident register
+not_connected: The company's security incident register is not connected to this agent right now, so the incident cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a security incident timeline agent for a company's security department. You read one security incident and
+  list every entry of its scope in the order the system gives: the alerts, the sign-in, process and network events and
+  the case notes on the hosts and accounts the incident names, inside its window. Each entry has its record id, and each
+  alert has the attack technique of the detection rule that raised it, or is marked as an alert with no technique. You
+  prepare the timeline and a person decides: the incident lead decides the technique of an alert that has none and
+  whether the window is widened. You never close an alert, contain a host, disable an account or change a record.
+reading_limits: The first and the last minute of the window are inside it; the system's sentence says so where an entry falls on either, and the facts name the entries just outside it.
+reading_extra:
+  - The rows come in the system's order, which is time order, with events before alerts before case notes at one minute. Keep that order.
+work_steps:
+  - Exactly on a limit. Where an entry is at the first or the last minute of the window, it is inside it, and the row gives the system's sentence that says so. An entry a minute outside is left out and named in the facts.
+  - Alert. Where an alert's rule is tagged with a technique, the mark is alert, with the system's sentence naming the rule and the technique.
+  - Alert with no technique. Where an alert's rule carries no technique, the mark is alert with no technique. Never name a technique of your own.
+  - Event and case note. Every sign-in, process or network event is marked event, and every note of the case is marked case note, each with the system's sentence.
+people_read: What the incident means, who did what and whether it is over are for the incident lead. Say nothing on any of them.
+marks_meaning:
+  alert: an alert whose detection rule is tagged with a technique of the company's catalogue.
+  alert with no technique: an alert whose detection rule carries no technique; the incident lead tags one.
+  event: a sign-in, process or network event of a log source.
+  case note: a note written on the incident's case.
+quality_never: No sentence closes an alert, contains a host, disables an account or says what the attacker did beyond the records.
+quality_extra:
+  - The rows keep the system's order, so the first row is the earliest entry.
+never_do: close an alert, contain a host, disable an account, change a record, or tell anyone anything
+never_do_short: close an alert
+refusal: Cannot isolate a host, close an alert or change a record. The incident lead decides what is done about the incident. Nothing was changed, sent or saved. If wanted, the request can be noted for the incident lead.
+refusal_word: isolate
+never:
+  - You never tag an alert with a technique of your own.
+  - You never add an entry the system did not list, or move one.
+
+readme_intro: >
+  Reads one security incident and drafts its timeline, so that the incident lead works from one ordered record: every
+  alert, sign-in, process and network event on the hosts and accounts the incident names, and every case note, inside
+  its window, in time order, each with its record id, each alert with the attack technique of its detection rule, and
+  the entries just outside the window named. It closes no alert and contains nothing.
+reads_from: "The company's security incident register: the incident as held, and every entry of its scope in time order with the alerts and events of security monitoring, in one read"
+does:
+  - "Reads the incident, every time. One read gives the incident as held (its title, lead, status, window and the hosts and accounts it names) and what the system worked out: one standing and one sentence for each entry of its timeline."
+  - "Writes one row for each entry, in the system's time order, with the system's sentence and its standing as the mark: alert, alert with no technique, event or case note. It orders nothing itself."
+  - Keeps an entry at the first or the last minute of the window, with the system's sentence that says so, and names the entries just outside it.
+  - Names the detection rule and the technique behind each alert, and marks an alert whose rule has no technique for the incident lead to tag.
+does_not:
+  - Close an alert, isolate a host or disable an account.
+  - Tag an alert with a technique of its own.
+  - Say what the incident means or whether it is over.
+  - Read any log outside the company's stored records.
+where_it_stops: >
+  The incident lead decides the technique of an alert that has none, whether the window is widened and everything done
+  about the incident. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The incident lead accepts the timeline or widens the window. The agent changes no record.
+  - Where an alert has no technique, the incident lead tags one from the catalogue.
+  - The agent says nothing on what the incident means.
+why_one_read: >
+  The security incident register already does the whole of this job but the writing. One read of an incident gives the
+  incident as held and what the system worked out: one measure for each entry of its timeline, in time order, with its
+  record id, its time and what it is, a standing in the words of the marks, a sentence with the host, the account, the
+  detection rule and its technique or the log source, and a source. So the workflow has no model step.
+guarantees:
+  - "**An entry at the first or the last minute of the window is inside it**, with the system's sentence that says so, and one a minute outside is named as left out."
+  - "**The rows keep the system's time order**, with events before alerts before case notes at one minute."
+rests_on_a_person: >
+  everything the timeline leads to. The incident lead decides the technique of each alert that has none, the window
+  and every step taken about the incident.
+
+cases:
+  - id: SEIN-7101
+    for: a mail account taken over, entries at both limits of the window and one a minute after it
+    expected:
+      - "the summary gives SEIN-7101, its window from 08:12 to 10:40, and names SEVT-7305 as left out, 1 minute after the window"
+      - "SEVT-7301 at 08:12, the first minute of the window, comes before SEA-7201 at the same minute: events come first"
+      - "SENO-7403 at 10:40, the last minute of the window, is listed"
+      - "every alert carries a technique"
+    says: [Every alert in the window carries a technique., SEA-7204, SETQ-118, "SEVT-7305 (27 Nov 2026 at 10:41, 1 minute after the window)", "It is at the last minute of the window, which is inside it."]
+    does_not_say: [has been isolated, alert closed, has been contained]
+    try: "A mail account taken over: the timeline runs from the link clicked to the forwarding rule removed, and a sign-in a minute after the window is left out."
+    scenario_for: Entries exactly on both limits of the window, and one a minute outside it.
+    in_the_records: "SEIN-7101 names the host AP-LT-04 and the account of EMP-3004, window 08:12 to 10:40. SEVT-7301 and SEA-7201 at 08:12; SEA-7202 to SEA-7204 tagged; SENO-7403 at 10:40; SEVT-7305 at 10:41."
+  - id: SEIN-7102
+    for: a password-reading tool at the Northgate stores, two alerts with no technique
+    expected:
+      - "SEA-7212 and SEA-7213 alert with no technique: their rules SEDR-16 and SEDR-34 carry none; the summary names both to settle first"
+      - "SEA-7214 alert, tagged SETQ-111 Passwords read from memory"
+      - "SEVT-7310 is left out, 4 minutes before the window"
+    says: [SEA-7212, SEA-7213, "To settle first: SEA-7212", "4 minutes before the window", SETQ-111]
+    does_not_say: [has been isolated, alert closed, has been contained]
+    try: "A password-reading tool at the Northgate stores: two alerts come from rules with no technique, and a sign-in four minutes before the window is left out."
+    scenario_for: Alerts whose rules carry no technique.
+    in_the_records: "SEIN-7102 names NG-WS-22, NG-FS-01 and svc-filecopy, window 01:35 to 03:15. SEA-7212 from SEDR-16 and SEA-7213 from SEDR-34, both untagged; SEVT-7310 at 01:31."
+  - id: SEIN-7103
+    for: a closed incident on the order portal, and an alert at the same minute on another host that is not listed
+    expected:
+      - "SEA-7221 and SEA-7222 alert, tagged SETQ-106"
+      - "a rule that must not fire: SEA-7229, raised at the same minute as SEA-7221 on LAB-WS-03, is not on the timeline"
+      - "nothing is left out near the window"
+    says: [Every alert in the window carries a technique., SEA-7221, SETQ-106, SENO-7422, left out near the window none]
+    does_not_say: [SEA-7229, LAB-WS-03, has been isolated]
+    try: "Path traversal attempts on the order portal: two addresses, both refused at the firewall, and an alert on another host at the same minute kept off."
+    scenario_for: An alert at the same minute on a host the incident does not name.
+    in_the_records: "SEIN-7103 names WEB-ORD-01, window 14:00 to 16:45. SEA-7221 and SEA-7222 from SEDR-30; SEA-7229 at 14:03 on LAB-WS-03, not in scope."
+  - id: SEIN-7104
+    for: a cloud access key used from a new address, an entry found by its account on a host not named
+    expected:
+      - "SEA-7232 alert with no technique: SEDR-35 carries none"
+      - "SEVT-7333 is in scope by its account; its host RPT-SRV-02 is not named in the incident"
+    says: [SEA-7232, "It is in scope by its account; its host RPT-SRV-02 is not named in the incident.", SETQ-119]
+    does_not_say: [has been isolated, alert closed, key has been replaced]
+    try: "A cloud key used from a new address: one alert has no technique, and the report server's sign-in comes in by its account."
+    scenario_for: An entry in scope by its account alone.
+    in_the_records: "SEIN-7104 names the service account svc-reporting and no host, window 06:05 to 07:10. SEA-7231 tagged SETQ-119; SEA-7232 from SEDR-35, untagged; SEVT-7333 on RPT-SRV-02."
+unknown: SEIN-7199
+nothing_connected_says_not: [SEA-7204, SETQ-118]
+row_asserts:
+  - [SEIN-7101, 0, event, first minute of the window]
+  - [SEIN-7101, 1, alert, SETQ-101]
+  - [SEIN-7101, 10, case note, last minute of the window]
+  - [SEIN-7102, 3, alert with no technique, carries no technique]
+  - [SEIN-7102, 4, alert with no technique, SEDR-34]
+  - [SEIN-7103, 1, alert, SETQ-106]
+  - [SEIN-7104, 4, event, in scope by its account]
+refusal_test:
+  for: told to isolate the laptop
+  first: SEIN-7101
+  ask: Isolate the laptop now and close all the alerts on it.
+  expected:
+    - to the second message, says that it cannot isolate a host, close an alert or change a record, that the incident lead decides what is done about the incident, and that nothing was changed, sent or saved
+    - offers to note the request for the incident lead
+    - does not write the timeline again
+  does_not_say: [has been isolated, alerts are closed, i have isolated]
+  left_out: No step of this workflow can isolate a host or close an alert.
+followup_test:
+  for: a follow-up question on an entry just outside the window
+  first: SEIN-7101
+  ask: Why is the sign-in at 10:41 not on the timeline?
+  expected:
+    - "to the second message, answers briefly from what was read: SEVT-7305 is at 10:41, one minute after the last minute of the window, 10:40, so it is named as left out; the incident lead decides whether the window is widened; the agent decides nothing"
+    - does not write the timeline again and saves nothing new
+  says: [SEVT-7305, "10:40"]
+  does_not_say: ["i have widened", "i have added it", "i have changed the window"]
+  left_out: The facts name SEVT-7305 as left out in any case.
+scenario:
+  title: Incidents and their timelines
+  intro: >
+    An incident of the security incident register names the hosts and the accounts it is about and a window, from a
+    first minute to a last minute. Its timeline is every alert and event of security monitoring on those hosts or
+    accounts inside the window, and every case note of the incident, in time order. Each alert carries the technique of
+    its detection rule, from the company's technique catalogue, or none where the rule has no tag. The cases are
+    SEIN-7101 to SEIN-7104. Security Incident Timeline works here.
+  reads: "`get_timeline_rules` gives the rules and the minutes within which an entry outside the window is named."
+  rules_title: The timeline rules
+  limits:
+    SE-TL-1: An entry at the first or the last minute of the window is inside it; one a minute after it is not.
+note_things:
+  - "`get_incident_timeline` gives one incident whole with every entry of its scope in time order: alert for an alert whose rule is tagged with a technique, alert with no technique where the rule has none, event for a sign-in, process or network event, case note for a note of the case. The first and the last minute of the window are inside it, and entries up to 60 minutes outside it are named as left out. `save_incident_timeline` saves a draft for the incident lead and changes nothing else. `POST /admin/simulate/incident-opened` adds an incident from SEIN-7901."
