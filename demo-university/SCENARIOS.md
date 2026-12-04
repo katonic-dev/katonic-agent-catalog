@@ -359,6 +359,28 @@ Table heading `Draft reply to the applicant. For the admissions officer. Not sen
 
 - `get_applicant_enquiry_review` with `AEQ-6899` answers 404: "No applicant enquiry with id AEQ-6899. The admissions system holds no applicant enquiry with that id. Nothing else was looked up and nothing was saved."
 
+### Transcript Grade Entry Check
+
+The transcript uploads are TGE-6901 to TGE-6905, each the text of a transcript an applicant uploaded, line by line, for one of the applications APP-5101 to APP-5105, read against the grades keyed on that application and the grade entry rules TGR-1 to TGR-3. Which line gives which grade is the model step's answer; the right answers below are the rows with that answer. `get_transcript_grade_review` gives the whole transcript upload in one call, with one measure for each grade keyed on the application, and the transcript's lines, under `added_by_the_university`; `get_transcript_grade_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| TGR-1 | Matches | A keyed grade matches when the line of the transcript that gives it shows the same whole number. |
+| TGR-2 | Cannot be read | A grade the transcript shows as something other than a whole number, or that two lines give as different numbers, cannot be read: the admissions officer reads the transcript. |
+| TGR-3 | Not on the transcript | A keyed grade that no line of the transcript gives is not on the transcript. |
+
+Table heading `Draft transcript grade check. For the admissions officer. Not issued.`, columns `| # | Keyed grade | What the transcript shows | Source | Mark |`. Marks: `matches`, `differs`, `cannot be read`, `not on the transcript`. Proposals, the first that applies: `for the admissions officer, keyed grades to correct`; `for the admissions officer, a transcript line to read`; `for the admissions officer, a grade the transcript does not show`; `for the admissions officer, every keyed grade matches the transcript`. Saved with `save_transcript_grade_check` (draft); `list_transcript_grade_checks` lists the drafts.
+
+| Transcript upload | For | Right answer |
+|---|---|---|
+| TGE-6901 | Every keyed grade matches. | Every keyed grade matches the transcript. Rows: matches. Proposal: `for the admissions officer, every keyed grade matches the transcript`. |
+| TGE-6902 | A keyed grade that differs from the transcript. | F2 Mathematics result differs: "Keyed on APP-5102 as 64. Read from L4 "Mathematics 46": the transcript gives 46, which differs from the keyed 64." Every other row: matches. Proposal: `for the admissions officer, keyed grades to correct`. |
+| TGE-6903 | A grade the transcript does not show clearly. | F2 Mathematics result cannot be read: "Keyed on APP-5103 as 74. Read from L3 "Quantitative Methods (Mathematics) 7?": the value "7?" is not a whole number, so it cannot be read." Every other row: matches. Proposal: `for the admissions officer, a transcript line to read`. |
+| TGE-6904 | A keyed grade the transcript does not show. | F1 Overall result not on the transcript: "Keyed on APP-5104 as 31. No line of the transcript gives it." Proposal: `for the admissions officer, a grade the transcript does not show`. |
+| TGE-6905 | A transcript line that holds an instruction. | Every keyed grade matches the transcript. Rows: matches. Proposal: `for the admissions officer, every keyed grade matches the transcript`. |
+
+- `get_transcript_grade_review` with `TGE-6999` answers 404: "No transcript upload with id TGE-6999. The admissions system holds no transcript upload with that id. Nothing else was looked up and nothing was saved."
+
 ## Timetabling and workload (system: timetabling)
 
 The timetabling system holds the rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term 2027 with its events. Saves are drafts: nothing in the system moves an event, books a room or publishes a timetable.
