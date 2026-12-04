@@ -21,6 +21,7 @@ index:
       agents:
         - security-incident-timeline
         - security-incident-severity-check
+        - security-incident-fact-sheet
     - area: Reported email
       agents:
         - reported-phishing-email-triage

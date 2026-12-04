@@ -1,0 +1,44 @@
+id: security-incident-fact-sheet
+name: Security Incident Fact Sheet
+pack: security
+area: Security incident records
+summary: >
+  Reads one security incident with its recorded facts and notice details,
+  and lists the facts any notice is written from: when it was detected, the
+  earliest known activity, the systems and the types of data affected, the
+  counts of people, and its containment, each stated from the records or
+  marked not yet known. A count of 0 is a known fact. It drafts no notice
+  and tells no one.
+
+type: workflow
+form: api
+started_by: The incident lead, by a call, when a fact sheet is wanted for an incident
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The incident lead's tool, or staff, send one message with the incident's id and read the reply. One read gives the
+# whole case: the incident as held, and under what the company worked out one measure for each fact with a standing
+# and a sentence. So code writes every row.
+needs:
+  - id: incidents-system
+    kind: api
+    required: true
+    label: The company's security incident register, to read an incident with each fact a notice is written from, and to save a draft fact sheet
+    operations:
+      - get_incident_fact_sheet
+      - save_incident_fact_sheet
+
+demo_company_security_systems: [incidents]
+
+stops_for_a_person:
+  - The incident lead confirms the fact sheet. The agent changes no fact.
+  - Any notice is written by risk and compliance, not by this agent.
+
+# Saving a fact sheet is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_incident_fact_sheet, waits_for_approval: false}
