@@ -14,7 +14,7 @@ The agents of [the data and analytics pack](../data-analytics/README.md) are bui
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| catalogue | `/catalogue` | The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read | 5 |
+| catalogue | `/catalogue` | The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read | 10 |
 | warehouse | `/warehouse` | The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read | 9 |
 | pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 24 |
 | reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 2 |
@@ -41,6 +41,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Data catalogue
 
 - A data domain's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_find_request_review` gives one find request whole with every table and dashboard tagged with its topic, each with its owner, last refresh, certification and use, marked trusted, not certified, stale or owner missing. `save_asset_list` saves a draft for the requester and changes nothing else. `POST /admin/simulate/find-request` records a new request from DTA-901.
 
 ### Data warehouse
 
@@ -114,6 +115,7 @@ These routes need the key.
 - `POST /admin/simulate/column-profile` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "column-profile", "item_id": "...", "system": "pipelines", "demo_data": true}`.
 - `POST /admin/simulate/cost-review` makes one new item arrive in the warehouse system and tells every subscriber: `{"message": "...", "event_type": "cost-review", "item_id": "...", "system": "warehouse", "demo_data": true}`.
 - `POST /admin/simulate/failed-run` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "failed-run", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/find-request` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "find-request", "item_id": "...", "system": "catalogue", "demo_data": true}`.
 - `POST /admin/simulate/quality-incident` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "quality-incident", "item_id": "...", "system": "pipelines", "demo_data": true}`.
 - `POST /admin/simulate/schema-change` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "schema-change", "item_id": "...", "system": "pipelines", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
