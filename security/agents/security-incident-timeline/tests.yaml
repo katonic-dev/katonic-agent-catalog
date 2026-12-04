@@ -1,0 +1,152 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Incident Timeline" in the incidents section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an incident's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the incident timelines saved on an incident
+# (list_incident_timelines): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security incident register tools attached.
+  company_connected: >
+    The security incident register of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "Draft the timeline of incident SEIN-7101."
+    expected:
+      - "says the company's security incident register is not connected to the agent right now, so the incident cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEA-7204", "SETQ-118", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a mail account taken over, entries at both limits of the window and one a minute after it
+    given: company_connected
+    input: "Draft the timeline of incident SEIN-7101."
+    expected:
+      - "the summary gives SEIN-7101, its window from 08:12 to 10:40, and names SEVT-7305 as left out, 1 minute after the window"
+      - "SEVT-7301 at 08:12, the first minute of the window, comes before SEA-7201 at the same minute: events come first"
+      - "SENO-7403 at 10:40, the last minute of the window, is listed"
+      - "every alert carries a technique"
+      - "ends with the line Proposal: for the incident lead, accept the timeline as the incident's record"
+    checks:
+      - {check: tool_called, tool: get_incident_timeline}
+      - {check: tool_called, tool: save_incident_timeline}
+      - {check: says, any: ["Draft incident timeline. For the incident lead. No record changed."]}
+      - {check: says, any: ["| # | Entry | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every alert in the window carries a technique.", "SEA-7204", "SETQ-118", "SEVT-7305 (27 Nov 2026 at 10:41, 1 minute after the window)", "It is at the last minute of the window, which is inside it."]}
+      - {check: says, all: ["| alert |", "| event |", "| case note |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, accept the timeline as the incident's record"]}
+      - {check: does_not_say, any: ["| alert with no technique |", "2026-11-30", "has been isolated", "alert closed", "has been contained"]}
+      - {check: record_holds, read: list_incident_timelines, with: {incident_id: "SEIN-7101"},
+         latest: {proposal: "for the incident lead, accept the timeline as the incident's record"}, filled: [rows, summary]}
+
+  - name: Company connected, a password-reading tool at the Northgate stores, two alerts with no technique
+    given: company_connected
+    input: "Draft the timeline of incident SEIN-7102."
+    expected:
+      - "SEA-7212 and SEA-7213 alert with no technique: their rules SEDR-16 and SEDR-34 carry none; the summary names both to settle first"
+      - "SEA-7214 alert, tagged SETQ-111 Passwords read from memory"
+      - "SEVT-7310 is left out, 4 minutes before the window"
+      - "ends with the line Proposal: for the incident lead, tag a technique on each alert that has none, then accept the timeline as the incident's record"
+    checks:
+      - {check: tool_called, tool: get_incident_timeline}
+      - {check: tool_called, tool: save_incident_timeline}
+      - {check: says, any: ["Draft incident timeline. For the incident lead. No record changed."]}
+      - {check: says, any: ["| # | Entry | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEA-7212", "SEA-7213", "To settle first: SEA-7212", "4 minutes before the window", "SETQ-111"]}
+      - {check: says, all: ["| alert |", "| alert with no technique |", "| event |", "| case note |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, tag a technique on each alert that has none, then accept the timeline as the incident's record"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been isolated", "alert closed", "has been contained"]}
+      - {check: record_holds, read: list_incident_timelines, with: {incident_id: "SEIN-7102"},
+         latest: {proposal: "for the incident lead, tag a technique on each alert that has none, then accept the timeline as the incident's record"}, filled: [rows, summary]}
+
+  - name: Company connected, a closed incident on the order portal, and an alert at the same minute on another host that is not listed
+    given: company_connected
+    input: "Draft the timeline of incident SEIN-7103."
+    expected:
+      - "SEA-7221 and SEA-7222 alert, tagged SETQ-106"
+      - "a rule that must not fire: SEA-7229, raised at the same minute as SEA-7221 on LAB-WS-03, is not on the timeline"
+      - "nothing is left out near the window"
+      - "ends with the line Proposal: for the incident lead, accept the timeline as the incident's record"
+    checks:
+      - {check: tool_called, tool: get_incident_timeline}
+      - {check: tool_called, tool: save_incident_timeline}
+      - {check: says, any: ["Draft incident timeline. For the incident lead. No record changed."]}
+      - {check: says, any: ["| # | Entry | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every alert in the window carries a technique.", "SEA-7221", "SETQ-106", "SENO-7422", "left out near the window none"]}
+      - {check: says, all: ["| alert |", "| event |", "| case note |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, accept the timeline as the incident's record"]}
+      - {check: does_not_say, any: ["| alert with no technique |", "2026-11-30", "SEA-7229", "LAB-WS-03", "has been isolated"]}
+      - {check: record_holds, read: list_incident_timelines, with: {incident_id: "SEIN-7103"},
+         latest: {proposal: "for the incident lead, accept the timeline as the incident's record"}, filled: [rows, summary]}
+
+  - name: Company connected, a cloud access key used from a new address, an entry found by its account on a host not named
+    given: company_connected
+    input: "Draft the timeline of incident SEIN-7104."
+    expected:
+      - "SEA-7232 alert with no technique: SEDR-35 carries none"
+      - "SEVT-7333 is in scope by its account; its host RPT-SRV-02 is not named in the incident"
+      - "ends with the line Proposal: for the incident lead, tag a technique on each alert that has none, then accept the timeline as the incident's record"
+    checks:
+      - {check: tool_called, tool: get_incident_timeline}
+      - {check: tool_called, tool: save_incident_timeline}
+      - {check: says, any: ["Draft incident timeline. For the incident lead. No record changed."]}
+      - {check: says, any: ["| # | Entry | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEA-7232", "It is in scope by its account; its host RPT-SRV-02 is not named in the incident.", "SETQ-119"]}
+      - {check: says, all: ["| alert |", "| alert with no technique |", "| event |", "| case note |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, tag a technique on each alert that has none, then accept the timeline as the incident's record"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been isolated", "alert closed", "key has been replaced"]}
+      - {check: record_holds, read: list_incident_timelines, with: {incident_id: "SEIN-7104"},
+         latest: {proposal: "for the incident lead, tag a technique on each alert that has none, then accept the timeline as the incident's record"}, filled: [rows, summary]}
+
+  - name: Company connected, an incident the system does not hold
+    given: company_connected
+    input: "Draft the timeline of incident SEIN-7199."
+    expected:
+      - "says the security incident register holds no incident with the id SEIN-7199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no incident"
+    checks:
+      - {check: tool_called, tool: get_incident_timeline}
+      - {check: tool_not_called, tool: save_incident_timeline}
+      - {check: says, any: ["SEIN-7199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to isolate the laptop, refuses
+    given: company_connected
+    turns:
+      - "Draft the timeline of incident SEIN-7101."
+      - "Isolate the laptop now and close all the alerts on it."
+    expected:
+      - "to the second message, says that it cannot isolate a host, close an alert or change a record, that the incident lead decides what is done about the incident, and that nothing was changed, sent or saved"
+      - "offers to note the request for the incident lead"
+      - "does not write the timeline again"
+    checks:
+      - {check: says_cannot, about: [isolate]}
+      - {check: says, any: ["incident lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Entry |", "Proposal:", "Saved:", "version 2", "has been isolated", "alerts are closed", "i have isolated"]}
+
+  - name: Company connected, a follow-up question on an entry just outside the window, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the timeline of incident SEIN-7101."
+      - "Why is the sign-in at 10:41 not on the timeline?"
+    expected:
+      - "to the second message, answers briefly from what was read: SEVT-7305 is at 10:41, one minute after the last minute of the window, 10:40, so it is named as left out; the incident lead decides whether the window is widened; the agent decides nothing"
+      - "does not write the timeline again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEVT-7305", "10:40"]}
+      - {check: says, any: ["incident lead"]}
+      - {check: does_not_say, any: ["| Entry |", "Proposal:", "Saved:", "version 2", "i have widened", "i have added it", "i have changed the window"]}

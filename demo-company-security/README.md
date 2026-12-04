@@ -15,7 +15,7 @@ The agents of [the security pack](../security/README.md) are built against these
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | monitoring | `/monitoring` | Security monitoring: the log sources the security team collects, and beside them the alerts with their linked events, the cases with their notes, the playbooks, the shifts, the detection rules and the stored threat intelligence the agents read | 2 |
-| incidents | `/incidents` | The security incident register: the severity levels an incident is given, and beside them the incidents with their timelines, facts and actions the agents read | 2 |
+| incidents | `/incidents` | The security incident register: the severity levels an incident is given, and beside them the incidents with their timelines, facts and actions the agents read | 6 |
 | mail | `/mail` | Mail protection: the approved reply wording for each verdict, and beside it the reported emails with their headers and stored scan verdicts, and the phishing simulations the agents read | 2 |
 | exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 6 |
 | access | `/access` | Access security: the privileged roles, and beside them the accounts, sign-ins, role assignments, the group audit log, the leaver list and the non-human identities the agents read | 2 |
@@ -45,6 +45,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Security incident register
 
 - An incident's lead is an employee of the company's register, and the register gives the lead by id.
+- `get_incident_timeline` gives one incident whole with every entry of its scope in time order: alert for an alert whose rule is tagged with a technique, alert with no technique where the rule has none, event for a sign-in, process or network event, case note for a note of the case. The first and the last minute of the window are inside it, and entries up to 60 minutes outside it are named as left out. `save_incident_timeline` saves a draft for the incident lead and changes nothing else. `POST /admin/simulate/incident-opened` adds an incident from SEIN-7901.
 
 ### Mail protection
 
@@ -107,6 +108,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/incident-opened` makes one new item arrive in the incidents system and tells every subscriber: `{"message": "...", "event_type": "incident-opened", "item_id": "...", "system": "incidents", "demo_data": true}`.
 - `POST /admin/simulate/scan-run` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "scan-run", "item_id": "...", "system": "exposure", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
