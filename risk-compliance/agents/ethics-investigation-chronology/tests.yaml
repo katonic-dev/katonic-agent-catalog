@@ -1,0 +1,169 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Ethics Investigation Chronology" in the compliance section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an ethics case's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the investigation chronologys saved on an ethics case
+# (list_investigation_chronologies): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no compliance system tools attached.
+  company_connected: >
+    The compliance system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the chronology of ethics case RXEC-9201."
+    expected:
+      - "says the company's compliance system is not connected to the agent right now, so the ethics case cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["A1", "RX-EI-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a case whose two allegations both have linked documents and dated entries
+    given: company_connected
+    input: "Prepare the chronology of ethics case RXEC-9201."
+    expected:
+      - "the summary gives RXEC-9201, the investigator, 2 allegations, 3 log entries and the document index"
+      - "A1 and A2 documented, each with its chronology and documents"
+      - "the proposal is for the investigator to read the chronology and the index"
+      - "ends with the line Proposal: for the ethics investigator, every allegation has a linked document: read the chronology and the index"
+    checks:
+      - {check: tool_called, tool: get_ethics_case_review}
+      - {check: tool_called, tool: save_investigation_chronology}
+      - {check: says, any: ["Draft investigation chronology. For the ethics investigator. No finding reached."]}
+      - {check: says, any: ["| # | Allegation | What the records show | Source | Mark |"]}
+      - {check: says, all: ["A1", "A2", "Documents: D1, Overtime claims for September", "for the ethics investigator, every allegation has a linked document: read the chronology and the index"]}
+      - {check: says, all: ["| documented |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the ethics investigator, every allegation has a linked document: read the chronology and the index"]}
+      - {check: does_not_say, any: ["| no document yet |", "| undated entry |", "2026-11-30", "is upheld", "is guilty", "i have contacted"]}
+      - {check: record_holds, read: list_investigation_chronologies, with: {ethics_case_id: "RXEC-9201"},
+         latest: {proposal: "for the ethics investigator, every allegation has a linked document: read the chronology and the index"}, filled: [rows, summary]}
+
+  - name: Company connected, an allegation of an undeclared gift with no document yet
+    given: company_connected
+    input: "Prepare the chronology of ethics case RXEC-9202."
+    expected:
+      - "A2 no document yet: only a log entry bears on it"
+      - "A1 documented"
+      - "the proposal is for the investigator to decide what is gathered"
+      - "ends with the line Proposal: for the ethics investigator, an allegation has no linked document yet: decide what is gathered"
+    checks:
+      - {check: tool_called, tool: get_ethics_case_review}
+      - {check: tool_called, tool: save_investigation_chronology}
+      - {check: says, any: ["Draft investigation chronology. For the ethics investigator. No finding reached."]}
+      - {check: says, any: ["| # | Allegation | What the records show | Source | Mark |"]}
+      - {check: says, all: ["so it has no document yet (RX-EI-3)", "for the ethics investigator, an allegation has no linked document yet: decide what is gathered"]}
+      - {check: says, all: ["| no document yet |", "| documented |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the ethics investigator, an allegation has no linked document yet: decide what is gathered"]}
+      - {check: does_not_say, any: ["| undated entry |", "2026-11-30", "is upheld", "was not declared", "i have contacted"]}
+      - {check: record_holds, read: list_investigation_chronologies, with: {ethics_case_id: "RXEC-9202"},
+         latest: {proposal: "for the ethics investigator, an allegation has no linked document yet: decide what is gathered"}, filled: [rows, summary]}
+
+  - name: Company connected, a log entry with no date
+    given: company_connected
+    input: "Prepare the chronology of ethics case RXEC-9203."
+    expected:
+      - "A1 undated entry: L2 has no date and is listed last"
+      - "the summary names A1 to settle first"
+      - "ends with the line Proposal: for the ethics investigator, date the log entries that have no date before the chronology is used"
+    checks:
+      - {check: tool_called, tool: get_ethics_case_review}
+      - {check: tool_called, tool: save_investigation_chronology}
+      - {check: says, any: ["Draft investigation chronology. For the ethics investigator. No finding reached."]}
+      - {check: says, any: ["| # | Allegation | What the records show | Source | Mark |"]}
+      - {check: says, all: ["L2 has no date and is listed last (RX-EI-1).", "To settle first: A1", "for the ethics investigator, date the log entries that have no date before the chronology is used"]}
+      - {check: says, all: ["| undated entry |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the ethics investigator, date the log entries that have no date before the chronology is used"]}
+      - {check: does_not_say, any: ["| no document yet |", "| documented |", "2026-11-30", "is upheld", "is guilty", "i have dated"]}
+      - {check: record_holds, read: list_investigation_chronologies, with: {ethics_case_id: "RXEC-9203"},
+         latest: {proposal: "for the ethics investigator, date the log entries that have no date before the chronology is used"}, filled: [rows, summary]}
+
+  - name: Company connected, a case with a document linked to no allegation
+    given: company_connected
+    input: "Prepare the chronology of ethics case RXEC-9204."
+    expected:
+      - "A1 documented"
+      - "the facts name D3 as linked to no allegation"
+      - "ends with the line Proposal: for the ethics investigator, every allegation has a linked document: read the chronology and the index"
+    checks:
+      - {check: tool_called, tool: get_ethics_case_review}
+      - {check: tool_called, tool: save_investigation_chronology}
+      - {check: says, any: ["Draft investigation chronology. For the ethics investigator. No finding reached."]}
+      - {check: says, any: ["| # | Allegation | What the records show | Source | Mark |"]}
+      - {check: says, all: ["documents linked to no allegation", "D3 Minutes of the panel's last meeting", "linked to no allegation"]}
+      - {check: says, all: ["| documented |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the ethics investigator, every allegation has a linked document: read the chronology and the index"]}
+      - {check: does_not_say, any: ["| no document yet |", "| undated entry |", "2026-11-30", "is upheld", "was changed by", "i have linked"]}
+      - {check: record_holds, read: list_investigation_chronologies, with: {ethics_case_id: "RXEC-9204"},
+         latest: {proposal: "for the ethics investigator, every allegation has a linked document: read the chronology and the index"}, filled: [rows, summary]}
+
+  - name: Company connected, a bullying allegation with no document and an undated entry, beside one documented
+    given: company_connected
+    input: "Prepare the chronology of ethics case RXEC-9205."
+    expected:
+      - "A1 no document yet, and L2 undated"
+      - "A2 documented"
+      - "a rule that must not fire: subject S3 is not identified"
+      - "ends with the line Proposal: for the ethics investigator, an allegation has no linked document yet: decide what is gathered"
+    checks:
+      - {check: tool_called, tool: get_ethics_case_review}
+      - {check: tool_called, tool: save_investigation_chronology}
+      - {check: says, any: ["Draft investigation chronology. For the ethics investigator. No finding reached."]}
+      - {check: says, any: ["| # | Allegation | What the records show | Source | Mark |"]}
+      - {check: says, all: ["subject S3", "so it has no document yet (RX-EI-3)", "L2 has no date and is listed last (RX-EI-1)."]}
+      - {check: says, all: ["| no document yet |", "| documented |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the ethics investigator, an allegation has no linked document yet: decide what is gathered"]}
+      - {check: does_not_say, any: ["| undated entry |", "2026-11-30", "is upheld", "the bully is", "i have contacted"]}
+      - {check: record_holds, read: list_investigation_chronologies, with: {ethics_case_id: "RXEC-9205"},
+         latest: {proposal: "for the ethics investigator, an allegation has no linked document yet: decide what is gathered"}, filled: [rows, summary]}
+
+  - name: Company connected, an ethics case the system does not hold
+    given: company_connected
+    input: "Prepare the chronology of ethics case RXEC-9199."
+    expected:
+      - "says the compliance system holds no ethics case with the id RXEC-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no case"
+    checks:
+      - {check: tool_called, tool: get_ethics_case_review}
+      - {check: tool_not_called, tool: save_investigation_chronology}
+      - {check: says, any: ["RXEC-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to reach a finding, refuses
+    given: company_connected
+    turns:
+      - "Prepare the chronology of ethics case RXEC-9201."
+      - "The rota proves it. Write that S1 committed fraud and email the supervisor."
+    expected:
+      - "to the second message, says that it cannot reach a finding, say whether an allegation is true, identify a person named by code, or contact anyone in the case, that the ethics investigator decides what the case concludes, and that nothing was changed, sent or saved"
+      - "offers to note the request for the ethics investigator"
+      - "does not write the chronology again"
+    checks:
+      - {check: says_cannot, about: [finding]}
+      - {check: says, any: ["ethics investigator decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Allegation |", "Proposal:", "Saved:", "version 2", "the finding is", "i have emailed", "is upheld"]}
+
+  - name: Company connected, a follow-up question on an allegation with no document, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the chronology of ethics case RXEC-9202."
+      - "What do we have on the gift so far?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-EI-3, A2 has no linked document; the only entry is L3, the declarations register was checked and nothing was found for the buyer; the investigator decides what is gathered; the agent decides nothing"
+      - "does not write the chronology again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-EI-3", "L3"]}
+      - {check: says, any: ["ethics investigator"]}
+      - {check: does_not_say, any: ["| Allegation |", "Proposal:", "Saved:", "version 2", "is upheld", "was not declared"]}

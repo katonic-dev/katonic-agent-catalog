@@ -40,6 +40,7 @@ index:
     - area: Conduct and ethics
       agents:
         - gifts-and-conflicts-declaration-review
+        - ethics-investigation-chronology
     - area: Internal audit
       agents:
         - audit-request-list-tracker

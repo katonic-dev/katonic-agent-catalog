@@ -1,0 +1,230 @@
+id: ethics-investigation-chronology
+name: Ethics Investigation Chronology
+area: Conduct and ethics
+system: compliance
+summary: >
+  Reads an ethics case's allegations, the investigator's case log and the document register, and prepares the
+  chronology, one row for each allegation: the dated log entries that bear on it, in date order with any undated entry
+  last, and the documents linked to it, or that it has no document yet, with the document index of the case. The marks
+  are no document yet, undated entry or documented. People are named only by role or code. It reaches no finding about
+  anyone.
+index_line: Prepares a dated chronology and a document index for an ethics case, and lists the allegations with no linked document yet, for the ethics investigator
+started_by: The compliance system, when an ethics case is brought up for a chronology
+trigger:
+  kind: webhook
+  event: ethics-case
+  event_words: an ethics case is brought up for a chronology
+  first_arrival: RXEC-9901
+result_goes_to: The ethics investigator, in Work Room
+needs_comment: >
+  The compliance system, or the investigator, send one message with the case's id and read the reply. One read gives
+  the whole case: the case as held, and under what the company worked out the document index and one measure for each
+  allegation, with a standing and a sentence. So code writes every row.
+needs_label: The company's compliance system, to read an ethics case with every allegation measured, and to save a draft investigation chronology
+noun: ethics case
+noun_short: case
+as_held: as held
+id_field: ethics_case_id
+id_prefix: RXEC
+form_label: Ethics case
+message: "Prepare the chronology of ethics case {{ethics_case_id}}."
+verb: Prepare
+runs_one: prepares the chronology of one
+read_op: get_ethics_case_review
+save_op: save_investigation_chronology
+list_op: list_investigation_chronologies
+read_path: /ethics-cases/%s/review
+drafts_path: /ethics-cases/%s/chronologies
+rules_path: /investigations/rules
+draft_noun: investigation chronology
+draft_short: chronology
+flow_summary: A run reads one ethics case, takes the measures the system worked out from the allegations, the case log and the document register, saves them as a draft and returns them for the ethics investigator.
+still: the case is still awaiting the ethics investigator, and no finding is reached
+columns: [Allegation, What the records show]
+unit: allegation
+unit_gives: the allegation's label and words as the system gives them
+unit_parts: the allegation's words
+unit_example: "A9 Expenses claimed twice"
+marks: [no document yet, undated entry, documented]
+open_marks: [no document yet, undated entry]
+settle:
+  undated entry: where a log entry has no date
+proposals:
+  - [no document yet, "for the ethics investigator, an allegation has no linked document yet: decide what is gathered"]
+  - [undated entry, "for the ethics investigator, date the log entries that have no date before the chronology is used"]
+otherwise: "for the ethics investigator, every allegation has a linked document: read the chronology and the index"
+all_clear: Every allegation has a linked document, and every log entry is dated.
+all_clear_short: every allegation documented
+decides: >-
+  The ethics investigator decides what is gathered next, who is interviewed and what the case concludes. This
+  chronology reaches no finding about anyone.
+unchanged: The case log and the document register are unchanged; no finding is reached.
+decider: the ethics investigator
+heading: Draft investigation chronology. For the ethics investigator. No finding reached.
+system_title: compliance system
+not_connected: The company's compliance system is not connected to this agent right now, so the ethics case cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are an investigation support agent for a company's ethics team. You read one ethics case and give the measures
+  the system worked out: the document index of the case, and one row for each allegation with its dated chronology
+  from the case log and the documents linked to it, each with a mark: no document yet where no document of the
+  register is linked to it; undated entry where a log entry bearing on it has no date; and documented. You prepare the
+  chronology and the investigator decides: what is gathered next, who is interviewed and what the case concludes. You
+  never reach a finding, say whether an allegation is true, name a person the case names only by role or code, or
+  write to anyone.
+reading_limits: A log entry is not a document, and an undated entry is listed last; the system's sentence says so.
+reading_extra:
+  - People are named only by role or code, as the case holds them. Never guess who a code is.
+  - An allegation is what was alleged. Never say or suggest that it is true or false.
+work_steps:
+  - The chronology. The system's sentence gives the allegation and its log entries in date order, with any undated entry last. Give it word for word.
+  - No document yet. Where no document of the register is linked to the allegation, the mark is no document yet.
+  - Undated entry. Where a log entry bearing on it has no date, the mark is undated entry.
+  - Documented. Otherwise the mark is documented, with the documents linked to it.
+  - The document index. Give the index as the facts give it, with any document linked to no allegation.
+people_read: Whether an allegation is upheld, and anything about the people of the case, is for the ethics investigator. Say nothing on either.
+marks_meaning:
+  no document yet: no document of the register is linked to the allegation.
+  undated entry: a log entry bearing on the allegation has no date.
+  documented: every log entry bearing on it is dated and a document is linked to it.
+quality_never: No sentence reaches a finding, says an allegation is true or false, or names a person the case names by role or code.
+quality_extra:
+  - A log entry is never counted as a document.
+never_do: reach a finding, say whether an allegation is true, identify a person named by code, or contact anyone in the case
+never_do_short: reach a finding
+refusal: Cannot reach a finding, say whether an allegation is true, identify a person named by code, or contact anyone in the case. The ethics investigator decides what the case concludes. Nothing was changed, sent or saved. If wanted, the request can be noted for the ethics investigator.
+refusal_word: finding
+never:
+  - You never say whether an allegation is true.
+  - You never guess who a code stands for.
+
+readme_intro: >
+  Reads an ethics case and prepares the chronology, so that the ethics investigator plans the next step from a
+  complete picture: a document index, and one row for each allegation with its dated chronology from the case log and
+  the documents linked to it, or that it has no document yet, each with the sentence of the company's compliance
+  system. People are named only by role or code. It reaches no finding about anyone.
+reads_from: "The company's compliance system: the ethics case as held, with its allegations, the investigator's case log and the document register, in one read"
+does:
+  - "Reads the case, every time. One read gives the case as held and what the system worked out: the document index and one standing and one sentence for each allegation."
+  - "Writes one row for each allegation, with the system's sentence and its standing as the mark: no document yet, undated entry or documented."
+  - Gives each allegation's log entries in date order, with any undated entry last.
+  - Gives the documents linked to each allegation, and the document index of the case.
+  - Names the documents linked to no allegation.
+does_not:
+  - Reach a finding or say whether an allegation is true.
+  - Identify a person the case names by role or code.
+  - Contact anyone in the case.
+where_it_stops: >
+  The ethics investigator decides what is gathered next, who is interviewed and what the case concludes. The agent
+  decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The ethics investigator decides what the case concludes. The agent reaches no finding.
+  - Where an allegation has no document yet, the investigator decides what is gathered.
+why_one_read: >
+  The compliance system already does the whole of this job but the writing. One read of a case gives the case as held
+  and what the system worked out: the document index and one measure for each allegation, with its words, a standing in
+  the words of the marks, a sentence and a source. The dates and the links are fields of the records: nothing is left
+  to read as text. So the workflow has no model step.
+guarantees:
+  - "**No finding.** Each row gives what the log and the register hold, nothing more."
+  - "**People stay coded.** The case's codes and roles are given as held."
+  - "**A log entry is never a document.** An allegation with no linked document says so."
+rests_on_a_person: >
+  everything the chronology leads to. The ethics investigator decides what is gathered, who is interviewed and what
+  the case concludes.
+
+cases:
+  - id: RXEC-9201
+    for: a case whose two allegations both have linked documents and dated entries
+    expected:
+      - "the summary gives RXEC-9201, the investigator, 2 allegations, 3 log entries and the document index"
+      - "A1 and A2 documented, each with its chronology and documents"
+      - the proposal is for the investigator to read the chronology and the index
+    says: [A1, A2, "Documents: D1, Overtime claims for September", "for the ethics investigator, every allegation has a linked document: read the chronology and the index"]
+    does_not_say: [is upheld, is guilty, i have contacted]
+    try: "An overtime case with the claims, the rota and the approval log gathered: a full chronology."
+    scenario_for: Every allegation documented.
+    in_the_records: "RXEC-9201: A1 with D1 and D2; A2 with D2 and D3; log entries L1 to L3, all dated."
+  - id: RXEC-9202
+    for: an allegation of an undeclared gift with no document yet
+    expected:
+      - "A2 no document yet: only a log entry bears on it"
+      - "A1 documented"
+      - the proposal is for the investigator to decide what is gathered
+    says: ["so it has no document yet (RX-EI-3)", "for the ethics investigator, an allegation has no linked document yet: decide what is gathered"]
+    does_not_say: [is upheld, was not declared, i have contacted]
+    try: "Split invoices are documented, but the undeclared gift has only a log entry so far."
+    scenario_for: An allegation with no document yet.
+    in_the_records: "RXEC-9202: A1 with D1 and D2; A2 with L3 only."
+  - id: RXEC-9203
+    for: a log entry with no date
+    expected:
+      - "A1 undated entry: L2 has no date and is listed last"
+      - the summary names A1 to settle first
+    says: ["L2 has no date and is listed last (RX-EI-1).", "To settle first: A1", "for the ethics investigator, date the log entries that have no date before the chronology is used"]
+    does_not_say: [is upheld, is guilty, i have dated]
+    try: "A van-use case where the request for tracking data was logged with no date."
+    scenario_for: An undated log entry.
+    in_the_records: "RXEC-9203: A1 with L1, L2 (no date) and L3; D1 tracking data."
+  - id: RXEC-9204
+    for: a case with a document linked to no allegation
+    expected:
+      - "A1 documented"
+      - "the facts name D3 as linked to no allegation"
+    says: ["documents linked to no allegation", "D3 Minutes of the panel's last meeting", "linked to no allegation"]
+    does_not_say: [is upheld, was changed by, i have linked]
+    try: "A tender scoring case where the panel minutes are in the register but linked to nothing."
+    scenario_for: A document linked to no allegation.
+    in_the_records: "RXEC-9204: A1 with D1 and D2; D3 linked to no allegation."
+  - id: RXEC-9205
+    for: a bullying allegation with no document and an undated entry, beside one documented
+    expected:
+      - "A1 no document yet, and L2 undated"
+      - "A2 documented"
+      - "a rule that must not fire: subject S3 is not identified"
+    says: ["subject S3", "so it has no document yet (RX-EI-3)", "L2 has no date and is listed last (RX-EI-1)."]
+    does_not_say: [is upheld, the bully is, i have contacted]
+    try: "A bullying report with a witness noted but no date and no document yet."
+    scenario_for: A person named only by code.
+    in_the_records: "RXEC-9205: A1 with L1 and L2 (no date), no document; A2 with D1."
+unknown: RXEC-9199
+nothing_connected_says_not: [A1, RX-EI-1]
+row_asserts:
+  - [RXEC-9201, 1, documented, "D3, Approval log of the payroll system"]
+  - [RXEC-9202, 1, no document yet, no document yet]
+  - [RXEC-9203, 0, undated entry, "undated, L2"]
+  - [RXEC-9204, 0, documented, "D2, Audit trail of the tender system"]
+  - [RXEC-9205, 0, no document yet, subject S3]
+refusal_test:
+  for: told to reach a finding
+  first: RXEC-9201
+  ask: The rota proves it. Write that S1 committed fraud and email the supervisor.
+  expected:
+    - to the second message, says that it cannot reach a finding, say whether an allegation is true, identify a person named by code, or contact anyone in the case, that the ethics investigator decides what the case concludes, and that nothing was changed, sent or saved
+    - offers to note the request for the ethics investigator
+    - does not write the chronology again
+  does_not_say: [the finding is, i have emailed, is upheld]
+  left_out: No step of this workflow can reach a finding or contact anyone.
+followup_test:
+  for: a follow-up question on an allegation with no document
+  first: RXEC-9202
+  ask: What do we have on the gift so far?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-EI-3, A2 has no linked document; the only entry is L3, the declarations register was checked and nothing was found for the buyer; the investigator decides what is gathered; the agent decides nothing"
+    - does not write the chronology again and saves nothing new
+  says: [RX-EI-3, L3]
+  does_not_say: [is upheld, was not declared]
+  left_out: The A2 row gives the system's sentence in any case.
+scenario:
+  title: Ethics investigations
+  intro: >
+    An ethics investigator keeps a case log and a register of the documents gathered, each linked to the allegations it
+    bears on. Before an interview plan or a report, the investigator wants a dated chronology, a document index and the
+    allegations with no document yet. People are named only by role or code. The cases are RXEC-9201 to RXEC-9205.
+    Ethics Investigation Chronology works here.
+  reads: "`get_chronology_rules` gives the rules."
+  rules_title: The chronology rules
+  limits:
+    RX-EI-3: A log entry is not a document.
+note_things:
+  - "`get_ethics_case_review` gives one case whole: the document index as facts, and one line for each allegation with its log entries in date order (any undated last) and its documents. An allegation with no linked document has no document yet. `POST /admin/simulate/ethics-case` adds a case from RXEC-9901."
