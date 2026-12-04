@@ -1,0 +1,52 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files. The README of each workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments.
+
+name: Premises Pre-Inspection Brief
+connection: licensing system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_booking
+    kind: code
+    title: Find the booking
+    file: code-step-1-find-the-booking.py.txt
+    does: the one inspection booking id in the message
+    runs: [find_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.booking_id: read both.
+      message = r'''$trigger.message $trigger.booking_id'''
+      print(find_id(message), end="")
+  - id: n_get_pre_inspection_brief
+    kind: tool
+    title: Read the brief
+    args: {booking_id: $n_find_the_booking.result}
+  - id: n_build_the_brief
+    kind: code
+    title: Build the brief
+    file: code-step-2-build-the-brief.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_pre_inspection_brief}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_booking.result"))), end="")
+  - id: n_save_pre_inspection_brief
+    kind: tool
+    title: Save the draft
+    args: {booking_id: $n_find_the_booking.result, rows: $n_build_the_brief.json.rows,
+           proposal: $n_build_the_brief.json.proposal, summary: $n_build_the_brief.json.summary,
+           drafted_by: $n_build_the_brief.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_pre_inspection_brief}}
+      saved = {{n_save_pre_inspection_brief}}
+      print(render_reply(case, saved), end="")

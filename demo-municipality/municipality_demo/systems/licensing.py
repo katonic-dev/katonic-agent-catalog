@@ -23,7 +23,7 @@ from ..seed_licensing_inspections import reports_at
 from ..seed_licensing_renewals import licences_of_resident
 from ..seed_registry import (business_of, businesses_owned_by, money_owed_by, name_of, owed_measure, premises_of,
                              resident_of)
-from . import licensing_enforcement, licensing_inspections, licensing_permits, licensing_renewals
+from . import licensing_enforcement, licensing_inspections, licensing_permits, licensing_renewals, licensing_visits
 from .licensing_shared import clean_proposal, flat, join, received_only, same_date_months_before, words
 
 KEY = "licensing"
@@ -416,4 +416,5 @@ def build(ctx: Ctx):
     licensing_inspections.register(app, ctx)
     licensing_renewals.register(app, ctx)
     licensing_enforcement.register(app, ctx)
+    licensing_visits.register(app, ctx)
     return app

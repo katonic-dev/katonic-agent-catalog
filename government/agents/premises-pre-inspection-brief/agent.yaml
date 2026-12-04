@@ -1,0 +1,45 @@
+id: premises-pre-inspection-brief
+name: Premises Pre-Inspection Brief
+pack: government
+area: Licensing
+summary: >
+  Before a booked inspection, prepares the inspector's brief: the booking, the
+  premises and the business the registry holds there, the licences with any
+  condition outstanding, the last inspection of the same kind, the findings of
+  that inspection to check again with any repeat in 24 months, and the violation
+  reports open at the premises. It never moves the booking, records the
+  inspection or says the premises pass.
+
+type: workflow
+form: event-triggered
+started_by: An inspection booked in the licensing system, or an inspector
+
+meets_people_through: application
+application: Licensing desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the workflow's trigger, sends one message with the inspection booking's id and reads the reply. One
+# read gives the whole brief: the booking as made and, under what the authority worked out, each part with its
+# sentence, source and standing, so the agent does not read the registry, the licences or the reports apart.
+needs:
+  - id: licensing-system
+    kind: api
+    required: true
+    label: The authority's licensing system, to read an inspection booking as its brief and to save a draft brief
+    operations:
+      - get_pre_inspection_brief
+      - save_pre_inspection_brief
+
+demo_municipality_systems: [licensing]
+
+stops_for_a_person:
+  - "The inspector carries out the inspection and records what is found. The agent records no inspection, moves no booking and says nothing about whether the premises pass."
+  - "Where the business the booking names is not the one the registry holds at the premises, the agent shows both and chooses neither, for the inspector to settle before the visit."
+  - "A finding is listed to check again as the inspection report holds it. Whether it is put right is for the inspector to see at the visit."
+
+# Saving the brief is a draft kept with its author, a time and a version number. The booking is unchanged and no inspection is recorded.
+changes:
+  - {tool: save_pre_inspection_brief, waits_for_approval: false}
