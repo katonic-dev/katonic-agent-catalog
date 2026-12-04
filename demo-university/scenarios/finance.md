@@ -61,3 +61,27 @@ Table heading `Draft grant budget check. For the research finance officer. Not i
 | GRT-5906 | A transaction with no category. | TRN-59063, USD 780.00, not yet coded. | GB-5 cannot tell. Proposal: `for the research finance officer, transactions to complete`. |
 
 - `get_grant_budget_review` with `GRT-5999` answers 404: "No grant with id GRT-5999. The finance system holds no grant with that id. Nothing else was looked up and nothing was saved."
+
+### Student Finance Enquiry Reply
+
+The finance enquiries are FEQ-6401 to FEQ-6406, each with the student's words and the fee account it is about, read against the fee accounts, the aid applications AID-6411 and AID-6412 and the enquiry topics FET-1 to FET-4. Which topic each sentence asks about is the model step's answer; the right answers below are the rows with that answer. `get_finance_enquiry_review` gives the whole finance enquiry in one call, with one measure for each topic under `added_by_the_university`; `get_finance_enquiry_topics` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| FET-1 | Balance | What the student still owes or is owed on the fee account for the year, and how the balance is made up. |
+| FET-2 | Awards credited | A bursary, scholarship or other award notified to the finance office, and whether it is credited to the account. |
+| FET-3 | Payments received | A payment the student made, and whether it is posted to the account. |
+| FET-4 | Aid application | An application for financial aid, such as a grant from the hardship fund, and where it stands. The reply never says whether aid will be given. |
+
+Table heading `Draft reply to the student. For the student finance officer. Not sent.`, columns `| # | Topic | What the records show | Source | Mark |`. Marks: `explained`, `records disagree`, `pending a decision`, `cannot tell`, `not asked`, `left for the officer`. Proposals, the first that applies: `for the student finance officer, records to settle before a reply`; `for the student finance officer, a question the records do not answer`; `for the student finance officer, a record to confirm`; `for the student finance officer, the draft reply is ready to check`. Saved with `save_finance_enquiry_reply` (draft); `list_finance_enquiry_replies` lists the drafts.
+
+| Finance enquiry | For | Right answer |
+|---|---|---|
+| FEQ-6401 | A question the records explain. | Every topic asked is explained from the records. Rows: explained, not asked. Proposal: `for the student finance officer, the draft reply is ready to check`. |
+| FEQ-6402 | An award notified and credited at different amounts. | FET-2 Awards credited records disagree: "Asked in S2 "My hardship bursary was meant to be 1,500 but my account shows less than that."; S3 "Why is it lower?". On FEE-5702, the Hardship bursary is notified at USD 1,500.00 and credited at USD 1,000.00, USD 500.00 short. The student finance officer settles the difference." Every other row: not asked. Proposal: `for the student finance officer, records to settle before a reply`. |
+| FEQ-6403 | A payment received by the bank and not posted. | FET-3 Payments received records disagree: "Asked in S1 "I sent a payment of 2,000 by bank transfer on 18 November."; S2 "It is still not showing on my account.". BNK-90032 for USD 2,000.00, received by the bank on 18 Nov 2026, is not posted to FEE-5703. The student finance officer settles it." Every other row: not asked. Proposal: `for the student finance officer, records to settle before a reply`. |
+| FEQ-6404 | An aid application under review. | Every topic asked is explained from the records. Rows: not asked, pending a decision. Proposal: `for the student finance officer, the draft reply is ready to check`. |
+| FEQ-6405 | An aid application the records do not hold. | FET-4 Aid application cannot tell: "Asked in S1 "I applied for help from the hardship fund last month."; S2 "Where has my application got to?". The finance system holds no aid application from STU-24006, so where an application stands cannot be told from the records." Every other row: not asked. Proposal: `for the student finance officer, a record to confirm`. |
+| FEQ-6406 | A request the records cannot answer. | No topic fits left for the officer: "S1 "Could the university waive the rest of my fees this year?"; S2 "I lost my job and cannot pay.". No topic of the records answers it." Every other row: not asked. Proposal: `for the student finance officer, a question the records do not answer`. |
+
+- `get_finance_enquiry_review` with `FEQ-6499` answers 404: "No finance enquiry with id FEQ-6499. The finance system holds no finance enquiry with that id. Nothing else was looked up and nothing was saved."
