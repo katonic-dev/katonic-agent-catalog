@@ -48,15 +48,15 @@ def message(ident: str) -> str:
 
 
 def question_path(ident: str) -> str:
-    return "/audit/workpapers/%s/question" % ident
+    return "/audit/audit-workpapers/%s/question" % ident
 
 
 def review_path(ident: str) -> str:
-    return "/audit/workpapers/%s/review" % ident
+    return "/audit/audit-workpapers/%s/review" % ident
 
 
 def drafts_path(ident: str) -> str:
-    return "/audit/workpapers/%s/notes" % ident
+    return "/audit/audit-workpapers/%s/notes" % ident
 
 
 def review(client, ident: str, answer: str) -> dict:
@@ -252,14 +252,14 @@ def test_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, ident
     found = run(pasted(files["1"], sent, {}, as_json))
     assert found == s.find_workpaper(sent)
     question = read(client, question_path(found))
-    written = run(pasted(files["2"], sent, {"get_workpaper_question": question, "find_the_workpaper": found}, as_json))
+    written = run(pasted(files["2"], sent, {"get_audit_workpaper_question": question, "find_the_workpaper": found}, as_json))
     assert written == s.question_text(s.checked_question(question, found))
     reply = json.dumps({"picks": RIGHT[found]})
     given = run(pasted(files["3"], sent, {"pick_the_passage_for_each_step": reply}, as_json))
     assert given == s.answer_of(reply)
     case = review(client, found, given)
-    args = json.loads(run(pasted(files["4"], sent, {"get_workpaper_review": case, "find_the_workpaper": found}, as_json)))
+    args = json.loads(run(pasted(files["4"], sent, {"get_audit_workpaper_review": case, "find_the_workpaper": found}, as_json)))
     assert args == s.save_body(s.checked_read(case, found))
     saved = save(client, drafts_path(args[FIELD]), args, FIELD)
-    out = run(pasted(files["5"], sent, {"get_workpaper_review": case, "save_workpaper_review_notes": saved}, as_json))
+    out = run(pasted(files["5"], sent, {"get_audit_workpaper_review": case, "save_workpaper_review_notes": saved}, as_json))
     assert out == s.render_reply(case, saved)

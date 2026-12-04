@@ -17,7 +17,7 @@ nodes:
     # The message reaches the step as $trigger.message, with the form's field after it.
     message = r'''$trigger.message'''
     print(find_workpaper(message), end="")
-- id: n_get_workpaper_question
+- id: n_get_audit_workpaper_question
   kind: tool
   title: Read the question
   args:
@@ -31,7 +31,7 @@ nodes:
   - checked_question
   - question_text
   tail: |
-    question = {{n_get_workpaper_question}}
+    question = {{n_get_audit_workpaper_question}}
     print(question_text(checked_question(question, "$n_find_the_workpaper.result")), end="")
 - id: n_pick_the_passage_for_each_step
   kind: llm
@@ -63,7 +63,7 @@ nodes:
   tail: |
     reply = $n_pick_the_passage_for_each_step
     print(answer_of(reply), end="")
-- id: n_get_workpaper_review
+- id: n_get_audit_workpaper_review
   kind: tool
   title: Read the workpaper with the answer measured
   args:
@@ -78,7 +78,7 @@ nodes:
   - checked_read
   - save_body
   tail: |
-    case = {{n_get_workpaper_review}}
+    case = {{n_get_audit_workpaper_review}}
     print(json.dumps(save_body(checked_read(case, "$n_find_the_workpaper.result"))), end="")
 - id: n_save_workpaper_review_notes
   kind: tool
@@ -97,6 +97,6 @@ nodes:
   runs:
   - render_reply
   tail: |
-    case = {{n_get_workpaper_review}}
+    case = {{n_get_audit_workpaper_review}}
     saved = {{n_save_workpaper_review_notes}}
     print(render_reply(case, saved), end="")

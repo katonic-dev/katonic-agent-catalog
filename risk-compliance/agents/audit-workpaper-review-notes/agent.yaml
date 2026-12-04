@@ -33,8 +33,8 @@ needs:
     required: true
     label: The company's internal audit system, to read a workpaper's question, to read the workpaper with an answer measured, and to save draft workpaper review notes
     operations:
-      - get_workpaper_question
-      - get_workpaper_review
+      - get_audit_workpaper_question
+      - get_audit_workpaper_review
       - save_workpaper_review_notes
 
 demo_company_risk_compliance_systems: [audit]

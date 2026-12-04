@@ -99,10 +99,10 @@ def install(app, ctx: Ctx):
             long_date(st.settings.company_today.isoformat()), facts, rows,
             decision_note="The system sets no date and commits no one: the issue owner sets the dates and commits.")}
 
-    @reg(app, "get", "/remediation-plans/rules", "get_plan_rules", "Get the remediation plan rules",
+    @reg(app, "get", "/remediation-plans/rules", "get_remediation_plan_rules", "Get the remediation plan rules",
          "Read the remediation plan rules RX-IR-1 to RX-IR-5, each with its id, title and words: the cause, the action, "
          "the evidence of done, plans that did not hold, and that the owner commits. It commits no one.")
-    def get_plan_rules():
+    def get_remediation_plan_rules():
         return listing(list(d().get("ct_plan_rules", {}).values()),
                        sentence="The remediation plan rules are RX-IR-1 to RX-IR-5.")
 

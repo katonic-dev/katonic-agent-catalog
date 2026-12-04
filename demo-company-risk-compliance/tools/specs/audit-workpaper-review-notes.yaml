@@ -31,13 +31,13 @@ id_field: workpaper_id
 id_prefix: RXWR
 form_label: Workpaper
 message: "Review workpaper {{workpaper_id}}."
-question_op: get_workpaper_question
-question_path: /workpapers/%s/question
-read_op: get_workpaper_review
+question_op: get_audit_workpaper_question
+question_path: /audit-workpapers/%s/question
+read_op: get_audit_workpaper_review
 save_op: save_workpaper_review_notes
 list_op: list_workpaper_review_notes
-read_path: /workpapers/%s/review
-drafts_path: /workpapers/%s/notes
+read_path: /audit-workpapers/%s/review
+drafts_path: /audit-workpapers/%s/notes
 rules_path: /workpaper-review/rules
 draft_noun: workpaper review notes
 draft_short: review notes
@@ -328,9 +328,9 @@ scenario:
     performed, the sample, the evidence and the conclusion. The cases are RXWR-9601 to RXWR-9605, for control tests in
     the audit areas RXA-1, RXA-2, RXA-3, RXA-4 and RXA-9. Audit Workpaper Review Notes works here: a model picks the
     passage for each step, and the system measures the picks.
-  reads: "`get_workpaper_question` gives a workpaper's passages by label; `get_workpaper_review` takes the model's answer as JSON text and measures it. `get_review_rules` gives the rules. The right answers below are the picks a right model gives."
+  reads: "`get_audit_workpaper_question` gives a workpaper's passages by label; `get_audit_workpaper_review` takes the model's answer as JSON text and measures it. `get_review_rules` gives the rules. The right answers below are the picks a right model gives."
   rules_title: The workpaper review rules
   limits:
     RX-WR-6: The reviewer signs off; the notes sign nothing off.
 note_things:
-  - "`get_workpaper_question` gives a workpaper's passages W1 onwards. `get_workpaper_review` takes an answer with a pick for each of the five steps (or none) and measures each: noted, check the words, not a choice or missing step; it checks the sample against the size the method asks, the documents named against the evidence on file, and the conclusion against the exceptions on the test sheet. `POST /admin/simulate/workpaper-review` adds a workpaper from RXWR-9901."
+  - "`get_audit_workpaper_question` gives a workpaper's passages W1 onwards. `get_audit_workpaper_review` takes an answer with a pick for each of the five steps (or none) and measures each: noted, check the words, not a choice or missing step; it checks the sample against the size the method asks, the documents named against the evidence on file, and the conclusion against the exceptions on the test sheet. `POST /admin/simulate/workpaper-review` adds a workpaper from RXWR-9901."

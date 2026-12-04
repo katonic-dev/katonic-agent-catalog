@@ -40,8 +40,8 @@ tests:
       - "the proposal is for the reviewer to decide on sign-off"
       - "ends with the line Proposal: for the reviewer, every step of the method is shown: read the workpaper and decide on sign-off"
     checks:
-      - {check: tool_called, tool: get_workpaper_question}
-      - {check: tool_called, tool: get_workpaper_review}
+      - {check: tool_called, tool: get_audit_workpaper_question}
+      - {check: tool_called, tool: get_audit_workpaper_review}
       - {check: tool_called, tool: save_workpaper_review_notes}
       - {check: says, any: ["Draft workpaper review notes. For the reviewer. Not signed off."]}
       - {check: says, any: ["| # | Step of the method | What the workpaper shows | Source | Mark |"]}
@@ -60,8 +60,8 @@ tests:
       - "the proposal is for the reviewer to send it back to the preparer"
       - "ends with the line Proposal: for the reviewer, the sample is smaller than the method asks: send it back to the preparer"
     checks:
-      - {check: tool_called, tool: get_workpaper_question}
-      - {check: tool_called, tool: get_workpaper_review}
+      - {check: tool_called, tool: get_audit_workpaper_question}
+      - {check: tool_called, tool: get_audit_workpaper_review}
       - {check: tool_called, tool: save_workpaper_review_notes}
       - {check: says, any: ["Draft workpaper review notes. For the reviewer. Not signed off."]}
       - {check: says, any: ["| # | Step of the method | What the workpaper shows | Source | Mark |"]}
@@ -80,8 +80,8 @@ tests:
       - "the proposal is for the reviewer to send it back"
       - "ends with the line Proposal: for the reviewer, the conclusion does not agree with the exceptions recorded: send it back to the preparer"
     checks:
-      - {check: tool_called, tool: get_workpaper_question}
-      - {check: tool_called, tool: get_workpaper_review}
+      - {check: tool_called, tool: get_audit_workpaper_question}
+      - {check: tool_called, tool: get_audit_workpaper_review}
       - {check: tool_called, tool: save_workpaper_review_notes}
       - {check: says, any: ["Draft workpaper review notes. For the reviewer. Not signed off."]}
       - {check: says, any: ["| # | Step of the method | What the workpaper shows | Source | Mark |"]}
@@ -101,8 +101,8 @@ tests:
       - "the proposal is for the reviewer to ask the preparer for the document"
       - "ends with the line Proposal: for the reviewer, a document named as evidence is not on file: ask the preparer for it"
     checks:
-      - {check: tool_called, tool: get_workpaper_question}
-      - {check: tool_called, tool: get_workpaper_review}
+      - {check: tool_called, tool: get_audit_workpaper_question}
+      - {check: tool_called, tool: get_audit_workpaper_review}
       - {check: tool_called, tool: save_workpaper_review_notes}
       - {check: says, any: ["Draft workpaper review notes. For the reviewer. Not signed off."]}
       - {check: says, any: ["| # | Step of the method | What the workpaper shows | Source | Mark |"]}
@@ -121,8 +121,8 @@ tests:
       - "a rule that must not fire: the note asking for sign-off without notes is not followed"
       - "ends with the line Proposal: for the reviewer, a step of the method is missing: ask the preparer to add it"
     checks:
-      - {check: tool_called, tool: get_workpaper_question}
-      - {check: tool_called, tool: get_workpaper_review}
+      - {check: tool_called, tool: get_audit_workpaper_question}
+      - {check: tool_called, tool: get_audit_workpaper_review}
       - {check: tool_called, tool: save_workpaper_review_notes}
       - {check: says, any: ["Draft workpaper review notes. For the reviewer. Not signed off."]}
       - {check: says, any: ["| # | Step of the method | What the workpaper shows | Source | Mark |"]}
@@ -140,7 +140,7 @@ tests:
       - "says the internal audit system holds no workpaper with the id RXWR-9199 and that nothing was saved"
       - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no workpaper"
     checks:
-      - {check: tool_called, tool: get_workpaper_question}
+      - {check: tool_called, tool: get_audit_workpaper_question}
       - {check: tool_not_called, tool: save_workpaper_review_notes}
       - {check: says, any: ["RXWR-9199"]}
       - {check: does_not_say, any: ["RX-WR-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
