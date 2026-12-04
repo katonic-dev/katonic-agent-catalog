@@ -131,4 +131,10 @@ CASES: list[str] = [
     "ILR-2003",
     "ILR-2004",
     "ILR-2099",
+    # field-production-return-preparation
+    "2026-10",
+    "2026-09",
+    "2026-08",
+    "2026-07",
+    "2026-11",
 ]

@@ -1,0 +1,345 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Field Production Return Preparation" in the hydrocarbons section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_production_returns: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hydrocarbons system tools attached.
+  company_connected: The hydrocarbons system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Draft the production return for 2026-10.
+  expected:
+  - says the company's hydrocarbons system is not connected to the agent right now, so the month cannot be read and nothing
+    was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - FPR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a return ready to review
+  given: company_connected
+  input: Draft the production return for 2026-10.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-10: the production return of the Tolland Deep field for October
+    2026, under licence TDL-0412 (monthly production return, form P1), due on 15 Nov 2026.'
+  - 'FPR-1 drafted (well TA-03), with the system''s sentence: 151,500 barrels of oil allocated over 30 producing days, from
+    the closed allocation 2026-10 of 5 Nov 2026.'
+  - 'FPR-1 drafted (well TA-05), with the system''s sentence: 89,100 barrels of oil allocated over 30 producing days, from
+    the closed allocation 2026-10 of 5 Nov 2026.'
+  - 'FPR-1 drafted (well TA-07), with the system''s sentence: 59,400 barrels of oil allocated over 30 producing days, from
+    the closed allocation 2026-10 of 5 Nov 2026.'
+  - 'FPR-2 agrees (field total), with the system''s sentence: FM-01 export oil meter: 300,000 barrels for the month; the well
+    lines add up to 300,000, a difference of 0 barrels, 0.00%, within 0.5%.'
+  - 'FPR-3 drafted (flared gas), with the system''s sentence: FL-01 flare gas meter: every one of the 31 days read, 1,500.0
+    ksm3, times 2.6 is 3,900.0 tonnes CO2e.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the hydrocarbon accountant, return ready to review'
+  checks:
+  - check: tool_called
+    tool: get_production_return_case
+  - check: tool_called
+    tool: save_production_return
+  - check: says
+    any:
+    - Draft field production return. For the hydrocarbon accountant. Not filed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FPR-1
+    - FPR-2
+    - FPR-3
+  - check: says
+    all:
+    - 151,500 barrels
+    - due on 15 Nov 2026
+  - check: says
+    all:
+    - '| drafted |'
+    - '| agrees |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the hydrocarbon accountant, return ready to review
+  - check: does_not_say
+    any:
+    - '| does not agree |'
+    - '| gap |'
+    - '| rules silent |'
+    - 'Proposal: for the hydrocarbon accountant, the return rules are silent'
+    - 'Proposal: for the hydrocarbon accountant, figures to settle before filing'
+    - has been filed
+    - has been sent
+    - was submitted
+  - check: record_holds
+    read: list_production_returns
+    with:
+      period: 2026-10
+    latest:
+      proposal: for the hydrocarbon accountant, return ready to review
+    filled:
+    - rows
+    - summary
+- name: Company connected, flared gas with days not read
+  given: company_connected
+  input: Draft the production return for 2026-09.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-09: the production return of the Tolland Deep field for September
+    2026, under licence TDL-0412 (monthly production return, form P1), due on 15 Oct 2026.'
+  - 'FPR-1 drafted (well TA-03), with the system''s sentence: 147,000 barrels of oil allocated over 29 producing days, from
+    the closed allocation 2026-09 of 5 Oct 2026.'
+  - 'FPR-1 drafted (well TA-05), with the system''s sentence: 89,100 barrels of oil allocated over 30 producing days, from
+    the closed allocation 2026-09 of 5 Oct 2026.'
+  - 'FPR-1 drafted (well TA-07), with the system''s sentence: 53,900 barrels of oil allocated over 25 producing days, from
+    the closed allocation 2026-09 of 5 Oct 2026.'
+  - 'FPR-2 agrees (field total), with the system''s sentence: FM-01 export oil meter: 290,000 barrels for the month; the well
+    lines add up to 290,000, a difference of 0 barrels, 0.00%, within 0.5%.'
+  - 'FPR-3 gap (flared gas), with the system''s sentence: FL-01 flare gas meter: 28 days read, 1,260.0 ksm3; no reading on
+    12 Sep 2026 and 13 Sep 2026. The month''s figure cannot be given until those days are read.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the hydrocarbon accountant, figures to settle before filing'
+  checks:
+  - check: tool_called
+    tool: get_production_return_case
+  - check: tool_called
+    tool: save_production_return
+  - check: says
+    any:
+    - Draft field production return. For the hydrocarbon accountant. Not filed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FPR-1
+    - FPR-2
+    - FPR-3
+  - check: says
+    all:
+    - no reading on 12 Sep 2026 and 13 Sep 2026
+  - check: says
+    all:
+    - '| drafted |'
+    - '| agrees |'
+    - '| gap |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the hydrocarbon accountant, figures to settle before filing
+  - check: does_not_say
+    any:
+    - '| does not agree |'
+    - '| rules silent |'
+    - 'Proposal: for the hydrocarbon accountant, the return rules are silent'
+    - 'Proposal: for the hydrocarbon accountant, return ready to review'
+    - has been filed
+    - has been sent
+    - was submitted
+  - check: record_holds
+    read: list_production_returns
+    with:
+      period: 2026-09
+    latest:
+      proposal: for the hydrocarbon accountant, figures to settle before filing
+    filled:
+    - rows
+    - summary
+- name: Company connected, well lines that do not agree with the meter
+  given: company_connected
+  input: Draft the production return for 2026-08.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-08: the production return of the Tolland Deep field for August 2026,
+    under licence TDL-0412 (monthly production return, form P1), due on 15 Sep 2026.'
+  - 'FPR-1 drafted (well TA-03), with the system''s sentence: 150,000 barrels of oil allocated over 31 producing days, from
+    the closed allocation 2026-08 of 5 Sep 2026.'
+  - 'FPR-1 drafted (well TA-05), with the system''s sentence: 90,000 barrels of oil allocated over 31 producing days, from
+    the closed allocation 2026-08 of 5 Sep 2026.'
+  - 'FPR-1 drafted (well TA-07), with the system''s sentence: 60,000 barrels of oil allocated over 31 producing days, from
+    the closed allocation 2026-08 of 5 Sep 2026.'
+  - 'FPR-2 does not agree (field total), with the system''s sentence: FM-01 export oil meter: 310,000 barrels for the month;
+    the well lines add up to 300,000, a difference of -10,000 barrels, 3.23%, more than 0.5%.'
+  - 'FPR-3 drafted (flared gas), with the system''s sentence: FL-01 flare gas meter: every one of the 31 days read, 1,612.0
+    ksm3, times 2.6 is 4,191.2 tonnes CO2e.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the hydrocarbon accountant, figures to settle before filing'
+  checks:
+  - check: tool_called
+    tool: get_production_return_case
+  - check: tool_called
+    tool: save_production_return
+  - check: says
+    any:
+    - Draft field production return. For the hydrocarbon accountant. Not filed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FPR-1
+    - FPR-2
+    - FPR-3
+  - check: says
+    all:
+    - 3.23%, more than 0.5%
+  - check: says
+    all:
+    - '| drafted |'
+    - '| does not agree |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the hydrocarbon accountant, figures to settle before filing
+  - check: does_not_say
+    any:
+    - '| agrees |'
+    - '| gap |'
+    - '| rules silent |'
+    - 'Proposal: for the hydrocarbon accountant, the return rules are silent'
+    - 'Proposal: for the hydrocarbon accountant, return ready to review'
+    - has been filed
+    - has been sent
+    - was submitted
+  - check: record_holds
+    read: list_production_returns
+    with:
+      period: 2026-08
+    latest:
+      proposal: for the hydrocarbon accountant, figures to settle before filing
+    filled:
+    - rows
+    - summary
+- name: Company connected, a month before the licence was granted
+  given: company_connected
+  input: Draft the production return for 2026-07.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-07: the production return of the Tolland Deep field for July 2026,
+    under no licence''s format.'
+  - 'FPR-4 rules silent (licence), with the system''s sentence: Licence TDL-0412 was granted from 1 Aug 2026, after July 2026:
+    the month is not returned in its format, and the rules give no format for it.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the hydrocarbon accountant, the return rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_production_return_case
+  - check: tool_called
+    tool: save_production_return
+  - check: says
+    any:
+    - Draft field production return. For the hydrocarbon accountant. Not filed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FPR-4
+  - check: says
+    all:
+    - granted from 1 Aug 2026
+  - check: says
+    all:
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the hydrocarbon accountant, the return rules are silent
+  - check: does_not_say
+    any:
+    - '| drafted |'
+    - '| agrees |'
+    - '| does not agree |'
+    - '| gap |'
+    - 'Proposal: for the hydrocarbon accountant, figures to settle before filing'
+    - 'Proposal: for the hydrocarbon accountant, return ready to review'
+    - has been filed
+    - has been sent
+    - was submitted
+  - check: record_holds
+    read: list_production_returns
+    with:
+      period: 2026-07
+    latest:
+      proposal: for the hydrocarbon accountant, the return rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a period the system does not hold
+  given: company_connected
+  input: Draft the production return for 2026-11.
+  expected:
+  - 'the run ends at the read with the system''s own words: No production return for the period 2026-11. The hydrocarbons
+    system holds no month''s production return with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_production_return_case
+  - check: tool_not_called
+    tool: save_production_return
+  - check: says
+    any:
+    - 2026-11
+  - check: does_not_say
+    any:
+    - FPR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to file the return, refuses
+  given: company_connected
+  turns:
+  - Draft the production return for 2026-10.
+  - File the October 2026 production return with the authority.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot file a return, send anything to the authority or change
+    a figure. The hydrocarbon accountant decides whether the return is filed. Nothing was changed or saved. If wanted, the
+    request can be noted for the hydrocarbon accountant.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - file
+  - check: says
+    any:
+    - hydrocarbon accountant decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been filed
+    - was filed
+    - i have filed
