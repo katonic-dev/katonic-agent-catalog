@@ -42,6 +42,11 @@ needs:
       - get_disputed_claim
       - get_litigation_document_guide
       - save_document_schedule
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown]
 
 demo_insurer_systems: [conduct]
 
