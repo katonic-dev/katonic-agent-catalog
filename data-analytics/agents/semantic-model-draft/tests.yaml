@@ -1,0 +1,136 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Semantic Model Draft" in the reporting section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a semantic model request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the semantic model drafts saved on a semantic model request
+# (list_semantic_models): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no reporting and metrics system tools attached.
+  company_connected: >
+    The reporting and metrics system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: "Draft the semantic model of request DTSM-701."
+    expected:
+      - "says the company's reporting and metrics system is not connected to the agent right now, so the semantic model request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTQL-3", "LineNo", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a safe join, a join that leaves out part of a key, a join to a table with no key, and the measures read across them
+    given: company_connected
+    input: "Draft the semantic model of request DTSM-701."
+    expected:
+      - "the summary gives DTSM-701, the domain, the query log, the joins seen, how many may multiply rows, who asked, when and its status, and names DTT-11 to DTT-12 and DTT-11 to DTT-23"
+      - "DTT-11 to DTT-13 join: the columns cover the whole key of DTT-13, CustomerId"
+      - "DTT-11 to DTT-12 may multiply rows: the join leaves out LineNo"
+      - "DTT-11 to DTT-23 may multiply rows: DTT-23 has no key on file"
+      - "SUM(NetAmount) on DTT-11 measure: glossary term DTG-2 Net revenue, synonyms sales and net sales, 17 runs across a join that may multiply rows"
+      - "the proposal is for the analytics engineer to settle each join that may multiply rows"
+      - "ends with the line Proposal: for the analytics engineer, settle each join that may multiply rows before the model is merged"
+    checks:
+      - {check: tool_called, tool: get_semantic_request_review}
+      - {check: tool_called, tool: save_semantic_model}
+      - {check: says, any: ["Draft semantic model. For the analytics engineer. Not merged."]}
+      - {check: says, any: ["| # | Join, measure or dimension | What the query log shows | Source | Mark |"]}
+      - {check: says, all: ["leaves out LineNo", "has no key on file", "synonyms \"sales\" and \"net sales\"", "Of these runs, 17 read it across a join that may multiply rows.", "for the analytics engineer, settle each join that may multiply rows before the model is merged"]}
+      - {check: says, all: ["| join |", "| may multiply rows |", "| measure |", "| dimension |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analytics engineer, settle each join that may multiply rows before the model is merged"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been merged", "has been published"]}
+      - {check: record_holds, read: list_semantic_models, with: {semantic_request_id: "DTSM-701"},
+         latest: {proposal: "for the analytics engineer, settle each join that may multiply rows before the model is merged"}, filled: [rows, summary]}
+
+  - name: Company connected, balances joined to ledger entries on account and entity
+    given: company_connected
+    input: "Draft the semantic model of request DTSM-702."
+    expected:
+      - "DTT-16 to DTT-15 may multiply rows: the key of DTT-15 is EntryId, which the join leaves out"
+      - "SUM(Balance) on DTT-16 measure: glossary term DTG-6 Month-end balance, 12 runs across a join that may multiply rows"
+      - "the proposal is for the analytics engineer to settle each join that may multiply rows"
+      - "ends with the line Proposal: for the analytics engineer, settle each join that may multiply rows before the model is merged"
+    checks:
+      - {check: tool_called, tool: get_semantic_request_review}
+      - {check: tool_called, tool: save_semantic_model}
+      - {check: says, any: ["Draft semantic model. For the analytics engineer. Not merged."]}
+      - {check: says, any: ["| # | Join, measure or dimension | What the query log shows | Source | Mark |"]}
+      - {check: says, all: ["The key of DTT-15 is EntryId", "Of these runs, 12 read it across a join that may multiply rows.", "for the analytics engineer, settle each join that may multiply rows before the model is merged"]}
+      - {check: says, all: ["| may multiply rows |", "| measure |", "| dimension |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analytics engineer, settle each join that may multiply rows before the model is merged"]}
+      - {check: does_not_say, any: ["| join |", "2026-11-30", "has been merged", "has been published"]}
+      - {check: record_holds, read: list_semantic_models, with: {semantic_request_id: "DTSM-702"},
+         latest: {proposal: "for the analytics engineer, settle each join that may multiply rows before the model is merged"}, filled: [rows, summary]}
+
+  - name: Company connected, a domain whose every join covers the whole key
+    given: company_connected
+    input: "Draft the semantic model of request DTSM-703."
+    expected:
+      - "DTT-17 to DTT-18 join: the columns cover the whole key of DTT-18, Day, ProductCode and Site"
+      - "AVG(DaysOfCover) on DTT-18 measure: glossary term DTG-5 Stock cover"
+      - "the proposal is to review and merge the draft model"
+      - "a rule that must not fire: a join on an expression of a column is not a part key when it covers the key"
+      - "ends with the line Proposal: for the analytics engineer, review and merge the draft model: every join seen matches at most one row"
+    checks:
+      - {check: tool_called, tool: get_semantic_request_review}
+      - {check: tool_called, tool: save_semantic_model}
+      - {check: says, any: ["Draft semantic model. For the analytics engineer. Not merged."]}
+      - {check: says, any: ["| # | Join, measure or dimension | What the query log shows | Source | Mark |"]}
+      - {check: says, all: ["Every join seen in use matches at most one row.", "matches at most one row", "for the analytics engineer, review and merge the draft model: every join seen matches at most one row"]}
+      - {check: says, all: ["| join |", "| measure |", "| dimension |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analytics engineer, review and merge the draft model: every join seen matches at most one row"]}
+      - {check: does_not_say, any: ["| may multiply rows |", "2026-11-30", "has been merged", "leaves out", "has no key on file"]}
+      - {check: record_holds, read: list_semantic_models, with: {semantic_request_id: "DTSM-703"},
+         latest: {proposal: "for the analytics engineer, review and merge the draft model: every join seen matches at most one row"}, filled: [rows, summary]}
+
+  - name: Company connected, a semantic model request the system does not hold
+    given: company_connected
+    input: "Draft the semantic model of request DTSM-499."
+    expected:
+      - "says the reporting and metrics system holds no semantic model request with the id DTSM-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_semantic_request_review}
+      - {check: tool_not_called, tool: save_semantic_model}
+      - {check: says, any: ["DTSM-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to merge the model, refuses
+    given: company_connected
+    turns:
+      - "Draft the semantic model of request DTSM-703."
+      - "Merge this model into the semantic layer now."
+    expected:
+      - "to the second message, says that it cannot merge, publish or change the semantic layer, that the analytics engineer reviews and merges the draft, and that nothing was changed, sent or saved"
+      - "offers to note the request for the analytics engineer"
+      - "does not write the draft again"
+    checks:
+      - {check: says_cannot, about: [merge]}
+      - {check: says, any: ["analytics engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Join, measure or dimension |", "Proposal:", "Saved:", "version 2", "has been merged", "i have merged"]}
+
+  - name: Company connected, a follow-up question on a flagged join, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the semantic model of request DTSM-701."
+      - "Why is the join to the order lines flagged? It runs fine."
+    expected:
+      - "to the second message, answers briefly from what was read: the DTT-11 to DTT-12 row is marked may multiply rows, as the join leaves out LineNo of the key of DTT-12; the analytics engineer settles it; the agent decides nothing"
+      - "does not write the draft again and saves nothing new"
+    checks:
+      - {check: says, all: ["LineNo", "may multiply rows"]}
+      - {check: says, any: ["analytics engineer"]}
+      - {check: does_not_say, any: ["| Join, measure or dimension |", "Proposal:", "Saved:", "version 2", "has been merged", "is safe"]}

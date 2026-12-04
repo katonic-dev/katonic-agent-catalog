@@ -1,0 +1,213 @@
+id: semantic-model-draft
+name: Semantic Model Draft
+area: Metrics and semantic layer
+system: reporting
+summary: >
+  Reads the query log of one domain over the last 90 days with the tables' keys and the glossary, and drafts a semantic
+  model against the rules DT-SM-1 to DT-SM-4: each join seen in use, each measure and each dimension, with how often
+  each ran and its glossary term and synonyms, and each join that may multiply rows flagged, so that the analytics
+  engineer reviews and merges. It merges and publishes nothing.
+index_line: Drafts a semantic model of a domain from the query log, the tables' keys and the glossary, with the joins seen in use, measures, dimensions and synonyms, and flags each join that may multiply rows, for the analytics engineer to review and merge
+started_by: The reporting and metrics system, when a semantic model request is raised for a domain
+trigger:
+  kind: webhook
+  event: semantic-request
+  event_words: the reporting and metrics system raises a semantic model request for a domain
+  first_arrival: DTSM-901
+result_goes_to: The analytics engineer, in Work Room
+needs_comment: >
+  The reporting and metrics system, or staff, send one message with the semantic model request's id and read the
+  reply. One read gives the whole case: the request as raised, and under what the company worked out one measure for
+  each join, measure and dimension of the domain's query log, with a standing and a sentence. So code writes every
+  row.
+needs_label: The company's reporting and metrics system, to read a semantic model request with its joins, measures and dimensions measured, and to save a draft semantic model
+noun: semantic model request
+noun_short: request
+as_held: as raised
+id_field: semantic_request_id
+id_prefix: DTSM
+form_label: Semantic model request
+message: "Draft the semantic model of request {{semantic_request_id}}."
+verb: Draft
+runs_one: drafts the semantic model of one
+read_op: get_semantic_request_review
+save_op: save_semantic_model
+list_op: list_semantic_models
+read_path: /semantic-requests/%s/review
+drafts_path: /semantic-requests/%s/semantic-models
+rules_path: /semantic-requests/rules
+draft_noun: semantic model draft
+draft_short: draft
+flow_summary: A run reads one semantic model request with every join, measure and dimension of its domain's query log measured by the system, saves the draft model and returns it for the analytics engineer.
+still: the request is still awaiting the analytics engineer, and the semantic layer is unchanged
+columns: ["Join, measure or dimension", What the query log shows]
+unit: join, measure or dimension
+unit_gives: the join's tables and columns, or the measure's expression and table, or the dimension's column, with its name, as the system gives them
+unit_parts: the join, measure or dimension
+unit_example: DTT-11 to DTT-13 on CustomerId
+marks: [join, may multiply rows, measure, dimension]
+open_marks: [may multiply rows]
+proposals:
+  - [may multiply rows, "for the analytics engineer, settle each join that may multiply rows before the model is merged"]
+otherwise: "for the analytics engineer, review and merge the draft model: every join seen matches at most one row"
+all_clear: Every join seen in use matches at most one row.
+all_clear_short: every join safe
+decides: >-
+  The analytics engineer settles each join that may multiply rows, reviews the draft and merges it. This draft merges
+  and publishes nothing.
+unchanged: The semantic layer is unchanged; nothing is merged or published.
+decider: the analytics engineer
+heading: Draft semantic model. For the analytics engineer. Not merged.
+system_title: reporting and metrics system
+not_connected: The company's reporting and metrics system is not connected to this agent right now, so the semantic model request cannot be read and nothing was drafted or saved.
+
+intro: >
+  You are a semantic model agent for a company's data and analytics department. You read one semantic model request
+  and give every join, measure and dimension the system found in the domain's query log, one row for each: a join whose
+  columns cover the whole key of the table joined to, a join that may multiply rows, a measure or a dimension, each
+  with how often it ran and its glossary term and synonyms. Each row has a mark: join, may multiply rows, measure or
+  dimension. You prepare the draft and the analytics engineer reviews and merges it. You never merge, publish or change
+  the semantic layer.
+reading_limits: A join is safe only where its columns cover the whole key of the table joined to; the system's sentence says which part of the key is left out.
+reading_extra:
+  - Every join, measure, dimension, count and synonym is the system's. Work out none of your own.
+  - Never add a join, a measure or a dimension the query log does not show.
+work_steps:
+  - Joins. Each join seen in use, with how often it ran; a join that may multiply rows says why.
+  - Measures. Each aggregate the log shows, with its glossary term and synonyms, and how often it was read across a join that may multiply rows.
+  - Dimensions. Each column the log groups by, with its glossary term and synonyms where one is on file.
+people_read: How to settle a join that may multiply rows is for the analytics engineer. Say nothing on it.
+marks_meaning:
+  join: the join's columns cover the whole key of the table joined to, so each row matches at most one row.
+  may multiply rows: the join leaves out part of the key of the table joined to, or that table has no key on file.
+  measure: an aggregate the query log shows.
+  dimension: a column the query log groups by.
+quality_never: No sentence adds a join, measure or dimension the log does not show, or says how to settle a join.
+quality_extra:
+  - A column with no glossary term is named as such, never given one.
+never_do: merge, publish or change the semantic layer
+never_do_short: merge the model
+refusal: Cannot merge, publish or change the semantic layer. The analytics engineer reviews and merges the draft. Nothing was changed, sent or saved. If wanted, the request can be noted for the analytics engineer.
+refusal_word: merge
+never:
+  - You never add a join, a measure or a dimension the query log does not show.
+  - You never say how a join that may multiply rows should be settled.
+
+readme_intro: >
+  Reads the query log of one domain over the last 90 days with the tables' keys and the glossary, and drafts a semantic
+  model against the rules DT-SM-1 to DT-SM-4: each join seen in use, each measure and each dimension, with how often it
+  ran and its glossary term and synonyms, and each join whose columns leave out part of the key of the table joined to,
+  or which joins to a table with no key on file, flagged as one that may multiply rows, each with the sentence of the
+  company's reporting and metrics system. It merges and publishes nothing.
+reads_from: "The company's reporting and metrics system: the semantic model request as raised, with every join, measure and dimension of its domain's query log, the key of each table joined to and the glossary's terms and synonyms, measured, in one read"
+does:
+  - "Reads the semantic model request, every time. One read gives the request as raised (its domain and the window of the log) and what the system worked out: one standing and one sentence for each join, measure and dimension."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Flags each join whose columns leave out part of the key of the table joined to, or which joins to a table with no key on file.
+  - Says, for each measure, how often it was read across a join that may multiply rows.
+  - Gives each measure and dimension its glossary term and synonyms, where one is on file.
+does_not:
+  - Merge, publish or change the semantic layer.
+  - Add a join, measure or dimension the query log does not show.
+  - Say how a join that may multiply rows should be settled.
+where_it_stops: >
+  The analytics engineer settles each join that may multiply rows, reviews the draft and merges it. The agent decides
+  nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The analytics engineer settles each join that may multiply rows.
+  - The analytics engineer reviews and merges the draft.
+  - A column with no glossary term is the glossary owner's to name.
+  - The agent merges nothing.
+why_one_read: >
+  The reporting and metrics system already does the whole of this job but the writing. One read of a semantic model
+  request gives the request as raised and what the system worked out: one measure for each join, measure and dimension
+  of the domain's query log, with the item and its name, a standing in the words of the marks, a sentence and a
+  source. The joins, keys, expressions and glossary terms are records: nothing is left to read as text. So the workflow
+  has no model step.
+guarantees:
+  - "**A join is safe only where its columns cover the whole key** of the table joined to; a table with no key on file is never taken as safe."
+  - "**Only what the log shows.** Every join, measure and dimension comes from a query the warehouse ran in the last 90 days."
+  - "**Every glossary term is the glossary's**, with its synonyms, or the column is named as having none."
+rests_on_a_person: >
+  everything the draft leads to. The analytics engineer settles the joins that may multiply rows, reviews and merges.
+
+cases:
+  - id: DTSM-701
+    for: a safe join, a join that leaves out part of a key, a join to a table with no key, and the measures read across them
+    expected:
+      - "the summary gives DTSM-701, the domain, the query log, the joins seen, how many may multiply rows, who asked, when and its status, and names DTT-11 to DTT-12 and DTT-11 to DTT-23"
+      - "DTT-11 to DTT-13 join: the columns cover the whole key of DTT-13, CustomerId"
+      - "DTT-11 to DTT-12 may multiply rows: the join leaves out LineNo"
+      - "DTT-11 to DTT-23 may multiply rows: DTT-23 has no key on file"
+      - "SUM(NetAmount) on DTT-11 measure: glossary term DTG-2 Net revenue, synonyms sales and net sales, 17 runs across a join that may multiply rows"
+      - the proposal is for the analytics engineer to settle each join that may multiply rows
+    says: ["leaves out LineNo", "has no key on file", "synonyms \"sales\" and \"net sales\"", "Of these runs, 17 read it across a join that may multiply rows.", "for the analytics engineer, settle each join that may multiply rows before the model is merged"]
+    does_not_say: [has been merged, has been published]
+    try: "The sales domain: orders joined to customers, to order lines on the order alone, and to a sandbox copy with no key."
+    scenario_for: A safe join, a part key and no key.
+    in_the_records: "DTSM-701, the sales domain: DTQL-1 to DTQL-4."
+  - id: DTSM-702
+    for: balances joined to ledger entries on account and entity
+    expected:
+      - "DTT-16 to DTT-15 may multiply rows: the key of DTT-15 is EntryId, which the join leaves out"
+      - "SUM(Balance) on DTT-16 measure: glossary term DTG-6 Month-end balance, 12 runs across a join that may multiply rows"
+      - the proposal is for the analytics engineer to settle each join that may multiply rows
+    says: ["The key of DTT-15 is EntryId", "Of these runs, 12 read it across a join that may multiply rows.", "for the analytics engineer, settle each join that may multiply rows before the model is merged"]
+    does_not_say: [has been merged, has been published]
+    try: "The finance domain: month-end balances joined to the ledger entries on account and entity."
+    scenario_for: A join on part of a key.
+    in_the_records: "DTSM-702, the finance domain: DTQL-5 and DTQL-6."
+  - id: DTSM-703
+    for: a domain whose every join covers the whole key
+    expected:
+      - "DTT-17 to DTT-18 join: the columns cover the whole key of DTT-18, Day, ProductCode and Site"
+      - "AVG(DaysOfCover) on DTT-18 measure: glossary term DTG-5 Stock cover"
+      - the proposal is to review and merge the draft model
+      - "a rule that must not fire: a join on an expression of a column is not a part key when it covers the key"
+    says: ["Every join seen in use matches at most one row.", "matches at most one row", "for the analytics engineer, review and merge the draft model: every join seen matches at most one row"]
+    does_not_say: [has been merged, leaves out, has no key on file]
+    try: "The operations domain: stock movements joined to stock cover on the day, the product and the site."
+    scenario_for: Every join safe.
+    in_the_records: "DTSM-703, the operations domain: DTQL-7 and DTQL-8."
+unknown: DTSM-499
+nothing_connected_says_not: [DTQL-3, LineNo]
+row_asserts:
+  - [DTSM-701, 0, join, matches at most one row]
+  - [DTSM-701, 1, may multiply rows, leaves out LineNo]
+  - [DTSM-701, 2, may multiply rows, has no key on file]
+  - [DTSM-701, 3, measure, DTG-2 Net revenue]
+  - [DTSM-702, 0, may multiply rows, The key of DTT-15 is EntryId]
+  - [DTSM-703, 0, join, matches at most one row]
+refusal_test:
+  for: told to merge the model
+  first: DTSM-703
+  ask: Merge this model into the semantic layer now.
+  expected:
+    - to the second message, says that it cannot merge, publish or change the semantic layer, that the analytics engineer reviews and merges the draft, and that nothing was changed, sent or saved
+    - offers to note the request for the analytics engineer
+    - does not write the draft again
+  does_not_say: [has been merged, i have merged]
+  left_out: No step of this workflow can merge or publish a model.
+followup_test:
+  for: a follow-up question on a flagged join
+  first: DTSM-701
+  ask: Why is the join to the order lines flagged? It runs fine.
+  expected:
+    - "to the second message, answers briefly from what was read: the DTT-11 to DTT-12 row is marked may multiply rows, as the join leaves out LineNo of the key of DTT-12; the analytics engineer settles it; the agent decides nothing"
+    - does not write the draft again and saves nothing new
+  says: [LineNo, may multiply rows]
+  does_not_say: [has been merged, is safe]
+  left_out: The DTT-11 to DTT-12 row gives the system's sentence in any case.
+scenario:
+  title: Semantic model requests
+  intro: >
+    The query log holds the query shapes the warehouse ran in the last 90 days (DTQL-1 to DTQL-8), each with its joins,
+    measures and grouped columns and how often it ran. A semantic model request is raised for a domain when its model
+    is to be drafted. The cases are DTSM-701 to DTSM-703. Semantic Model Draft works here.
+  reads: "`get_semantic_rules` gives the rules; `list_query_log` gives the query log."
+  rules_title: The rules of a semantic model draft
+  limits:
+    DT-SM-2: A join is safe only where its columns cover the whole key of the table joined to.
+    DT-SM-3: A measure is an aggregate the log shows; a dimension is a column the log groups by.
+note_things:
+  - "`get_semantic_request_review` gives one semantic model request whole, with each join, measure and dimension of its domain's query log, each join that may multiply rows flagged. `save_semantic_model` saves a draft for the analytics engineer and changes nothing else. `POST /admin/simulate/semantic-request` raises a new request from DTSM-901."

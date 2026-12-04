@@ -1,0 +1,45 @@
+id: master-data-match-review
+name: Master Data Match Review
+pack: data-analytics
+area: Master and reference data
+summary: >
+  Reads the candidate match pairs of the master data hub for customers,
+  suppliers or products with the match rules, and prepares against the rules
+  DT-MM-1 to DT-MM-4 a merge or keep proposal for each pair, with its score
+  and the fields that agree, differ or are empty, and names each pair that
+  is unclear, so that the steward merges or keeps each. It never merges.
+
+type: workflow
+form: event-triggered
+started_by: The master data hub, when a match review of an entity's candidate pairs is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The master data hub, or staff, send one message with the match review's id and read the reply. One read gives the
+# whole case: the review as opened, and under what the company worked out one measure for each candidate pair, with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: masterdata-system
+    kind: api
+    required: true
+    label: The company's master data hub, to read a match review with each candidate pair scored, and to save a draft match proposal
+    operations:
+      - get_match_review
+      - save_match_proposal
+
+demo_company_data_analytics_systems: [masterdata]
+
+stops_for_a_person:
+  - The steward merges or keeps each pair.
+  - The steward looks at each unclear pair first.
+  - The owners of the records answer the steward where asked.
+  - The agent merges nothing.
+
+# Saving a match proposal is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_match_proposal, waits_for_approval: false}

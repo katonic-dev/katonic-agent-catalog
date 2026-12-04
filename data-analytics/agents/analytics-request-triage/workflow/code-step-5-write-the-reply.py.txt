@@ -1,0 +1,91 @@
+# Analytics Request Triage, Code step 5: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = 'Analytics Request Triage (workflow form)'
+OPEN_MARKS = ('check the words', 'not a choice', 'none fits', 'not certified', 'to scope', 'not sized')
+SETTLE = {'check the words': 'check the words it rests on', 'not a choice': 'triage it by hand', 'none fits': 'triage it by hand', 'not certified': 'weigh the tables not certified', 'to scope': 'scope the data', 'not sized': 'size it by hand'}
+PROPOSALS = (('not a choice', 'for the analytics lead, a pick is missing or not on its list: triage the request by hand'), ('none fits', 'for the analytics lead, no request type fits: triage the request by hand'), ('check the words', 'for the analytics lead, check the words a pick rests on, then assign or decline the request'), ('not certified', 'for the analytics lead, weigh the tables not certified, then assign or decline the request'), ('to scope', 'for the analytics lead, scope the data needed, then assign or decline the request'))
+OTHERWISE = 'for the analytics lead, assign or decline the request'
+ALL_CLEAR = "The type and the report are proposed from the request's own words, every table the report reads is certified, and the request is sized."
+DECIDES = 'The analytics lead assigns or declines the request. This note assigns nothing and writes to no one.'
+UNCHANGED = 'The request is unchanged and still awaits the analytics lead; nothing is assigned.'
+HEADING = 'Draft triage note. For the analytics lead. Not assigned.'
+COLUMNS = ('Rule', 'What the records show')
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_company"]["measures"]
+
+
+def proposal(case):
+    """The proposal: the first of the instructions' list whose mark a row holds, else the last."""
+    standings = [m["standing"] for m in _measures(case)]
+    for mark, words in PROPOSALS:
+        if mark in standings:
+            return words
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each measure of the system, in its order. The item is its id and title, what the records show is the
+    system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain("%s %s" % (m["item"], m["title"])), "what_the_records_show": _plain(m["sentence"]),
+             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is written once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    lines = ["%s: %s." % (case["id"], "; ".join("%s %s" % (f["label"], f["value"]) for f in worked["facts"]))]
+    said = ["%s %s: %s" % (m["item"], m["standing"], _plain(m["sentence"])) for m in _measures(case)
+            if m["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else ALL_CLEAR)
+    settle = ["%s, %s" % (m["item"], SETTLE[m["standing"]]) for m in _measures(case) if m["standing"] in SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_triage_note, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"analytics_request_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The reporting and metrics system did not say that the triage note of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved triage note of %s, version %s, does not hold the triage note that was built. No reply "
+                         "was written. Read the drafts saved on the analytics request before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the triage note is saved as a draft. %s" % (draft["version"], UNCHANGED),
+        "", HEADING, "",
+        "| # | %s | %s | Source | Mark |" % COLUMNS,
+        "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_triage_review}}
+saved = {{n_save_triage_note}}
+print(render_reply(case, saved), end="")

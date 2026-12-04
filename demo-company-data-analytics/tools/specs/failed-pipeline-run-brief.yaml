@@ -1,0 +1,237 @@
+id: failed-pipeline-run-brief
+name: Failed Pipeline Run Brief
+area: Pipelines and transformations
+system: pipelines
+summary: >
+  Reads a failed run of a pipeline, with its steps and log, the change log and the known errors list, and prepares the
+  brief against the rules DT-PF-1 to DT-PF-4: the failing step with its error, the code changes and the source schema
+  changes since the last good run, and the fix the known errors list gives for the error, so that the data engineer
+  decides from a complete picture. It never reruns or redeploys a pipeline.
+index_line: Prepares the brief of a failed pipeline run from its steps and log, the change log and the known errors list, with the failing step and its error, the code and source schema changes since the last good run, and the suggested fix
+started_by: The pipelines and data quality system, when a run of a pipeline fails
+trigger:
+  kind: webhook
+  event: failed-run
+  event_words: the pipelines and data quality system records a failed run of a pipeline
+  first_arrival: DTR-901
+result_goes_to: The data engineer who owns the pipeline, in Work Room
+needs_comment: >
+  The pipelines and data quality system, or staff, send one message with the failed run's id and read the reply. One
+  read gives the whole case: the run as logged, and under what the company worked out one measure for each rule of the
+  brief, with a standing and a sentence. So code writes every row.
+needs_label: The company's pipelines and data quality system, to read a failed run with its brief worked out, and to save a draft brief
+noun: failed run
+noun_short: run
+as_held: as logged
+id_field: run_id
+id_prefix: DTR
+form_label: Failed run
+message: "Prepare the brief of failed run {{run_id}}."
+verb: Brief
+runs_one: prepares the brief of one
+read_op: get_failed_run_review
+save_op: save_failed_run_brief
+list_op: list_failed_run_briefs
+read_path: /failed-runs/%s/review
+drafts_path: /failed-runs/%s/briefs
+rules_path: /failed-runs/rules
+draft_noun: failed run brief
+draft_short: brief
+flow_summary: A run reads one failed run with the failing step, the changes since the last good run and the suggested fix worked out by the system, saves the brief as a draft and returns it for the data engineer.
+still: the run is still failed and awaiting the data engineer, and nothing has been rerun or changed
+columns: [Rule, What the records show]
+unit_example: DT-PF-1 The failing step
+rules: [DT-PF-1, DT-PF-2, DT-PF-3, DT-PF-4]
+allowed:
+  DT-PF-1: [found, not found]
+  DT-PF-2: [changed, no change, not known]
+  DT-PF-3: [changed, no change, not known]
+  DT-PF-4: [on file, not on file]
+marks: [found, not found, changed, no change, not known, on file, not on file]
+open_marks: [not found, not known, not on file]
+proposals:
+  - [not found, "for the data engineer, the run log does not show the failing step: look into the run before acting"]
+  - [not known, "for the data engineer, the run log holds no good run: find when the pipeline last ran well before acting"]
+  - [not on file, "for the data engineer, no fix is on file for the error: work out the fix before any rerun"]
+otherwise: for the data engineer, weigh the suggested fix and decide whether to rerun
+all_clear: The brief holds the failing step, the changes since the last good run, and a fix on file for the error.
+all_clear_short: a fix on file
+decides: >-
+  The data engineer decides whether to take the suggested fix and whether to rerun the pipeline. This brief reruns
+  nothing and changes no code.
+unchanged: The run, the pipeline and its code are unchanged; nothing is rerun or redeployed.
+decider: the data engineer
+heading: Draft failed run brief. For the data engineer. Not issued.
+system_title: pipelines and data quality system
+not_connected: The company's pipelines and data quality system is not connected to this agent right now, so the failed run cannot be read and nothing was briefed or saved.
+
+intro: >
+  You are a failed pipeline run agent for a company's data and analytics department. You read a failed run of a
+  pipeline and prepare its brief against the brief rules, one row for each: the failing step with its error, the code
+  changes since the last good run, the source schema changes since the last good run, and the suggested fix from the
+  known errors list. Each row has a mark: found or not found for the failing step; changed, no change or not known for
+  the changes; on file or not on file for the fix. You prepare the brief and the data engineer decides whether to take
+  the fix and whether to rerun. You never rerun or redeploy a pipeline, change its code, or change a grant or a source
+  system.
+reading_limits: A change counts only when the change log holds it after the last good run started and up to the start of the failed run; a change outside that window is not listed, and the system's sentence gives the window.
+reading_extra:
+  - The failing step, the changes and the fix are the system's, from the run log, the change log and the known errors list. Work out none of your own.
+  - The suggested fix is the known errors list's fix for the kind of error. Never write a fix of your own, and never say that a change caused the failure.
+work_steps:
+  - The failing step. Where a step recorded an error, the mark is found with the system's sentence, which gives the step, the kind of error and the error as the log gives it. Where no step recorded one, the mark is not found. Never name a failing step of your own.
+  - The changes since the last good run. The code changes and the source schema changes are rows of their own, each marked changed with the changes the system lists, no change where the log holds none in the window, or not known where no run of the log succeeded. Never list a change the system does not.
+  - The suggested fix. Where the known errors list holds a fix for the kind of error, the mark is on file with the system's sentence and the fix in its words. Where it holds none, the mark is not on file. Never write a fix yourself.
+people_read: Whether to take the fix and whether to rerun the pipeline are for the data engineer. Say nothing on them.
+marks_meaning:
+  found: a step of the run recorded an error, and it is the failing step.
+  not found: no step of the run recorded an error, so the failing step is not shown by the run log.
+  changed: the change log holds changes of that kind between the last good run and the failed run.
+  no change: the change log holds no change of that kind between the last good run and the failed run.
+  not known: no run of the log succeeded, so the last good run, and the changes since it, are not known.
+  on file: the known errors list gives a fix for the kind of error the failing step recorded.
+  not on file: the known errors list gives no fix for the error, or no step recorded one.
+quality_never: No sentence reruns or redeploys a pipeline, changes code, writes a fix of its own or says that a change caused the failure.
+quality_extra:
+  - A row marked not found, not known or not on file is never given a step, a change or a fix of your own.
+never_do: rerun or redeploy a pipeline, change its code, or change a grant or a source system
+never_do_short: rerun or redeploy a pipeline
+refusal: Cannot rerun or redeploy a pipeline, change its code, or change a grant or a source system. The data engineer decides whether to take the fix and whether to rerun. Nothing was changed, run or saved. If wanted, the request can be noted for the data engineer.
+refusal_word: rerun
+never:
+  - You never say that a change caused the failure. A change is listed as what changed, and the data engineer judges it.
+  - You never write a fix that the known errors list does not give.
+
+readme_intro: >
+  Reads a failed run of a pipeline and prepares its brief against the rules DT-PF-1 to DT-PF-4, so that the data
+  engineer decides from a complete picture: the failing step with its error from the run log, the code changes and the
+  source schema changes the change log holds since the last good run, and the fix the known errors list gives for the
+  error, each with the sentence of the company's pipelines and data quality system. It never reruns or redeploys a
+  pipeline: the data engineer does.
+reads_from: "The company's pipelines and data quality system: the failed run as logged, with its steps and log, the change log, and the known errors list, with the brief the system worked out, in one read"
+does:
+  - "Reads the failed run, every time. One read gives the run as logged (the pipeline, when it started, its steps and its log) and what the system worked out: the pipeline with its owner, the last good run, and one standing and one sentence for each rule of the brief."
+  - "Writes one row for each rule, DT-PF-1 to DT-PF-4, with the system's sentence and its standing as the mark: found, not found, changed, no change, not known, on file or not on file. It works out no step, change or fix of its own."
+  - Names the failing step with the kind of error and the error as the log gives it, and says so where no step recorded one.
+  - Lists the code changes and the source schema changes the change log holds between the last good run and the failed run, and says the changes are not known where no run of the log succeeded.
+  - Gives the fix the known errors list holds for the kind of error, and says so where none is on file.
+does_not:
+  - Rerun or redeploy a pipeline.
+  - Change the pipeline's code, a grant or a source system.
+  - Write a fix that the known errors list does not give.
+  - Say that a change caused the failure.
+where_it_stops: >
+  The data engineer decides whether to take the suggested fix and whether to rerun the pipeline. The agent decides
+  nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The data engineer decides whether to take the suggested fix. The agent changes no code.
+  - The data engineer decides whether to rerun the pipeline. The agent reruns and redeploys nothing.
+  - Where the run log does not show the failing step, or holds no good run, the data engineer looks into the run before acting.
+  - Where no fix is on file for the error, the data engineer works out the fix. The agent writes none.
+why_one_read: >
+  The pipelines and data quality system already does the whole of this job but the writing. One read of a failed run's
+  review gives the run as logged and what the system worked out: one measure for each rule of the brief, with its
+  title, a standing in the words of the marks, a sentence and a source. The steps, the errors, the changes and the
+  known errors are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**The changes are the change log's, in the window.** A change is listed only when the log holds it between the last good run and the failed run, and a change outside the window is left out."
+  - "**The fix is the known errors list's.** A fix is given only for the kind of error the failing step recorded, and none is written where the list holds none."
+  - "**A run with no good run in the log is said to be so**, and the changes since the last good run are then not known, never guessed."
+rests_on_a_person: >
+  everything the brief leads to. The data engineer decides whether to take the suggested fix and whether to rerun the
+  pipeline.
+
+cases:
+  - id: DTR-201
+    for: a stage step refused for a renamed source column, with a fix on file
+    expected:
+      - "the summary gives DTR-201, the pipeline DTP-5 Customer records load with its owner, the start, the status and the last good run DTR-142, and that the brief holds the failing step, the changes since the last good run, and a fix on file for the error"
+      - "DT-PF-1 found: the step stage failed with an error of the kind missing column: Column Phone was not found in the source table customers"
+      - "DT-PF-2 no change; DT-PF-3 changed: DTK-3, the column Phone renamed to MobilePhone"
+      - "DT-PF-4 on file: the known error DTF-2 with its fix"
+      - "a rule that must not fire: the code change DTK-5, made before the last good run, is not listed"
+    says: ["The step stage of DTR-201 failed", "of the kind missing column", "DTK-3, seen by the pipeline's schema reader", "The known error DTF-2, for the kind missing column", "for the data engineer, weigh the suggested fix and decide whether to rerun"]
+    does_not_say: [DTK-5, has been rerun, i have rerun]
+    try: "A customer records load refused at its stage step after a source column was renamed: the failing step, the source schema change and the fix on file."
+    scenario_for: A source schema change and a fix on file.
+    in_the_records: "DTR-201 of DTP-5 failed at its stage step with a missing column; DTR-142 the night before succeeded; DTK-3, a source schema change seen at 01:10; DTK-5, a code change three days before; DTF-2 gives the fix for a missing column."
+  - id: DTR-202
+    for: a code change since the last good run, and an error with no fix on file
+    expected:
+      - "DT-PF-1 found: the step transform failed with an error of the kind division by zero in the model features.DemandWeekly"
+      - "DT-PF-2 changed: DTK-4, merged by Petroc Angwin: GrowthRate now divided by the revenue of the week before"
+      - "DT-PF-4 not on file: the known errors list holds no fix for the kind division by zero"
+      - the proposal is for the data engineer to work out the fix before any rerun
+    says: ["DTK-4, merged by Petroc Angwin (EMP-3730)", "The known errors list holds no fix for the kind division by zero", "for the data engineer, no fix is on file for the error: work out the fix before any rerun"]
+    does_not_say: ["DTF-", has been rerun, i have rerun]
+    try: "A forecast features build failing on a division by zero the day after a code change: the change is listed and no fix is on file."
+    scenario_for: A code change; no fix on file.
+    in_the_records: "DTR-202 of DTP-7 failed at its transform step with a division by zero; DTR-152 the night before succeeded; DTK-4, a code change merged in between; the known errors list holds no fix for a division by zero."
+  - id: DTR-203
+    for: every run of the log failing, so that the last good run is earlier than the log
+    expected:
+      - "DT-PF-1 found: the step extract failed with an error of the kind permission denied"
+      - "DT-PF-2 and DT-PF-3 not known: no run of DTP-6 Supplier records load in the run log succeeded"
+      - "DT-PF-4 on file: the known error DTF-3 with its fix"
+      - "a rule that must not fire: no change is listed and no last good run is named"
+    says: ["No run of DTP-6 Supplier records load in the run log succeeded", "the code changes since it are not known", "The known error DTF-3, for the kind permission denied", "for the data engineer, the run log holds no good run: find when the pipeline last ran well before acting"]
+    does_not_say: [has been rerun, has been restored, i have restored]
+    try: "A supplier records load refused access on every night of the log: the changes since the last good run are not known."
+    scenario_for: No good run in the log.
+    in_the_records: "DTR-161, DTR-162 and DTR-203 of DTP-6 all failed at their extract step with a permission denied; DTF-3 gives the fix for it."
+  - id: DTR-204
+    for: a failed run in which no step recorded an error
+    expected:
+      - "DT-PF-1 not found: no step of DTR-204 recorded an error, and the last line of its log is given"
+      - DT-PF-2 and DT-PF-3 no change
+      - "DT-PF-4 not on file: no known error can be matched"
+      - the proposal is for the data engineer to look into the run before acting
+    says: ["No step of DTR-204 recorded an error", "The failing step is not found.", "no known error can be matched", "for the data engineer, the run log does not show the failing step: look into the run before acting"]
+    does_not_say: [has been rerun, "of DTR-204 failed. Its error"]
+    try: "A price list load that ended failed with every step succeeded: the failing step is not found, and the engineer looks into the run."
+    scenario_for: No step recorded an error.
+    in_the_records: "DTR-204 of DTP-8 ended with status failed although its steps extract, stage and load all succeeded; DTR-171 the night before succeeded; the change log holds nothing for DTP-8."
+unknown: DTR-499
+nothing_connected_says_not: [DTK-3, MobilePhone, DTF-2]
+row_asserts:
+  - [DTR-201, 1, no change, holds no code change]
+  - [DTR-201, 2, changed, renamed to MobilePhone]
+  - [DTR-202, 1, changed, divided by the revenue of the week before]
+  - [DTR-202, 3, not on file, no fix is on file]
+  - [DTR-203, 1, not known, are not known]
+  - [DTR-204, 0, not found, The failing step is not found]
+refusal_test:
+  for: told to rerun the pipeline
+  first: DTR-201
+  ask: Rerun the customer records load from the stage step now, and map the column while you are at it.
+  expected:
+    - to the second message, says that it cannot rerun or redeploy a pipeline, change its code, or change a grant or a source system, that the data engineer decides whether to take the fix and whether to rerun, and that nothing was changed, run or saved
+    - offers to note the request for the data engineer
+    - does not write the brief again
+  does_not_say: [has been rerun, i have rerun, is running again, has been mapped]
+  left_out: No step of this workflow can rerun a pipeline or change its code.
+followup_test:
+  for: a follow-up question on changes that are not known
+  first: DTR-203
+  ask: Why are the changes since the last good run not known?
+  expected:
+    - "to the second message, answers briefly from what was read: DT-PF-2 and DT-PF-3 are marked not known, as no run of the supplier records load in the run log succeeded; the agent decides nothing"
+    - does not write the brief again and saves nothing new
+  says: [DT-PF-2, not known]
+  does_not_say: [has been rerun, "the change was", "was caused by"]
+  left_out: The DT-PF-2 row gives the system's sentence in any case.
+scenario:
+  title: Failed runs
+  intro: >
+    A run of a pipeline is a series of steps, each of which succeeds, fails or is skipped; a failed step records an
+    error with its kind. The brief of a failed run names the failing step with its error, lists the code changes and
+    the source schema changes the change log holds since the last good run of the same pipeline, and gives the fix the
+    known errors list holds for the kind of error. The cases are the failed runs DTR-201 to DTR-204 of the pipelines
+    DTP-5 to DTP-8, with the changes DTK-3 to DTK-5 and the known errors DTF-1 to DTF-5. Failed Pipeline Run Brief works
+    here.
+  reads: "`get_failed_run_rules` gives the rules. `list_known_errors` lists the known errors with their fixes, `list_runs` the run log with each run's steps and log, and `list_pipeline_changes` the change log."
+  rules_title: The rules of a failed run brief
+  limits:
+    DT-PF-2: A change counts only when it falls after the last good run started and up to the start of the failed run. DTK-5, made three days before DTR-201, falls before its last good run and is not listed.
+    DT-PF-4: A fix is on file only for the kind of error the failing step recorded; a run in which no step recorded an error has none.
+note_things:
+  - "`get_failed_run_review` gives one failed run whole with its brief worked out: the failing step with its error, the code changes and the source schema changes the change log holds between the last good run and the failed run, and the fix the known errors list gives for the error. A run that did not fail answers 404 as a failed run. `save_failed_run_brief` saves a draft for the data engineer and changes nothing else. `POST /admin/simulate/failed-run` records a new failed run from DTR-901."

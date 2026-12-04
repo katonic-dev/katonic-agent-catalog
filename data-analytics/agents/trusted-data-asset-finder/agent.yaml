@@ -1,0 +1,47 @@
+id: trusted-data-asset-finder
+name: Trusted Data Asset Finder
+pack: data-analytics
+area: Questions and self-service analytics
+summary: >
+  Reads a request to find what already covers a topic, with the data
+  catalogue's tags, certification flags, refresh times and usage logs, and
+  lists every table and dashboard that covers it against the rules DT-AF-1
+  to DT-AF-4, each with its owner, last refresh, certification and use,
+  marked trusted, not certified, stale or owner missing, so that the
+  requester picks from what already exists. It grants no access and
+  certifies nothing.
+
+type: workflow
+form: event-triggered
+started_by: The data catalogue, when someone asks what already covers a topic
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The data catalogue, or staff, send one message with the find request's id and read the reply. One read gives the
+# whole case: the request as made, and under what the company worked out one measure for each asset that covers the
+# topic, with a standing and a sentence. So code writes every row.
+needs:
+  - id: catalogue-system
+    kind: api
+    required: true
+    label: The company's data catalogue, to read a find request with its assets worked out, and to save a draft asset list
+    operations:
+      - get_find_request_review
+      - save_asset_list
+
+demo_company_data_analytics_systems: [catalogue]
+
+stops_for_a_person:
+  - The requester picks an asset. The agent ranks none.
+  - Access to an asset is granted by its data owner. The agent grants nothing.
+  - Where no trusted asset covers the topic, the data steward advises before one is used.
+  - The agent certifies and refreshes nothing.
+
+# Saving a trusted asset list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_asset_list, waits_for_approval: false}

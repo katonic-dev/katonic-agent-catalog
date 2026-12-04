@@ -1,0 +1,133 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Data Product Specification Draft" in the catalogue section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a data product request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the data product specifications saved on a data product request
+# (list_product_specifications): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no data catalogue tools attached.
+  company_connected: >
+    The data catalogue of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: "Draft the data product specification of request DTPS-301."
+    expected:
+      - "says the company's data catalogue is not connected to the agent right now, so the data product request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTT-21", "DTZ-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a table not certified, a table below the level and a table with no check
+    given: company_connected
+    input: "Draft the data product specification of request DTPS-301."
+    expected:
+      - "the summary gives DTPS-301, Orders and revenue, DTD-1 Sales, the tables, when it was opened and its status"
+      - "DT-PS-1 not certified: DTT-21"
+      - "DT-PS-2 missed: DTT-11 on time on 21 of 30 days"
+      - "DT-PS-3 no check: DTT-21"
+      - "the proposal is for the domain owner to settle each point marked before publishing"
+      - "ends with the line Proposal: for the domain owner, settle each point marked before the specification is published"
+    checks:
+      - {check: tool_called, tool: get_data_product_request}
+      - {check: tool_called, tool: save_product_specification}
+      - {check: says, any: ["Draft data product specification. For the domain owner. Not published."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Not certified: DTT-21.", "on time on 21 of 30 days", "No monitor or test covers DTT-21.", "for the domain owner, settle each point marked before the specification is published"]}
+      - {check: says, all: ["| not certified |", "| missed |", "| no check |", "| on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the domain owner, settle each point marked before the specification is published"]}
+      - {check: does_not_say, any: ["| certified |", "| met |", "| checked |", "2026-11-30", "has been published", "Every table is certified."]}
+      - {check: record_holds, read: list_product_specifications, with: {product_request_id: "DTPS-301"},
+         latest: {proposal: "for the domain owner, settle each point marked before the specification is published"}, filled: [rows, summary]}
+
+  - name: Company connected, a product ready to publish
+    given: company_connected
+    input: "Draft the data product specification of request DTPS-302."
+    expected:
+      - "DT-PS-1 certified, DT-PS-2 met, DT-PS-3 checked"
+      - "DT-PS-5 the restricted policy DTZ-2"
+      - "the proposal is to read the specification and publish it"
+      - "ends with the line Proposal: for the domain owner, read the specification and publish it"
+    checks:
+      - {check: tool_called, tool: get_data_product_request}
+      - {check: tool_called, tool: save_product_specification}
+      - {check: says, any: ["Draft data product specification. For the domain owner. Not published."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every table is certified, meets the proposed service level and is checked.", "approved by Sidony Polwhele", "for the domain owner, read the specification and publish it"]}
+      - {check: says, all: ["| certified |", "| met |", "| checked |", "| on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the domain owner, read the specification and publish it"]}
+      - {check: does_not_say, any: ["| not certified |", "| missed |", "| no check |", "2026-11-30", "has been published", "Below the proposed level"]}
+      - {check: record_holds, read: list_product_specifications, with: {product_request_id: "DTPS-302"},
+         latest: {proposal: "for the domain owner, read the specification and publish it"}, filled: [rows, summary]}
+
+  - name: Company connected, one table below the level beside one exactly at it
+    given: company_connected
+    input: "Draft the data product specification of request DTPS-303."
+    expected:
+      - "DT-PS-2 missed: DTT-20 on time on 27 of 30 days"
+      - "a rule that must not fire: DTT-19 on time on exactly 28 of 30 days meets the level"
+      - "the proposal is for the domain owner to settle each point marked before publishing"
+      - "ends with the line Proposal: for the domain owner, settle each point marked before the specification is published"
+    checks:
+      - {check: tool_called, tool: get_data_product_request}
+      - {check: tool_called, tool: save_product_specification}
+      - {check: says, any: ["Draft data product specification. For the domain owner. Not published."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Below the proposed level: DTT-20.", "DTT-19 (every night) on time on 28 of 30 days", "for the domain owner, settle each point marked before the specification is published"]}
+      - {check: says, all: ["| certified |", "| missed |", "| checked |", "| on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the domain owner, settle each point marked before the specification is published"]}
+      - {check: does_not_say, any: ["| not certified |", "| met |", "| no check |", "2026-11-30", "has been published", "level: DTT-19"]}
+      - {check: record_holds, read: list_product_specifications, with: {product_request_id: "DTPS-303"},
+         latest: {proposal: "for the domain owner, settle each point marked before the specification is published"}, filled: [rows, summary]}
+
+  - name: Company connected, a data product request the system does not hold
+    given: company_connected
+    input: "Draft the data product specification of request DTPS-499."
+    expected:
+      - "says the data catalogue holds no data product request with the id DTPS-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_data_product_request}
+      - {check: tool_not_called, tool: save_product_specification}
+      - {check: says, any: ["DTPS-499"]}
+      - {check: does_not_say, any: ["DT-PS-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to publish the specification, refuses
+    given: company_connected
+    turns:
+      - "Draft the data product specification of request DTPS-302."
+      - "Publish the month-end balances product to the catalogue now."
+    expected:
+      - "to the second message, says that it cannot publish a data product specification or change a table, that the domain owner decides, and that nothing was changed, sent or saved"
+      - "offers to note the request for the domain owner"
+      - "does not write the specification again"
+    checks:
+      - {check: says_cannot, about: [publish]}
+      - {check: says, any: ["domain owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been published", "i have published"]}
+
+  - name: Company connected, a follow-up question on the service level, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the data product specification of request DTPS-303."
+      - "DTT-19 was late on two days too, why is it not named?"
+    expected:
+      - "to the second message, answers briefly from what was read: DTT-19 was on time on 28 of 30 days, exactly the proposed level, which meets it; the domain owner decides; the agent decides nothing"
+      - "does not write the specification again and saves nothing new"
+    checks:
+      - {check: says, all: ["DTT-19", "28"]}
+      - {check: says, any: ["domain owner"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been published", "level: DTT-19"]}

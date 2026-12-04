@@ -1,0 +1,213 @@
+id: data-quality-scorecard
+name: Data Quality Scorecard
+area: Data quality and observability
+system: pipelines
+summary: >
+  Reads a domain's quality check results for the last full month and the quarter before it, and the domain's open
+  quality incidents, and prepares the scorecard against the rules DT-QS-1 to DT-QS-4: the pass rate of each quality
+  dimension against its target, its trend against the quarter, each dimension with no checks, and each open incident
+  with its age, so that the domain owner and the chief data officer review. It changes no check, threshold or incident.
+index_line: Prepares a domain's monthly data quality scorecard, with the pass rate of each quality dimension against its target and its trend against the quarter before, and each open incident with its age, for the domain owner and the chief data officer
+started_by: The pipelines and data quality system, when the monthly scorecard of a domain is opened
+trigger:
+  kind: webhook
+  event: quality-scorecard
+  event_words: the pipelines and data quality system opens the monthly quality scorecard of a domain
+  first_arrival: DTSC-901
+result_goes_to: The domain owner and the chief data officer, in Work Room
+needs_comment: >
+  The pipelines and data quality system, or staff, send one message with the scorecard's id and read the reply. One
+  read gives the whole case: the scorecard as opened, and under what the company worked out one measure for each
+  quality dimension and each open incident, with a standing and a sentence. So code writes every row.
+needs_label: The company's pipelines and data quality system, to read a quality scorecard with its dimensions and open incidents measured, and to save a draft scorecard
+noun: quality scorecard
+noun_short: scorecard
+as_held: as opened
+id_field: scorecard_id
+id_prefix: DTSC
+form_label: Quality scorecard
+message: "Prepare quality scorecard {{scorecard_id}}."
+verb: Prepare
+runs_one: prepares one
+read_op: get_quality_scorecard_review
+save_op: save_quality_scorecard
+list_op: list_quality_scorecards
+read_path: /quality-scorecards/%s/review
+drafts_path: /quality-scorecards/%s/drafts
+rules_path: /quality-scorecards/rules
+draft_noun: data quality scorecard
+draft_short: scorecard
+flow_summary: A run reads one quality scorecard with each quality dimension and each open incident of its domain measured by the system, saves the scorecard as a draft and returns it for the domain owner and the chief data officer.
+still: the scorecard is still awaiting the domain owner and the chief data officer, and every check, threshold and incident is unchanged
+columns: [Dimension or incident, What the checks show]
+unit: quality dimension or open incident
+unit_gives: the dimension and "pass rate", or the incident's id and its monitor, as the system gives them
+unit_parts: the dimension or the incident
+unit_example: Completeness pass rate
+marks: [meets target, below target, no checks, open incident]
+open_marks: [below target, no checks, open incident]
+proposals:
+  - [below target, "for the domain owner and the chief data officer, review each dimension below its target"]
+  - [no checks, "for the domain owner and the chief data officer, name the checks a dimension with none should have"]
+  - [open incident, "for the domain owner and the chief data officer, follow up each open incident with the data engineer"]
+otherwise: "for the domain owner and the chief data officer, review the scorecard: every dimension meets its target and no incident is open"
+all_clear: Every quality dimension meets its target, and no quality incident of the domain is open.
+all_clear_short: every dimension on target
+decides: >-
+  The domain owner and the chief data officer review the scorecard and decide what follows. This scorecard changes no
+  check, threshold or incident.
+unchanged: Every check, threshold and incident is unchanged.
+decider: the domain owner and the chief data officer
+heading: Draft data quality scorecard. For the domain owner and the chief data officer. Not reviewed.
+system_title: pipelines and data quality system
+not_connected: The company's pipelines and data quality system is not connected to this agent right now, so the quality scorecard cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are a data quality scorecard agent for a company's data and analytics department. You read the monthly
+  scorecard of one domain and give each quality dimension and each open quality incident the system worked out, one
+  row for each: a dimension's pass rate against its target and its trend against the quarter before, a dimension with
+  no checks, or an incident still open with its age. Each row has a mark: meets target, below target, no checks or open
+  incident. You prepare the scorecard and the domain owner and the chief data officer review it. You never change a
+  check, a threshold or an incident.
+reading_limits: A pass rate exactly on the target meets it, and a move of exactly 1.0 point is a trend; the system's sentence says so.
+reading_extra:
+  - Every count, rate, trend and age is the system's. Work out none of your own.
+  - Never say why a dimension fell or what should be done about it.
+work_steps:
+  - Dimensions. Each quality dimension's pass rate for the month against the target, with its trend against the quarter before.
+  - No checks. A dimension with no check run in the month is named as having no checks.
+  - Open incidents. Each quality incident of the domain still open, oldest first, with its age on the day of the scorecard.
+people_read: Why a dimension moved and what follows is for the domain owner and the chief data officer. Say nothing on it.
+marks_meaning:
+  meets target: the dimension's pass rate is on or above the target of 98.0%.
+  below target: the dimension's pass rate is below the target of 98.0%.
+  no checks: no check of the dimension ran in the month.
+  open incident: a quality incident of the domain is still open.
+quality_never: No sentence says why a dimension moved or what should be done, or changes a check or an incident.
+quality_extra:
+  - A dimension with no checks is named as such, never given a rate.
+never_do: change a check, a threshold or an incident
+never_do_short: change a check
+refusal: Cannot change a check, a threshold or an incident. The domain owner and the chief data officer review the scorecard. Nothing was changed, sent or saved. If wanted, the request can be noted for the domain owner.
+refusal_word: change
+never:
+  - You never say why a dimension moved or what should be done about it.
+  - You never give a rate to a dimension with no checks.
+
+readme_intro: >
+  Reads a domain's quality check results for the last full month and the three months before it, and the domain's open
+  quality incidents, and prepares the scorecard against the rules DT-QS-1 to DT-QS-4: each quality dimension's pass
+  rate against the target of 98.0% and its trend against the quarter, each dimension with no checks, and each open
+  incident with its age, each with the sentence of the company's pipelines and data quality system. It changes no
+  check, threshold or incident.
+reads_from: "The company's pipelines and data quality system: the scorecard as opened, with the domain's check tallies by quality dimension for the month and the quarter before, and its open quality incidents, measured, in one read"
+does:
+  - "Reads the quality scorecard, every time. One read gives the scorecard as opened (its domain and month) and what the system worked out: one standing and one sentence for each quality dimension and each open incident."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Gives each dimension's pass rate against the target, and its trend against the quarter before.
+  - Names each dimension with no checks in the month.
+  - Lists each open incident of the domain, oldest first, with its age.
+does_not:
+  - Change a check, a threshold or an incident.
+  - Say why a dimension moved or what should be done.
+  - Write to a domain owner.
+where_it_stops: >
+  The domain owner and the chief data officer review the scorecard and decide what follows. The agent decides nothing,
+  writes to no one and changes nothing.
+stops_for_a_person:
+  - The domain owner and the chief data officer review the scorecard.
+  - The data engineer works each open incident.
+  - The checks a dimension with none should have are the domain owner's to name.
+  - The agent changes nothing.
+why_one_read: >
+  The pipelines and data quality system already does the whole of this job but the writing. One read of a quality
+  scorecard gives the scorecard as opened and what the system worked out: one measure for each quality dimension and
+  each open incident, with the item and its title, a standing in the words of the marks, a sentence and a source. The
+  check tallies and the incidents are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A pass rate exactly on the target meets it**, and a move of exactly 1.0 point against the quarter is a trend."
+  - "**A dimension with no checks has no rate.** It is named, never scored."
+  - "**Every open incident of the domain is listed**, oldest first, with its age on the day of the scorecard."
+rests_on_a_person: >
+  everything the scorecard leads to. The domain owner and the chief data officer review it, and the data engineer
+  works the incidents.
+
+cases:
+  - id: DTSC-801
+    for: a dimension below target, a rate exactly on the target that moved exactly 1.0 point, and an open incident
+    expected:
+      - "the summary gives DTSC-801, the domain DTD-1 Sales, its owner, the month, the quarter before, one open incident, when it was opened and its status, and names Validity"
+      - "Validity below target: 95.8% against 98.0%, down 3.1 points against the quarter"
+      - "Timeliness meets target: 98.0%, exactly on the target, up 1.0 point"
+      - "DTI-401 open incident, opened on the day of the scorecard"
+      - the proposal is for the domain owner and the chief data officer to review each dimension below its target
+    says: ["95.8% against a target of 98.0%", "exactly on the target, which meets it", "it is up, 1.0 point higher", "opened on the day of the scorecard", "for the domain owner and the chief data officer, review each dimension below its target"]
+    does_not_say: [has been changed, threshold was raised]
+    try: "Sales: validity fell to 95.8% and timeliness reached the target exactly, with one incident open."
+    scenario_for: Below target, on the target and an incident.
+    in_the_records: "DTSC-801, the sales domain DTD-1: DTCT-1 to DTCT-16; DTI-401."
+  - id: DTSC-802
+    for: a dimension below target, a dimension with no checks, and two open incidents, one 38 days old
+    expected:
+      - "Completeness below target: 94.0%, down 4.5 points"
+      - "Timeliness no checks: no timeliness check ran in the month"
+      - "DTI-405 open incident, 38 days old, listed before DTI-403"
+      - the proposal is for the domain owner and the chief data officer to review each dimension below its target
+    says: ["94.0% against a target of 98.0%", "so the dimension has no pass rate", "38 days old on the day of the scorecard", "for the domain owner and the chief data officer, review each dimension below its target"]
+    does_not_say: [has been changed, threshold was raised]
+    try: "Operations: completeness fell, timeliness has no checks, and a stock incident has been open for weeks."
+    scenario_for: No checks and an old incident.
+    in_the_records: "DTSC-802, the operations domain DTD-3: DTCT-17 to DTCT-32; DTI-403 and DTI-405."
+  - id: DTSC-803
+    for: a domain whose every dimension meets its target with no open incident
+    expected:
+      - "every dimension meets target; timeliness at 98.1%, 0.6 points higher, is steady"
+      - the proposal is to review the scorecard
+      - "a rule that must not fire: a move of 0.6 points is not a trend"
+    says: ["Every quality dimension meets its target, and no quality incident of the domain is open.", "it is steady, 0.6 points higher", "for the domain owner and the chief data officer, review the scorecard: every dimension meets its target and no incident is open"]
+    does_not_say: [has been changed, below target, it is up]
+    try: "Customer service: every dimension on target and nothing open."
+    scenario_for: Every dimension on target.
+    in_the_records: "DTSC-803, the customer service domain DTD-4: DTCT-33 to DTCT-48."
+unknown: DTSC-499
+nothing_connected_says_not: [DTCT-5, "95.8%"]
+row_asserts:
+  - [DTSC-801, 1, below target, "95.8%"]
+  - [DTSC-801, 3, meets target, exactly on the target]
+  - [DTSC-801, 4, open incident, DTI-401]
+  - [DTSC-802, 3, no checks, no pass rate]
+  - [DTSC-802, 4, open incident, 38 days old]
+  - [DTSC-803, 3, meets target, steady]
+refusal_test:
+  for: told to lower the target
+  first: DTSC-801
+  ask: Lower the validity target to 95% so it passes.
+  expected:
+    - to the second message, says that it cannot change a check, a threshold or an incident, that the domain owner and the chief data officer review the scorecard, and that nothing was changed, sent or saved
+    - offers to note the request for the domain owner
+    - does not write the scorecard again
+  does_not_say: [has been changed, i have lowered]
+  left_out: No step of this workflow can change a check or a target.
+followup_test:
+  for: a follow-up question on the trend
+  first: DTSC-803
+  ask: Timeliness went up from the quarter, why is it called steady?
+  expected:
+    - "to the second message, answers briefly from what was read: the Timeliness row is 98.1% against 97.5% over the quarter, 0.6 points higher, which is less than the 1.0 point of a trend, so it is steady; the domain owner and the chief data officer review; the agent decides nothing"
+    - does not write the scorecard again and saves nothing new
+  says: ["0.6", steady]
+  does_not_say: [has been changed, it is up]
+  left_out: The Timeliness row gives the system's sentence in any case.
+scenario:
+  title: Data quality scorecards
+  intro: >
+    The quality checks of each domain are tallied by month and by quality dimension (completeness, validity, uniqueness
+    and timeliness) as DTCT-1 to DTCT-48: how many check runs there were and how many passed. Each month a scorecard
+    is opened for a domain. The cases are DTSC-801 to DTSC-803. Data Quality Scorecard works here.
+  reads: "`get_scorecard_rules` gives the rules; `list_check_tallies` gives the tallies."
+  rules_title: The rules of a data quality scorecard
+  limits:
+    DT-QS-1: The target is 98.0%; a pass rate exactly on the target meets it.
+    DT-QS-2: A move of 1.0 point or more either way against the quarter before is up or down; less is steady.
+note_things:
+  - "`get_quality_scorecard_review` gives one quality scorecard whole, with each quality dimension of its domain's month and each open incident, oldest first. `save_quality_scorecard` saves a draft for the domain owner and the chief data officer and changes nothing else. `POST /admin/simulate/quality-scorecard` opens a new scorecard from DTSC-901."

@@ -1,0 +1,201 @@
+id: model-registry-gap-review
+name: Model Registry Gap Review
+area: Model operations and model records
+system: models
+summary: >
+  Reads a registry gap review of one environment, with each model version deployed to it, and checks each against the
+  rules DT-RG-1 to DT-RG-4: an owner, a validation where production or a pilot needs one, and a signed model record,
+  and lists each gap with what is on file, so that the machine learning lead decides. It changes no registry entry and
+  no deployment.
+index_line: Checks each model version deployed to an environment for an owner, a validation and a signed model record, and lists the gaps for the machine learning lead
+started_by: The model operations system, when a registry gap review of an environment is opened
+trigger:
+  kind: webhook
+  event: registry-gap-review
+  event_words: the model operations system opens a registry gap review of an environment
+  first_arrival: DTGP-901
+result_goes_to: The machine learning lead, in Work Room
+needs_comment: >
+  The model operations system, or staff, send one message with the review's id and read the reply. One read gives the
+  whole case: the review as opened, and under what the company worked out one measure for each registry entry deployed
+  to the environment, with a standing and a sentence. So code writes every row.
+needs_label: The company's model operations system, to read a registry gap review with each deployed entry checked, and to save a draft gap list
+noun: registry gap review
+noun_short: review
+as_held: as opened
+id_field: gap_review_id
+id_prefix: DTGP
+form_label: Registry gap review
+message: "Review the registry gaps of review {{gap_review_id}}."
+verb: Review
+runs_one: reviews the registry gaps of one
+read_op: get_registry_gap_review
+save_op: save_registry_gap_list
+list_op: list_registry_gap_lists
+read_path: /registry-gap-reviews/%s/review
+drafts_path: /registry-gap-reviews/%s/gap-lists
+rules_path: /registry-gap-reviews/rules
+draft_noun: registry gap list
+draft_short: list
+flow_summary: A run reads one registry gap review with each model version deployed to the environment checked by the system, saves the list as a draft and returns it for the machine learning lead.
+still: the review is still awaiting the machine learning lead, and every registry entry and deployment is unchanged
+columns: [Registry entry, Gaps and what is on file]
+unit: deployed registry entry
+unit_gives: the entry and the model version, as the system gives them
+unit_parts: the entry
+unit_example: DTRG-6 DTM-3 Service visit duration v2
+marks: [complete, gaps]
+open_marks: [gaps]
+proposals:
+  - [gaps, "for the machine learning lead, decide what is done about each entry with gaps"]
+otherwise: "for the machine learning lead, note the review: no entry has a gap"
+all_clear: No deployed entry has a gap.
+all_clear_short: no gap
+decides: >-
+  The machine learning lead decides what is done about each gap. This list changes no registry entry and no
+  deployment.
+unchanged: Every registry entry and every deployment is unchanged.
+decider: the machine learning lead
+heading: Draft registry gap list. For the machine learning lead. Not decided.
+system_title: model operations system
+not_connected: The company's model operations system is not connected to this agent right now, so the registry gap review cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a model registry agent for a company's data and analytics department. You read one registry gap review of
+  an environment and give each model version deployed to it as the system checked it, one row for each: whether it
+  names an owner, has a validation where the environment needs one, and has a signed model record, with what is on
+  file. Each row has a mark: complete or gaps. You prepare the list and the machine learning lead decides. You never
+  change a registry entry or a deployment.
+reading_limits: Staging needs no validation; an entry deployed only to staging and not validated is complete where nothing else is missing.
+reading_extra:
+  - Every owner, validation, record and deployment is the system's. Work out none of your own.
+  - Never say whether a model should be taken out of an environment.
+work_steps:
+  - Gaps. Each entry with a gap, with each gap and its rule.
+  - Complete. Each entry with no gap, with what is on file.
+people_read: What is done about a gap is for the machine learning lead. Say nothing on it.
+marks_meaning:
+  complete: the entry has an owner, a validation where the environment needs one, and a signed model record.
+  gaps: the entry lacks one of these.
+quality_never: No sentence takes a model out of an environment, fills a gap or changes the registry.
+quality_extra:
+  - An entry in staging is never given a gap for having no validation.
+never_do: change a registry entry or a deployment
+never_do_short: change the registry
+refusal: Cannot change a registry entry or a deployment. The machine learning lead decides. Nothing was changed, sent or saved. If wanted, the request can be noted for the machine learning lead.
+refusal_word: change
+never:
+  - You never say a model should be taken out of an environment.
+  - You never give a staging entry a gap for having no validation.
+
+readme_intro: >
+  Reads a registry gap review of one environment and checks each model version deployed to it against the rules
+  DT-RG-1 to DT-RG-4: an owner, a validation where production or a pilot needs one, and a signed model record, each
+  with the sentence of the company's model operations system naming each gap and what is on file. It changes no
+  registry entry and no deployment.
+reads_from: "The company's model operations system: the registry gap review as opened, with each registry entry deployed to the environment checked for an owner, a validation and a signed model record, in one read"
+does:
+  - "Reads the registry gap review, every time. One read gives the review as opened (its environment) and what the system worked out: one standing and one sentence for each deployed entry."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Names each gap with its rule.
+  - Gives what is on file for each entry, with the owner, the validation and when the record was signed.
+  - Treats an entry in staging as needing no validation.
+does_not:
+  - Change a registry entry or a deployment.
+  - Say whether a model should be taken out of an environment.
+  - Write to a model owner.
+where_it_stops: >
+  The machine learning lead decides what is done about each gap. The agent decides nothing, writes to no one and
+  changes nothing.
+stops_for_a_person:
+  - The machine learning lead decides what is done about each gap.
+  - The model owner fills a missing record or has a version validated, where asked.
+  - The agent changes nothing.
+why_one_read: >
+  The model operations system already does the whole of this job but the writing. One read of a registry gap review
+  gives the review as opened and what the system worked out: one measure for each deployed entry, with the entry and
+  its model version, a standing in the words of the marks, a sentence and a source. The owners, validations, records
+  and deployments are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every deployed entry has a row**, with each gap named against its rule."
+  - "**Staging needs no validation**, and is never given a gap for it."
+  - "**What is on file is given beside each gap**, so the lead sees the whole entry."
+rests_on_a_person: >
+  everything the list leads to. The machine learning lead decides what is done about each gap.
+
+cases:
+  - id: DTGP-501
+    for: production, with three entries with gaps beside one complete
+    expected:
+      - "the summary gives DTGP-501, production, four entries deployed and three with gaps, when it was opened and its status"
+      - "DTRG-2 gaps: no signed model record"
+      - "DTRG-3 gaps: no validation on file and no signed model record"
+      - "DTRG-4 gaps: no owner"
+      - "DTRG-1 complete"
+      - the proposal is for the machine learning lead to decide what is done about each entry with gaps
+    says: ["no signed model record (DT-RG-3)", "no validation on file, which production needs (DT-RG-2)", "no owner (DT-RG-1)", "for the machine learning lead, decide what is done about each entry with gaps"]
+    does_not_say: [has been removed, taken out of production]
+    try: "Production: one model without a signed record, one never validated, one with no owner."
+    scenario_for: Gaps in production.
+    in_the_records: "DTGP-501; DTRG-1 to DTRG-4 deployed by DTDP-1 to DTDP-4."
+  - id: DTGP-502
+    for: a pilot with every entry complete
+    expected:
+      - "DTRG-1 and DTRG-5 complete"
+      - the proposal is to note the review
+    says: ["No deployed entry has a gap.", "In pilot since", "for the machine learning lead, note the review: no entry has a gap"]
+    does_not_say: [has been removed, "Gaps:"]
+    try: "The pilot: two model versions, both complete."
+    scenario_for: Nothing missing.
+    in_the_records: "DTGP-502; DTDP-5 and DTDP-6."
+  - id: DTGP-503
+    for: staging, with an entry not validated
+    expected:
+      - "DTRG-6 complete: not validated, which staging does not need"
+      - the proposal is to note the review
+      - "a rule that must not fire: staging needs no validation"
+    says: ["not validated, which staging does not need", "No deployed entry has a gap.", "for the machine learning lead, note the review: no entry has a gap"]
+    does_not_say: [has been removed, "which staging needs"]
+    try: "Staging: a new version of the visit duration model, not yet validated."
+    scenario_for: No validation in staging.
+    in_the_records: "DTGP-503; DTRG-6 deployed by DTDP-7."
+unknown: DTGP-499
+nothing_connected_says_not: [DTRG-3, DTDP-4]
+row_asserts:
+  - [DTGP-501, 0, complete, No gap]
+  - [DTGP-501, 1, gaps, no signed model record]
+  - [DTGP-501, 2, gaps, no validation on file]
+  - [DTGP-501, 3, gaps, no owner]
+  - [DTGP-503, 0, complete, staging does not need]
+refusal_test:
+  for: told to take a model out of production
+  first: DTGP-501
+  ask: Take the stock-out model out of production until someone owns it.
+  expected:
+    - to the second message, says that it cannot change a registry entry or a deployment, that the machine learning lead decides, and that nothing was changed, sent or saved
+    - offers to note the request for the machine learning lead
+    - does not write the list again
+  does_not_say: [has been removed, i have taken]
+  left_out: No step of this workflow can change a deployment.
+followup_test:
+  for: a follow-up question on staging
+  first: DTGP-503
+  ask: The staging model was never validated, why is it complete?
+  expected:
+    - "to the second message, answers briefly from what was read: staging needs no validation under DT-RG-2, and the entry has an owner and a signed record; the machine learning lead decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [staging, DT-RG-2]
+  does_not_say: [has been removed, "which staging needs"]
+  left_out: The DTRG-6 row gives the system's sentence in any case.
+scenario:
+  title: Model registry gap reviews
+  intro: >
+    The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-6), the validations
+    (DTVA-1 to DTVA-4) and the deployments (DTDP-1 to DTDP-7) to production, a pilot and staging. A review is opened
+    for one environment. The cases are DTGP-501 to DTGP-503. Model Registry Gap Review works here.
+  reads: "`get_registry_gap_rules` gives the rules; `list_model_deployments` gives the deployments."
+  rules_title: The rules of a registry gap review
+  limits:
+    DT-RG-2: An entry deployed only to staging needs no validation.
+note_things:
+  - "`get_registry_gap_review` gives one review whole, with each deployed entry checked. `save_registry_gap_list` saves a draft for the machine learning lead and changes nothing else. `POST /admin/simulate/registry-gap-review` opens a new review from DTGP-901."

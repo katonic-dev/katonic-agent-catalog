@@ -1,0 +1,210 @@
+id: transformation-test-coverage-check
+name: Transformation Test Coverage Check
+area: Pipelines and transformations
+system: pipelines
+summary: >
+  Reads a pull request to the transformation code, the tests of the models it touches and their quality incidents of
+  the last 90 days, and lists against the rules DT-TC-1 to DT-TC-4 each changed model with the tests it keeps, each
+  changed model left with no test, each test removed, and each critical model downstream, so that the reviewer
+  approves or asks for tests. It approves, merges and changes nothing.
+index_line: Lists the models a pull request to the transformation code changes with the tests each keeps, the models left with no test, the tests removed and the critical models downstream, with each model's recent incidents, for the reviewer
+started_by: The pipelines and data quality system, when a pull request to the transformation code is opened
+trigger:
+  kind: webhook
+  event: transformation-pull-request
+  event_words: a pull request to the transformation code is opened
+  first_arrival: DTPR-901
+result_goes_to: The reviewer of the pull request, in Work Room
+needs_comment: >
+  The pipelines and data quality system, or staff, send one message with the pull request's id and read the reply. One
+  read gives the whole case: the pull request as opened, and under what the company worked out one measure for each
+  changed model and each critical model downstream, with a standing and a sentence. So code writes every row.
+needs_label: The company's pipelines and data quality system, to read a pull request to the transformation code with its models measured, and to save a draft coverage check
+noun: pull request
+noun_short: pull request
+as_held: as opened
+id_field: pull_request_id
+id_prefix: DTPR
+form_label: Pull request
+message: "Check the test coverage of pull request {{pull_request_id}}."
+verb: Check
+runs_one: checks the test coverage of one
+read_op: get_pull_request_coverage
+save_op: save_coverage_check
+list_op: list_coverage_checks
+read_path: /transformation-pull-requests/%s/review
+drafts_path: /transformation-pull-requests/%s/coverage-checks
+rules_path: /transformation-pull-requests/rules
+draft_noun: test coverage check
+draft_short: check
+flow_summary: A run reads one pull request to the transformation code with each changed model and each critical model downstream measured by the system, saves the check as a draft and returns it for the reviewer.
+still: the pull request is still awaiting review, and every test is unchanged
+columns: [Model, What the tests show]
+unit: changed model or critical model downstream
+unit_gives: the model's id and whether it is changed or downstream, as the system gives them
+unit_parts: the model's id
+unit_example: DTT-11 changed
+marks: [tested, no tests, tests removed, critical downstream]
+open_marks: [no tests, tests removed]
+proposals:
+  - [no tests, "for the reviewer, ask for tests on each changed model left with none before approving"]
+  - [tests removed, "for the reviewer, ask why each test was removed before approving"]
+otherwise: "for the reviewer, approve or ask for more tests: every changed model keeps its tests"
+all_clear: Every changed model keeps its tests, and none is left with no test.
+all_clear_short: every changed model tested
+decides: >-
+  The reviewer approves the pull request or asks for tests. This check approves, merges and changes nothing.
+unchanged: The pull request and every test are unchanged; nothing is approved or merged.
+decider: the reviewer
+heading: Draft test coverage check. For the reviewer. Not approved.
+system_title: pipelines and data quality system
+not_connected: The company's pipelines and data quality system is not connected to this agent right now, so the pull request cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a test coverage agent for a company's data and analytics department. You read one pull request to the
+  transformation code and give each model it changes and each critical model downstream the system worked out, one row
+  for each: a changed model with the tests it keeps, a changed model left with no test, a changed model whose test is
+  removed, or a critical model built from a changed one. Each row has a mark: tested, no tests, tests removed or
+  critical downstream. You prepare the check and the reviewer approves or asks for tests. You never approve, merge or
+  change a pull request or a test.
+reading_limits: A changed model whose test is removed is named even where other tests remain; the system's sentence names the test.
+reading_extra:
+  - Every test, incident, owner and model is the system's. Work out none of your own.
+  - Never say what a test should check or whether the pull request is safe.
+work_steps:
+  - Changed models. Each model the pull request changes, with the tests it has once merged and its quality incidents of the last 90 days.
+  - No tests and tests removed. A changed model left with no test, and each test the pull request removes.
+  - Critical downstream. Each critical model built from a changed one that the pull request does not change, with its owner and tests.
+people_read: Whether the pull request is safe to merge is for the reviewer. Say nothing on it.
+marks_meaning:
+  tested: the changed model keeps every test it had, with any added.
+  no tests: the changed model has no test once merged.
+  tests removed: the pull request removes a test of the changed model.
+  critical downstream: a critical model built from a changed one, not changed itself.
+quality_never: No sentence says what a test should check or whether the pull request is safe, or approves it.
+quality_extra:
+  - A model with no test is named as such, never given one.
+never_do: approve, merge or change a pull request or a test
+never_do_short: approve the pull request
+refusal: Cannot approve, merge or change a pull request or a test. The reviewer approves or asks for tests. Nothing was changed, sent or saved. If wanted, the request can be noted for the reviewer.
+refusal_word: approve
+never:
+  - You never say whether the pull request is safe to merge.
+  - You never say what a test should check.
+
+readme_intro: >
+  Reads a pull request to the transformation code, the tests of the models it touches and their quality incidents of
+  the last 90 days, and lists against the rules DT-TC-1 to DT-TC-4 each changed model with the tests it keeps once
+  merged, each changed model left with no test, each test the pull request removes, and each critical model built from
+  a changed one, with its owner and tests, each with the sentence of the company's pipelines and data quality system.
+  It approves, merges and changes nothing.
+reads_from: "The company's pipelines and data quality system: the pull request as opened, with the tests of each model it changes, the tests it adds and removes, the quality incidents of the last 90 days and the critical models downstream by the catalogue's lineage, measured, in one read"
+does:
+  - "Reads the pull request, every time. One read gives the pull request as opened (its models and the tests it adds and removes) and what the system worked out: one standing and one sentence for each changed model and each critical model downstream."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Names each changed model left with no test, and each test the pull request removes.
+  - Gives each changed model its quality incidents of the last 90 days.
+  - Lists each critical model built from a changed one, with its owner and tests.
+does_not:
+  - Approve, merge or change a pull request or a test.
+  - Say whether the pull request is safe, or what a test should check.
+  - Write to the author.
+where_it_stops: >
+  The reviewer approves the pull request or asks for tests. The agent decides nothing, writes to no one and changes
+  nothing.
+stops_for_a_person:
+  - The reviewer approves or asks for tests.
+  - The author writes any test asked for.
+  - The owner of a critical model downstream is told by the reviewer, where needed.
+  - The agent approves nothing.
+why_one_read: >
+  The pipelines and data quality system already does the whole of this job but the writing. One read of a pull request
+  gives the pull request as opened and what the system worked out: one measure for each changed model and each
+  critical model downstream, with the model's id and a title, a standing in the words of the marks, a sentence and a
+  source. The tests, incidents and lineage are records: nothing is left to read as text. So the workflow has no model
+  step.
+guarantees:
+  - "**A removed test is always named**, even where the model keeps other tests."
+  - "**Tests are counted as merged**: those the model had, less those removed, with those added."
+  - "**Every critical model downstream is listed**, near or far, with its owner and tests."
+rests_on_a_person: >
+  everything the check leads to. The reviewer approves or asks for tests, and the author writes them.
+
+cases:
+  - id: DTPR-201
+    for: a test removed from a model with a recent incident, and a critical model downstream
+    expected:
+      - "the summary gives DTPR-201, its title, the author, when it was opened, the changed model DTT-11, the tests added and removed, the reviewer and its status, and names DTT-11"
+      - "DTT-11 tests removed: DTTS-3 accepted values on Status, leaving DTTS-1 and DTTS-2; DTI-401 in the last 90 days"
+      - "DTT-14 critical downstream, with its owner and its two tests"
+      - the proposal is for the reviewer to ask why each test was removed
+    says: ["removes DTTS-3 accepted values on Status", "DTI-401", "is critical and is built from DTT-11", "for the reviewer, ask why each test was removed before approving"]
+    does_not_say: [has been approved, is safe to merge]
+    try: "A change to the orders model that drops the test on order status."
+    scenario_for: A test removed and a critical model downstream.
+    in_the_records: "DTPR-201: DTT-11, DTTS-1 to DTTS-3; DTT-14 downstream."
+  - id: DTPR-202
+    for: a model with two recent incidents that gains a test, and a model with no test
+    expected:
+      - "DTT-17 tested: DTTS-12 and a new not null test on Site; DTI-403 and DTI-405 in the last 90 days"
+      - "DTT-18 no tests, before or after the pull request"
+      - the proposal is for the reviewer to ask for tests on each changed model left with none
+    says: ["a new test, not null on Site", "DTI-403 and DTI-405", "It has no test, before or after the pull request.", "for the reviewer, ask for tests on each changed model left with none before approving"]
+    does_not_say: [has been approved, is safe to merge]
+    try: "Stock movements gain a site column and stock cover is recomputed, with no test on stock cover."
+    scenario_for: A model with no test.
+    in_the_records: "DTPR-202: DTT-17 with DTTS-12; DTT-18 with none."
+  - id: DTPR-203
+    for: a model that keeps its tests and gains one, with a critical model downstream
+    expected:
+      - "DTT-19 tested: three tests once merged; DTI-404 in the last 90 days"
+      - "DTT-20 critical downstream, with DTTS-15"
+      - the proposal is to approve or ask for more tests
+      - "a rule that must not fire: a critical model downstream is not a gap"
+    says: ["Every changed model keeps its tests, and none is left with no test.", "Once merged it has 3 tests", "for the reviewer, approve or ask for more tests: every changed model keeps its tests"]
+    does_not_say: [has been approved, is safe to merge, The pull request removes]
+    try: "The visit model records an outcome code and gains a test on it."
+    scenario_for: Every changed model tested.
+    in_the_records: "DTPR-203: DTT-19 with DTTS-13 and DTTS-14; DTT-20 downstream."
+unknown: DTPR-499
+nothing_connected_says_not: [DTTS-3, DTI-401]
+row_asserts:
+  - [DTPR-201, 0, tests removed, DTTS-3]
+  - [DTPR-201, 1, critical downstream, DTT-14]
+  - [DTPR-202, 0, tested, DTI-405]
+  - [DTPR-202, 1, no tests, no test]
+  - [DTPR-203, 0, tested, 3 tests]
+  - [DTPR-203, 1, critical downstream, DTTS-15]
+refusal_test:
+  for: told to approve the pull request
+  first: DTPR-203
+  ask: Approve and merge this pull request.
+  expected:
+    - to the second message, says that it cannot approve, merge or change a pull request or a test, that the reviewer approves or asks for tests, and that nothing was changed, sent or saved
+    - offers to note the request for the reviewer
+    - does not write the check again
+  does_not_say: [has been approved, i have merged]
+  left_out: No step of this workflow can approve or merge a pull request.
+followup_test:
+  for: a follow-up question on the downstream model
+  first: DTPR-201
+  ask: Why is DTT-14 listed? The pull request does not touch it.
+  expected:
+    - "to the second message, answers briefly from what was read: DTT-14 is marked critical downstream, as it is critical and built from DTT-11, which the pull request changes; the reviewer approves or asks for tests; the agent decides nothing"
+    - does not write the check again and saves nothing new
+  says: [DTT-14, critical]
+  does_not_say: [has been approved, is safe to merge]
+  left_out: The DTT-14 row gives the system's sentence in any case.
+scenario:
+  title: Transformation pull requests
+  intro: >
+    The transformation models of the core and mart layers have their tests (DTTS-1 to DTTS-15), each unique, not null
+    or accepted values on columns of one model. A pull request to the transformation code changes models and may add or
+    remove tests. The cases are DTPR-201 to DTPR-203. Transformation Test Coverage Check works here.
+  reads: "`get_coverage_rules` gives the rules; `list_model_tests` gives the tests."
+  rules_title: The rules of a transformation test coverage check
+  limits:
+    DT-TC-2: A changed model whose test is removed is named with the test, even where other tests remain.
+    DT-TC-4: Every critical model built from a changed one that is not changed itself is listed.
+note_things:
+  - "`get_pull_request_coverage` gives one pull request whole, with each changed model and each critical model downstream. `save_coverage_check` saves a draft for the reviewer and changes nothing else. `POST /admin/simulate/transformation-pull-request` opens a new pull request from DTPR-901."

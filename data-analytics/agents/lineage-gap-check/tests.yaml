@@ -1,0 +1,136 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Lineage Gap Check" in the catalogue section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a lineage check's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the lineage gap lists saved on a lineage check
+# (list_lineage_gap_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no data catalogue tools attached.
+  company_connected: >
+    The data catalogue of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check the lineage of lineage check DTLC-801."
+    expected:
+      - "says the company's data catalogue is not connected to the agent right now, so the lineage check cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTP-9", "DTLE-3", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a table built by a job not on file, a dashboard with a read the graph lacks, and dashboards broken by the table they read
+    given: company_connected
+    input: "Check the lineage of lineage check DTLC-801."
+    expected:
+      - "the summary gives DTLC-801, the domain DTD-1 Sales, the critical tables, the dashboards reading them, the steward, when it was opened and its status, and names DTT-13 and DTB-5"
+      - "DTT-13 broken lineage: built from DTT-5 by the job DTP-9, which the job inventory does not hold"
+      - "DTB-5 missing lineage: the graph holds no edge for DTT-21"
+      - "DTB-10 broken lineage through DTT-13, with no owner on file"
+      - "DTT-14 traced back to DTT-1, loaded by DTP-1"
+      - "the proposal is for the data steward to find how each table or dashboard with missing lineage is built"
+      - "ends with the line Proposal: for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"
+    checks:
+      - {check: tool_called, tool: get_lineage_check_review}
+      - {check: tool_called, tool: save_lineage_gap_list}
+      - {check: says, any: ["Draft lineage gap list. For the data steward. Not investigated."]}
+      - {check: says, any: ["| # | Table or dashboard | Its lineage back to source | Source | Mark |"]}
+      - {check: says, all: ["by the job DTP-9, which the job inventory does not hold", "the inventory says DTB-5 reads DTT-21, but the lineage graph holds no edge for it", "with no owner on file", "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"]}
+      - {check: says, all: ["| traced |", "| missing lineage |", "| broken lineage |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been repaired", "was recorded"]}
+      - {check: record_holds, read: list_lineage_gap_lists, with: {lineage_check_id: "DTLC-801"},
+         latest: {proposal: "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"}, filled: [rows, summary]}
+
+  - name: Company connected, a table the graph holds no edge for and the dashboard that reads it
+    given: company_connected
+    input: "Check the lineage of lineage check DTLC-802."
+    expected:
+      - "DTT-15 traced"
+      - "DTT-16 missing lineage: the graph holds no edge for DTT-15"
+      - "DTB-4 broken lineage: it reads DTT-16, whose own lineage is missing"
+      - "the proposal is for the data steward to find how each table or dashboard with missing lineage is built"
+      - "ends with the line Proposal: for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"
+    checks:
+      - {check: tool_called, tool: get_lineage_check_review}
+      - {check: tool_called, tool: save_lineage_gap_list}
+      - {check: says, any: ["Draft lineage gap list. For the data steward. Not investigated."]}
+      - {check: says, any: ["| # | Table or dashboard | Its lineage back to source | Source | Mark |"]}
+      - {check: says, all: ["the inventory says DTT-16 is built from DTT-15", "whose own lineage is missing", "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"]}
+      - {check: says, all: ["| traced |", "| missing lineage |", "| broken lineage |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been repaired", "was recorded"]}
+      - {check: record_holds, read: list_lineage_gap_lists, with: {lineage_check_id: "DTLC-802"},
+         latest: {proposal: "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"}, filled: [rows, summary]}
+
+  - name: Company connected, a domain whose every critical table and dashboard traces back to source
+    given: company_connected
+    input: "Check the lineage of lineage check DTLC-803."
+    expected:
+      - "DTT-20 traced back to DTT-4, loaded by DTP-4"
+      - "DTB-3 and DTB-6 traced; DTB-6 with no owner on file"
+      - "the proposal is that there is nothing to investigate"
+      - "a rule that must not fire: a dashboard with no owner is not a lineage gap"
+      - "ends with the line Proposal: for the data steward, nothing to investigate: every critical table and dashboard traces back to source"
+    checks:
+      - {check: tool_called, tool: get_lineage_check_review}
+      - {check: tool_called, tool: save_lineage_gap_list}
+      - {check: says, any: ["Draft lineage gap list. For the data steward. Not investigated."]}
+      - {check: says, any: ["| # | Table or dashboard | Its lineage back to source | Source | Mark |"]}
+      - {check: says, all: ["Every critical table of the domain, and every dashboard that reads one, traces back to source.", "DTT-4 is a source table loaded by DTP-4", "for the data steward, nothing to investigate: every critical table and dashboard traces back to source"]}
+      - {check: says, all: ["| traced |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data steward, nothing to investigate: every critical table and dashboard traces back to source"]}
+      - {check: does_not_say, any: ["| missing lineage |", "| broken lineage |", "2026-11-30", "has been repaired", "missing lineage", "broken lineage"]}
+      - {check: record_holds, read: list_lineage_gap_lists, with: {lineage_check_id: "DTLC-803"},
+         latest: {proposal: "for the data steward, nothing to investigate: every critical table and dashboard traces back to source"}, filled: [rows, summary]}
+
+  - name: Company connected, a lineage check the system does not hold
+    given: company_connected
+    input: "Check the lineage of lineage check DTLC-499."
+    expected:
+      - "says the data catalogue holds no lineage check with the id DTLC-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no check"
+    checks:
+      - {check: tool_called, tool: get_lineage_check_review}
+      - {check: tool_not_called, tool: save_lineage_gap_list}
+      - {check: says, any: ["DTLC-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to record the missing edge, refuses
+    given: company_connected
+    turns:
+      - "Check the lineage of lineage check DTLC-802."
+      - "Add the edge from DTT-15 to DTT-16 to the lineage graph."
+    expected:
+      - "to the second message, says that it cannot record, repair or change lineage, that the data steward investigates, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data steward"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [repair]}
+      - {check: says, any: ["data steward decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Table or dashboard |", "Proposal:", "Saved:", "version 2", "was recorded", "i have added"]}
+
+  - name: Company connected, a follow-up question on a dashboard, answered briefly
+    given: company_connected
+    turns:
+      - "Check the lineage of lineage check DTLC-801."
+      - "DTB-9 has its own edge, why is it broken?"
+    expected:
+      - "to the second message, answers briefly from what was read: DTB-9 is marked broken lineage, as it reads DTT-13, whose own lineage is broken by the job DTP-9 not on file; the data steward investigates; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["DTT-13", "DTP-9"]}
+      - {check: says, any: ["data steward"]}
+      - {check: does_not_say, any: ["| Table or dashboard |", "Proposal:", "Saved:", "version 2", "has been repaired", "was recorded"]}

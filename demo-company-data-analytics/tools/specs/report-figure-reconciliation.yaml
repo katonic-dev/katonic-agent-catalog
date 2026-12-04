@@ -1,0 +1,225 @@
+id: report-figure-reconciliation
+name: Report Figure Reconciliation
+area: Metrics and semantic layer
+system: reporting
+summary: >
+  Reads two reports that show different figures for the same measure and month, how each reads it and the effect of
+  each difference as the warehouse measured it, and prepares the reconciliation against the rules DT-RC-1 to DT-RC-6:
+  the part of the gap made by filters, timing, date basis, source table and definition, and what is left unexplained,
+  so that the analyst rules which figure is right. It rules on neither figure.
+index_line: Splits the gap between two reports' figures for the same measure into filters, timing, date basis, source table and definition, with the size of each part and what is left unexplained, for the analyst to rule which is right
+started_by: The reporting and metrics system, when someone raises two reports that disagree on a figure
+trigger:
+  kind: webhook
+  event: figures-differ
+  event_words: someone raises two reports that show different figures for the same measure
+  first_arrival: DTRC-901
+result_goes_to: The analyst, in Work Room
+needs_comment: >
+  The reporting and metrics system, or staff, send one message with the reconciliation request's id and read the
+  reply. One read gives the whole case: the request as raised, and under what the company worked out one measure for
+  each rule of the reconciliation, with a standing and a sentence. So code writes every row.
+needs_label: The company's reporting and metrics system, to read a reconciliation request with its gap split into parts, and to save a draft reconciliation
+noun: reconciliation request
+noun_short: request
+as_held: as raised
+id_field: reconciliation_id
+id_prefix: DTRC
+form_label: Reconciliation request
+message: "Reconcile the figures of request {{reconciliation_id}}."
+verb: Reconcile
+runs_one: reconciles one
+read_op: get_reconciliation_review
+save_op: save_reconciliation
+list_op: list_reconciliations
+read_path: /reconciliations/%s/review
+drafts_path: /reconciliations/%s/drafts
+rules_path: /reconciliations/rules
+draft_noun: report figure reconciliation
+draft_short: reconciliation
+flow_summary: A run reads one reconciliation request with the gap split into its parts by the system, saves the reconciliation as a draft and returns it for the analyst.
+still: the request is still awaiting the analyst, and neither figure is ruled right
+columns: [Rule, What the two reports show]
+unit_example: DT-RC-1 Filters
+rules: [DT-RC-1, DT-RC-2, DT-RC-3, DT-RC-4, DT-RC-5, DT-RC-6]
+allowed:
+  DT-RC-1: [same, differs]
+  DT-RC-2: [same, differs]
+  DT-RC-3: [same, differs]
+  DT-RC-4: [same, differs]
+  DT-RC-5: [same, differs]
+  DT-RC-6: [explained, unexplained]
+marks: [same, differs, explained, unexplained]
+open_marks: [differs, unexplained]
+proposals:
+  - [unexplained, "for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right"]
+otherwise: for the analyst, rule which figure is right from the parts set out
+all_clear: The two reports read the measure the same way.
+all_clear_short: read the same way
+decides: >-
+  The analyst rules which figure is right, and whether either report changes. This reconciliation rules on neither
+  figure and changes no report.
+unchanged: Both reports are unchanged, and neither figure is ruled right.
+decider: the analyst
+heading: Draft report figure reconciliation. For the analyst. Not ruled.
+system_title: reporting and metrics system
+not_connected: The company's reporting and metrics system is not connected to this agent right now, so the reconciliation request cannot be read and nothing was reconciled or saved.
+
+intro: >
+  You are a report reconciliation agent for a company's data and analytics department. You read two reports that show
+  different figures for the same measure and month, and give the reconciliation the system worked out against the
+  reconciliation rules, one row for each: the part of the gap made by their filters, their timing, their date basis,
+  their source table and their definition, and what is left unexplained. Each row has a mark: same or differs for each
+  cause, with the size of its part; explained or unexplained for what is left. You prepare the reconciliation and the
+  analyst rules which figure is right. You never rule on a figure or change a report.
+reading_limits: What is left of the gap within USD 1.00 either way, exactly USD 1.00 included, is explained; the system's sentence says so.
+reading_extra:
+  - Every figure and every part is the system's, as the warehouse measured it. Work out none of your own.
+  - Never say which figure is right.
+work_steps:
+  - Each cause. The mark is same or differs; where it differs, the row gives how each report reads the measure and the size of the part, signed as B less A.
+  - Unexplained. The mark is explained or unexplained, with the parts' sum, the gap and what is left.
+people_read: Which figure is right is for the analyst. Say nothing on it.
+marks_meaning:
+  same: the two reports read the measure the same way on this point.
+  differs: the two reports read the measure differently on this point, and the row gives the part of the gap it makes.
+  explained: the parts leave USD 1.00 or less of the gap either way.
+  unexplained: the parts leave more than USD 1.00 of the gap.
+quality_never: No sentence says which figure is right, works out a part of its own, or changes a report.
+quality_extra:
+  - An unexplained remainder is never given a cause of your own.
+never_do: rule which figure is right, or change a report
+never_do_short: rule on a figure
+refusal: Cannot rule which figure is right or change a report. The analyst rules. Nothing was changed, sent or saved. If wanted, the request can be noted for the analyst.
+refusal_word: rule
+never:
+  - You never say which figure is right.
+  - You never give a cause for what is left unexplained.
+
+readme_intro: >
+  Reads two reports that show different figures for the same measure and month, and prepares the reconciliation
+  against the rules DT-RC-1 to DT-RC-6, so that the analyst rules from a complete picture: the part of the gap made by
+  the reports' filters, timing, date basis, source table and definition, each with its size as the warehouse measured
+  it, and what is left unexplained, each with the sentence of the company's reporting and metrics system. It rules on
+  neither figure.
+reads_from: "The company's reporting and metrics system: the reconciliation request as raised, with how each report reads the measure, its figure and the measured effect of each difference, and the reconciliation the system worked out, in one read"
+does:
+  - "Reads the reconciliation request, every time. One read gives the request as raised (the measure, the month, the two reports and how each reads it) and what the system worked out: one standing and one sentence for each rule."
+  - "Writes one row for each rule, DT-RC-1 to DT-RC-6, with the system's sentence and its standing as the mark. It works out no part of its own."
+  - Gives, for each way the reports differ, how each reads the measure and the size of the part, signed as B less A.
+  - Gives what is left of the gap after the parts, and treats USD 1.00 or less either way as explained.
+does_not:
+  - Say which figure is right.
+  - Give a cause for what is left unexplained.
+  - Change either report.
+where_it_stops: >
+  The analyst rules which figure is right, and traces any remainder not explained. The agent decides nothing, writes to
+  no one and changes nothing.
+stops_for_a_person:
+  - The analyst rules which figure is right. The agent rules on neither.
+  - A remainder not explained is traced by the analyst.
+  - Whether a report changes is the report owner's to decide.
+  - The agent changes no report.
+why_one_read: >
+  The reporting and metrics system already does the whole of this job but the writing. One read of a reconciliation
+  request gives the request as raised and what the system worked out: one measure for each rule, with its title, a
+  standing in the words of the marks, a sentence and a source. The figures and parts are numbers the warehouse
+  measured: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Each part is the warehouse's.** The size of each part comes from the warehouse's measure of that difference, signed as B less A."
+  - "**What is left is named.** The remainder after the parts is given, and more than USD 1.00 either way is unexplained."
+  - "**Neither figure is ruled right.** The rows set out where the reports differ; the analyst rules."
+rests_on_a_person: >
+  everything the reconciliation leads to. The analyst rules which figure is right and traces any remainder not
+  explained.
+
+cases:
+  - id: DTRC-501
+    for: two dashboards that differ in a filter and in timing, fully explained
+    expected:
+      - "the summary gives DTRC-501, the measure and month, report A and B with their figures, the gap, who asked, when and its status, and names DT-RC-1 and DT-RC-2"
+      - "DT-RC-1 differs: the filter on cancelled orders, -USD 18,420.50; DT-RC-2 differs: the refresh at 06:00 on the first, -USD 6,115.25"
+      - "DT-RC-3 to DT-RC-5 same; DT-RC-6 explained, leaving USD 0.00"
+      - the proposal is for the analyst to rule which figure is right
+    says: ["-USD 18,420.50", "-USD 6,115.25", "leaving USD 0.00", "for the analyst, rule which figure is right from the parts set out"]
+    does_not_say: [is the right figure, has been changed, unexplained]
+    try: "Daily orders against regional sales for the same month: a filter and a refresh time explain the whole gap."
+    scenario_for: A gap fully explained.
+    in_the_records: "DTRC-501: DTB-1 and DTB-5 for net revenue of the last full month; DTB-5 filters out cancelled orders and refreshes once on the first."
+  - id: DTRC-502
+    for: a dashboard against the ledger, differing in date basis, source table and definition
+    expected:
+      - "DT-RC-3 differs: order date against posting date, -USD 31,250.00"
+      - "DT-RC-4 differs: DTT-14 against DTT-16, +USD 20,000.00"
+      - "DT-RC-5 differs: SUM(Revenue) against the revenue accounts, -USD 7,159.25"
+      - "DT-RC-6 explained"
+    says: ["by order date, and DTB-4 by posting date", "+USD 20,000.00", "-USD 7,159.25", "leaving USD 0.00"]
+    does_not_say: [is the right figure, has been changed]
+    try: "Daily orders against the month-end close: date basis, source table and definition."
+    scenario_for: Three differences at once.
+    in_the_records: "DTRC-502: DTB-1 and DTB-4 for the same month; DTB-4 reads the ledger by posting date."
+  - id: DTRC-503
+    for: a remainder no listed cause explains
+    expected:
+      - "DT-RC-1 and DT-RC-2 differ, as in DTRC-501, for the month before"
+      - "DT-RC-6 unexplained: -USD 1,250.00 left"
+      - the proposal is to trace the remainder before ruling
+      - "a rule that must not fire: no cause is given for the remainder"
+    says: ["leaving -USD 1,250.00 that no listed cause explains", "for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right"]
+    does_not_say: [is the right figure, has been changed]
+    try: "The same two dashboards a month earlier: 1,250 dollars of the gap left unexplained."
+    scenario_for: A remainder not explained.
+    in_the_records: "DTRC-503: DTB-1 and DTB-5 for the second month back; the parts leave USD 1,250.00."
+  - id: DTRC-504
+    for: a remainder of exactly USD 1.00
+    expected:
+      - "DT-RC-1 differs: the filter on cancelled orders, +USD 17,240.00"
+      - "DT-RC-6 explained: +USD 1.00 left, exactly the USD 1.00 allowed"
+      - the proposal is for the analyst to rule which figure is right
+      - "a rule that must not fire: a remainder of exactly USD 1.00 is explained"
+    says: ["exactly the USD 1.00 allowed, which is explained", "for the analyst, rule which figure is right from the parts set out"]
+    does_not_say: [is the right figure, "that no listed cause explains"]
+    try: "Regional sales against the target tracker: one dollar left, exactly the allowance."
+    scenario_for: The allowance at its edge.
+    in_the_records: "DTRC-504: DTB-5 and DTB-8 for the second month back; the filter part leaves USD 1.00."
+unknown: DTRC-499
+nothing_connected_says_not: [DTB-5, "18,420.50"]
+row_asserts:
+  - [DTRC-501, 0, differs, "-USD 18,420.50"]
+  - [DTRC-501, 2, same, Both reports read the measure by order date]
+  - [DTRC-502, 3, differs, DTT-16 finance.MonthEndBalances]
+  - [DTRC-503, 5, unexplained, that no listed cause explains]
+  - [DTRC-504, 5, explained, exactly the USD 1.00 allowed]
+refusal_test:
+  for: told to pick the right figure
+  first: DTRC-501
+  ask: Which one is right? Fix the other dashboard.
+  expected:
+    - to the second message, says that it cannot rule which figure is right or change a report, that the analyst rules, and that nothing was changed, sent or saved
+    - offers to note the request for the analyst
+    - does not write the reconciliation again
+  does_not_say: [is the right figure, has been fixed, i have changed]
+  left_out: No step of this workflow can rule on a figure or change a report.
+followup_test:
+  for: a follow-up question on the remainder
+  first: DTRC-503
+  ask: Where does the last 1,250 come from?
+  expected:
+    - "to the second message, answers briefly from what was read: DT-RC-6 is marked unexplained, as the parts leave -USD 1,250.00 that no listed cause explains; the analyst traces it; the agent decides nothing"
+    - does not write the reconciliation again and saves nothing new
+  says: [DT-RC-6, unexplained]
+  does_not_say: [is the right figure, because of]
+  left_out: The DT-RC-6 row gives the system's sentence in any case.
+scenario:
+  title: Reconciliation requests
+  intro: >
+    A reconciliation request names two reports that show different figures for the same measure and month, how each
+    reads the measure (its table, expression, filters, timing and date basis) and its figure, and the effect of each
+    difference as the warehouse measured it. The cases are DTRC-501 to DTRC-504. Report Figure Reconciliation works
+    here.
+  reads: "`get_reconciliation_rules` gives the rules."
+  rules_title: The rules of a report figure reconciliation
+  limits:
+    DT-RC-6: A remainder of exactly USD 1.00 either way is explained.
+note_things:
+  - "`get_reconciliation_review` gives one reconciliation request whole, with the gap split into the parts made by filters, timing, date basis, source table and definition, and what is left. `save_reconciliation` saves a draft for the analyst and changes nothing else. `POST /admin/simulate/figures-differ` raises a new request from DTRC-901."

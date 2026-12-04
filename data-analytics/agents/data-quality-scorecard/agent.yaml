@@ -1,0 +1,47 @@
+id: data-quality-scorecard
+name: Data Quality Scorecard
+pack: data-analytics
+area: Data quality and observability
+summary: >
+  Reads a domain's quality check results for the last full month and the
+  quarter before it, and the domain's open quality incidents, and prepares
+  the scorecard against the rules DT-QS-1 to DT-QS-4: the pass rate of each
+  quality dimension against its target, its trend against the quarter, each
+  dimension with no checks, and each open incident with its age, so that the
+  domain owner and the chief data officer review. It changes no check,
+  threshold or incident.
+
+type: workflow
+form: event-triggered
+started_by: The pipelines and data quality system, when the monthly scorecard of a domain is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The pipelines and data quality system, or staff, send one message with the scorecard's id and read the reply. One
+# read gives the whole case: the scorecard as opened, and under what the company worked out one measure for each
+# quality dimension and each open incident, with a standing and a sentence. So code writes every row.
+needs:
+  - id: pipelines-system
+    kind: api
+    required: true
+    label: The company's pipelines and data quality system, to read a quality scorecard with its dimensions and open incidents measured, and to save a draft scorecard
+    operations:
+      - get_quality_scorecard_review
+      - save_quality_scorecard
+
+demo_company_data_analytics_systems: [pipelines]
+
+stops_for_a_person:
+  - The domain owner and the chief data officer review the scorecard.
+  - The data engineer works each open incident.
+  - The checks a dimension with none should have are the domain owner's to name.
+  - The agent changes nothing.
+
+# Saving a data quality scorecard is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_quality_scorecard, waits_for_approval: false}

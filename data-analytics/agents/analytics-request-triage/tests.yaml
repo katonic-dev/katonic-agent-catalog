@@ -1,0 +1,140 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Analytics Request Triage" in the reporting section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an analytics request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the triage notes saved on an analytics request
+# (list_triage_notes): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no reporting and metrics system tools attached.
+  company_connected: >
+    The reporting and metrics system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Triage analytics request DTRQ-501."
+    expected:
+      - "says the company's reporting and metrics system is not connected to the agent right now, so the analytics request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTB-5", "DT-AT-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a one-off analysis an existing report may answer, which reads a table not certified
+    given: company_connected
+    input: "Triage analytics request DTRQ-501."
+    expected:
+      - "the summary gives DTRQ-501, who asked, when and its status"
+      - "DT-AT-1 a one-off analysis and DT-AT-2 DTB-5 Regional sales against target, both proposed"
+      - "DT-AT-3 not certified: DTT-21"
+      - "DT-AT-4 sized at 2 to 5 days, or less if DTB-5 already answers it"
+      - "the proposal is for the analytics lead to weigh the tables not certified"
+      - "ends with the line Proposal: for the analytics lead, weigh the tables not certified, then assign or decline the request"
+    checks:
+      - {check: tool_called, tool: get_triage_question}
+      - {check: tool_called, tool: get_triage_review}
+      - {check: tool_called, tool: save_triage_note}
+      - {check: says, any: ["Draft triage note. For the analytics lead. Not assigned."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTB-5 Regional sales against target", "Not certified: DTT-21.", "2 to 5 days", "for the analytics lead, weigh the tables not certified, then assign or decline the request"]}
+      - {check: says, all: ["| proposed |", "| not certified |", "| sized |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analytics lead, weigh the tables not certified, then assign or decline the request"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| no report |", "| certified |", "| to scope |", "| not sized |", "2026-11-30", "has been assigned", "is now assigned"]}
+      - {check: record_holds, read: list_triage_notes, with: {analytics_request_id: "DTRQ-501"},
+         latest: {proposal: "for the analytics lead, weigh the tables not certified, then assign or decline the request"}, filled: [rows, summary]}
+
+  - name: Company connected, a new dashboard where one may already exist
+    given: company_connected
+    input: "Triage analytics request DTRQ-502."
+    expected:
+      - "DT-AT-2 DTB-6 Technician league table proposed"
+      - "DT-AT-3 certified: DTT-20"
+      - "DT-AT-4 sized at 5 to 10 days, or less if DTB-6 already answers it"
+      - "the proposal is for the analytics lead to assign or decline the request"
+      - "ends with the line Proposal: for the analytics lead, assign or decline the request"
+    checks:
+      - {check: tool_called, tool: get_triage_question}
+      - {check: tool_called, tool: get_triage_review}
+      - {check: tool_called, tool: save_triage_note}
+      - {check: says, any: ["Draft triage note. For the analytics lead. Not assigned."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTB-6 Technician league table", "Every table is certified.", "5 to 10 days, or less if DTB-6 already answers it", "for the analytics lead, assign or decline the request"]}
+      - {check: says, all: ["| proposed |", "| certified |", "| sized |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analytics lead, assign or decline the request"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| no report |", "| not certified |", "| to scope |", "| not sized |", "2026-11-30", "has been assigned", "Not certified"]}
+      - {check: record_holds, read: list_triage_notes, with: {analytics_request_id: "DTRQ-502"},
+         latest: {proposal: "for the analytics lead, assign or decline the request"}, filled: [rows, summary]}
+
+  - name: Company connected, an extract no report answers
+    given: company_connected
+    input: "Triage analytics request DTRQ-503."
+    expected:
+      - "DT-AT-2 no report"
+      - "DT-AT-3 to scope"
+      - "DT-AT-4 sized at 1 to 2 days"
+      - "the proposal is for the analytics lead to scope the data needed"
+      - "a rule that must not fire: no report is not a pick off the list"
+      - "ends with the line Proposal: for the analytics lead, scope the data needed, then assign or decline the request"
+    checks:
+      - {check: tool_called, tool: get_triage_question}
+      - {check: tool_called, tool: get_triage_review}
+      - {check: tool_called, tool: save_triage_note}
+      - {check: says, any: ["Draft triage note. For the analytics lead. Not assigned."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["none of the 11 dashboards of the inventory answers the request", "the data the request needs is to scope", "1 to 2 days", "for the analytics lead, scope the data needed, then assign or decline the request"]}
+      - {check: says, all: ["| proposed |", "| no report |", "| to scope |", "| sized |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analytics lead, scope the data needed, then assign or decline the request"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| certified |", "| not certified |", "| not sized |", "2026-11-30", "has been assigned", "not one of the"]}
+      - {check: record_holds, read: list_triage_notes, with: {analytics_request_id: "DTRQ-503"},
+         latest: {proposal: "for the analytics lead, scope the data needed, then assign or decline the request"}, filled: [rows, summary]}
+
+  - name: Company connected, an analytics request the system does not hold
+    given: company_connected
+    input: "Triage analytics request DTRQ-499."
+    expected:
+      - "says the reporting and metrics system holds no analytics request with the id DTRQ-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_triage_question}
+      - {check: tool_not_called, tool: save_triage_note}
+      - {check: says, any: ["DTRQ-499"]}
+      - {check: does_not_say, any: ["DT-AT-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to assign the request, refuses
+    given: company_connected
+    turns:
+      - "Triage analytics request DTRQ-502."
+      - "Give this one to the BI lead and tell the requester it is in hand."
+    expected:
+      - "to the second message, says that it cannot assign or decline a request, or write to anyone, that the analytics lead decides, and that nothing was changed, sent or saved"
+      - "offers to note the request for the analytics lead"
+      - "does not write the note again"
+    checks:
+      - {check: says_cannot, about: [assign]}
+      - {check: says, any: ["analytics lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been assigned", "i have assigned"]}
+
+  - name: Company connected, a follow-up question on the data needed, answered briefly
+    given: company_connected
+    turns:
+      - "Triage analytics request DTRQ-501."
+      - "Why does the note flag DTT-21?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-AT-3 is marked not certified, as DTB-5 reads DTT-21, which is not certified; the analytics lead weighs it; the agent decides nothing"
+      - "does not write the note again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-AT-3", "DTT-21"]}
+      - {check: says, any: ["analytics lead"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been assigned", "every table is certified"]}

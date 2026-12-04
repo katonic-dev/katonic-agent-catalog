@@ -1,0 +1,180 @@
+# Tarnwell Group data and analytics systems (simulated)
+
+Tarnwell Group is simulated, and so is every employee, table, column, pipeline, query, dashboard, metric, model and record in this service. Nothing here describes a real company, a real product or a real person.
+
+This is one small service that plays the data and analytics systems of Tarnwell Group, the simulated company whose finance, HR, procurement, sales, customer service and legal systems run in [demo-company](../demo-company/README.md), so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real data and analytics department keeps separate systems. It is built on the same skeleton as [the simulated university](../demo-university/README.md).
+
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
+
+Licence: Apache-2.0.
+
+The agents of [the data and analytics pack](../data-analytics/README.md) are built against these systems.
+
+## The systems
+
+| System | Path | What it holds | Operations |
+|---|---|---|---|
+| catalogue | `/catalogue` | The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read | 32 |
+| warehouse | `/warehouse` | The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read | 24 |
+| pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 42 |
+| reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 49 |
+| models | `/models` | The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read | 21 |
+| masterdata | `/masterdata` | The master data hub: the master data entities with their stewards, and beside them the golden records, the candidate match pairs, the match rules and the reference code lists the agents read | 12 |
+
+Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
+
+[SCENARIOS.md](SCENARIOS.md) gives every case the service holds and its right answer.
+
+## One company, more than one service
+
+- The register is the company's own. The entities, departments, cost centres, grades and employees here are a copy of `demo-company`'s register, with the same ids and values, written by `python tools/copy_register.py` and held to it by `tests/test_one_company.py`. People only this service's records name have ids `demo-company` does not use: EMP-3720 to EMP-3739.
+- Every service of the company takes the same date setting, `COMPANY_TODAY`, so a date in one is the same day in the others.
+- No id of this service is an id of `demo-company` outside the register: every rule id starts with `DT-`, and every record prefix is one `demo-company` does not use. `tests/test_one_company.py` builds both and fails on any shared id.
+
+## Things to know
+
+- The company has a pinned date and no clock. Every date and time in the data is built from `COMPANY_TODAY`; the right answers are written for `2026-11-30`.
+- The system does the sums: days, working days, hours, counts, percentages, amounts and differences are returned as figures, each with a sentence where a rule turns on it.
+- Each agent reads one whole case in one read. What the system worked out sits under `added_by_the_company`: the facts the reply opens with, and one measure for each rule or item with a standing in the words of the agent's marks, a sentence and a source.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. There is no operation that changes data, reruns a pipeline, grants or revokes access, merges a record, publishes a metric, retrains or deploys a model, resizes a warehouse or deletes anything.
+
+### Data catalogue
+
+- A data domain's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_council_pack` gives one pack whole, with each agenda item measured. `save_council_pack` saves a draft for the chief data officer and changes nothing else. `POST /admin/simulate/council-pack` drafts a new pack from DTGC-901.
+- `get_data_product_request` gives one request whole, with each part of the specification measured. `save_product_specification` saves a draft for the domain owner and changes nothing else. `POST /admin/simulate/data-product-request` opens a new request from DTPS-901.
+- `search_data_pages` searches the data pages, which are the clauses of the data policy DTPL-1 to DTPL-8, the data standards DTSD-1 to DTSD-8 and the glossary terms DTG-1 to DTG-8 together, and returns each matching page whole; `get_data_page` reads one by its id. Neither compares two pages: DTPL-4 and DTSD-5 give different periods for personal data in a reporting copy, on purpose, and no page speaks of production data in a test environment or of how long a column name may be.
+- `get_lineage_check_review` gives one lineage check whole, with each critical table of its domain and each dashboard that reads one traced back to source. `save_lineage_gap_list` saves a draft for the data steward and changes nothing else. `POST /admin/simulate/lineage-check` opens a new check from DTLC-901.
+- `get_table_doc_question` gives a queued table's code and queries and the closed lists for the business term and the grain, and names no person. `get_table_doc_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the code or the queries, check the words when the words are not there, not a choice when off the list or missing, none fits when the answer says none, not unique when two rows of the sample share the grain. Every column is described from the column dictionary, and a column it does not cover is named. `POST /admin/simulate/table-to-document` queues a new request from DTDR-901.
+- `get_find_request_review` gives one find request whole with every table and dashboard tagged with its topic, each with its owner, last refresh, certification and use, marked trusted, not certified, stale or owner missing. `save_asset_list` saves a draft for the requester and changes nothing else. `POST /admin/simulate/find-request` records a new request from DTA-901.
+
+### Data warehouse
+
+- A compute pool's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_billing_month_review` gives one billing month whole with its cost breakdown worked out: spend by team and by workload, the three costliest lines, the change from the month before with every line that rose by more than 25 percent and by more than USD 250, and the savings options with their savings. `save_cost_breakdown` saves a draft for the data platform owner and changes nothing else. `POST /admin/simulate/cost-review` opens a new billing month from DTC-901.
+- `get_access_request_review` gives one access request whole with its check worked out: whether the policy allows it, the least access that meets the purpose, whether the days are within the policy, and the approvals required. `save_access_check` saves a draft for the data owner and changes nothing else. `POST /admin/simulate/access-request` records a new request from DTY-901.
+- `get_field_scan_review` gives one field scan whole, with each column measured against the personal data patterns and the classification register. `save_field_check_list` saves a draft for the privacy steward and changes nothing else. `POST /admin/simulate/field-scan` makes a new scan from DTPF-901.
+- `get_recertification_review` gives one access recertification whole, with each grant on the owner's restricted and personal tables. `save_recertification_list` saves a draft for the data owner and changes nothing else. `POST /admin/simulate/access-recertification` opens a new recertification from DTRT-901.
+
+### Pipelines and data quality
+
+- A pipeline's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_quality_incident_review` gives one quality incident whole with its brief worked out: the first bad run from the monitor's readings, a reading exactly on the limit counting as within it; the likely cause from the change log between the last good run and the first bad run; and the tables built from the monitored table by the lineage and the dashboards that read any of them, each with its owner or with no owner on file. `save_quality_incident_brief` saves a draft for the data engineer and changes nothing else. `POST /admin/simulate/quality-incident` opens a new incident from DTI-901.
+- `get_column_profile_review` gives one column profile whole with a check proposed for each critical column: unique for the key, accepted values for a column that held six values or fewer, and a limit on empty values of twice the highest daily share for the others, each with the history behind it; a column a monitor already watches, one with too short a history and one whose history is unsettled are marked. `save_check_proposal` saves a draft for the data owner and changes nothing else. `POST /admin/simulate/column-profile` makes a new profile from DTQ-901.
+- `get_quality_scorecard_review` gives one quality scorecard whole, with each quality dimension of its domain's month and each open incident, oldest first. `save_quality_scorecard` saves a draft for the domain owner and the chief data officer and changes nothing else. `POST /admin/simulate/quality-scorecard` opens a new scorecard from DTSC-901.
+- `get_failed_run_review` gives one failed run whole with its brief worked out: the failing step with its error, the code changes and the source schema changes the change log holds between the last good run and the failed run, and the fix the known errors list gives for the error. A run that did not fail answers 404 as a failed run. `save_failed_run_brief` saves a draft for the data engineer and changes nothing else. `POST /admin/simulate/failed-run` records a new failed run from DTR-901.
+- `get_new_source_review` gives one new source whole, with the key, each column and the load pattern. `save_onboarding_plan` saves a draft for the data engineer and changes nothing else. `POST /admin/simulate/new-source` profiles a new source from DTNS-901.
+- `get_schema_change_review` gives one proposed schema change whole with every downstream asset by the column-level lineage, each marked breaks, owner missing or unaffected, with its owner and its use over the last 30 days. `save_schema_impact_report` saves a draft for the change approver and changes nothing else. `POST /admin/simulate/schema-change` records a new proposed change from DTS-901.
+- `get_change_notice_review` gives one change notice whole, with the change, each consumer that breaks and the migration. `save_change_notice` saves a draft for the change owner and changes nothing else. `POST /admin/simulate/change-notice` adds a notice to draft from DTCN-901.
+- `get_pull_request_coverage` gives one pull request whole, with each changed model and each critical model downstream. `save_coverage_check` saves a draft for the reviewer and changes nothing else. `POST /admin/simulate/transformation-pull-request` opens a new pull request from DTPR-901.
+
+### Reporting and metrics
+
+- A dashboard's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_analysis_review` gives one drafted analysis whole with its query check worked out: the tables against certification, the metric against its definition, each join against the unique key of the table it joins to, the standard filters, and the stated total against the certified figure. `save_query_check` saves a draft for the analyst and changes nothing else. `POST /admin/simulate/analysis-drafted` puts a new analysis forward from DTAN-901.
+- `get_triage_question` gives a request's words and the closed lists for the request type and the existing report, and names no person. `get_triage_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the request, check the words when the words are not there, not a choice when off the list or missing, none fits or no report when the answer says none. `POST /admin/simulate/analytics-request` adds a new request from DTRQ-901.
+- `get_question_answer_question` gives a business question's own words and the closed lists for the metric, the breakdown and the period, and names no person. `get_question_answer_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the question, check the words when the words are not there, not a choice when off the list or missing, none fits when the answer says none, not a breakdown when the metric has no such breakdown. From proposed picks the system writes the query from the metric's definition, checks that it reads only certified mart tables classified internal, and only then runs it. `POST /admin/simulate/question-asked` asks a new question from DTJ-901.
+- `get_conflict_scan_review` gives one conflict scan whole, with each name clash, each duplicated logic and each consistent name of its domain, every use with its owner. `save_conflict_list` saves a draft for the governance office and changes nothing else. `POST /admin/simulate/conflict-scan` opens a new scan from DTMC-901.
+- `get_retirement_review` gives one retirement review whole, with every dashboard of its workspace: its owner, its last view, its views in the window and the tables it reads. `save_retirement_list` saves a draft for the BI lead and changes nothing else. `POST /admin/simulate/retirement-review` opens a new review from DTRV-901.
+- `get_summary_question` gives an edition's cells and notes and the closed lists for the headline and the explanation, and names no person. `get_summary_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the edition, check the words when the words are not there, not a choice when off the list or missing, none fits or no note when the answer says none; and checks every number of the note picked against the cells. `POST /admin/simulate/edition-published` publishes a new edition from DTPB-901.
+- `get_movement_review` gives one movement request whole with its breakdown worked out: the total change, each region's and each channel's share of it, and the members that moved against it. `save_movement_breakdown` saves a draft for the analyst and changes nothing else. `POST /admin/simulate/movement-asked` asks a new request from DTKM-901.
+- `get_metric_definition_question` gives a request's words, SQL and calculations and the closed lists for the business term and the formula, and names no person. `get_metric_definition_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the request, the SQL or a calculation, check the words when the words are not there, not a choice when off the list or missing, none fits when the answer says none. `POST /admin/simulate/metric-definition` opens a new request from DTMQ-901.
+- `get_reconciliation_review` gives one reconciliation request whole, with the gap split into the parts made by filters, timing, date basis, source table and definition, and what is left. `save_reconciliation` saves a draft for the analyst and changes nothing else. `POST /admin/simulate/figures-differ` raises a new request from DTRC-901.
+- `get_semantic_request_review` gives one semantic model request whole, with each join, measure and dimension of its domain's query log, each join that may multiply rows flagged. `save_semantic_model` saves a draft for the analytics engineer and changes nothing else. `POST /admin/simulate/semantic-request` raises a new request from DTSM-901.
+
+### Model registry
+
+- A model's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_monitoring_week_review` gives one monitoring week whole with its drift brief worked out: the index of each input against the training baseline, the week's performance against its baseline and the tolerance, and the retrain-or-hold note. `save_drift_brief` saves a draft for the model owner and changes nothing else. `POST /admin/simulate/monitoring-week` closes a new week from DTO-901.
+- `get_model_record_request` gives one request whole, with each field of the record filled or marked blank. `save_model_record` saves a draft for the model owner and changes nothing else. `POST /admin/simulate/model-record` opens a new request from DTMD-901.
+- `get_registry_gap_review` gives one review whole, with each deployed entry checked. `save_registry_gap_list` saves a draft for the machine learning lead and changes nothing else. `POST /admin/simulate/registry-gap-review` opens a new review from DTGP-901.
+- `get_datasheet_request` gives one request whole, with each field of the datasheet filled or marked blank. `save_datasheet` saves a draft for the data set owner and changes nothing else. `POST /admin/simulate/datasheet-request` opens a new request from DTDH-901.
+
+### Master data hub
+
+- A master data entity's steward is an employee of the company's register, and the system gives the steward by id.
+- `get_match_review` gives one match review whole, with each candidate pair scored. `save_match_proposal` saves a draft for the steward and changes nothing else. `POST /admin/simulate/match-review` opens a new review from DTMB-901.
+- `get_code_list_review` gives one code list review whole, with each code the new version adds, renames or retires. `save_code_change_list` saves a draft for the reference data owner and changes nothing else. `POST /admin/simulate/code-list-review` opens a new review from DTRL-901.
+
+## Quick start
+
+```
+pip install -r requirements.txt
+python -m uvicorn main:app --port 8080
+```
+
+The first start prints a key on the terminal, because `COMPANY_API_KEY` was not set. Use it:
+
+```
+curl -H "X-API-Key: <key>" http://localhost:8080/catalogue/data-domains/DTD-1
+curl -H "Authorization: Bearer <key>" http://localhost:8080/catalogue/data-domains
+```
+
+For play on your own laptop only, `COMPANY_AUTH=off` turns the key check off. The landing page then shows a warning.
+
+Tests: `pip install -r requirements-dev.txt` then `pytest`. The tests of each workflow prove the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`) and checks that every case id is on it. `tests/test_agent_folders.py` checks every agent folder in `../data-analytics/agents` against the service. This page is written by `python tools/make_readme.py` from the notes in `scenarios/`.
+
+## Sign-in
+
+Data operations, the MCP addresses and the admin routes need the key, as the header `X-API-Key: <key>` or as `Authorization: Bearer <key>`. Open without a key: `/`, `/health`, `/healthz`, the docs pages and the OpenAPI documents.
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `COMPANY_API_KEY` | The key. On a laptop, if it is not set, a random key is made at start and printed once on the terminal. On a cluster the service does not start without it. It is never shown on a page and never written by the logger. |
+| `COMPANY_AUTH` | `off` turns the key check off, on a laptop only: on a cluster the service refuses to start with it. `/health` says whether the key check is on. |
+| `COMPANY_TODAY` | The company date, `YYYY-MM-DD`. Default is today. With the same date the data is identical on every start. The right answers in SCENARIOS.md are written for `2026-11-30`. |
+| `DATA_DIR` | A writable folder. State is written there as one JSON file. |
+| `KATONIC_DATASET_PATH` | If `DATA_DIR` is not set and this is, state goes to `<KATONIC_DATASET_PATH>/demo-company-data-analytics-state`. |
+| `COMPANY_WEBHOOKS` | A JSON list of subscriptions, each `{"event_kind": "...", "url": "...", "header_name": "...", "secret_value": "..."}`. |
+| `COMPANY_WEBHOOK_HOSTS` | Host names the service may send events to, separated by commas. If set, it sends to no other host. If not set, on a cluster it sends only to a public `https` address; on a laptop it sends anywhere. A redirect is never followed. |
+| `COMPANY_PUBLIC_SCHEME` | `https` or `http`. Forces the scheme in every address the service prints. |
+
+With none of `DATA_DIR` and `KATONIC_DATASET_PATH`, the service writes no file at all. State lives in memory.
+
+## Events
+
+These routes need the key.
+
+- `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
+- `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/access-recertification` makes one new item arrive in the warehouse system and tells every subscriber: `{"message": "...", "event_type": "access-recertification", "item_id": "...", "system": "warehouse", "demo_data": true}`.
+- `POST /admin/simulate/access-request` makes one new item arrive in the warehouse system and tells every subscriber: `{"message": "...", "event_type": "access-request", "item_id": "...", "system": "warehouse", "demo_data": true}`.
+- `POST /admin/simulate/analysis-drafted` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "analysis-drafted", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/analytics-request` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "analytics-request", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/change-notice` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "change-notice", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/code-list-review` makes one new item arrive in the masterdata system and tells every subscriber: `{"message": "...", "event_type": "code-list-review", "item_id": "...", "system": "masterdata", "demo_data": true}`.
+- `POST /admin/simulate/column-profile` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "column-profile", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/conflict-scan` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "conflict-scan", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/cost-review` makes one new item arrive in the warehouse system and tells every subscriber: `{"message": "...", "event_type": "cost-review", "item_id": "...", "system": "warehouse", "demo_data": true}`.
+- `POST /admin/simulate/council-pack` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "council-pack", "item_id": "...", "system": "catalogue", "demo_data": true}`.
+- `POST /admin/simulate/data-product-request` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "data-product-request", "item_id": "...", "system": "catalogue", "demo_data": true}`.
+- `POST /admin/simulate/datasheet-request` makes one new item arrive in the models system and tells every subscriber: `{"message": "...", "event_type": "datasheet-request", "item_id": "...", "system": "models", "demo_data": true}`.
+- `POST /admin/simulate/edition-published` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "edition-published", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/failed-run` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "failed-run", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/field-scan` makes one new item arrive in the warehouse system and tells every subscriber: `{"message": "...", "event_type": "field-scan", "item_id": "...", "system": "warehouse", "demo_data": true}`.
+- `POST /admin/simulate/figures-differ` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "figures-differ", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/find-request` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "find-request", "item_id": "...", "system": "catalogue", "demo_data": true}`.
+- `POST /admin/simulate/lineage-check` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "lineage-check", "item_id": "...", "system": "catalogue", "demo_data": true}`.
+- `POST /admin/simulate/match-review` makes one new item arrive in the masterdata system and tells every subscriber: `{"message": "...", "event_type": "match-review", "item_id": "...", "system": "masterdata", "demo_data": true}`.
+- `POST /admin/simulate/metric-definition` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "metric-definition", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/model-record` makes one new item arrive in the models system and tells every subscriber: `{"message": "...", "event_type": "model-record", "item_id": "...", "system": "models", "demo_data": true}`.
+- `POST /admin/simulate/monitoring-week` makes one new item arrive in the models system and tells every subscriber: `{"message": "...", "event_type": "monitoring-week", "item_id": "...", "system": "models", "demo_data": true}`.
+- `POST /admin/simulate/movement-asked` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "movement-asked", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/new-source` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "new-source", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/quality-incident` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "quality-incident", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/quality-scorecard` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "quality-scorecard", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/question-asked` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "question-asked", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/registry-gap-review` makes one new item arrive in the models system and tells every subscriber: `{"message": "...", "event_type": "registry-gap-review", "item_id": "...", "system": "models", "demo_data": true}`.
+- `POST /admin/simulate/retirement-review` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "retirement-review", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/schema-change` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "schema-change", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/semantic-request` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "semantic-request", "item_id": "...", "system": "reporting", "demo_data": true}`.
+- `POST /admin/simulate/table-to-document` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "table-to-document", "item_id": "...", "system": "catalogue", "demo_data": true}`.
+- `POST /admin/simulate/transformation-pull-request` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "transformation-pull-request", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `GET /admin/events` shows what was sent and the outcome.
+
+## Connecting it to a platform
+
+The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-company-data-analytics/main.py` and the settings `COMPANY_API_KEY` and `COMPANY_TODAY`. [The build guide](../data-analytics/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

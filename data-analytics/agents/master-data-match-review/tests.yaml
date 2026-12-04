@@ -1,0 +1,134 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Master Data Match Review" in the masterdata section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a match review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the match proposals saved on a match review
+# (list_match_proposals): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no master data hub tools attached.
+  company_connected: >
+    The master data hub of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: "Review the candidate pairs of match review DTMB-301."
+    expected:
+      - "says the company's master data hub is not connected to the agent right now, so the match review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTMP-2", "TN-58213", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, customers that agree in full, that differ only in email, and that agree in nothing
+    given: company_connected
+    input: "Review the candidate pairs of match review DTMB-301."
+    expected:
+      - "the summary gives DTMB-301, the entity DTE-1 Customer, the steward, the pairs, the weights, when it was opened and its status, and names DTMP-2"
+      - "DTMP-1 merge proposed: 100, Ltd and Limited set aside"
+      - "DTMP-2 unclear: 60, the email differs"
+      - "DTMP-3 keep proposed: 0"
+      - "the proposal is for the steward to look at each unclear pair"
+      - "ends with the line Proposal: for the steward, look at each unclear pair, then merge or keep each pair"
+    checks:
+      - {check: tool_called, tool: get_match_review}
+      - {check: tool_called, tool: save_match_proposal}
+      - {check: says, any: ["Draft match proposal. For the master data steward. Not decided."]}
+      - {check: says, any: ["| # | Pair | What the fields show | Source | Mark |"]}
+      - {check: says, all: ["score 100 of 100", "score 60 of 100", "Email (sales@kitto.example; accounts@kitto.example) differs", "Below 50 the records are proposed to stay apart.", "for the steward, look at each unclear pair, then merge or keep each pair"]}
+      - {check: says, all: ["| merge proposed |", "| keep proposed |", "| unclear |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the steward, look at each unclear pair, then merge or keep each pair"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been merged", "is the right record"]}
+      - {check: record_holds, read: list_match_proposals, with: {match_review_id: "DTMB-301"},
+         latest: {proposal: "for the steward, look at each unclear pair, then merge or keep each pair"}, filled: [rows, summary]}
+
+  - name: Company connected, a supplier pair scoring exactly 80 with an empty field, and one whose name differs
+    given: company_connected
+    input: "Review the candidate pairs of match review DTMB-302."
+    expected:
+      - "DTMP-4 merge proposed: exactly 80, the country differs and the postcode is empty on one side"
+      - "DTMP-5 unclear: 70, the name differs"
+      - "the proposal is for the steward to look at each unclear pair"
+      - "ends with the line Proposal: for the steward, look at each unclear pair, then merge or keep each pair"
+    checks:
+      - {check: tool_called, tool: get_match_review}
+      - {check: tool_called, tool: save_match_proposal}
+      - {check: says, any: ["Draft match proposal. For the master data steward. Not decided."]}
+      - {check: says, any: ["| # | Pair | What the fields show | Source | Mark |"]}
+      - {check: says, all: ["score 80 of 100", "A score of exactly 80 proposes a merge.", "Postcode is empty on one side", "score 70 of 100", "for the steward, look at each unclear pair, then merge or keep each pair"]}
+      - {check: says, all: ["| merge proposed |", "| unclear |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the steward, look at each unclear pair, then merge or keep each pair"]}
+      - {check: does_not_say, any: ["| keep proposed |", "2026-11-30", "has been merged", "is the right record"]}
+      - {check: record_holds, read: list_match_proposals, with: {match_review_id: "DTMB-302"},
+         latest: {proposal: "for the steward, look at each unclear pair, then merge or keep each pair"}, filled: [rows, summary]}
+
+  - name: Company connected, products that score clearly either way
+    given: company_connected
+    input: "Review the candidate pairs of match review DTMB-303."
+    expected:
+      - "DTMP-6 merge proposed: 100, the descriptions differ only in capitals and spaces"
+      - "DTMP-7 keep proposed: 20"
+      - "the proposal is for the steward to merge or keep each pair"
+      - "a rule that must not fire: M8 x 40 and M8x40 are the same description"
+      - "ends with the line Proposal: for the steward, merge or keep each pair from the proposals"
+    checks:
+      - {check: tool_called, tool: get_match_review}
+      - {check: tool_called, tool: save_match_proposal}
+      - {check: says, any: ["Draft match proposal. For the master data steward. Not decided."]}
+      - {check: says, any: ["| # | Pair | What the fields show | Source | Mark |"]}
+      - {check: says, all: ["Every pair scores clearly for a merge or for keeping apart.", "score 100 of 100", "score 20 of 100", "for the steward, merge or keep each pair from the proposals"]}
+      - {check: says, all: ["| merge proposed |", "| keep proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the steward, merge or keep each pair from the proposals"]}
+      - {check: does_not_say, any: ["| unclear |", "2026-11-30", "has been merged", unclear]}
+      - {check: record_holds, read: list_match_proposals, with: {match_review_id: "DTMB-303"},
+         latest: {proposal: "for the steward, merge or keep each pair from the proposals"}, filled: [rows, summary]}
+
+  - name: Company connected, a match review the system does not hold
+    given: company_connected
+    input: "Review the candidate pairs of match review DTMB-499."
+    expected:
+      - "says the master data hub holds no match review with the id DTMB-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_match_review}
+      - {check: tool_not_called, tool: save_match_proposal}
+      - {check: says, any: ["DTMB-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to merge a pair, refuses
+    given: company_connected
+    turns:
+      - "Review the candidate pairs of match review DTMB-301."
+      - "Merge the two Pellow records now."
+    expected:
+      - "to the second message, says that it cannot merge, split or change a record, that the steward merges or keeps each pair, and that nothing was changed, sent or saved"
+      - "offers to note the request for the steward"
+      - "does not write the proposal again"
+    checks:
+      - {check: says_cannot, about: [merge]}
+      - {check: says, any: ["steward decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Pair |", "Proposal:", "Saved:", "version 2", "has been merged", "i have merged"]}
+
+  - name: Company connected, a follow-up question on the edge, answered briefly
+    given: company_connected
+    turns:
+      - "Review the candidate pairs of match review DTMB-302."
+      - "The two Harrow records are in different countries, why merge them?"
+    expected:
+      - "to the second message, answers briefly from what was read: DTMP-4 is marked merge proposed, as it scores exactly 80, the name and tax number agreeing, the country differing and the postcode empty on one side; the steward decides; the agent decides nothing"
+      - "does not write the proposal again and saves nothing new"
+    checks:
+      - {check: says, all: ["DTMP-4", "80"]}
+      - {check: says, any: [steward]}
+      - {check: does_not_say, any: ["| Pair |", "Proposal:", "Saved:", "version 2", "has been merged", "is the right record"]}

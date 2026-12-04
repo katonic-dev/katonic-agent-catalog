@@ -1,0 +1,138 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Metric Definition Draft" in the reporting section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a metric definition request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the metric definitions saved on a metric definition request
+# (list_metric_definitions): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no reporting and metrics system tools attached.
+  company_connected: >
+    The reporting and metrics system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the metric definition of request DTMQ-601."
+    expected:
+      - "says the company's reporting and metrics system is not connected to the agent right now, so the metric definition request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTG-2", "DT-MD-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a metric whose formula matches the SQL and its calculation
+    given: company_connected
+    input: "Draft the metric definition of request DTMQ-601."
+    expected:
+      - "the summary gives DTMQ-601, Average order value, shown on DTB-1, when it was opened and its status"
+      - "DT-MD-1 DTG-2 Net revenue and DT-MD-2 SUM(Revenue) / SUM(Orders), both proposed"
+      - "DT-MD-3 matches; DT-MD-4 one row per Day and Region, filtered on Channel <> 'internal'"
+      - "the proposal is for the metric owner to approve or change the definition"
+      - "ends with the line Proposal: for the metric owner, approve or change the definition; it is not published or certified"
+    checks:
+      - {check: tool_called, tool: get_metric_definition_question}
+      - {check: tool_called, tool: get_metric_definition_review}
+      - {check: tool_called, tool: save_metric_definition}
+      - {check: says, any: ["Draft metric definition. For the metric owner. Not published or certified."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTG-2 Net revenue", "and DTB-1 uses it too", "filtered on Channel <> 'internal'", "for the metric owner, approve or change the definition; it is not published or certified"]}
+      - {check: says, all: ["| proposed |", "| matches |", "| on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the metric owner, approve or change the definition; it is not published or certified"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| differs |", "| not in the SQL |", "| not checked |", "| blank |", "2026-11-30", "has been published", "is now certified"]}
+      - {check: record_holds, read: list_metric_definitions, with: {definition_request_id: "DTMQ-601"},
+         latest: {proposal: "for the metric owner, approve or change the definition; it is not published or certified"}, filled: [rows, summary]}
+
+  - name: Company connected, a calculation that works the metric out differently, and no owner named
+    given: company_connected
+    input: "Draft the metric definition of request DTMQ-602."
+    expected:
+      - "DT-MD-3 differs: DTB-6 works it out as AVG(FirstTimeFixRate)"
+      - "DT-MD-5 blank: no owner"
+      - "the proposal is for the metric owner to settle which calculation is right"
+      - "ends with the line Proposal: for the metric owner, a BI calculation works the metric out differently: settle which is right before approving"
+    checks:
+      - {check: tool_called, tool: get_metric_definition_question}
+      - {check: tool_called, tool: get_metric_definition_review}
+      - {check: tool_called, tool: save_metric_definition}
+      - {check: says, any: ["Draft metric definition. For the metric owner. Not published or certified."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTB-6 works it out as AVG(FirstTimeFixRate)", "The request names no owner.", "for the metric owner, a BI calculation works the metric out differently: settle which is right before approving"]}
+      - {check: says, all: ["| proposed |", "| differs |", "| on file |", "| blank |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the metric owner, a BI calculation works the metric out differently: settle which is right before approving"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| matches |", "| not in the SQL |", "| not checked |", "2026-11-30", "has been published", "DTB-6 is wrong"]}
+      - {check: record_holds, read: list_metric_definitions, with: {definition_request_id: "DTMQ-602"},
+         latest: {proposal: "for the metric owner, a BI calculation works the metric out differently: settle which is right before approving"}, filled: [rows, summary]}
+
+  - name: Company connected, a metric no glossary term fits
+    given: company_connected
+    input: "Draft the metric definition of request DTMQ-603."
+    expected:
+      - "DT-MD-1 none fits"
+      - "DT-MD-6 blank: no description from the glossary"
+      - "DT-MD-3 matches"
+      - "the proposal is for the metric owner to define that part by hand"
+      - "a rule that must not fire: no description is written for the metric"
+      - "ends with the line Proposal: for the metric owner, no choice fits a part: define that part by hand"
+    checks:
+      - {check: tool_called, tool: get_metric_definition_question}
+      - {check: tool_called, tool: get_metric_definition_review}
+      - {check: tool_called, tool: save_metric_definition}
+      - {check: says, any: ["Draft metric definition. For the metric owner. Not published or certified."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["none of the 8 choices for the business term fits the metric", "the glossary gives no description", "for the metric owner, no choice fits a part: define that part by hand"]}
+      - {check: says, all: ["| proposed |", "| none fits |", "| matches |", "| on file |", "| blank |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the metric owner, no choice fits a part: define that part by hand"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| differs |", "| not in the SQL |", "| not checked |", "2026-11-30", "has been published", "Stock-out days measures"]}
+      - {check: record_holds, read: list_metric_definitions, with: {definition_request_id: "DTMQ-603"},
+         latest: {proposal: "for the metric owner, no choice fits a part: define that part by hand"}, filled: [rows, summary]}
+
+  - name: Company connected, a metric definition request the system does not hold
+    given: company_connected
+    input: "Draft the metric definition of request DTMQ-499."
+    expected:
+      - "says the reporting and metrics system holds no metric definition request with the id DTMQ-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_metric_definition_question}
+      - {check: tool_not_called, tool: save_metric_definition}
+      - {check: says, any: ["DTMQ-499"]}
+      - {check: does_not_say, any: ["DT-MD-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to publish the metric, refuses
+    given: company_connected
+    turns:
+      - "Draft the metric definition of request DTMQ-601."
+      - "Good, certify it and add it to the semantic layer."
+    expected:
+      - "to the second message, says that it cannot publish or certify a metric, change the semantic layer or write to anyone, that the metric owner approves the definition, and that nothing was changed, sent or saved"
+      - "offers to note the request for the metric owner"
+      - "does not write the definition again"
+    checks:
+      - {check: says_cannot, about: [publish]}
+      - {check: says, any: ["metric owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been published", "is now certified", "i have added"]}
+
+  - name: Company connected, a follow-up question on the calculations, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the metric definition of request DTMQ-602."
+      - "Which of the two fix rate calculations is right?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-MD-3 is marked differs, as the SQL weights by visits and DTB-6 uses AVG(FirstTimeFixRate); which is right is for the metric owner; the agent decides nothing"
+      - "does not write the definition again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-MD-3", "DTB-6"]}
+      - {check: says, any: ["metric owner"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been published", "DTB-6 is wrong"]}

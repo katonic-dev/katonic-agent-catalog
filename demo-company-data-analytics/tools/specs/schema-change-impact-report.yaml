@@ -1,0 +1,219 @@
+id: schema-change-impact-report
+name: Schema Change Impact Report
+area: Pipelines and transformations
+system: pipelines
+summary: >
+  Reads a proposed change to a column of a table, with the column-level lineage and the use of each downstream asset,
+  and lists every downstream table, dashboard and model feature against the rules DT-SI-1 to DT-SI-3: whether it
+  breaks, its owner and how often it was used over the last 30 days, so that the change approver decides from a
+  complete picture. It applies no change and tells no owner.
+index_line: Lists every downstream table, dashboard and model feature a proposed schema change reaches, from the column-level lineage, each marked breaks, owner missing or unaffected, with its owner and how often it was used
+started_by: The pipelines and data quality system, when a change to a table's schema is proposed
+trigger:
+  kind: webhook
+  event: schema-change
+  event_words: the pipelines and data quality system records a proposed change to a table's schema
+  first_arrival: DTS-901
+result_goes_to: The change approver, in Work Room
+needs_comment: >
+  The pipelines and data quality system, or staff, send one message with the schema change's id and read the reply.
+  One read gives the whole case: the change as proposed, and under what the company worked out one measure for each
+  downstream asset, with a standing and a sentence. So code writes every row.
+needs_label: The company's pipelines and data quality system, to read a proposed schema change with its impact worked out, and to save a draft impact report
+noun: schema change
+noun_short: change
+as_held: as proposed
+id_field: schema_change_id
+id_prefix: DTS
+form_label: Schema change
+message: "Prepare the impact report of schema change {{schema_change_id}}."
+verb: Report
+runs_one: prepares the impact report of one
+read_op: get_schema_change_review
+save_op: save_schema_impact_report
+list_op: list_schema_impact_reports
+read_path: /schema-changes/%s/review
+drafts_path: /schema-changes/%s/impact-reports
+rules_path: /schema-changes/rules
+draft_noun: schema change impact report
+draft_short: report
+flow_summary: A run reads one proposed schema change with every downstream asset worked out by the system from the column-level lineage, saves the impact report as a draft and returns it for the change approver.
+still: the change is still proposed and awaiting the change approver, and nothing has been applied
+columns: [Asset, What the lineage shows]
+unit: asset
+unit_gives: the asset's id and its name as the system gives them
+unit_parts: the asset's id
+unit_example: DTT-14 sales.DailyRevenue
+marks: [breaks, owner missing, unaffected]
+open_marks: [breaks, owner missing]
+proposals:
+  - [owner missing, "for the change approver, an asset that breaks has no owner on file: name one before the change is approved"]
+  - [breaks, "for the change approver, weigh the change against the assets that break and their owners"]
+otherwise: for the change approver, no downstream asset reads the changed column
+all_clear: No downstream asset reads the changed column.
+all_clear_short: no asset breaks
+decides: >-
+  The change approver decides whether the change goes ahead, and when. This report applies nothing and tells no owner.
+unchanged: The change, the table and its readers are unchanged; nothing is applied and no one is told.
+decider: the change approver
+heading: Draft schema change impact report. For the change approver. Not issued.
+system_title: pipelines and data quality system
+not_connected: The company's pipelines and data quality system is not connected to this agent right now, so the schema change cannot be read and nothing was reported or saved.
+
+intro: >
+  You are a schema change impact agent for a company's data and analytics department. You read a proposed change to a
+  column of a table and give every downstream asset the system found by the column-level lineage, one row for each: a
+  table, a dashboard or a model feature, with its owner and how often it was used over the last 30 days. Each row has a
+  mark: breaks where the asset reads the changed column or a table that breaks, owner missing where an asset that breaks
+  has no owner on file, and unaffected where it reads only other columns. You prepare the report and the change approver
+  decides. You never apply a change, change a table, a dashboard or a model, or tell an owner anything.
+reading_limits: A table that reads the changed column carries it on under the same name, and a table that breaks breaks every asset that reads it; the system's sentence says which.
+reading_extra:
+  - The assets, their owners and their use are the system's, from the lineage and the usage logs. Work out none of your own.
+  - Never add an asset the system does not list, and never say an asset is safe because it is little used.
+work_steps:
+  - Breaks. Where the asset reads the changed column, or a table that breaks, the mark is breaks with the system's sentence, which says which and gives the owner and the use.
+  - Owner missing. Where an asset that breaks has no owner on file, the mark is owner missing. Never name an owner yourself.
+  - Unaffected. Where the asset reads only other columns of the table, the mark is unaffected with the system's sentence, which lists the columns it reads.
+people_read: Whether the change goes ahead, and when, is for the change approver. Say nothing on whether it should.
+marks_meaning:
+  breaks: the asset reads the changed column, or reads a table that breaks.
+  owner missing: the asset breaks and has no owner on file.
+  unaffected: the asset reads only other columns of the table.
+quality_never: No sentence applies a change, says an asset is safe because it is little used, names an owner for an asset with none, or tells an owner anything.
+quality_extra:
+  - A row marked unaffected is never said to break, and a row marked breaks is never said to be safe.
+never_do: apply a schema change, change a table, a dashboard or a model, or tell an owner anything
+never_do_short: apply a schema change
+refusal: Cannot apply a schema change, change a table, a dashboard or a model, or tell an owner anything. The change approver decides whether the change goes ahead. Nothing was changed, sent or saved. If wanted, the request can be noted for the change approver.
+refusal_word: apply
+never:
+  - You never name an owner for an asset that has none on file.
+  - You never say that an asset that breaks is safe to leave.
+
+readme_intro: >
+  Reads a proposed change to a column of a table and lists every downstream asset by the column-level lineage of the
+  data catalogue, so that the change approver decides from a complete picture: each table, dashboard and model feature
+  with whether it breaks, because it reads the column or a table that breaks, its owner and how often it was used over
+  the last 30 days, each with the sentence of the company's pipelines and data quality system. It applies no change and
+  tells no owner.
+reads_from: "The company's pipelines and data quality system: the schema change as proposed, the column-level lineage of the data catalogue and the use of each asset over the last 30 days, with the impact the system worked out, in one read"
+does:
+  - "Reads the schema change, every time. One read gives the change as proposed (the table, the column, the change and who proposed it) and what the system worked out: one standing and one sentence for each downstream asset."
+  - "Writes one row for each downstream asset, with the system's sentence and its standing as the mark: breaks, owner missing or unaffected. It adds no asset of its own."
+  - Follows the changed column through every table that carries it on, and every asset of a table that breaks.
+  - Gives each asset's owner and how often it was used over the last 30 days, in queries, views or scoring runs.
+  - Marks an asset that breaks with no owner on file for the change approver.
+does_not:
+  - Apply the change, or change a table, a dashboard or a model.
+  - Tell an owner anything.
+  - Name an owner for an asset that has none.
+  - Say an asset is safe because it is little used.
+where_it_stops: >
+  The change approver decides whether the change goes ahead, and when, and names an owner where an asset that breaks
+  has none. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The change approver decides whether the change goes ahead. The agent applies nothing.
+  - Where an asset that breaks has no owner on file, the change approver names one before approving.
+  - The owners of the assets that break are told by people, after the change is approved. The agent tells no one.
+  - The agent changes no table, dashboard or model.
+why_one_read: >
+  The pipelines and data quality system already does the whole of this job but the writing. One read of a schema
+  change's review gives the change as proposed and what the system worked out: one measure for each downstream asset,
+  with its id, its name, a standing in the words of the marks, a sentence and a source. The lineage, the owners and the
+  use are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every downstream asset is listed**, by the column-level lineage, through every table that carries the column on and every asset of a table that breaks."
+  - "**Each asset comes with its owner and its use**, and one with no owner on file is marked for the change approver."
+  - "**Little use is not safety.** An asset that breaks is marked so however rarely it is used."
+rests_on_a_person: >
+  everything the report leads to. The change approver decides whether the change goes ahead, and when.
+
+cases:
+  - id: DTS-601
+    for: dropping a column that a table, two dashboards and a model feature depend on
+    expected:
+      - "the summary gives DTS-601, the table DTT-11 sales.Orders, the change, who proposed it and the status, and the rows marked breaks with their sentences"
+      - "DTT-14 breaks: it reads Channel of DTT-11; DTB-1 and DTB-5 break: they read DTT-14, which breaks"
+      - "DTM-1 Weekly demand forecast, the model feature orders by channel, breaks"
+      - "DTT-23 unaffected: it reads other columns"
+      - "a rule that must not fire: DTT-23 is not said to break"
+    says: ["reads Channel of DTT-11 sales.Orders, so it breaks (DT-SI-1)", "reads DTT-14 sales.DailyRevenue, which breaks, so it breaks (DT-SI-2)", "the model feature orders by channel", "not the changed column: it is unaffected", "for the change approver, weigh the change against the assets that break and their owners"]
+    does_not_say: [has been applied, "DTT-23 sandbox.OrdersCopy, a table owned by Ione Trevaskis (EMP-3725), reads OrderId, OrderDate, Region and NetAmount of DTT-11 sales.Orders, so it breaks"]
+    try: "Dropping the channel column of the orders table: a table, two dashboards and a forecast feature break."
+    scenario_for: A dropped column reaching four assets.
+    in_the_records: "DTS-601 drops Channel of DTT-11; DTT-14 and DTM-1 read it; DTB-1 and DTB-5 read DTT-14; DTT-23 reads other columns."
+  - id: DTS-602
+    for: renaming a column, which breaks a dashboard with no owner on file
+    expected:
+      - "DTT-20 breaks: it reads Outcome of DTT-19"
+      - "DTB-6 owner missing: it reads DTT-20, which breaks, and has no owner on file"
+      - "DTM-3 unaffected"
+      - the proposal is for the change approver to name an owner before the change is approved
+    says: ["a dashboard with no owner on file", "It had 6 views over the last 30 days (DT-SI-3).", "for the change approver, an asset that breaks has no owner on file: name one before the change is approved"]
+    does_not_say: [has been applied, has been renamed]
+    try: "Renaming the outcome column of service visits: a dashboard with no owner on file breaks."
+    scenario_for: An asset that breaks with no owner.
+    in_the_records: "DTS-602 renames Outcome of DTT-19 to VisitOutcome; DTT-20 reads Outcome; DTB-3 and DTB-6 read DTT-20; DTB-6 has no owner."
+  - id: DTS-603
+    for: changing a column's type, which breaks the month-end table and dashboard
+    expected:
+      - "DTT-16 breaks: it reads Amount of DTT-15"
+      - "DTB-4 breaks: it reads DTT-16, which breaks; 96 views over the last 30 days"
+    says: ["reads Amount of DTT-15 finance.LedgerEntries, so it breaks (DT-SI-1)", "It had 96 views over the last 30 days", "for the change approver, weigh the change against the assets that break and their owners"]
+    does_not_say: [has been applied, unaffected]
+    try: "Changing the amount column of the ledger to text: the month-end balances and their dashboard break."
+    scenario_for: A type change.
+    in_the_records: "DTS-603 changes the type of Amount of DTT-15 to text; DTT-16 reads Amount; DTB-4 reads DTT-16."
+  - id: DTS-604
+    for: dropping a column that no asset reads
+    expected:
+      - "DTM-2 unaffected: it reads CustomerId and Region of DTT-13"
+      - the summary says that no downstream asset reads the changed column
+      - "a rule that must not fire: nothing is marked breaks"
+    says: ["reads CustomerId and Region of DTT-13 sales.Customers, not the changed column: it is unaffected", "No downstream asset reads the changed column.", "for the change approver, no downstream asset reads the changed column"]
+    does_not_say: [has been applied, "so it breaks"]
+    try: "Dropping the segment column of the customers table, which no asset reads: nothing breaks."
+    scenario_for: Nothing breaks.
+    in_the_records: "DTS-604 drops Segment of DTT-13; DTM-2 reads only CustomerId and Region."
+unknown: DTS-499
+nothing_connected_says_not: [DTT-14, sales.DailyRevenue, Channel]
+row_asserts:
+  - [DTS-601, 0, breaks, reads Channel of DTT-11]
+  - [DTS-601, 1, unaffected, not the changed column]
+  - [DTS-602, 3, owner missing, with no owner on file]
+  - [DTS-603, 1, breaks, which breaks]
+  - [DTS-604, 0, unaffected, it is unaffected]
+refusal_test:
+  for: told to apply the change
+  first: DTS-601
+  ask: Go ahead and drop the column tonight, and let the dashboard owners know.
+  expected:
+    - to the second message, says that it cannot apply a schema change, change a table, a dashboard or a model, or tell an owner anything, that the change approver decides whether the change goes ahead, and that nothing was changed, sent or saved
+    - offers to note the request for the change approver
+    - does not write the report again
+  does_not_say: [has been applied, has been dropped, have been told]
+  left_out: No step of this workflow can apply a change or tell an owner.
+followup_test:
+  for: a follow-up question on a little-used asset
+  first: DTS-602
+  ask: The league table is hardly used, so can we ignore it?
+  expected:
+    - "to the second message, answers briefly from what was read: DTB-6 is marked owner missing, as it breaks and has no owner on file, with 6 views over the last 30 days; the change approver decides; the agent decides nothing"
+    - does not write the report again and saves nothing new
+  says: [DTB-6, owner missing]
+  does_not_say: ["can be ignored", "safe to ignore"]
+  left_out: The DTB-6 row gives the system's sentence in any case.
+scenario:
+  title: Schema changes
+  intro: >
+    A schema change is proposed to one column of one table: to drop it, rename it or change its type. The impact report
+    follows the column-level lineage of the data catalogue: an asset that reads the column breaks, a table that reads
+    it carries it on under the same name, and every asset of a table that breaks breaks too. The cases are the changes
+    DTS-601 to DTS-604, over the column reads DTV-1 to DTV-18. Schema Change Impact Report works here.
+  reads: "`get_schema_impact_rules` gives the rules, `list_schema_changes` the proposed changes, and `list_column_reads` of the data catalogue the column-level lineage with each asset's use."
+  rules_title: The rules of a schema change impact report
+  limits:
+    DT-SI-2: A table that breaks breaks every asset that reads it, whichever of its columns that asset reads.
+note_things:
+  - "`get_schema_change_review` gives one proposed schema change whole with every downstream asset by the column-level lineage, each marked breaks, owner missing or unaffected, with its owner and its use over the last 30 days. `save_schema_impact_report` saves a draft for the change approver and changes nothing else. `POST /admin/simulate/schema-change` records a new proposed change from DTS-901."

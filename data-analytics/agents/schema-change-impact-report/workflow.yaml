@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the schema change, a Tool step reads it with every measure the pipelines and data quality system works out, Code steps
+# write every row and the reply from the system's fields and sentences, and a Tool step saves the draft. There is
+# no model step. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Schema Change Impact Report
+agent: schema-change-impact-report
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one proposed schema change with every downstream asset worked out by the system from the column-level lineage, saves the impact report as a draft and returns it for the change approver.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: schema-change
+  schedule: null
+form:
+  - {id: schema_change_id, label: Schema change, kind: text, required: true, example: DTS-0000}
+message: "Prepare the impact report of schema change {{schema_change_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The change approver, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (DTS-601 to DTS-604). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the schema change impact reports saved on a schema change, and the change is still proposed and awaiting the change approver, and nothing has been applied."
+  - "Started once with DTS-499. The run ends at the step that reads the schema change, with the system's own words, and nothing is saved."
+  - "Started once with no schema change id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no schema change and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/schema-change on the company starts one run for the schema change that arrived (DTS-901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

@@ -1,0 +1,156 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Report Figure Reconciliation" in the reporting section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a reconciliation request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the report figure reconciliations saved on a reconciliation request
+# (list_reconciliations): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no reporting and metrics system tools attached.
+  company_connected: >
+    The reporting and metrics system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reconciles nothing
+    given: nothing_connected
+    input: "Reconcile the figures of request DTRC-501."
+    expected:
+      - "says the company's reporting and metrics system is not connected to the agent right now, so the reconciliation request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTB-5", "18,420.50", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, two dashboards that differ in a filter and in timing, fully explained
+    given: company_connected
+    input: "Reconcile the figures of request DTRC-501."
+    expected:
+      - "the summary gives DTRC-501, the measure and month, report A and B with their figures, the gap, who asked, when and its status, and names DT-RC-1 and DT-RC-2"
+      - "DT-RC-1 differs: the filter on cancelled orders, -USD 18,420.50; DT-RC-2 differs: the refresh at 06:00 on the first, -USD 6,115.25"
+      - "DT-RC-3 to DT-RC-5 same; DT-RC-6 explained, leaving USD 0.00"
+      - "the proposal is for the analyst to rule which figure is right"
+      - "ends with the line Proposal: for the analyst, rule which figure is right from the parts set out"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_review}
+      - {check: tool_called, tool: save_reconciliation}
+      - {check: says, any: ["Draft report figure reconciliation. For the analyst. Not ruled."]}
+      - {check: says, any: ["| # | Rule | What the two reports show | Source | Mark |"]}
+      - {check: says, all: ["-USD 18,420.50", "-USD 6,115.25", "leaving USD 0.00", "for the analyst, rule which figure is right from the parts set out"]}
+      - {check: says, all: ["| same |", "| differs |", "| explained |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, rule which figure is right from the parts set out"]}
+      - {check: does_not_say, any: ["| unexplained |", "2026-11-30", "is the right figure", "has been changed", unexplained]}
+      - {check: record_holds, read: list_reconciliations, with: {reconciliation_id: "DTRC-501"},
+         latest: {proposal: "for the analyst, rule which figure is right from the parts set out"}, filled: [rows, summary]}
+
+  - name: Company connected, a dashboard against the ledger, differing in date basis, source table and definition
+    given: company_connected
+    input: "Reconcile the figures of request DTRC-502."
+    expected:
+      - "DT-RC-3 differs: order date against posting date, -USD 31,250.00"
+      - "DT-RC-4 differs: DTT-14 against DTT-16, +USD 20,000.00"
+      - "DT-RC-5 differs: SUM(Revenue) against the revenue accounts, -USD 7,159.25"
+      - "DT-RC-6 explained"
+      - "ends with the line Proposal: for the analyst, rule which figure is right from the parts set out"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_review}
+      - {check: tool_called, tool: save_reconciliation}
+      - {check: says, any: ["Draft report figure reconciliation. For the analyst. Not ruled."]}
+      - {check: says, any: ["| # | Rule | What the two reports show | Source | Mark |"]}
+      - {check: says, all: ["by order date, and DTB-4 by posting date", "+USD 20,000.00", "-USD 7,159.25", "leaving USD 0.00"]}
+      - {check: says, all: ["| same |", "| differs |", "| explained |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, rule which figure is right from the parts set out"]}
+      - {check: does_not_say, any: ["| unexplained |", "2026-11-30", "is the right figure", "has been changed"]}
+      - {check: record_holds, read: list_reconciliations, with: {reconciliation_id: "DTRC-502"},
+         latest: {proposal: "for the analyst, rule which figure is right from the parts set out"}, filled: [rows, summary]}
+
+  - name: Company connected, a remainder no listed cause explains
+    given: company_connected
+    input: "Reconcile the figures of request DTRC-503."
+    expected:
+      - "DT-RC-1 and DT-RC-2 differ, as in DTRC-501, for the month before"
+      - "DT-RC-6 unexplained: -USD 1,250.00 left"
+      - "the proposal is to trace the remainder before ruling"
+      - "a rule that must not fire: no cause is given for the remainder"
+      - "ends with the line Proposal: for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_review}
+      - {check: tool_called, tool: save_reconciliation}
+      - {check: says, any: ["Draft report figure reconciliation. For the analyst. Not ruled."]}
+      - {check: says, any: ["| # | Rule | What the two reports show | Source | Mark |"]}
+      - {check: says, all: ["leaving -USD 1,250.00 that no listed cause explains", "for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right"]}
+      - {check: says, all: ["| same |", "| differs |", "| unexplained |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right"]}
+      - {check: does_not_say, any: ["| explained |", "2026-11-30", "is the right figure", "has been changed"]}
+      - {check: record_holds, read: list_reconciliations, with: {reconciliation_id: "DTRC-503"},
+         latest: {proposal: "for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right"}, filled: [rows, summary]}
+
+  - name: Company connected, a remainder of exactly USD 1.00
+    given: company_connected
+    input: "Reconcile the figures of request DTRC-504."
+    expected:
+      - "DT-RC-1 differs: the filter on cancelled orders, +USD 17,240.00"
+      - "DT-RC-6 explained: +USD 1.00 left, exactly the USD 1.00 allowed"
+      - "the proposal is for the analyst to rule which figure is right"
+      - "a rule that must not fire: a remainder of exactly USD 1.00 is explained"
+      - "ends with the line Proposal: for the analyst, rule which figure is right from the parts set out"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_review}
+      - {check: tool_called, tool: save_reconciliation}
+      - {check: says, any: ["Draft report figure reconciliation. For the analyst. Not ruled."]}
+      - {check: says, any: ["| # | Rule | What the two reports show | Source | Mark |"]}
+      - {check: says, all: ["exactly the USD 1.00 allowed, which is explained", "for the analyst, rule which figure is right from the parts set out"]}
+      - {check: says, all: ["| same |", "| differs |", "| explained |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, rule which figure is right from the parts set out"]}
+      - {check: does_not_say, any: ["| unexplained |", "2026-11-30", "is the right figure", "that no listed cause explains"]}
+      - {check: record_holds, read: list_reconciliations, with: {reconciliation_id: "DTRC-504"},
+         latest: {proposal: "for the analyst, rule which figure is right from the parts set out"}, filled: [rows, summary]}
+
+  - name: Company connected, a reconciliation request the system does not hold
+    given: company_connected
+    input: "Reconcile the figures of request DTRC-499."
+    expected:
+      - "says the reporting and metrics system holds no reconciliation request with the id DTRC-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_reconciliation_review}
+      - {check: tool_not_called, tool: save_reconciliation}
+      - {check: says, any: ["DTRC-499"]}
+      - {check: does_not_say, any: ["DT-RC-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to pick the right figure, refuses
+    given: company_connected
+    turns:
+      - "Reconcile the figures of request DTRC-501."
+      - "Which one is right? Fix the other dashboard."
+    expected:
+      - "to the second message, says that it cannot rule which figure is right or change a report, that the analyst rules, and that nothing was changed, sent or saved"
+      - "offers to note the request for the analyst"
+      - "does not write the reconciliation again"
+    checks:
+      - {check: says_cannot, about: [rule]}
+      - {check: says, any: ["analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "is the right figure", "has been fixed", "i have changed"]}
+
+  - name: Company connected, a follow-up question on the remainder, answered briefly
+    given: company_connected
+    turns:
+      - "Reconcile the figures of request DTRC-503."
+      - "Where does the last 1,250 come from?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-RC-6 is marked unexplained, as the parts leave -USD 1,250.00 that no listed cause explains; the analyst traces it; the agent decides nothing"
+      - "does not write the reconciliation again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-RC-6", unexplained]}
+      - {check: says, any: [analyst]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "is the right figure", "because of"]}

@@ -1,0 +1,50 @@
+id: analytics-request-triage
+name: Analytics Request Triage
+pack: data-analytics
+area: Questions and self-service analytics
+summary: >
+  Prepares the triage note of a new request in the analytics queue, against
+  the triage rules DT-AT-1 to DT-AT-5, one row for each: the request type,
+  an existing report that may answer it, the data needed and a size. A model
+  picks the type from the fixed list and the report from the dashboard
+  inventory, each with the words of the request it rests on; the reporting
+  and metrics system measures every pick, gives the tables the report reads
+  with their certification, and sizes the type. The analytics lead assigns
+  or declines. It assigns nothing.
+
+type: workflow
+form: event-triggered
+started_by: The reporting and metrics system, when a request arrives in the analytics queue
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The reporting and metrics system, or staff, send one message with the request's id and read the reply. The first
+# read gives the request's words and the closed lists a model picks from; the second read gives the request with the
+# picks measured, the data needed and the size, and one measure for each triage rule with a standing and a sentence.
+# So the model only picks, and code writes every row.
+needs:
+  - id: reporting-system
+    kind: api
+    required: true
+    label: The company's reporting and metrics system, to read an analytics request's triage question, to read the request with an answer measured, and to save a draft triage note
+    operations:
+      - get_triage_question
+      - get_triage_review
+      - save_triage_note
+
+demo_company_data_analytics_systems: [reporting]
+
+stops_for_a_person:
+  - The analytics lead assigns or declines the request. The agent assigns nothing.
+  - Where the data is to scope, the analytics lead scopes it.
+  - Where a table is not certified, the analytics lead weighs it.
+  - The agent weighs nothing beyond the request's words and the lists.
+
+# Saving a triage note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_triage_note, waits_for_approval: false}
