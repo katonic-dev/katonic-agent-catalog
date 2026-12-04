@@ -2,7 +2,7 @@
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| admissions | /admissions | The entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's closing and start dates, and the applications with their results, documents and English test scores; the scholarship awards AWD-61 to AWD-63 with the criteria SC-1 to SC-7 and the scholarship applications | 0 |
+| admissions | /admissions | The entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's closing and start dates, and the applications with their results, documents and English test scores; the scholarship awards AWD-61 to AWD-63 with the criteria SC-1 to SC-7 and the scholarship applications; the transfer credit requests with the articulation table and the rules TCE-1 to TCE-6; the conditional offers with the condition rules OCR-1 to OCR-4; the applicant enquiries with the topics AET-1 to AET-4; and the transcript uploads with the grade entry rules TGR-1 to TGR-3 | 0 |
 
 Things to know
 
