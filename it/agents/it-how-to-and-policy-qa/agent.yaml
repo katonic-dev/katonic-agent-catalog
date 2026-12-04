@@ -1,0 +1,54 @@
+id: it-how-to-and-policy-qa
+name: IT How-To and Policy Q&A
+pack: it
+area: Knowledge
+summary: >
+  Answers a question from a member of staff about the company's IT (passwords,
+  sign-in methods, remote access, access requests, software, devices, printing,
+  what the IT policy asks) from the IT help pages only, the clauses of the IT
+  policy and the how-to pages, with the page after every statement. Every
+  reply is in one of four answer states: answered, partly answered, not in the
+  pages, or the pages disagree. It never looks up or decides one person's
+  ticket, request, account or device: for that it gives a set sentence and the
+  page that names who decides. It works out no date, and resets, grants,
+  installs and changes nothing.
+
+type: conversational
+form: answering
+started_by: A question from a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A company keeps its IT policy and its how-to pages as documents in a knowledge
+# source. Here the simulated company's service desk system serves each clause
+# and each how-to page as a numbered record, so that the agent can be tried
+# before any document store is connected.
+# The search matches any word and returns each matching page whole, with its
+# id, kind, title and text; with no words it lists every page. The read of one
+# page gives it by its id. The agent holds no read of a ticket, a request, an
+# account, a device or a person.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to search the IT help pages and to read one page by its id
+    operations:
+      - search_it_help
+      - get_it_help_page
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - It looks up and decides no one person's ticket, request, account or device. The service desk can help, and the agent gives the page that names who decides.
+  - Where two pages give different rules for the same thing, the agent gives both with their ids and chooses neither. The IT compliance lead confirms which one applies.
+  - Where no page speaks of what is asked, the agent says so and adds nothing from general knowledge. The IT manager decides.
+  - It works out no date from the pages' figures.
+  - It resets, unlocks, grants, installs and changes nothing. The service desk does the work.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
