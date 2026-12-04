@@ -57,6 +57,7 @@ index:
     - area: Security assurance
       agents:
         - customer-security-questionnaire-draft
+        - supplier-security-evidence-review
     - area: Awareness, reporting and policy
       agents:
         - security-operations-metrics-report
