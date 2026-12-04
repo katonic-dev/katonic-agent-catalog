@@ -13,6 +13,9 @@ index:
   chat_line: "@@chat@@ is a chat agent over the security department's own pages."
   # the areas of the index table in order, each with its agents in order
   areas:
+    - area: Security incident records
+      agents:
+        - security-incident-timeline
     - area: Vulnerabilities and exposure
       agents:
         - vulnerability-fix-shortlist

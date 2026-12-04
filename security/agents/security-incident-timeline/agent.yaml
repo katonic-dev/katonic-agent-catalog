@@ -1,0 +1,46 @@
+id: security-incident-timeline
+name: Security Incident Timeline
+pack: security
+area: Security incident records
+summary: >
+  Reads one security incident with every alert, case note and sign-in,
+  process and network event in its scope, the hosts and accounts it names
+  inside its window, and drafts its timeline in time order: each entry with
+  its record id, each alert with the attack technique of its detection rule,
+  and any alert with no technique marked for the incident lead to tag. It
+  names the entries just outside the window. It closes no alert and contains
+  nothing.
+
+type: workflow
+form: event-triggered
+started_by: The security incident register, when an incident is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The security incident register, or staff, send one message with the incident's id and read the reply. One read gives
+# the whole case: the incident as held, and under what the company worked out one measure for each entry of its
+# timeline with a standing and a sentence. So code writes every row.
+needs:
+  - id: incidents-system
+    kind: api
+    required: true
+    label: The company's security incident register, to read an incident with its timeline, and to save a draft timeline
+    operations:
+      - get_incident_timeline
+      - save_incident_timeline
+
+demo_company_security_systems: [incidents]
+
+stops_for_a_person:
+  - The incident lead accepts the timeline or widens the window. The agent changes no record.
+  - Where an alert has no technique, the incident lead tags one from the catalogue.
+  - The agent says nothing on what the incident means.
+
+# Saving an incident timeline is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_incident_timeline, waits_for_approval: false}
