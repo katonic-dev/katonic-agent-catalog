@@ -1,0 +1,44 @@
+id: crew-roster-rule-check
+name: Crew Roster Rule Check
+pack: aviation
+area: Crew
+summary: >
+  Checks one month's draft roster, before it is published, against the duty
+  limits DL-1 to DL-3 of the airline's flight time limitations scheme: for
+  each crew member, the longest planned duty, the shortest rest between
+  planned duties and the planned flight time of the month, each against its
+  limit. It prepares the check for the crew planning manager. It publishes,
+  changes and approves no roster.
+
+type: workflow
+form: request-response
+started_by: The clock each month for the month after, or the crew planning manager from Work Room
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the month's draft roster, each crew member's planned duties measured against the duty limits, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: crew-system
+    kind: api
+    required: true
+    label: The airline's crew system, to read a month's draft roster measured against the duty limits, and to save a draft roster rule check
+    operations:
+      - get_roster_rule_check
+      - save_roster_rule_check
+
+demo_airline_systems: [crew]
+
+stops_for_a_person:
+  - The crew planning manager decides what is changed on the roster and when it is published. The agent changes no planned duty.
+  - Where a planned duty has no end planned, the agent marks the crew member cannot tell. The crew planning manager has the duty completed.
+  - The agent measures the rest between planned duties of the month. The rest before the first planned duty of the month is checked by Crew Duty Time Check once the duties are flown.
+
+# Saving a roster rule check is a draft kept with its author, a time and a version number. It leaves the draft roster as it was, unpublished.
+changes:
+  - {tool: save_roster_rule_check, waits_for_approval: false}

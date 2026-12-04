@@ -70,6 +70,8 @@ def duty_records(today: date) -> list[dict]:
 
 
 def build_crew(today: date) -> dict:
+    from .seed_cr_roster import build_roster  # the roster's seed reads CREW from here
+
     duties = duty_records(today)
     months = sorted({d["day"][:7] for d in duties})
     return {
@@ -78,6 +80,7 @@ def build_crew(today: date) -> dict:
                            for lid, title, text, m in DUTY_LIMITS},
         "cr_duties": duties,
         "cr_months": {m: {"id": m} for m in months},
+        **build_roster(today),
     }
 
 
