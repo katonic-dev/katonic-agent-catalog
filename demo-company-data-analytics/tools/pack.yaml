@@ -17,6 +17,7 @@ index:
       agents:
         - business-data-question-answer
         - trusted-data-asset-finder
+        - analytics-request-triage
         - analysis-query-check
     - area: Reports and dashboards
       agents:
