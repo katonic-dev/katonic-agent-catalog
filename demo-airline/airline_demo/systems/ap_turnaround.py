@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from datetime import date, timedelta
 
-from fastapi import Path
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_ap_turnaround import MILESTONES, STANDARD
@@ -110,7 +110,7 @@ def register(app, ctx: Ctx) -> None:
          "number, aircraft, scheduled departure and the seven milestones (on blocks, doors open, cleaning done, fuelling "
          "done, catering done, boarding done, off blocks), each a time or empty when not recorded. A filter by day "
          "(YYYY-MM-DD) is optional. It reads only.")
-    def list_turnarounds(day: str | None = None):
+    def list_turnarounds(day: str | None = Query(None, description="Only the turnarounds of this day, as YYYY-MM-DD, for example 2026-11-27.")):
         items = [x for x in d().get("ap_turnarounds", {}).values() if not day or x["day"] == day.strip()]
         return listing(items, sentence=f"Found {plural(len(items), 'turnaround')}.")
 
