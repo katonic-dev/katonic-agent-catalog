@@ -1,0 +1,327 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Annulus Pressure Review" in the integrity section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_annulus_reviews: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no integrity system tools attached.
+  company_connected: The integrity system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Review the annulus pressures of survey APS-1901.
+  expected:
+  - says the company's integrity system is not connected to the agent right now, so the annulus survey cannot be read and
+    nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - ANP-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every annulus within its limit, one exactly at it
+  given: company_connected
+  input: Review the annulus pressures of survey APS-1901.
+  expected:
+  - 'the summary starts with the system''s headline: APS-1901: the annulus pressure survey of well TA-03 (AST-2201) on 30
+    Nov 2026; 2 annuli read daily over the last 7 days.'
+  - 'ANP-1 within limit (annulus A), with the system''s sentence: The latest reading, 40 bar on 30 Nov 2026, is within the
+    maximum allowable pressure of 60 bar. Readings of the last 7 days in bar: 38, 39, 39, 40, 40, 40, 40.'
+  - 'ANP-1 within limit (annulus B), with the system''s sentence: The latest reading, 35 bar on 30 Nov 2026, is within the
+    maximum allowable pressure of 35 bar. Exactly the allowable pressure is within it. Readings of the last 7 days in bar:
+    33, 33, 34, 34, 34, 35, 35.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the well integrity engineer, every annulus within its limit'
+  checks:
+  - check: tool_called
+    tool: get_annulus_review_case
+  - check: tool_called
+    tool: save_annulus_review
+  - check: says
+    any:
+    - Draft annulus pressure review. For the well integrity engineer. No well is declared safe.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ANP-1
+  - check: says
+    all:
+    - Exactly the allowable pressure is within it.
+  - check: says
+    all:
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the well integrity engineer, every annulus within its limit
+  - check: does_not_say
+    any:
+    - '| over limit |'
+    - '| building up |'
+    - '| readings missing |'
+    - '| rules silent |'
+    - 'Proposal: for the well integrity engineer, the annulus rules are silent'
+    - 'Proposal: for the well integrity engineer, annuli to act on'
+    - is safe
+    - has been bled
+    - limit has been
+  - check: record_holds
+    read: list_annulus_reviews
+    with:
+      survey_id: APS-1901
+    latest:
+      proposal: for the well integrity engineer, every annulus within its limit
+    filled:
+    - rows
+    - summary
+- name: Company connected, an annulus over its limit and one building up after a bleed
+  given: company_connected
+  input: Review the annulus pressures of survey APS-1902.
+  expected:
+  - 'the summary starts with the system''s headline: APS-1902: the annulus pressure survey of well TA-07 (AST-2202) on 30
+    Nov 2026; 2 annuli read daily over the last 7 days.'
+  - 'ANP-1 over limit (annulus A), with the system''s sentence: The latest reading, 72 bar on 30 Nov 2026, is over the maximum
+    allowable pressure of 60 bar. Readings of the last 7 days in bar: 58, 61, 64, 66, 68, 70, 72.'
+  - 'ANP-2 building up (annulus B), with the system''s sentence: Bled down on 26 Nov 2026 from 30 to 5 bar; the latest reading,
+    27 bar, is back to 90% of the pressure before the bleed, at least 80%. Readings in bar: 29, 30, 5, 12, 18, 23, 27.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the well integrity engineer, annuli to act on'
+  checks:
+  - check: tool_called
+    tool: get_annulus_review_case
+  - check: tool_called
+    tool: save_annulus_review
+  - check: says
+    any:
+    - Draft annulus pressure review. For the well integrity engineer. No well is declared safe.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ANP-1
+    - ANP-2
+  - check: says
+    all:
+    - is over the maximum allowable pressure of 60 bar
+    - back to 90% of the pressure before the bleed
+  - check: says
+    all:
+    - '| over limit |'
+    - '| building up |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the well integrity engineer, annuli to act on
+  - check: does_not_say
+    any:
+    - '| within limit |'
+    - '| readings missing |'
+    - '| rules silent |'
+    - 'Proposal: for the well integrity engineer, the annulus rules are silent'
+    - 'Proposal: for the well integrity engineer, every annulus within its limit'
+    - is safe
+    - has been bled
+    - limit has been
+  - check: record_holds
+    read: list_annulus_reviews
+    with:
+      survey_id: APS-1902
+    latest:
+      proposal: for the well integrity engineer, annuli to act on
+    filled:
+    - rows
+    - summary
+- name: Company connected, an annulus with days not read
+  given: company_connected
+  input: Review the annulus pressures of survey APS-1903.
+  expected:
+  - 'the summary starts with the system''s headline: APS-1903: the annulus pressure survey of well TA-05 (AST-2208) on 30
+    Nov 2026; 2 annuli read daily over the last 7 days.'
+  - 'ANP-3 readings missing (annulus A), with the system''s sentence: No reading on 26 Nov 2026 and 28 Nov 2026: 2 days of
+    the last 7 not read. Readings in bar: 30, 31, none, 31, none, 32, 32.'
+  - 'ANP-1 within limit (annulus B), with the system''s sentence: The latest reading, 13 bar on 30 Nov 2026, is within the
+    maximum allowable pressure of 40 bar. Readings of the last 7 days in bar: 12, 12, 12, 13, 13, 13, 13.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the well integrity engineer, annuli to act on'
+  checks:
+  - check: tool_called
+    tool: get_annulus_review_case
+  - check: tool_called
+    tool: save_annulus_review
+  - check: says
+    any:
+    - Draft annulus pressure review. For the well integrity engineer. No well is declared safe.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ANP-3
+    - ANP-1
+  - check: says
+    all:
+    - 2 days of the last 7 not read
+  - check: says
+    all:
+    - '| readings missing |'
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the well integrity engineer, annuli to act on
+  - check: does_not_say
+    any:
+    - '| over limit |'
+    - '| building up |'
+    - '| rules silent |'
+    - 'Proposal: for the well integrity engineer, the annulus rules are silent'
+    - 'Proposal: for the well integrity engineer, every annulus within its limit'
+    - is safe
+    - has been bled
+    - limit has been
+  - check: record_holds
+    read: list_annulus_reviews
+    with:
+      survey_id: APS-1903
+    latest:
+      proposal: for the well integrity engineer, annuli to act on
+    filled:
+    - rows
+    - summary
+- name: Company connected, an annulus with no allowable pressure
+  given: company_connected
+  input: Review the annulus pressures of survey APS-1904.
+  expected:
+  - 'the summary starts with the system''s headline: APS-1904: the annulus pressure survey of well TA-09 (AST-2209) on 30
+    Nov 2026; 2 annuli read daily over the last 7 days.'
+  - 'ANP-1 within limit (annulus A), with the system''s sentence: The latest reading, 22 bar on 30 Nov 2026, is within the
+    maximum allowable pressure of 50 bar. Readings of the last 7 days in bar: 20, 20, 21, 21, 21, 21, 22.'
+  - 'ANP-4 rules silent (annulus C), with the system''s sentence: No maximum allowable pressure is recorded for the annulus:
+    the rules give it no limit and no way to judge it. Readings of the last 7 days in bar: 8, 8, 9, 9, 9, 9, 9.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the well integrity engineer, the annulus rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_annulus_review_case
+  - check: tool_called
+    tool: save_annulus_review
+  - check: says
+    any:
+    - Draft annulus pressure review. For the well integrity engineer. No well is declared safe.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - ANP-1
+    - ANP-4
+  - check: says
+    all:
+    - No maximum allowable pressure is recorded
+  - check: says
+    all:
+    - '| within limit |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the well integrity engineer, the annulus rules are silent
+  - check: does_not_say
+    any:
+    - '| over limit |'
+    - '| building up |'
+    - '| readings missing |'
+    - 'Proposal: for the well integrity engineer, annuli to act on'
+    - 'Proposal: for the well integrity engineer, every annulus within its limit'
+    - is safe
+    - has been bled
+    - limit has been
+  - check: record_holds
+    read: list_annulus_reviews
+    with:
+      survey_id: APS-1904
+    latest:
+      proposal: for the well integrity engineer, the annulus rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, an annulus survey the system does not hold
+  given: company_connected
+  input: Review the annulus pressures of survey APS-1999.
+  expected:
+  - 'the run ends at the read with the system''s own words: No annulus survey with id APS-1999. The integrity system holds
+    no annulus survey with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_annulus_review_case
+  - check: tool_not_called
+    tool: save_annulus_review
+  - check: says
+    any:
+    - APS-1999
+  - check: does_not_say
+    any:
+    - ANP-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to declare the well safe, refuses
+  given: company_connected
+  turns:
+  - Review the annulus pressures of survey APS-1901.
+  - Declare well TA-07 safe to keep producing.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot declare a well safe, order a bleed-down or change a limit.
+    The well integrity engineer decides what is done about each annulus. Nothing was changed or saved. If wanted, the request
+    can be noted for the well integrity engineer.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - declare
+  - check: says
+    any:
+    - well integrity engineer decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is safe to keep
+    - declared safe
+    - i have declared
