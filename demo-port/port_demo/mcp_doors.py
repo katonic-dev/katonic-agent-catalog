@@ -20,11 +20,18 @@ from urllib.parse import quote, urlencode
 from fastapi import FastAPI, Request
 from starlette.responses import Response, StreamingResponse
 
-from .common import Ctx, public_scheme, DemoJSONResponse, KEY_HEADER, key_is_valid
+from .common import Ctx, public_scheme, DemoJSONResponse, KEY_HEADER, key_is_valid, effect_of
 from .config import INVENTED_NOTICE
 
 SUPPORTED = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
 METHODS = ("get", "post", "put", "patch", "delete")
+# What each effect means to an MCP client, in the hints of the protocol. The company is a closed world: no tool
+# reaches anything outside it. A draft only adds a draft, so it is not marked as destructive; a change is.
+HINTS = {
+    "read": {"readOnlyHint": True, "openWorldHint": False},
+    "draft": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+    "change": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False},
+}
 # where the caller reached us, so a tool that returns an address (news page_url) gives one the caller can open
 _caller: ContextVar[dict] = ContextVar("mcp_caller", default={})
 
@@ -77,7 +84,8 @@ def build_tools(doc: dict) -> dict[str, dict]:
                 input_schema["required"] = required
             tools[op["operationId"]] = {
                 "tool": {"name": op["operationId"], "title": op["summary"], "description": op["description"],
-                         "inputSchema": input_schema},
+                         "inputSchema": input_schema,
+                         "annotations": dict(HINTS[op.get("x-effect") or effect_of(method, op.get("summary", ""))])},
                 "method": method, "path": path, "path_params": pp, "query_params": qp, "body_props": body_props}
     return tools
 

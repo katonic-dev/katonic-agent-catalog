@@ -140,7 +140,7 @@ def build(ctx: Ctx):
             out["first_period"], out["last_period"] = periods[0], periods[-1]
         return out
 
-    @reg(app, "post", "/query", "run_finance_query", "Run one read-only SQL query",
+    @reg(app, "post", "/query", "run_finance_query", "Run one read-only SQL query (reads only)",
          "Run ONE read-only SQL SELECT statement (SQLite) on the finance warehouse and get back the column names and the rows. At most 200 rows come back, "
          "and truncated says if there were more. Anything that is not a single SELECT is refused with 400: no insert, update, delete, drop, attach or "
          "pragma, no comments and no second statement. The database is also opened read-only. This is a read: nothing is stored.")
