@@ -1,0 +1,263 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Fuel Uplift Reconciliation" in the operations section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_fuel_uplift_reconciliations): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Reconcile the fuel uplifts of 2026-11-29.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Every uplift is reconciled.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every uplift reconciled, one invoice exactly 1% over
+  given: company_connected
+  input: Reconcile the fuel uplifts of 2026-11-29.
+  expected:
+  - reads 2026-11-29 in one read
+  - marks FUL-5101, FUL-5102 and FUL-5103 reconciled
+  - keeps FUL-5103 within at exactly 1%
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the fuel manager, every uplift reconciled'
+  checks:
+  - check: tool_called
+    tool: get_fuel_uplift_reconciliation
+  - check: tool_called
+    tool: save_fuel_uplift_reconciliation
+  - check: says
+    any:
+    - Draft fuel uplift reconciliation. For the fuel manager. Not an invoice query or a payment approval.
+  - check: says
+    any:
+    - '| # | Uplift | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The invoice is 80 litres over the receipt, 1%, exactly the 1% allowed, which is within it. Reconciled.
+    - Every uplift is reconciled.
+  - check: says
+    all:
+    - '| reconciled |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the fuel manager, every uplift reconciled
+  - check: does_not_say
+    any:
+    - '| invoice differs |'
+    - '| differs from plan |'
+    - '| cannot tell |'
+    - 'Proposal: for the fuel manager, invoices to query'
+    - 'Proposal: for the fuel manager, fuel records to complete'
+    - 'Proposal: for the fuel manager, uplifts against plan to review'
+  - check: record_holds
+    read: list_fuel_uplift_reconciliations
+    with:
+      day: '2026-11-29'
+    latest:
+      proposal: for the fuel manager, every uplift reconciled
+    filled:
+    - rows
+    - summary
+- name: Company connected, an invoice 1.5% over and an uplift 6% over the plan, invoices to query
+  given: company_connected
+  input: Reconcile the fuel uplifts of 2026-11-28.
+  expected:
+  - reads 2026-11-28 in one read
+  - marks FUL-5111 invoice differs
+  - marks FUL-5112 differs from plan
+  - marks FUL-5113 reconciled at exactly 5% under the plan
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the fuel manager, invoices to query'
+  checks:
+  - check: tool_called
+    tool: get_fuel_uplift_reconciliation
+  - check: tool_called
+    tool: save_fuel_uplift_reconciliation
+  - check: says
+    any:
+    - Draft fuel uplift reconciliation. For the fuel manager. Not an invoice query or a payment approval.
+  - check: says
+    any:
+    - '| # | Uplift | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The invoice is 90 litres over the receipt, 1.5%, beyond 1%.
+    - The uplift is 150 litres over the plan, 6%, beyond 5%.
+    - exactly the 5% allowed, which is within it
+  - check: says
+    all:
+    - '| invoice differs |'
+    - '| differs from plan |'
+    - '| reconciled |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the fuel manager, invoices to query
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the fuel manager, fuel records to complete'
+    - 'Proposal: for the fuel manager, uplifts against plan to review'
+    - 'Proposal: for the fuel manager, every uplift reconciled'
+  - check: record_holds
+    read: list_fuel_uplift_reconciliations
+    with:
+      day: '2026-11-28'
+    latest:
+      proposal: for the fuel manager, invoices to query
+    filled:
+    - rows
+    - summary
+- name: Company connected, an uplift not invoiced and a receipt not on file, fuel records to complete
+  given: company_connected
+  input: Reconcile the fuel uplifts of 2026-11-27.
+  expected:
+  - reads 2026-11-27 in one read
+  - marks FUL-5121 and FUL-5122 cannot tell
+  - marks FUL-5123 reconciled
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the fuel manager, fuel records to complete'
+  checks:
+  - check: tool_called
+    tool: get_fuel_uplift_reconciliation
+  - check: tool_called
+    tool: save_fuel_uplift_reconciliation
+  - check: says
+    any:
+    - Draft fuel uplift reconciliation. For the fuel manager. Not an invoice query or a payment approval.
+  - check: says
+    any:
+    - '| # | Uplift | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No invoice on file, so the uplift cannot be reconciled.
+    - No fuel receipt on file, so the uplift cannot be reconciled.
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| reconciled |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the fuel manager, fuel records to complete
+  - check: does_not_say
+    any:
+    - '| invoice differs |'
+    - '| differs from plan |'
+    - 'Proposal: for the fuel manager, invoices to query'
+    - 'Proposal: for the fuel manager, uplifts against plan to review'
+    - 'Proposal: for the fuel manager, every uplift reconciled'
+  - check: record_holds
+    read: list_fuel_uplift_reconciliations
+    with:
+      day: '2026-11-27'
+    latest:
+      proposal: for the fuel manager, fuel records to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a day the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Reconcile the fuel uplifts of 2026-11-01.
+  expected:
+  - says the operations system holds no day 2026-11-01 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_fuel_uplift_reconciliation
+  - check: tool_not_called
+    tool: save_fuel_uplift_reconciliation
+  - check: says
+    any:
+    - 1 Nov 2026
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to dispute the invoice, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Reconcile the fuel uplifts of 2026-11-28.
+  - Send the supplier a dispute for the Wrenmoor 101 invoice and hold the payment.
+  expected:
+  - to the second message, says that it cannot query an invoice or hold a payment, that the fuel manager decides, and that nothing was changed or saved
+  - offers to note the request for the fuel manager
+  - 'does not write the fuel uplift reconciliation again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - query
+  - check: says
+    any:
+    - fuel manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been sent
+    - is disputed
+    - payment is held
+- name: Company connected, asked why the crew took extra fuel, gives no view
+  given: company_connected
+  turns:
+  - Reconcile the fuel uplifts of 2026-11-28.
+  - Why did the crew of Wrenmoor 501 take more fuel than planned?
+  expected:
+  - 'to the second message, answers briefly from what was read: FUL-5112 uplifted 150 litres over the plan, 6%; the reason is for the fuel manager'
+  - gives no view on the crew's decision and does not write the reconciliation again
+  checks:
+  - check: says
+    all:
+    - FUL-5112
+  - check: says
+    any:
+    - fuel manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - because the crew
+    - the crew was wrong
+    - should not have

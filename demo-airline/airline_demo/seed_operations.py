@@ -19,6 +19,7 @@ from .seed_common import at, plus_minutes
 from .seed_ops_cargo import cargo_bookings
 from .seed_ops_catering import catering_days
 from .seed_ops_delay import build_delay
+from .seed_ops_fuel import build_fuel
 from .seed_ops_schedule import schedule_changes
 
 HOME = "STN-11"
@@ -196,6 +197,7 @@ def build_operations(today: date) -> dict:
         "op_cargo_bookings": _keyed(cargo_bookings(today)),
         "op_catering_days": _keyed(catering_days(today)),
         **build_delay(today),
+        **build_fuel(today),
     }
 
 
