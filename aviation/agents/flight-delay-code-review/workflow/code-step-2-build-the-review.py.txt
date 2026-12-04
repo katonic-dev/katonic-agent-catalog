@@ -1,0 +1,123 @@
+# Flight Delay Code Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+DEFAULT = "last"
+AUTHOR = "Flight Delay Code Review (workflow form)"
+NOTHING = "Nothing was saved."
+MARKS = ("coded", "no code", "miscellaneous code", "disagrees")
+RULES = ((("no code", "miscellaneous code"), (), "for the operations control manager, delays to code"), (("disagrees",), (), "for the operations control manager, delay codes to review"))
+OTHERWISE = "for the operations control manager, every delay coded"
+OPEN_MARKS = ("no code", "miscellaneous code", "disagrees")
+SETTLE_MARKS = ("no code", "miscellaneous code")
+READ_KEYS = ("week",)
+WORKED_KEYS = ("day_of_the_review", "headline", "detail", "rows", "standing_by_item")
+ROW_KEYS = ("item", "standing", "sentence", "source", "facts")
+EVERY_ONE = "Every delay is coded, and every code agrees with its events."
+DECIDES = "The operations control manager decides how each delay is coded, and no delay is recoded on the strength of this review."
+SETTLE = "Delays to code"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _rows(case):
+    return case["added_by_the_system"]["rows"]
+
+
+def _agrees(case):
+    """Every row is a delay of 5 minutes or more. A row with no code is no code; with DC-99, miscellaneous code; with
+    coded minutes that do not add up to the delay, disagrees; any other row is coded or disagrees."""
+    faults = []
+    for r in _rows(case):
+        f = r["facts"] if isinstance(r.get("facts"), dict) else {}
+        codes, late, coded = f.get("codes") or [], f.get("delay_minutes"), f.get("coded_minutes")
+        if not isinstance(late, int) or late < 5:
+            faults.append("%s is not a delay of 5 minutes or more" % r["item"])
+            continue
+        want = ("no code" if not codes else "miscellaneous code" if "DC-99" in codes
+                else "disagrees" if coded != late else None)
+        if (want and r["standing"] != want) or (not want and r["standing"] not in ("coded", "disagrees")):
+            faults.append("the mark of %s does not agree with its codes" % r["item"])
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The read, held to the week asked for and to the parts the delay code review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_system"), dict):
+        raise SystemExit("The read did not come back as one week's late departures with their delay codes measured. %s" % NOTHING)
+    if asked and asked != DEFAULT and case["id"] != asked:
+        raise SystemExit("The message names %s and the read is of %s. %s" % (asked, case["id"], NOTHING))
+    worked = case["added_by_the_system"]
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the delay code review is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    if not isinstance(_rows(case), list) or not _rows(case):
+        faults.append("it holds no row")
+    else:
+        for r in _rows(case):
+            lacks = [k for k in ROW_KEYS if k not in r] if isinstance(r, dict) else list(ROW_KEYS)
+            if lacks:
+                faults.append("a row lacks %s" % ", ".join(lacks))
+            elif r["standing"] not in MARKS:
+                faults.append('%s has the standing "%s", which is not one of: %s' % (r["item"], r["standing"], ", ".join(MARKS)))
+            elif not _plain(r["sentence"]) or not _plain(r["item"]):
+                faults.append("a row has no item or no sentence")
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    items = [r["item"] for r in _rows(case)]
+    if len(items) != len(set(items)):
+        faults.append("an item is given twice")
+    if worked["standing_by_item"] != {r["item"]: r["standing"] for r in _rows(case)}:
+        faults.append("the standings by item are not the standings of the rows")
+    faults += _agrees(case)
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    return case
+
+
+def _proposal(case):
+    """The first rule of the instructions that holds, from the marks. Otherwise the last."""
+    for marks, items, proposal in RULES:
+        if any(r["standing"] in marks and (not items or r["item"].split(" ")[0] in items) for r in _rows(case)):
+            return proposal
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each delay, in the order the system gives them. The item is the system's, what the records show is
+    the system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "source": _plain(r["source"]) or "-",
+             "mark": r["standing"]} for r in _rows(case)]
+
+
+def summary_lines(case):
+    """At most four lines; the Saved line comes after them and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_system"]
+    lines = [worked["headline"], worked["detail"]]
+    said = ["%s, %s: %s" % (r["item"], r["standing"], _plain(r["sentence"])) for r in _rows(case) if r["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else EVERY_ONE)
+    settle = [r["item"] for r in _rows(case) if r["standing"] in SETTLE_MARKS]
+    lines.append(DECIDES + (" %s: %s." % (SETTLE, "; ".join(settle)) if settle else ""))
+    return [_plain(line) for line in lines if _plain(line)]
+
+
+def save_body(case):
+    """The fields of save_delay_code_review, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"week": case["id"], "rows": table_rows(case), "proposal": _proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_delay_code_review}}
+print(json.dumps(save_body(checked_read(case, "$n_find_week.result"))), end="")
