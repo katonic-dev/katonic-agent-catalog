@@ -1,0 +1,42 @@
+id: exam-clash-capacity-check
+name: Exam Clash and Capacity Check
+pack: education
+area: Planning and resources
+summary: >
+  Reads a school's draft exam timetable against the exam timetabling rules ECR-1 to ECR-4, with the student groups
+  registered on each module and the rooms, and lists each student group with two exams at once or back to back,
+  each room too small for the students registered and each exam that cannot be checked. The exams officer decides;
+  the agent never changes the timetable or books a room.
+
+type: workflow
+form: api
+started_by: The exams officer, for a school's draft exam timetable
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The exams officer sends one message with the exam timetable's id and reads the reply. One read gives the timetable with every rule measured, each with a standing and a sentence that names every exam concerned. So code writes every row.
+needs:
+  - id: timetabling-system
+    kind: api
+    required: true
+    label: The university's timetabling system, to read a draft exam timetable with every rule measured, and to save a draft check
+    operations:
+      - get_exam_timetable_review
+      - save_exam_clash_check
+
+demo_university_systems: [timetabling]
+
+stops_for_a_person:
+  - The exams officer decides how a clash, a pair back to back or a room too small is resolved. The agent moves no exam.
+  - An exam without a room, a day or a session is completed by the exams office before it is checked.
+  - The agent books no room and publishes no timetable.
+  - The agent writes to no student and no member of staff.
+
+# Saving a exam clash check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_exam_clash_check, waits_for_approval: false}

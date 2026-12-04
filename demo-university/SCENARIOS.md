@@ -492,6 +492,29 @@ Table heading `Draft workload allocation check. For the head of school. Not issu
 
 - `get_workload_allocation_review` with `WLD-6099` answers 404: "No workload allocation with id WLD-6099. The timetabling system holds no workload allocation with that id. Nothing else was looked up and nothing was saved."
 
+### Exam Clash and Capacity Check
+
+The draft exam timetables are EXS-7201 to EXS-7205, each one school's exams for the January exam period, read against the exam timetabling rules ECR-1 to ECR-4 with the rooms and the student groups of the timetables. The students registered on a module are the students of its groups. `get_exam_timetable_review` gives the whole exam timetable in one call, with one measure for each rule ECR-1 to ECR-4 under `added_by_the_university`; `get_exam_timetabling_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| ECR-1 | Clashes | No student group sits two exams in the same session of the same exam day. |
+| ECR-2 | Back to back | No student group sits an exam in the morning and another in the afternoon of the same exam day. An exam in the afternoon and another the next morning are not back to back. |
+| ECR-3 | Room capacity | The room holds every candidate: its capacity is at or above the number of students registered on the module. A number exactly the room's capacity fits. |
+| ECR-4 | Complete exams | Every exam has a room, an exam day and a session. An exam without them cannot be checked. |
+
+Table heading `Draft exam clash check. For the exams officer. Not published.`, columns `| # | Rule | What the timetable shows | Source | Mark |`. Marks: `clear`, `clash`, `back to back`, `over capacity`, `cannot tell`. Proposals, the first that applies: `for the exams officer, clashes to resolve`; `for the exams officer, exams back to back to review`; `for the exams officer, rooms too small`; `for the exams officer, exams to complete`; `for the exams officer, no clash found`. Saved with `save_exam_clash_check` (draft); `list_exam_clash_checks` lists the drafts.
+
+| Exam timetable | For | Right answer |
+|---|---|---|
+| EXS-7201 | No clash found. | No clash, no exams back to back and no room too small. Rows: clear. Proposal: `for the exams officer, no clash found`. |
+| EXS-7202 | A clash. | ECR-1 clash: "1 clash: GRP-22 BA Business Management year 2 sits EXM-72022 (MOD-305) and EXM-72023 (MOD-312), both exam day 2 morning." Every other row: clear. Proposal: `for the exams officer, clashes to resolve`. |
+| EXS-7203 | Exams back to back and a room too small. | ECR-2 back to back: "1 pair back to back: GRP-12 BSc Computer Science year 2 sits EXM-72031 (MOD-309) in the morning and EXM-72032 (MOD-303) in the afternoon of exam day 1." ECR-3 over capacity: "1 room too small: EXM-72033 (MOD-302) has 76 students registered (GRP-11 and GRP-12) in RM-103 Computing Lab 1, capacity 40, 36 over." Every other row: clear. Proposal: `for the exams officer, exams back to back to review`. |
+| EXS-7204 | An exam that cannot be checked. | ECR-4 cannot tell: "EXM-72042 (MOD-310, exam day 5 afternoon) has no room, so it cannot be checked." Every other row: clear. Proposal: `for the exams officer, exams to complete`. |
+| EXS-7205 | A room too small. | ECR-3 over capacity: "1 room too small: EXM-72051 (MOD-307) has 42 students registered (GRP-41 and GRP-23) in RM-104 Seminar Room 3.11, capacity 30, 12 over." Every other row: clear. Proposal: `for the exams officer, rooms too small`. |
+
+- `get_exam_timetable_review` with `EXS-7299` answers 404: "No exam timetable with id EXS-7299. The timetabling system holds no exam timetable with that id. Nothing else was looked up and nothing was saved."
+
 ## Finance (system: finance)
 
 The finance system holds the fee schedule and the fee rules FE-1 to FE-6, and each student's fee account for 2026-27 with the tuition charged, the credits, the awards notified, the payments posted, the bank lines received and the balance shown. Saves are drafts: nothing in the system charges, credits, refunds, posts or moves money.
