@@ -32,6 +32,7 @@ index:
     - area: Conduct and ethics
       agents: []
     - area: Internal audit
-      agents: []
+      agents:
+        - audit-request-list-tracker
     - area: Privacy and AI governance
       agents: []
