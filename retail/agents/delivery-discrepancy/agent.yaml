@@ -34,6 +34,11 @@ needs:
       - list_goods_receipts
       - get_supplier_invoice
       - save_discrepancy_claim
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown, Handwriting OCR]
 
 demo_retailer_systems: [purchasing]
 

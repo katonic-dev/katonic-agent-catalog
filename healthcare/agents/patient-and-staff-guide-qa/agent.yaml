@@ -39,6 +39,11 @@ needs:
     operations:
       - search_patient_guide
       - get_guide_section
+  - id: document-store-server
+    kind: server
+    required: false
+    label: Optional. Where the organisation keeps these documents in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Atlassian, Notion, Box]
 
 demo_health_systems: [quality]
 

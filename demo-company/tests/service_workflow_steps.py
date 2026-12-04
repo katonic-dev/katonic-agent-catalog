@@ -205,7 +205,7 @@ def check_the_workflow_readme(agent: str) -> None:
     for p in code_steps(agent):
         assert p.name in readme, p.name
     agent_file = yaml.safe_load((AGENTS / agent / "agent.yaml").read_text(encoding="utf-8"))
-    held = {op for need in agent_file["needs"] for op in need["operations"]}
+    held = {op for need in agent_file["needs"] for op in need.get("operations", [])}
     assert set(TOOL_ROW.findall(readme)) == held, (set(TOOL_ROW.findall(readme)), held)
     for word in ("invented", "not yet been run", "has not been run", "cluster run of"):
         assert word not in readme.lower(), word

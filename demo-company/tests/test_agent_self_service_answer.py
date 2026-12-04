@@ -114,7 +114,7 @@ def test_the_set_sentences_the_tests_look_for_are_the_instructions_own():
 
 def test_the_agent_holds_only_the_two_reads_and_no_read_of_a_customers_records(client):
     agent = yaml.safe_load((FOLDER / "agent.yaml").read_text(encoding="utf-8"))
-    ops = [op for need in agent["needs"] for op in need["operations"]]
+    ops = [op for need in agent["needs"] for op in need.get("operations", [])]
     assert ops == ["search_help_articles", "get_help_article"] and agent["changes"] == []
     for test in TESTS:
         for check in test["checks"]:
