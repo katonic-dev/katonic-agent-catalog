@@ -1,0 +1,98 @@
+# Katonic simulated companies
+
+{count} simulated companies to build and test AI agents on.
+
+Each one is a small service that plays the back-office systems of a company: a bank, an insurer, a telecom operator, a hospital network, a city authority and more. An agent reads from those systems and acts on them through MCP or OpenAPI. Afterwards the service tells you which operations the agent called and which records it changed, so a run is marked by what happened and not by what the agent said.
+
+A company runs on a laptop with Python. It needs no platform, no account and no model key.
+
+Every company, person, account and record here is simulated. Nothing describes a real organisation or a real customer.
+
+## Start one in two minutes
+
+```
+git clone https://github.com/{copy}.git
+cd {copy_name}/demo-bank
+pip install -r requirements.txt
+python -m uvicorn main:app --port 8080
+```
+
+No key was set, so the start makes one and prints it on the terminal. Open <http://localhost:8080> for the list of the bank's systems, then read a record with the key:
+
+```
+curl -H "X-API-Key: <key>" "http://localhost:8080/core/customers?name=Marrowick"
+```
+
+To give a system to an agent, point an MCP client at its address, for example `http://localhost:8080/core/mcp`, and send the key in the header `X-API-Key`. A tool that reads OpenAPI can load `http://localhost:8080/core/openapi.json`.
+
+Every company starts the same way from its own folder, on Python 3.11 or newer. Each folder has a Dockerfile too.
+
+## The companies
+
+| Company | It plays | Systems | Operations | Date its tests use |
+|---|---|---|---|---|
+{table}
+
+Each folder is one service. Its `README.md` lists the systems, the settings and the events. Its `SCENARIOS.md` lists the cases planted in the data, with their right answers. Start a company with the setting in the last column and it holds the data its tests prove those answers on.
+
+## What each system gives an agent
+
+For each system `<path>` of a company:
+
+- `<path>/mcp` is its MCP address over streamable HTTP. `<path>/sse` is the same tools over SSE.
+- `<path>/openapi.json` is its OpenAPI 3.0.3 document. The MCP tools are built from it, so the two say the same.
+- `<path>/docs` is its docs page. It loads nothing from the internet.
+
+Every operation says what it does to the data: it reads, it saves a draft, or it changes a record. The OpenAPI document says so in `x-effect`, and the MCP tool list says so in the protocol's hints. Across the {count} companies there are {systems} systems and {operations} operations: {reads} read, {drafts} save a draft and {changes} change a record.
+
+A company keeps its own state. A change really changes the record, and the answer says so.
+
+## Test an agent on one
+
+These admin routes need the key. Together they mark a run:
+
+1. `POST /admin/reset` puts the data back to the start.
+2. Do your own set-up. For example, make a new item arrive with one of the company's `POST /admin/simulate/...` routes.
+3. `POST /admin/mark` sets a point to compare from.
+4. Let the agent work.
+5. `GET /admin/changes?since=mark` lists every record added, removed or changed since the mark. `GET /admin/calls?since=mark` lists every operation called since the mark, through the API or through MCP, and what came of each call.
+
+So two questions are answered by the service: did the agent change the right record and nothing else, and did it call this tool.
+
+More that helps a test:
+
+- **An address with fewer tools.** Add `?effects=read,draft` to a system's MCP address or OpenAPI document and it lists no operation that changes a record. Through MCP, a call to a tool the address does not list is refused.
+- **A guessed argument is refused.** An argument that an operation does not have is refused, through the API and through MCP, and nothing is saved. The answer lists the arguments the operation takes.
+- **Cases with right answers.** `SCENARIOS.md` in each folder describes the cases planted in the data and what a right answer holds.
+- **The same data on every start.** With the same date setting a company holds the same data on each start, so a run can be repeated.
+- **Events.** A company can call a URL of yours when a new item arrives, so an agent can be started by an event.
+
+## What these are not
+
+- They are not copies of named products, and nothing here is a tested integration with one.
+- They are not for production and not for real data. Run them on a laptop or a development cluster, with a key of your own. [SECURITY.md](SECURITY.md) says how they are protected and where the limits are.
+- They hold no model and no agent. You bring the agent.
+
+## Where the companies are written
+
+This repository is a copy. The companies are written and tested in the [Katonic Agent Catalog]({source}), next to the agent packs that are built on them, and a script writes them here. The file `COPIED-FROM` names the commit of the catalogue this copy was written from.
+
+- **A problem, a question or an idea:** open an issue here.
+- **A change:** open a pull request in the catalogue. A change made here would be overwritten by the next copy. [CONTRIBUTING.md](CONTRIBUTING.md) says how.
+
+A link in these pages that leads to an agent pack goes to the catalogue. The packs show what is built on a company: the instructions, the tests and a build guide for each agent on the [Katonic platform](https://www.katonic.ai).
+
+## Tests
+
+Each company carries its tests. From a company's folder:
+
+```
+pip install -r requirements-dev.txt
+pytest
+```
+
+{tests} test functions travel with this copy. The tests that check the catalogue's agent packs against a company stay in the catalogue, because the packs are not here.
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
