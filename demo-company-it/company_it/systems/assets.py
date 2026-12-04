@@ -7,7 +7,7 @@ reconciliation, end of support, patches and device compliance.
 from fastapi import Path
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
-from ..seed_assets import device_of, devices, devices_of_employee, seats, seats_of_employee
+from ..seed_assets import device_of, devices, devices_of_employee, seats, seats_of_employee, software
 from ..seed_register import employee_of, named
 from .shared import parts_of
 
@@ -64,7 +64,7 @@ def build(ctx: Ctx):
         for s in seats(d()):
             assigned[s["product_id"]] = assigned.get(s["product_id"], 0) + 1
         items = [{**p, "added_by_the_company": {"seats_assigned": assigned.get(p["id"], 0)}}
-                 for p in d().get("as_software", {}).values()]
+                 for p in software(d()).values()]
         return listing(items, sentence=f"The approved catalogue holds {len(items)} products.")
 
     @reg(app, "get", "/device-models", "list_device_models", "List the device models and the stock",

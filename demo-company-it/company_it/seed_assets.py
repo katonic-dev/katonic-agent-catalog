@@ -4,8 +4,8 @@ the approved catalogue, and the seats of those products that the role profiles g
 
 A part of the assets system adds its own records beside these, each in a module seed_assets_<part>.py, found by file
 name. A part never changes a record of this file. Devices and seats may be added by a part in record sets of its own
-named as_devices_<part> and as_seats_<part>: the helpers device_of, devices and seats read every set whose name starts
-with as_devices or as_seats.
+named as_devices_<part> and as_seats_<part>, and software products in as_software_<part>: the helpers device_of, devices,
+seats and software read every set whose name starts with as_devices, as_seats or as_software.
 
 The devices and seats of the employees whose account is written by a part (seed_identity.HELD_ELSEWHERE) are written
 by that part too, and an employee who has not started holds none.
@@ -133,6 +133,14 @@ def devices(d: dict) -> list[dict]:
 def devices_of_employee(d: dict, employee_id) -> list[dict]:
     key = str(employee_id or "").strip().upper()
     return sorted((x for x in devices(d) if x.get("assigned_to") == key), key=lambda x: x["id"])
+
+
+def software(d: dict) -> dict:
+    """Every software product, from every product set (as_software and as_software_<part>)."""
+    out = {}
+    for records in _sets(d, "as_software"):
+        out.update(records)
+    return out
 
 
 def seats(d: dict) -> list[dict]:
