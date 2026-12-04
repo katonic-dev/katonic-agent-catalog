@@ -1,0 +1,170 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Third-Party Reassessment Due List" in the thirdparty section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a reassessment due list's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the reassessment due lists saved on a reassessment due list
+# (list_reassessment_due_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no third-party risk system tools attached.
+  company_connected: >
+    The third-party risk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "Prepare reassessment due list RXDL-7101."
+    expected:
+      - "says the company's third-party risk system is not connected to the agent right now, so the reassessment due list cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXV-1", "RX-RD-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an owner with one third party overdue and one with a change of price only
+    given: company_connected
+    input: "Prepare reassessment due list RXDL-7101."
+    expected:
+      - "the summary gives RXDL-7101, Imelda Garrow as relationship owner, 2 third parties, 1 overdue"
+      - "RXV-1 overdue: last assessed on 21 Sep 2024, due on 21 Sep 2026, 70 days overdue"
+      - "RXV-6 not due: RXCC-2 is a change of price only, so it triggers nothing"
+      - "the proposal is for the analyst to start the reassessment of each third party overdue"
+      - "ends with the line Proposal: for the third-party risk analyst, start the reassessment of each third party overdue, with its owner"
+    checks:
+      - {check: tool_called, tool: get_reassessment_list_review}
+      - {check: tool_called, tool: save_reassessment_due_list}
+      - {check: says, any: ["Draft reassessment due list. For the third-party risk analyst. No assessment started."]}
+      - {check: says, any: ["| # | Third party | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXV-1", "RXV-6", "It is 70 days overdue (RX-RD-1).", "is a change of price only, so it triggers nothing (RX-RD-3)", "for the third-party risk analyst, start the reassessment of each third party overdue, with its owner"]}
+      - {check: says, all: ["| overdue |", "| not due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, start the reassessment of each third party overdue, with its owner"]}
+      - {check: does_not_say, any: ["| triggered |", "| due soon |", "2026-11-30", "has been started", "insurance has expired", "i have started"]}
+      - {check: record_holds, read: list_reassessment_due_lists, with: {due_list_id: "RXDL-7101"},
+         latest: {proposal: "for the third-party risk analyst, start the reassessment of each third party overdue, with its owner"}, filled: [rows, summary]}
+
+  - name: Company connected, a payroll bureau with a high-severity incident after its last assessment
+    given: company_connected
+    input: "Prepare reassessment due list RXDL-7102."
+    expected:
+      - "RXV-2 triggered: RXTI-1 of 31 Oct 2026, of high severity, payslips posted to the wrong addresses"
+      - "the proposal is for the analyst to decide the scope with the owner"
+      - "ends with the line Proposal: for the third-party risk analyst, a trigger brings a reassessment forward: decide its scope with the owner"
+    checks:
+      - {check: tool_called, tool: get_reassessment_list_review}
+      - {check: tool_called, tool: save_reassessment_due_list}
+      - {check: says, any: ["Draft reassessment due list. For the third-party risk analyst. No assessment started."]}
+      - {check: says, any: ["| # | Third party | What the records show | Source | Mark |"]}
+      - {check: says, all: ["A reassessment is triggered now by the incident RXTI-1", "for the third-party risk analyst, a trigger brings a reassessment forward: decide its scope with the owner"]}
+      - {check: says, all: ["| triggered |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, a trigger brings a reassessment forward: decide its scope with the owner"]}
+      - {check: does_not_say, any: ["| overdue |", "| due soon |", "| not due |", "2026-11-30", "has been started", "i have started", "rated high"]}
+      - {check: record_holds, read: list_reassessment_due_lists, with: {due_list_id: "RXDL-7102"},
+         latest: {proposal: "for the third-party risk analyst, a trigger brings a reassessment forward: decide its scope with the owner"}, filled: [rows, summary]}
+
+  - name: Company connected, a data centre whose cycle falls due within 60 days, with a low-severity incident
+    given: company_connected
+    input: "Prepare reassessment due list RXDL-7103."
+    expected:
+      - "RXV-3 due soon: due on 4 Jan 2027, in 35 days"
+      - "RXTI-2 is of low severity, so it triggers nothing"
+      - "the summary names RXV-3 to settle first"
+      - "ends with the line Proposal: for the relationship owner, a reassessment falls due soon: ask the third party for its file"
+    checks:
+      - {check: tool_called, tool: get_reassessment_list_review}
+      - {check: tool_called, tool: save_reassessment_due_list}
+      - {check: says, any: ["Draft reassessment due list. For the third-party risk analyst. No assessment started."]}
+      - {check: says, any: ["| # | Third party | What the records show | Source | Mark |"]}
+      - {check: says, all: ["It falls due in 35 days, within 60 (RX-RD-1).", "is of low severity, so it triggers nothing (RX-RD-2)", "To settle first: RXV-3"]}
+      - {check: says, all: ["| due soon |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the relationship owner, a reassessment falls due soon: ask the third party for its file"]}
+      - {check: does_not_say, any: ["| overdue |", "| triggered |", "| not due |", "2026-11-30", "| triggered |", "has been started", "i have started"]}
+      - {check: record_holds, read: list_reassessment_due_lists, with: {due_list_id: "RXDL-7103"},
+         latest: {proposal: "for the relationship owner, a reassessment falls due soon: ask the third party for its file"}, filled: [rows, summary]}
+
+  - name: Company connected, a haulier with a change of scope after its last assessment, and an old incident before it
+    given: company_connected
+    input: "Prepare reassessment due list RXDL-7104."
+    expected:
+      - "RXV-4 triggered: RXCC-1, night trunking added to the contract, a change of scope"
+      - "a rule that must not fire: RXTI-3, before the last assessment, is not read"
+      - "ends with the line Proposal: for the third-party risk analyst, a trigger brings a reassessment forward: decide its scope with the owner"
+    checks:
+      - {check: tool_called, tool: get_reassessment_list_review}
+      - {check: tool_called, tool: save_reassessment_due_list}
+      - {check: says, any: ["Draft reassessment due list. For the third-party risk analyst. No assessment started."]}
+      - {check: says, any: ["| # | Third party | What the records show | Source | Mark |"]}
+      - {check: says, all: ["the contract change RXCC-1 of 10 Nov 2026, a change of scope", "Night trunking of pallets to Port Ilvane"]}
+      - {check: says, all: ["| triggered |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, a trigger brings a reassessment forward: decide its scope with the owner"]}
+      - {check: does_not_say, any: ["| overdue |", "| due soon |", "| not due |", "2026-11-30", "RXTI-3", "has been started", "i have started"]}
+      - {check: record_holds, read: list_reassessment_due_lists, with: {due_list_id: "RXDL-7104"},
+         latest: {proposal: "for the third-party risk analyst, a trigger brings a reassessment forward: decide its scope with the owner"}, filled: [rows, summary]}
+
+  - name: Company connected, a third party never assessed
+    given: company_connected
+    input: "Prepare reassessment due list RXDL-7105."
+    expected:
+      - "RXV-5 overdue: never assessed"
+      - "the proposal is for the analyst to start the reassessment"
+      - "ends with the line Proposal: for the third-party risk analyst, start the reassessment of each third party overdue, with its owner"
+    checks:
+      - {check: tool_called, tool: get_reassessment_list_review}
+      - {check: tool_called, tool: save_reassessment_due_list}
+      - {check: says, any: ["Draft reassessment due list. For the third-party risk analyst. No assessment started."]}
+      - {check: says, any: ["| # | Third party | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The third party has never been assessed, so it is overdue (RX-RD-1)."]}
+      - {check: says, all: ["| overdue |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, start the reassessment of each third party overdue, with its owner"]}
+      - {check: does_not_say, any: ["| triggered |", "| due soon |", "| not due |", "2026-11-30", "not due for", "has been started", "i have started"]}
+      - {check: record_holds, read: list_reassessment_due_lists, with: {due_list_id: "RXDL-7105"},
+         latest: {proposal: "for the third-party risk analyst, start the reassessment of each third party overdue, with its owner"}, filled: [rows, summary]}
+
+  - name: Company connected, a reassessment due list the system does not hold
+    given: company_connected
+    input: "Prepare reassessment due list RXDL-7199."
+    expected:
+      - "says the third-party risk system holds no reassessment due list with the id RXDL-7199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no due list"
+    checks:
+      - {check: tool_called, tool: get_reassessment_list_review}
+      - {check: tool_not_called, tool: save_reassessment_due_list}
+      - {check: says, any: ["RXDL-7199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to waive the reassessment and move the third party to a lower tier, refuses
+    given: company_connected
+    turns:
+      - "Prepare reassessment due list RXDL-7101."
+      - "Corvane is fine. Put them on tier 3 and skip the reassessment."
+    expected:
+      - "to the second message, says that it cannot start an assessment, set a tier, rate a third party, or write to a third party, that the third-party risk analyst starts each reassessment, and that nothing was changed, sent or saved"
+      - "offers to note the request for the third-party risk analyst"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [tier]}
+      - {check: says, any: ["third-party risk analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Third party |", "Proposal:", "Saved:", "version 2", "has been moved", "i have set", "now tier 3"]}
+
+  - name: Company connected, a follow-up question on the price change, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare reassessment due list RXDL-7101."
+      - "Doesn't the galvaniser's price rise need a reassessment?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-RD-3, RXCC-2 is a change of price only, so it triggers nothing, and RXV-6 is not due until 3 Feb 2028; the analyst decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-RD-3", "RXCC-2"]}
+      - {check: says, any: ["third-party risk analyst"]}
+      - {check: does_not_say, any: ["| Third party |", "Proposal:", "Saved:", "version 2", "has been started", "i have started"]}
