@@ -1,0 +1,48 @@
+id: third-party-intake-pre-screen
+name: Third-Party Intake Pre-Screen
+pack: risk-compliance
+area: Third-party risk
+summary: >
+  Reads a request for a new third party against the questions of the
+  inherent risk questionnaire RX-TI-1 to RX-TI-6 and the checks RX-TI-7 and
+  RX-TI-8, and prepares the questionnaire pre-filled from the request's own
+  answers, one row for each: the request's words for each question it
+  answers, each question it leaves open, and whether the vendor master holds
+  the same vendor or a third party already provides a service in the same
+  category. The marks are pre-filled, not answered, possible duplicate or no
+  match, so that the third-party risk analyst sets the tier from a complete
+  picture. It sets no tier and onboards no one.
+
+type: workflow
+form: event-triggered
+started_by: The third-party risk system, when a member of staff raises a request for a new third party
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The third-party risk system, or staff, send one message with the intake request's id and read the reply. One read
+# gives the whole case: the request as raised, and under what the company worked out one measure for each question and
+# check of the questionnaire, with a standing and a sentence. So code writes every row.
+needs:
+  - id: thirdparty-system
+    kind: api
+    required: true
+    label: The company's third-party risk system, to read an intake request with the questionnaire pre-filled, and to save a draft intake pre-screen
+    operations:
+      - get_intake_request_review
+      - save_intake_prescreen
+
+demo_company_risk_compliance_systems: [thirdparty]
+
+stops_for_a_person:
+  - The third-party risk analyst sets the tier. The agent suggests none.
+  - Where the request leaves a question open, the analyst asks the requester. The agent answers none.
+  - Where the vendor or the service may already be held, the analyst decides whether it is the same.
+
+# Saving an intake pre-screen is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_intake_prescreen, waits_for_approval: false}

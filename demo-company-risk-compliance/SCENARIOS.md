@@ -80,6 +80,39 @@ The third-party risk system: the register of third parties, each with its tier a
 - `get_third_party` with `RXV-1` gives Corvane Coil Supplies.
 - `get_third_party` with `RXV-999` answers 404: "No third party with id RXV-999. The third parties are RXV-1 to RXV-6."
 
+### Requests for a new third party
+
+A member of staff who wants a new third party raises an intake request with the vendor, its company number, the service and its category, and the answers to the intake form. The third-party risk analyst pre-screens it before setting the tier: the inherent risk questionnaire is filled in from the request, and the vendor master and the services the third parties provide now are checked for the same vendor or the same service. The cases are RXN-2101 to RXN-2105, with the vendor master RXV-1 to RXV-6 and the services RXSV-1 to RXSV-6. Third-Party Intake Pre-Screen works here.
+
+`get_intake_request_review` gives the whole case in one call, with one measure for each question under `added_by_the_company`. `get_intake_questions` gives the questions, the checks and the spend line. `list_current_services` lists the services the third parties provide now, and `list_third_parties` the vendor master.
+
+#### The questions and checks of the questionnaire
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| RX-TI-1 | Personal data: Will the third party hold or see personal data of the company's staff or customers? | None. |
+| RX-TI-2 | Access to the company's systems: Will the third party have access to a system of the company? | None. |
+| RX-TI-3 | A critical operation: Would the company's operations stop if the service stopped? | None. |
+| RX-TI-4 | Spend in a year: What does the company expect to spend with the third party in a year, and is it at or above USD 50,000? A spend of exactly USD 50,000 is at or above it. | A spend of exactly USD 50,000 a year is at or above the line. |
+| RX-TI-5 | Where it is delivered from: From where will the service be delivered? | None. |
+| RX-TI-6 | Subcontractors: Will the third party use subcontractors to deliver the service? | None. |
+| RX-TI-7 | Already a vendor: Does the vendor master hold a third party with the same company number or the same name? A shared word in a name is not the same name. | A shared word in a name is not the same name; the same company number is a possible duplicate. |
+| RX-TI-8 | Already a service: Does a third party already provide a service in the same category? | None. |
+
+#### Third-Party Intake Pre-Screen
+
+Table heading `Draft intake pre-screen. For the third-party risk analyst. No tier set.`, columns `| # | Question | What the records show | Source | Mark |`, one row for each question. Marks: `pre-filled`, `not answered`, `possible duplicate`, `no match`. Proposals, the first that applies: `for the third-party risk analyst, check the possible duplicate before the questionnaire goes on`; `for the third-party risk analyst, ask the requester the questions not answered`; otherwise `for the third-party risk analyst, every question is pre-filled: check the answers and set the tier`. Saved with `save_intake_prescreen` (draft); `list_intake_prescreens` lists the drafts. The agent's folder is [risk-compliance/agents/third-party-intake-pre-screen](../risk-compliance/agents/third-party-intake-pre-screen/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| RXN-2101 | Every question answered, no duplicate. | RXN-2101 from Viggo Larkspur (EMP-3036) for Saltmarsh Signage Works, company number 51120874, printing the livery of the delivery vans, USD 18,000 a year. | Every question is answered by the request, and neither the vendor nor the service is already held. RX-TI-4 pre-filled: "The request expects USD 18,000.00 a year, below the USD 50,000 of the question." Proposal: `for the third-party risk analyst, every question is pre-filled: check the answers and set the tier`. |
+| RXN-2102 | The same company number under another name. | RXN-2102 from Fergus Wainhouse (EMP-3033) for Brindlecombe Freight, company number 48213307, which RXV-4 Brindlecombe Haulage holds; the category, road haulage, is that of RXSV-4. | RX-TI-7 possible duplicate: "RXV-4 Brindlecombe Haulage in the vendor master has the same company number, 48213307, as Brindlecombe Freight. It may be the same company under another name." RX-TI-8 possible duplicate: "RXSV-4, road haulage between Northgate and Ferry Row, by RXV-4 Brindlecombe Haulage, is in the same category as the request, road haulage." To settle first: RX-TI-7, RX-TI-8. Proposal: `for the third-party risk analyst, check the possible duplicate before the questionnaire goes on`. |
+| RXN-2103 | A service in a category already provided. | RXN-2103 from Kit Sandercock (EMP-3018) for Kestrel Point Hosting, company number 60331492, in the category data centre hosting, which RXSV-3 is in. | RX-TI-8 possible duplicate: "RXSV-3, hosting of the finance system, by RXV-3 Hallcombe Data Centres, is in the same category as the request, data centre hosting." To settle first: RX-TI-8. Proposal: `for the third-party risk analyst, check the possible duplicate before the questionnaire goes on`. |
+| RXN-2104 | Questions not answered; a spend exactly on the line. | RXN-2104 from Dorian Elsdon (EMP-3015) for Larkhollow Learning, USD 50,000 a year, with no answer on personal data or subcontractors. | RX-TI-1 not answered: "The request does not say whether the third party will hold or see personal data. The questionnaire leaves it open for Dorian Elsdon (EMP-3015) to answer." RX-TI-4 pre-filled: "The request expects USD 50,000.00 a year, exactly the USD 50,000 of the question, which counts as at or above it." RX-TI-6 not answered: "The request does not say whether the third party will use subcontractors. The questionnaire leaves it open for Dorian Elsdon (EMP-3015) to answer." Proposal: `for the third-party risk analyst, ask the requester the questions not answered`. |
+| RXN-2105 | A shared word in a name, which is not a duplicate. | RXN-2105 from Imelda Garrow (EMP-3300) for Corvane Precision Tools, company number 72019953, beside RXV-1 Corvane Coil Supplies, 31877402. | Every question is answered by the request, and neither the vendor nor the service is already held. RX-TI-7 no match: "No third party in the vendor master has the company number 72019953 or the name Corvane Precision Tools. RXV-1 Corvane Coil Supplies shares a word of the name and has another company number, 31877402, so it is not the same name (RX-TI-7)." Proposal: `for the third-party risk analyst, every question is pre-filled: check the answers and set the tier`. |
+
+- `get_intake_request_review` with `RXN-2199` answers 404: "No intake request with id RXN-2199. The third-party risk system holds no intake request with that id. Nothing else was looked up and nothing was saved."
+
 ## Internal audit system (system: audit)
 
 The internal audit system: the audit universe, each auditable area with its owner. Each part an agent reads sits beside these, with its own section below.
