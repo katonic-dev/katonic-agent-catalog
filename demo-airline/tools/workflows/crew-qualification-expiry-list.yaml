@@ -1,0 +1,47 @@
+# The steps of the Crew Qualification Expiry List workflow, for tools/make_workflow_files.py, which writes from them and from
+# aviation/agents/crew-qualification-expiry-list/workflow/step.py the Code step files. The README of that workflow/ folder gives the same
+# steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Crew Qualification Expiry List
+connection: crew
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_crew_member
+    kind: code
+    title: Find the crew member
+    file: code-step-1-find-the-crew-member.py.txt
+    does: the one crew member the message names
+    runs: [find_crew_member]
+    tail: |
+      # The message reaches the step as $trigger.message, with the form's field after it.
+      message = r'''$trigger.message'''
+      print(find_crew_member(message), end="")
+  - id: n_get_qualification_expiry_list
+    kind: tool
+    title: Read the crew member's qualifications measured
+    args: {crew_id: $n_find_crew_member.result}
+  - id: n_build_the_expiry_list
+    kind: code
+    title: Build the expiry list
+    file: code-step-2-build-the-expiry-list.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_qualification_expiry_list}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_crew_member.result"))), end="")
+  - id: n_save_qualification_expiry_list
+    kind: tool
+    title: Save the draft
+    args: {crew_id: $n_build_the_expiry_list.json.crew_id, rows: $n_build_the_expiry_list.json.rows,
+           proposal: $n_build_the_expiry_list.json.proposal, summary: $n_build_the_expiry_list.json.summary,
+           drafted_by: $n_build_the_expiry_list.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_qualification_expiry_list}}
+      saved = {{n_save_qualification_expiry_list}}
+      print(render_reply(case, saved), end="")

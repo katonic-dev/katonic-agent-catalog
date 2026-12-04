@@ -1,0 +1,29 @@
+# The workflow of this agent, so that the clock starts it each week and staff start it from Work Room, Automations. It is built once,
+# as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the week, a Tool step reads it with
+# every row measured, Code steps write every row from the operations system's fields and sentences and the reply, and a
+# Tool step saves the draft. The system already gives every standing and sentence, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Flight Delay Code Review
+agent: flight-delay-code-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews one week's delay codes against the delays and their events, saves the review as a draft and returns it for the operations control manager.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: {"in_words": "Each Monday at 07:00, for the week before. A schedule carries fixed values and cannot carry the week it runs in, so it leaves the form's field empty. The first Code step then asks for last, which the operations system reads as the week before the company's week, and the read names the week it read.", "cron": "0 7 * * 1"}
+  # The operations system has no arrival for a week's delay records.
+form:
+  - {id: week, label: Week (leave empty for the week before), kind: text, required: false, example: 2027-W03}
+message: "Review the delay codes for {{week}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: Work Room, Automations, where the operations control manager reads it
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (2026-W48, 2026-W47, 2026-W46). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the drafts (list_delay_code_reviews), and the delay records and their codes are as they were (get_delay_code_review gives the same rows).
+  - Started once with 2026-W40. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Started once with nothing in the field. The run reads the week before the company's week (2026-W48) and its result names that week.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the clock. The first Code step reads the week in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.

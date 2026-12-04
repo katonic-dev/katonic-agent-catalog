@@ -35,6 +35,9 @@ MONTHLY = {
 
 
 def build_airport(today: date) -> dict:
+    from .seed_ap_turnaround import build_turnaround  # it reads HANDLER from this module
+    from .seed_ap_stands import build_stands
+
     months = {}
     for k, figures in MONTHLY.items():
         period = month_back(today, k)
@@ -45,6 +48,8 @@ def build_airport(today: date) -> dict:
                                     "direction": direction} for sid, title, what, target, direction in SERVICE_LEVELS},
         "ap_handling_months": months,
         **billing(today),
+        **build_turnaround(today),
+        **build_stands(today),
     }
 
 

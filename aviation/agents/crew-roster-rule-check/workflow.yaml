@@ -1,0 +1,29 @@
+# The workflow of this agent, so that the clock starts it each month and staff start it from Work Room, Automations. It is built once,
+# as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the month, a Tool step reads it with
+# every row measured, Code steps write every row from the crew system's fields and sentences and the reply, and a
+# Tool step saves the draft. The system already gives every standing and sentence, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Crew Roster Rule Check
+agent: crew-roster-rule-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one month's draft roster against the duty limits DL-1 to DL-3, saves the check as a draft and returns it for the crew planning manager.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: {"in_words": "On the 20th of each month at 06:00, for the month after. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the form's field empty. The first Code step then asks for next, which the crew system reads as the month after the company's month, and the read names the month it read.", "cron": "0 6 20 * *"}
+  # The crew system has no arrival for a draft roster.
+form:
+  - {id: month, label: Month (leave empty for the month after), kind: text, required: false, example: Mar 2027}
+message: "Check the draft roster for {{month}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: Work Room, Automations, where the crew planning manager reads it
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (2027-01, 2026-12, 2027-02). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the drafts (list_roster_rule_checks), and the draft roster is as it was (get_roster_rule_check gives the same rows).
+  - Started once with 2027-06. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Started once with nothing in the field. The run reads the month after the company's month (2026-12) and its result names that month.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the clock. The first Code step reads the month in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.

@@ -1,0 +1,42 @@
+id: repetitive-defect-report
+name: Repetitive Defect Report
+pack: aviation
+area: Engineering
+summary: >
+  Groups one aircraft's defects of the last 60 days by system chapter and
+  marks a chapter repetitive when three or more defects fall on it within 15
+  days, first to last. It prepares the report for the reliability engineer. It
+  decides no engineering action.
+
+type: workflow
+form: request-response
+started_by: The reliability engineer asking for one aircraft, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the aircraft with its defects of the last 60 days grouped by chapter and measured against the repeat rule, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: engineering-system
+    kind: api
+    required: true
+    label: The airline's engineering system, to read an aircraft's defects grouped by chapter, and to save a draft repetitive defect report
+    operations:
+      - get_repetitive_defect_report
+      - save_repetitive_defect_report
+
+demo_airline_systems: [engineering]
+
+stops_for_a_person:
+  - The reliability engineer decides what is done about each repetitive defect. The agent decides no engineering action and changes no record.
+  - Where a defect has no chapter recorded, the agent marks it cannot tell. The reliability engineer has the record completed.
+  - The agent gives no engineering judgement on a defect or a rectification.
+
+# Saving a repetitive defect report is a draft kept with its author, a time and a version number. It leaves the aircraft and its defect records as they were.
+changes:
+  - {tool: save_repetitive_defect_report, waits_for_approval: false}

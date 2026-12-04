@@ -1,0 +1,42 @@
+id: stand-allocation-plan-check
+name: Stand Allocation Plan Check
+pack: aviation
+area: Airport
+summary: >
+  Checks one day's stand plan at the home base: each aircraft against the
+  largest wingspan its stand takes, any closure of the stand that day, and at
+  least 15 minutes to the turns either side on the same stand. It prepares the
+  check for the stand planner. It moves no allocation.
+
+type: workflow
+form: request-response
+started_by: The clock each evening for the day after, or the stand planner from Work Room
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the day's stand plan, each allocation checked against the stand's size, any closure and the buffer, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: airport-system
+    kind: api
+    required: true
+    label: The airline's airport system, to read a day's stand plan checked, and to save a draft stand plan check
+    operations:
+      - get_stand_plan_check
+      - save_stand_plan_check
+
+demo_airline_systems: [airport]
+
+stops_for_a_person:
+  - The stand planner decides where each aircraft goes. The agent moves no allocation and changes no record.
+  - Where an allocation has no aircraft or no stand, the agent marks it cannot tell. The stand planner completes the allocation.
+  - The agent suggests no other stand: that is for the stand planner.
+
+# Saving a stand plan check is a draft kept with its author, a time and a version number. It leaves the stand plan as it was.
+changes:
+  - {tool: save_stand_plan_check, waits_for_approval: false}

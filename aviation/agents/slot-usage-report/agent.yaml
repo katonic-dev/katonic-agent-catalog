@@ -1,0 +1,42 @@
+id: slot-usage-report
+name: Slot Usage Report
+pack: aviation
+area: Operations
+summary: >
+  Measures the airline's slot series at one slot-coordinated station this
+  season against the usage threshold: the slots operated, with those not
+  operated for a reason that counts as used, at least 80% of the slots held so
+  far. It prepares the report for the network planner. It hands back no slot.
+
+type: workflow
+form: request-response
+started_by: The network planner asking for one station, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the station with every slot series this season measured against the usage threshold, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The airline's operations system, to read a station's slot series measured, and to save a draft slot usage report
+    operations:
+      - get_slot_usage_report
+      - save_slot_usage_report
+
+demo_airline_systems: [operations]
+
+stops_for_a_person:
+  - The network planner decides what is done about each series at risk. The agent hands back no slot and changes no record.
+  - Where the slots operated are not recorded, the agent marks the series cannot tell. The network planner has the record completed.
+  - The agent writes nothing to a slot coordinator and changes no schedule.
+
+# Saving a slot usage report is a draft kept with its author, a time and a version number. It leaves the slot series as they were.
+changes:
+  - {tool: save_slot_usage_report, waits_for_approval: false}

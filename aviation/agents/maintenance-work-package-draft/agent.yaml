@@ -1,0 +1,44 @@
+id: maintenance-work-package-draft
+name: Maintenance Work Package Draft
+pack: aviation
+area: Engineering
+summary: >
+  Drafts the work package of one planned check: the programme tasks overdue,
+  due or cannot tell on the aircraft's due list, its open deferred defects and
+  the directives still open on it, grouped by zone, each with the job card's
+  estimated hours, tools and parts against what stores hold. It prepares the
+  package for the maintenance planner to approve. It orders no part and signs
+  off no work.
+
+type: workflow
+form: request-response
+started_by: The maintenance planner asking for one planned check, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the planned check with every line of its work package, grouped by zone, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: engineering-system
+    kind: api
+    required: true
+    label: The airline's engineering system, to read a planned check with the lines of its work package, and to save a draft work package
+    operations:
+      - get_work_package_draft
+      - save_work_package
+
+demo_airline_systems: [engineering]
+
+stops_for_a_person:
+  - The maintenance planner approves the work package and orders any part. The agent orders nothing and signs off nothing.
+  - Where a line has no job card, or a task's due point cannot be counted, the agent marks it cannot tell. The maintenance planner has the card written or the record completed.
+  - The agent adds no line the system does not give and gives no engineering judgement on a task, a defect or a directive.
+
+# Saving a work package is a draft kept with its author, a time and a version number. It leaves the planned check, the job cards and stores as they were.
+changes:
+  - {tool: save_work_package, waits_for_approval: false}

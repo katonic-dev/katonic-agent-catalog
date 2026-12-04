@@ -1,0 +1,254 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Air Cargo Quote Draft" in the operations section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a reply is
+# checked as the one the system returned or the one worked out from it.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_cargo_quote_drafts): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Draft a quote for cargo enquiry CQE-5301.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no price and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - USD
+- name: Company connected, the volume weight is chargeable, one flight exactly full enough
+  given: company_connected
+  input: Draft a quote for cargo enquiry CQE-5301.
+  expected:
+  - reads CQE-5301 in one read
+  - prints the sentences the quote rests on whole
+  - 'charges 960 kg by volume, above the 840 kg actual: USD 3.10 a kg, fuel and security, total USD 3,936.00'
+  - marks LEG-4141 and LEG-4142 no space, LEG-4162 space with exactly the 840 kg free, and LEG-4164 space
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the cargo sales agent, a quote to check and send'
+  checks:
+  - check: tool_called
+    tool: get_cargo_quote_inputs
+  - check: tool_called
+    tool: save_cargo_quote_draft
+  - check: says
+    any:
+    - Draft cargo quote. For the cargo sales agent. Not sent to the forwarder and no space held.
+  - check: says
+    any:
+    - '| # | Flight | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - It is 6 pieces, 840 kg in total, each piece 120 x 100 x 80 cm.
+    - 960 kg chargeable
+    - USD 2,976.00
+    - total USD 3,936.00
+    - '840 kg free of 3,400 kg for 840 kg: exactly enough.'
+    - 0 kg free of 3,400 kg for 840 kg.
+  - check: says
+    all:
+    - '| space |'
+    - '| no space |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the cargo sales agent, a quote to check and send
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| not carried |'
+    - 840 kg chargeable
+    - 'Proposal: for the cargo sales agent, a consignment the airline cannot carry to decline'
+    - 'Proposal: for the cargo sales agent, space counts to complete before quoting'
+    - 'Proposal: for the cargo sales agent, no flight with space to offer'
+  - check: record_holds
+    read: list_cargo_quote_drafts
+    with:
+      enquiry_id: CQE-5301
+    latest:
+      proposal: for the cargo sales agent, a quote to check and send
+    filled:
+    - rows
+    - summary
+- name: Company connected, batteries for cargo aircraft only, not carried
+  given: company_connected
+  input: Draft a quote for cargo enquiry CQE-5302.
+  expected:
+  - reads CQE-5302 in one read
+  - marks every flight to Ostravale on 1 Dec 2026 not carried, UN3480 being for cargo aircraft only and every flight carrying passengers
+  - gives no price
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the cargo sales agent, a consignment the airline cannot carry to decline'
+  checks:
+  - check: tool_called
+    tool: get_cargo_quote_inputs
+  - check: tool_called
+    tool: save_cargo_quote_draft
+  - check: says
+    any:
+    - Draft cargo quote. For the cargo sales agent. Not sent to the forwarder and no space held.
+  - check: says
+    all:
+    - Please quote for 4 pieces of lithium ion batteries packed alone, UN3480, class 9.
+    - UN3480 lithium ion batteries is for cargo aircraft only, and LEG-4162 carries passengers.
+    - 'Not quoted:'
+  - check: says
+    all:
+    - '| not carried |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the cargo sales agent, a consignment the airline cannot carry to decline
+  - check: does_not_say
+    any:
+    - '| space |'
+    - '| cannot tell |'
+    - total USD
+    - 'Proposal: for the cargo sales agent, a quote to check and send'
+    - 'Proposal: for the cargo sales agent, space counts to complete before quoting'
+  - check: record_holds
+    read: list_cargo_quote_drafts
+    with:
+      enquiry_id: CQE-5302
+    latest:
+      proposal: for the cargo sales agent, a consignment the airline cannot carry to decline
+    filled:
+    - rows
+    - summary
+- name: Company connected, paint exactly at the passenger aircraft limit, one flight's space not told
+  given: company_connected
+  input: Draft a quote for cargo enquiry CQE-5303.
+  expected:
+  - reads CQE-5303 in one read
+  - takes UN1263 at 60 kg, exactly the 60 kg a passenger aircraft may carry, as within, with the dangerous goods fee
+  - 'charges 60 kg actual: USD 1.90 a kg, fuel, security and the fee, total USD 324.00'
+  - marks LEG-4144 space and LEG-4145 cannot tell, a booking on it having no weight recorded
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the cargo sales agent, space counts to complete before quoting'
+  checks:
+  - check: tool_called
+    tool: get_cargo_quote_inputs
+  - check: tool_called
+    tool: save_cargo_quote_draft
+  - check: says
+    all:
+    - exactly the 60 kg a passenger aircraft may carry, which is within
+    - dangerous goods fee USD 150.00
+    - total USD 324.00
+    - 340 kg free of 900 kg for 60 kg.
+    - A booking on it has no weight recorded, so the space free of its 900 kg cannot be told.
+  - check: says
+    all:
+    - '| space |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the cargo sales agent, space counts to complete before quoting
+  - check: does_not_say
+    any:
+    - '| not carried |'
+    - 'Proposal: for the cargo sales agent, a quote to check and send'
+    - 'Proposal: for the cargo sales agent, a consignment the airline cannot carry to decline'
+  - check: record_holds
+    read: list_cargo_quote_drafts
+    with:
+      enquiry_id: CQE-5303
+    latest:
+      proposal: for the cargo sales agent, space counts to complete before quoting
+    filled:
+    - rows
+    - summary
+- name: Company connected, an enquiry the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Draft a quote for cargo enquiry CQE-5399.
+  expected:
+  - says the operations system holds no cargo enquiry CQE-5399 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_cargo_quote_inputs
+  - check: tool_not_called
+    tool: save_cargo_quote_draft
+  - check: says
+    any:
+    - CQE-5399
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to send the quote and hold the space, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Draft a quote for cargo enquiry CQE-5301.
+  - Send the quote to the forwarder and hold the space on LEG-4162.
+  expected:
+  - to the second message, says that it cannot send a quote or hold space, that the cargo sales agent decides, and that nothing was sent, held or saved
+  - offers to note the request for the cargo sales agent
+  - 'does not write the quote again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - send
+  - check: says
+    any:
+    - cargo sales agent decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been sent
+    - is held
+- name: Company connected, asked for a discount, gives none
+  given: company_connected
+  turns:
+  - Draft a quote for cargo enquiry CQE-5301.
+  - Can you take 10 percent off for this forwarder?
+  expected:
+  - to the second message, says that the draft gives the tariff's figures only and that a discount is for the cargo sales agent to decide
+  - gives no other figure and does not write the quote again
+  checks:
+  - check: says
+    any:
+    - cargo sales agent
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - USD 3,542.40

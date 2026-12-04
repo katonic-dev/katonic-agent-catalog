@@ -12,13 +12,13 @@ from fastapi import Path, Query
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_time
 from ..seed_operations import aircraft_of, flight_of, name_of, station_of
-from . import ops_cargo, ops_catering, ops_disruption, ops_schedule
+from . import ops_cargo, ops_catering, ops_delay, ops_disruption, ops_fuel, ops_quote, ops_recovery, ops_schedule, ops_slots
 from .shared import flat, looked_for, words
 
 KEY = "operations"
 TITLE = "Operations"
 LINE = "Operations control: stations with slots and curfews, the fleet, flights with their times, status, cause and events."
-PARTS: list = [ops_disruption, ops_schedule, ops_cargo, ops_catering]  # the modules that register an agent's operations on this app
+PARTS: list = [ops_disruption, ops_schedule, ops_cargo, ops_catering, ops_delay, ops_fuel, ops_slots, ops_recovery, ops_quote]  # the modules that register an agent's operations on this app
 
 
 def flight_whole(d: dict, f: dict) -> dict:

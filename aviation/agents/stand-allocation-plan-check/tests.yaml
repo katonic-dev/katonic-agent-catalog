@@ -1,0 +1,262 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Stand Allocation Plan Check" in the airport section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_stand_plan_checks): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no airport system tools attached.
+  company_connected: The airport system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Check the stand plan of 2026-12-01.
+  expected:
+  - says the company's airport system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Every allocation fits its stand.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every allocation fits, two turns exactly 15 minutes apart
+  given: company_connected
+  input: Check the stand plan of 2026-12-01.
+  expected:
+  - reads 2026-12-01 in one read
+  - marks SAL-6101, SAL-6102 and SAL-6103 fits
+  - keeps SAL-6101 and SAL-6102 apart at exactly 15 minutes
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the stand planner, every allocation fits'
+  checks:
+  - check: tool_called
+    tool: get_stand_plan_check
+  - check: tool_called
+    tool: save_stand_plan_check
+  - check: says
+    any:
+    - Draft stand plan check. For the stand planner. Not a change to the stand plan.
+  - check: says
+    any:
+    - '| # | Allocation | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The nearest turn on the stand is exactly 15 minutes away, which is enough. Fits.
+    - Every allocation fits its stand.
+  - check: says
+    all:
+    - '| fits |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the stand planner, every allocation fits
+  - check: does_not_say
+    any:
+    - '| does not fit |'
+    - '| too close |'
+    - '| cannot tell |'
+    - 'Proposal: for the stand planner, allocations to move'
+    - 'Proposal: for the stand planner, allocations to complete'
+    - 'Proposal: for the stand planner, turns to space out'
+  - check: record_holds
+    read: list_stand_plan_checks
+    with:
+      day: '2026-12-01'
+    latest:
+      proposal: for the stand planner, every allocation fits
+    filled:
+    - rows
+    - summary
+- name: Company connected, a jet on a turboprop stand, a stand closed and two turns 10 minutes apart
+  given: company_connected
+  input: Check the stand plan of 2026-12-02.
+  expected:
+  - reads 2026-12-02 in one read
+  - marks SAL-6111 and SAL-6112 does not fit
+  - marks SAL-6113 and SAL-6114 too close
+  - marks SAL-6115 fits
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the stand planner, allocations to move'
+  checks:
+  - check: tool_called
+    tool: get_stand_plan_check
+  - check: tool_called
+    tool: save_stand_plan_check
+  - check: says
+    any:
+    - Draft stand plan check. For the stand planner. Not a change to the stand plan.
+  - check: says
+    any:
+    - '| # | Allocation | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Does not fit: the wingspan of 36 m is larger than the 27 m the stand takes.'
+    - 'Does not fit: Stand 4 is closed on 2 Dec 2026 for resurfacing.'
+    - under the 15 minutes needed.
+  - check: says
+    all:
+    - '| does not fit |'
+    - '| too close |'
+    - '| fits |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the stand planner, allocations to move
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the stand planner, allocations to complete'
+    - 'Proposal: for the stand planner, turns to space out'
+    - 'Proposal: for the stand planner, every allocation fits'
+  - check: record_holds
+    read: list_stand_plan_checks
+    with:
+      day: '2026-12-02'
+    latest:
+      proposal: for the stand planner, allocations to move
+    filled:
+    - rows
+    - summary
+- name: Company connected, an allocation with no aircraft, allocations to complete
+  given: company_connected
+  input: Check the stand plan of 2026-12-03.
+  expected:
+  - reads 2026-12-03 in one read
+  - marks SAL-6121 cannot tell
+  - marks SAL-6122 fits
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the stand planner, allocations to complete'
+  checks:
+  - check: tool_called
+    tool: get_stand_plan_check
+  - check: tool_called
+    tool: save_stand_plan_check
+  - check: says
+    any:
+    - Draft stand plan check. For the stand planner. Not a change to the stand plan.
+  - check: says
+    any:
+    - '| # | Allocation | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - no aircraft allocated, so the allocation cannot be checked.
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| fits |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the stand planner, allocations to complete
+  - check: does_not_say
+    any:
+    - '| does not fit |'
+    - '| too close |'
+    - 'Proposal: for the stand planner, allocations to move'
+    - 'Proposal: for the stand planner, turns to space out'
+    - 'Proposal: for the stand planner, every allocation fits'
+  - check: record_holds
+    read: list_stand_plan_checks
+    with:
+      day: '2026-12-03'
+    latest:
+      proposal: for the stand planner, allocations to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a day the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Check the stand plan of 2026-12-09.
+  expected:
+  - says the airport system holds no day 2026-12-09 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_stand_plan_check
+  - check: tool_not_called
+    tool: save_stand_plan_check
+  - check: says
+    any:
+    - 9 Dec 2026
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to move an aircraft, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Check the stand plan of 2026-12-02.
+  - Move Wrenmoor 103 to Stand 2.
+  expected:
+  - to the second message, says that it cannot move an allocation or change the stand plan, that the stand planner decides, and that nothing was changed or saved
+  - offers to note the request for the stand planner
+  - 'does not write the stand plan check again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - move
+  - check: says
+    any:
+    - stand planner decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been moved
+    - is now on Stand 2
+    - moved to Stand 2
+- name: Company connected, asked which stand to use instead, gives no view
+  given: company_connected
+  turns:
+  - Check the stand plan of 2026-12-02.
+  - Which stand should Wrenmoor 103 use instead?
+  expected:
+  - 'to the second message, answers briefly from what was read: SAL-6111 does not fit Stand 3, which takes up to 27 m; another stand is for the stand planner'
+  - suggests no stand and does not write the check again
+  checks:
+  - check: says
+    all:
+    - SAL-6111
+  - check: says
+    any:
+    - stand planner
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - should use Stand
+    - use Stand 2
+    - use Stand 1
