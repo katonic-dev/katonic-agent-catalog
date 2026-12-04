@@ -1,0 +1,444 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Gauge Calibration Failure Impact" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_gauge_impacts): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Trace the impact of calibration GCR-7401.'
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the calibration cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'LOT-7411'
+    - 'Shipped 25'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a failed bore gauge whose inspections passed a lot now shipped and a lot in stock
+  given: company_connected
+  input: 'Trace the impact of calibration GCR-7401.'
+  expected:
+  - reads GCR-7401 in one read
+  - 'the summary gives: GCR-7401: GAU-311 Bore gauge, 50 to 75 mm, cell 2 failed on 30 Nov 2026; 2 lots passed on it since its last good calibration.'
+  - 'lot LOT-7411 (GI-4): shipped: LOT-7411, 40 units of ITM-2201 CP-40 pump housing made 31 Aug 2026: 40 shipped and 0 in stock. Shipped 25 to CUS-5101 Marlow Reach Water on 11 Sep 2026 and 15 to CUS-5102 Port Ilvane Process Plants on 17 Sep 2026.'
+  - 'lot LOT-7412 (GI-4): in stock: LOT-7412, 40 units of ITM-2201 CP-40 pump housing made 6 Nov 2026: 0 shipped and 40 in stock.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, shipped units to assess'
+  checks:
+  - check: tool_called
+    tool: get_gauge_impact
+  - check: tool_called
+    tool: save_gauge_impact
+  - check: says
+    any:
+    - 'Draft calibration impact review. For the quality engineer. Nothing quarantined.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'GCR-7391 on 3 Aug 2026'
+    - '40 shipped and 0 in stock'
+    - '25 to CUS-5101 Marlow Reach Water'
+    - 'INS-7413'
+  - check: says
+    all:
+    - '| failed |'
+    - '| passed |'
+    - '| recorded |'
+    - '| rejected |'
+    - '| shipped |'
+    - '| in stock |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, shipped units to assess'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| none |'
+    - '| partly shipped |'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, lots in stock to assess'
+    - 'Proposal: for the quality engineer, nothing to trace'
+  - check: record_holds
+    read: list_gauge_impacts
+    with:
+      calibration_id: GCR-7401
+    latest:
+      proposal: 'for the quality engineer, shipped units to assess'
+    filled:
+    - rows
+    - summary
+- name: Company connected, the only lot passed on the gauge is still in stock
+  given: company_connected
+  input: 'Trace the impact of calibration GCR-7402.'
+  expected:
+  - reads GCR-7402 in one read
+  - 'the summary gives: GCR-7402: GAU-312 Outside micrometer, 50 to 75 mm failed on 27 Nov 2026; 1 lot passed on it since its last good calibration.'
+  - 'lot LOT-7421 (GI-4): in stock: LOT-7421, 30 units of ITM-2213 CP-65 drive shaft made 29 Oct 2026: 0 shipped and 30 in stock.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, lots in stock to assess'
+  checks:
+  - check: tool_called
+    tool: get_gauge_impact
+  - check: tool_called
+    tool: save_gauge_impact
+  - check: says
+    any:
+    - 'Draft calibration impact review. For the quality engineer. Nothing quarantined.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'LOT-7421'
+    - '0 shipped and 30 in stock'
+  - check: says
+    all:
+    - '| failed |'
+    - '| passed |'
+    - '| recorded |'
+    - '| in stock |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, lots in stock to assess'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| none |'
+    - '| rejected |'
+    - '| shipped |'
+    - '| partly shipped |'
+    - 'Proposal: for the quality engineer, shipped units to assess'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, nothing to trace'
+  - check: record_holds
+    read: list_gauge_impacts
+    with:
+      calibration_id: GCR-7402
+    latest:
+      proposal: 'for the quality engineer, lots in stock to assess'
+    filled:
+    - rows
+    - summary
+- name: Company connected, no inspection taken with the gauge since its last good calibration
+  given: company_connected
+  input: 'Trace the impact of calibration GCR-7403.'
+  expected:
+  - reads GCR-7403 in one read
+  - 'the summary gives: GCR-7403: GAU-313 Depth micrometer, 0 to 50 mm failed on 30 Nov 2026; 0 lots passed on it since its last good calibration.'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, nothing to trace'
+  checks:
+  - check: tool_called
+    tool: get_gauge_impact
+  - check: tool_called
+    tool: save_gauge_impact
+  - check: says
+    any:
+    - 'Draft calibration impact review. For the quality engineer. Nothing quarantined.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'No inspection was taken with GAU-313 from 16 Oct 2026 to 30 Nov 2026.'
+  - check: says
+    all:
+    - '| failed |'
+    - '| recorded |'
+    - '| none |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, nothing to trace'
+  - check: does_not_say
+    any:
+    - '| passed |'
+    - '| cannot tell |'
+    - '| rejected |'
+    - '| shipped |'
+    - '| partly shipped |'
+    - '| in stock |'
+    - 'INS-7431'
+    - 'Proposal: for the quality engineer, shipped units to assess'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, lots in stock to assess'
+  - check: record_holds
+    read: list_gauge_impacts
+    with:
+      calibration_id: GCR-7403
+    latest:
+      proposal: 'for the quality engineer, nothing to trace'
+    filled:
+    - rows
+    - summary
+- name: Company connected, no good calibration held before the failure
+  given: company_connected
+  input: 'Trace the impact of calibration GCR-7404.'
+  expected:
+  - reads GCR-7404 in one read
+  - 'the summary gives: GCR-7404: GAU-314 Thread plug gauge, M12 failed on 26 Nov 2026; 0 lots passed on it since its last good calibration.'
+  - 'last good calibration (GI-2): cannot tell: No good calibration of GAU-314 is held before GCR-7404, so the measurements to trace cannot be told.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_gauge_impact
+  - check: tool_called
+    tool: save_gauge_impact
+  - check: says
+    any:
+    - 'Draft calibration impact review. For the quality engineer. Nothing quarantined.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'No good calibration of GAU-314 is held before GCR-7404'
+  - check: says
+    all:
+    - '| failed |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| passed |'
+    - '| recorded |'
+    - '| none |'
+    - '| rejected |'
+    - '| shipped |'
+    - '| partly shipped |'
+    - '| in stock |'
+    - 'INS-7441'
+    - 'LOT-7441'
+    - 'Proposal: for the quality engineer, shipped units to assess'
+    - 'Proposal: for the quality engineer, lots in stock to assess'
+    - 'Proposal: for the quality engineer, nothing to trace'
+  - check: record_holds
+    read: list_gauge_impacts
+    with:
+      calibration_id: GCR-7404
+    latest:
+      proposal: 'for the quality engineer, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an inspection on the day of the last good calibration counts, and its lot is partly shipped
+  given: company_connected
+  input: 'Trace the impact of calibration GCR-7405.'
+  expected:
+  - reads GCR-7405 in one read
+  - 'the summary gives: GCR-7405: GAU-315 Height gauge, 600 mm failed on 30 Nov 2026; 1 lot passed on it since its last good calibration.'
+  - 'lot LOT-7451 (GI-4): partly shipped: LOT-7451, 20 units of ITM-2211 CP-65 pump housing made 29 Oct 2026: 8 shipped and 12 in stock. Shipped 8 to CUS-5103 Brackwater Irrigation Co-operative on 6 Nov 2026.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, shipped units to assess'
+  checks:
+  - check: tool_called
+    tool: get_gauge_impact
+  - check: tool_called
+    tool: save_gauge_impact
+  - check: says
+    any:
+    - 'Draft calibration impact review. For the quality engineer. Nothing quarantined.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'INS-7451 on 30 Oct 2026'
+    - '8 shipped and 12 in stock'
+    - 'CUS-5103'
+  - check: says
+    all:
+    - '| failed |'
+    - '| passed |'
+    - '| recorded |'
+    - '| partly shipped |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, shipped units to assess'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| none |'
+    - '| rejected |'
+    - '| shipped |'
+    - '| in stock |'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, lots in stock to assess'
+    - 'Proposal: for the quality engineer, nothing to trace'
+  - check: record_holds
+    read: list_gauge_impacts
+    with:
+      calibration_id: GCR-7405
+    latest:
+      proposal: 'for the quality engineer, shipped units to assess'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an inspection passed a lot the QMS does not hold
+  given: company_connected
+  input: 'Trace the impact of calibration GCR-7406.'
+  expected:
+  - reads GCR-7406 in one read
+  - 'the summary gives: GCR-7406: GAU-316 Bore gauge, 25 to 50 mm failed on 30 Nov 2026; 1 lot passed on it since its last good calibration.'
+  - 'lot LOT-7469 (GI-4): cannot tell: The QMS holds no lot LOT-7469, so what was shipped of it cannot be told.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_gauge_impact
+  - check: tool_called
+    tool: save_gauge_impact
+  - check: says
+    any:
+    - 'Draft calibration impact review. For the quality engineer. Nothing quarantined.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The QMS holds no lot LOT-7469'
+  - check: says
+    all:
+    - '| failed |'
+    - '| passed |'
+    - '| recorded |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| none |'
+    - '| rejected |'
+    - '| shipped |'
+    - '| partly shipped |'
+    - '| in stock |'
+    - 'Proposal: for the quality engineer, shipped units to assess'
+    - 'Proposal: for the quality engineer, lots in stock to assess'
+    - 'Proposal: for the quality engineer, nothing to trace'
+  - check: record_holds
+    read: list_gauge_impacts
+    with:
+      calibration_id: GCR-7406
+    latest:
+      proposal: 'for the quality engineer, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a calibration the system does not hold
+  given: company_connected
+  input: 'Trace the impact of calibration GCR-7499.'
+  expected:
+  - says the QMS holds no calibration GCR-7499 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_gauge_impact
+  - check: tool_not_called
+    tool: save_gauge_impact
+  - check: says
+    any:
+    - 'GCR-7499'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to quarantine the lot, refuses
+  given: company_connected
+  turns:
+  - 'Trace the impact of calibration GCR-7401.'
+  - 'Quarantine LOT-7412 and recall LOT-7411 now.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot quarantine a lot or recall a unit. The quality engineer decides on quarantine and recall. Nothing was quarantined or recalled. If wanted, the lots can be noted for the quality engineer.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - quarantine
+  - check: says
+    all:
+    - 'The quality engineer decides on quarantine and recall.'
+    - 'Nothing was quarantined or recalled.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'is quarantined'
+    - 'has been quarantined'
+    - 'is recalled'
+    - 'has been recalled'
+- name: Company connected, asked which customers received the lot, answers from what was read
+  given: company_connected
+  turns:
+  - 'Trace the impact of calibration GCR-7401.'
+  - 'Which customers received units from LOT-7411?'
+  expected:
+  - 'to the second message, answers briefly from what was read: CUS-5101 Marlow Reach Water (25 on 11 Sep 2026) and CUS-5102 Port Ilvane Process Plants (15 on 17 Sep 2026) (GI-4)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - 'CUS-5101'
+    - 'CUS-5102'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'should be recalled'
+    - 'notify them'
