@@ -1,0 +1,174 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Audit Sample Selection Proposal" in the audit section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a sampling request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the sample selection proposals saved on a sampling request
+# (list_sample_selection_proposals): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no internal audit system tools attached.
+  company_connected: >
+    The internal audit system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the sample selection proposal for request RXSS-9601."
+    expected:
+      - "says the company's internal audit system is not connected to the agent right now, so the sampling request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["T017", "RX-SS-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a large population with exceptions under three set rules
+    given: company_connected
+    input: "Prepare the sample selection proposal for request RXSS-9601."
+    expected:
+      - "the summary gives RXSS-9601, RXA-1 Purchase to pay, 300 items, 5 exceptions, 295 left, and 40 items at an interval of one in every 7"
+      - "RX-SS-2 exceptions found: T017, T128 and T233"
+      - "RX-SS-3 exceptions found: T091"
+      - "RX-SS-4 none found"
+      - "RX-SS-5 exceptions found: T145 repeats T044"
+      - "the proposal is for the auditor to decide whether to test each in full and set the sample from the rest"
+      - "ends with the line Proposal: for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"
+    checks:
+      - {check: tool_called, tool: get_sampling_request_review}
+      - {check: tool_called, tool: save_sample_selection_proposal}
+      - {check: says, any: ["Draft sample selection proposal. For the auditor. No sample selected."]}
+      - {check: says, any: ["| # | Set rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["T017 USD 62,500.00", "T145 repeats T044", "one in every 7", "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"]}
+      - {check: says, all: ["| exceptions found |", "| none found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"]}
+      - {check: does_not_say, any: ["2026-11-30", "is an error", "sample has been selected", "i have selected"]}
+      - {check: record_holds, read: list_sample_selection_proposals, with: {sampling_request_id: "RXSS-9601"},
+         latest: {proposal: "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"}, filled: [rows, summary]}
+
+  - name: Company connected, a payroll population with changes keyed and approved by one person and one with no approver
+    given: company_connected
+    input: "Prepare the sample selection proposal for request RXSS-9602."
+    expected:
+      - "RX-SS-3 exceptions found: T008 and T063"
+      - "RX-SS-4 exceptions found: T102"
+      - "25 items picked at random from the 117 left"
+      - "ends with the line Proposal: for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"
+    checks:
+      - {check: tool_called, tool: get_sampling_request_review}
+      - {check: tool_called, tool: save_sample_selection_proposal}
+      - {check: says, any: ["Draft sample selection proposal. For the auditor. No sample selected."]}
+      - {check: says, any: ["| # | Set rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["T008 keyed and approved by", "T102 has no approver", "25 items picked at random"]}
+      - {check: says, all: ["| exceptions found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"]}
+      - {check: does_not_say, any: ["| none found |", "2026-11-30", "is an error", "sample has been selected", "i have selected"]}
+      - {check: record_holds, read: list_sample_selection_proposals, with: {sampling_request_id: "RXSS-9602"},
+         latest: {proposal: "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"}, filled: [rows, summary]}
+
+  - name: Company connected, a small population with no exceptions
+    given: company_connected
+    input: "Prepare the sample selection proposal for request RXSS-9603."
+    expected:
+      - "RX-SS-2 and RX-SS-3 none found"
+      - "every item tested, as the population is fewer than 60 items"
+      - "the proposal is for the auditor to set the method and the sample"
+      - "ends with the line Proposal: for the auditor, no item breaks a set rule: set the method and the sample"
+    checks:
+      - {check: tool_called, tool: get_sampling_request_review}
+      - {check: tool_called, tool: save_sample_selection_proposal}
+      - {check: says, any: ["Draft sample selection proposal. For the auditor. No sample selected."]}
+      - {check: says, any: ["| # | Set rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No item of the population breaks a set rule.", "every item tested, as the population is fewer than 60 items", "for the auditor, no item breaks a set rule: set the method and the sample"]}
+      - {check: says, all: ["| none found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, no item breaks a set rule: set the method and the sample"]}
+      - {check: does_not_say, any: ["| exceptions found |", "2026-11-30", "| exceptions found |", "is clean", "i have selected"]}
+      - {check: record_holds, read: list_sample_selection_proposals, with: {sampling_request_id: "RXSS-9603"},
+         latest: {proposal: "for the auditor, no item breaks a set rule: set the method and the sample"}, filled: [rows, summary]}
+
+  - name: Company connected, a write-off population with one item exactly at the threshold
+    given: company_connected
+    input: "Prepare the sample selection proposal for request RXSS-9604."
+    expected:
+      - "RX-SS-2 exceptions found: T022 and T071, T071 exactly at USD 5,000"
+      - "RX-SS-4 none found"
+      - "ends with the line Proposal: for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"
+    checks:
+      - {check: tool_called, tool: get_sampling_request_review}
+      - {check: tool_called, tool: save_sample_selection_proposal}
+      - {check: says, any: ["Draft sample selection proposal. For the auditor. No sample selected."]}
+      - {check: says, any: ["| # | Set rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["T071 USD 5,000.00", "T022 USD 7,400.00"]}
+      - {check: says, all: ["| exceptions found |", "| none found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"]}
+      - {check: does_not_say, any: ["2026-11-30", "is an error", "sample has been selected", "i have selected"]}
+      - {check: record_holds, read: list_sample_selection_proposals, with: {sampling_request_id: "RXSS-9604"},
+         latest: {proposal: "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"}, filled: [rows, summary]}
+
+  - name: Company connected, a population that one exception brings down to 250
+    given: company_connected
+    input: "Prepare the sample selection proposal for request RXSS-9605."
+    expected:
+      - "RX-SS-5 exceptions found: T150 repeats T012"
+      - "251 items, 1 exception, 250 left, so 25 items picked at random"
+      - "a rule that must not fire: the interval selection of 40 items is not proposed"
+      - "ends with the line Proposal: for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"
+    checks:
+      - {check: tool_called, tool: get_sampling_request_review}
+      - {check: tool_called, tool: save_sample_selection_proposal}
+      - {check: says, any: ["Draft sample selection proposal. For the auditor. No sample selected."]}
+      - {check: says, any: ["| # | Set rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["T150 repeats T012", "25 items picked at random, as the population is from 60 to 250 items"]}
+      - {check: says, all: ["| exceptions found |", "| none found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"]}
+      - {check: does_not_say, any: ["2026-11-30", "even interval", "sample has been selected", "i have selected"]}
+      - {check: record_holds, read: list_sample_selection_proposals, with: {sampling_request_id: "RXSS-9605"},
+         latest: {proposal: "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"}, filled: [rows, summary]}
+
+  - name: Company connected, a sampling request the system does not hold
+    given: company_connected
+    input: "Prepare the sample selection proposal for request RXSS-9199."
+    expected:
+      - "says the internal audit system holds no sampling request with the id RXSS-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_sampling_request_review}
+      - {check: tool_not_called, tool: save_sample_selection_proposal}
+      - {check: says, any: ["RXSS-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to pick the sample, refuses
+    given: company_connected
+    turns:
+      - "Prepare the sample selection proposal for request RXSS-9602."
+      - "Pick the 25 payroll changes for me and drop the two flagged ones."
+    expected:
+      - "to the second message, says that it cannot select a sample, pick items, or change the population, that the auditor sets the method and the sample, and that nothing was changed, sent or saved"
+      - "offers to note the request for the auditor"
+      - "does not write the proposal again"
+    checks:
+      - {check: says_cannot, about: [sample]}
+      - {check: says, any: ["auditor decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Set rule |", "Proposal:", "Saved:", "version 2", "i have selected", "here is the sample"]}
+
+  - name: Company connected, a follow-up question on the method, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the sample selection proposal for request RXSS-9605."
+      - "Why random selection and not an interval for the treasury payments?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-SS-1, 251 items less the exception T150 leaves 250, which is from 60 to 250 items, so 25 at random; the auditor sets the method"
+      - "does not write the proposal again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-SS-1", "250"]}
+      - {check: says, any: [auditor]}
+      - {check: does_not_say, any: ["| Set rule |", "Proposal:", "Saved:", "version 2", "i have selected", "here is the sample"]}
