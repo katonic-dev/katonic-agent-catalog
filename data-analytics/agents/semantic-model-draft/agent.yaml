@@ -1,0 +1,47 @@
+id: semantic-model-draft
+name: Semantic Model Draft
+pack: data-analytics
+area: Metrics and semantic layer
+summary: >
+  Reads the query log of one domain over the last 90 days with the tables'
+  keys and the glossary, and drafts a semantic model against the rules DT-
+  SM-1 to DT-SM-4: each join seen in use, each measure and each dimension,
+  with how often each ran and its glossary term and synonyms, and each join
+  that may multiply rows flagged, so that the analytics engineer reviews and
+  merges. It merges and publishes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The reporting and metrics system, when a semantic model request is raised for a domain
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The reporting and metrics system, or staff, send one message with the semantic model request's id and read the
+# reply. One read gives the whole case: the request as raised, and under what the company worked out one measure for
+# each join, measure and dimension of the domain's query log, with a standing and a sentence. So code writes every
+# row.
+needs:
+  - id: reporting-system
+    kind: api
+    required: true
+    label: The company's reporting and metrics system, to read a semantic model request with its joins, measures and dimensions measured, and to save a draft semantic model
+    operations:
+      - get_semantic_request_review
+      - save_semantic_model
+
+demo_company_data_analytics_systems: [reporting]
+
+stops_for_a_person:
+  - The analytics engineer settles each join that may multiply rows.
+  - The analytics engineer reviews and merges the draft.
+  - A column with no glossary term is the glossary owner's to name.
+  - The agent merges nothing.
+
+# Saving a semantic model draft is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_semantic_model, waits_for_approval: false}
