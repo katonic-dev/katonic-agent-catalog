@@ -60,7 +60,7 @@ def graduation_records(today: date) -> list[dict]:
 
 def build_graduation(today: date) -> dict:
     return {"rc_graduation_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-            "rc_programme_requirements": {p: {"programme_id": p, "total_credits": t, "final_year_credits": f,
+            "rc_programme_requirements": {"requirements of " + p: {"programme_id": p, "total_credits": t, "final_year_credits": f,
                                               "final_year": y,
                                               "required_modules": [{"module_id": m, "title": n, "offered": o}
                                                                    for m, n, o in req]}
