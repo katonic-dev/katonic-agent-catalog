@@ -1,0 +1,45 @@
+id: data-product-specification-draft
+name: Data Product Specification Draft
+pack: data-analytics
+area: Data products, platform cost and the governance office
+summary: >
+  Reads a data product specification request with a domain's tables,
+  consumers, refresh history and quality checks, and drafts the
+  specification against the rules DT-PS-1 to DT-PS-7: schema, service level,
+  quality checks, consumers, permitted uses and owner, so that the domain
+  owner settles each point and publishes. It publishes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The data catalogue, when a domain asks for a data product specification
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The data catalogue, or staff, send one message with the request's id and read the reply. One read gives the whole
+# case: the request as opened, and under what the company worked out one measure for each rule of the specification,
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: catalogue-system
+    kind: api
+    required: true
+    label: The company's data catalogue, to read a data product request with each part of the specification measured, and to save a draft specification
+    operations:
+      - get_data_product_request
+      - save_product_specification
+
+demo_company_data_analytics_systems: [catalogue]
+
+stops_for_a_person:
+  - The domain owner settles each point marked.
+  - The domain owner publishes the specification.
+  - The data engineers add a check or improve a load, where asked.
+  - The agent changes nothing.
+
+# Saving a data product specification is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_product_specification, waits_for_approval: false}
