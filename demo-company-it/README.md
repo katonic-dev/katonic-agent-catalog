@@ -18,7 +18,7 @@ The agents of [the IT pack](../it/README.md) are built against these systems.
 | identity | `/identity` | The directory and identity governance: the copy of the company's register, the employee, admin and service accounts with their sign-in methods, the groups and their members, the business systems with their owners and the role profile of each department, and beside them the reset requests, access requests, joiners, movers, leavers, access reviews and contractor accounts the agents read | 32 |
 | assets | `/assets` | Hardware and software asset management with device management: the device models with their end-of-support dates, the devices with their holder, state, encryption and last check-in, the stock, the approved software with the seats bought and the seats each person holds, and beside them the licence, renewal, register, refresh, patch and compliance records the agents read | 35 |
 | operations | `/operations` | Monitoring and backup: what is monitored on each configuration item and the maintenance windows with their next dates, and beside them the alerts, availability, backup jobs, runs and restore tests the agents read | 14 |
-| cloud | `/cloud` | Cloud cost management: the cloud accounts with their owner and default cost centre and the price list, and beside them the resources, daily costs, tags, anomalies and commitments the agents read | 3 |
+| cloud | `/cloud` | Cloud cost management: the cloud accounts with their owner and default cost centre and the price list, and beside them the resources, daily costs, tags, anomalies and commitments the agents read | 8 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -80,6 +80,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Cloud costs
 
 - The cloud provider is simulated, and so is every price. Every cost is in USD and every sum is the system's.
+- `get_rightsizing_scan_review` gives one rightsizing scan whole with each resource it found measured. A resource whose highest processor use was 5% or lower is idle and to shut down; one that is not idle, with processor and memory use both 40% or lower, is to resize to the size below its own; one that has run for fewer than 14 days is not measured; one already on the smallest size is a case the rules hold nothing for. The saving is counted for a month of 730 hours at the price list.
 
 ## Quick start
 
@@ -144,6 +145,7 @@ These routes need the key.
 - `POST /admin/simulate/refresh-run` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "refresh-run", "item_id": "...", "system": "assets", "demo_data": true}`.
 - `POST /admin/simulate/renewal-due` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "renewal-due", "item_id": "...", "system": "assets", "demo_data": true}`.
 - `POST /admin/simulate/reset-request` makes one new item arrive in the identity system and tells every subscriber: `{"message": "...", "event_type": "reset-request", "item_id": "...", "system": "identity", "demo_data": true}`.
+- `POST /admin/simulate/rightsizing-scan` makes one new item arrive in the cloud system and tells every subscriber: `{"message": "...", "event_type": "rightsizing-scan", "item_id": "...", "system": "cloud", "demo_data": true}`.
 - `POST /admin/simulate/update-released` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "update-released", "item_id": "...", "system": "assets", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
