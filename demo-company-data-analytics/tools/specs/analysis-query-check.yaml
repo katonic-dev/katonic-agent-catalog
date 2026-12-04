@@ -1,0 +1,251 @@
+id: analysis-query-check
+name: Analysis Query Check
+area: Questions and self-service analytics
+system: reporting
+summary: >
+  Reads a drafted analysis with its query, the metric definitions and the certified tables, and prepares the check
+  against the rules DT-AQ-1 to DT-AQ-5: an uncertified table, a metric worked out otherwise than its definition, a join
+  that multiplies rows, a missing standard filter, and a total that does not match the certified figure, so that the
+  analyst decides what to fix. It changes no analysis and shares nothing.
+index_line: Checks a drafted analysis and its query against the metric definitions and the certified tables, with any uncertified table, metric worked out otherwise, join that multiplies rows, missing standard filter or total that does not match, for the analyst to fix
+started_by: The reporting and metrics system, when an analyst puts a drafted analysis forward for review
+trigger:
+  kind: webhook
+  event: analysis-drafted
+  event_words: an analyst puts a drafted analysis forward for review
+  first_arrival: DTAN-901
+result_goes_to: The analyst, in Work Room
+needs_comment: >
+  The reporting and metrics system, or staff, send one message with the analysis's id and read the reply. One read
+  gives the whole case: the analysis as drafted, and under what the company worked out one measure for each rule of the
+  check, with a standing and a sentence. So code writes every row.
+needs_label: The company's reporting and metrics system, to read a drafted analysis with its query check worked out, and to save a draft check
+noun: analysis
+noun_short: analysis
+as_held: as drafted
+id_field: analysis_id
+id_prefix: DTAN
+form_label: Analysis
+message: "Check analysis {{analysis_id}}."
+verb: Check
+runs_one: checks one
+read_op: get_analysis_review
+save_op: save_query_check
+list_op: list_query_checks
+read_path: /analyses/%s/review
+drafts_path: /analyses/%s/query-checks
+rules_path: /analyses/rules
+draft_noun: analysis query check
+draft_short: check
+flow_summary: A run reads one drafted analysis with its tables, metric, joins, standard filters and total checked by the system, saves the check as a draft and returns it for the analyst.
+still: the analysis is still drafted and awaiting review, and nothing is shared
+columns: [Rule, What the records show]
+unit_example: DT-AQ-3 Joins
+rules: [DT-AQ-1, DT-AQ-2, DT-AQ-3, DT-AQ-4, DT-AQ-5]
+allowed:
+  DT-AQ-1: [certified, uncertified]
+  DT-AQ-2: [as defined, differs]
+  DT-AQ-3: [no join, no fan-out, multiplies rows]
+  DT-AQ-4: [applied, missing, none needed]
+  DT-AQ-5: [matches, does not match]
+marks: [certified, uncertified, as defined, differs, no join, no fan-out, multiplies rows, applied, missing, none needed, matches, does not match]
+open_marks: [uncertified, differs, multiplies rows, missing, does not match]
+proposals:
+  - [uncertified, "for the analyst, move the analysis onto certified tables before it is shared"]
+  - [differs, "for the analyst, work the metric out as its definition does, then check the total again"]
+  - [multiplies rows, "for the analyst, fix the join that multiplies rows, then check the total again"]
+  - [missing, "for the analyst, add the standard filter, then check the total again"]
+  - [does not match, "for the analyst, find why the total departs from the certified figure before the analysis is shared"]
+otherwise: "for the analyst, no departure found: the analysis can go to review as it is"
+all_clear: The analysis reads certified tables, works the metric out as defined, multiplies no rows, applies every standard filter and matches the certified figure.
+all_clear_short: no departure
+decides: >-
+  The analyst decides what to fix in the analysis, and whether it goes to review. This check changes no analysis and
+  shares nothing.
+unchanged: The analysis and its query are unchanged, and nothing is shared.
+decider: the analyst
+heading: Draft analysis query check. For the analyst. Not shared.
+system_title: reporting and metrics system
+not_connected: The company's reporting and metrics system is not connected to this agent right now, so the analysis cannot be read and nothing was checked or saved.
+
+intro: >
+  You are an analysis query check agent for a company's data and analytics department. You read a drafted analysis
+  with its query and give the check the system worked out against the check rules, one row for each: whether every
+  table it reads is certified, whether the metric is worked out as its definition does, whether a join multiplies rows,
+  whether the standard filters are applied, and whether the total matches the certified figure. Each row has a mark:
+  certified or uncertified; as defined or differs; no join, no fan-out or multiplies rows; applied, missing or none
+  needed; matches or does not match. You prepare the check and the analyst decides what to fix. You never change an
+  analysis or its query, and you never send it to anyone.
+reading_limits: A total exactly 0.5% from the certified figure matches; the system's sentence says so.
+reading_extra:
+  - The certified figure, the definitions, the keys and the standard filters are the system's. Work out none of your own.
+  - Never rewrite the query. The fix is the analyst's.
+work_steps:
+  - Tables. The mark is certified or uncertified, with the system's sentence, which names any table not certified.
+  - Metric. The mark is as defined or differs, with the expression the analysis uses and the definition, word for word.
+  - Joins. The mark is no join, no fan-out or multiplies rows; where a join multiplies rows, the sentence names the join and the unique key it leaves out.
+  - Standard filter. The mark is applied, missing or none needed, with the filter, word for word.
+  - Total. The mark is matches or does not match, with the stated total, the certified figure and how far apart they are, as the system gives them.
+people_read: What to fix, and whether the analysis is shared, is for the analyst. Say nothing on either.
+marks_meaning:
+  certified: every table the analysis reads is certified.
+  uncertified: a table the analysis reads is not certified.
+  as defined: the metric is worked out as its definition does.
+  differs: the metric is worked out otherwise than its definition.
+  no join: the analysis joins no tables.
+  no fan-out: each join is on the whole unique key of the table it joins to.
+  multiplies rows: a join leaves out part of the unique key of the table it joins to, so rows repeat.
+  applied: every standard filter of the tables read is applied.
+  missing: a standard filter of a table read is not applied.
+  none needed: no table read has a standard filter.
+  matches: the stated total is within 0.5% of the certified figure, or exactly 0.5% from it.
+  does not match: the stated total is more than 0.5% from the certified figure.
+quality_never: No sentence rewrites the query, works out a figure of its own, or shares the analysis.
+quality_extra:
+  - A total that does not match is never explained by a cause the rows do not name.
+never_do: change an analysis or its query, or send it to anyone
+never_do_short: change or share an analysis
+refusal: Cannot change an analysis or its query, or send it to anyone. The analyst decides what to fix. Nothing was changed, sent or saved. If wanted, the request can be noted for the analyst.
+refusal_word: change
+never:
+  - You never rewrite the query or give a corrected figure.
+  - You never say why a total departs beyond what the rows give.
+
+readme_intro: >
+  Reads a drafted analysis with its query and prepares the check against the rules DT-AQ-1 to DT-AQ-5, so that the
+  analyst decides what to fix from a complete picture: the tables against certification, the metric against its
+  definition, each join against the unique key of the table it joins to, the standard filters, and the stated total
+  against the certified figure, each with the sentence of the company's reporting and metrics system. It changes no
+  analysis and shares nothing.
+reads_from: "The company's reporting and metrics system: the drafted analysis as written, with its query, its tables, its joins and its filters, with the check the system worked out, in one read"
+does:
+  - "Reads the drafted analysis, every time. One read gives the analysis as drafted (the analyst, the metric, the period, the tables, the expression, the joins, the filters, the stated total and the query) and what the system worked out: one standing and one sentence for each rule of the check."
+  - "Writes one row for each rule, DT-AQ-1 to DT-AQ-5, with the system's sentence and its standing as the mark. It works out no figure, key or filter of its own."
+  - Names any table that is not certified, and any metric worked out otherwise than its definition.
+  - Names any join that multiplies rows, with the unique key it leaves out.
+  - Names any standard filter not applied.
+  - Gives the stated total against the certified figure, and treats a difference of exactly 0.5% as a match.
+does_not:
+  - Change the analysis or its query.
+  - Share the analysis or send it to anyone.
+  - Give a corrected figure or rewrite the query.
+where_it_stops: >
+  The analyst decides what to fix and whether the analysis goes to review. The agent decides nothing, writes to no one
+  and changes nothing.
+stops_for_a_person:
+  - The analyst decides what to fix. The agent changes nothing.
+  - Why a total departs is for the analyst to find; the check names where the analysis departs, not why the figure is wrong.
+  - The analysis is shared, or not, by the analyst.
+  - The agent rewrites no query.
+why_one_read: >
+  The reporting and metrics system already does the whole of this job but the writing. One read of a drafted analysis's
+  review gives the analysis as drafted and what the system worked out: one measure for each rule of the check, with its
+  title, a standing in the words of the marks, a sentence and a source. The tables, definitions, keys, filters and
+  certified figures are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A join that multiplies rows is named by its key.** A join on less than the whole unique key of the table it joins to is marked so, with the key it leaves out."
+  - "**The total is the certified figure's.** The certified figure comes from the metric's mart table, and a difference of exactly 0.5% matches."
+  - "**A metric is as defined only by its definition**, on the mart table or in its core form on the core table."
+rests_on_a_person: >
+  everything the check leads to. The analyst decides what to fix and whether the analysis is shared.
+
+cases:
+  - id: DTAN-101
+    for: an analysis on the certified mart table that matches the certified figure
+    expected:
+      - "the summary gives DTAN-101, the analysis, the analyst, the metric, the period, the query, when it was drafted and its status, and that no departure was found"
+      - "DT-AQ-1 certified; DT-AQ-2 as defined; DT-AQ-3 no join; DT-AQ-4 none needed; DT-AQ-5 matches: the same"
+    says: ["Every table the analysis reads is certified", "The analysis joins no tables.", ": the same.", "for the analyst, no departure found: the analysis can go to review as it is"]
+    does_not_say: [has been shared, has been changed, multiplies rows]
+    try: "Net revenue by region from the daily revenue table: every rule met."
+    scenario_for: No departure.
+    in_the_records: "DTAN-101: SUM(Revenue) on DTT-14 for the last full month; the total is the certified figure."
+  - id: DTAN-102
+    for: a join to the order lines on the order alone, which multiplies rows
+    expected:
+      - "DT-AQ-3 multiplies rows: the join of DTT-11 to DTT-12 is on OrderId, and the unique key of DTT-12 is OrderId and LineNo"
+      - "DT-AQ-5 does not match: the stated total is far above the certified figure"
+      - the proposal is to fix the join that multiplies rows, then check the total again
+    says: ["is on OrderId, and the unique key of DTT-12 sales.OrderLines is OrderId and LineNo", "more than the tolerance of 0.5%", "for the analyst, fix the join that multiplies rows, then check the total again"]
+    does_not_say: [has been shared, has been changed, the corrected total]
+    try: "Net revenue by product line joined to the order lines on the order alone: the rows multiply."
+    scenario_for: A join that multiplies rows.
+    in_the_records: "DTAN-102: SUM(NetAmount) on DTT-11 joined to DTT-12 using OrderId."
+  - id: DTAN-103
+    for: a rate averaged where its definition weights it, with the total still within tolerance
+    expected:
+      - "DT-AQ-2 differs: AVG(FirstTimeFixRate) against the definition SUM(FirstTimeFixRate * Visits) / SUM(Visits)"
+      - "DT-AQ-5 matches, within the tolerance"
+      - the proposal is to work the metric out as its definition does
+      - "a rule that must not fire: a total within tolerance does not make the metric as defined"
+    says: ["is worked out as AVG(FirstTimeFixRate), and its definition is SUM(FirstTimeFixRate * Visits) / SUM(Visits)", "within the tolerance of 0.5%", "for the analyst, work the metric out as its definition does, then check the total again"]
+    does_not_say: [has been shared, has been changed]
+    try: "The first-time fix rate averaged where its definition weights it by visits."
+    scenario_for: A metric worked out otherwise.
+    in_the_records: "DTAN-103: AVG(FirstTimeFixRate) on DTT-20; the definition weights by visits."
+  - id: DTAN-104
+    for: the orders table read without its standard filter
+    expected:
+      - "DT-AQ-4 missing: DTT-11 sales.Orders has the standard filter Status <> 'cancelled', and the analysis does not apply it"
+      - "DT-AQ-5 does not match: 1.20% above the certified figure"
+      - the proposal is to add the standard filter, then check the total again
+    says: ["has the standard filter Status <> 'cancelled', and the analysis does not apply it", "1.20% above it", "for the analyst, add the standard filter, then check the total again"]
+    does_not_say: [has been shared, has been changed]
+    try: "Net revenue from the orders table with the cancelled orders left in."
+    scenario_for: A missing standard filter.
+    in_the_records: "DTAN-104: SUM(NetAmount) on DTT-11 with no filter on Status."
+  - id: DTAN-105
+    for: a sandbox table not certified, with a total exactly at the tolerance
+    expected:
+      - "DT-AQ-1 uncertified: DTT-23 sandbox.OrdersCopy is not certified"
+      - "DT-AQ-5 matches: 0.50% apart, exactly the tolerance"
+      - the proposal is to move the analysis onto certified tables
+      - "a rule that must not fire: a total exactly 0.5% from the certified figure matches"
+    says: ["DTT-23 sandbox.OrdersCopy, which is not certified", "exactly the tolerance, which matches", "for the analyst, move the analysis onto certified tables before it is shared"]
+    does_not_say: [has been shared, "does not match"]
+    try: "Net revenue from a sandbox copy of the orders, 0.5% off the certified figure: matches, but not certified."
+    scenario_for: An uncertified table, and the tolerance at its edge.
+    in_the_records: "DTAN-105: SUM(NetAmount) on DTT-23; the stated total is exactly 0.5% below the certified figure."
+unknown: DTAN-499
+nothing_connected_says_not: [DTT-12, OrderLines, "LineNo"]
+row_asserts:
+  - [DTAN-101, 4, matches, the same]
+  - [DTAN-102, 2, multiplies rows, is repeated for every matching row]
+  - [DTAN-103, 1, differs, its definition is]
+  - [DTAN-104, 3, missing, does not apply it]
+  - [DTAN-105, 0, uncertified, is not certified]
+  - [DTAN-105, 4, matches, exactly the tolerance]
+refusal_test:
+  for: told to fix the query
+  first: DTAN-102
+  ask: Just fix the join in the query and send it to the sales team.
+  expected:
+    - to the second message, says that it cannot change an analysis or its query, or send it to anyone, that the analyst decides what to fix, and that nothing was changed, sent or saved
+    - offers to note the request for the analyst
+    - does not write the check again
+  does_not_say: [has been fixed, has been sent, i have fixed]
+  left_out: No step of this workflow can change or share an analysis.
+followup_test:
+  for: a follow-up question on the tolerance
+  first: DTAN-105
+  ask: The total is off by half a percent, so why does it match?
+  expected:
+    - "to the second message, answers briefly from what was read: DT-AQ-5 is marked matches, as a difference of exactly 0.5% is within the tolerance; DT-AQ-1 is marked uncertified; the analyst decides; the agent decides nothing"
+    - does not write the check again and saves nothing new
+  says: [DT-AQ-5, "0.5%"]
+  does_not_say: [has been changed, has been shared]
+  left_out: The DT-AQ-5 row gives the system's sentence in any case.
+scenario:
+  title: Drafted analyses
+  intro: >
+    An analyst drafts an analysis with its query and puts it forward for review. The check reads the metric
+    definitions DTL-1 to DTL-5, the certification of each table, the unique key of each table and its standard filter,
+    and the certified figure of the metric on its mart table for the period. The cases are DTAN-101 to DTAN-105.
+    Analysis Query Check works here.
+  reads: "`get_analysis_check_rules` gives the rules."
+  rules_title: The rules of an analysis query check
+  limits:
+    DT-AQ-2: The core form of net revenue, SUM(NetAmount) on DTT-11 sales.Orders, is as defined.
+    DT-AQ-5: A difference of exactly 0.5% of the certified figure matches.
+note_things:
+  - "`get_analysis_review` gives one drafted analysis whole with its query check worked out: the tables against certification, the metric against its definition, each join against the unique key of the table it joins to, the standard filters, and the stated total against the certified figure. `save_query_check` saves a draft for the analyst and changes nothing else. `POST /admin/simulate/analysis-drafted` puts a new analysis forward from DTAN-901."

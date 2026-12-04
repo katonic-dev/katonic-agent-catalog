@@ -17,6 +17,7 @@ index:
       agents:
         - business-data-question-answer
         - trusted-data-asset-finder
+        - analysis-query-check
     - area: Data quality and observability
       agents:
         - data-quality-incident-brief
