@@ -47,9 +47,10 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 24 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
 | 25 | [Student Finance Enquiry Reply](agents/student-finance-enquiry-reply/) | Drafts a reply to a student's finance question from the fee account, awards, payments and aid status, citing each record | Workflow, api |
 | 26 | [Research Proposal Costing Check](agents/research-proposal-costing/) | Lists each line of a grant proposal's budget as costed to the rules or not, with the difference | Workflow, api |
+| 27 | [Withdrawal Fee Liability Check](agents/withdrawal-fee-liability/) | Sets out the fee owed and any refund when a student withdraws, under the withdrawal fee rules | Workflow, api |
 | | **Student support** | | |
-| 27 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
-| 28 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
+| 28 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
+| 29 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
 
 ## How an agent reaches the university's systems
 
