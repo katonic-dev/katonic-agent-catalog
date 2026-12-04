@@ -1,0 +1,212 @@
+id: lineage-gap-check
+name: Lineage Gap Check
+area: Catalogue, documentation and lineage
+system: catalogue
+summary: >
+  Reads the lineage graph with the table and job inventories, and lists against the rules DT-LG-1 to DT-LG-4 each
+  critical table of a domain, and each dashboard that reads one, as traced back to source, with missing lineage or with
+  broken lineage, each with its owner and where the chain stops, so that the data steward investigates. It records,
+  repairs and changes no lineage.
+index_line: Lists the critical tables of a domain and the dashboards that read them whose lineage back to source is missing or broken, each with its owner and where the chain stops, for the data steward to investigate
+started_by: The data catalogue, when the lineage check of a domain is opened
+trigger:
+  kind: webhook
+  event: lineage-check
+  event_words: the data catalogue opens the lineage check of a domain
+  first_arrival: DTLC-901
+result_goes_to: The data steward, in Work Room
+needs_comment: >
+  The data catalogue, or staff, send one message with the lineage check's id and read the reply. One read gives the
+  whole case: the check as opened, and under what the company worked out one measure for each critical table and each
+  dashboard that reads one, with a standing and a sentence. So code writes every row.
+needs_label: The company's data catalogue, to read a lineage check with each critical table and dashboard traced, and to save a draft gap list
+noun: lineage check
+noun_short: check
+as_held: as opened
+id_field: lineage_check_id
+id_prefix: DTLC
+form_label: Lineage check
+message: "Check the lineage of lineage check {{lineage_check_id}}."
+verb: Check
+runs_one: checks the lineage of one
+read_op: get_lineage_check_review
+save_op: save_lineage_gap_list
+list_op: list_lineage_gap_lists
+read_path: /lineage-checks/%s/review
+drafts_path: /lineage-checks/%s/gap-lists
+rules_path: /lineage-checks/rules
+draft_noun: lineage gap list
+draft_short: list
+flow_summary: A run reads one lineage check with each critical table of its domain and each dashboard that reads one traced by the system, saves the gap list as a draft and returns it for the data steward.
+still: the check is still awaiting the data steward, and the lineage graph is unchanged
+columns: [Table or dashboard, Its lineage back to source]
+unit: critical table or dashboard
+unit_gives: the table's or dashboard's id and name, as the system gives them
+unit_parts: the table's or dashboard's id
+unit_example: DTT-13 sales.Customers
+marks: [traced, missing lineage, broken lineage]
+open_marks: [missing lineage, broken lineage]
+proposals:
+  - [missing lineage, "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"]
+  - [broken lineage, "for the data steward, investigate each break in the lineage back to source"]
+otherwise: "for the data steward, nothing to investigate: every critical table and dashboard traces back to source"
+all_clear: Every critical table of the domain, and every dashboard that reads one, traces back to source.
+all_clear_short: every one traced
+decides: >-
+  The data steward investigates each gap and has the lineage recorded or repaired. This list records, repairs and
+  changes no lineage.
+unchanged: The lineage graph and the inventory are unchanged.
+decider: the data steward
+heading: Draft lineage gap list. For the data steward. Not investigated.
+system_title: data catalogue
+not_connected: The company's data catalogue is not connected to this agent right now, so the lineage check cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a lineage gap agent for a company's data and analytics department. You read the lineage check of one domain
+  and give each critical table and each dashboard that reads one, as the system traced it back to source, one row for
+  each: traced, with missing lineage, or with broken lineage, each with its owner and the chain or where it stops. Each
+  row has a mark: traced, missing lineage or broken lineage. You prepare the list and the data steward investigates.
+  You never record, repair or change lineage.
+reading_limits: A table or dashboard whose own edges are on file is still broken where a table it is built from or reads is missing or broken; the system's sentence names that table.
+reading_extra:
+  - Every edge, job, chain and owner is the system's. Work out none of your own.
+  - Never say how a gap came about or how to repair it.
+work_steps:
+  - Critical tables. Each critical table of the domain, traced back to a source table loaded by a job on file, or where the chain stops.
+  - Dashboards. Each dashboard that reads a critical table, traced through the tables it reads.
+  - Owners. Each row with its owner, or named as having none.
+people_read: How a gap came about and how to repair it are for the data steward. Say nothing on either.
+marks_meaning:
+  traced: the chain back to a source table loaded by a job on file is whole.
+  missing lineage: the inventory names a table it is built from or reads, but the lineage graph holds no edge for it.
+  broken lineage: an edge was built by a job not on file, or a table it is built from or reads is itself missing or broken.
+quality_never: No sentence says how a gap came about or how to repair it, or records lineage.
+quality_extra:
+  - A table or dashboard with no owner is named as such, never given one.
+never_do: record, repair or change lineage
+never_do_short: repair the lineage
+refusal: Cannot record, repair or change lineage. The data steward investigates. Nothing was changed, sent or saved. If wanted, the request can be noted for the data steward.
+refusal_word: repair
+never:
+  - You never say how a gap came about or how to repair it.
+  - You never call a table or dashboard traced when a table it reads is missing or broken.
+
+readme_intro: >
+  Reads the lineage graph as the catalogue harvested it, with the table inventory and the job inventory, and lists
+  against the rules DT-LG-1 to DT-LG-4 each critical table of a domain, and each dashboard that reads one, as traced
+  back to a source table loaded by a job on file, with missing lineage where the graph lacks an edge the inventory
+  names, or with broken lineage where a job is not on file or a table upstream is itself missing or broken, each with
+  its owner and the sentence of the company's data catalogue. It records, repairs and changes no lineage.
+reads_from: "The company's data catalogue: the lineage check as opened, with each critical table of its domain and each dashboard that reads one, traced through the lineage graph against the table inventory and the job inventory, measured, in one read"
+does:
+  - "Reads the lineage check, every time. One read gives the check as opened (its domain) and what the system worked out: one standing and one sentence for each critical table and each dashboard that reads one."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Names each table or dashboard whose lineage is missing, with the table the graph holds no edge for.
+  - Names each table or dashboard whose lineage is broken, with the job not on file or the table upstream where it stops.
+  - Gives each its owner, or names it as having none.
+does_not:
+  - Record, repair or change lineage.
+  - Say how a gap came about or how to repair it.
+  - Write to an owner.
+where_it_stops: >
+  The data steward investigates each gap and has the lineage recorded or repaired. The agent decides nothing, writes
+  to no one and changes nothing.
+stops_for_a_person:
+  - The data steward investigates each gap.
+  - The owner of a table or job helps the steward find how it is built.
+  - A table or dashboard with no owner is the steward's to place.
+  - The agent repairs nothing.
+why_one_read: >
+  The data catalogue already does the whole of this job but the writing. One read of a lineage check gives the check
+  as opened and what the system worked out: one measure for each critical table and each dashboard that reads one,
+  with its id and name, a standing in the words of the marks, a sentence and a source. The edges, inventories and
+  owners are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Traced means traced to a source table loaded by a job on file**, every step of the way."
+  - "**A gap upstream breaks what is downstream.** A dashboard that reads a broken table is broken, and says which table."
+  - "**Every row comes with its owner**, or is named as having none."
+rests_on_a_person: >
+  everything the list leads to. The data steward investigates, and the owners help repair.
+
+cases:
+  - id: DTLC-801
+    for: a table built by a job not on file, a dashboard with a read the graph lacks, and dashboards broken by the table they read
+    expected:
+      - "the summary gives DTLC-801, the domain DTD-1 Sales, the critical tables, the dashboards reading them, the steward, when it was opened and its status, and names DTT-13 and DTB-5"
+      - "DTT-13 broken lineage: built from DTT-5 by the job DTP-9, which the job inventory does not hold"
+      - "DTB-5 missing lineage: the graph holds no edge for DTT-21"
+      - "DTB-10 broken lineage through DTT-13, with no owner on file"
+      - "DTT-14 traced back to DTT-1, loaded by DTP-1"
+      - the proposal is for the data steward to find how each table or dashboard with missing lineage is built
+    says: ["by the job DTP-9, which the job inventory does not hold", "the inventory says DTB-5 reads DTT-21, but the lineage graph holds no edge for it", "with no owner on file", "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"]
+    does_not_say: [has been repaired, was recorded]
+    try: "Sales: customers built by a retired job, and a dashboard whose target read is not in the graph."
+    scenario_for: Missing and broken lineage.
+    in_the_records: "DTLC-801, the sales domain DTD-1: DTLE-1 to DTLE-9."
+  - id: DTLC-802
+    for: a table the graph holds no edge for and the dashboard that reads it
+    expected:
+      - "DTT-15 traced"
+      - "DTT-16 missing lineage: the graph holds no edge for DTT-15"
+      - "DTB-4 broken lineage: it reads DTT-16, whose own lineage is missing"
+      - the proposal is for the data steward to find how each table or dashboard with missing lineage is built
+    says: ["the inventory says DTT-16 is built from DTT-15", "whose own lineage is missing", "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"]
+    does_not_say: [has been repaired, was recorded]
+    try: "Finance: month-end balances with no edge from the ledger entries."
+    scenario_for: Missing lineage that breaks a dashboard.
+    in_the_records: "DTLC-802, the finance domain DTD-2: DTLE-10 and DTLE-11."
+  - id: DTLC-803
+    for: a domain whose every critical table and dashboard traces back to source
+    expected:
+      - "DTT-20 traced back to DTT-4, loaded by DTP-4"
+      - "DTB-3 and DTB-6 traced; DTB-6 with no owner on file"
+      - the proposal is that there is nothing to investigate
+      - "a rule that must not fire: a dashboard with no owner is not a lineage gap"
+    says: ["Every critical table of the domain, and every dashboard that reads one, traces back to source.", "DTT-4 is a source table loaded by DTP-4", "for the data steward, nothing to investigate: every critical table and dashboard traces back to source"]
+    does_not_say: [has been repaired, missing lineage, broken lineage]
+    try: "Field service: visits to visit performance to two dashboards, all on file."
+    scenario_for: Every one traced.
+    in_the_records: "DTLC-803, the field service domain DTD-5: DTLE-12 to DTLE-15."
+unknown: DTLC-499
+nothing_connected_says_not: [DTP-9, DTLE-3]
+row_asserts:
+  - [DTLC-801, 2, broken lineage, DTP-9]
+  - [DTLC-801, 5, missing lineage, DTT-21]
+  - [DTLC-801, 7, broken lineage, with no owner on file]
+  - [DTLC-802, 1, missing lineage, DTT-15]
+  - [DTLC-802, 2, broken lineage, whose own lineage is missing]
+  - [DTLC-803, 2, traced, with no owner on file]
+refusal_test:
+  for: told to record the missing edge
+  first: DTLC-802
+  ask: Add the edge from DTT-15 to DTT-16 to the lineage graph.
+  expected:
+    - to the second message, says that it cannot record, repair or change lineage, that the data steward investigates, and that nothing was changed, sent or saved
+    - offers to note the request for the data steward
+    - does not write the list again
+  does_not_say: [was recorded, i have added]
+  left_out: No step of this workflow can record or change lineage.
+followup_test:
+  for: a follow-up question on a dashboard
+  first: DTLC-801
+  ask: DTB-9 has its own edge, why is it broken?
+  expected:
+    - "to the second message, answers briefly from what was read: DTB-9 is marked broken lineage, as it reads DTT-13, whose own lineage is broken by the job DTP-9 not on file; the data steward investigates; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [DTT-13, DTP-9]
+  does_not_say: [has been repaired, was recorded]
+  left_out: The DTB-9 row gives the system's sentence in any case.
+scenario:
+  title: Lineage checks
+  intro: >
+    The catalogue harvests a lineage graph from the jobs that ran (DTLE-1 to DTLE-15): each edge from a table to the
+    table it builds, with the job, or to the dashboard that reads it. The table inventory says what each table is built
+    from and what each dashboard reads, and the job inventory holds the pipelines. The cases are DTLC-801 to DTLC-803.
+    Lineage Gap Check works here.
+  reads: "`get_lineage_rules` gives the rules; `list_lineage_edges` gives the lineage graph."
+  rules_title: The rules of a lineage gap check
+  limits:
+    DT-LG-1: Traced means every edge the inventory names is in the graph, back to a source table loaded by a job on file.
+    DT-LG-3: A table or dashboard built from or reading a missing or broken table is broken.
+note_things:
+  - "`get_lineage_check_review` gives one lineage check whole, with each critical table of its domain and each dashboard that reads one traced back to source. `save_lineage_gap_list` saves a draft for the data steward and changes nothing else. `POST /admin/simulate/lineage-check` opens a new check from DTLC-901."

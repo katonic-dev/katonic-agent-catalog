@@ -1,0 +1,46 @@
+id: lineage-gap-check
+name: Lineage Gap Check
+pack: data-analytics
+area: Catalogue, documentation and lineage
+summary: >
+  Reads the lineage graph with the table and job inventories, and lists
+  against the rules DT-LG-1 to DT-LG-4 each critical table of a domain, and
+  each dashboard that reads one, as traced back to source, with missing
+  lineage or with broken lineage, each with its owner and where the chain
+  stops, so that the data steward investigates. It records, repairs and
+  changes no lineage.
+
+type: workflow
+form: event-triggered
+started_by: The data catalogue, when the lineage check of a domain is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The data catalogue, or staff, send one message with the lineage check's id and read the reply. One read gives the
+# whole case: the check as opened, and under what the company worked out one measure for each critical table and each
+# dashboard that reads one, with a standing and a sentence. So code writes every row.
+needs:
+  - id: catalogue-system
+    kind: api
+    required: true
+    label: The company's data catalogue, to read a lineage check with each critical table and dashboard traced, and to save a draft gap list
+    operations:
+      - get_lineage_check_review
+      - save_lineage_gap_list
+
+demo_company_data_analytics_systems: [catalogue]
+
+stops_for_a_person:
+  - The data steward investigates each gap.
+  - The owner of a table or job helps the steward find how it is built.
+  - A table or dashboard with no owner is the steward's to place.
+  - The agent repairs nothing.
+
+# Saving a lineage gap list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_lineage_gap_list, waits_for_approval: false}
