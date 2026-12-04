@@ -1,0 +1,46 @@
+id: noisy-detection-rule-report
+name: Noisy Detection Rule Report
+pack: security
+area: Detection and threat intelligence
+summary: >
+  Reads one monthly detection review, a group of detection rules with the
+  alerts each closed in the month, with every rule measured against the
+  noise rules SE-NR-1 to SE-NR-4: the closed alerts, the false positives and
+  their share. It drafts a report of the rules that are noisy or for review,
+  noisiest first, each with its most common false positive and a proposed
+  tuning, so that the detection engineer decides which to tune. It tunes no
+  rule, switches none off and closes no alert.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when the monthly detection review of a group of rules is ready
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Security monitoring, or staff, send one message with the detection review's id and read the reply. One read gives
+# the whole case: the review as held, and under what the company worked out one measure for each rule with a standing
+# and a sentence. So code writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read a detection review with every rule measured, and to save a draft noise report
+    operations:
+      - get_detection_review_noise
+      - save_noise_report
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - The detection engineer tunes, switches off or keeps each rule. The agent changes no rule.
+  - Where a rule has too few alerts, the detection engineer decides whether to wait for another month.
+  - The agent weighs nothing a rule might miss.
+
+# Saving a noise report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_noise_report, waits_for_approval: false}
