@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from . import seed_integrity_annulus, seed_integrity_backlog, seed_integrity_failures, seed_integrity_pipelines
 from .seed_common import d_ago, d_ahead
 
 PROGRAMME_RULES = [
@@ -62,6 +63,10 @@ def assets(today: date) -> dict:
          "programme": [task("IT-01", "wellhead valve leak-off test", 6), task("IT-02", "annulus pressure survey", 3), visual],
          "records": [rec("INS-5171", "IT-01", d_ago(today, 40), "pass"), rec("INS-5172", "IT-02", d_ago(today, 25), "pass"),
                      rec("INS-5173", "IT-03", d_ago(today, 150), "pass")], "deferrals": []},
+        {"id": "AST-2209", "name": "well TA-09", "kind": "production well", "installation": "Tolland Alpha",
+         "programme": [task("IT-01", "wellhead valve leak-off test", 6), task("IT-02", "annulus pressure survey", 3), visual],
+         "records": [rec("INS-5181", "IT-01", d_ago(today, 35), "pass"), rec("INS-5182", "IT-02", d_ago(today, 35), "pass"),
+                     rec("INS-5183", "IT-03", d_ago(today, 35), "pass")], "deferrals": []},
         {"id": "AST-2203", "name": "production header pipe rack PR-2", "kind": "structure", "installation": "Tolland Alpha",
          "programme": [visual], "records": [rec("INS-5121", "IT-03", d_ago(today, 60), "pass")], "deferrals": []},
         {"id": "AST-2204", "name": "pressure safety valve PSV-114", "kind": "pressure safety valve", "installation": "Tolland Alpha",
@@ -128,6 +133,10 @@ def build_integrity(today: date) -> dict:
         "in_programme_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in PROGRAMME_RULES},
         "in_shutdowns": shutdowns(today),
         "in_scope_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in SCOPE_RULES},
+        **seed_integrity_backlog.build(today),
+        **seed_integrity_annulus.build(today),
+        **seed_integrity_pipelines.build(today),
+        **seed_integrity_failures.build(today),
     }
 
 

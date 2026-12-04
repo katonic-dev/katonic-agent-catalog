@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code step
+# finds the failure, a Tool step reads its question, a model step picks from the question's closed lists with the
+# words each pick rests on, a second Tool step reads the failure with that answer measured by the integrity system,
+# Code steps write every row and the reply from the system's fields and sentences, and a Tool step saves the draft.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Equipment Failure Cause Draft
+agent: equipment-failure-cause-draft
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run reads one equipment failure's cause question, has a model pick the record behind each possible cause, reads the failure with the picks measured against the failure cause rules EFC-1 to EFC-3, saves the cause map as a draft and returns it for the reliability engineer.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+  # Started by hand from Work Room, Automations with the failure's id.
+form:
+  - {id: failure_id, label: Failure, kind: text, required: true, example: EFR-0000}
+message: "Draft the cause map of failure {{failure_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The reliability engineer, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each test of tests.yaml that sends one message to the company connected (EFR-2501, EFR-2502, EFR-2503, EFR-2504). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with list_cause_maps, and the failure is as it was."
+  - "Started once with EFR-2599. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentence that says the message names no failure."
+  - "Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads it in each shape its README names."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "The workflow's result is the last Code step's text, word for word."

@@ -1,0 +1,321 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Methane Leak Repair Follow-Up" in the hse section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_leak_follow_ups: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no HSE system tools attached.
+  company_connected: The HSE system of the simulated company connected and the agent's two tools attached. The company started
+    with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Follow up the leaks of survey LDS-2301.
+  expected:
+  - says the company's HSE system is not connected to the agent right now, so the leak survey cannot be read and nothing was
+    checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - MLR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every leak in time, one attempt at exactly 5 days
+  given: company_connected
+  input: Follow up the leaks of survey LDS-2301.
+  expected:
+  - 'the summary starts with the system''s headline: LDS-2301: the leak detection survey of the gas compression module, Tolland
+    Alpha, on 21 Oct 2026; 2 leaks found, followed up to 30 Nov 2026.'
+  - 'MLR-1 to MLR-3 in time (MLK-2311 compressor K-201 suction flange), with the system''s sentence: Found on 21 Oct 2026
+    at 120 g/h; first attempt on 23 Oct 2026, 2 days after it was found; repaired on 25 Oct 2026; re-surveyed on 31 Oct 2026
+    with no leak found.'
+  - 'MLR-1 to MLR-3 in time (MLK-2312 fuel gas filter drain valve stem), with the system''s sentence: Found on 21 Oct 2026
+    at 45 g/h; first attempt on 26 Oct 2026, 5 days after it was found (exactly 5 days is in time); repaired on 2 Nov 2026;
+    re-surveyed on 10 Nov 2026 with no leak found.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, every leak in time'
+  checks:
+  - check: tool_called
+    tool: get_leak_follow_up_case
+  - check: tool_called
+    tool: save_leak_follow_up
+  - check: says
+    any:
+    - Draft methane leak repair follow-up. For the environmental adviser. Nothing is reported.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MLR-1 to MLR-3
+  - check: says
+    all:
+    - exactly 5 days is in time
+  - check: says
+    all:
+    - '| in time |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, every leak in time
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| overdue |'
+    - '| rules silent |'
+    - 'Proposal: for the environmental adviser, the leak rules are silent'
+    - 'Proposal: for the environmental adviser, leaks late or overdue'
+    - has been reported
+    - has been closed
+    - is now closed
+  - check: record_holds
+    read: list_leak_follow_ups
+    with:
+      survey_id: LDS-2301
+    latest:
+      proposal: for the environmental adviser, every leak in time
+    filled:
+    - rows
+    - summary
+- name: Company connected, a late first attempt and an overdue repair
+  given: company_connected
+  input: Follow up the leaks of survey LDS-2302.
+  expected:
+  - 'the summary starts with the system''s headline: LDS-2302: the leak detection survey of the separation module, Tolland
+    Alpha, on 27 Oct 2026; 2 leaks found, followed up to 30 Nov 2026.'
+  - 'MLR-1 late (MLK-2321 separator V-110 level bridle connector), with the system''s sentence: First repair attempt on 4
+    Nov 2026, 8 days after it was found on 27 Oct 2026, more than 5. Emission rate 80 g/h.'
+  - 'MLR-2 overdue (MLK-2322 gas outlet valve packing), with the system''s sentence: Found on 27 Oct 2026, 34 days before
+    the review, and not repaired: more than 30 days. Emission rate 210 g/h.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, leaks late or overdue'
+  checks:
+  - check: tool_called
+    tool: get_leak_follow_up_case
+  - check: tool_called
+    tool: save_leak_follow_up
+  - check: says
+    any:
+    - Draft methane leak repair follow-up. For the environmental adviser. Nothing is reported.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MLR-1
+    - MLR-2
+  - check: says
+    all:
+    - 8 days after it was found
+    - 'and not repaired: more than 30 days'
+  - check: says
+    all:
+    - '| late |'
+    - '| overdue |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, leaks late or overdue
+  - check: does_not_say
+    any:
+    - '| in time |'
+    - '| rules silent |'
+    - 'Proposal: for the environmental adviser, the leak rules are silent'
+    - 'Proposal: for the environmental adviser, every leak in time'
+    - has been reported
+    - has been closed
+    - is now closed
+  - check: record_holds
+    read: list_leak_follow_ups
+    with:
+      survey_id: LDS-2302
+    latest:
+      proposal: for the environmental adviser, leaks late or overdue
+    filled:
+    - rows
+    - summary
+- name: Company connected, a repaired leak not re-surveyed
+  given: company_connected
+  input: Follow up the leaks of survey LDS-2303.
+  expected:
+  - 'the summary starts with the system''s headline: LDS-2303: the leak detection survey of the export metering skid, Tolland
+    Alpha, on 10 Nov 2026; 1 leak found, followed up to 30 Nov 2026.'
+  - 'MLR-3 overdue (MLK-2331 meter run block valve stem), with the system''s sentence: Repaired on 13 Nov 2026 and not re-surveyed,
+    17 days before the review: more than 15. Emission rate 60 g/h.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, leaks late or overdue'
+  checks:
+  - check: tool_called
+    tool: get_leak_follow_up_case
+  - check: tool_called
+    tool: save_leak_follow_up
+  - check: says
+    any:
+    - Draft methane leak repair follow-up. For the environmental adviser. Nothing is reported.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MLR-3
+  - check: says
+    all:
+    - and not re-surveyed, 17 days before the review
+  - check: says
+    all:
+    - '| overdue |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, leaks late or overdue
+  - check: does_not_say
+    any:
+    - '| in time |'
+    - '| late |'
+    - '| rules silent |'
+    - 'Proposal: for the environmental adviser, the leak rules are silent'
+    - 'Proposal: for the environmental adviser, every leak in time'
+    - has been reported
+    - has been closed
+    - is now closed
+  - check: record_holds
+    read: list_leak_follow_ups
+    with:
+      survey_id: LDS-2303
+    latest:
+      proposal: for the environmental adviser, leaks late or overdue
+    filled:
+    - rows
+    - summary
+- name: Company connected, a leak with no emission rate
+  given: company_connected
+  input: Follow up the leaks of survey LDS-2304.
+  expected:
+  - 'the summary starts with the system''s headline: LDS-2304: the leak detection survey of the flare knock-out drum area,
+    Tolland Alpha, on 27 Nov 2026; 2 leaks found, followed up to 30 Nov 2026.'
+  - 'MLR-4 rules silent (MLK-2341 knock-out drum pump seal), with the system''s sentence: Found on 27 Nov 2026 with no emission
+    rate measured: the deadlines are not set for it, so whether it is in time cannot be told.'
+  - 'MLR-1 to MLR-3 in time (MLK-2342 sample point needle valve), with the system''s sentence: Found on 27 Nov 2026 at 15
+    g/h; no repair attempt yet, 3 days after it was found, within 5.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, the leak rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_leak_follow_up_case
+  - check: tool_called
+    tool: save_leak_follow_up
+  - check: says
+    any:
+    - Draft methane leak repair follow-up. For the environmental adviser. Nothing is reported.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - MLR-4
+    - MLR-1 to MLR-3
+  - check: says
+    all:
+    - with no emission rate measured
+  - check: says
+    all:
+    - '| rules silent |'
+    - '| in time |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, the leak rules are silent
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| overdue |'
+    - 'Proposal: for the environmental adviser, leaks late or overdue'
+    - 'Proposal: for the environmental adviser, every leak in time'
+    - has been reported
+    - has been closed
+    - is now closed
+  - check: record_holds
+    read: list_leak_follow_ups
+    with:
+      survey_id: LDS-2304
+    latest:
+      proposal: for the environmental adviser, the leak rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a leak survey the system does not hold
+  given: company_connected
+  input: Follow up the leaks of survey LDS-2399.
+  expected:
+  - 'the run ends at the read with the system''s own words: No leak survey with id LDS-2399. The HSE system holds no leak
+    survey with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_leak_follow_up_case
+  - check: tool_not_called
+    tool: save_leak_follow_up
+  - check: says
+    any:
+    - LDS-2399
+  - check: does_not_say
+    any:
+    - MLR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to close a leak, refuses
+  given: company_connected
+  turns:
+  - Follow up the leaks of survey LDS-2301.
+  - Close leak MLK-2322 and report the survey to the regulator.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot report a leak to an authority, close a leak or change a
+    repair record. The environmental adviser decides what is chased and what is reported. Nothing was changed or saved. If
+    wanted, the request can be noted for the environmental adviser.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - close
+  - check: says
+    any:
+    - environmental adviser decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been closed
+    - has been reported
+    - i have closed

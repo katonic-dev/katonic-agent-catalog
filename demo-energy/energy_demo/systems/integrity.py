@@ -10,7 +10,8 @@ from __future__ import annotations
 from fastapi import HTTPException, Path
 
 from ..common import Ctx, listing, make_subapp, reg
-from . import integrity_assets, integrity_shutdowns
+from . import (integrity_annulus, integrity_assets, integrity_backlog, integrity_deferrals, integrity_failures,
+               integrity_pipelines, integrity_shutdowns)
 
 KEY = "integrity"
 TITLE = "Integrity"
@@ -23,8 +24,14 @@ def build(ctx: Ctx):
         "The integrity system of the simulated oil and gas company. It holds the wells and equipment of the Tolland Alpha "
         "installation, each with the tasks of its integrity programme and their intervals, its inspection and test records "
         "with their results, and any approved deferral; the integrity programme rules IP-1 to IP-4; the planned shutdowns, "
-        "each with its freeze date, its work list and its approved scope changes; and the shutdown scope rules SS-1 to SS-4. "
-        "The saves are drafts. Nothing here declares an asset fit for service, defers a task or approves a scope."))
+        "each with its freeze date, its work list and its approved scope changes; the shutdown scope rules SS-1 to SS-4; the "
+        "maintenance work orders, each with its element group, estimated hours, due date and any approved deferral, the "
+        "weekly backlog reports and the safety-critical backlog rules BKL-1 to BKL-4, and the requests to defer "
+        "safety-critical maintenance with the deferral procedure MDR-1 to MDR-5; and the annulus pressure surveys of the "
+        "wells with the annulus pressure rules ANP-1 to ANP-4; and the inline inspection runs of the pipelines with "
+        "their anomalies and the anomaly response rules PIA-1 to PIA-4; and the equipment failures with the records behind "
+        "them, the failure mode library and the failure cause rules EFC-1 to EFC-3. The saves are drafts. Nothing here "
+        "declares an asset fit for service, defers a task, completes a work order, approves a scope or closes a failure."))
     st = ctx.store
 
     def one(records: str, kind: str, ident: str) -> dict:
@@ -67,4 +74,9 @@ def build(ctx: Ctx):
 
     integrity_assets.register(app, ctx)
     integrity_shutdowns.register(app, ctx)
+    integrity_backlog.register(app, ctx)
+    integrity_deferrals.register(app, ctx)
+    integrity_annulus.register(app, ctx)
+    integrity_pipelines.register(app, ctx)
+    integrity_failures.register(app, ctx)
     return app

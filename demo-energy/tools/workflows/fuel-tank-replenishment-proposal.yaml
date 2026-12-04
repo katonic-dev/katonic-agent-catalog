@@ -1,0 +1,47 @@
+# The steps of the Fuel Tank Replenishment Proposal workflow, for tools/make_workflow_files.py, which writes from them and from
+# energy/agents/fuel-tank-replenishment-proposal/workflow/step.py the Code step files. The README of that workflow/ folder gives the same steps
+# as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Fuel Tank Replenishment Proposal
+connection: retail
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_position
+    kind: code
+    title: Find the position
+    file: code-step-1-find-the-position.py.txt
+    does: the one stock position the message names
+    runs: [find_position]
+    tail: |
+      # The message reaches the step as $trigger.message, with the form's field after it.
+      message = r'''$trigger.message'''
+      print(find_position(message), end="")
+  - id: n_get_replenishment_proposal_case
+    kind: tool
+    title: Read the position
+    args: {position_id: $n_find_the_position.result}
+  - id: n_build_the_replenishment_proposal
+    kind: code
+    title: Build the replenishment proposal
+    file: code-step-2-build-the-replenishment-proposal.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_replenishment_proposal_case}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_position.result"))), end="")
+  - id: n_save_replenishment_proposal
+    kind: tool
+    title: Save the draft
+    args: {position_id: $n_build_the_replenishment_proposal.json.position_id, rows: $n_build_the_replenishment_proposal.json.rows,
+           proposal: $n_build_the_replenishment_proposal.json.proposal, summary: $n_build_the_replenishment_proposal.json.summary,
+           drafted_by: $n_build_the_replenishment_proposal.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_replenishment_proposal_case}}
+      saved = {{n_save_replenishment_proposal}}
+      print(render_reply(case, saved), end="")

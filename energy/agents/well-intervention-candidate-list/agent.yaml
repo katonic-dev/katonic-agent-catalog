@@ -1,0 +1,43 @@
+id: well-intervention-candidate-list
+name: Well Intervention Candidate List
+pack: energy
+area: Production and wells
+summary: >
+  For one monthly screen of the Tolland Deep field, sets out each well against the intervention candidate rules WIR-1
+  to WIR-4 as the hydrocarbons system measured them: decline against expected decline, recent interventions with their
+  cost, and the test that confirms the rate. It lists the candidate wells for the production engineer and proposes
+  none.
+
+type: workflow
+form: by hand
+started_by: The production engineer, once a month
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the production engineer, send one message with the intervention screen's id and read the reply. One read gives the
+# whole case: the intervention screen as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hydrocarbons-system
+    kind: api
+    required: true
+    label: The company's hydrocarbons system, to read an intervention screen with every rule measured, and to save a draft candidate list
+    operations:
+      - get_candidate_list_case
+      - save_candidate_list
+
+demo_energy_systems: [hydrocarbons]
+
+stops_for_a_person:
+  - The production engineer chooses which wells to propose. The agent proposes, ranks and approves nothing.
+  - A candidate well, and a well over the decline line that needs a test first, is named for the production engineer.
+  - Where a well has no rate history, the agent says so and the production engineer decides.
+
+# Saving is a draft kept with its author, a time and a version number. No intervention was proposed or approved and nothing was spent.
+changes:
+  - {tool: save_candidate_list, waits_for_approval: false}

@@ -1,0 +1,43 @@
+id: production-deferment-report
+name: Production Deferment Report
+pack: energy
+area: Production and wells
+summary: >
+  For one closed month of the Tolland Deep field, prepares the production deferment report from the deferment rules
+  PDR-1 to PDR-4 as the hydrocarbons system measured them: the losses by cause code, planned against unplanned, with
+  each loss record named, the losses against the planned production less the actual, and the facility uptime. The
+  production manager accepts the figures; the agent accepts nothing.
+
+type: workflow
+form: by hand
+started_by: The production engineer, once a month after the month is closed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the production manager, send one message with the month, as YYYY-MM and read the reply. One read gives the
+# whole case: the month as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hydrocarbons-system
+    kind: api
+    required: true
+    label: The company's hydrocarbons system, to read a month with every rule measured, and to save a draft deferment report
+    operations:
+      - get_deferment_report_case
+      - save_deferment_report
+
+demo_energy_systems: [hydrocarbons]
+
+stops_for_a_person:
+  - The production manager decides whether the figures are accepted. The agent accepts and changes nothing.
+  - A deferment the loss records do not explain within 2% is named for the production manager.
+  - Where a loss record has no cause code the library holds, the agent says so and the production manager decides.
+
+# Saving is a draft kept with its author, a time and a version number. No figure was accepted and no loss record was changed.
+changes:
+  - {tool: save_deferment_report, waits_for_approval: false}

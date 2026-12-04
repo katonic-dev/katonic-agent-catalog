@@ -1,0 +1,43 @@
+id: installation-shift-handover
+name: Installation Shift Handover
+pack: energy
+area: Operations
+summary: >
+  For the log of one shift on the Tolland Alpha installation, drafts the handover note from the shift handover rules
+  SHR-1 to SHR-5 as the operations system measured them: the permits live at the end of the shift, the overrides in
+  force, the standing alarms, the production against its target and the events recorded. It lists what the incoming
+  supervisor must act on and closes nothing.
+
+type: workflow
+form: by hand
+started_by: The outgoing supervisor, at the end of each shift
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the incoming supervisor, send one message with the shift log's id and read the reply. One read gives the
+# whole case: the shift log as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The company's operations system, to read a shift log with every rule measured, and to save a draft shift handover
+    operations:
+      - get_shift_handover_case
+      - save_shift_handover
+
+demo_energy_systems: [operations]
+
+stops_for_a_person:
+  - The incoming supervisor decides what is done about each item. The agent closes, removes and acknowledges nothing.
+  - A permit past its end time, an override expiring or overdue, an alarm not acknowledged, production below target and an event with no incident report are named for the incoming supervisor.
+  - Where no production target is recorded for the shift, the agent says so and the incoming supervisor decides.
+
+# Saving is a draft kept with its author, a time and a version number. Nothing was closed, removed or acknowledged: no permit, override or alarm was changed.
+changes:
+  - {tool: save_shift_handover, waits_for_approval: false}

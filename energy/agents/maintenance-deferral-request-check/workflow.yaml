@@ -1,0 +1,29 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
+# finds the deferral request, a Tool step reads it with every rule measured, Code steps write every row from the integrity
+# system's fields and sentences and the reply, and a Tool step saves the draft. The system gives every standing and
+# sentence, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Maintenance Deferral Request Check
+agent: maintenance-deferral-request-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one deferral request against the deferral procedure MDR-1 to MDR-5, saves the check as a draft and returns it for the technical authority.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+  # Started by hand from Work Room, Automations with the request's id.
+form:
+  - {id: request_id, label: Deferral request, kind: text, required: true, example: SDR-0000}
+message: "Check deferral request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The technical authority, in Work Room
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that sends one message to the company connected (SDR-1801, SDR-1802, SDR-1803, SDR-1804, SDR-1805). A test passes at five passes in a row.
+  - After each of those runs the company holds the draft the result says was saved, read with list_deferral_checks, and the deferral request is as it was.
+  - Started once with SDR-1899. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentence that says the message names no deferral request.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads it in each shape its README names.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.

@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 from datetime import date
 
+from . import seed_operations_overrides, seed_operations_shifts
 from .seed_common import at, d_ago, d_ahead
 
 INSTALLATION = "Tolland Alpha"
@@ -167,10 +168,12 @@ def changes(today: date) -> dict:
 def build_operations(today: date) -> dict:
     return {
         "op_people": people(today),
-        "op_permits": permits(today),
+        "op_permits": {**permits(today), **seed_operations_shifts.live_permits(today)},
         "op_control_of_work_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in CONTROL_OF_WORK_RULES},
         "op_changes": changes(today),
         "op_change_procedure": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in CHANGE_PROCEDURE},
+        **seed_operations_overrides.build(today),
+        **seed_operations_shifts.build(today),
     }
 
 

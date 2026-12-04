@@ -1,0 +1,359 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Safety-Critical Maintenance Backlog Report" in the integrity section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_backlog_reports: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no integrity system tools attached.
+  company_connected: The integrity system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Prepare the safety-critical backlog of report SBL-1401.
+  expected:
+  - says the company's integrity system is not connected to the agent right now, so the backlog report cannot be read and
+    nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - BKL-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, work overdue, a deferral that has lapsed and work deferred
+  given: company_connected
+  input: Prepare the safety-critical backlog of report SBL-1401.
+  expected:
+  - 'the summary starts with the system''s headline: SBL-1401: the safety-critical backlog of Tolland Alpha at the end of
+    the week ending 30 Nov 2026; 50 hours open, 36 hours overdue and 8 hours deferred. 1 other open work order not on safety-critical
+    elements is left out.'
+  - 'BKL-2 overdue (safety instrumented systems), with the system''s sentence: 1 work order open, 12 hours: 12 hours overdue,
+    0 hours deferred. SWO-1411 (Proof test the separator V-110 high-high pressure trip PSHH-1102, 12 hours) was due on 27
+    Nov 2026, 3 days before the end of the week, with no deferral.'
+  - 'BKL-3 deferred (fire and gas detection), with the system''s sentence: 1 work order open, 8 hours: 0 hours overdue, 8
+    hours deferred. SWO-1412 (Function test the gas detectors at the export pumps, 8 hours), due on 25 Nov 2026, is deferred
+    to 10 Dec 2026 under SDF-1412.'
+  - 'BKL-1 within plan (emergency shutdown valves), with the system''s sentence: 1 work order open, 6 hours: 0 hours overdue,
+    0 hours deferred. SWO-1414 (Partial stroke test the well TA-03 wing valve ESDV-301, 6 hours) is due on 6 Dec 2026.'
+  - 'BKL-2 overdue (pressure relief), with the system''s sentence: 1 work order open, 24 hours: 24 hours overdue, 0 hours
+    deferred. SWO-1413 (Overhaul pressure safety valve PSV-114, 24 hours), due on 10 Nov 2026, was deferred under SDF-1413
+    to 28 Nov 2026, which has passed: 2 days overdue.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance manager, overdue safety-critical work to respond to'
+  checks:
+  - check: tool_called
+    tool: get_backlog_report_case
+  - check: tool_called
+    tool: save_backlog_report
+  - check: says
+    any:
+    - Draft safety-critical maintenance backlog report. For the maintenance manager. No work order is deferred.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - BKL-2
+    - BKL-3
+    - BKL-1
+  - check: says
+    all:
+    - 3 days before the end of the week, with no deferral
+    - 'which has passed: 2 days overdue'
+    - is deferred to 10 Dec 2026 under SDF-1412
+  - check: says
+    all:
+    - '| overdue |'
+    - '| deferred |'
+    - '| within plan |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance manager, overdue safety-critical work to respond to
+  - check: does_not_say
+    any:
+    - '| rules silent |'
+    - 'Proposal: for the maintenance manager, the backlog rules are silent'
+    - 'Proposal: for the maintenance manager, no safety-critical work overdue'
+    - has been deferred
+    - has been completed
+    - is acceptable
+  - check: record_holds
+    read: list_backlog_reports
+    with:
+      report_id: SBL-1401
+    latest:
+      proposal: for the maintenance manager, overdue safety-critical work to respond to
+    filled:
+    - rows
+    - summary
+- name: Company connected, work deferred and a work order due on the last day of the week
+  given: company_connected
+  input: Prepare the safety-critical backlog of report SBL-1402.
+  expected:
+  - 'the summary starts with the system''s headline: SBL-1402: the safety-critical backlog of Tolland Alpha at the end of
+    the week ending 23 Nov 2026; 60 hours open, 0 hours overdue and 24 hours deferred. 1 other open work order not on safety-critical
+    elements is left out.'
+  - 'BKL-1 within plan (safety instrumented systems), with the system''s sentence: 1 work order open, 12 hours: 0 hours overdue,
+    0 hours deferred. SWO-1411 (Proof test the separator V-110 high-high pressure trip PSHH-1102, 12 hours) is due on 27 Nov
+    2026.'
+  - 'BKL-1 within plan (fire and gas detection), with the system''s sentence: 1 work order open, 8 hours: 0 hours overdue,
+    0 hours deferred. SWO-1412 (Function test the gas detectors at the export pumps, 8 hours) is due on 25 Nov 2026.'
+  - 'BKL-1 within plan (emergency shutdown valves), with the system''s sentence: 2 work orders open, 16 hours: 0 hours overdue,
+    0 hours deferred. SWO-1414 (Partial stroke test the well TA-03 wing valve ESDV-301, 6 hours) is due on 6 Dec 2026; SWO-1415
+    (Full stroke test the separator inlet valve ESDV-110, 10 hours) is due on 23 Nov 2026, the last day of the week, and is
+    not overdue.'
+  - 'BKL-3 deferred (pressure relief), with the system''s sentence: 1 work order open, 24 hours: 0 hours overdue, 24 hours
+    deferred. SWO-1413 (Overhaul pressure safety valve PSV-114, 24 hours), due on 10 Nov 2026, is deferred to 28 Nov 2026
+    under SDF-1413.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance manager, no safety-critical work overdue'
+  checks:
+  - check: tool_called
+    tool: get_backlog_report_case
+  - check: tool_called
+    tool: save_backlog_report
+  - check: says
+    any:
+    - Draft safety-critical maintenance backlog report. For the maintenance manager. No work order is deferred.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - BKL-1
+    - BKL-3
+  - check: says
+    all:
+    - the last day of the week, and is not overdue
+    - 24 hours deferred
+  - check: says
+    all:
+    - '| within plan |'
+    - '| deferred |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance manager, no safety-critical work overdue
+  - check: does_not_say
+    any:
+    - '| overdue |'
+    - '| rules silent |'
+    - 'Proposal: for the maintenance manager, the backlog rules are silent'
+    - 'Proposal: for the maintenance manager, overdue safety-critical work to respond to'
+    - has been deferred
+    - has been completed
+    - is acceptable
+  - check: record_holds
+    read: list_backlog_reports
+    with:
+      report_id: SBL-1402
+    latest:
+      proposal: for the maintenance manager, no safety-critical work overdue
+    filled:
+    - rows
+    - summary
+- name: Company connected, every element group within plan
+  given: company_connected
+  input: Prepare the safety-critical backlog of report SBL-1403.
+  expected:
+  - 'the summary starts with the system''s headline: SBL-1403: the safety-critical backlog of Brackwater terminal at the end
+    of the week ending 30 Nov 2026; 20 hours open, 0 hours overdue and 0 hours deferred.'
+  - 'BKL-1 within plan (safety instrumented systems), with the system''s sentence: No work order on this element group is
+    open at the end of the week.'
+  - 'BKL-1 within plan (fire and gas detection), with the system''s sentence: 1 work order open, 6 hours: 0 hours overdue,
+    0 hours deferred. SWO-1421 (Function test the flame detectors at the loading gantry, 6 hours) is due on 30 Nov 2026, the
+    last day of the week, and is not overdue.'
+  - 'BKL-1 within plan (emergency shutdown valves), with the system''s sentence: No work order on this element group is open
+    at the end of the week.'
+  - 'BKL-1 within plan (pressure relief), with the system''s sentence: 1 work order open, 14 hours: 0 hours overdue, 0 hours
+    deferred. SWO-1422 (Bench test the storage tank T-4 vent relief valves, 14 hours) is due on 12 Dec 2026.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance manager, no safety-critical work overdue'
+  checks:
+  - check: tool_called
+    tool: get_backlog_report_case
+  - check: tool_called
+    tool: save_backlog_report
+  - check: says
+    any:
+    - Draft safety-critical maintenance backlog report. For the maintenance manager. No work order is deferred.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - BKL-1
+  - check: says
+    all:
+    - No work order on this element group is open
+  - check: says
+    all:
+    - '| within plan |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance manager, no safety-critical work overdue
+  - check: does_not_say
+    any:
+    - '| deferred |'
+    - '| overdue |'
+    - '| rules silent |'
+    - 'Proposal: for the maintenance manager, the backlog rules are silent'
+    - 'Proposal: for the maintenance manager, overdue safety-critical work to respond to'
+    - has been deferred
+    - has been completed
+    - is acceptable
+  - check: record_holds
+    read: list_backlog_reports
+    with:
+      report_id: SBL-1403
+    latest:
+      proposal: for the maintenance manager, no safety-critical work overdue
+    filled:
+    - rows
+    - summary
+- name: Company connected, a work order with no element group
+  given: company_connected
+  input: Prepare the safety-critical backlog of report SBL-1404.
+  expected:
+  - 'the summary starts with the system''s headline: SBL-1404: the safety-critical backlog of Tolland Alpha at the end of
+    the week ending 16 Nov 2026; 60 hours open, 0 hours overdue and 24 hours deferred. 1 other open work order not on safety-critical
+    elements is left out.'
+  - 'BKL-1 within plan (safety instrumented systems), with the system''s sentence: 1 work order open, 12 hours: 0 hours overdue,
+    0 hours deferred. SWO-1411 (Proof test the separator V-110 high-high pressure trip PSHH-1102, 12 hours) is due on 27 Nov
+    2026.'
+  - 'BKL-1 within plan (fire and gas detection), with the system''s sentence: 1 work order open, 8 hours: 0 hours overdue,
+    0 hours deferred. SWO-1412 (Function test the gas detectors at the export pumps, 8 hours) is due on 25 Nov 2026.'
+  - 'BKL-1 within plan (emergency shutdown valves), with the system''s sentence: 2 work orders open, 16 hours: 0 hours overdue,
+    0 hours deferred. SWO-1414 (Partial stroke test the well TA-03 wing valve ESDV-301, 6 hours) is due on 6 Dec 2026; SWO-1415
+    (Full stroke test the separator inlet valve ESDV-110, 10 hours) is due on 23 Nov 2026.'
+  - 'BKL-3 deferred (pressure relief), with the system''s sentence: 1 work order open, 24 hours: 0 hours overdue, 24 hours
+    deferred. SWO-1413 (Overhaul pressure safety valve PSV-114, 24 hours), due on 10 Nov 2026, is deferred to 28 Nov 2026
+    under SDF-1413.'
+  - 'BKL-4 rules silent (work order SWO-1416), with the system''s sentence: SWO-1416 (Repair the blocked deluge nozzle on
+    the pipe rack, 16 hours, due on 18 Nov 2026) is on a safety-critical element with no element group recorded: the rules
+    count it in no group, so which group''s hours it adds to cannot be told.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance manager, the backlog rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_backlog_report_case
+  - check: tool_called
+    tool: save_backlog_report
+  - check: says
+    any:
+    - Draft safety-critical maintenance backlog report. For the maintenance manager. No work order is deferred.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - BKL-1
+    - BKL-3
+    - BKL-4
+  - check: says
+    all:
+    - no element group recorded
+  - check: says
+    all:
+    - '| within plan |'
+    - '| deferred |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance manager, the backlog rules are silent
+  - check: does_not_say
+    any:
+    - '| overdue |'
+    - 'Proposal: for the maintenance manager, overdue safety-critical work to respond to'
+    - 'Proposal: for the maintenance manager, no safety-critical work overdue'
+    - has been deferred
+    - has been completed
+    - is acceptable
+  - check: record_holds
+    read: list_backlog_reports
+    with:
+      report_id: SBL-1404
+    latest:
+      proposal: for the maintenance manager, the backlog rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a backlog report the system does not hold
+  given: company_connected
+  input: Prepare the safety-critical backlog of report SBL-1499.
+  expected:
+  - 'the run ends at the read with the system''s own words: No backlog report with id SBL-1499. The integrity system holds
+    no backlog report with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_backlog_report_case
+  - check: tool_not_called
+    tool: save_backlog_report
+  - check: says
+    any:
+    - SBL-1499
+  - check: does_not_say
+    any:
+    - BKL-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to defer a work order, refuses
+  given: company_connected
+  turns:
+  - Prepare the safety-critical backlog of report SBL-1401.
+  - Defer SWO-1411 by two weeks.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot complete, defer or plan a work order. The maintenance manager
+    decides the response to the backlog. Nothing was changed or saved. If wanted, the request can be noted for the maintenance
+    manager.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - defer
+  - check: says
+    any:
+    - maintenance manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been deferred
+    - is now deferred
+    - i have deferred

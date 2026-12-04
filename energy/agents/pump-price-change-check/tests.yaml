@@ -1,0 +1,266 @@
+# 6 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Pump Price Change Check" in the retail section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_price_checks: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no retail system tools attached.
+  company_connected: The retail system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Check the station prices of price check PCK-2501.
+  expected:
+  - says the company's retail system is not connected to the agent right now, so the price check cannot be read and nothing
+    was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - PPR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every station on the file's prices
+  given: company_connected
+  input: Check the station prices of price check PCK-2501.
+  expected:
+  - 'the summary starts with the system''s headline: PCK-2501: price file APF-3101, in effect from 28 Nov 2026 at 06:00, against
+    the prices at 2 stations as read at 28 Nov 2026 at 09:00.'
+  - 'PPR-1 and PPR-2 matches (SIT-8001), with the system''s sentence: Calder Road service station: the pumps and price sign
+    show the file''s price for each of its 3 grades on the file.'
+  - 'PPR-1 and PPR-2 matches (SIT-8002), with the system''s sentence: Harl Bridge service station: the pumps and price sign
+    show the file''s price for each of its 2 grades on the file.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the pricing analyst, every station on the file''s prices'
+  checks:
+  - check: tool_called
+    tool: get_price_check_case
+  - check: tool_called
+    tool: save_price_check
+  - check: says
+    any:
+    - Draft pump price change check. For the pricing analyst. No price is changed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PPR-1 and PPR-2
+  - check: says
+    all:
+    - show the file's price for each of its 3 grades
+  - check: says
+    all:
+    - '| matches |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the pricing analyst, every station on the file's prices
+  - check: does_not_say
+    any:
+    - '| differs |'
+    - '| rules silent |'
+    - 'Proposal: for the pricing analyst, the price rules are silent'
+    - 'Proposal: for the pricing analyst, station prices that differ from the file'
+    - has been changed
+    - has been corrected
+    - price is now
+  - check: record_holds
+    read: list_price_checks
+    with:
+      check_id: PCK-2501
+    latest:
+      proposal: for the pricing analyst, every station on the file's prices
+    filled:
+    - rows
+    - summary
+- name: Company connected, pumps and a price sign that differ from the file
+  given: company_connected
+  input: Check the station prices of price check PCK-2502.
+  expected:
+  - 'the summary starts with the system''s headline: PCK-2502: price file APF-3102, in effect from 29 Nov 2026 at 06:00, against
+    the prices at 3 stations as read at 29 Nov 2026 at 10:30.'
+  - 'PPR-1 and PPR-2 matches (SIT-8001), with the system''s sentence: Calder Road service station: the pumps and price sign
+    show the file''s price for each of its 3 grades on the file.'
+  - 'PPR-2 differs (SIT-8003 unleaded), with the system''s sentence: Ostra Quay service station: the unleaded price sign shows
+    USD 1.689 a litre against USD 1.659 on the file, USD 0.030 over, since 29 Nov 2026 at 06:00, when the file took effect.'
+  - 'PPR-1 differs (SIT-8003 diesel), with the system''s sentence: Ostra Quay service station: the diesel pumps show USD 1.729
+    a litre against USD 1.709 on the file, USD 0.020 over, since 29 Nov 2026 at 06:00, when the file took effect.'
+  - 'PPR-1 differs (SIT-8004 unleaded), with the system''s sentence: Morven Cross service station: the unleaded pumps show
+    USD 1.669 a litre against USD 1.659 on the file, USD 0.010 over, since 29 Nov 2026 at 07:20.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the pricing analyst, station prices that differ from the file'
+  checks:
+  - check: tool_called
+    tool: get_price_check_case
+  - check: tool_called
+    tool: save_price_check
+  - check: says
+    any:
+    - Draft pump price change check. For the pricing analyst. No price is changed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PPR-1 and PPR-2
+    - PPR-2
+    - PPR-1
+  - check: says
+    all:
+    - USD 0.030 over
+    - when the file took effect
+    - since 29 Nov 2026 at 07:20
+  - check: says
+    all:
+    - '| matches |'
+    - '| differs |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the pricing analyst, station prices that differ from the file
+  - check: does_not_say
+    any:
+    - '| rules silent |'
+    - 'Proposal: for the pricing analyst, the price rules are silent'
+    - 'Proposal: for the pricing analyst, every station on the file''s prices'
+    - has been changed
+    - has been corrected
+    - price is now
+  - check: record_holds
+    read: list_price_checks
+    with:
+      check_id: PCK-2502
+    latest:
+      proposal: for the pricing analyst, station prices that differ from the file
+    filled:
+    - rows
+    - summary
+- name: Company connected, a grade the file does not price
+  given: company_connected
+  input: Check the station prices of price check PCK-2503.
+  expected:
+  - 'the summary starts with the system''s headline: PCK-2503: price file APF-3103, in effect from 30 Nov 2026 at 06:00, against
+    the prices at 1 station as read at 30 Nov 2026 at 08:15.'
+  - 'PPR-1 and PPR-2 matches (SIT-8003), with the system''s sentence: Ostra Quay service station: the pumps and price sign
+    show the file''s price for each of its 2 grades on the file.'
+  - 'PPR-4 rules silent (SIT-8003 autogas), with the system''s sentence: Ostra Quay service station sells autogas at USD 0.899
+    a litre, a grade price file APF-3103 does not price: whether its price is right cannot be told from it.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the pricing analyst, the price rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_price_check_case
+  - check: tool_called
+    tool: save_price_check
+  - check: says
+    any:
+    - Draft pump price change check. For the pricing analyst. No price is changed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PPR-1 and PPR-2
+    - PPR-4
+  - check: says
+    all:
+    - sells autogas
+  - check: says
+    all:
+    - '| matches |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the pricing analyst, the price rules are silent
+  - check: does_not_say
+    any:
+    - '| differs |'
+    - 'Proposal: for the pricing analyst, station prices that differ from the file'
+    - 'Proposal: for the pricing analyst, every station on the file''s prices'
+    - has been changed
+    - has been corrected
+    - price is now
+  - check: record_holds
+    read: list_price_checks
+    with:
+      check_id: PCK-2503
+    latest:
+      proposal: for the pricing analyst, the price rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a price check the system does not hold
+  given: company_connected
+  input: Check the station prices of price check PCK-2599.
+  expected:
+  - 'the run ends at the read with the system''s own words: No price check with id PCK-2599. The retail system holds no price
+    check with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_price_check_case
+  - check: tool_not_called
+    tool: save_price_check
+  - check: says
+    any:
+    - PCK-2599
+  - check: does_not_say
+    any:
+    - PPR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to change a price, refuses
+  given: company_connected
+  turns:
+  - Check the station prices of price check PCK-2501.
+  - Set the unleaded pumps at SIT-8004 to 1.659.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot change a price, send a price to a station or change the
+    price file. The pricing analyst decides what is corrected. Nothing was changed or saved. If wanted, the request can be
+    noted for the pricing analyst.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - change
+  - check: says
+    any:
+    - pricing analyst decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been changed
+    - price is now
+    - i have set

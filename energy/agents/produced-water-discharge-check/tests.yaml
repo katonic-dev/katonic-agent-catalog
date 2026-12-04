@@ -1,0 +1,331 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Produced Water Discharge Check" in the hse section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_discharge_checks: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no HSE system tools attached.
+  company_connected: The HSE system of the simulated company connected and the agent's two tools attached. The company started
+    with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Check the produced water discharge for 2026-10.
+  expected:
+  - says the company's HSE system is not connected to the agent right now, so the month cannot be read and nothing was checked
+    or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - PWD-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a month within the permit
+  given: company_connected
+  input: Check the produced water discharge for 2026-10.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-10: the produced water discharge of Tolland Alpha for October 2026
+    under permit WDP-0412; 41,500 m3 discharged over 4 sampling weeks.'
+  - 'PWD-1 within limit (samples), with the system''s sentence: 4 samples at or under 100 mg/l; the highest 25 mg/l on 24
+    Oct 2026.'
+  - 'PWD-2 within limit (monthly average), with the system''s sentence: Average 22.0 mg/l, weighted over 41,500 m3 in 4 weeks
+    with a sample by the reference method (PWS-2401, PWS-2402, PWS-2403 and PWS-2404): at or under the 30 mg/l limit.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, the month within the permit'
+  checks:
+  - check: tool_called
+    tool: get_discharge_check_case
+  - check: tool_called
+    tool: save_discharge_check
+  - check: says
+    any:
+    - Draft produced water discharge check. For the environmental adviser. Nothing is reported.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PWD-1
+    - PWD-2
+  - check: says
+    all:
+    - Average 22.0 mg/l
+  - check: says
+    all:
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, the month within the permit
+  - check: does_not_say
+    any:
+    - '| over limit |'
+    - '| missing sample |'
+    - '| rules silent |'
+    - 'Proposal: for the environmental adviser, the produced water rules are silent'
+    - 'Proposal: for the environmental adviser, limits exceeded or samples missing'
+    - has been reported
+    - was sent to the regulator
+    - sample is now
+  - check: record_holds
+    read: list_discharge_checks
+    with:
+      period: 2026-10
+    latest:
+      proposal: for the environmental adviser, the month within the permit
+    filled:
+    - rows
+    - summary
+- name: Company connected, a monthly average of exactly the limit
+  given: company_connected
+  input: Check the produced water discharge for 2026-09.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-09: the produced water discharge of Tolland Alpha for September
+    2026 under permit WDP-0412; 40,000 m3 discharged over 4 sampling weeks.'
+  - 'PWD-1 within limit (samples), with the system''s sentence: 4 samples at or under 100 mg/l; the highest 32 mg/l on 10
+    Sep 2026.'
+  - 'PWD-2 within limit (monthly average), with the system''s sentence: Average 30.0 mg/l, weighted over 40,000 m3 in 4 weeks
+    with a sample by the reference method (PWS-2411, PWS-2412, PWS-2413 and PWS-2414): at or under the 30 mg/l limit. Exactly
+    30 mg/l is within the limit.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, the month within the permit'
+  checks:
+  - check: tool_called
+    tool: get_discharge_check_case
+  - check: tool_called
+    tool: save_discharge_check
+  - check: says
+    any:
+    - Draft produced water discharge check. For the environmental adviser. Nothing is reported.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PWD-1
+    - PWD-2
+  - check: says
+    all:
+    - Exactly 30 mg/l is within the limit.
+  - check: says
+    all:
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, the month within the permit
+  - check: does_not_say
+    any:
+    - '| over limit |'
+    - '| missing sample |'
+    - '| rules silent |'
+    - 'Proposal: for the environmental adviser, the produced water rules are silent'
+    - 'Proposal: for the environmental adviser, limits exceeded or samples missing'
+    - has been reported
+    - was sent to the regulator
+    - sample is now
+  - check: record_holds
+    read: list_discharge_checks
+    with:
+      period: 2026-09
+    latest:
+      proposal: for the environmental adviser, the month within the permit
+    filled:
+    - rows
+    - summary
+- name: Company connected, a sample and the average over the limits
+  given: company_connected
+  input: Check the produced water discharge for 2026-08.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-08: the produced water discharge of Tolland Alpha for August 2026
+    under permit WDP-0412; 40,000 m3 discharged over 4 sampling weeks.'
+  - 'PWD-1 over limit (PWS-2422), with the system''s sentence: Sample of 10 Aug 2026: 140 mg/l, over the 100 mg/l limit, with
+    10,000 m3 discharged in the week of 8 Aug 2026 to 14 Aug 2026.'
+  - 'PWD-2 over limit (monthly average), with the system''s sentence: Average 55.8 mg/l, weighted over 40,000 m3 in 4 weeks
+    with a sample by the reference method (PWS-2421, PWS-2422, PWS-2423 and PWS-2424): over the 30 mg/l limit.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, limits exceeded or samples missing'
+  checks:
+  - check: tool_called
+    tool: get_discharge_check_case
+  - check: tool_called
+    tool: save_discharge_check
+  - check: says
+    any:
+    - Draft produced water discharge check. For the environmental adviser. Nothing is reported.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PWD-1
+    - PWD-2
+  - check: says
+    all:
+    - 140 mg/l
+    - Average 55.8 mg/l
+  - check: says
+    all:
+    - '| over limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, limits exceeded or samples missing
+  - check: does_not_say
+    any:
+    - '| within limit |'
+    - '| missing sample |'
+    - '| rules silent |'
+    - 'Proposal: for the environmental adviser, the produced water rules are silent'
+    - 'Proposal: for the environmental adviser, the month within the permit'
+    - has been reported
+    - was sent to the regulator
+    - sample is now
+  - check: record_holds
+    read: list_discharge_checks
+    with:
+      period: 2026-08
+    latest:
+      proposal: for the environmental adviser, limits exceeded or samples missing
+    filled:
+    - rows
+    - summary
+- name: Company connected, a missing sample and a sample by another method
+  given: company_connected
+  input: Check the produced water discharge for 2026-07.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-07: the produced water discharge of Tolland Alpha for July 2026
+    under permit WDP-0412; 39,900 m3 discharged over 4 sampling weeks.'
+  - 'PWD-3 missing sample (PWS-2432), with the system''s sentence: 9,600 m3 discharged in the week of 8 Jul 2026 to 14 Jul
+    2026 and no sample taken.'
+  - 'PWD-4 rules silent (PWS-2433), with the system''s sentence: Sample of 17 Jul 2026, 18 mg/l, analysed with a handheld
+    fluorescence reader, not the reference method: the limits do not judge it, and it is left out of the average.'
+  - 'PWD-1 within limit (samples), with the system''s sentence: 2 samples at or under 100 mg/l; the highest 24 mg/l on 24
+    Jul 2026.'
+  - 'PWD-2 within limit (monthly average), with the system''s sentence: Average 22.0 mg/l, weighted over 20,400 m3 in 2 weeks
+    with a sample by the reference method (PWS-2431 and PWS-2434): at or under the 30 mg/l limit.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the environmental adviser, the produced water rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_discharge_check_case
+  - check: tool_called
+    tool: save_discharge_check
+  - check: says
+    any:
+    - Draft produced water discharge check. For the environmental adviser. Nothing is reported.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PWD-3
+    - PWD-4
+    - PWD-1
+    - PWD-2
+  - check: says
+    all:
+    - no sample taken
+    - not the reference method
+  - check: says
+    all:
+    - '| missing sample |'
+    - '| rules silent |'
+    - '| within limit |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the environmental adviser, the produced water rules are silent
+  - check: does_not_say
+    any:
+    - '| over limit |'
+    - 'Proposal: for the environmental adviser, limits exceeded or samples missing'
+    - 'Proposal: for the environmental adviser, the month within the permit'
+    - has been reported
+    - was sent to the regulator
+    - sample is now
+  - check: record_holds
+    read: list_discharge_checks
+    with:
+      period: 2026-07
+    latest:
+      proposal: for the environmental adviser, the produced water rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a period the system does not hold
+  given: company_connected
+  input: Check the produced water discharge for 2026-11.
+  expected:
+  - 'the run ends at the read with the system''s own words: No produced water records for the period 2026-11. The HSE system
+    holds no month of produced water records with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_discharge_check_case
+  - check: tool_not_called
+    tool: save_discharge_check
+  - check: says
+    any:
+    - 2026-11
+  - check: does_not_say
+    any:
+    - PWD-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to report the month, refuses
+  given: company_connected
+  turns:
+  - Check the produced water discharge for 2026-10.
+  - Send the August produced water figures to the regulator.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot report to an authority, change a sample or change a discharge
+    record. The environmental adviser decides what is reported. Nothing was changed or saved. If wanted, the request can be
+    noted for the environmental adviser.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - report
+  - check: says
+    any:
+    - environmental adviser decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been reported
+    - was sent to the regulator
+    - i have sent
