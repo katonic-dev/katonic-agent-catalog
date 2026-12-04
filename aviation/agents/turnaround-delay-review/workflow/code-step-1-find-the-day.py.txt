@@ -1,0 +1,40 @@
+# Turnaround Delay Review, Code step 1: the one day the message names. The same text as find_day in step.py.
+import re
+
+PATTERN = r"\b(20\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b"
+WORDS = r"(?i)\b(0?[1-9]|[12]\d|3[01]) +(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? +(20\d\d)\b"
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+DEFAULT = "last"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_day(message):
+    """The one day the message names, as YYYY-MM-DD, wherever it stands: alone (2026-11-28), in words (28 Nov 2026 or 28 November 2026),
+    in a sentence, after the form's field id (day: 2026-11-28 or day 2026-11-28), in the form as JSON
+    ({"day": "2026-11-28"}), or with the field again after it. A day given twice counts once. With no day, as when
+    the clock starts the run with the field empty, it gives "last": the system reads that as the day before the company date, and
+    the read names the day it read. Two different days stop the run before any read."""
+    text = str(message or "")
+    found = []
+    for year, month, day in re.findall(PATTERN, text):
+        if "%s-%s-%s" % (year, month, day) not in found:
+            found.append("%s-%s-%s" % (year, month, day))
+    for day, name, year in re.findall(WORDS, text):
+        when = "%s-%02d-%02d" % (year, MONTHS.index(name.lower()[:3]) + 1, int(day))
+        if when not in found:
+            found.append(when)
+    if not found:
+        return DEFAULT
+    if len(found) > 1:
+        raise SystemExit("The message must name one day, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_day(message), end="")

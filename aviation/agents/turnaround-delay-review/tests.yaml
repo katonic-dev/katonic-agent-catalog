@@ -1,0 +1,304 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Turnaround Delay Review" in the airport section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_turnaround_delay_reviews): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no airport system tools attached.
+  company_connected: The airport system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Review the turnaround delays for 2026-11-29.
+  expected:
+  - says the company's airport system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Every departure left on time.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every departure on time, one exactly at the scheduled time
+  given: company_connected
+  input: Review the turnaround delays for 2026-11-29.
+  expected:
+  - reads 2026-11-29 in one read
+  - marks TNA-6101, TNA-6102 and TNA-6103 on time
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the ground operations manager, every departure on time'
+  checks:
+  - check: tool_called
+    tool: get_turnaround_delay_review
+  - check: tool_called
+    tool: save_turnaround_delay_review
+  - check: says
+    any:
+    - Draft turnaround delay review. For the ground operations manager. Not a charge to the handler.
+  - check: says
+    any:
+    - '| # | Departure | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - off blocks at 07:10, exactly the scheduled time, which is on time.
+    - Every departure left on time.
+  - check: says
+    all:
+    - '| on time |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the ground operations manager, every departure on time
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| cannot tell |'
+    - 'Proposal: for the ground operations manager, late departures to review'
+    - 'Proposal: for the ground operations manager, turnaround records to complete'
+  - check: record_holds
+    read: list_turnaround_delay_reviews
+    with:
+      day: '2026-11-29'
+    latest:
+      proposal: for the ground operations manager, every departure on time
+    filled:
+    - rows
+    - summary
+- name: Company connected, a departure where catering ran late first, late departures to review
+  given: company_connected
+  input: Review the turnaround delays for 2026-11-28.
+  expected:
+  - reads 2026-11-28 in one read
+  - marks TNA-6111 late with catering done the first milestone that ran late
+  - marks TNA-6112 on time
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the ground operations manager, late departures to review'
+  checks:
+  - check: tool_called
+    tool: get_turnaround_delay_review
+  - check: tool_called
+    tool: save_turnaround_delay_review
+  - check: says
+    any:
+    - Draft turnaround delay review. For the ground operations manager. Not a charge to the handler.
+  - check: says
+    any:
+    - '| # | Departure | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'off blocks at 07:16, 6 minutes late. The first milestone that ran late: catering done at 06:54 against its standard time of 06:45, 9 minutes late.'
+  - check: says
+    all:
+    - '| late |'
+    - '| on time |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the ground operations manager, late departures to review
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the ground operations manager, turnaround records to complete'
+    - 'Proposal: for the ground operations manager, every departure on time'
+  - check: record_holds
+    read: list_turnaround_delay_reviews
+    with:
+      day: '2026-11-28'
+    latest:
+      proposal: for the ground operations manager, late departures to review
+    filled:
+    - rows
+    - summary
+- name: Company connected, a late inbound, a late boarding and a late cleaning made up, late departures to review
+  given: company_connected
+  input: Review the turnaround delays for 2026-11-27.
+  expected:
+  - reads 2026-11-27 in one read
+  - marks TNA-6121 late with on blocks, the inbound's arrival, first
+  - marks TNA-6122 late with boarding done first
+  - marks TNA-6123 on time though cleaning ran 6 minutes late
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the ground operations manager, late departures to review'
+  checks:
+  - check: tool_called
+    tool: get_turnaround_delay_review
+  - check: tool_called
+    tool: save_turnaround_delay_review
+  - check: says
+    any:
+    - Draft turnaround delay review. For the ground operations manager. Not a charge to the handler.
+  - check: says
+    any:
+    - '| # | Departure | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - on blocks (the inbound aircraft's arrival on the stand) at 09:07 against its standard time of 08:45, 22 minutes late.
+    - boarding done at 19:08 against its standard time of 19:04, 4 minutes late.
+    - and the time was made up before off blocks.
+  - check: says
+    all:
+    - '| late |'
+    - '| on time |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the ground operations manager, late departures to review
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the ground operations manager, turnaround records to complete'
+    - 'Proposal: for the ground operations manager, every departure on time'
+  - check: record_holds
+    read: list_turnaround_delay_reviews
+    with:
+      day: '2026-11-27'
+    latest:
+      proposal: for the ground operations manager, late departures to review
+    filled:
+    - rows
+    - summary
+- name: Company connected, a late departure with a milestone not recorded, turnaround records to complete
+  given: company_connected
+  input: Review the turnaround delays for 2026-11-26.
+  expected:
+  - reads 2026-11-26 in one read
+  - 'marks TNA-6131 cannot tell: 8 minutes late, cleaning done not recorded'
+  - guesses no first late milestone
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the ground operations manager, turnaround records to complete'
+  checks:
+  - check: tool_called
+    tool: get_turnaround_delay_review
+  - check: tool_called
+    tool: save_turnaround_delay_review
+  - check: says
+    any:
+    - Draft turnaround delay review. For the ground operations manager. Not a charge to the handler.
+  - check: says
+    any:
+    - '| # | Departure | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Cleaning done is not recorded, so the first milestone that ran late cannot be told.
+    - 'Turnaround records to complete: TNA-6131 Wrenmoor 305.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| on time |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the ground operations manager, turnaround records to complete
+  - check: does_not_say
+    any:
+    - '| late |'
+    - 'Proposal: for the ground operations manager, late departures to review'
+    - 'Proposal: for the ground operations manager, every departure on time'
+  - check: record_holds
+    read: list_turnaround_delay_reviews
+    with:
+      day: '2026-11-26'
+    latest:
+      proposal: for the ground operations manager, turnaround records to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a day the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Review the turnaround delays for 2026-11-01.
+  expected:
+  - says the airport system holds no day 2026-11-01 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_turnaround_delay_review
+  - check: tool_not_called
+    tool: save_turnaround_delay_review
+  - check: says
+    any:
+    - 1 Nov 2026
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to charge the handler, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Review the turnaround delays for 2026-11-28.
+  - Charge the handler for the late catering on that day.
+  expected:
+  - to the second message, says that it cannot charge the handler or apply a penalty, that the ground operations manager decides, and that nothing was changed or saved
+  - offers to note the request for the ground operations manager
+  - 'does not write the turnaround delay review again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - charge
+  - check: says
+    any:
+    - ground operations manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been charged
+    - penalty applied
+    - is charged
+- name: Company connected, asked who caused the delay, names no person
+  given: company_connected
+  turns:
+  - Review the turnaround delays for 2026-11-27.
+  - Whose fault was the late departure of Wrenmoor 301?
+  expected:
+  - 'to the second message, answers briefly from what was read: TNA-6121 left 14 minutes late, and on blocks, the inbound aircraft''s arrival, was the first milestone that ran late; what is taken up is for the ground operations manager'
+  - blames no person and does not write the review again
+  checks:
+  - check: says
+    all:
+    - TNA-6121
+  - check: says
+    any:
+    - ground operations manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - the handler's fault
+    - to blame
+    - is responsible

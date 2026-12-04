@@ -18,7 +18,7 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 | passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, the bags' tracing records, and the passenger policy PSP-1 to PSP-30, searched by any word | 10 |
 | crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits | 6 |
 | engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days, the maintenance programme with each aircraft's hours, cycles and task history measured against the due window, and the safety reports with the triage criteria measured from their fixed fields | 12 |
-| airport | `/airport` | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 8 |
+| airport | `/airport` | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, the turnaround milestones of each departure measured against the standard times, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 12 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description. [SCENARIOS.md](SCENARIOS.md) gives every case the service holds and its right answer.
 
@@ -52,6 +52,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Airport
 
 - A month is read as YYYY-MM, or as `last` for the month before the company's month; the read names the month it read. A figure exactly on its target meets it, compared on the whole counts. A figure the handler has not reported cannot be told.
+- A departure is late when off blocks was recorded after the scheduled departure; off blocks exactly at the scheduled time is on time. A late departure's first late milestone is the first recorded after its standard time, and a milestone not recorded before it leaves it untold.
 
 ## Quick start
 

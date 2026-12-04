@@ -1,0 +1,43 @@
+id: turnaround-delay-review
+name: Turnaround Delay Review
+pack: aviation
+area: Ground operations
+summary: >
+  Reviews one day's departures from Marlow Reach Airport against the airline's
+  standard turnaround times: for each departure, off blocks against the
+  scheduled departure and, for a late one, the first milestone that ran late
+  and by how many minutes. It prepares the review for the ground operations
+  manager. It charges no handler and blames no one.
+
+type: workflow
+form: request-response
+started_by: The clock each morning for the day before, or the ground operations manager from Work Room
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the day's departures, each turnaround measured against the standard times, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: airport-system
+    kind: api
+    required: true
+    label: The airline's airport system, to read a day's turnarounds measured against the standard times, and to save a draft turnaround delay review
+    operations:
+      - get_turnaround_delay_review
+      - save_turnaround_delay_review
+
+demo_airline_systems: [airport]
+
+stops_for_a_person:
+  - The ground operations manager decides what is taken up with the ground handler. The agent charges no handler and names no person.
+  - Where a milestone before the first late one is not recorded, the agent marks the departure cannot tell. The ground operations manager has the record completed.
+  - The agent gives no view on why a milestone ran late beyond what the records show.
+
+# Saving a turnaround delay review is a draft kept with its author, a time and a version number. It leaves the turnaround records as they were.
+changes:
+  - {tool: save_turnaround_delay_review, waits_for_approval: false}
