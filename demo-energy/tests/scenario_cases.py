@@ -69,4 +69,10 @@ CASES: list[str] = [
     "DPR-1103",
     "DPR-1104",
     "DPR-1199",
+    # safety-system-override-review
+    "SOR-1201",
+    "SOR-1202",
+    "SOR-1203",
+    "SOR-1204",
+    "SOR-1299",
 ]
