@@ -1,0 +1,91 @@
+# Speak-Up Report Intake, Code step 5: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = 'Speak-Up Report Intake (workflow form)'
+OPEN_MARKS = ('check the words', 'not a choice', 'missing fact', 'none fits', 'about the reporter')
+SETTLE = {'check the words': 'check the words it rests on', 'not a choice': 'read the report by hand', 'missing fact': 'ask the reporter through the speak-up line', 'none fits': 'set the category', 'about the reporter': 'take it out of the summary'}
+PROPOSALS = (('not a choice', 'for the ethics and investigations lead, a pick is missing or not one of the passages: read the report by hand'), ('check the words', 'for the ethics and investigations lead, check the words a pick rests on, then the summary'), ('about the reporter', 'for the ethics and investigations lead, a pick describes the reporter: take it out of the summary before it goes further'), ('missing fact', 'for the ethics and investigations lead, a fact is missing: ask the reporter through the speak-up line'), ('none fits', 'for the ethics and investigations lead, no category fits: set the category'))
+OTHERWISE = 'for the ethics and investigations lead, the summary is complete: read it and decide how the report is handled'
+ALL_CLEAR = 'Every fact is in the report, the person concerned is named by role and a category fits.'
+DECIDES = 'The ethics and investigations lead reads the summary, sets the category, asks any question through the speak-up line and decides how the report is handled. This summary identifies no one, contacts no one and judges nothing.'
+UNCHANGED = 'The report is unchanged; no one is identified or contacted.'
+HEADING = 'Draft speak-up summary. For the ethics and investigations lead. Identifiers removed.'
+COLUMNS = ('Fact', 'What the report shows')
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_company"]["measures"]
+
+
+def proposal(case):
+    """The proposal: the first of the instructions' list whose mark a row holds, else the last."""
+    standings = [m["standing"] for m in _measures(case)]
+    for mark, words in PROPOSALS:
+        if mark in standings:
+            return words
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each measure of the system, in its order. The item is its id and title, what the records show is the
+    system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain("%s %s" % (m["item"], m["title"])), "what_the_records_show": _plain(m["sentence"]),
+             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is written once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    lines = ["%s: %s." % (case["id"], "; ".join("%s %s" % (f["label"], f["value"]) for f in worked["facts"]))]
+    said = ["%s %s: %s" % (m["item"], m["standing"], _plain(m["sentence"])) for m in _measures(case)
+            if m["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else ALL_CLEAR)
+    settle = ["%s, %s" % (m["item"], SETTLE[m["standing"]]) for m in _measures(case) if m["standing"] in SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_speak_up_summary, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"report_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The compliance system did not say that the speak-up summary of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved speak-up summary of %s, version %s, does not hold the speak-up summary that was built. No reply "
+                         "was written. Read the drafts saved on the speak-up report before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the speak-up summary is saved as a draft. %s" % (draft["version"], UNCHANGED),
+        "", HEADING, "",
+        "| # | %s | %s | Source | Mark |" % COLUMNS,
+        "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_speak_up_review}}
+saved = {{n_save_speak_up_summary}}
+print(render_reply(case, saved), end="")

@@ -1,0 +1,51 @@
+id: speak-up-report-intake
+name: Speak-Up Report Intake
+pack: risk-compliance
+area: Conduct and ethics
+summary: >
+  Drafts the intake summary of a speak-up report against the intake rules
+  RX-SU-1 to RX-SU-4, one row for each: what happened, when and where, who
+  is concerned, by role, and a category from the fixed list K1 to K8. The
+  compliance system removes names, telephone numbers, mail addresses and
+  staff numbers in code before the report is read. A model picks the passage
+  for each fact, or none, with the words it rests on; the system measures
+  every pick, turns a missing fact into a question for the reporter through
+  the speak-up line, and names a pick that describes the reporter. The
+  ethics and investigations lead decides how the report is handled. It never
+  identifies or contacts the reporter, and does not judge whether the report
+  is true.
+
+type: workflow
+form: event-triggered
+started_by: The compliance system, when a speak-up report is received
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The compliance system, or staff, send one message with the report's id and read the reply. The first read gives the
+# report with identifiers removed by code, its passages by label and the categories, as the lists a model picks from
+# for each of the four facts; the second read gives the report with the picks measured and one measure for each rule
+# with a standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The company's compliance system, to read a speak-up report's question with identifiers removed, to read the report with an answer measured, and to save a draft intake summary
+    operations:
+      - get_speak_up_question
+      - get_speak_up_review
+      - save_speak_up_summary
+
+demo_company_risk_compliance_systems: [compliance]
+
+stops_for_a_person:
+  - The ethics and investigations lead decides how the report is handled. The agent judges nothing.
+  - Where a fact is missing, the lead asks the reporter through the speak-up line. The agent contacts no one.
+
+# Saving a speak-up summary is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_speak_up_summary, waits_for_approval: false}
