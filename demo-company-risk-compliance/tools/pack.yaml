@@ -24,6 +24,7 @@ index:
       agents:
         - control-evidence-request-tracker
         - control-monitoring-exceptions-digest
+        - control-test-workpaper-preparation
     - area: Issues, incidents and notifications
       agents: []
     - area: Third-party risk
