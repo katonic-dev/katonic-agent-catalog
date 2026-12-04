@@ -19,7 +19,7 @@ The agents of [the risk and compliance pack](../risk-compliance/README.md) are b
 | controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 25 |
 | thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 24 |
 | audit | `/audit` | The internal audit system: the audit universe with each area's owner, and beside it the engagements, the workpapers, the request lists, the issues and the methodology the agents read | 27 |
-| privacy | `/privacy` | The privacy and AI governance system: the system inventory with each system's owner, and beside it the data maps, the records of processing, the AI system inventory and the files the agents read | 2 |
+| privacy | `/privacy` | The privacy and AI governance system: the system inventory with each system's owner, and beside it the data maps, the records of processing, the AI system inventory and the files the agents read | 8 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -84,6 +84,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Privacy and AI governance system
 
 - A system's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_records_check_review` gives one update check whole, one line for each system of its scope that holds personal data or is retired and still named. `POST /admin/simulate/records-check` adds a check from RXPU-9901.
 
 ## Quick start
 
@@ -146,6 +147,7 @@ These routes need the key.
 - `POST /admin/simulate/monitoring-digest` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "monitoring-digest", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `POST /admin/simulate/plan-draft` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "plan-draft", "item_id": "...", "system": "audit", "demo_data": true}`.
 - `POST /admin/simulate/reassessment-list` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "reassessment-list", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
+- `POST /admin/simulate/records-check` makes one new item arrive in the privacy system and tells every subscriber: `{"message": "...", "event_type": "records-check", "item_id": "...", "system": "privacy", "demo_data": true}`.
 - `POST /admin/simulate/register-batch` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "register-batch", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
 - `POST /admin/simulate/regulator-publication` makes one new item arrive in the compliance system and tells every subscriber: `{"message": "...", "event_type": "regulator-publication", "item_id": "...", "system": "compliance", "demo_data": true}`.
 - `POST /admin/simulate/request-list` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "request-list", "item_id": "...", "system": "audit", "demo_data": true}`.

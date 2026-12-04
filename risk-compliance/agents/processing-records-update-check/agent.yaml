@@ -1,0 +1,45 @@
+id: processing-records-update-check
+name: Processing Records Update Check
+pack: risk-compliance
+area: Privacy and AI governance
+summary: >
+  Reads the system inventory, the data maps, the vendor list and the records
+  of processing, and prepares the update check, one row for each system of
+  the scope that holds personal data or is retired and still named: a system
+  with no record, a record naming a retired system, a vendor processing
+  personal data missing from the records, or up to date. The marks are
+  retired system, no record, processor missing or up to date. The data
+  protection officer approves each change. It changes no record.
+
+type: workflow
+form: event-triggered
+started_by: The privacy and AI governance system, when the data protection officer opens an update check
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The privacy and AI governance system, or staff, send one message with the update check's id and read the reply. One
+# read gives the whole case: the check as opened, and under what the company worked out one measure for each system,
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: privacy-system
+    kind: api
+    required: true
+    label: The company's privacy and AI governance system, to read an update check with every system measured, and to save a draft processing records check
+    operations:
+      - get_records_check_review
+      - save_processing_records_check
+
+demo_company_risk_compliance_systems: [privacy]
+
+stops_for_a_person:
+  - The data protection officer approves each change. The agent changes nothing.
+  - Where a system has no record, its owner drafts one.
+
+# Saving a processing records check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_processing_records_check, waits_for_approval: false}

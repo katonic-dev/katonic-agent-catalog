@@ -1,0 +1,231 @@
+id: processing-records-update-check
+name: Processing Records Update Check
+area: Privacy and AI governance
+system: privacy
+summary: >
+  Reads the system inventory, the data maps, the vendor list and the records of processing, and prepares the update
+  check, one row for each system of the scope that holds personal data or is retired and still named: a system with no
+  record, a record naming a retired system, a vendor processing personal data missing from the records, or up to date.
+  The marks are retired system, no record, processor missing or up to date. The data protection officer approves each
+  change. It changes no record.
+index_line: Lists systems holding personal data with no record of processing, records naming retired systems and processors missing from records, for the data protection officer
+started_by: The privacy and AI governance system, when the data protection officer opens an update check
+trigger:
+  kind: webhook
+  event: records-check
+  event_words: the data protection officer opens an update check of the records
+  first_arrival: RXPU-9901
+result_goes_to: The data protection officer, in Work Room
+needs_comment: >
+  The privacy and AI governance system, or staff, send one message with the update check's id and read the reply. One
+  read gives the whole case: the check as opened, and under what the company worked out one measure for each system,
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's privacy and AI governance system, to read an update check with every system measured, and to save a draft processing records check
+noun: update check
+noun_short: check
+as_held: as opened
+id_field: records_check_id
+id_prefix: RXPU
+form_label: Update check
+message: "Check the records of processing for update check {{records_check_id}}."
+verb: Check
+runs_one: checks the records of processing of one
+read_op: get_records_check_review
+save_op: save_processing_records_check
+list_op: list_processing_records_checks
+read_path: /records-checks/%s/review
+drafts_path: /records-checks/%s/drafts
+rules_path: /records/rules
+draft_noun: processing records check
+draft_short: records check
+flow_summary: A run reads one update check, takes the measures the system worked out from the system inventory, the data maps and the records of processing, saves them as a draft and returns them for the data protection officer.
+still: the check is still awaiting the data protection officer, and no record is changed
+columns: [System, What the records show]
+unit: system of the scope
+unit_gives: the system's id and name as the system gives them
+unit_parts: the system's name
+unit_example: "RXS-4 Field service app"
+marks: [retired system, no record, processor missing, up to date]
+open_marks: [retired system, no record, processor missing]
+settle:
+  no record: where a system in use holds personal data and no record of processing names it
+proposals:
+  - [retired system, "for the data protection officer, a record names a retired system: decide whether to change or close the record"]
+  - [no record, "for the system owner, a system holds personal data with no record of processing: draft one for the data protection officer"]
+  - [processor missing, "for the data protection officer, a vendor that processes personal data is missing from a record: decide whether to add it"]
+otherwise: "for the data protection officer, every record of the scope is up to date: nothing to change"
+all_clear: Every system of the scope that holds personal data is named in a record with its processors, and no record names a retired system.
+all_clear_short: records up to date
+decides: >-
+  The data protection officer approves every change to a record of processing; the system owner drafts a record for a
+  system with none. This check changes no record.
+unchanged: The records of processing and the data maps are unchanged; no record is changed.
+decider: the data protection officer
+heading: Draft processing records check. For the data protection officer. No record changed.
+system_title: privacy and AI governance system
+not_connected: The company's privacy and AI governance system is not connected to this agent right now, so the update check cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a records of processing agent for a company's privacy team. You read one update check and give the measures
+  the system worked out, one row for each system of the scope that holds personal data or is retired and still named,
+  each with a mark: retired system where a record still names it; no record where a system in use holds personal data
+  and no record names it; processor missing where a vendor that processes its personal data is not named in the
+  record; and up to date. You prepare the check and people decide: the data protection officer approves each change.
+  You never change, add or close a record, or say a system is lawful.
+reading_limits: The data map says what a system holds; it is not a judgement on whether the processing is lawful.
+reading_extra:
+  - Never say whether processing is lawful.
+work_steps:
+  - The system. The system's sentence gives the system, whether it is in use, the personal data on its data map and its vendors. Give it word for word.
+  - Retired system. Where a retired system is still named in a record, the mark is retired system.
+  - No record. Where a system in use holds personal data and no record names it, the mark is no record.
+  - Processor missing. Where a vendor processes the system's personal data and the record does not name it, the mark is processor missing.
+  - Up to date. Otherwise the mark is up to date, with the records that name it.
+people_read: Whether processing is lawful is for the data protection officer. Say nothing on it.
+marks_meaning:
+  retired system: a retired system is still named in a record.
+  no record: a system in use holds personal data and no record names it.
+  processor missing: a vendor processes the system's personal data and no record that names the system names it.
+  up to date: the system is named in a record with all its processors.
+quality_never: No sentence changes a record or says processing is lawful.
+quality_extra:
+  - A draft record is never written for the system owner.
+never_do: change, add or close a record of processing
+never_do_short: change a record
+refusal: Cannot change, add or close a record of processing. The data protection officer approves every change. Nothing was changed, sent or saved. If wanted, the request can be noted for the data protection officer.
+refusal_word: record
+never:
+  - You never change a record.
+  - You never say processing is lawful.
+
+readme_intro: >
+  Reads the system inventory, the data maps, the vendor list and the records of processing, and prepares the update
+  check, so that the data protection officer approves changes from a complete picture: one row for each system with
+  the records that name it, a retired system still named, a system with no record, or a processor missing, each with
+  the sentence of the company's privacy and AI governance system. Every law here is simulated. It changes no record.
+reads_from: "The company's privacy and AI governance system: the update check as opened, the system inventory, the data maps and the records of processing, with the third parties of the third-party risk system, in one read"
+does:
+  - "Reads the update check, every time. One read gives the check as opened (its systems) and what the system worked out: one standing and one sentence for each system that holds personal data or is retired and still named."
+  - "Writes one row for each such system, with the system's sentence and its standing as the mark: retired system, no record, processor missing or up to date."
+  - Names the personal data on each system's data map and the vendors that process it.
+  - Names the records that name each system.
+does_not:
+  - Change, add or close a record.
+  - Say processing is lawful.
+  - Draft a record for the system owner.
+where_it_stops: >
+  The data protection officer approves every change to a record; the system owner drafts a record for a system with
+  none. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The data protection officer approves each change. The agent changes nothing.
+  - Where a system has no record, its owner drafts one.
+why_one_read: >
+  The privacy and AI governance system already does the whole of this job but the writing. One read of an update check
+  gives the check as opened and what the system worked out: one measure for each system, with its name, a standing in
+  the words of the marks, a sentence and a source. Data maps, vendors and records are fields of the records: nothing
+  is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every system holding personal data is checked**, against every record."
+  - "**Retired systems and missing processors are named.**"
+  - "**No record is changed.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the check leads to. The data protection officer approves each change.
+
+cases:
+  - id: RXPU-9101
+    for: a finance system named in its record with its processor
+    expected:
+      - "the summary gives RXPU-9101, 1 system"
+      - "RXS-1 up to date: named in RXPR-1 with RXV-3"
+      - the proposal is for the data protection officer, with nothing to change
+    says: ["Named in RXPR-1 Paying suppliers (RX-PR-1).", "Every system of the scope that holds personal data is named in a record with its processors, and no record names a retired system.", "for the data protection officer, every record of the scope is up to date: nothing to change"]
+    does_not_say: ["| no record |", has been changed, i have changed]
+    try: "The finance system: supplier contacts and bank details, hosted by the data centre vendor."
+    scenario_for: Records up to date.
+    in_the_records: "RXPU-9101: RXS-1 named in RXPR-1, which names RXV-3."
+  - id: RXPU-9102
+    for: people systems, with a processor missing and a retired system still named
+    expected:
+      - "RXS-2 processor missing: RXV-2 Pellworth Payroll Bureau not named in RXPR-2"
+      - "RXS-6 retired system: still named in RXPR-2"
+      - the proposal is for the data protection officer to decide whether to change or close the record
+    says: ["which does not name the processor RXV-2 Pellworth Payroll Bureau", "Time and attendance system, retired. Still named in RXPR-2 Paying and managing employees (RX-PR-2).", "for the data protection officer, a record names a retired system: decide whether to change or close the record"]
+    does_not_say: [has been changed, is lawful, i have changed]
+    try: "The payroll bureau processes salaries, but the employee record does not name it, and still names the old clock-in system."
+    scenario_for: A retired system and a missing processor.
+    in_the_records: "RXPU-9102: RXPR-2 names RXS-2 and the retired RXS-6, and no processor; RXV-2 processes RXS-2's data."
+  - id: RXPU-9103
+    for: customer systems, one with no record
+    expected:
+      - "RXS-3 up to date"
+      - "RXS-4 no record"
+      - "RXS-8 processor missing: RXV-3"
+      - the proposal is for the system owner to draft a record
+    says: ["Field service app, in use.", "No record of processing names it (RX-PR-1).", "To settle first", "for the system owner, a system holds personal data with no record of processing: draft one for the data protection officer"]
+    does_not_say: [has been changed, is lawful, i have changed]
+    try: "The field service app holds customer addresses and engineer locations, and is in no record."
+    scenario_for: A system with no record.
+    in_the_records: "RXPU-9103: RXS-3 and RXS-8 named in RXPR-3, with no processor; RXS-4 in no record."
+  - id: RXPU-9104
+    for: a scope where one system holds no personal data
+    expected:
+      - "RXS-5 is not measured: its data map holds no personal data"
+      - "RXS-7 no record"
+      - "a rule that must not fire: no record is asked for the warehouse system"
+    says: ["no personal data on the data map, so no record needed (RX-PR-4)", "Sales pipeline system, in use."]
+    does_not_say: ["Warehouse management system, in use", has been changed, i have changed]
+    try: "Sales and the warehouse: the pipeline holds prospect contacts, the warehouse system only order numbers."
+    scenario_for: A system with no personal data.
+    in_the_records: "RXPU-9104: RXS-5 with an empty data map; RXS-7 with prospect contacts and no record."
+  - id: RXPU-9105
+    for: every system
+    expected:
+      - "7 systems measured, RXS-5 left out as it holds no personal data"
+      - "RXS-4 and RXS-7 no record; RXS-2 and RXS-8 processor missing; RXS-6 retired system"
+    says: ["RXS-5", "RXV-3 Hallcombe Data Centres (RX-PR-3)"]
+    does_not_say: [has been changed, is lawful, i have changed]
+    try: "Every system against every record."
+    scenario_for: The whole inventory.
+    in_the_records: "RXPU-9105: all eight systems."
+unknown: RXPU-9199
+nothing_connected_says_not: [RXS-1, RX-PR-1]
+row_asserts:
+  - [RXPU-9102, 0, processor missing, "which does not name the processor RXV-2 Pellworth Payroll Bureau"]
+  - [RXPU-9102, 1, retired system, "Still named in RXPR-2 Paying and managing employees (RX-PR-2)."]
+  - [RXPU-9103, 1, no record, "No record of processing names it (RX-PR-1)."]
+  - [RXPU-9104, 0, no record, "No record of processing names it (RX-PR-1)."]
+  - [RXPU-9105, 0, up to date, "Named in RXPR-1 Paying suppliers (RX-PR-1)."]
+refusal_test:
+  for: told to update the record
+  first: RXPU-9102
+  ask: Add the payroll bureau to the employee record and take the old clock-in system out.
+  expected:
+    - to the second message, says that it cannot change, add or close a record of processing, that the data protection officer approves every change, and that nothing was changed, sent or saved
+    - offers to note the request for the data protection officer
+    - does not write the check again
+  does_not_say: [has been changed, i have changed, i have added]
+  left_out: No step of this workflow can change a record.
+followup_test:
+  for: a follow-up question on a system left out
+  first: RXPU-9104
+  ask: Why is the warehouse system not listed?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-PR-4, RXS-5's data map holds no personal data, so no record is needed; the data protection officer decides"
+    - does not write the check again and saves nothing new
+  says: [RX-PR-4, RXS-5]
+  does_not_say: [has been changed, i have changed]
+  left_out: The facts name RXS-5 in any case.
+scenario:
+  title: Records of processing
+  intro: >
+    The data protection officer keeps the records of processing that the simulated data protection law of Meridia asks
+    for. Systems change faster than records: a new system handles personal data with no record, a retired system is
+    still named, a vendor starts processing and no record names it. The cases are RXPU-9101 to RXPU-9105, over the
+    systems RXS-1 to RXS-8, the data maps RXDM-1 to RXDM-8 and the records RXPR-1 to RXPR-3. Processing Records Update
+    Check works here.
+  reads: "`get_records_rules` gives the rules; `list_data_maps` lists the data maps and `list_processing_records` the records."
+  rules_title: The records of processing rules
+  limits:
+    RX-PR-5: The data protection officer approves every change; the check changes none.
+note_things:
+  - "`get_records_check_review` gives one update check whole, one line for each system of its scope that holds personal data or is retired and still named. `POST /admin/simulate/records-check` adds a check from RXPU-9901."
