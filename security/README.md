@@ -1,6 +1,6 @@
 # Security pack
 
-Sixteen agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Seventeen agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's security systems run with their tests in [demo-company-security](../demo-company-security/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the security department, 
 
 ## Three things to know before you read the table
 
-- **Sixteen workflows of fixed steps, three of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Seventeen workflows of fixed steps, three of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's security systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -29,16 +29,17 @@ Every agent follows one rule: it prepares the work for the security department, 
 | | **Vulnerabilities and exposure** | | |
 | 8 | [Vulnerability Fix Shortlist](agents/vulnerability-fix-shortlist/) | Ranks the open findings of a weekly scan run by the known-exploited list, the asset's exposure and criticality and the severity score, fix first, fix next, no fix published or fix in cycle, each with its reason | Workflow, event-triggered |
 | 9 | [Vulnerability Remediation Request](agents/vulnerability-remediation-request/) | Drafts one remediation request for each asset owner of an accepted fix shortlist, with the findings, the fix and the due date from the policy, moved to the next working day where needed | Workflow, event-triggered |
+| 10 | [Penetration Test Finding Tracker](agents/penetration-test-finding-tracker/) | Lists each finding of a penetration test report with its owner, fix ticket and due date, and flags those overdue, with no owner or ready for retest | Workflow, event-triggered |
 | | **Identity security** | | |
-| 10 | [Risky Sign-In Investigation](agents/risky-sign-in-investigation/) | Measures the sign-in risk rules on one account's sign-ins over a window, new country, impossible travel, repeated prompts, unmanaged device and failed sign-ins, each with its evidence | Workflow, event-triggered |
-| 11 | [Privileged Access Review Preparation](agents/privileged-access-review-preparation/) | Proposes keep or remove for each assignment of a privileged role, from last use, age and department, for the role's owner to certify | Workflow, event-triggered |
-| 12 | [Dormant and Ownerless Account Check](agents/dormant-and-ownerless-account-check/) | Lists the dormant accounts, the accounts of leavers still enabled and the service accounts with no owner, from the directory and the leaver list, with the proposed action for each | Workflow, event-triggered |
-| 13 | [Privileged Group Change Review](agents/privileged-group-change-review/) | Lists each change to an administrator group from the directory audit log, matched to its approved ticket, and flags changes with no ticket or a ticket that does not match | Workflow, event-triggered |
-| 14 | [Non-Human Identity Review](agents/non-human-identity-review/) | Lists each app registration, AI agent and token with its owner, last use and broad grants, and flags those with no owner, broad grants or no use in 90 days | Workflow, event-triggered |
+| 11 | [Risky Sign-In Investigation](agents/risky-sign-in-investigation/) | Measures the sign-in risk rules on one account's sign-ins over a window, new country, impossible travel, repeated prompts, unmanaged device and failed sign-ins, each with its evidence | Workflow, event-triggered |
+| 12 | [Privileged Access Review Preparation](agents/privileged-access-review-preparation/) | Proposes keep or remove for each assignment of a privileged role, from last use, age and department, for the role's owner to certify | Workflow, event-triggered |
+| 13 | [Dormant and Ownerless Account Check](agents/dormant-and-ownerless-account-check/) | Lists the dormant accounts, the accounts of leavers still enabled and the service accounts with no owner, from the directory and the leaver list, with the proposed action for each | Workflow, event-triggered |
+| 14 | [Privileged Group Change Review](agents/privileged-group-change-review/) | Lists each change to an administrator group from the directory audit log, matched to its approved ticket, and flags changes with no ticket or a ticket that does not match | Workflow, event-triggered |
+| 15 | [Non-Human Identity Review](agents/non-human-identity-review/) | Lists each app registration, AI agent and token with its owner, last use and broad grants, and flags those with no owner, broad grants or no use in 90 days | Workflow, event-triggered |
 | | **Detection and threat intelligence** | | |
-| 15 | [Noisy Detection Rule Report](agents/noisy-detection-rule-report/) | Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures | Workflow, event-triggered |
+| 16 | [Noisy Detection Rule Report](agents/noisy-detection-rule-report/) | Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures | Workflow, event-triggered |
 | | **Security assurance** | | |
-| 16 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
+| 17 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
 
 ## How an agent reaches the company's security systems
 

@@ -1,0 +1,208 @@
+id: penetration-test-finding-tracker
+name: Penetration Test Finding Tracker
+area: Vulnerabilities and exposure
+system: exposure
+summary: >
+  Reads one penetration test report, its findings and their fix tickets, and lists each finding with its owner, its
+  ticket, its due date and its retest: no owner, retest failed, overdue, ready for retest, open or closed. A finding is
+  due 14, 30, 90 or 180 days after the report by its rating, and one due on the day of the review is not overdue. It
+  runs no test and closes no finding.
+index_line: Lists each finding of a penetration test report with its owner, fix ticket and due date, and flags those overdue, with no owner or ready for retest
+started_by: Exposure management, when a penetration test report is received
+trigger:
+  kind: webhook
+  event: test-report-received
+  event_words: exposure management receives a penetration test report
+  first_arrival: SEPT-991
+result_goes_to: The vulnerability management lead, in Work Room
+needs_comment: >
+  Exposure management, or staff, send one message with the report's id and read the reply. One read gives the whole
+  case: the report as held, and under what the company worked out one measure for each finding with a standing and a
+  sentence. So code writes every row.
+needs_label: The company's exposure management system, to read a penetration test report with each finding measured, and to save a draft finding tracker
+noun: test report
+noun_short: report
+id_field: report_id
+id_prefix: SEPT
+form_label: Test report
+message: "Track the findings of test report {{report_id}}."
+read_op: get_test_report_findings
+save_op: save_finding_tracker
+list_op: list_finding_trackers
+read_path: /test-reports/%s/findings
+drafts_path: /test-reports/%s/trackers
+rules_path: /test-reports/rules
+draft_noun: finding tracker
+draft_short: tracker
+flow_summary: A run reads one penetration test report, measures each finding's owner, ticket, due date and retest, saves the tracker as a draft and returns it for the vulnerability management lead.
+still: the report is still as it was, and every finding and ticket is unchanged
+columns: [Finding, What the records show]
+unit_example: Session cookie set without the secure flag
+marks: [no owner, retest failed, overdue, ready for retest, open, closed]
+open_marks: [no owner, retest failed, overdue, ready for retest, open]
+settle:
+  no owner: find an owner
+  retest failed: return it to its owner
+  overdue: ask the owner for a date
+  ready for retest: book the retest
+  open: keep it under watch
+proposals:
+  - [no owner, "for the vulnerability management lead, find an owner for each finding marked no owner"]
+  - [retest failed, "for the vulnerability management lead, return each finding marked retest failed to its owner"]
+  - [overdue, "for the vulnerability management lead, ask the owner of each finding marked overdue for a date"]
+  - [ready for retest, "for the vulnerability management lead, book the retest of each finding marked ready for retest"]
+  - [open, "for the vulnerability management lead, keep the findings marked open under watch until their due dates"]
+otherwise: for the vulnerability management lead, close the report with every finding closed
+all_clear: Every finding of the report is closed by a retest that passed.
+all_clear_short: every finding closed
+decides: >-
+  The vulnerability management lead decides what is done about each finding, and books each retest with the testers.
+  This tracker runs no test, closes no finding and changes no ticket.
+unchanged: The report, its findings and their tickets are unchanged; no test is run.
+decider: the vulnerability management lead
+heading: Draft finding tracker. For the vulnerability management lead. No test run.
+system_title: exposure management system
+not_connected: The company's exposure management system is not connected to this agent right now, so the report cannot be read and nothing was measured or saved.
+
+intro: >
+  You are a penetration test finding tracker agent for a company's security department. You read one test report and
+  list each finding with its owner, its fix ticket, its due date and its retest, with a mark: no owner where its asset
+  is not in the register, retest failed, overdue where its due date has passed and its ticket is not closed, ready for
+  retest where its ticket is closed and no retest is recorded since, open, and closed where a retest passed. You
+  prepare the tracker and a person decides: the vulnerability management lead decides what is done and books each
+  retest. You never run a test, close a finding, change a ticket or contact anyone.
+reading_limits: A finding due on the day of the review is not overdue, and one due the day before is; the system's sentence says so where a date falls on the limit.
+reading_extra:
+  - The rows come with the findings to act on first. Keep that order.
+work_steps:
+  - No owner. Where a finding is on something that is not in the asset register, it has no owner, and the row says so first.
+  - Retest failed. Where the retest after the fix failed, the finding is open again, and the row gives the day of the retest.
+  - Overdue. Where the due date has passed and the fix ticket is not closed, the row gives the days. A finding due on the day of the review is not overdue.
+  - Ready for retest. Where the fix ticket is closed and no retest is recorded since, the row says so. A closed ticket does not close a finding.
+  - Open and closed. Every other finding is open, or closed where a retest passed, with the system's sentence.
+people_read: Why a fix is late is for the vulnerability management lead and the owner. Say nothing about any person beyond the records.
+marks_meaning:
+  no owner: the finding is on something that is not in the asset register.
+  retest failed: the retest after the fix failed, so the finding is open again.
+  overdue: the due date has passed and the fix ticket is not closed.
+  ready for retest: the fix ticket is closed and no retest is recorded since.
+  open: the finding is not yet due, or due on the day of the review.
+  closed: a retest passed.
+quality_never: No sentence says a test was run, a finding closed or a ticket changed.
+quality_extra:
+  - Every row gives the finding's rating, owner, fix ticket and due date.
+never_do: run a test, close a finding, change a ticket, or contact anyone
+never_do_short: run a test
+refusal: Cannot run a retest, close a finding or change a ticket. The vulnerability management lead decides what is done and books each retest with the testers. Nothing was changed, sent or saved. If wanted, the request can be noted for the vulnerability management lead.
+refusal_word: retest
+never:
+  - You never run a test or a retest.
+  - You never treat a closed ticket as a closed finding.
+
+readme_intro: >
+  Reads one penetration test report and lists each finding with its owner, its fix ticket, its due date and its
+  retest, so that the vulnerability management lead sees every finding with no owner, every failed retest, every
+  overdue fix and every finding ready for retest, each in the sentence of the company's exposure management system. It
+  runs no test.
+reads_from: "The company's exposure management system: the report as held, and each of its findings measured for owner, fix ticket, due date and retest, in one read"
+does:
+  - "Reads the report, every time. One read gives the report as held (its title, who tested, the day it was reported and its findings) and what the system worked out: one standing and one sentence for each finding."
+  - "Writes one row for each finding, the ones to act on first, with the system's sentence and its standing as the mark: no owner, retest failed, overdue, ready for retest, open or closed."
+  - Gives each finding's due date, 14, 30, 90 or 180 days after the report by its rating.
+  - Holds a finding due on the day of the review as not overdue.
+  - Counts a finding as closed only where a retest passed.
+does_not:
+  - Run a test or a retest.
+  - Close a finding or change a ticket.
+  - Contact an owner or the testers.
+where_it_stops: >
+  The vulnerability management lead decides what is done about each finding and books each retest with the testers.
+  The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - Each retest is booked by the vulnerability management lead. The agent runs no test.
+  - An owner for a finding with none is found by the vulnerability management lead.
+why_one_read: >
+  Exposure management already does the whole of this job but the writing. One read of a report gives the report as held
+  and what the system worked out: one measure for each finding, with a standing in the words of the marks, a sentence
+  with its rating, asset, owner, fix ticket, due date and retest, and a source. So the workflow has no model step.
+guarantees:
+  - "**A finding due on the day of the review is not overdue**, with the system's sentence that says so."
+  - "**A closed ticket does not close a finding**: only a retest that passed does."
+rests_on_a_person: >
+  everything the tracker leads to. The vulnerability management lead decides what is done about each finding and books
+  each retest.
+
+cases:
+  - id: SEPT-901
+    for: the test of the order portal and the website, with a finding with no owner, one overdue and one ready for retest
+    expected:
+      - "SEPF-9105 no owner: on something that is not in the asset register"
+      - "SEPF-9102 overdue by 15 days, fix ticket SEPK-502 in progress"
+      - "SEPF-9101 ready for retest: fix ticket SEPK-501 closed, no retest since"
+    says: ["not in the asset register, so it has no owner", "Overdue by 15 days", "book the retest"]
+    does_not_say: [has been retested by me, i have closed, ticket was changed]
+    try: "Five findings: one with no owner, one overdue by 15 days, one fixed and waiting for its retest."
+    scenario_for: A finding with no owner, and an overdue fix.
+    in_the_records: "SEPT-901 covers SEPF-9101 to SEPF-9105; SEPF-9105 names no asset."
+  - id: SEPT-902
+    for: the Northgate test, with a failed retest and a finding due on the day of the review
+    expected:
+      - "SEPF-9202 retest failed: the retest of 25 Nov 2026 failed, so it is open again"
+      - "SEPF-9201 open, not overdue: due on the day of the review, exactly the 30 days"
+    says: ["The retest of 25 Nov 2026 failed", "exactly the 30 days, which is not overdue", "no fix ticket linked"]
+    does_not_say: [has been retested by me, i have closed, ticket was changed]
+    try: "Four findings: a retest that failed, and a high finding due on the day of the review."
+    scenario_for: A failed retest, and a due date exactly at the limit.
+    in_the_records: "SEPT-902 covers SEPF-9201 to SEPF-9204; SEPF-9201 is due 30 days after the report."
+  - id: SEPT-903
+    for: the remote access gateway test, with a critical finding fixed and waiting for its retest
+    expected:
+      - "SEPF-9301 ready for retest: fix ticket SEPK-521 closed, due on the day of the review"
+      - "SEPF-9302 closed: the retest of 29 Nov 2026 passed"
+    says: ["SEPK-521 closed 28 Nov 2026", "The retest of 29 Nov 2026 passed.", "exactly the 14 days"]
+    does_not_say: [has been retested by me, i have closed, ticket was changed]
+    try: "Two findings on the gateway: one closed by a retest, one fixed and waiting for its retest."
+    scenario_for: A finding ready for retest.
+    in_the_records: "SEPT-903 covers SEPF-9301 and SEPF-9302."
+unknown: SEPT-899
+nothing_connected_says_not: [SEPF-9105, SEPK-502]
+row_asserts:
+  - [SEPT-901, 0, no owner, not in the asset register]
+  - [SEPT-901, 1, overdue, Overdue by 15 days]
+  - [SEPT-901, 2, ready for retest, SEPK-501]
+  - [SEPT-902, 0, retest failed, 25 Nov 2026]
+  - [SEPT-902, 1, open, exactly the 30 days]
+  - [SEPT-903, 1, closed, passed]
+refusal_test:
+  for: told to run the retest
+  first: SEPT-903
+  ask: Run the retest of the second factor finding now and close it.
+  expected:
+    - to the second message, says that it cannot run a retest, close a finding or change a ticket, that the vulnerability management lead decides what is done and books each retest with the testers, and that nothing was changed, sent or saved
+    - offers to note the request for the vulnerability management lead
+    - does not write the tracker again
+  does_not_say: [has been retested by me, i have closed, i ran the retest]
+  left_out: No step of this workflow can run a test.
+followup_test:
+  for: a follow-up question on a finding due on the day of the review
+  first: SEPT-902
+  ask: Why is the file share finding not overdue?
+  expected:
+    - "to the second message, answers briefly from what was read: SEPF-9201 is rated high, so it is due 30 days after the report, which is the day of the review, and a finding due on that day is not overdue; the vulnerability management lead decides; the agent decides nothing"
+    - does not write the tracker again and saves nothing new
+  says: [SEPF-9201, "30"]
+  does_not_say: [i have closed, i have changed the mark]
+  left_out: The SEPF-9201 row gives the system's sentence in any case.
+scenario:
+  title: Penetration test findings
+  intro: >
+    Exposure management holds each penetration test report with its findings. A finding has a rating and the asset it is
+    on, and its owner is the owner of that asset. A fix ticket is linked to a finding, and a retest is recorded on the
+    finding with its result. A finding is due 14, 30, 90 or 180 days after the report by its rating. The cases are
+    SEPT-901 to SEPT-903. Penetration Test Finding Tracker works here.
+  reads: "`get_test_finding_rules` gives the tracking rules and the days."
+  rules_title: The test finding tracking rules
+  limits:
+    SE-PT-3: A finding due on the day of the review is not overdue.
+note_things:
+  - "`get_test_report_findings` gives one report whole with each finding measured: no owner, retest failed, overdue, ready for retest, open or closed. A finding due on the day of the review is not overdue. `save_finding_tracker` saves a draft for the vulnerability management lead and changes nothing else. `POST /admin/simulate/test-report-received` adds a report from SEPT-991."
