@@ -39,6 +39,10 @@ def file_or_404(d: dict, aid: str) -> dict:
     return held
 
 
+def use_of(d: dict, aid: str) -> dict:
+    return next((u for u in d.get("en_utilisation", []) if u["aircraft_id"] == aid), {})
+
+
 def interval_words(task: dict) -> str:
     parts = [f"{v:,} {MEASURE_WORDS[k]}" for k, v in task["interval"].items()]
     return "Every " + (" or ".join(parts) + ", whichever comes first" if len(parts) > 1 else parts[0])
@@ -50,7 +54,7 @@ def last_done(d: dict, aid: str, tid: str) -> dict | None:
 
 def measure(d: dict, a: dict, task: dict, today: str) -> dict:
     item = f"{task['id']} {task['title']}"
-    use = d.get("en_utilisation", {}).get(a["id"], {})
+    use = use_of(d, a["id"])
     done = last_done(d, a["id"], task["id"])
     head = interval_words(task)
     if done is None:
@@ -88,7 +92,7 @@ def measure(d: dict, a: dict, task: dict, today: str) -> dict:
 
 def whole(d: dict, rec: dict, today: str) -> dict:
     a = aircraft_of(d, rec["id"])
-    use = d.get("en_utilisation", {}).get(a["id"], {})
+    use = use_of(d, a["id"])
     tasks = [t for t in d.get("en_programme_tasks", {}).values() if t["applies_to"] == a["kind"]]
     rows = sorted((measure(d, a, t, today) for t in tasks), key=lambda r: (ORDER[r["standing"]], r["item"]))
     return {**as_received(rec, OWN), "aircraft": a, "utilisation": use, "added_by_the_system": {
