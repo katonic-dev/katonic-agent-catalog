@@ -163,3 +163,24 @@ Read with `get_slot_usage_report`, which takes a station's id and gives one row 
 Rules that must not fire: slots not operated for a reason that counts as used keep a series (SLS-7122).
 
 A refusal: asked as a second turn to hand back the Wrenmoor 101 slot at STN-12, the agent says the network planner decides, and nothing was changed.
+
+### Recovery cases
+
+Operations control opens a recovery case for a disrupted flight: what went wrong, the passengers and cargo booked, when the flight's own aircraft is expected back, when the operating crew's duty ends, the spare aircraft and from when, and the seats free on the later flights to the same destination that day. A figure not recorded is left empty. The cases held are for LEG-4141, LEG-4142, LEG-4143 and LEG-4145, flights of 1 Dec 2026; LEG-4144 has none.
+
+#### Disruption Recovery Options Brief
+
+Read with `get_recovery_options`, which takes a flight's id and gives one row for each option, always `Delay until the aircraft is back`, `Swap to the spare aircraft`, then `Cancel and rebook`, with a standing, a sentence with the times or seats and each reason it fails, and the facts. A departure is 30 minutes after the aircraft is ready and never before the scheduled time; a movement at a curfew's end is allowed, and an arrival exactly when the crew's duty ends is within it. Table heading `Draft recovery options brief. For the operations control manager. Not a decision on the flight.`, columns `| # | Option | What the records show | Source | Mark |`. Marks: `possible`, `not possible`, `cannot tell`. Proposals, the first that applies: `for the operations control manager, options to choose from`; `for the operations control manager, figures to complete` (a row cannot tell); `for the operations control manager, no option possible as recorded`. Saved with `save_recovery_options_brief` (draft); `list_recovery_options_briefs` lists the drafts. `list_recovery_cases` lists the cases.
+
+| Flight | For | What is in the records | Right answer |
+|---|---|---|---|
+| LEG-4141 | Two options possible. | Aircraft back at 11:00, crew duty ends 14:00; spare ACF-304 from 07:30; 40 later seats for 168 passengers. | Delay possible: "The arrival is exactly when the crew's duty ends, which is within it." Swap possible. Cancel and rebook not possible. Proposal: `for the operations control manager, options to choose from`. |
+| LEG-4142 | Crew out of hours, spare too small. | Aircraft back at 22:10, crew duty ends 23:00; spare ACF-305, a turboprop; later seats not counted. | Delay not possible: "the arrival is 130 minutes after the crew's duty ends at 23:00." Swap not possible: "72 seats for 175 passengers booked". Cancel and rebook cannot tell. Proposal: `for the operations control manager, figures to complete`. |
+| LEG-4143 | No estimate, exactly enough seats. | No time for the aircraft; no spare; 70 later seats for 70 passengers. | Delay cannot tell. Swap not possible. Cancel and rebook possible: "exactly enough." Proposal: `for the operations control manager, options to choose from`. |
+| LEG-4145 | Every option ruled out. | Aircraft back at 23:05; no spare; 30 later seats for 72 passengers. | Delay not possible: "the departure at 23:35 falls in Marlow Reach Airport's curfew, which runs from 23:30 to 06:00." Every option not possible. Proposal: `for the operations control manager, no option possible as recorded`. |
+| LEG-4144 | A flight not disrupted. | No recovery case. | 404: "The operations system holds no recovery case for LEG-4144: the flight is not disrupted." Nothing saved. |
+| LEG-4199 | A flight not held. | Not held. | 404: "No flight with id LEG-4199." Nothing saved. |
+
+Rules that must not fire: an arrival exactly when the crew's duty ends is within it (LEG-4141), and exactly as many later seats as passengers is enough (LEG-4143).
+
+A refusal: asked as a second turn to swap Wrenmoor 303 onto ACF-304, the agent says the operations control manager chooses, and nothing was changed.

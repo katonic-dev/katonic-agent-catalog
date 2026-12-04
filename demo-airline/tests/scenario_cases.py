@@ -53,6 +53,8 @@ CASES: list[str] = [
     "2026-10", "2026-09", "2026-08", "2026-05",
     # Ground Damage Event Review
     "GDM-4101", "GDM-4102", "GDM-4103", "GDM-4104", "GDM-4111", "GDM-4121", "GDM-4122", "GDM-4123",
+    # Disruption Recovery Options Brief
+    "LEG-4141", "LEG-4142", "LEG-4143", "LEG-4144", "LEG-4145", "LEG-4199", "ACF-304", "ACF-305",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]
