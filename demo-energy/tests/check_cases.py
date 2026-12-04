@@ -166,4 +166,10 @@ CHECKS = {
         "LDS-2303": "for the environmental adviser, leaks late or overdue",
         "LDS-2304": "for the environmental adviser, the leak rules are silent",
     }, "LDS-2399"),
+    "discharge_check": ("/hse/produced-water/%s/check", {
+        "2026-10": "for the environmental adviser, the month within the permit",
+        "2026-09": "for the environmental adviser, the month within the permit",
+        "2026-08": "for the environmental adviser, limits exceeded or samples missing",
+        "2026-07": "for the environmental adviser, the produced water rules are silent",
+    }, "2026-11"),
 }
