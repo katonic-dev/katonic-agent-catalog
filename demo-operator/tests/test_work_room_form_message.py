@@ -44,3 +44,9 @@ def test_fraud_detection_reads_the_whole_list_when_the_work_room_form_leaves_the
     s = step("fraud-detection")
     assert s.form_words(work_room()) == ""
     assert s.find_account(work_room()) == s.find_account(json.dumps({"account_id": ""})) == s.WHOLE
+
+
+def test_scam_report_triage_reads_the_last_day_or_none_from_the_work_room_form():
+    s = step("scam-report-triage")
+    assert s.find_last_day(work_room(last_day="5 Dec 2026")) == "5 Dec 2026"
+    assert s.find_last_day(work_room()) == s.find_last_day(work_room(last_day="")) == s.find_last_day("") == ""
