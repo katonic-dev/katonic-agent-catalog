@@ -54,4 +54,5 @@ index:
         - internal-audit-plan-preparation
     - area: Privacy and AI governance
       agents:
+        - ai-system-risk-classification-preparation
         - processing-records-update-check

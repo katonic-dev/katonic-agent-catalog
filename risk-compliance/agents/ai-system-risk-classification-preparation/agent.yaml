@@ -1,0 +1,46 @@
+id: ai-system-risk-classification-preparation
+name: AI System Risk Classification Preparation
+pack: risk-compliance
+area: Privacy and AI governance
+summary: >
+  Reads an AI system's inventory record and its use-case answers, and
+  prepares the classification pack, one row for each use-case question: the
+  answer and the criteria of the simulated Meridia Artificial Intelligence
+  Act it touches (prohibited practices, high-risk areas, transparency
+  duties), or that it was not answered; with the controls of the company's
+  AI management standard already evidenced. The marks are prohibited
+  practice, not answered, high-risk area, transparency duty or touches none.
+  The AI governance committee classifies. It proposes no class.
+
+type: workflow
+form: event-triggered
+started_by: The privacy and AI governance system, when an AI system's owner asks for it to be classified
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The privacy and AI governance system, or staff, send one message with the classification request's id and read the
+# reply. One read gives the whole case: the request as asked, and under what the company worked out one measure for
+# each use-case question, with a standing and a sentence. So code writes every row.
+needs:
+  - id: privacy-system
+    kind: api
+    required: true
+    label: The company's privacy and AI governance system, to read a classification request with every use-case answer measured, and to save a draft AI classification preparation
+    operations:
+      - get_classification_request_review
+      - save_ai_classification_preparation
+
+demo_company_risk_compliance_systems: [privacy]
+
+stops_for_a_person:
+  - The AI governance committee classifies. The agent proposes no class.
+  - Where a question has no answer, the system owner answers it.
+
+# Saving an AI classification preparation is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_ai_classification_preparation, waits_for_approval: false}
