@@ -1,6 +1,6 @@
 # Personal Data Field Check
 
-Reads the column names and a few sampled values of each column of a new or changed table, and the classification register of the data catalogue, and lists against the rules DT-PF-1 to DT-PF-4 each column that matches a personal data pattern (a person's name or a date of birth by its name; an email address, a phone number or a staff number by every sampled value) but is not classified as personal, each that is, and each that matches no pattern, each with the sentence of the company's data warehouse. It classifies no column and changes no register.
+Reads the column names and a few sampled values of each column of a new or changed table, and the classification register of the data catalogue, and lists against the rules DT-PD-1 to DT-PD-4 each column that matches a personal data pattern (a person's name or a date of birth by its name; an email address, a phone number or a staff number by every sampled value) but is not classified as personal, each that is, and each that matches no pattern, each with the sentence of the company's data warehouse. It classifies no column and changes no register.
 
 | | |
 |---|---|
