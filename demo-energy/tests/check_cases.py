@@ -116,4 +116,10 @@ CHECKS = {
         "WTR-1207": "for the production engineer, the test rules are silent",
         "WTR-1208": "for the production engineer, not valid for allocation",
     }, "WTR-1299"),
+    "candidate_list": ("/hydrocarbons/intervention-screens/%s/candidates", {
+        "WIS-1601": "for the production engineer, candidate wells to choose from",
+        "WIS-1602": "for the production engineer, no candidate well this month",
+        "WIS-1603": "for the production engineer, the candidate rules are silent",
+        "WIS-1604": "for the production engineer, candidate wells to choose from",
+    }, "WIS-1699"),
 }

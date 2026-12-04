@@ -106,4 +106,10 @@ CASES: list[str] = [
     "WTR-1207",
     "WTR-1208",
     "WTR-1299",
+    # well-intervention-candidate-list
+    "WIS-1601",
+    "WIS-1602",
+    "WIS-1603",
+    "WIS-1604",
+    "WIS-1699",
 ]
