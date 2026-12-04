@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: monitoring_week_id
+      type: text
+      label: Monitoring week, for example DTO-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_monitoring_week
+  title: Find the monitoring week
+  kind: code
+  config:
+    language: python
+    code: "# Model Drift Brief, Code step 1: the one monitoring week id the message names. The same text as find_monitoring_week in step.py.\nimport re\n\nID_PATTERN = '(?i)\\\\bDTO-\\\\d+\\\\b'\nNOTHING = 'Nothing was saved.'\n\n\ndef _and(items):\n    items = list(items)\n    return items[0] if len(items) == 1 else \", \".join(items[:-1]) + \" and \" + items[-1]\n\n\ndef find_monitoring_week(message):\n    \"\"\"The one monitoring week id the message names, wherever it stands: alone, in a sentence, after the form's field id\n    (monitoring_week_id: DTO-101 or monitoring_week_id DTO-101), in the form as JSON ({\"monitoring_week_id\": \"DTO-101\"}), with\n    the field again after it, or in the message of an arrival. An id given twice counts once. No id, or two different\n    ones, stop the run before any read.\"\"\"\n    found = []\n    for ident in re.findall(ID_PATTERN, str(message or \"\")):\n        ident = ident.upper()\n        if ident not in found:\n            found.append(ident)\n    if not found:\n        raise SystemExit(\"The message names no monitoring week. Give the monitoring week's id, for example DTO-101. %s\" % NOTHING)\n    if len(found) > 1:\n        raise SystemExit(\"The message must name one monitoring week, and it names %s. %s\" % (_and(found), NOTHING))\n    return found[0]\n\n\n# The message reaches the step as $trigger.message, with the form's field after it.\nmessage = r'''$trigger.message'''\nprint(find_monitoring_week(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_monitoring_week_review
+  title: Read the monitoring week
+  kind: tool
+  config:
+    args: '{"monitoring_week_id": "$n_find_the_monitoring_week.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_monitoring_week_review (models connection)
+  badge: null
+- id: n_build_the_brief
+  title: Build the brief
+  kind: code
+  config:
+    language: python
+    code: "# Model Drift Brief, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = 'Model Drift Brief (workflow form)'\nNOTHING = 'Nothing was saved.'\nMARKS = ('stable', 'drifted', 'held', 'degraded', 'not measured', 'hold', 'retrain to consider')\nRULES = ('DT-DF-1', 'DT-DF-2', 'DT-DF-3')\nALLOWED = {'DT-DF-1': ('stable', 'drifted'), 'DT-DF-2': ('held', 'degraded', 'not measured'), 'DT-DF-3': ('hold', 'retrain to consider')}\nOPEN_MARKS = ('drifted', 'degraded', 'not measured', 'retrain to consider')\nSETTLE = {}\nPROPOSALS = (('retrain to consider', 'for the model owner, weigh retraining the model: the brief shows drift or a drop in performance'), ('not measured', 'for the model owner, hold, and read the performance when the outcomes of the week are on file'))\nOTHERWISE = 'for the model owner, hold: no drop in performance'\nWORKED_KEYS = ('day_of_the_review', 'facts', 'measures', 'standing_by_item')\nMEASURE_KEYS = ('item', 'title', 'standing', 'sentence', 'source')\nALL_CLEAR = 'No input has drifted and performance held.'\nDECIDES = 'The model owner decides whether to retrain the model, hold it or take it out of service. This brief retrains nothing and deploys nothing.'\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _measures(case):\n    return case[\"added_by_the_company\"][\"measures\"]\n\n\ndef checked_read(case, asked=\"\"):\n    \"\"\"The read of the case, held to the monitoring week asked for and to the parts the reply is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\") or not isinstance(case.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The read did not come back as one monitoring week with its measures. %s\" % NOTHING)\n    if asked and case[\"id\"] != asked:\n        raise SystemExit(\"The message names %s and the monitoring week that was read is %s. %s\" % (asked, case[\"id\"], NOTHING))\n    worked = case[\"added_by_the_company\"]\n    missing = [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the reply is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    faults = []\n    for m in _measures(case):\n        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)\n        if lacks:\n            faults.append(\"a measure lacks %s\" % \", \".join(lacks))\n        elif m[\"standing\"] not in MARKS:\n            faults.append('%s has the standing \"%s\", which is not one of: %s' % (m[\"item\"], m[\"standing\"], \", \".join(MARKS)))\n        elif ALLOWED and m[\"item\"] in ALLOWED and m[\"standing\"] not in ALLOWED[m[\"item\"]]:\n            faults.append('%s has the standing \"%s\", which that rule does not give' % (m[\"item\"], m[\"standing\"]))\n        elif not _plain(m[\"sentence\"]) or not _plain(m[\"title\"]):\n            faults.append(\"%s has no sentence or no title\" % m[\"item\"])\n    if faults:\n        raise SystemExit(\"The read of %s does not agree with itself: %s. %s\" % (case[\"id\"], \"; \".join(faults), NOTHING))\n    items = [m[\"item\"] for m in _measures(case)]\n    if RULES and items != list(RULES):\n        raise SystemExit(\"The read of %s does not agree with itself: the measures are %s and the rules are %s, each once, in \"\n                         \"order. %s\" % (case[\"id\"], \"; \".join(items) or \"none\", \", \".join(RULES), NOTHING))\n    if not items or len(items) != len(set(items)):\n        raise SystemExit(\"The read of %s does not agree with itself: it gives no measure, or one item twice. %s\" % (case[\"id\"], NOTHING))\n    if worked[\"standing_by_item\"] != {m[\"item\"]: m[\"standing\"] for m in _measures(case)}:\n        raise SystemExit(\"The read of %s does not agree with itself: the standings by item are not the standings of the \"\n                         \"measures. %s\" % (case[\"id\"], NOTHING))\n    return case\n\n\ndef proposal(case):\n    \"\"\"The proposal: the first of the instructions' list whose mark a row holds, else the last.\"\"\"\n    standings = [m[\"standing\"] for m in _measures(case)]\n    for mark, words in PROPOSALS:\n        if mark in standings:\n            return words\n    return OTHERWISE\n\n\ndef table_rows(case):\n    \"\"\"One row for each measure of the system, in its order. The item is its id and title, what the records show is the\n    system's sentence whole, the source is the system's and the mark is the system's standing.\"\"\"\n    return [{\"item\": _plain(\"%s %s\" % (m[\"item\"], m[\"title\"])), \"what_the_records_show\": _plain(m[\"sentence\"]),\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    lines = [\"%s: %s.\" % (case[\"id\"], \"; \".join(\"%s %s\" % (f[\"label\"], f[\"value\"]) for f in worked[\"facts\"]))]\n    said = [\"%s %s: %s\" % (m[\"item\"], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case)\n            if m[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else ALL_CLEAR)\n    settle = [\"%s, %s\" % (m[\"item\"], SETTLE[m[\"standing\"]]) for m in _measures(case) if m[\"standing\"] in SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_drift_brief, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"monitoring_week_id\": case[\"id\"], \"rows\": table_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_monitoring_week_review}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_monitoring_week.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_drift_brief
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"monitoring_week_id": "$n_build_the_brief.json.monitoring_week_id", "rows": "$n_build_the_brief.json.rows", "proposal": "$n_build_the_brief.json.proposal", "summary": "$n_build_the_brief.json.summary", "drafted_by": "$n_build_the_brief.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_drift_brief (models connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Model Drift Brief, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = 'Model Drift Brief (workflow form)'\nOPEN_MARKS = ('drifted', 'degraded', 'not measured', 'retrain to consider')\nSETTLE = {}\nPROPOSALS = (('retrain to consider', 'for the model owner, weigh retraining the model: the brief shows drift or a drop in performance'), ('not measured', 'for the model owner, hold, and read the performance when the outcomes of the week are on file'))\nOTHERWISE = 'for the model owner, hold: no drop in performance'\nALL_CLEAR = 'No input has drifted and performance held.'\nDECIDES = 'The model owner decides whether to retrain the model, hold it or take it out of service. This brief retrains nothing and deploys nothing.'\nUNCHANGED = 'The model, its deployment and its monitoring are unchanged; nothing is retrained or deployed.'\nHEADING = 'Draft model drift brief. For the model owner. Not issued.'\nCOLUMNS = ('Rule', 'What the monitoring shows')\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _measures(case):\n    return case[\"added_by_the_company\"][\"measures\"]\n\n\ndef proposal(case):\n    \"\"\"The proposal: the first of the instructions' list whose mark a row holds, else the last.\"\"\"\n    standings = [m[\"standing\"] for m in _measures(case)]\n    for mark, words in PROPOSALS:\n        if mark in standings:\n            return words\n    return OTHERWISE\n\n\ndef table_rows(case):\n    \"\"\"One row for each measure of the system, in its order. The item is its id and title, what the records show is the\n    system's sentence whole, the source is the system's and the mark is the system's standing.\"\"\"\n    return [{\"item\": _plain(\"%s %s\" % (m[\"item\"], m[\"title\"])), \"what_the_records_show\": _plain(m[\"sentence\"]),\n             \"source\": _plain(m[\"source\"]) or \"-\", \"mark\": m[\"standing\"]} for m in _measures(case)]\n\n\ndef summary_lines(case):\n    \"\"\"At most five lines; the Saved line is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_company\"]\n    lines = [\"%s: %s.\" % (case[\"id\"], \"; \".join(\"%s %s\" % (f[\"label\"], f[\"value\"]) for f in worked[\"facts\"]))]\n    said = [\"%s %s: %s\" % (m[\"item\"], m[\"standing\"], _plain(m[\"sentence\"])) for m in _measures(case)\n            if m[\"standing\"] in OPEN_MARKS]\n    lines.append(\" \".join(said) if said else ALL_CLEAR)\n    settle = [\"%s, %s\" % (m[\"item\"], SETTLE[m[\"standing\"]]) for m in _measures(case) if m[\"standing\"] in SETTLE]\n    lines.append(DECIDES + (\" To settle first: %s.\" % \"; \".join(settle) if settle else \"\"))\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The fields of save_drift_brief, each given to the Tool step as its own argument.\"\"\"\n    case = _loaded(case)\n    return {\"monitoring_week_id\": case[\"id\"], \"rows\": table_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The model operations system did not say that the model drift brief of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k != \"drafted_by\"}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved model drift brief of %s, version %s, does not hold the model drift brief that was built. No reply \"\n                         \"was written. Read the drafts saved on the monitoring week before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [\n        \"Saved: version %s of the model drift brief is saved as a draft. %s\" % (draft[\"version\"], UNCHANGED),\n        \"\", HEADING, \"\",\n        \"| # | %s | %s | Source | Mark |\" % COLUMNS,\n        \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"item\"], r[\"what_the_records_show\"], r[\"source\"], r[\"mark\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_monitoring_week_review}}\nsaved = {{n_save_drift_brief}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_monitoring_week
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_monitoring_week
+  target: n_get_monitoring_week_review
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_monitoring_week_review
+  target: n_build_the_brief
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_brief
+  target: n_save_drift_brief
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_drift_brief
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
