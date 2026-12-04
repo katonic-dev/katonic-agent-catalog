@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the exam timetable, a Tool step reads it with every measure the timetabling system works out, Code steps
+# write every row and the reply from the system's fields and sentences, and a Tool step saves the draft. There is
+# no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Exam Clash and Capacity Check
+agent: exam-clash-capacity-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one draft exam timetable against the rules ECR-1 to ECR-4, saves the check as a draft and returns it for the exams officer.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: exam_timetable_id, label: Exam timetable, kind: text, required: true, example: EXS-0000}
+message: "Check exam timetable {{exam_timetable_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The exams officer, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (EXS-7201, EXS-7202, EXS-7203, EXS-7204, EXS-7205). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the university holds the draft the result says was saved, read with the operation that lists the exam clash checks saved on a exam timetable, and the exam timetable is unchanged."
+  - "Started once with EXS-7299. The run ends at the step that reads the exam timetable, with the system's own words, and nothing is saved."
+  - "Started once with no exam timetable id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no exam timetable and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One call through the workflow's API with EXS-7201 in the form's field. Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

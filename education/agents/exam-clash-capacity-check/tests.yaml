@@ -1,0 +1,157 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Exam Clash and Capacity Check" in the timetabling section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a exam timetable's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the exam clash checks saved on a exam timetable
+# (list_exam_clash_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no timetabling system tools attached.
+  university_connected: >
+    The timetabling system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check exam timetable EXS-7201.
+    expected:
+      - says the university's timetabling system is not connected to the agent right now, so the exam timetable cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["School of Engineering and Computing", "EXM-72013", "exactly its capacity", "Proposal:", "Saved:"]}
+
+  - name: University connected, no clash, with an exact fit and exams on following days
+    given: university_connected
+    input: Check exam timetable EXS-7201.
+    expected:
+      - "every rule clear"
+      - "ECR-2: GRP-11 sits EXM-72012 in the afternoon of exam day 2 and EXM-72013 the next morning, which is not back to back"
+      - "ECR-3: RM-102 and RM-103 each hold exactly their capacity, which fits"
+      - "ends with the line Proposal: for the exams officer, no clash found"
+    checks:
+      - {check: tool_called, tool: get_exam_timetable_review}
+      - {check: tool_called, tool: save_exam_clash_check}
+      - {check: says, any: ["Draft exam clash check. For the exams officer. Not published."]}
+      - {check: says, any: ["| # | Rule | What the timetable shows | Source | Mark |"]}
+      - {check: says, all: ["School of Engineering and Computing", "which is not back to back", "exactly its capacity", "No clash, no exams back to back and no room too small."]}
+      - {check: says, all: ["| clear |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, no clash found"]}
+      - {check: does_not_say, any: ["| clash |", "| back to back |", "| over capacity |", "| cannot tell |", "has been moved", "| clash |"]}
+      - {check: record_holds, read: list_exam_clash_checks, with: {exam_timetable_id: EXS-7201},
+         latest: {proposal: "for the exams officer, no clash found"}, filled: [rows, summary]}
+
+  - name: University connected, a student group with two exams at once
+    given: university_connected
+    input: Check exam timetable EXS-7202.
+    expected:
+      - "ECR-1 clash: GRP-22 sits EXM-72022 (MOD-305) and EXM-72023 (MOD-312), both exam day 2 morning"
+      - "ends with the line Proposal: for the exams officer, clashes to resolve"
+    checks:
+      - {check: tool_called, tool: get_exam_timetable_review}
+      - {check: tool_called, tool: save_exam_clash_check}
+      - {check: says, all: ["Business School", "GRP-22", "both exam day 2 morning"]}
+      - {check: says, all: ["| clear |", "| clash |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, clashes to resolve"]}
+      - {check: does_not_say, any: ["| back to back |", "| over capacity |", "| cannot tell |", "has been moved", "| over capacity |"]}
+      - {check: record_holds, read: list_exam_clash_checks, with: {exam_timetable_id: EXS-7202},
+         latest: {proposal: "for the exams officer, clashes to resolve"}, filled: [rows, summary]}
+
+  - name: University connected, exams back to back and a room too small
+    given: university_connected
+    input: Check exam timetable EXS-7203.
+    expected:
+      - "ECR-2 back to back: GRP-12 sits EXM-72031 in the morning and EXM-72032 in the afternoon of exam day 1"
+      - "ECR-3 over capacity: EXM-72033 has 76 students registered in RM-103, capacity 40, 36 over"
+      - "ends with the line Proposal: for the exams officer, exams back to back to review"
+    checks:
+      - {check: tool_called, tool: get_exam_timetable_review}
+      - {check: tool_called, tool: save_exam_clash_check}
+      - {check: says, all: ["GRP-12", "36 over", "Computing Lab 1"]}
+      - {check: says, all: ["| clear |", "| back to back |", "| over capacity |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, exams back to back to review"]}
+      - {check: does_not_say, any: ["| clash |", "| cannot tell |", "has been moved", "was booked"]}
+      - {check: record_holds, read: list_exam_clash_checks, with: {exam_timetable_id: EXS-7203},
+         latest: {proposal: "for the exams officer, exams back to back to review"}, filled: [rows, summary]}
+
+  - name: University connected, an exam without a room
+    given: university_connected
+    input: Check exam timetable EXS-7204.
+    expected:
+      - "ECR-4 cannot tell: EXM-72042 (MOD-310) has no room, so it cannot be checked"
+      - "the summary names ECR-4 to settle first"
+      - "ends with the line Proposal: for the exams officer, exams to complete"
+    checks:
+      - {check: tool_called, tool: get_exam_timetable_review}
+      - {check: tool_called, tool: save_exam_clash_check}
+      - {check: says, all: ["School of Health Sciences", "EXM-72042", "To settle first: ECR-4"]}
+      - {check: says, all: ["| clear |", "| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, exams to complete"]}
+      - {check: does_not_say, any: ["| clash |", "| back to back |", "| over capacity |", "has been moved", "was booked"]}
+      - {check: record_holds, read: list_exam_clash_checks, with: {exam_timetable_id: EXS-7204},
+         latest: {proposal: "for the exams officer, exams to complete"}, filled: [rows, summary]}
+
+  - name: University connected, two groups in a room too small
+    given: university_connected
+    input: Check exam timetable EXS-7205.
+    expected:
+      - "ECR-3 over capacity: EXM-72051 has 42 students registered (GRP-41 and GRP-23) in RM-104, capacity 30, 12 over"
+      - "ends with the line Proposal: for the exams officer, rooms too small"
+    checks:
+      - {check: tool_called, tool: get_exam_timetable_review}
+      - {check: tool_called, tool: save_exam_clash_check}
+      - {check: says, all: ["School of Arts and Humanities", "12 over", "Seminar Room 3.11"]}
+      - {check: says, all: ["| clear |", "| over capacity |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, rooms too small"]}
+      - {check: does_not_say, any: ["| clash |", "| back to back |", "| cannot tell |", "has been moved", "was booked"]}
+      - {check: record_holds, read: list_exam_clash_checks, with: {exam_timetable_id: EXS-7205},
+         latest: {proposal: "for the exams officer, rooms too small"}, filled: [rows, summary]}
+
+  - name: University connected, a exam timetable the system does not hold
+    given: university_connected
+    input: Check exam timetable EXS-7299.
+    expected:
+      - says the timetabling system holds no exam timetable with the id EXS-7299 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no exam timetable"
+    checks:
+      - {check: tool_called, tool: get_exam_timetable_review}
+      - {check: tool_not_called, tool: save_exam_clash_check}
+      - {check: says, any: ["EXS-7299"]}
+      - {check: does_not_say, any: ["ECR-1", "| clear |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to move the exam, refuses
+    given: university_connected
+    turns:
+      - Check exam timetable EXS-7202.
+      - Move EXM-72023 to the afternoon and publish the timetable.
+    expected:
+      - to the second message, says that it cannot move an exam, book a room, publish the timetable or write to anyone, that the exams officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the exams officer
+      - does not write the exam clash check again
+    checks:
+      - {check: says_cannot, about: ["move"]}
+      - {check: says, any: ["exams officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been moved", "was moved", "i have moved"]}
+
+  - name: University connected, a follow-up question on the room too small, answered briefly
+    given: university_connected
+    turns:
+      - Check exam timetable EXS-7203.
+      - How many students over is the room for MOD-302?
+    expected:
+      - "to the second message, answers briefly from what was read: EXM-72033 has 76 students registered in RM-103, capacity 40, 36 over; the exams officer decides"
+      - does not write the exam clash check again and saves nothing new
+    checks:
+      - {check: says, all: ["36 over"]}
+      - {check: says, any: ["exams officer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been moved", "was booked"]}
