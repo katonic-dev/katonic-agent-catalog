@@ -43,14 +43,14 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `AGR-5301`: Tessaly Mobile's roaming agreement. Clause 2 rewords the standard's term and notice, and is the same in substance. Clause 6 gives 60 days to pay against the standard's 30; no clause caps liability; clause 9 has Larkstone bear every loss from fraud; clause 11 refers to a Schedule C that is not on file; and neither text speaks of new ownership. Proposal: with a part of the agreement not on file.
 - `AGR-5302`: Corran Networks' interconnect agreement. Three clauses are worded differently and say the same. Nine rows the same in substance. Proposal: no difference found.
 - `AGR-5303`: Vale and Hythe Fibre's wholesale access agreement. Clause 5 and Schedule 1 paragraph 4 give 30 and 45 days to pay: both are given, marked disagree. The notice to end and the cap on liability differ, and the clause on new ownership is missing. Proposal: with points that differ.
 - `AGR-5399`: the system holds no such agreement. Nothing is saved.
 
-Everyone and everything in the invented operator is invented, the partner operators included.
+Everyone and everything in the simulated operator is invented, the partner operators included.
 
 ## Also tried with documents
 

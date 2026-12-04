@@ -41,7 +41,7 @@ steps:
       change: The form's field, the change's id.
       draft_version: The saved draft's version, from the save's Tool step.
       sent_by: The name of the person who approved at the approval step. Never the workflow.
-    # On the invented operator this step sends nothing real: it records which version was sent, by whom, when and to
+    # On the simulated operator this step sends nothing real: it records which version was sent, by whom, when and to
     # which parties.
 result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11; never the approval record
 checks_on_a_cluster:

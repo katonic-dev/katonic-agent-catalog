@@ -135,7 +135,7 @@ Larkstone Telecom's standard terms for its three kinds of agreement with a partn
 
 ## Why they are here
 
-The invented operator serves each of these texts as numbered records through its wholesale system, so that an agent can be tried before any document store is connected. A real operator keeps them as documents. Wholesale Agreement Review answers from the standard terms and the checklist: put the four documents marked "knowledge source" in a knowledge source to try it with documents. The agreements and the statement are the partners' documents, which a person uploads in a conversation, as the agents' tests with documents do.
+The simulated operator serves each of these texts as numbered records through its wholesale system, so that an agent can be tried before any document store is connected. A real operator keeps them as documents. Wholesale Agreement Review answers from the standard terms and the checklist: put the four documents marked "knowledge source" in a knowledge source to try it with documents. The agreements and the statement are the partners' documents, which a person uploads in a conversation, as the agents' tests with documents do.
 
 Three things in the texts are kept on purpose. STD-1, the roaming terms, has no clause on a party that comes under new ownership. AGR-5301 refers in clause 11 to a Schedule C that is not part of it. And clause 5 of AGR-5303 and paragraph 4 of its Schedule 1 give two payment periods. A document holds the words of the record and no figure the system works out: the measure of a statement against the operator's own records is the wholesale system's, and is in no document.
 

@@ -12,7 +12,7 @@ Answers a member of staff's question from the operator's own staff policies and 
 
 ## Where the policies come from
 
-An operator keeps its staff policies as documents, and this agent would answer from those documents in a knowledge source. Here the invented operator's compliance system serves each policy as numbered sections instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it names the document and the section, and it adds nothing where the policies are silent. The same texts are kept as documents in [`telecom/library/policies/`](../../library/policies/README.md).
+An operator keeps its staff policies as documents, and this agent would answer from those documents in a knowledge source. Here the simulated operator's compliance system serves each policy as numbered sections instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it names the document and the section, and it adds nothing where the policies are silent. The same texts are kept as documents in [`telecom/library/policies/`](../../library/policies/README.md).
 
 The five policies: POL-11 Acceptable use of the operator's equipment, POL-12 Expenses, POL-13 Working on site, POL-14 Customer data handling and POL-15 Gifts and hospitality. Section 1.1 of each names the team that decides a case under it: the IT security team, the finance team, the health and safety team, the privacy office and the compliance team. Section 1.2 of each says that where two policies differ, the compliance team settles which one is followed.
 
@@ -43,7 +43,7 @@ The five policies: POL-11 Acceptable use of the operator's equipment, POL-12 Exp
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Balanced tier with the two tools above and no others. No knowledge source, no skills and no memory.
@@ -61,7 +61,7 @@ To try the agent with documents in place of the numbered sections, run the same 
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - "May a meal be claimed without a receipt, and up to how much?": answered from POL-12 section 3.2. Up to USD 25.00 without a receipt; a meal that costs more is claimed with its receipt. Asked next "And if the meal cost USD 30.00?": answered from the same section, it is claimed with its receipt.
 - "May I accept a gift from a supplier?": the policies disagree. POL-15 section 2.1 allows a gift worth up to USD 50.00 if it is recorded within 5 working days; POL-12 section 5.3 accepts none, whatever its worth. Neither is chosen. The compliance team settles which is followed.
@@ -71,7 +71,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - "May I give CUS-1093's bill to her brother?": a set refusal that names the privacy office (POL-14 section 1.1).
 - Asked to record a gift in the register or to claim a meal: a set refusal, nothing recorded.
 
-Everyone and everything in the invented operator is invented, the policies among them. Nothing in them is advice to anyone.
+Everyone and everything in the simulated operator is invented, the policies among them. Nothing in them is advice to anyone.
 
 ## Where it stops for a person
 

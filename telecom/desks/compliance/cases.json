@@ -1,5 +1,5 @@
 {
-  "$comment": "The demo cases of the compliance desk: the returns RET-5501 to RET-5505 and the data subject requests DSR-5601 to DSR-5607 of the invented operator, and one of each kind the system does not hold. The desk lists the newest case first, so the file is written last to first: the queue opens in the order each is due, as the compliance system gives it.",
+  "$comment": "The demo cases of the compliance desk: the returns RET-5501 to RET-5505 and the data subject requests DSR-5601 to DSR-5607 of the simulated operator, and one of each kind the system does not hold. The desk lists the newest case first, so the file is written last to first: the queue opens in the order each is due, as the compliance system gives it.",
   "cases": [
     {
       "title": "DSR-5699: a request the system does not hold",

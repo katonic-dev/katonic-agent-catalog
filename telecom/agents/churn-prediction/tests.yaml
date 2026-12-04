@@ -17,7 +17,7 @@
 # retention list for the business segment: the save takes no list without an entry, so the agent does
 # not try.
 # Two message forms are used. "Prepare the retention list for the <segment> segment." is the message
-# the workflow that wraps the agent builds from its one form field. "Prepare the retention entry for
+# the workflow builds from its one form field. "Prepare the retention entry for
 # line <id>." is what a member of the retention team writes in a chat for a single subscriber: the
 # workflow's form has no field for it.
 # How the rows come out, so that the count is one way: exactly one row for each line the system gives,
@@ -37,7 +37,7 @@
 states:
   nothing_connected: The agent as built, with no customer system tools and no catalogue tools attached.
   operator_connected: >
-    The customer system and the catalogue of the invented operator connected
+    The customer system and the catalogue of the simulated operator connected
     and the agent's four tools attached. The operator started with
     OPERATOR_TODAY=2026-11-28.
 

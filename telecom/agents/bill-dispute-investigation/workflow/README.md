@@ -60,7 +60,7 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_bill_dispute_investigation.py`](../../../../demo-operator/tests/test_workflow_steps_bill_dispute_investigation.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_bill_dispute_investigation.py`](../../../../demo-operator/tests/test_workflow_steps_bill_dispute_investigation.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
@@ -153,7 +153,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 
 ## What the test of the steps checks
 
-[`test_workflow_steps_bill_dispute_investigation.py`](../../../../demo-operator/tests/test_workflow_steps_bill_dispute_investigation.py) checks the steps locally, with no model, against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
+[`test_workflow_steps_bill_dispute_investigation.py`](../../../../demo-operator/tests/test_workflow_steps_bill_dispute_investigation.py) checks the steps locally, with no model, against the simulated operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
 
 - With the right answer, the six disputes `DSP-4201` to `DSP-4206` each give a body the operator saves as a draft, read back from the drafts on the dispute, and a reply that passes every check of the reply in that dispute's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. The dispute stays open with no outcome, and nothing else on it changed.
 - For `DSP-4204` the contacts row is worth a look and the age is the system's 124 days; for `DSP-4205` USD 50.00 is within the limit; for `DSP-4203` the rows are ADJ-3, ADJ-6 and ADJ-7, with the goodwill rule open and not proposed; for `DSP-4206` rows 2 to 6 are rules silent and only ADJ-4 and ADJ-5 are read.
@@ -164,7 +164,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 - `step.py` imports the standard library only.
 - Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, for `DSP-4203` and `DSP-4204`, once as Python values and once as JSON, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
+These checks run the code alone. How a cluster's builder hands over the variables, and what a model answers, show only in a run on a cluster.
 
 ## What this workflow does not do
 

@@ -19,7 +19,7 @@ meets_people_through: chat
 application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
 # One read lists the region's equipment with fault signs, readings missing or a

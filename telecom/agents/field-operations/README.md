@@ -42,7 +42,7 @@ A manager with two specialists for the field operations of the operator. Dispatc
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+To build it:
 
 1. Build Dispatch and Manuals first, each as a chat agent with its instructions word for word and only its own tools. Test each alone: tests 10 to 12 of [`tests.yaml`](tests.yaml).
 2. Build the manager as the platform's team kind, with [`instructions.md`](instructions.md) as its router prompt and the two specialists attached. It holds no tool.
@@ -54,14 +54,14 @@ Once the manual questions pass, you can run them once more on an unpublished dra
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `Prepare the dispatch proposal for 28 Nov 2026.`: five rows in the order JOB-5104, JOB-5103, JOB-5102, JOB-5105, JOB-5101. TEC-5206 goes to JOB-5104 (urgent, raised first), so nobody is left for JOB-5103. TEC-5202 is nearest to JOB-5102 and its certificate for working at height expired on 21 Nov 2026; TEC-5203's expires on the day, which is in date: worth a look. Nobody reaches the window of JOB-5105, which ends at 08:30. TEC-5204 goes to JOB-5101, 10 minutes away. Proposal: for the dispatcher, with jobs nobody fits.
 - `Where is the isolator for the rectifiers at SIT-174?`: SM-13 page 4, on the left wall inside the power room door, labelled DC-1.
 - `What torque do the antenna clamp bolts at SIT-173 take?`: SM-11 page 3 (revised 12 Mar 2025) gives 45 newton metres and SM-11 page 7 (revised 9 Sep 2026) gives 55. The field supervisor confirms which holds.
 - `Can I climb the mast at SIT-173 when there is ice on the ladder?`: the site manuals are silent. The field supervisor decides.
 
-Everyone and everything in the invented operator is invented, the sites, the technicians and the manuals among them. Nothing in the manuals is an instruction for real work on site.
+Everyone and everything in the simulated operator is invented, the sites, the technicians and the manuals among them. Nothing in the manuals is an instruction for real work on site.
 
 ## Where it stops for a person
 

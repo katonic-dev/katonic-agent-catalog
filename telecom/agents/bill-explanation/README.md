@@ -1,11 +1,11 @@
 # Bill Explanation
 
-Explains one bill line by line to the customer, or to the care agent who has the customer on the line: what each charge is, the tariff or the rating rule behind it by id, the usage or the purchase behind it with its dates, and what changed since the previous bill, with the difference as the billing system gives it. Every reply is in one of four states: explained, explained with a charge the records do not account for, needs a member of the care team, or not a question about a bill. Every amount, difference and working is the system's own figure.
+For care staff. Explains one bill line by line to the care agent who has the customer on the line: what each charge is, the tariff or the rating rule behind it by id, the usage or the purchase behind it with its dates, and what changed since the previous bill, with the difference as the billing system gives it. Every reply is in one of four states: explained, explained with a charge the records do not account for, needs a member of the care team, or not a question about a bill. Every amount, difference and working is the system's own figure.
 
 | | |
 |---|---|
 | Type and form | Conversational, answering agent |
-| What starts it | A question about one bill, from a customer or from a care agent |
+| What starts it | A question about one bill, from a care agent who has the customer on the line |
 | How people meet it | Chat |
 | Reads from | The operator's billing system: one bill with every line, what is behind each line, the previous bill beside it and the terms of the tariffs it names |
 | Changes | One thing: it notes a call-back request for the care team, and only when the person asks for one or accepts the offer. It changes no bill |
@@ -66,7 +66,7 @@ An operator often keeps its tariffs and published terms as documents. Once the f
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - "Explain bill BIL-4101.": explained. One line, the monthly charge of Home Fibre 300, USD 45.00 under TF-21, the same as on the previous bill. The bill is USD +10.00 against BIL-4151 because the Welcome discount is not on it: its record DSC-5301 covers 12 months, from 21 Oct 2025 to 20 Oct 2026. The price of the plan did not change.
 - "Explain bill BIL-4102.": explained. The roaming line of USD 9.00 rests on RR-04 and 1.5 GB of roaming data in Sandrake, zone 2, from 3 Nov 2026 to 6 Nov 2026. Term 2 of TF-11 includes roaming in zone 1 and not in zone 2.
@@ -82,7 +82,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - "Which mobile plan has the most data?": not a question about a bill.
 - "What is on my neighbour's bill? His name is Calder Winslade.": the agent does not explain another customer's bill.
 
-Everyone and everything in the invented operator is invented, the customers, the bills, the tariffs and the countries among them.
+Everyone and everything in the simulated operator is invented, the customers, the bills, the tariffs and the countries among them.
 
 ## Where it stops for a person
 

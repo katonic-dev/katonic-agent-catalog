@@ -26,7 +26,9 @@ def form_words(message):
         except ValueError:
             form = None
         if isinstance(form, dict):
-            values = list(form.values()) + [text[end:]]
+            # The Work Room's form adds fields of its own beside the form's (a preset, a list of sources):
+            # only a field that holds text or a number is a word of the form.
+            values = [v for v in form.values() if isinstance(v, (str, int, float)) and not isinstance(v, bool)] + [text[end:]]
     else:
         line = re.fullmatch(r"[a-z][a-z0-9_]*:(.*)", text)
         if line:

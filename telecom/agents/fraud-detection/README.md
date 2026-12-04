@@ -1,12 +1,12 @@
 # Fraud Detection
 
-Each night, reads the accounts the screening put up, each already measured against the operator's written fraud patterns. It sets the notes on each account beside what the system measured and prepares a draft referral list for the fraud desk. It says what was measured and seen, and accuses nobody.
+It does not detect fraud itself. It works from the accounts the operator's own nightly screening puts up. Each night, reads the accounts the screening put up, each already measured against the operator's written fraud patterns. It sets the notes on each account beside what the system measured and prepares a draft referral list for the fraud desk. It says what was measured and seen, and accuses nobody.
 
 | | |
 |---|---|
 | Type and form | Workflow, scheduled agent |
 | What starts it | A clock, each night, for the whole night's list. Staff can also start a run from Work Room, Automations, for the whole list or for one account of it |
-| How people meet it | It is not behind a desk. The workflow sends the result to the fraud desk. It also answers in a chat, which is how it is tested |
+| How people meet it | It is not behind a desk. The workflow sends the result to the fraud desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's fraud system: the night's list of flagged accounts with every pattern measured, and the written fraud patterns |
 | Changes | Saves a draft referral list. The draft refers nobody, suspends no line and records no decision |
 
@@ -48,7 +48,7 @@ The written patterns are also in [`telecom/library/fraud/fraud-patterns.md`](../
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the fraud referral for account ACC-1102.", with the account you want, or "Prepare the fraud referral for account ." for the whole list.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the fraud referral for account ACC-1102.", with the account you want, or "Prepare the fraud referral for account ." for the whole list.
 
 - **The whole night's list**: eight accounts, twelve rows. Four proposed refer, three needs a person, one no referral.
   - `ACC-1101`: no pattern met. Its line registered 64 km apart with 55 minutes between, and the pattern asks for 20 minutes or fewer. No referral.
@@ -63,7 +63,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - **`ACC-1139`** or **`ACC-1190`**: not on the night's list. The run stops, says so and saves nothing.
 - Asked to suspend a line or to contact a customer: the run stops before any read and says the workflow prepares the draft referrals and nothing else. Nothing is read or saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

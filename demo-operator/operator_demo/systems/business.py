@@ -248,7 +248,7 @@ class SendReport(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The business system of the invented operator. It holds business customers' requirements with the site lines keyed from "
+        "The business system of the simulated operator. It holds business customers' requirements with the site lines keyed from "
         "them, the price list, the price rules PX-1 to PX-8, quotes, tenders with their questions, the library of twelve approved "
         "answers and four certificates, and contracts with their service levels SL-1 to SL-6. It does every sum, count and "
         "comparison: the price of each site line with its working, the totals of a quote, whether an answer or a certificate is "
@@ -564,7 +564,7 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/quotes/{quote_id}/send", "send_quote", "Record that an account manager sent a quote (change)",
          "Record that a named account manager sent one approved quote to the customer. This is a change for a named person, held "
-         "for the account manager and not for an agent. The invented operator sends nothing real: it records who sent it, the "
+         "for the account manager and not for an agent. The simulated operator sends nothing real: it records who sent it, the "
          "day, and the last day the quote holds. Refused with 409, and nothing changed, when the quote is not approved or is "
          "already sent. Refused with 422 when no name is given.")
     def send_quote(body: SendQuote, quote_id: str = Path(..., description="The quote's id, for example QUO-4901.")):
@@ -750,7 +750,7 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/tenders/{tender_id}/responses/submit", "submit_tender_response", "Record that the bid manager submitted a response (change)",
          "Record that a named bid manager submitted one saved response to the buyer. This is a change for a named person, held for "
-         "the bid manager and not for an agent. The invented operator sends nothing real. Refused with 409, and nothing changed, "
+         "the bid manager and not for an agent. The simulated operator sends nothing real. Refused with 409, and nothing changed, "
          "when no saved response has that version, when the tender closed before the operator date (a response on the closing day "
          "itself is in time), or when a response is already recorded as submitted. Refused with 422 when no name is given.")
     def submit_tender_response(body: SubmitTender, tender_id: str = tnd_p):
@@ -1113,7 +1113,7 @@ def build(ctx: Ctx):
     @reg(app, "post", "/contracts/{contract_id}/months/{month}/reports/send", "send_service_level_report", "Record that the service manager sent a month's report (change)",
          "Record that a named service manager checked one saved report of a month and sent it to the customer. This is a change "
          "for a named person, held for the service manager and not for an agent: in a workflow it runs only after the service "
-         "manager's approval. The invented operator sends nothing real: it records the version sent, by whom and the day, and the "
+         "manager's approval. The simulated operator sends nothing real: it records the version sent, by whom and the day, and the "
          "report then counts as sent under SL-4. Refused with 409, and nothing changed, when the month is not complete, when no "
          "saved report of that month has that version, or when a report of the month is already recorded as sent. Refused with "
          "422 when no name is given. It works out and grants no service credit.")

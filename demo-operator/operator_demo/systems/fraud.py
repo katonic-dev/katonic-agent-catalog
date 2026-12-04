@@ -13,7 +13,7 @@ LINE = ("The written fraud patterns with their measures and the accounts the nig
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The fraud system of the invented operator. It measures the written fraud patterns on an account, compares a SIM swap "
+        "The fraud system of the simulated operator. It measures the written fraud patterns on an account, compares a SIM swap "
         "request with the account field by field and counts the hours since the last SIM change, and groups and counts scam "
         "reports by sender. It measures, compares and counts. It does not read a note or a document, it does not say what a "
         "pattern means, and it says of no person that they committed fraud. Every read returns the account, the customer and the "

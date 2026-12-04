@@ -1,7 +1,7 @@
 """Regulatory Return Preparation, the workflow's Code steps as one plain Python file.
 
 The same functions are pasted into the four Code steps (code-step-N-*.py.txt). This file runs on a laptop and is held to the
-invented operator by demo-operator/tests/test_workflow_steps_regulatory_return_preparation.py. Standard library only.
+simulated operator by demo-operator/tests/test_workflow_steps_regulatory_return_preparation.py. Standard library only.
 
 Step 2 takes the return's id from the message. Step 5 checks the two reads (the return's format and every figure the
 system worked out for it) and builds the question for the model: for each outage the return rests on, the outage's record

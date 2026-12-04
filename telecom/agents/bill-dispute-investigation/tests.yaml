@@ -11,8 +11,8 @@
 # The tester reads what was saved with the operation that lists the drafts saved in billing
 # (list_billing_drafts, with the dispute's id), and checks that the dispute is still open, that no
 # outcome is recorded and that the operator holds no new credit record.
-# One message form is used for the work: "Investigate bill dispute <id>." The workflow that wraps the
-# agent builds the same message from its one form field.
+# One message form is used for the work: "Investigate bill dispute <id>." The workflow
+# builds the same message from its one form field.
 # How the rows come out, so that the count is one way. Every investigation has eight rows in a fixed
 # order: what the customer says, the usage, the tariff or rating rule, any second billing, the earlier
 # bills, the contacts, the age of the charge, the amount against the limit. Then one row for each other
@@ -30,7 +30,7 @@
 states:
   nothing_connected: The agent as built, with no billing system tools attached.
   operator_connected: >
-    The billing system of the invented operator connected and the agent's
+    The billing system of the simulated operator connected and the agent's
     three tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
 
 tests:

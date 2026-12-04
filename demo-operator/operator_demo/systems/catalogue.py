@@ -82,7 +82,7 @@ def _names(items: list[str]) -> str:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The catalogue of the invented operator. It holds the plans PLN-01 to PLN-08, the add-ons ADD-01 to ADD-05, three roaming "
+        "The catalogue of the simulated operator. It holds the plans PLN-01 to PLN-08, the add-ons ADD-01 to ADD-05, three roaming "
         "zones of invented countries with their rates and one calling zone, four devices, the published terms as the numbered "
         "clauses TRM-1 to TRM-12, and the approved retention offers OFR-1 to OFR-6. Every operation is a read. The catalogue finds "
         "the zone a country is in and works out a roaming cost and a device's instalments, so that nobody has to do a sum. It does "

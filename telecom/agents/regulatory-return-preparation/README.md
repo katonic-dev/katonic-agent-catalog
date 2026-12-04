@@ -5,7 +5,7 @@ Prepares a return the operator owes its regulator, item by item of the return's 
 | | |
 |---|---|
 | Type and form | Workflow, scheduled agent |
-| What starts it | A quarterly clock for the quality of service return, and a call on demand for the report of an outage. Staff can also start it from Work Room, Automations |
+| What starts it | A quarterly clock for the quality of service return. The report of an outage is started on demand, from Work Room, Automations or by the desk's call |
 | How people meet it | An application: the Compliance desk |
 | Reads from | The operator's compliance system: the return's format as numbered items, and every figure it asks for, worked out from the tickets, outages, complaints and readings of the other systems |
 | Changes | Saves a draft of the return. In the workflow, after the compliance officer approves, a step records the return as submitted; the agent's own steps never hold that change |
@@ -44,7 +44,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `RET-5501`, the quality of service return for the third quarter of 2026: RF-2 4,180 (4,144 without OUT-7704's 36 tickets), RF-3 92.99 percent (92.93), RF-4 19.4 hours (19.6), RF-5 two records disagree (612 and 598), RF-6 93.30 percent, RF-7 cannot be told (the Tallowby readings are absent for 9 days), RF-8 format unclear, and a row on OUT-7704, recorded as unplanned while note 1 of TT-6741 says it was a failover test. Proposal: with items to settle first.
 - `RET-5502`: a clean report of a major outage, every item filled. Proposal: to check and submit.
@@ -53,7 +53,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `RET-5505`: the planned test recorded as unplanned, both records given and the point put first. Proposal: with items to settle first.
 - `RET-5599`: the system holds no such return. Nothing is saved.
 
-Everyone and everything in the invented operator is invented, and so is its regulator.
+Everyone and everything in the simulated operator is invented, and so is its regulator.
 
 ## Also tried with documents
 

@@ -10,7 +10,7 @@ summary: >
   system's. It corrects no bill and says of no difference that it is an error.
 
 type: workflow
-form: scheduled
+form: event-triggered
 started_by: A bill cycle closing. The comparison of that cycle starts the workflow. Staff can also start a run by hand with the run's id
 
 meets_people_through: application

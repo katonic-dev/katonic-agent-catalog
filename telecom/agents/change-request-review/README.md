@@ -34,7 +34,7 @@ Sets a change request against the operator's nine change rules, one row for each
 
 - A model for the Reasoning tier.
 - The operator's change system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others.
-- The Change desk, which sends the change request's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Change desk, which sends the change request's id, if you want to meet the agent through a screen.
 
 ## Build it
 
@@ -42,7 +42,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `CHG-9001`: a software upgrade that meets every rule. Nine rows, all met. Proposal: for the change board, complete.
 - `CHG-9002`: the rollback plan holds only "Revert if needed.". CR-2 is not met, and CR-8 is not stated because the request gives no rollback time. Proposal: back to the requester.
@@ -53,7 +53,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `CHG-9007`: a partner operator's work on a shared mast. No rule covers it. Nine rows marked rules silent. Proposal: for the change manager, the rules do not cover it.
 - `CHG-9008`: planned for 23 Dec 2026, inside the freeze `FRZ-1`. CR-9 is not met.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

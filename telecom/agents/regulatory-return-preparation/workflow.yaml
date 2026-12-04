@@ -40,7 +40,7 @@ steps:
       return: The form's field, the return's id.
       draft_version: The saved draft's version, from the save's Tool step.
       submitted_by: The name of the person who approved at the approval step. Never the workflow.
-    # On the invented operator this step sends nothing real: it records which version was submitted, by whom and when.
+    # On the simulated operator this step sends nothing real: it records which version was submitted, by whom and when.
 result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10; never the approval record
 checks_on_a_cluster:
   - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (RET-5501 to RET-5505). A test passes at five passes in a row when each result passes that test's checks.

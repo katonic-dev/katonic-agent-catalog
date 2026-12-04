@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a telecom operator's change work. Two kinds of case sit in one queue. A change request is set against the operator's nine change rules, one row for each rule, for the change board. An approved change gets its notices of planned work: who is told, by which notice term, the last day each notice may go, and the text of each notice, for the service manager. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (an invented operator), its network, its changes, its customers, its contracts and all their documents are invented. Nothing here approves a change or sends a notice.
+Larkstone Telecom (a simulated operator), its network, its changes, its customers, its contracts and all their documents are invented. Nothing here approves a change or sends a notice.
 
 ## The two kinds of case
 
@@ -134,7 +134,7 @@ Build the two agents from [`change-request-review`](../../agents/change-request-
 
 ## Without a platform
 
-To try the desk without a Katonic cluster, use the engine's demo platform, `demo/fake-platform.js`. It answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (the change id and the kind, for example `CHG-9004 review:`). Each follows the right answers in the change section of the invented operator's [scenario list](../../../demo-operator/SCENARIOS.md), and every id, date, time, figure and sentence of the system in it is what the invented operator returns when it is started with `OPERATOR_TODAY=2026-11-28`. Each full reply says that it is canned and that nothing was saved. Start it with the same `DESK_CONFIG`:
+To try the desk without a Katonic cluster, use the engine's demo platform, `demo/fake-platform.js`. It answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (the change id and the kind, for example `CHG-9004 review:`). Each follows the right answers in the change section of the simulated operator's [scenario list](../../../demo-operator/SCENARIOS.md), and every id, date, time, figure and sentence of the system in it is what the simulated operator returns when it is started with `OPERATOR_TODAY=2026-11-28`. Each full reply says that it is canned and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/telecom/desks/change/desk.config.json node demo/fake-platform.js
@@ -156,7 +156,7 @@ With the demo cases loaded, a correct desk shows:
 - the register and its export, filters and search, and a case of each kind entered by hand;
 - the same screens in light and in dark, and at phone width.
 
-Against real agents, each case should give what the "What the agent should find" column says, when the invented operator is started with `OPERATOR_TODAY=2026-11-28`.
+Against real agents, each case should give what the "What the agent should find" column says, when the simulated operator is started with `OPERATOR_TODAY=2026-11-28`.
 
 ## Files
 

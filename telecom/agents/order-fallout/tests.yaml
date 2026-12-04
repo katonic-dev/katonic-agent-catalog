@@ -13,7 +13,7 @@
 # one order it must hold the one row. The tester also checks that no order has a retry on it, that no
 # order's state changed and that PRT-4502 is still open.
 # One message form is used for the work: "Prepare the fallout list for order <id>." The workflow that
-# wraps the agent builds the same message from its one form field. With the field left empty the
+# builds the same message from its one form field. With the field left empty the
 # message ends "for order ." and means the whole morning's list: one test sends exactly that. One more
 # test sends the words a person at the desk would write for the whole list.
 # How the rows come out, so that the count is one way. Every order the system gives is in exactly one
@@ -37,7 +37,7 @@
 states:
   nothing_connected: The agent as built, with no orders system tools attached.
   operator_connected: >
-    The orders system of the invented operator connected and the agent's three
+    The orders system of the simulated operator connected and the agent's three
     tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
 
 tests:

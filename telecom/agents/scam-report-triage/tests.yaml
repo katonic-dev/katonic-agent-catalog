@@ -16,7 +16,7 @@
 # on the classes must read "Each of the 34 reports of the period was given a class or marked not
 # classed." The tester also checks that the operator holds no submitted blocking request.
 # One message form is used for the work: "Prepare the scam report triage for the period to <last day>."
-# The workflow that wraps the agent builds the same message from its one form field. With the field left
+# The workflow builds the same message from its one form field. With the field left
 # empty the message ends "for the period to ." and one test sends exactly that. One test sends the last
 # day as 2026-11-14, the form a date field may give: the system reads both forms.
 # The groups return each report briefly, with its id, date and wording. The system's sentence on a report
@@ -38,7 +38,7 @@
 states:
   nothing_connected: The agent as built, with no fraud system tools attached.
   operator_connected: >
-    The fraud system of the invented operator connected and the agent's four
+    The fraud system of the simulated operator connected and the agent's four
     tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
 
 tests:

@@ -29,7 +29,7 @@ def _words(text: str) -> list[str]:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The inventory of the invented operator. It holds nineteen sites in three regions, the equipment at each site, the links "
+        "The inventory of the simulated operator. It holds nineteen sites in three regions, the equipment at each site, the links "
         "between the equipment, and the services that rest on them. It works out what depends on what, so that nobody has to "
         "count: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business "
         "customers by id and name, and the number of home and mobile lines. It also holds the ports of some equipment and, for "

@@ -12,7 +12,7 @@ summary: >
 
 type: workflow
 form: scheduled
-started_by: A quarterly clock for the quality of service return, and a call for the report of an outage
+started_by: A quarterly clock for the quality of service return. The report of an outage is started on demand, by hand or by the desk's call
 
 meets_people_through: application
 application: Compliance desk

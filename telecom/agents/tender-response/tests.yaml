@@ -13,7 +13,7 @@
 states:
   nothing_connected: The agent as built, with no business system tools attached.
   operator_connected: >
-    The business system of the invented operator connected and its three tools attached. The operator
+    The business system of the simulated operator connected and its three tools attached. The operator
     started with OPERATOR_TODAY=2026-11-28.
 
 tests:

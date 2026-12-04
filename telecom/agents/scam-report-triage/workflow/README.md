@@ -61,7 +61,7 @@ Notes on the code:
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - `save_scam_triage` takes its whole body and no id in its path. The body holds the last day of the period as the system gave it. If the builder lists the body's fields as the tool's arguments, give each field from `$<step 8>.json`, or give `$<step 8>.json` as the whole arguments.
 - Step 2 prints nothing when the message names no last day. The two read steps then send an empty last day, which the system takes as the operator's own date.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_scam_report_triage.py`](../../../../demo-operator/tests/test_workflow_steps_scam_report_triage.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_scam_report_triage.py`](../../../../demo-operator/tests/test_workflow_steps_scam_report_triage.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
@@ -144,7 +144,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 
 ## What the test of the steps checks
 
-[`test_workflow_steps_scam_report_triage.py`](../../../../demo-operator/tests/test_workflow_steps_scam_report_triage.py) checks the steps locally against the invented operator at `OPERATOR_TODAY=2026-11-28`. The model's part is played.
+[`test_workflow_steps_scam_report_triage.py`](../../../../demo-operator/tests/test_workflow_steps_scam_report_triage.py) checks the steps locally against the simulated operator at `OPERATOR_TODAY=2026-11-28`. The model's part is played.
 
 - The three right-answer messages each give a body the operator saves as a draft, read back from its list of saved triages with the system's note that every report of the period was given a class or marked not classed, and a reply that passes every check of the reply in that message's test in [`../tests.yaml`](../tests.yaml). No blocking request is submitted. A second run saves version 2 and says so.
 - The period with no report stops at step 6, and a message that asks to block a sender stops at step 2, each passing the checks of its test, with nothing saved.
@@ -153,7 +153,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 - Bad reads stop before the save, and no reply is written when the system does not say the draft was applied or the saved draft is not the body that was checked.
 - Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or how the save's arguments must be given.
+These checks run the code alone. How a cluster's builder hands over the variables and the save's arguments shows only in a run on a cluster.
 
 ## What this workflow does not do
 

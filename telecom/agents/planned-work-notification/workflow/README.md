@@ -59,7 +59,7 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A Code step's output is written `$n_<step>.result`. The three template reads are `{{n_get_template_one}}`, `{{n_get_template_two}}` and `{{n_get_template_three}}`, in any order: code takes each by its id.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py`](../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py`](../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
@@ -111,7 +111,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 
 ## What the test of the steps checks
 
-[`test_workflow_steps_planned_work_notification.py`](../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py) checks the steps locally, with no model, against the invented operator at `OPERATOR_TODAY=2026-11-28`, and so do the general tests of [`test_workflow_steps.py`](../../../../demo-operator/tests/test_workflow_steps.py).
+[`test_workflow_steps_planned_work_notification.py`](../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py) checks the steps locally, with no model, against the simulated operator at `OPERATOR_TODAY=2026-11-28`, and so do the general tests of [`test_workflow_steps.py`](../../../../demo-operator/tests/test_workflow_steps.py).
 
 - The four changes `CHG-9001`, `CHG-9010`, `CHG-9011` and `CHG-9015` each give a body the operator saves as a draft, read back with its rows, its notices and its proposal, and a reply that passes every check of the reply in that change's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. Nothing else on the change changes, and the record of notices sent stays empty.
 - `CHG-9012` stops at step 4 with a sentence that passes its test's checks, and nothing is saved. `CHG-9999` is refused by the read with the system's words. `CHG-9013` (nobody to tell) and `CHG-9014` (already carried out) stop with the system's reason.
@@ -124,7 +124,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 - `step.py` imports the standard library only.
 - Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what the Approve step does on your platform.
+These checks run the code alone. How a cluster's builder hands over the variables, and what the Approve step does on your platform, show only in a run on a cluster.
 
 ## What this workflow does not do
 

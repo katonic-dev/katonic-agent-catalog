@@ -40,7 +40,7 @@ Reads a customer's fault on a home broadband line against the operator's diagnos
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the five tools above and no others. No knowledge source, no skills and no memory.
@@ -55,7 +55,7 @@ Once the tests pass with the procedure read from the operator, you can run the s
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `Diagnose the fault on service SVC-3701.`: outage OUT-7705 is open on the line terminal RES-2710 since 28 Nov 2026 at 07:20. DG-1 applies and comes first. The last line test is 26.0 hours old, older than the limit, and still no test is asked for. Proposal: no test and no visit, an outage is open on the service.
 - `SVC-3702`: the last line test is 30.0 hours old and the customer agrees: a line test is asked for, FRQ-4151, and waits. Proposal: a new line test, waiting for approval.
@@ -66,7 +66,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `SVC-3707`: no line test on file, and the customer was not asked about a test. Marked missing. Proposal: for the support engineer, something is missing.
 - `SVC-3799`: the system holds no such service. Nothing is asked for or saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 
