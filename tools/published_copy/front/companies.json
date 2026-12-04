@@ -1,0 +1,16 @@
+{
+  "demo-airline": {"name": "Wrenmoor Airways and Marlow Reach Airport", "plays": "an airline and its home airport"},
+  "demo-bank": {"name": "Meridian Trust Bank", "plays": "a bank"},
+  "demo-company": {"name": "Tarnwell Group", "plays": "a group company: finance, HR, procurement, sales, customer service and legal"},
+  "demo-company-it": {"name": "Tarnwell Group IT", "plays": "the IT department of the same group: service desk, identity, assets, operations and cloud"},
+  "demo-energy": {"name": "Varrowby Energy", "plays": "an oil, gas and energy company"},
+  "demo-health": {"name": "Halverne Health", "plays": "a hospital and clinic network"},
+  "demo-insurer": {"name": "Thornmere Mutual Insurance", "plays": "an insurer"},
+  "demo-manufacturer": {"name": "Tessmoor Components", "plays": "a maker of pumps and valves"},
+  "demo-municipality": {"name": "Port Ilvane Municipality", "plays": "a city authority"},
+  "demo-operator": {"name": "Larkstone Telecom", "plays": "a telecom operator"},
+  "demo-port": {"name": "Ilvane Ports and Logistics", "plays": "a port and logistics operator"},
+  "demo-retailer": {"name": "Rowanmere Group", "plays": "a retailer and restaurant operator"},
+  "demo-university": {"name": "Corrowdale University", "plays": "a university"},
+  "demo-utility": {"name": "Quillmoor Utilities", "plays": "an electricity, water and gas utility"}
+}
