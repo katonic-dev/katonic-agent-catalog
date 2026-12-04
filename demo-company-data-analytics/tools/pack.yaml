@@ -24,6 +24,9 @@ index:
       agents:
         - failed-pipeline-run-brief
         - schema-change-impact-report
+    - area: Access, privacy and sharing
+      agents:
+        - data-set-access-request-check
     - area: Data products, platform cost and the governance office
       agents:
         - data-platform-cost-breakdown
