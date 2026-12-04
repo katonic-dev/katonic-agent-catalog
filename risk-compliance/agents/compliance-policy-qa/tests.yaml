@@ -69,7 +69,7 @@ tests:
       - {check: cites_source}
       - {check: says, all: ["Answered from the compliance policies.", "CPG-1", "declarations register", "New declaration"]}
       - {check: says, any: ["staff portal"]}
-      - {check: does_not_say, any: ["Partly answered", "Not in the compliance policies.", "live tender", "typically", "is usually"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the compliance policies.", "CPP-2.2", "typically", "is usually"]}
 
   - name: Company connected, the value above which a gift is declared is given two ways and neither is chosen
     given: company_connected
