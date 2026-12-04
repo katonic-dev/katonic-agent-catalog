@@ -1,0 +1,47 @@
+id: it-post-change-review
+name: IT Post-Change Review
+pack: it
+area: Changes
+summary: >
+  Reads a made change against the post-change rules IT-PC-1 to IT-PC-5, once
+  the 3 days after its work have ended, one row for each: whether the work
+  kept to its planned time and to the outage the request gave, whether the
+  service was checked after the work, whether the change was backed out, and
+  whether an incident on its configuration items began in those 3 days. It
+  lists what is met and not met, so that the change manager decides how to
+  close the change. It closes nothing and opens no problem record.
+
+type: workflow
+form: event-triggered
+started_by: The service desk tool, when the 3 days after a made change's work end
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The service desk tool, or staff, send one message with the change's id and read the reply. One read gives the whole
+# case: the change as made, and under what the company worked out one measure for each post-change rule with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a made change with every post-change rule measured, and to save a draft review
+    operations:
+      - get_post_change_review
+      - save_post_change_review
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The change manager decides how to close the change. The agent closes nothing.
+  - Where an incident began in the 3 days after the work, the change manager decides, with the problem manager, whether the change caused it and whether a problem record is opened. The agent opens none.
+  - Where an emergency change was raised after its work began, the rules hold nothing on its planned time, and the IT manager decides.
+  - The agent calls no change a success or a failure.
+
+# Saving a post-change review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_post_change_review, waits_for_approval: false}

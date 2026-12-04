@@ -1,0 +1,45 @@
+id: contractor-account-expiry-review
+name: Contractor Account Expiry Review
+pack: it
+area: Identity and access
+summary: >
+  Reads one weekly contractor scan against the contractor rules IT-CT-1 to
+  IT-CT-4, one row for each enabled contractor account the department
+  sponsors: in order, ask the sponsor, disable or rules silent, with the end
+  date and any extension, so that the identity administrator acts from a
+  complete picture. It disables and extends nothing, and asks no sponsor.
+
+type: workflow
+form: event-triggered
+started_by: The identity system, when the weekly scan of a department's contractor accounts finishes
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The identity system, or staff, send one message with the contractor scan's id and read the reply. One read gives the
+# whole case: the scan as run, and under what the company worked out one measure for each enabled contractor account
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: identity-system
+    kind: api
+    required: true
+    label: The company's identity system, to read a contractor scan with every account measured, and to save a draft review
+    operations:
+      - get_contractor_scan_accounts
+      - save_contractor_expiry_review
+
+demo_company_it_systems: [identity]
+
+stops_for_a_person:
+  - The identity administrator disables the accounts past their end date. The agent disables nothing.
+  - Each sponsor decides whether to extend an account. The agent writes to no sponsor.
+  - Where the sponsor leaves before the account's end date, the rules hold nothing, and the IT manager decides.
+  - The agent weighs no contractor's need for an account.
+
+# Saving a contractor expiry review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_contractor_expiry_review, waits_for_approval: false}

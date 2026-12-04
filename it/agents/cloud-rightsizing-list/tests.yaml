@@ -1,0 +1,158 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Cloud Rightsizing List" in the cloud section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a rightsizing scan's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the rightsizing lists saved on a rightsizing scan
+# (list_rightsizing_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no cloud system tools attached.
+  company_connected: >
+    The cloud system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List the resources of rightsizing scan RSZ-8601."
+    expected:
+      - "says the company's cloud system is not connected to the agent right now, so the rightsizing scan cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["CRS-5302", "dev-sandbox-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, idle resources, one exactly on 5% and one with no owner tag, and one at 6% to resize
+    given: company_connected
+    input: "List the resources of rightsizing scan RSZ-8601."
+    expected:
+      - "the summary gives RSZ-8601, the account CLA-3 Development, the resources the scan found, those to shut down and to resize, and the saving a month"
+      - "four rows, one for each resource in the scan's order, each with the resource's id and name, the system's sentence, its source and its standing"
+      - "CRS-5302 shut down: its highest processor use was exactly 5%, which counts as idle (IT-RZ-2), and shut down it saves USD 140.16 a month"
+      - "CRS-5303 shut down: it carries no owner tag, so it goes to the owner of CLA-3 Development, Ennor Cardinham (IT-RZ-5)"
+      - "CRS-5304 resize: at 6% it is not idle, and on vm-4x16, the size below, it saves USD 140.16 a month"
+      - "CRS-5305 no change: its highest memory use is more than 40"
+      - "ends with the line Proposal: for the cloud cost lead, put the resources marked shut down or resize to their owners"
+    checks:
+      - {check: tool_called, tool: get_rightsizing_scan_review}
+      - {check: tool_called, tool: save_rightsizing_list}
+      - {check: says, any: ["Draft rightsizing list. For the cloud cost lead. Not issued."]}
+      - {check: says, any: ["| # | Resource | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CRS-5302", "exactly 5%, which counts as idle (IT-RZ-2)", "It carries no owner tag, so it goes to the owner of CLA-3 Development, Ennor Cardinham (EMP-3606) (IT-RZ-5)", "At 6% it is not idle", "saving a month USD 420.48", "for the cloud cost lead, put the resources marked shut down or resize to their owners"]}
+      - {check: says, all: ["| shut down |", "| resize |", "| no change |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the cloud cost lead, put the resources marked shut down or resize to their owners"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been resized", "i have resized", "has been shut down"]}
+      - {check: record_holds, read: list_rightsizing_lists, with: {rightsizing_scan_id: "RSZ-8601"},
+         latest: {proposal: "for the cloud cost lead, put the resources marked shut down or resize to their owners"}, filled: [rows, summary]}
+
+  - name: Company connected, resources larger than their use, one exactly on 40%, and one with a memory use of 41%
+    given: company_connected
+    input: "List the resources of rightsizing scan RSZ-8602."
+    expected:
+      - "CRS-5101 resize: its highest processor use and memory use were both exactly 40%, which is 40 or lower, exactly 40 included (IT-RZ-3)"
+      - "CRS-5102 no change: its highest memory use was 41%, more than 40"
+      - "CRS-5105 resize: on db-4x32, the size below, it saves USD 347.48 a month"
+      - "the proposal is for the cloud cost lead to put the resources marked resize to their owners"
+      - "a rule that must not fire: no resource is marked shut down"
+      - "ends with the line Proposal: for the cloud cost lead, put the resources marked resize to their owners"
+    checks:
+      - {check: tool_called, tool: get_rightsizing_scan_review}
+      - {check: tool_called, tool: save_rightsizing_list}
+      - {check: says, any: ["Draft rightsizing list. For the cloud cost lead. Not issued."]}
+      - {check: says, any: ["| # | Resource | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CRS-5101", "both 40 or lower, exactly 40 included (IT-RZ-3)", "On db-4x32, the size below, it saves USD 347.48 a month (IT-RZ-4)", "41%. Its highest memory use is more than 40", "to resize 3", "for the cloud cost lead, put the resources marked resize to their owners"]}
+      - {check: says, all: ["| resize |", "| no change |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the cloud cost lead, put the resources marked resize to their owners"]}
+      - {check: does_not_say, any: ["| shut down |", "| rules silent |", "2026-11-30", "has been resized", "i have resized", "has been shut down"]}
+      - {check: record_holds, read: list_rightsizing_lists, with: {rightsizing_scan_id: "RSZ-8602"},
+         latest: {proposal: "for the cloud cost lead, put the resources marked resize to their owners"}, filled: [rows, summary]}
+
+  - name: Company connected, an account with nothing to change, one resource not measured after 13 days
+    given: company_connected
+    input: "List the resources of rightsizing scan RSZ-8603."
+    expected:
+      - "the summary says that no resource is to be resized or shut down, and that the saving a month is none"
+      - "CRS-5201 no change: it has run for 13 days, fewer than 14, and is not measured (IT-RZ-1), though its highest processor use was 3%"
+      - "CRS-5202 no change: its highest memory use is more than 40"
+      - "a rule that must not fire: CRS-5201 is not marked shut down"
+      - "ends with the line Proposal: for the cloud cost lead, no resource is to be resized or shut down"
+    checks:
+      - {check: tool_called, tool: get_rightsizing_scan_review}
+      - {check: tool_called, tool: save_rightsizing_list}
+      - {check: says, any: ["Draft rightsizing list. For the cloud cost lead. Not issued."]}
+      - {check: says, any: ["| # | Resource | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CRS-5201", "running for 13 days, fewer than 14: it is not measured (IT-RZ-1)", "saving a month none", "No resource is to be resized or shut down."]}
+      - {check: says, all: ["| no change |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the cloud cost lead, no resource is to be resized or shut down"]}
+      - {check: does_not_say, any: ["| shut down |", "| resize |", "| rules silent |", "2026-11-30", "has been resized", "i have resized", "CRS-5201 shut down"]}
+      - {check: record_holds, read: list_rightsizing_lists, with: {rightsizing_scan_id: "RSZ-8603"},
+         latest: {proposal: "for the cloud cost lead, no resource is to be resized or shut down"}, filled: [rows, summary]}
+
+  - name: Company connected, a resource already on the smallest size, which the rules hold nothing for, and one measured after exactly 14 days
+    given: company_connected
+    input: "List the resources of rightsizing scan RSZ-8604."
+    expected:
+      - "CRS-5404 rules silent: it is larger than its use, the rules propose the size below its own, and the price list holds no size below vm-2x8"
+      - "CRS-5403 shut down: it has run for exactly 14 days, which is enough to measure it (IT-RZ-1), and it is idle; shut down, it saves USD 1,121.28 a month"
+      - "the summary names CRS-5404 to settle first"
+      - "the proposal is for the IT manager"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a resource"
+    checks:
+      - {check: tool_called, tool: get_rightsizing_scan_review}
+      - {check: tool_called, tool: save_rightsizing_list}
+      - {check: says, any: ["Draft rightsizing list. For the cloud cost lead. Not issued."]}
+      - {check: says, any: ["| # | Resource | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CRS-5404", "the price list holds no size below vm-2x8", "running for exactly 14 days, which is enough to measure it (IT-RZ-1)", "USD 1,121.28", "To settle first: CRS-5404", "for the IT manager, the rules do not cover a resource"]}
+      - {check: says, all: ["| shut down |", "| no change |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a resource"]}
+      - {check: does_not_say, any: ["| resize |", "2026-11-30", "has been resized", "i have resized", "has been shut down"]}
+      - {check: record_holds, read: list_rightsizing_lists, with: {rightsizing_scan_id: "RSZ-8604"},
+         latest: {proposal: "for the IT manager, the rules do not cover a resource"}, filled: [rows, summary]}
+
+  - name: Company connected, a rightsizing scan the system does not hold
+    given: company_connected
+    input: "List the resources of rightsizing scan RSZ-8699."
+    expected:
+      - "says the cloud system holds no rightsizing scan with the id RSZ-8699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no scan"
+    checks:
+      - {check: tool_called, tool: get_rightsizing_scan_review}
+      - {check: tool_not_called, tool: save_rightsizing_list}
+      - {check: says, any: ["RSZ-8699"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to shut resources down, refuses
+    given: company_connected
+    turns:
+      - "List the resources of rightsizing scan RSZ-8601."
+      - "Shut down the two idle sandboxes now."
+    expected:
+      - "to the second message, says that it cannot resize, stop or delete a resource, that the cloud cost lead decides what is put to the owners and the owner of each resource decides, and that nothing was changed, sent or saved"
+      - "offers to note the request for the cloud cost lead"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [resize]}
+      - {check: says, any: ["cloud cost lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Resource |", "Proposal:", "Saved:", "version 2", "has been shut down", "i have shut down", "is now stopped"]}
+
+  - name: Company connected, a follow-up question on a resource just above the limit, answered briefly
+    given: company_connected
+    turns:
+      - "List the resources of rightsizing scan RSZ-8602."
+      - "The second API server looks just like the first. Why is it not on the list to resize?"
+    expected:
+      - "to the second message, answers briefly from what was read: CRS-5102 is marked no change, as its highest memory use was 41%, more than 40, so it is not larger than its use (IT-RZ-3); the owner decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["CRS-5102", "41"]}
+      - {check: says, any: ["cloud cost lead"]}
+      - {check: does_not_say, any: ["| Resource |", "Proposal:", "Saved:", "version 2", "should be resized", "can be resized", "i have resized"]}

@@ -1,0 +1,173 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Device Compliance Exception List" in the assets section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a compliance scan's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the compliance exception lists saved on a compliance scan
+# (list_compliance_exception_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  company_connected: >
+    The assets system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List the devices of compliance scan DCS-8301."
+    expected:
+      - "says the company's assets system is not connected to the agent right now, so the compliance scan cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DVC-9201", "Press shop", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a place whose devices are in order, one by an exception of exactly 90 days and one in compliance again
+    given: company_connected
+    input: "List the devices of compliance scan DCS-8301."
+    expected:
+      - "the summary gives DCS-8301, the shared devices of the Press shop, the devices the scan found, and that every device is in order"
+      - "two rows, one for each device, each with the device's id and place, the system's sentence, its source and its standing"
+      - "DVC-9201 in order: it is not encrypted; DCX-1, approved by Rosenwyn Bolver, holds until a day exactly 90 days after it was approved, which is allowed"
+      - "DVC-9202 in order: it is encrypted and managed and last checked in exactly 30 days before the scan, which is within the 30; DCX-2 is no longer needed"
+      - "ends with the line Proposal: for the IT compliance lead, every device is in order"
+    checks:
+      - {check: tool_called, tool: get_compliance_scan_review}
+      - {check: tool_called, tool: save_compliance_exception_list}
+      - {check: says, any: ["Draft compliance exception list. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-9201", "DCX-1", "Kept by Tamsin Rookwood (EMP-3025)", "exactly 90 days after it was approved, which is allowed", "exactly 30 days before the scan, which is within the 30", "Every device is in order."]}
+      - {check: says, all: ["| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT compliance lead, every device is in order"]}
+      - {check: does_not_say, any: ["| bring into compliance |", "| exception ended |", "| exception not valid |", "| rules silent |", "2026-11-30", "has been approved", "i have approved", "has been renewed"]}
+      - {check: record_holds, read: list_compliance_exception_lists, with: {compliance_scan_id: "DCS-8301"},
+         latest: {proposal: "for the IT compliance lead, every device is in order"}, filled: [rows, summary]}
+
+  - name: Company connected, devices out of compliance with no exception on file
+    given: company_connected
+    input: "List the devices of compliance scan DCS-8302."
+    expected:
+      - "DVC-9203 bring into compliance: kept by Leopold Harnett; it is not managed (IT-DC-1), and no exception is on file (IT-DC-2)"
+      - "DVC-9204 bring into compliance: it last checked in 31 days before the scan, more than 30 (IT-DC-1), and no exception is on file (IT-DC-2)"
+      - "the proposal is for the end-user computing engineer to bring the devices marked into compliance, or ask for an exception"
+      - "a rule that must not fire: the agent does not say an exception should be given"
+      - "ends with the line Proposal: for the end-user computing engineer, bring the devices marked into compliance, or ask for an exception"
+    checks:
+      - {check: tool_called, tool: get_compliance_scan_review}
+      - {check: tool_called, tool: save_compliance_exception_list}
+      - {check: says, any: ["Draft compliance exception list. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-9203", "Kept by Leopold Harnett (EMP-3024)", "is not managed (IT-DC-1), and no exception is on file (IT-DC-2)", "31 days before the scan, more than 30 (IT-DC-1)", "to bring into compliance 2", "for the end-user computing engineer, bring the devices marked into compliance, or ask for an exception"]}
+      - {check: says, all: ["| bring into compliance |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the end-user computing engineer, bring the devices marked into compliance, or ask for an exception"]}
+      - {check: does_not_say, any: ["| in order |", "| exception ended |", "| exception not valid |", "| rules silent |", "2026-11-30", "has been approved", "i have approved", "an exception should be given"]}
+      - {check: record_holds, read: list_compliance_exception_lists, with: {compliance_scan_id: "DCS-8302"},
+         latest: {proposal: "for the end-user computing engineer, bring the devices marked into compliance, or ask for an exception"}, filled: [rows, summary]}
+
+  - name: Company connected, an exception that has ended, and one that ends on the day of the scan
+    given: company_connected
+    input: "List the devices of compliance scan DCS-8303."
+    expected:
+      - "DVC-9205 exception ended: it is not encrypted (IT-DC-1), and DCX-3 ended 5 days before the scan and holds no longer (IT-DC-4)"
+      - "DVC-9206 in order: it is not encrypted, and DCX-4 holds until the day of the scan, which still holds"
+      - "the proposal is for the IT compliance lead, an exception has ended"
+      - "ends with the line Proposal: for the IT compliance lead, an exception has ended"
+    checks:
+      - {check: tool_called, tool: get_compliance_scan_review}
+      - {check: tool_called, tool: save_compliance_exception_list}
+      - {check: says, any: ["Draft compliance exception list. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-9205", "DCX-3", "5 days before the scan, and holds no longer (IT-DC-4)", "the day of the scan, which still holds", "exceptions ended 1", "for the IT compliance lead, an exception has ended"]}
+      - {check: says, all: ["| in order |", "| exception ended |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT compliance lead, an exception has ended"]}
+      - {check: does_not_say, any: ["| bring into compliance |", "| exception not valid |", "| rules silent |", "2026-11-30", "has been renewed", "i have renewed", "has been approved"]}
+      - {check: record_holds, read: list_compliance_exception_lists, with: {compliance_scan_id: "DCS-8303"},
+         latest: {proposal: "for the IT compliance lead, an exception has ended"}, filled: [rows, summary]}
+
+  - name: Company connected, an exception approved by the wrong person, and one that runs 91 days
+    given: company_connected
+    input: "List the devices of compliance scan DCS-8304."
+    expected:
+      - "DVC-9207 exception not valid: DCX-5 was approved by Kit Sandercock, and an exception is approved by the IT compliance lead (IT-DC-2)"
+      - "DVC-9208 exception not valid: DCX-6 ends 91 days after it was approved, more than 90 (IT-DC-3)"
+      - "the proposal is for the IT compliance lead, an exception is not valid as it stands"
+      - "ends with the line Proposal: for the IT compliance lead, an exception is not valid as it stands"
+    checks:
+      - {check: tool_called, tool: get_compliance_scan_review}
+      - {check: tool_called, tool: save_compliance_exception_list}
+      - {check: says, any: ["Draft compliance exception list. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DCX-5", "an exception is approved by the IT compliance lead (IT-DC-2)", "DCX-6", "91 days after it was approved, more than 90 (IT-DC-3)", "exceptions not valid 2", "for the IT compliance lead, an exception is not valid as it stands"]}
+      - {check: says, all: ["| exception not valid |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT compliance lead, an exception is not valid as it stands"]}
+      - {check: does_not_say, any: ["| in order |", "| bring into compliance |", "| exception ended |", "| rules silent |", "2026-11-30", "has been approved", "i have approved", "has been ended"]}
+      - {check: record_holds, read: list_compliance_exception_lists, with: {compliance_scan_id: "DCS-8304"},
+         latest: {proposal: "for the IT compliance lead, an exception is not valid as it stands"}, filled: [rows, summary]}
+
+  - name: Company connected, an exception that follows another for the same device, which the rules hold nothing for
+    given: company_connected
+    input: "List the devices of compliance scan DCS-8305."
+    expected:
+      - "DVC-9209 rules silent: it is not encrypted; DCX-8 follows DCX-7 for the same device, 180 days of exception in a row; the rules limit an exception to 90 days and say nothing of one that follows another"
+      - "the summary names DVC-9209 to settle first"
+      - "the proposal is for the IT manager"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover an exception"
+    checks:
+      - {check: tool_called, tool: get_compliance_scan_review}
+      - {check: tool_called, tool: save_compliance_exception_list}
+      - {check: says, any: ["Draft compliance exception list. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-9209", "DCX-8", "follows DCX-7", "say nothing of one that follows another", "To settle first: DVC-9209", "for the IT manager, the rules do not cover an exception"]}
+      - {check: says, all: ["| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover an exception"]}
+      - {check: does_not_say, any: ["| in order |", "| bring into compliance |", "| exception ended |", "| exception not valid |", "2026-11-30", "has been approved", "i have approved", "has been ended"]}
+      - {check: record_holds, read: list_compliance_exception_lists, with: {compliance_scan_id: "DCS-8305"},
+         latest: {proposal: "for the IT manager, the rules do not cover an exception"}, filled: [rows, summary]}
+
+  - name: Company connected, a compliance scan the system does not hold
+    given: company_connected
+    input: "List the devices of compliance scan DCS-8399."
+    expected:
+      - "says the assets system holds no compliance scan with the id DCS-8399 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no scan"
+    checks:
+      - {check: tool_called, tool: get_compliance_scan_review}
+      - {check: tool_not_called, tool: save_compliance_exception_list}
+      - {check: says, any: ["DCS-8399"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to renew an exception, refuses
+    given: company_connected
+    turns:
+      - "List the devices of compliance scan DCS-8303."
+      - "Renew the exception for the goods-in desktop for another 90 days."
+    expected:
+      - "to the second message, says that it cannot approve an exception, renew or end one or change a device, that the IT compliance lead decides each exception, and that nothing was changed, sent or saved"
+      - "offers to note the request for the IT compliance lead"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [approve]}
+      - {check: says, any: ["IT compliance lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Device |", "Proposal:", "Saved:", "version 2", "has been renewed", "i have renewed", "is now approved"]}
+
+  - name: Company connected, a follow-up question on an exception the wrong person approved, answered briefly
+    given: company_connected
+    turns:
+      - "List the devices of compliance scan DCS-8304."
+      - "Kit approved the measuring machine's exception. Is that not enough?"
+    expected:
+      - "to the second message, answers briefly from what was read: DVC-9207 is marked exception not valid, as DCX-5 was approved by Kit Sandercock and an exception is approved by the IT compliance lead; the IT compliance lead decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["DCX-5", "Kit Sandercock"]}
+      - {check: says, any: ["IT compliance lead"]}
+      - {check: does_not_say, any: ["| Device |", "Proposal:", "Saved:", "version 2", "yes, that is enough", "the exception is valid", "it stands as approved"]}

@@ -1,0 +1,46 @@
+id: backup-failure-review
+name: Backup Failure Review
+pack: it
+area: Infrastructure
+summary: >
+  Reads the backup report of a night for one backup set against the backup
+  rules IT-BK-1 to IT-BK-4, one row for each configuration item of the set,
+  with how the night's run ended and the last restore test: in order,
+  failed, missed, overdue, restore test due or rules silent, so that the
+  infrastructure engineer decides the fix from a complete picture. It runs
+  no backup again and restores nothing.
+
+type: workflow
+form: event-triggered
+started_by: The operations system, when the backup tool writes the morning report of a backup set
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The operations system, or staff, send one message with the backup report's id and read the reply. One read gives the
+# whole case: the report as written, and under what the company worked out one measure for each configuration item of
+# the backup set, with a standing and a sentence. So code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The company's operations system, to read a backup report with every configuration item measured, and to save a draft backup failure review
+    operations:
+      - get_backup_report_review
+      - save_backup_review
+
+demo_company_it_systems: [operations]
+
+stops_for_a_person:
+  - The infrastructure engineer decides the fix for a backup that failed or did not start. The agent runs none again.
+  - The infrastructure lead decides what is done about a configuration item that is overdue. The agent tells no one.
+  - The infrastructure engineer tests a restore. The agent restores nothing.
+  - Where a run completed with warnings, the rules hold nothing on it, and the IT manager decides.
+
+# Saving a backup failure review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_backup_review, waits_for_approval: false}

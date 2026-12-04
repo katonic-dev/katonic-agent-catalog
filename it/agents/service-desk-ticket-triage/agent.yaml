@@ -1,0 +1,50 @@
+id: service-desk-ticket-triage
+name: Service Desk Ticket Triage
+pack: it
+area: Service desk
+summary: >
+  Proposes the triage of a new ticket that nobody has triaged, against the
+  triage rules IT-TR-1 to IT-TR-5, one row for each: the category, the
+  impact, the urgency, the priority and the support group. A model picks the
+  category, the impact and the urgency from the service desk's closed lists,
+  each with the words of the ticket it rests on; the service desk system
+  measures every pick and gives the priority from the matrix and the group
+  of the category. The service desk lead accepts or changes the triage. It
+  sets nothing on the ticket and assigns it to no one.
+
+type: workflow
+form: event-triggered
+started_by: The service desk system, when a person raises a new ticket on the service portal
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The service desk system, or staff, send one message with the ticket's id and read the reply. The first read gives
+# the ticket's own words and the closed lists a model picks from; the second read gives the ticket with the picks
+# measured and one measure for each triage rule with a standing and a sentence. So the model only picks, and code
+# writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a new ticket's triage question, to read the ticket with an answer measured, and to save a draft triage proposal
+    operations:
+      - get_ticket_triage_question
+      - get_ticket_triage_review
+      - save_triage_proposal
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The service desk lead accepts or changes the triage. The agent sets nothing on the ticket.
+  - Who works on the ticket is the service desk lead's to decide. The agent assigns no one.
+  - A part marked check the words, not a choice or none fits is triaged by hand.
+  - The agent weighs nothing beyond the ticket's own words.
+
+# Saving a triage proposal is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_triage_proposal, waits_for_approval: false}
