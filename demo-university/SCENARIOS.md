@@ -266,6 +266,31 @@ Table heading `Draft interruption request check. For the registry officer. Not i
 
 - `get_interruption_review` with `IRQ-7199` answers 404: "No interruption request with id IRQ-7199. The records system holds no interruption request with that id. Nothing else was looked up and nothing was saved."
 
+### Annual Programme Monitoring Pack
+
+The monitoring reviews are APM-7401 to APM-7405, one for each of five undergraduate programmes for the year 2025 to 2026, with counts only, read against the monitoring rules PMR-1 to PMR-6. Every count from 1 to 4 is given as fewer than 5. `get_monitoring_review` gives the whole monitoring review in one call, with one measure for each section PMR-1 to PMR-5 under `added_by_the_university`; `get_monitoring_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| PMR-1 | Students | The students enrolled on 1 December, by year of study. |
+| PMR-2 | Progression | The students who progressed to the next year, repeated the year or withdrew, with the rate of progression. |
+| PMR-3 | Awards | The final-year awards by class. |
+| PMR-4 | Student voice | The themes of the course evaluations, with the number of comments on each. |
+| PMR-5 | Earlier actions | Each action agreed in the year before, done or open. |
+| PMR-6 | Small numbers | Every count from 1 to 4 is given as fewer than 5, so that no student can be told apart. A count of 5 or more, and a count of 0, is given as it is. No rate is given where it would show such a count. The pack names no student and no member of staff. |
+
+Table heading `Draft annual programme monitoring pack. For the programme leader. Counts only.`, columns `| # | Section | What the records show | Source | Mark |`. Marks: `counts given`, `small numbers`, `no data`, `actions done`, `actions open`. Proposals, the first that applies: `for the programme leader, data to confirm`; `for the programme leader, actions still open`; `for the programme leader, the pack ready for commentary`. Saved with `save_programme_monitoring_pack` (draft); `list_programme_monitoring_packs` lists the drafts.
+
+| Monitoring review | For | Right answer |
+|---|---|---|
+| APM-7401 | A pack ready for commentary. | Every section is counted and every earlier action is done. Rows: actions done, counts given. Proposal: `for the programme leader, the pack ready for commentary`. |
+| APM-7402 | The small-numbers rule. | PMR-5 actions open: "1 action of 2 still open: ACT-22-1 Spread coursework deadlines across the term, open; ACT-22-2 Publish marking criteria with every brief, done." Every other row: counts given, small numbers. Proposal: `for the programme leader, actions still open`. |
+| APM-7403 | A section with no data. | PMR-4 no data: "The system holds no course evaluation themes for PRG-23 in 2025 to 2026, so there is nothing to count." Every other row: actions done, counts given, small numbers. Proposal: `for the programme leader, data to confirm`. |
+| APM-7404 | No awards to count. | PMR-3 no data: "The system holds no final-year awards for PRG-24 in 2025 to 2026: the programme has had no final-year students, so there are no awards to count." PMR-5 actions open: "2 actions of 2 still open: ACT-24-1 Agree placement hours with the partner hospitals, open; ACT-24-2 Set up the third year before its first intake, open." Every other row: counts given. Proposal: `for the programme leader, data to confirm`. |
+| APM-7405 | The edge of the small-numbers rule. | Every section is counted and every earlier action is done. Rows: actions done, counts given. Proposal: `for the programme leader, the pack ready for commentary`. |
+
+- `get_monitoring_review` with `APM-7499` answers 404: "No monitoring review with id APM-7499. The records system holds no monitoring review with that id. Nothing else was looked up and nothing was saved."
+
 ## Admissions (system: admissions)
 
 The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
