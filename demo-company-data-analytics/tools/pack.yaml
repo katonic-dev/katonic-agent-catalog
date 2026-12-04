@@ -48,6 +48,9 @@ index:
         - data-set-access-request-check
         - sensitive-data-access-recertification
         - personal-data-field-check
+    - area: Master and reference data
+      agents:
+        - master-data-match-review
     - area: Model operations and model records
       agents:
         - model-drift-brief
