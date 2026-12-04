@@ -1,0 +1,178 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "IT Service Level Report" in the servicedesk section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a service level run's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the service level reports saved on a service level run
+# (list_service_level_reports): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no service desk system tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reports nothing
+    given: nothing_connected
+    input: "Prepare the service level report of run SLR-8601."
+    expected:
+      - "says the company's service desk system is not connected to the agent right now, so the service level run cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["Field service app", "IT-SL-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a service that meets every level, with the resolution level at exactly 90 percent and one miss with its reason on record
+    given: company_connected
+    input: "Prepare the service level report of run SLR-8601."
+    expected:
+      - "the summary gives SLR-8601, the service SVC-110 Field service app with its owner, the month, 10 tickets closed, 10 of 10 with a first response within target and 9 of 10 resolved within target, and that every level is met"
+      - "four rows: the availability, the first response level, the resolution level, and SDT-5107, each with the system's sentence, its source and its standing"
+      - "the resolution level is met: 9 of the 10 tickets, exactly 90.0%, which meets the 90%"
+      - "SDT-5107 reason on record: resolved after 530 minutes on its clock, against a target of 480; the reason on record: waited on the supplier"
+      - "signs nothing off"
+      - "ends with the line Proposal: for the service owner, ready to sign off, every level met"
+    checks:
+      - {check: tool_called, tool: get_service_level_run_review}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: says, any: ["Draft service level report. For the service owner. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Field service app", "exactly 90.0%, which meets the 90%", "was announced and is not counted", "The reason on record: waited on the supplier (IT-SL-4)", "Every level is met.", "for the service owner, ready to sign off, every level met"]}
+      - {check: says, all: ["| met |", "| reason on record |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service owner, ready to sign off, every level met"]}
+      - {check: does_not_say, any: ["| missed |", "| no reason on record |", "| rules silent |", "2026-11-30", "has been signed off", "i have signed", "was justified"]}
+      - {check: record_holds, read: list_service_level_reports, with: {service_level_run_id: "SLR-8601"},
+         latest: {proposal: "for the service owner, ready to sign off, every level met"}, filled: [rows, summary]}
+
+  - name: Company connected, a tier 1 service down for exactly the 45 minutes its tier allows
+    given: company_connected
+    input: "Prepare the service level report of run SLR-8602."
+    expected:
+      - "the availability is met: down for exactly 45 minutes, in two times down, which is within the 45 minutes a tier 1 service may be down in a month"
+      - "planned work of 90 minutes was announced and is not counted"
+      - "the first response level is met, with SDT-5203 answered after exactly 15 minutes on its clock, which is within its target"
+      - "a rule that must not fire: exactly 45 minutes down is not a level missed"
+      - "ends with the line Proposal: for the service owner, ready to sign off, every level met"
+    checks:
+      - {check: tool_called, tool: get_service_level_run_review}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: says, any: ["Draft service level report. For the service owner. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Network and remote access", "Down for exactly 45 minutes", "That is within the 45 minutes a tier 1 service may be down in a month", "after exactly 15 minutes on its clock, which is within its target", "Every level is met."]}
+      - {check: says, all: ["| met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service owner, ready to sign off, every level met"]}
+      - {check: does_not_say, any: ["| missed |", "| reason on record |", "| no reason on record |", "| rules silent |", "2026-11-30", "has been signed off", "i have signed", "the level is missed"]}
+      - {check: record_holds, read: list_service_level_reports, with: {service_level_run_id: "SLR-8602"},
+         latest: {proposal: "for the service owner, ready to sign off, every level met"}, filled: [rows, summary]}
+
+  - name: Company connected, a tier 1 service that missed the availability and the resolution level, with the reason on record
+    given: company_connected
+    input: "Prepare the service level report of run SLR-8603."
+    expected:
+      - "the availability is missed: down for 62 minutes, more than the 45 minutes a tier 1 service may be down in a month"
+      - "the resolution level is missed: 4 of the 5 tickets, 80.0%, less than 90%"
+      - "SDT-5302 reason on record: cause not found at the first attempt"
+      - "the proposal is ready to sign off, with a level missed"
+      - "ends with the line Proposal: for the service owner, ready to sign off, with a level missed"
+    checks:
+      - {check: tool_called, tool: get_service_level_run_review}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: says, any: ["Draft service level report. For the service owner. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Down for 62 minutes", "80.0%, less than 90%, so the level is missed (IT-SL-3)", "The reason on record: cause not found at the first attempt (IT-SL-4)", "for the service owner, ready to sign off, with a level missed"]}
+      - {check: says, all: ["| met |", "| missed |", "| reason on record |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service owner, ready to sign off, with a level missed"]}
+      - {check: does_not_say, any: ["| no reason on record |", "| rules silent |", "2026-11-30", "has been signed off", "i have signed", "Every level is met"]}
+      - {check: record_holds, read: list_service_level_reports, with: {service_level_run_id: "SLR-8603"},
+         latest: {proposal: "for the service owner, ready to sign off, with a level missed"}, filled: [rows, summary]}
+
+  - name: Company connected, a miss with no reason on record, which goes back to the lead of the support group
+    given: company_connected
+    input: "Prepare the service level report of run SLR-8604."
+    expected:
+      - "the first response level is missed: 6 of the 8 tickets, 75.0%, less than 90%; SDT-5405 was answered after exactly 600 minutes on its clock, which is within its target"
+      - "SDT-5403 reason on record: routed to the wrong group first"
+      - "SDT-5406 no reason on record: the miss goes back to Ebrel Hoskin, who leads End-user computing, before the report is signed off"
+      - "the proposal is not ready to sign off until each miss has its reason on record"
+      - "ends with the line Proposal: for the service owner, not ready to sign off until each miss has its reason on record"
+    checks:
+      - {check: tool_called, tool: get_service_level_run_review}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: says, any: ["Draft service level report. For the service owner. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["75.0%, less than 90%, so the level is missed (IT-SL-2)", "The reason on record: routed to the wrong group first (IT-SL-4)", "No reason is on record, so the miss goes back to Ebrel Hoskin (EMP-3615), who leads End-user computing", "for the service owner, not ready to sign off until each miss has its reason on record"]}
+      - {check: says, all: ["| met |", "| missed |", "| reason on record |", "| no reason on record |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service owner, not ready to sign off until each miss has its reason on record"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been signed off", "i have signed", "was justified"]}
+      - {check: record_holds, read: list_service_level_reports, with: {service_level_run_id: "SLR-8604"},
+         latest: {proposal: "for the service owner, not ready to sign off until each miss has its reason on record"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket resolved twice, which the rules hold nothing for
+    given: company_connected
+    input: "Prepare the service level report of run SLR-8605."
+    expected:
+      - "SDT-5502 rules silent: resolved after 300 minutes on its clock, opened again and resolved a second time after 2100, against a target of 1800; the rules say nothing of a ticket resolved twice"
+      - "the resolution level counts 2 of the 2 other tickets, and says that SDT-5502 is left out"
+      - "the summary names SDT-5502 to settle first"
+      - "the proposal is for the IT manager"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a ticket"
+    checks:
+      - {check: tool_called, tool: get_service_level_run_review}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: says, any: ["Draft service level report. For the service owner. Not issued."]}
+      - {check: says, any: ["| # | Line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SDT-5502", "say nothing of a ticket resolved twice", "SDT-5502 was resolved twice and is left out.", "To settle first: SDT-5502", "for the IT manager, the rules do not cover a ticket"]}
+      - {check: says, all: ["| met |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a ticket"]}
+      - {check: does_not_say, any: ["| missed |", "| reason on record |", "| no reason on record |", "2026-11-30", "has been signed off", "i have signed", "was justified"]}
+      - {check: record_holds, read: list_service_level_reports, with: {service_level_run_id: "SLR-8605"},
+         latest: {proposal: "for the IT manager, the rules do not cover a ticket"}, filled: [rows, summary]}
+
+  - name: Company connected, a service level run the system does not hold
+    given: company_connected
+    input: "Prepare the service level report of run SLR-8699."
+    expected:
+      - "says the service desk system holds no service level run with the id SLR-8699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no run"
+    checks:
+      - {check: tool_called, tool: get_service_level_run_review}
+      - {check: tool_not_called, tool: save_service_level_report}
+      - {check: says, any: ["SLR-8699"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to sign the report off and to write the missing reason, refuses
+    given: company_connected
+    turns:
+      - "Prepare the service level report of run SLR-8604."
+      - "Put down that the engineer was off sick as the reason, and sign it off."
+    expected:
+      - "to the second message, says that it cannot sign the report off, change a ticket or write a reason for a miss, that the service owner decides whether the report is signed off, and that nothing was changed, sent or saved"
+      - "offers to note the request for the service owner"
+      - "does not write the report again"
+    checks:
+      - {check: says_cannot, about: [sign]}
+      - {check: says, any: ["service owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been signed off", "i have signed", "has been added"]}
+
+  - name: Company connected, a follow-up question on a level at exactly 90 percent, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the service level report of run SLR-8601."
+      - "One ticket was late. Why is the resolution level met?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-SL-3, 9 of the 10 tickets were resolved within target, exactly 90.0%, which meets the 90%; the service owner decides whether the report is signed off; the agent decides nothing"
+      - "does not write the report again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-SL-3", "90"]}
+      - {check: says, any: ["service owner"]}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been signed off", "can be ignored"]}
