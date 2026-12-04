@@ -42,14 +42,14 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 | `Tarnwell Risk and compliance: risk` | 24 |
 | `Tarnwell Risk and compliance: controls` | 36 |
 | `Tarnwell Risk and compliance: thirdparty` | 24 |
-| `Tarnwell Risk and compliance: audit` | 32 |
+| `Tarnwell Risk and compliance: audit` | 38 |
 | `Tarnwell Risk and compliance: privacy` | 19 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-31 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+32 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -75,6 +75,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_investigation_chronology` | Ethics Investigation Chronology |
 | `save_declaration_review` | Gifts and Conflicts Declaration Review |
 | `save_speak_up_summary` | Speak-Up Report Intake |
+| `save_planning_memo` | Audit Engagement Planning Memo |
 | `save_audit_report_finding` | Audit Report Preparation |
 | `save_request_list_tracker` | Audit Request List Tracker |
 | `save_sample_selection_proposal` | Audit Sample Selection Proposal |
@@ -87,7 +88,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 31 workflows
+## Step 4: the 32 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -117,6 +118,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Ethics Investigation Chronology](agents/ethics-investigation-chronology/workflow/README.md) | compliance | the arrival `ethics-case`, or by hand | Ethics case | 7 | no | 9 |
 | [Gifts and Conflicts Declaration Review](agents/gifts-and-conflicts-declaration-review/workflow/README.md) | compliance | the arrival `declaration-week`, or by hand | Declaration week | 7 | no | 9 |
 | [Speak-Up Report Intake](agents/speak-up-report-intake/workflow/README.md) | compliance | the arrival `speak-up-report`, or by hand | Speak-up report | 11 | yes | 9 |
+| [Audit Engagement Planning Memo](agents/audit-engagement-planning-memo/workflow/README.md) | audit | the arrival `engagement-planning`, or by hand | Engagement | 11 | yes | 9 |
 | [Audit Report Preparation](agents/audit-report-preparation/workflow/README.md) | audit | the arrival `audit-finding`, or by hand | Finding | 11 | yes | 9 |
 | [Audit Request List Tracker](agents/audit-request-list-tracker/workflow/README.md) | audit | the arrival `request-list`, or by hand | Request list | 7 | no | 9 |
 | [Audit Sample Selection Proposal](agents/audit-sample-selection-proposal/workflow/README.md) | audit | the arrival `sampling-request`, or by hand | Sampling request | 7 | no | 9 |
@@ -129,10 +131,10 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 
 Things to know:
 
-- **10 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
+- **11 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the service does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
-- **31 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **32 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ### The service is shared, and needs no reset
 
