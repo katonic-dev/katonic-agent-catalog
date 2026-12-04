@@ -1,0 +1,51 @@
+id: regulatory-publication-triage
+name: Regulatory Publication Triage
+pack: risk-compliance
+area: Regulatory change and obligations
+summary: >
+  Triages one regulator publication of the day's feed against the triage
+  rules RX-PT-1 to RX-PT-4, one row for each: the business line of the
+  company's profile it likely bears on, or none, so that it is kept on the
+  set-aside list with its scope; the paragraph that says what a firm must
+  do; the day it is in force; and whether the obligations register already
+  holds the same reference. A model picks the business line and the
+  paragraph, with the words each rests on; the compliance system measures
+  every pick, reads the date and checks the register. The regulatory change
+  analyst decides whether a rule applies. It never decides that a rule
+  applies.
+
+type: workflow
+form: event-triggered
+started_by: The compliance system, when a regulator publication arrives in the feed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The compliance system, or staff, send one message with the publication's id and read the reply. The first read gives
+# the publication's title, scope and paragraphs and the business lines of the company's profile, as the lists a model
+# picks from; the second read gives the publication with the picks measured and one measure for each rule with a
+# standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The company's compliance system, to read a publication's triage question, to read the publication with an answer measured, and to save a draft publication triage
+    operations:
+      - get_publication_question
+      - get_publication_review
+      - save_publication_triage
+
+demo_company_risk_compliance_systems: [compliance]
+
+stops_for_a_person:
+  - The regulatory change analyst decides whether a rule applies. The agent says only likely to bear.
+  - Where a publication is set aside, the analyst checks the reason.
+  - Where the register already holds the reference, the analyst compares the versions.
+
+# Saving a publication triage is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_publication_triage, waits_for_approval: false}

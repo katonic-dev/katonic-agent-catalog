@@ -1,0 +1,48 @@
+id: audit-workpaper-review-notes
+name: Audit Workpaper Review Notes
+pack: risk-compliance
+area: Internal audit
+summary: >
+  Drafts review notes on an audit workpaper against the steps of the audit
+  method, the review rules RX-WR-1 to RX-WR-5, one row for each: the
+  objective, the procedure, the sample, the evidence and the conclusion. A
+  model picks the passage that shows each step, or none for a missing step,
+  with the words it rests on; the internal audit system measures every pick,
+  checks the sample against the size the method asks, the documents named
+  against the evidence on file, and the conclusion against the exceptions
+  the test sheet recorded. The reviewer signs off. It signs nothing off.
+
+type: workflow
+form: event-triggered
+started_by: The internal audit system, when a workpaper is put up for review
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The internal audit system, or staff, send one message with the workpaper's id and read the reply. The first read
+# gives the workpaper's passages by label, as the list a model picks from for each of the five steps; the second read
+# gives the workpaper with the picks measured and one measure for each rule with a standing and a sentence. So the
+# model only picks, and code writes every row.
+needs:
+  - id: audit-system
+    kind: api
+    required: true
+    label: The company's internal audit system, to read a workpaper's question, to read the workpaper with an answer measured, and to save draft workpaper review notes
+    operations:
+      - get_audit_workpaper_question
+      - get_audit_workpaper_review
+      - save_workpaper_review_notes
+
+demo_company_risk_compliance_systems: [audit]
+
+stops_for_a_person:
+  - The reviewer signs off. The agent signs nothing.
+  - Where a step is missing or a check fails, the reviewer sends it back.
+
+# Saving a workpaper review notes is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_workpaper_review_notes, waits_for_approval: false}

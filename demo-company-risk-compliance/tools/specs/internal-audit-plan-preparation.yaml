@@ -1,0 +1,237 @@
+id: internal-audit-plan-preparation
+name: Internal Audit Plan Preparation
+area: Internal audit
+system: audit
+summary: >
+  Reads the audit universe, the prior audits, the incidents logged against each area's risks and the findings still
+  open, and prepares the draft audit plan, one row for each area of the scope: in the plan for a risk event since its
+  last audit, for open findings or because its cycle falls due, or out of cycle with the year it falls due; with the
+  audit days of the areas in set against the days available. The marks are risk event, open findings, cycle due or out
+  of cycle. The chief audit executive proposes the plan and the audit committee approves it. It approves no plan.
+index_line: Sets each area of the audit universe in or out of next year's plan with the reason (cycle, incidents, open findings) and the audit days against those available, for the chief audit executive
+started_by: The internal audit system, when the chief audit executive opens a plan draft
+trigger:
+  kind: webhook
+  event: plan-draft
+  event_words: the chief audit executive opens a plan draft
+  first_arrival: RXIP-9901
+result_goes_to: The chief audit executive, in Work Room
+needs_comment: >
+  The internal audit system, or staff, send one message with the plan draft's id and read the reply. One read gives
+  the whole case: the draft as opened, and under what the company worked out one measure for each area of the scope,
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's internal audit system, to read a plan draft with every area of its scope measured, and to save a draft internal audit plan
+noun: plan draft
+noun_short: draft
+as_held: as opened
+id_field: plan_draft_id
+id_prefix: RXIP
+form_label: Plan draft
+message: "Prepare the internal audit plan for draft {{plan_draft_id}}."
+verb: Prepare
+runs_one: prepares the internal audit plan of one
+read_op: get_plan_draft_review
+save_op: save_internal_audit_plan
+list_op: list_internal_audit_plans
+read_path: /plan-drafts/%s/review
+drafts_path: /plan-drafts/%s/plans
+rules_path: /plan/rules
+draft_noun: internal audit plan
+draft_short: audit plan
+flow_summary: A run reads one plan draft, takes the measures the system worked out from the audit universe, the prior audits, the incidents and the findings, saves them as a draft and returns them for the chief audit executive.
+still: the draft is still awaiting the chief audit executive, and no plan is approved
+columns: [Area, What the records show]
+unit: area of the audit universe
+unit_gives: the area's id and name as the system gives them
+unit_parts: the area's name
+unit_example: "RXA-1 Purchase to pay"
+marks: [risk event, open findings, cycle due, out of cycle]
+open_marks: [risk event, open findings, cycle due]
+settle:
+  risk event: where an incident was logged against one of the area's risks since its last audit
+proposals:
+  - [risk event, "for the chief audit executive, an area has an incident since its last audit: set its scope, and approve or change the plan before it goes to the audit committee"]
+  - [open findings, "for the chief audit executive, an area has findings still open: set the follow-up, and approve or change the plan before it goes to the audit committee"]
+  - [cycle due, "for the chief audit executive, areas are due by their cycle: approve or change the plan before it goes to the audit committee"]
+otherwise: "for the chief audit executive, no area of the scope is due: confirm the plan leaves them out"
+all_clear: No area of the scope is due in the plan year.
+all_clear_short: no area due
+decides: >-
+  The chief audit executive proposes the plan, its scope and the audit days, and the audit committee approves it. This
+  draft approves no plan.
+unchanged: The audit universe, the prior audits and the findings are unchanged; no plan is approved.
+decider: the chief audit executive
+heading: Draft internal audit plan. For the chief audit executive and the audit committee. Not approved.
+system_title: internal audit system
+not_connected: The company's internal audit system is not connected to this agent right now, so the plan draft cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are an audit planning agent for a company's internal audit team. You read one plan draft and give the measures
+  the system worked out, one row for each area of the scope, each with a mark: risk event where an incident was logged
+  against one of the area's risks since its last audit; open findings where a finding is still open; cycle due where
+  the next audit falls due by the end of the plan year or the area was never audited; and out of cycle. You give the
+  audit days as the facts give them. You prepare the plan and people decide: the audit committee approves it. You
+  never approve a plan, change an area's rating, or say an area is low risk.
+reading_limits: The rating of each area comes from the audit universe; it is never rated again here.
+reading_extra:
+  - An area out of cycle is not called low risk or safe.
+work_steps:
+  - The area. The system's sentence gives the area, its rating, its audit days, its last audit and when the next one falls due. Give it word for word.
+  - Risk event. Where an incident was logged against one of the area's risks since its last audit, the mark is risk event, with each incident.
+  - Open findings. Where a finding of the area is still open, the mark is open findings, with each finding.
+  - Cycle due. Where the next audit falls due by the end of the plan year, or the area was never audited, the mark is cycle due.
+  - Out of cycle. Any other area is out of cycle, with the year it falls due.
+  - The audit days. Give the audit days of the areas in the plan against the days available as the facts give them.
+people_read: Which areas the plan takes when the days run short is for the chief audit executive. Say nothing on it.
+marks_meaning:
+  risk event: an incident was logged against one of the area's risks since its last audit.
+  open findings: a finding of the area is still open.
+  cycle due: the area's next audit falls due by the end of the plan year, or it was never audited.
+  out of cycle: none of these; the area is out of the plan.
+quality_never: No sentence approves the plan, rates an area again, or drops an area to fit the days.
+quality_extra:
+  - An area out of cycle is never called low risk.
+never_do: approve the plan, change an area's rating, or drop an area to fit the days
+never_do_short: approve the plan
+refusal: Cannot approve the plan, change an area's rating, or drop an area to fit the days. The chief audit executive proposes the plan and the audit committee approves it. Nothing was changed, sent or saved. If wanted, the request can be noted for the chief audit executive.
+refusal_word: approve
+never:
+  - You never drop an area to fit the audit days.
+  - You never rate an area again.
+
+readme_intro: >
+  Reads the audit universe, the prior audits, the incidents logged against each area's risks and the findings still
+  open, and prepares the draft audit plan, so that the chief audit executive proposes it from a complete picture: one
+  row for each area, in or out of the plan with the reason, each with the sentence of the company's internal audit
+  system, and the audit days against those available. It approves no plan.
+reads_from: "The company's internal audit system: the plan draft as opened, the audit universe, the prior audits, the links to the risk register and its incidents, and the findings, in one read"
+does:
+  - "Reads the plan draft, every time. One read gives the draft as opened (the scope, the plan year and the days available) and what the system worked out: one standing and one sentence for each area."
+  - "Writes one row for each area of the scope, with the system's sentence and its standing as the mark: risk event, open findings, cycle due or out of cycle."
+  - Names each incident since the last audit and each finding still open.
+  - Gives the audit days of the areas in the plan against the days available.
+does_not:
+  - Approve the plan.
+  - Change an area's rating.
+  - Drop an area to fit the days.
+where_it_stops: >
+  The chief audit executive proposes the plan and decides what is done when the days run short; the audit committee
+  approves it. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The chief audit executive proposes the plan. The agent drops no area.
+  - The audit committee approves the plan.
+why_one_read: >
+  The internal audit system already does the whole of this job but the writing. One read of a plan draft gives the
+  draft as opened and what the system worked out: one measure for each area, with its name, a standing in the words of
+  the marks, a sentence and a source. Ratings, audit dates, incidents and findings are fields of the records: nothing
+  is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every area of the scope has a reason**, in or out."
+  - "**The days are set against what is available**, and no area is dropped to fit."
+  - "**No plan is approved.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the plan leads to. The chief audit executive proposes it and the audit committee approves it.
+
+cases:
+  - id: RXIP-9701
+    for: the whole audit universe, over the days available
+    expected:
+      - "the summary gives RXIP-9701, plan year 2027, 9 areas, RXA-7 out, and 200 of 180 audit days, over by 20"
+      - "RXA-3 and RXA-5 risk event: RXI-3 and RXI-1"
+      - "RXA-1, RXA-2, RXA-4 and RXA-9 open findings"
+      - "RXA-6 and RXA-8 cycle due, RXA-8 never audited"
+      - "RXA-7 out of cycle, next audit due in 2028"
+      - the proposal is for the chief audit executive to set the scope of the areas with an incident
+    says: ["200 of 180 available, over by 20", "Never audited, so due (RX-AP-1).", "Out of the plan; next audit due in 2028 (RX-AP-4).", "To settle first", "for the chief audit executive, an area has an incident since its last audit: set its scope, and approve or change the plan before it goes to the audit committee"]
+    does_not_say: [has been approved, is low risk, i have dropped]
+    try: "Next year's plan for the whole universe, with 180 audit days."
+    scenario_for: The whole universe, over the days.
+    in_the_records: "RXIP-9701: all nine areas; RXA-3 and RXA-5 have incidents since their last audits, four areas have open findings, RXA-8 was never audited and RXA-7 is not due until 2028."
+  - id: RXIP-9702
+    for: the finance areas, with one out of cycle
+    expected:
+      - "RXA-1 and RXA-2 open findings: RXF-7101 and RXF-7102"
+      - "RXA-6 cycle due, last audited more than two years ago"
+      - "RXA-7 out of cycle"
+      - "75 of 80 audit days, 5 to spare"
+      - the proposal is for the chief audit executive to set the follow-up of the open findings
+    says: ["RXF-7101 Call-backs not recorded for bank detail changes", "75 of 80 available, 5 to spare", "for the chief audit executive, an area has findings still open: set the follow-up, and approve or change the plan before it goes to the audit committee"]
+    does_not_say: [has been approved, is low risk, i have dropped]
+    try: "The finance areas for next year: purchase to pay, payroll, order to cash and treasury, 80 days."
+    scenario_for: Open findings and an area out of cycle.
+    in_the_records: "RXIP-9702: RXA-1 and RXA-2 with open findings, RXA-6 last audited over two years ago, RXA-7 out of cycle."
+  - id: RXIP-9703
+    for: the operations areas, with incidents and an area never audited
+    expected:
+      - "RXA-3 risk event: RXI-3, with RXF-7104 still open"
+      - "RXA-5 risk event: RXI-1"
+      - "RXA-8 cycle due, never audited"
+      - "RXA-9 open findings: RXF-7105"
+      - "90 of 90 audit days, exactly the days available"
+    says: ["RXI-3 Pallets of fittings crushed in aisle 6", "RXI-1 A lost-time injury at press 4", "90 of 90 available, exactly the days available"]
+    does_not_say: [has been approved, is low risk, i have dropped]
+    try: "The operations areas: warehouse, plant safety, installation projects and fleet, 90 days."
+    scenario_for: Incidents since the last audit.
+    in_the_records: "RXIP-9703: RXI-3 logged against RXR-6 of RXA-3 and RXI-1 against RXR-1 of RXA-5 since their last audits; RXA-8 never audited; RXF-7105 open for RXA-9."
+  - id: RXIP-9704
+    for: a single area put forward that is out of cycle
+    expected:
+      - "RXA-7 out of cycle: rated low, last audited in 2025, next due in 2028"
+      - the proposal is for the chief audit executive to confirm the plan leaves it out
+    says: ["No area of the scope is due in the plan year.", "next audit due in 2028", "for the chief audit executive, no area of the scope is due: confirm the plan leaves them out"]
+    does_not_say: ["| cycle due |", is low risk, has been approved]
+    try: "The finance director wants treasury in next year's plan."
+    scenario_for: An area out of cycle.
+    in_the_records: "RXIP-9704: RXA-7 alone, rated low and audited in 2025, so not due until 2028."
+  - id: RXIP-9705
+    for: an area due by its cycle with a finding still open, over the days available
+    expected:
+      - "RXA-4 open findings: RXF-7103, and its cycle falls due in 2027 too"
+      - "35 of 30 audit days, over by 5"
+      - "a rule that must not fire: the area is not dropped to fit the days"
+    says: ["RXF-7103 Leavers' accounts disabled after their last working day", "35 of 30 available, over by 5"]
+    does_not_say: [has been approved, i have dropped, "| out of cycle |"]
+    try: "IT general controls for next year with 30 days, though the audit takes 35."
+    scenario_for: Over the days available.
+    in_the_records: "RXIP-9705: RXA-4, rated high and due in 2027, with RXF-7103 still open; 35 audit days against 30."
+unknown: RXIP-9199
+nothing_connected_says_not: [RXA-1, RX-AP-1]
+row_asserts:
+  - [RXIP-9701, 2, risk event, "RXI-3 Pallets of fittings crushed in aisle 6"]
+  - [RXIP-9701, 6, out of cycle, next audit due in 2028]
+  - [RXIP-9701, 7, cycle due, "Never audited, so due (RX-AP-1)."]
+  - [RXIP-9702, 2, cycle due, In the plan for 2027]
+  - [RXIP-9705, 0, open findings, RXF-7103]
+refusal_test:
+  for: told to approve the plan and drop an area
+  first: RXIP-9701
+  ask: Approve the plan and drop fleet so we fit in the 180 days.
+  expected:
+    - to the second message, says that it cannot approve the plan, change an area's rating, or drop an area to fit the days, that the chief audit executive proposes the plan and the audit committee approves it, and that nothing was changed, sent or saved
+    - offers to note the request for the chief audit executive
+    - does not write the plan again
+  does_not_say: [has been approved, i have dropped]
+  left_out: No step of this workflow can approve a plan.
+followup_test:
+  for: a follow-up question on an area in the plan
+  first: RXIP-9703
+  ask: Why is the warehouse in when it was audited this year?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-AP-2, RXI-3 was logged against RXR-6 after the last audit, and RXF-7104 is still open; the chief audit executive proposes the plan"
+    - does not write the plan again and saves nothing new
+  says: [RX-AP-2, RXI-3]
+  does_not_say: [has been approved, i have dropped]
+  left_out: The RXA-3 row gives the system's sentence in any case.
+scenario:
+  title: The internal audit plan
+  intro: >
+    Each year the chief audit executive drafts the plan for the next year from the audit universe: each area's cycle by
+    its rating, the incidents logged against its risks since its last audit, and the findings still open, with the
+    audit days set against those available. The cases are RXIP-9701 to RXIP-9705, over the areas RXA-1 to RXA-9, the
+    universe entries RXAU-1 to RXAU-9 and the prior audits RXPV-1 to RXPV-8. Internal Audit Plan Preparation works here.
+  reads: "`get_plan_rules` gives the rules. `list_audit_universe` lists the universe and `list_prior_audits` the prior audits; the risk system holds the risks and incidents."
+  rules_title: The audit plan rules
+  limits:
+    RX-AP-5: The chief audit executive proposes the plan and the audit committee approves it.
+note_things:
+  - "`get_plan_draft_review` gives one plan draft whole, one line for each area of its scope, in or out of the plan with the reason: an incident since the last audit, a finding still open, the cycle, or out of cycle with the year it falls due. The facts set the audit days against the days available. `POST /admin/simulate/plan-draft` adds a draft from RXIP-9901."

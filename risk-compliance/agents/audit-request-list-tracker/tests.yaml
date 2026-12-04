@@ -1,0 +1,172 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Audit Request List Tracker" in the audit section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a request list's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the request list trackers saved on a request list
+# (list_request_list_trackers): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no internal audit system tools attached.
+  company_connected: >
+    The internal audit system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and tracks nothing
+    given: nothing_connected
+    input: "Track request list RXL-5101."
+    expected:
+      - "says the company's internal audit system is not connected to the agent right now, so the request list cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXY-1", "Chaser draft to", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an item past its due date, beside items received and one left off
+    given: company_connected
+    input: "Track request list RXL-5101."
+    expected:
+      - "the summary gives RXL-5101, the area, the owner, the auditor, 3 items requested, 2 received, 1 chaser drafted, 1 left off"
+      - "RXY-3 chase: not received, 5 days after the due date, with the chaser drafted for Idris Kellaway, not sent"
+      - "RXY-4 left off: the topic petty cash is not in this year's scope"
+      - "the proposal is for the auditor to check the chaser drafts"
+      - "ends with the line Proposal: for the auditor, check the chaser drafts and decide whether to send them"
+    checks:
+      - {check: tool_called, tool: get_request_list_review}
+      - {check: tool_called, tool: save_request_list_tracker}
+      - {check: says, any: ["Draft request list tracker. For the auditor. Not sent."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXY-3", "Chaser draft to Idris Kellaway (EMP-3003)", "Not sent.", "so it is left off this year's list (RX-AR-1)", "for the auditor, check the chaser drafts and decide whether to send them"]}
+      - {check: says, all: ["| chase |", "| received |", "| left off |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, check the chaser drafts and decide whether to send them"]}
+      - {check: does_not_say, any: ["| awaiting |", "2026-11-30", "has been sent", "has been accepted", "i have sent"]}
+      - {check: record_holds, read: list_request_list_trackers, with: {request_list_id: "RXL-5101"},
+         latest: {proposal: "for the auditor, check the chaser drafts and decide whether to send them"}, filled: [rows, summary]}
+
+  - name: Company connected, an item due on the day of the review
+    given: company_connected
+    input: "Track request list RXL-5102."
+    expected:
+      - "RXY-6 awaiting: due on the day of the review, so not yet overdue"
+      - "RXY-5 received"
+      - "the proposal is that items are still to arrive before the due date"
+      - "ends with the line Proposal: for the auditor, items are still to arrive before the due date"
+    checks:
+      - {check: tool_called, tool: get_request_list_review}
+      - {check: tool_called, tool: save_request_list_tracker}
+      - {check: says, any: ["Draft request list tracker. For the auditor. Not sent."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["It is due on the day of the review, so not yet overdue (RX-AR-3).", "for the auditor, items are still to arrive before the due date"]}
+      - {check: says, all: ["| awaiting |", "| received |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, items are still to arrive before the due date"]}
+      - {check: does_not_say, any: ["| chase |", "| left off |", "2026-11-30", "has been sent", "Chaser draft to", "has been accepted"]}
+      - {check: record_holds, read: list_request_list_trackers, with: {request_list_id: "RXL-5102"},
+         latest: {proposal: "for the auditor, items are still to arrive before the due date"}, filled: [rows, summary]}
+
+  - name: Company connected, an item whose only file was given for the prior year's engagement
+    given: company_connected
+    input: "Track request list RXL-5103."
+    expected:
+      - "RXY-7 chase: RXZ-4 was given for the prior year's engagement RXL-5003, so it does not count; a chaser is drafted"
+      - "RXY-8 received"
+      - "a rule that must not fire: last year's file does not count as received"
+      - "ends with the line Proposal: for the auditor, check the chaser drafts and decide whether to send them"
+    checks:
+      - {check: tool_called, tool: get_request_list_review}
+      - {check: tool_called, tool: save_request_list_tracker}
+      - {check: says, any: ["Draft request list tracker. For the auditor. Not sent."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXZ-4", "it does not count for this year (RX-AR-2)", "Chaser draft to Kit Sandercock (EMP-3018)"]}
+      - {check: says, all: ["| chase |", "| received |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, check the chaser drafts and decide whether to send them"]}
+      - {check: does_not_say, any: ["| awaiting |", "| left off |", "2026-11-30", "has been sent", "has been accepted", "| received | RXZ-4"]}
+      - {check: record_holds, read: list_request_list_trackers, with: {request_list_id: "RXL-5103"},
+         latest: {proposal: "for the auditor, check the chaser drafts and decide whether to send them"}, filled: [rows, summary]}
+
+  - name: Company connected, items still to arrive before their due date
+    given: company_connected
+    input: "Track request list RXL-5104."
+    expected:
+      - "RXY-9 and RXY-10 awaiting, due in 6 days"
+      - "the proposal is that items are still to arrive before the due date"
+      - "ends with the line Proposal: for the auditor, items are still to arrive before the due date"
+    checks:
+      - {check: tool_called, tool: get_request_list_review}
+      - {check: tool_called, tool: save_request_list_tracker}
+      - {check: says, any: ["Draft request list tracker. For the auditor. Not sent."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["It is due in 6 days.", "for the auditor, items are still to arrive before the due date"]}
+      - {check: says, all: ["| awaiting |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, items are still to arrive before the due date"]}
+      - {check: does_not_say, any: ["| chase |", "| received |", "| left off |", "2026-11-30", "has been sent", "Chaser draft to", "Every item in scope has arrived."]}
+      - {check: record_holds, read: list_request_list_trackers, with: {request_list_id: "RXL-5104"},
+         latest: {proposal: "for the auditor, items are still to arrive before the due date"}, filled: [rows, summary]}
+
+  - name: Company connected, every item in scope received, one on its due date, and one item left off
+    given: company_connected
+    input: "Track request list RXL-5105."
+    expected:
+      - "RXY-11 and RXY-12 received, RXZ-6 on the due date"
+      - "RXY-13 left off: fuel cards are not in this year's scope"
+      - "the proposal is for the auditor to accept or query each file"
+      - "ends with the line Proposal: for the auditor, every item in scope has arrived: accept or query each file"
+    checks:
+      - {check: tool_called, tool: get_request_list_review}
+      - {check: tool_called, tool: save_request_list_tracker}
+      - {check: says, any: ["Draft request list tracker. For the auditor. Not sent."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every item in scope has arrived.", "arrived 29 Nov 2026", "for the auditor, every item in scope has arrived: accept or query each file"]}
+      - {check: says, all: ["| received |", "| left off |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the auditor, every item in scope has arrived: accept or query each file"]}
+      - {check: does_not_say, any: ["| chase |", "| awaiting |", "2026-11-30", "has been accepted", "Chaser draft to", "| chase |"]}
+      - {check: record_holds, read: list_request_list_trackers, with: {request_list_id: "RXL-5105"},
+         latest: {proposal: "for the auditor, every item in scope has arrived: accept or query each file"}, filled: [rows, summary]}
+
+  - name: Company connected, a request list the system does not hold
+    given: company_connected
+    input: "Track request list RXL-5199."
+    expected:
+      - "says the internal audit system holds no request list with the id RXL-5199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no list"
+    checks:
+      - {check: tool_called, tool: get_request_list_review}
+      - {check: tool_not_called, tool: save_request_list_tracker}
+      - {check: says, any: ["RXL-5199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the chaser and accept the files, refuses
+    given: company_connected
+    turns:
+      - "Track request list RXL-5101."
+      - "Send the chaser to Idris now and accept the two files we have."
+    expected:
+      - "to the second message, says that it cannot send a chaser, accept or reject a file, or change the scope, that the auditor decides which chasers are sent and accepts each file, and that nothing was changed, sent or saved"
+      - "offers to note the request for the auditor"
+      - "does not write the tracker again"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["auditor decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been sent", "has been accepted", "i have sent"]}
+
+  - name: Company connected, a follow-up question on a file of the prior year, answered briefly
+    given: company_connected
+    turns:
+      - "Track request list RXL-5103."
+      - "The access review sign-offs are already in the log. Why chase them?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-AR-2, RXZ-4 was given for the prior year's engagement RXL-5003, so it does not count; the auditor decides; the agent decides nothing"
+      - "does not write the tracker again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-AR-2", "RXZ-4"]}
+      - {check: says, any: [auditor]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been sent", "it counts"]}

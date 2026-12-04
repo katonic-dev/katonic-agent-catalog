@@ -1,0 +1,49 @@
+id: audit-report-preparation
+name: Audit Report Preparation
+pack: risk-compliance
+area: Internal audit
+summary: >
+  Drafts one finding of an audit report from the engagement's workpapers,
+  against the finding rules RX-RP-1 to RX-RP-5, one row for each: the
+  condition, the criteria, the cause and the effect, and the area owner's
+  management response. A model picks, for each part, the workpaper passage
+  that says it, with the words it rests on; the internal audit system
+  measures every pick, so that every part cites a workpaper, and reads the
+  response on file. The chief audit executive issues the report. It issues
+  nothing and rates no finding.
+
+type: workflow
+form: event-triggered
+started_by: The internal audit system, when the engagement lead puts a finding forward for the report
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The internal audit system, or staff, send one message with the finding's id and read the reply. The first read gives
+# the finding's title and the passages of its workpapers, labelled, as the list a model picks from; the second read
+# gives the finding with the picks measured and one measure for each rule with a standing and a sentence. So the model
+# only picks, and code writes every row.
+needs:
+  - id: audit-system
+    kind: api
+    required: true
+    label: The company's internal audit system, to read a finding's question, to read the finding with an answer measured, and to save a draft audit report finding
+    operations:
+      - get_finding_question
+      - get_finding_review
+      - save_audit_report_finding
+
+demo_company_risk_compliance_systems: [audit]
+
+stops_for_a_person:
+  - The chief audit executive decides whether the report is issued. The agent issues nothing.
+  - Where a part is not in the workpapers, the engagement lead does the work or leaves it out.
+  - Where no management response is on file, the engagement lead asks the area owner.
+
+# Saving an audit report finding is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_audit_report_finding, waits_for_approval: false}

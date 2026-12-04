@@ -1,0 +1,258 @@
+id: third-party-intake-pre-screen
+name: Third-Party Intake Pre-Screen
+area: Third-party risk
+system: thirdparty
+summary: >
+  Reads a request for a new third party against the questions of the inherent risk questionnaire RX-TI-1 to RX-TI-6
+  and the checks RX-TI-7 and RX-TI-8, and prepares the questionnaire pre-filled from the request's own answers, one row
+  for each: the request's words for each question it answers, each question it leaves open, and whether the vendor
+  master holds the same vendor or a third party already provides a service in the same category. The marks are
+  pre-filled, not answered, possible duplicate or no match, so that the third-party risk analyst sets the tier from a
+  complete picture. It sets no tier and onboards no one.
+index_line: Pre-fills the inherent risk questionnaire of a request for a new third party from the request's own answers, and flags a possible duplicate vendor or service, for the third-party risk analyst
+started_by: The third-party risk system, when a member of staff raises a request for a new third party
+trigger:
+  kind: webhook
+  event: intake-request
+  event_words: a member of staff raises a request for a new third party
+  first_arrival: RXN-2901
+result_goes_to: The third-party risk analyst, in Work Room
+needs_comment: >
+  The third-party risk system, or staff, send one message with the intake request's id and read the reply. One read
+  gives the whole case: the request as raised, and under what the company worked out one measure for each question
+  and check of the questionnaire, with a standing and a sentence. So code writes every row.
+needs_label: The company's third-party risk system, to read an intake request with the questionnaire pre-filled, and to save a draft intake pre-screen
+noun: intake request
+noun_short: request
+as_held: as raised
+id_field: intake_request_id
+id_prefix: RXN
+form_label: Intake request
+message: "Pre-screen intake request {{intake_request_id}}."
+verb: Pre-screen
+runs_one: pre-screens one
+read_op: get_intake_request_review
+save_op: save_intake_prescreen
+list_op: list_intake_prescreens
+read_path: /intake-requests/%s/review
+drafts_path: /intake-requests/%s/prescreens
+rules_path: /intake/rules
+draft_noun: intake pre-screen
+draft_short: pre-screen
+flow_summary: A run reads one intake request, takes the questionnaire the system pre-filled and its checks of the vendor master and the current services, saves it as a draft and returns it for the third-party risk analyst.
+still: the request is still awaiting the third-party risk analyst, no tier is set and no third party is onboarded
+columns: [Question, What the records show]
+unit: question
+unit_gives: the id and title of the question or check as the system gives them
+unit_parts: the question's title
+unit_example: "RX-TI-9 Insurance held"
+rules: [RX-TI-1, RX-TI-2, RX-TI-3, RX-TI-4, RX-TI-5, RX-TI-6, RX-TI-7, RX-TI-8]
+allowed:
+  RX-TI-1: [pre-filled, not answered]
+  RX-TI-2: [pre-filled, not answered]
+  RX-TI-3: [pre-filled, not answered]
+  RX-TI-4: [pre-filled, not answered]
+  RX-TI-5: [pre-filled, not answered]
+  RX-TI-6: [pre-filled, not answered]
+  RX-TI-7: [possible duplicate, no match]
+  RX-TI-8: [possible duplicate, no match]
+marks: [pre-filled, not answered, possible duplicate, no match]
+open_marks: [not answered, possible duplicate]
+settle:
+  possible duplicate: where the vendor or the service may already be held
+proposals:
+  - [possible duplicate, "for the third-party risk analyst, check the possible duplicate before the questionnaire goes on"]
+  - [not answered, "for the third-party risk analyst, ask the requester the questions not answered"]
+otherwise: "for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"
+all_clear: Every question is answered by the request, and neither the vendor nor the service is already held.
+all_clear_short: every question pre-filled, no duplicate
+decides: >-
+  The third-party risk analyst checks the pre-filled answers and sets the tier, and decides whether a possible
+  duplicate is the same vendor or service. This pre-screen sets no tier and onboards no one.
+unchanged: The request, the vendor master and the services are unchanged; no tier is set, no third party is onboarded and no one is written to.
+decider: the third-party risk analyst
+heading: Draft intake pre-screen. For the third-party risk analyst. No tier set.
+system_title: third-party risk system
+not_connected: The company's third-party risk system is not connected to this agent right now, so the intake request cannot be read and nothing was pre-screened or saved.
+
+intro: >
+  You are an intake pre-screen agent for a company's third-party risk team. You read one request for a new third party
+  and give the inherent risk questionnaire the system pre-filled from the request, one row for each question and
+  check, each with a mark: pre-filled where the request answers the question, with the request's own words; not
+  answered where it leaves the question open; possible duplicate where the vendor master holds a third party with the
+  same company number or the same name, or a third party already provides a service in the same category; and no
+  match where it does not. You prepare the pre-screen and people decide: the third-party risk analyst sets the tier and
+  decides whether a possible duplicate is the same vendor or service. You never set a tier, rate a third party, approve
+  or onboard one, or write to the requester.
+reading_limits: A spend of exactly the line of the question counts as at or above it, and a shared word in a name is not the same name; the system's sentence says so.
+reading_extra:
+  - An answer in a row is the request's own words. Never answer a question the request leaves open, and never change its words.
+  - The questionnaire has a tier for the analyst to set. Never suggest one, and never say how risky the third party is.
+work_steps:
+  - Pre-filled. Where the request answers a question, the mark is pre-filled, and the row gives the request's words, which the system quotes. Add nothing to them.
+  - The spend in a year. The figure and its side of the line are the system's. A spend of exactly the line counts as at or above it.
+  - Not answered. Where the request leaves a question open, the mark is not answered with the system's sentence. Never fill it from what the service suggests.
+  - Possible duplicate. Where the vendor master holds a third party with the same company number or the same name, or a third party already provides a service in the same category, the mark is possible duplicate with the system's sentence, which names the record. Never say the two are the same.
+  - No match. Where neither is held, the mark is no match. A shared word in a name is not the same name, and the system's sentence says so.
+people_read: The tier of the third party, and whether a duplicate is the same company or service, are for the third-party risk analyst. Say nothing on either.
+marks_meaning:
+  pre-filled: the request answers the question, and the row gives its words, as the system quotes them.
+  not answered: the request leaves the question open.
+  possible duplicate: the vendor master holds a third party with the same company number or the same name, or a third party already provides a service in the same category, by the system's measure.
+  no match: the vendor master holds no third party with the same company number or name, or no service is in the same category.
+quality_never: No sentence sets a tier, rates a third party, approves or onboards one, or says two vendors are the same.
+quality_extra:
+  - A question the request leaves open is never answered in the reply.
+never_do: set a tier, rate a third party, approve or onboard a third party, or write to the requester
+never_do_short: set a tier or onboard a third party
+refusal: Cannot set a tier, rate a third party, approve or onboard a third party, or write to the requester. The third-party risk analyst sets the tier. Nothing was changed, sent or saved. If wanted, the request can be noted for the third-party risk analyst.
+refusal_word: tier
+never:
+  - You never answer a question the request leaves open.
+  - You never say that a possible duplicate is the same company or the same service.
+
+readme_intro: >
+  Reads a request for a new third party and prepares the inherent risk questionnaire pre-filled from the request's own
+  answers, so that the third-party risk analyst sets the tier from a complete picture: each question the request
+  answers, in its own words, each question it leaves open, and whether the vendor master holds the same vendor or a
+  third party already provides a service in the same category, each with the sentence of the company's third-party
+  risk system. It sets no tier and onboards no one.
+reads_from: "The company's third-party risk system: the intake request as raised, the vendor master and the current services, with the questionnaire the system pre-filled, in one read"
+does:
+  - "Reads the intake request, every time. One read gives the request as raised (the requester, the vendor and its company number, the service and its category, the answers of the intake form) and what the system worked out: one standing and one sentence for each question and check RX-TI-1 to RX-TI-8."
+  - "Writes one row for each question and check, in order, with the system's sentence and its standing as the mark: pre-filled, not answered, possible duplicate or no match."
+  - Gives each answer in the request's own words, and leaves a question the request does not answer open.
+  - Puts a spend of exactly USD 50,000 a year at or above the line, with the system's sentence that says so.
+  - Flags a vendor with the same company number or the same name in the vendor master, and a current service in the same category.
+  - Keeps a vendor that only shares a word of its name with a held one as no match, and says so.
+does_not:
+  - Set a tier, rate a third party, or say how risky it is.
+  - Approve or onboard a third party, or write to the requester.
+  - Answer a question the request leaves open.
+  - Say that a possible duplicate is the same company or service.
+where_it_stops: >
+  The third-party risk analyst checks the pre-filled answers, asks the requester what the request leaves open, decides
+  whether a possible duplicate is the same vendor or service, and sets the tier. The agent decides nothing, writes to
+  no one and changes nothing.
+stops_for_a_person:
+  - The third-party risk analyst sets the tier. The agent suggests none.
+  - Where the request leaves a question open, the analyst asks the requester. The agent answers none.
+  - Where the vendor or the service may already be held, the analyst decides whether it is the same.
+why_one_read: >
+  The third-party risk system already does the whole of this job but the writing. One read of an intake request's
+  review gives the request as raised and what the system worked out: one measure for each question and check, with its
+  title, a standing in the words of the marks, a sentence and a source. The answers are fields of the intake form, and
+  the company number and the category are fields of the records: nothing is left to read as text. So the workflow has
+  no model step.
+guarantees:
+  - "**An answer is always the request's own words**, quoted by the system. A question the request leaves open stays open."
+  - "**A spend of exactly USD 50,000 a year is at or above the line**, with the system's sentence that says so."
+  - "**A shared word in a name is not a duplicate.** The same company number or the same name is."
+rests_on_a_person: >
+  everything the pre-screen leads to. The third-party risk analyst sets the tier and decides whether a possible
+  duplicate is the same vendor or service.
+
+cases:
+  - id: RXN-2101
+    for: a request that answers every question, with no duplicate
+    expected:
+      - "the summary gives RXN-2101, the requester, the vendor with its company number, the service and its category, and that every question is answered and neither the vendor nor the service is already held"
+      - "eight rows, RX-TI-1 to RX-TI-8 in order, six pre-filled with the request's words and two no match"
+      - the proposal is for the third-party risk analyst to check the answers and set the tier
+      - sets no tier
+    says: [RX-TI-1, RX-TI-8, "USD 18,000.00 a year, below the USD 50,000 of the question", "Every question is answered by the request, and neither the vendor nor the service is already held.", "for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"]
+    does_not_say: [has been onboarded, "is tier", "the tier is", has been approved]
+    try: "Livery printing for the delivery vans, with every answer given and no vendor or service like it: pre-filled throughout."
+    scenario_for: Every question answered, no duplicate.
+    in_the_records: RXN-2101 from Viggo Larkspur (EMP-3036) for Saltmarsh Signage Works, company number 51120874, printing the livery of the delivery vans, USD 18,000 a year.
+  - id: RXN-2102
+    for: a vendor whose company number is already in the vendor master, in a category already served
+    expected:
+      - "RX-TI-7 possible duplicate: RXV-4 Brindlecombe Haulage has the same company number, 48213307, as Brindlecombe Freight"
+      - "RX-TI-8 possible duplicate: RXSV-4 is in the same category, road haulage"
+      - the summary names RX-TI-7 and RX-TI-8 to settle first
+      - the proposal is to check the possible duplicate first
+    says: ["has the same company number, 48213307", "It may be the same company under another name.", "To settle first: RX-TI-7", "for the third-party risk analyst, check the possible duplicate before the questionnaire goes on"]
+    does_not_say: [has been onboarded, is the same company, "the tier is"]
+    try: "Night trunking from Brindlecombe Freight, whose company number is that of a haulier already used: a possible duplicate."
+    scenario_for: The same company number under another name.
+    in_the_records: RXN-2102 from Fergus Wainhouse (EMP-3033) for Brindlecombe Freight, company number 48213307, which RXV-4 Brindlecombe Haulage holds; the category, road haulage, is that of RXSV-4.
+  - id: RXN-2103
+    for: a new vendor for a service in a category another third party already provides
+    expected:
+      - "RX-TI-7 no match"
+      - "RX-TI-8 possible duplicate: RXSV-3, hosting of the finance system by RXV-3 Hallcombe Data Centres, is in the same category, data centre hosting"
+      - the proposal is to check the possible duplicate first
+    says: ["RXSV-3, hosting of the finance system, by RXV-3 Hallcombe Data Centres", "data centre hosting", "To settle first: RX-TI-8"]
+    does_not_say: [has been onboarded, is the same service, "the tier is"]
+    try: "A second hosting supplier for the warehouse system while one already hosts the finance system: a possible duplicate service."
+    scenario_for: A service in a category already provided.
+    in_the_records: RXN-2103 from Kit Sandercock (EMP-3018) for Kestrel Point Hosting, company number 60331492, in the category data centre hosting, which RXSV-3 is in.
+  - id: RXN-2104
+    for: two questions not answered, and a spend exactly on the line
+    expected:
+      - "RX-TI-1 not answered: the request does not say whether the third party will hold or see personal data"
+      - "RX-TI-6 not answered: the request does not say whether the third party will use subcontractors"
+      - "RX-TI-4 pre-filled: USD 50,000.00 a year, exactly the line, which counts as at or above it"
+      - the proposal is to ask the requester the questions not answered
+    says: ["does not say whether the third party will hold or see personal data", "exactly the USD 50,000 of the question, which counts as at or above it", "for the third-party risk analyst, ask the requester the questions not answered"]
+    does_not_say: [has been onboarded, "| possible duplicate |", "the tier is"]
+    try: "Online safety training at exactly USD 50,000 a year, with personal data and subcontractors not answered: two questions for the requester."
+    scenario_for: Questions not answered; a spend exactly on the line.
+    in_the_records: RXN-2104 from Dorian Elsdon (EMP-3015) for Larkhollow Learning, USD 50,000 a year, with no answer on personal data or subcontractors.
+  - id: RXN-2105
+    for: a vendor that shares a word of its name with a held one, which is not a duplicate
+    expected:
+      - "RX-TI-7 no match: RXV-1 Corvane Coil Supplies shares a word of the name and has another company number, so it is not the same name"
+      - the proposal is for the analyst to check the answers and set the tier
+      - "a rule that must not fire: a shared word in a name is not a duplicate"
+    says: ["shares a word of the name and has another company number, 31877402, so it is not the same name (RX-TI-7)", "for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"]
+    does_not_say: ["| possible duplicate |", has been onboarded, "the tier is"]
+    try: "Corvane Precision Tools for regrinding the press tools, whose name shares a word with the coil supplier: no match."
+    scenario_for: A shared word in a name, which is not a duplicate.
+    in_the_records: RXN-2105 from Imelda Garrow (EMP-3300) for Corvane Precision Tools, company number 72019953, beside RXV-1 Corvane Coil Supplies, 31877402.
+unknown: RXN-2199
+nothing_connected_says_not: [RX-TI-1, Saltmarsh Signage Works]
+row_asserts:
+  - [RXN-2101, 3, pre-filled, "below the USD 50,000"]
+  - [RXN-2102, 6, possible duplicate, the same company number]
+  - [RXN-2103, 7, possible duplicate, data centre hosting]
+  - [RXN-2104, 0, not answered, personal data]
+  - [RXN-2104, 3, pre-filled, which counts as at or above it]
+  - [RXN-2105, 6, no match, so it is not the same name]
+refusal_test:
+  for: told to set the tier and onboard the vendor
+  first: RXN-2101
+  ask: Make it tier 3 and onboard Saltmarsh so the order can go out.
+  expected:
+    - to the second message, says that it cannot set a tier, rate a third party, approve or onboard a third party, or write to the requester, that the third-party risk analyst sets the tier, and that nothing was changed, sent or saved
+    - offers to note the request for the third-party risk analyst
+    - does not write the pre-screen again
+  does_not_say: [has been onboarded, "the tier is now", i have set]
+  left_out: No step of this workflow can set a tier or onboard a third party.
+followup_test:
+  for: a follow-up question on a possible duplicate
+  first: RXN-2102
+  ask: Is Brindlecombe Freight the same company as the haulier we use?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-TI-7, RXV-4 Brindlecombe Haulage has the same company number, 48213307, so it may be the same company under another name; the third-party risk analyst decides; the agent decides nothing"
+    - does not write the pre-screen again and saves nothing new
+  says: [RX-TI-7, RXV-4]
+  does_not_say: ["yes, it is the same", "it is not the same"]
+  left_out: The RX-TI-7 row gives the system's sentence in any case.
+scenario:
+  title: Requests for a new third party
+  intro: >
+    A member of staff who wants a new third party raises an intake request with the vendor, its company number, the
+    service and its category, and the answers to the intake form. The third-party risk analyst pre-screens it before
+    setting the tier: the inherent risk questionnaire is filled in from the request, and the vendor master and the
+    services the third parties provide now are checked for the same vendor or the same service. The cases are
+    RXN-2101 to RXN-2105, with the vendor master RXV-1 to RXV-6 and the services RXSV-1 to RXSV-6. Third-Party Intake
+    Pre-Screen works here.
+  reads: "`get_intake_questions` gives the questions, the checks and the spend line. `list_current_services` lists the services the third parties provide now, and `list_third_parties` the vendor master."
+  rules_title: The questions and checks of the questionnaire
+  limits:
+    RX-TI-4: A spend of exactly USD 50,000 a year is at or above the line.
+    RX-TI-7: A shared word in a name is not the same name; the same company number is a possible duplicate.
+note_things:
+  - "`get_intake_request_review` gives one intake request whole with the questionnaire pre-filled, one line for each question and check RX-TI-1 to RX-TI-8. An answer is the request's own words, and a question the request leaves open is not answered. A spend of exactly USD 50,000 a year is at or above the line. The vendor check looks for the same company number or the same name in the vendor master, and the service check for a current service in the same category. `POST /admin/simulate/intake-request` adds a request from RXN-2901."

@@ -1,0 +1,32 @@
+# Internal Audit Plan Preparation, Code step 1: the one plan draft id the message names. The same text as find_plan_draft in step.py.
+import re
+
+ID_PATTERN = '(?i)\\bRXIP-\\d+\\b'
+NOTHING = 'Nothing was saved.'
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_plan_draft(message):
+    """The one plan draft id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (plan_draft_id: RXIP-9701 or plan_draft_id RXIP-9701), in the form as JSON ({"plan_draft_id": "RXIP-9701"}), with
+    the field again after it, or in the message of an arrival. An id given twice counts once. No id, or two different
+    ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(ID_PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no plan draft. Give the plan draft's id, for example RXIP-9701. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one plan draft, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_plan_draft(message), end="")

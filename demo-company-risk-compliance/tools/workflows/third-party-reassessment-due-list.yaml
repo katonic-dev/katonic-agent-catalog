@@ -1,0 +1,55 @@
+# The steps of the Third-Party Reassessment Due List workflow, for tools/make_workflow_files.py, which writes from them and from
+# risk-compliance/agents/third-party-reassessment-due-list/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Third-Party Reassessment Due List
+connection: thirdparty
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_reassessment_due_list
+  kind: code
+  title: Find the reassessment due list
+  file: code-step-1-find-the-reassessment-due-list.py.txt
+  does: the one reassessment due list id the message names
+  runs:
+  - find_due_list
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_due_list(message), end="")
+- id: n_get_reassessment_list_review
+  kind: tool
+  title: Read the reassessment due list
+  args:
+    due_list_id: $n_find_the_reassessment_due_list.result
+- id: n_build_the_due_list
+  kind: code
+  title: Build the due list
+  file: code-step-2-build-the-due-list.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_reassessment_list_review}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_reassessment_due_list.result"))), end="")
+- id: n_save_reassessment_due_list
+  kind: tool
+  title: Save the draft
+  args:
+    due_list_id: $n_build_the_due_list.json.due_list_id
+    rows: $n_build_the_due_list.json.rows
+    proposal: $n_build_the_due_list.json.proposal
+    summary: $n_build_the_due_list.json.summary
+    drafted_by: $n_build_the_due_list.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_reassessment_list_review}}
+    saved = {{n_save_reassessment_due_list}}
+    print(render_reply(case, saved), end="")

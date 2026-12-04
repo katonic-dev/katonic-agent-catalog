@@ -1,0 +1,32 @@
+# Obligation Control Mapping, Code step 1: the one mapping review id the message names. The same text as find_mapping_review in step.py.
+import re
+
+ID_PATTERN = '(?i)\\bRXMR-\\d+\\b'
+NOTHING = 'Nothing was saved.'
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_mapping_review(message):
+    """The one mapping review id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (mapping_review_id: RXMR-9401 or mapping_review_id RXMR-9401), in the form as JSON ({"mapping_review_id": "RXMR-9401"}), with
+    the field again after it, or in the message of an arrival. An id given twice counts once. No id, or two different
+    ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(ID_PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no mapping review. Give the mapping review's id, for example RXMR-9401. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one mapping review, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_mapping_review(message), end="")

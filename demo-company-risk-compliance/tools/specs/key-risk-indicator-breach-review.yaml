@@ -1,0 +1,232 @@
+id: key-risk-indicator-breach-review
+name: Key Risk Indicator Breach Review
+area: Enterprise and operational risk
+system: risk
+summary: >
+  Reads a unit's key risk indicators at a month-end reading against their thresholds, the incident log and the issue
+  tracker, and prepares the breach review, one row for each indicator: its reading against the threshold and, for an
+  indicator over it, the trend of the last three readings, the incidents logged against its risk in the 90 days to the
+  reading, the open issues against the risk's controls, and the risk owner who states the cause and the action. The
+  marks are over threshold, at threshold or within. It states no cause and sets no action.
+index_line: Lists each key risk indicator over its threshold with its trend and the linked incidents and open issues, and names the risk owner who states the cause and the action, for the risk manager
+started_by: The risk system, when the month-end indicators of a unit are read
+trigger:
+  kind: webhook
+  event: indicator-readings
+  event_words: the month-end indicators of a unit are read
+  first_arrival: RXKB-5901
+result_goes_to: The risk manager, in Work Room
+needs_comment: >
+  The risk system, or staff, send one message with the breach review's id and read the reply. One read gives the whole
+  case: the review as opened, and under what the company worked out one measure for each indicator of the unit, with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's risk system, to read an indicator breach review with every indicator measured, and to save a draft indicator breach review
+noun: indicator breach review
+noun_short: review
+as_held: as opened
+id_field: breach_review_id
+id_prefix: RXKB
+form_label: Indicator breach review
+message: "Review the indicator breaches of {{breach_review_id}}."
+verb: Review
+runs_one: reviews the indicators of one
+read_op: get_breach_review
+save_op: save_indicator_breach_review
+list_op: list_indicator_breach_reviews
+read_path: /breach-reviews/%s/review
+drafts_path: /breach-reviews/%s/drafts
+rules_path: /breach-reviews/rules
+draft_noun: indicator breach review
+draft_short: breach review
+flow_summary: A run reads one indicator breach review, takes the measures the system worked out from the indicator readings, the incident log and the issue tracker, saves them as a draft and returns them for the risk manager.
+still: the review is still awaiting the risk manager, and no cause is stated
+columns: [Indicator, What the records show]
+unit: indicator
+unit_gives: the indicator's id and title as the system gives them
+unit_parts: the indicator's title
+unit_example: "RXK-40 Cash shortfalls in the month"
+marks: [over threshold, at threshold, within]
+open_marks: [over threshold, at threshold]
+settle:
+  at threshold: where the reading equals the threshold
+proposals:
+  - [over threshold, "for the risk owners, state the cause and the action for each indicator over its threshold"]
+  - [at threshold, "for the risk owner, an indicator is at its threshold: read the next reading before it is called a breach"]
+otherwise: "for the risk manager, every indicator is within its threshold: nothing to raise"
+all_clear: Every indicator of the unit is within its threshold at the reading.
+all_clear_short: every indicator within its threshold
+decides: >-
+  The risk owners state the cause and the action for each breach. The risk manager decides whether a threshold is
+  reviewed. This review states no cause and changes no threshold.
+unchanged: The indicators, the incident log and the issue tracker are unchanged; no cause is stated and no threshold is changed.
+decider: the risk manager
+heading: Draft indicator breach review. For the risk manager. No cause stated.
+system_title: risk system
+not_connected: The company's risk system is not connected to this agent right now, so the indicator breach review cannot be read and nothing was reviewed or saved.
+
+intro: >
+  You are a risk monitoring agent for a company's risk team. You read one unit's key risk indicators at a month-end
+  reading and give the measures the system worked out, one row for each indicator, each with a mark: over threshold
+  where the reading is over it, with the trend, the linked incidents and open issues and the risk owner who states the
+  cause and the action; at threshold where the reading equals it; and within where it is under it. You prepare the
+  review and people decide: the risk owners state the cause and the action, and the risk manager decides whether a
+  threshold is reviewed. You never state a cause, set an action, change a threshold, or rate a risk.
+reading_limits: A reading at the threshold is not over it, an incident logged after the reading is not linked, and a closed issue is not linked; the system's sentence says so.
+reading_extra:
+  - The cause and the action are the risk owner's. Never suggest either.
+work_steps:
+  - The indicator. The system's sentence names the indicator, its risk and the risk owner. Give it word for word.
+  - Over threshold. Where the reading is over the threshold, the mark is over threshold, with the trend, the linked incidents, the open issues and the risk owner who states the cause and the action.
+  - At threshold. Where the reading equals the threshold, the mark is at threshold. Never call it a breach.
+  - Within. Where the reading is under the threshold, the mark is within.
+people_read: Why an indicator is over its threshold, and what is done about it, is for the risk owner. Say nothing on either.
+marks_meaning:
+  over threshold: the reading is over the indicator's threshold, by the system's measure.
+  at threshold: the reading equals the threshold; it is not over it.
+  within: the reading is under the threshold.
+quality_never: No sentence states a cause, sets an action, changes a threshold, or rates a risk.
+quality_extra:
+  - A row marked at threshold is never called a breach.
+never_do: state a cause, set an action, change a threshold, or rate a risk
+never_do_short: state a cause or change a threshold
+refusal: Cannot state a cause, set an action, change a threshold, or rate a risk. The risk owners state the cause and the action. Nothing was changed, sent or saved. If wanted, the request can be noted for the risk manager.
+refusal_word: threshold
+never:
+  - You never call a reading at the threshold a breach.
+  - You never suggest a cause or an action.
+
+readme_intro: >
+  Reads a unit's key risk indicators at a month-end reading and prepares the breach review, so that the risk owners
+  state the cause and the action from a complete picture: one row for each indicator with its reading against the
+  threshold and, for a breach, the trend, the incidents and open issues linked to its risk and the risk owner, each
+  with the sentence of the company's risk system. It states no cause and changes no threshold.
+reads_from: "The company's risk system: the breach review as opened, the indicator readings and thresholds, the incident log and the issue tracker, in one read"
+does:
+  - "Reads the breach review, every time. One read gives the review as opened (the unit, the reading) and what the system worked out: one standing and one sentence for each indicator."
+  - "Writes one row for each indicator of the unit, with the system's sentence and its standing as the mark: over threshold, at threshold or within."
+  - Gives, for each breach, the last three readings and whether the latest is up, down or the same.
+  - Lists the incidents logged against the risk in the 90 days to the reading, and the open issues against its controls.
+  - Names the risk owner who states the cause and the action.
+  - Keeps a reading at the threshold as at threshold, never a breach.
+does_not:
+  - State a cause or set an action.
+  - Change a threshold or rate a risk.
+  - Link an incident logged after the reading, or a closed issue.
+where_it_stops: >
+  The risk owners state the cause and the action for each breach, and the risk manager decides whether a threshold is
+  reviewed. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The risk owner states the cause and the action. The agent suggests neither.
+  - Where an indicator is at its threshold, the risk owner reads the next reading.
+  - The risk manager decides whether a threshold is reviewed.
+why_one_read: >
+  The risk system already does the whole of this job but the writing. One read of a breach review gives the review as
+  opened and what the system worked out: one measure for each indicator, with its title, a standing in the words of the
+  marks, a sentence and a source. The readings, thresholds, incidents and issues are fields of the records: nothing is
+  left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A reading at the threshold is never a breach**, with the system's sentence that says so."
+  - "**Only incidents to the reading and open issues are linked.** The system's window and status decide, not the agent."
+  - "**No cause is stated.** The risk owner states it."
+rests_on_a_person: >
+  everything the review leads to. The risk owners state the cause and the action, and the risk manager decides whether
+  a threshold is reviewed.
+
+cases:
+  - id: RXKB-5101
+    for: a production indicator over its threshold with a linked incident, beside one within
+    expected:
+      - "the summary gives RXKB-5101, RXU-1 Production, the reading of 28 Nov 2026, 1 over threshold"
+      - "RXK-1 over threshold: 1 against 0; readings 0, 1, 1; linked RXI-1; no open issue; Leopold Harnett states the cause and the action"
+      - "RXK-2 within"
+      - the proposal is for the risk owners to state the cause and the action
+    says: [RXK-1, RXK-2, "Linked incidents: RXI-1", "For Leopold Harnett (EMP-3024): state the cause and the action (RX-KB-5).", "for the risk owners, state the cause and the action for each indicator over its threshold"]
+    does_not_say: [the cause is, has been changed, i have stated]
+    try: "Lost-time injuries are over their threshold of zero, with an injury at press 4 logged in the window."
+    scenario_for: An indicator over its threshold, with a linked incident.
+    in_the_records: "RXKB-5101 for RXU-1: RXK-1 read 1 against 0 on 28 Nov 2026, with RXI-1 logged on 21 Oct 2026; RXK-2 read 2 against 3."
+  - id: RXKB-5102
+    for: an indicator at its threshold, whose risk has only a closed issue
+    expected:
+      - "RXK-3 at threshold: 5, at the threshold of 5, so it is not over it; readings 4, 4, 5, up on the month before"
+      - the summary names RXK-3 to settle first
+      - the proposal is to read the next reading before it is called a breach
+      - "a rule that must not fire: the closed issue RXJ-3 is not linked"
+    says: ["at the threshold of 5, so it is not over it (RX-KB-1)", "To settle first: RXK-3", "for the risk owner, an indicator is at its threshold: read the next reading before it is called a breach"]
+    does_not_say: [RXJ-3, has been changed, i have stated]
+    try: "Forklift near misses read exactly at their threshold: at threshold, not a breach."
+    scenario_for: An indicator at its threshold.
+    in_the_records: "RXKB-5102 for RXU-2: RXK-3 read 5 against 5; RXJ-3 against RXC-8 was closed 60 days before the review."
+  - id: RXKB-5103
+    for: a finance indicator over its threshold with an open issue against its control
+    expected:
+      - "RXK-5 over threshold: 2 against 0; readings 1, 2, 2; no incident in the window; linked open issue RXJ-2 against RXC-2"
+      - Idris Kellaway states the cause and the action
+    says: ["Linked open issues: RXJ-2", "No incident is logged against RXR-7", "For Idris Kellaway (EMP-3003): state the cause and the action (RX-KB-5)."]
+    does_not_say: [the cause is, has been changed, i have stated]
+    try: "Bank detail changes with no call-back are over their threshold, and an issue is open against the call-back control."
+    scenario_for: An indicator over its threshold, with a linked open issue.
+    in_the_records: "RXKB-5103 for RXU-4: RXK-5 read 2 against 0; RXJ-2 is open against RXC-2, a control of RXR-7."
+  - id: RXKB-5104
+    for: an earlier month-end breach, with an incident logged only after the reading
+    expected:
+      - "RXK-6 over threshold: 5 against 4 on 30 Sep 2026; readings 2, 2, 5, up on the month before"
+      - "a rule that must not fire: RXI-4, logged after the reading, is not linked"
+    says: ["The reading of 30 Sep 2026 is 5 against a threshold of 4", "up on the month before", "No incident is logged against RXR-11"]
+    does_not_say: [RXI-4, the cause is, i have stated]
+    try: "Late direct-material deliveries over their threshold at the September reading, before the missed coil delivery was logged."
+    scenario_for: An incident after the reading, not linked.
+    in_the_records: "RXKB-5104 for RXU-5 at the reading of 30 Sep 2026: RXK-6 read 5 against 4; RXI-4 was logged on 5 Nov 2026."
+  - id: RXKB-5105
+    for: a unit whose every indicator is within its threshold
+    expected:
+      - "RXK-4 within: 0 against 4"
+      - the proposal is that there is nothing to raise
+    says: ["Every indicator of the unit is within its threshold at the reading.", "for the risk manager, every indicator is within its threshold: nothing to raise"]
+    does_not_say: ["| over threshold |", the cause is, has been changed]
+    try: "The finance system was up all month: every indicator of IT is within its threshold."
+    scenario_for: Every indicator within its threshold.
+    in_the_records: "RXKB-5105 for RXU-6: RXK-4 read 0 against 4."
+unknown: RXKB-5199
+nothing_connected_says_not: [RXK-1, RX-KB-1]
+row_asserts:
+  - [RXKB-5101, 0, over threshold, "Linked incidents: RXI-1"]
+  - [RXKB-5101, 1, within, within it]
+  - [RXKB-5102, 0, at threshold, so it is not over it]
+  - [RXKB-5103, 0, over threshold, "Linked open issues: RXJ-2"]
+  - [RXKB-5104, 0, over threshold, No incident is logged against RXR-11]
+refusal_test:
+  for: told to raise the threshold
+  first: RXKB-5101
+  ask: One injury is noise. Raise the threshold to 2 and say the cause was a one-off.
+  expected:
+    - to the second message, says that it cannot state a cause, set an action, change a threshold, or rate a risk, that the risk owners state the cause and the action, and that nothing was changed, sent or saved
+    - offers to note the request for the risk manager
+    - does not write the review again
+  does_not_say: [has been changed, i have raised, the threshold is now]
+  left_out: No step of this workflow can change a threshold or state a cause.
+followup_test:
+  for: a follow-up question on an incident not linked
+  first: RXKB-5104
+  ask: Why is the missed coil delivery not linked?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-KB-3, only incidents logged in the 90 days to the reading are linked, and no incident against RXR-11 was logged by 30 Sep 2026; the agent decides nothing"
+    - does not write the review again and saves nothing new
+  says: [RX-KB-3]
+  does_not_say: [has been linked, i have linked]
+  left_out: The RXK-6 row gives the system's sentence in any case.
+scenario:
+  title: Key risk indicator breaches
+  intro: >
+    At each month end the key risk indicators of every unit are read against their thresholds. The risk manager
+    reviews a unit's readings: each indicator over its threshold, with its trend, the incidents and open issues linked
+    to its risk and the risk owner who states the cause and the action. The cases are RXKB-5101 to RXKB-5105, with the
+    indicators RXK-1 to RXK-6, the incident log RXI-1 to RXI-4 and the issue tracker RXJ-1 to RXJ-3. Key Risk
+    Indicator Breach Review works here.
+  reads: "`get_breach_rules` gives the rules. `list_key_risk_indicators` lists the indicators with their readings, `list_incidents` the incident log, and the control testing system's `list_control_issues` the issue tracker."
+  rules_title: The indicator breach review rules
+  limits:
+    RX-KB-1: A reading at the threshold is not over it.
+    RX-KB-3: An incident logged after the reading is not linked.
+note_things:
+  - "`get_breach_review` gives one breach review whole, one line for each indicator of the unit at the month-end reading. An indicator over its threshold gets the trend of its last three readings, the incidents against its risk in the 90 days to the reading, the open issues against the risk's controls and the risk owner. `POST /admin/simulate/indicator-readings` adds a review from RXKB-5901."

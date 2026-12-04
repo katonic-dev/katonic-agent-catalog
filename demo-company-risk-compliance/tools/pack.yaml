@@ -1,0 +1,68 @@
+# What tools/pack_generator needs to know of the risk and compliance pack: the pack's folder, the package and the systems of this
+# service, and how the pack's index page, ../../risk-compliance/README.md, is laid out. The spec of each agent is in specs/.
+pack: risk-compliance
+package: company_risk_compliance
+company: Tarnwell Group
+company_date: "2026-11-30"
+department_systems: risk and compliance systems  # as in: the company's risk and compliance systems
+systems: [compliance, risk, controls, thirdparty, audit, privacy]
+
+index:
+  # said on the index page when the pack has a workflow with a model step, and when it has a chat agent
+  model_line: Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+  chat_line: "@@chat@@ is a chat agent over the risk and compliance department's own pages."
+  # the areas of the index table in order, each with its agents in order
+  areas:
+    - area: Regulatory change and obligations
+      agents:
+        - regulatory-publication-triage
+        - obligation-control-mapping
+    - area: Policies and attestations
+      agents:
+        - policy-attestation-follow-up
+        - compliance-policy-update-draft
+        - compliance-policy-qa
+    - area: Enterprise and operational risk
+      agents:
+        - risk-self-assessment-pre-read
+        - risk-committee-report-preparation
+        - key-risk-indicator-breach-review
+        - compliance-risk-assessment-preparation
+    - area: Control testing and monitoring
+      agents:
+        - control-evidence-request-tracker
+        - control-monitoring-exceptions-digest
+        - control-test-workpaper-preparation
+        - control-evidence-sufficiency-check
+    - area: Issues, incidents and notifications
+      agents:
+        - overdue-remediation-action-digest
+        - issue-remediation-plan-draft
+        - incident-notification-readiness-pack
+    - area: Third-party risk
+      agents:
+        - third-party-intake-pre-screen
+        - third-party-due-diligence-summary
+        - third-party-reassessment-due-list
+        - register-of-information-preparation
+    - area: Conduct and ethics
+      agents:
+        - gifts-and-conflicts-declaration-review
+        - ethics-investigation-chronology
+        - speak-up-report-intake
+    - area: Internal audit
+      agents:
+        - audit-request-list-tracker
+        - audit-report-preparation
+        - finding-closure-evidence-pack
+        - audit-sample-selection-proposal
+        - internal-audit-plan-preparation
+        - audit-workpaper-review-notes
+        - audit-engagement-planning-memo
+    - area: Privacy and AI governance
+      agents:
+        - ai-system-inventory-record
+        - ai-system-risk-classification-preparation
+        - processing-records-update-check
+        - data-protection-impact-assessment-preparation
+        - ai-system-technical-file-check

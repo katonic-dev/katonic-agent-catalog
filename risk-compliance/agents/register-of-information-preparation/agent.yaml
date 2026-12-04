@@ -1,0 +1,48 @@
+id: register-of-information-preparation
+name: Register of Information Preparation
+pack: risk-compliance
+area: Third-party risk
+summary: >
+  Reads a batch of the company's contracts for ICT services against the
+  vendor master, the providers' entity identifiers and the function map, and
+  prepares the batch of the register of information, one row for each
+  contract: the draft register row, with the provider, its identifier, the
+  service and the function it supports, and any data-quality exception (a
+  provider not in the vendor master, a missing entity identifier, a contract
+  mapped to no function), with the concentration view of the providers that
+  support more than one critical function. The marks are not in the vendor
+  master, missing identifier, unmapped function or ready. It never submits
+  the register.
+
+type: workflow
+form: event-triggered
+started_by: The third-party risk system, when a batch of the register of information is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The third-party risk system, or staff, send one message with the batch's id and read the reply. One read gives the
+# whole case: the batch as opened, and under what the company worked out one measure for each contract, with a
+# standing and a sentence, and the concentration view. So code writes every row.
+needs:
+  - id: thirdparty-system
+    kind: api
+    required: true
+    label: The company's third-party risk system, to read a batch of the register of information with every contract measured, and to save a draft register batch
+    operations:
+      - get_register_batch_review
+      - save_register_batch
+
+demo_company_risk_compliance_systems: [thirdparty]
+
+stops_for_a_person:
+  - The third-party risk analyst submits the register. The agent never does.
+  - Where a contract is mapped to no function, the function's owner maps it.
+
+# Saving a register of information batch is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_register_batch, waits_for_approval: false}

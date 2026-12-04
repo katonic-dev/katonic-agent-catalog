@@ -1,0 +1,50 @@
+id: control-test-workpaper-preparation
+name: Control Test Workpaper Preparation
+pack: risk-compliance
+area: Control testing and monitoring
+summary: >
+  Prepares the workpaper of one invoice sampled for the three-way match
+  test, against the attributes of the test script RX-WP-1 to RX-WP-4, one
+  row for each: the order approved, the goods received, the price agreed and
+  the payment released after the match. A model picks, for each attribute,
+  the passage of the evidence files that shows it, with the words it rests
+  on; the control testing system measures every pick and checks that its
+  file is dated within the test period. An attribute with no evidence is
+  marked a possible exception. The control tester concludes the test. It
+  never marks a control passed or failed.
+
+type: workflow
+form: event-triggered
+started_by: The control testing system, when a sampled item's workpaper is opened for testing
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The control testing system, or staff, send one message with the workpaper's id and read the reply. The first read
+# gives the sampled invoice and the passages of its evidence files, labelled, as the list a model picks from; the
+# second read gives the workpaper with the picks measured and one measure for each attribute with a standing and a
+# sentence. So the model only picks, and code writes every row.
+needs:
+  - id: controls-system
+    kind: api
+    required: true
+    label: The company's control testing system, to read a workpaper's question, to read the workpaper with an answer measured, and to save a draft test workpaper
+    operations:
+      - get_workpaper_question
+      - get_workpaper_review
+      - save_test_workpaper
+
+demo_company_risk_compliance_systems: [controls]
+
+stops_for_a_person:
+  - The control tester concludes the test. The agent passes and fails nothing.
+  - Where an attribute has no evidence, the control tester follows up the possible exception.
+  - Where evidence is dated outside the test period, the control tester finds evidence of the period.
+
+# Saving a test workpaper is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_test_workpaper, waits_for_approval: false}

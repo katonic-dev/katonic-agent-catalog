@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the register batch, a Tool step reads it with every measure the third-party risk system works out, Code steps
+# write every row and the reply from the system's fields and sentences, and a Tool step saves the draft. There is
+# no model step. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Register of Information Preparation
+agent: register-of-information-preparation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one batch of the register of information, takes the measures the system worked out from the contracts, the vendor master, the entity identifiers and the function map, saves them as a draft and returns them for the third-party risk analyst.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: register-batch
+  schedule: null
+form:
+  - {id: register_batch_id, label: Register batch, kind: text, required: true, example: RXRI-0000}
+message: "Prepare register batch {{register_batch_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The third-party risk analyst, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RXRI-8101 to RXRI-8105). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the register of information batchs saved on a register batch, and the batch is still awaiting the third-party risk analyst, and the register is not submitted."
+  - "Started once with RXRI-8199. The run ends at the step that reads the register batch, with the system's own words, and nothing is saved."
+  - "Started once with no register batch id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no register batch and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/register-batch on the company starts one run for the register batch that arrived (RXRI-8901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code
+# step finds the speak-up report, a Tool step reads its question, a model step picks from the question's closed
+# lists with the words each pick rests on, a second Tool step reads the speak-up report with that answer measured by
+# the compliance system, Code steps write every row and the reply from the system's fields and sentences,
+# and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Speak-Up Report Intake
+agent: speak-up-report-intake
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one speak-up report's question with identifiers removed, has a model pick the passage for what happened, when and where and who is concerned, and a category, or none, reads the report with the picks measured against the intake rules RX-SU-1 to RX-SU-4, saves the summary as a draft and returns it for the ethics and investigations lead.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: speak-up-report
+  schedule: null
+form:
+  - {id: report_id, label: Speak-up report, kind: text, required: true, example: RXSR-0000}
+message: "Summarise speak-up report {{report_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The ethics and investigations lead, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RXSR-9401 to RXSR-9405). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the speak-up summarys saved on a speak-up report, and the report is still awaiting the ethics and investigations lead, and no one is identified or contacted."
+  - "Started once with RXSR-9199. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with no speak-up report id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no speak-up report and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/speak-up-report on the company starts one run for the speak-up report that arrived (RXSR-9901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

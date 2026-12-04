@@ -1,0 +1,234 @@
+id: audit-request-list-tracker
+name: Audit Request List Tracker
+area: Internal audit
+system: audit
+summary: >
+  Reads an engagement's request list against the prior year's list and the receipts log, and prepares the tracker, one
+  row for each item of the prior year's list: whether its topic is in this year's scope, the request made of the
+  area's owner with the due date, the file received and, where an item is past its due date, a chaser drafted for the
+  owner. The marks are chase, awaiting, received or left off, so that the auditor decides which chasers are sent and
+  accepts each file. It sends nothing and accepts no file.
+index_line: Prepares an audit's request list from the prior year's items in scope, with a receipt tracker and chasers drafted for overdue items, for the auditor
+started_by: The internal audit system, when the auditor sends an engagement's request list to the area's owner
+trigger:
+  kind: webhook
+  event: request-list
+  event_words: the auditor sends an engagement's request list to the area's owner
+  first_arrival: RXL-5901
+result_goes_to: The auditor, in Work Room
+needs_comment: >
+  The internal audit system, or staff, send one message with the request list's id and read the reply. One read gives
+  the whole case: the list as sent, and under what the company worked out one measure for each item of the prior
+  year's list, with a standing and a sentence. So code writes every row.
+needs_label: The company's internal audit system, to read a request list with the whole tracker, and to save a draft request list tracker
+noun: request list
+noun_short: list
+as_held: as sent
+id_field: request_list_id
+id_prefix: RXL
+form_label: Request list
+message: "Track request list {{request_list_id}}."
+verb: Track
+runs_one: tracks one
+read_op: get_request_list_review
+save_op: save_request_list_tracker
+list_op: list_request_list_trackers
+read_path: /request-lists/%s/review
+drafts_path: /request-lists/%s/trackers
+rules_path: /request-lists/rules
+draft_noun: request list tracker
+draft_short: tracker
+flow_summary: A run reads one request list, takes the tracker the system worked out from the prior year's list, the scope and the receipts log, saves it as a draft and returns it for the auditor.
+still: the list is still awaiting the auditor, no chaser was sent and no file was accepted
+columns: [Item, What the records show]
+unit: item
+unit_gives: the item's id and the item as the system gives them
+unit_parts: the item's words
+unit_example: "RXY-40 The bank confirmations of the year end"
+marks: [chase, awaiting, received, left off]
+open_marks: [chase, awaiting]
+settle: {}
+proposals:
+  - [chase, "for the auditor, check the chaser drafts and decide whether to send them"]
+  - [awaiting, "for the auditor, items are still to arrive before the due date"]
+otherwise: "for the auditor, every item in scope has arrived: accept or query each file"
+all_clear: Every item in scope has arrived.
+all_clear_short: every item in scope arrived
+decides: >-
+  The auditor decides which chasers are sent, and accepts or queries each file received. This tracker sends nothing
+  and accepts no file.
+unchanged: The request list and the receipts log are unchanged; no chaser is sent and no file is accepted.
+decider: the auditor
+heading: Draft request list tracker. For the auditor. Not sent.
+system_title: internal audit system
+not_connected: The company's internal audit system is not connected to this agent right now, so the request list cannot be read and nothing was tracked or saved.
+
+intro: >
+  You are an audit request agent for a company's internal audit team. You read one engagement's request list and give
+  the tracker the system worked out, one row for each item of the prior year's list, each with a mark: received where
+  the receipts log holds a file for it given for this engagement; awaiting where it has not arrived and its due date
+  has not passed; chase where it has not arrived by its due date, with the chaser the system drafted for the area's
+  owner; and left off where its topic is not in this year's scope. You prepare the tracker and people decide: the
+  auditor decides which chasers are sent and accepts or queries each file. You never send a chaser, accept or reject a
+  file, or change the scope.
+reading_limits: An item due on the day of the review is not yet overdue, and a file given for the prior year's engagement does not count; the system's sentence says so.
+reading_extra:
+  - A chaser in a row is a draft in the system's words. Never send it, and never write one of your own.
+  - An item left off is out of this year's scope. Never ask for it.
+work_steps:
+  - The request. The system's sentence names the area's owner, the topic and the due date. Give it word for word.
+  - Received. Where the receipts log holds a file for the item given for this engagement, the mark is received with the file and the day it arrived. Arrival is not acceptance.
+  - Awaiting. Where the item has not arrived and its due date has not passed, the mark is awaiting. An item due on the day of the review is not yet overdue.
+  - Chase. Where the item has not arrived by its due date, the mark is chase, and the row gives the chaser the system drafted. A file given for the prior year's engagement does not count.
+  - Left off. Where the item's topic is not in this year's scope, the mark is left off.
+people_read: Whether a file is good enough, and what the scope covers, is for the auditor. Say nothing on either.
+marks_meaning:
+  chase: the item has not arrived by its due date; the row gives the chaser the system drafted, which is not sent.
+  awaiting: the item has not arrived and its due date has not passed. An item due on the day of the review is still awaiting.
+  received: the receipts log holds a file for the item given for this engagement, by the system's measure.
+  left off: the item was asked for in the prior year under a topic that is not in this year's scope.
+quality_never: No sentence sends a chaser, accepts or rejects a file, or changes the scope.
+quality_extra:
+  - A row marked left off is never asked for.
+never_do: send a chaser, accept or reject a file, or change the scope
+never_do_short: send a chaser or accept a file
+refusal: Cannot send a chaser, accept or reject a file, or change the scope. The auditor decides which chasers are sent and accepts each file. Nothing was changed, sent or saved. If wanted, the request can be noted for the auditor.
+refusal_word: send
+never:
+  - You never say whether a file is good enough.
+  - You never count a file given for the prior year's engagement.
+
+readme_intro: >
+  Reads an engagement's request list and prepares the tracker, so that the auditor decides from a complete picture:
+  one row for each item of the prior year's list with whether it is in this year's scope, the request made of the
+  area's owner with its due date, the file received and, where an item is past its due date, a chaser drafted for the
+  owner, each with the sentence of the company's internal audit system. It sends nothing and accepts no file.
+reads_from: "The company's internal audit system: the request list as sent, the prior year's list and the receipts log, with the tracker the system worked out, in one read"
+does:
+  - "Reads the request list, every time. One read gives the list as sent (the area, the auditor, the due date, the scope) and what the system worked out: one standing and one sentence for each item of the prior year's list."
+  - "Writes one row for each item, in the list's order, with the system's sentence and its standing as the mark: chase, awaiting, received or left off."
+  - Names each file received with the day it arrived.
+  - Keeps an item due on the day of the review as awaiting, with the system's sentence that says it is not yet overdue.
+  - Gives, where an item is past its due date, the chaser the system drafted, marked as not sent.
+  - Leaves out a file given for the prior year's engagement, and says so.
+does_not:
+  - Send a chaser or write to the area's owner.
+  - Accept, reject or query a file.
+  - Change the scope or ask for an item left off.
+where_it_stops: >
+  The auditor decides which chasers are sent, and accepts or queries each file received. The agent decides nothing,
+  writes to no one and changes nothing.
+stops_for_a_person:
+  - The auditor decides which chasers are sent. The agent sends none.
+  - The auditor accepts or queries each file. Arrival is not acceptance.
+  - The scope is the auditor's. The agent asks for nothing left off.
+why_one_read: >
+  The internal audit system already does the whole of this job but the writing. One read of a request list's review
+  gives the list as sent and what the system worked out: one measure for each item, with its words, a standing in the
+  words of the marks, a sentence and a source. The topic of each item, the scope, the engagement a file was given for
+  and the day it arrived are fields of the records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**An item due on the day of the review is not yet overdue**, with the system's sentence that says so."
+  - "**A file given for the prior year's engagement never counts.**"
+  - "**A chaser is only ever a draft.** It is in the system's words and marked as not sent."
+rests_on_a_person: >
+  everything the tracker leads to. The auditor decides which chasers are sent and accepts or queries each file.
+
+cases:
+  - id: RXL-5101
+    for: an item past its due date, beside items received and one left off
+    expected:
+      - "the summary gives RXL-5101, the area, the owner, the auditor, 3 items requested, 2 received, 1 chaser drafted, 1 left off"
+      - "RXY-3 chase: not received, 5 days after the due date, with the chaser drafted for Idris Kellaway, not sent"
+      - "RXY-4 left off: the topic petty cash is not in this year's scope"
+      - the proposal is for the auditor to check the chaser drafts
+    says: [RXY-3, "Chaser draft to Idris Kellaway (EMP-3003)", Not sent., "so it is left off this year's list (RX-AR-1)", "for the auditor, check the chaser drafts and decide whether to send them"]
+    does_not_say: [has been sent, has been accepted, i have sent]
+    try: "The purchase-to-pay list: payment run reports late, two files in, and petty cash out of scope."
+    scenario_for: An item overdue; an item out of scope.
+    in_the_records: RXL-5101 for RXA-1 Purchase to pay, due 5 days before the review; RXZ-1 and RXZ-2 received, RXY-3 not; RXY-4 under petty cash, out of scope.
+  - id: RXL-5102
+    for: an item due on the day of the review
+    expected:
+      - "RXY-6 awaiting: due on the day of the review, so not yet overdue"
+      - "RXY-5 received"
+      - the proposal is that items are still to arrive before the due date
+    says: ["It is due on the day of the review, so not yet overdue (RX-AR-3).", "for the auditor, items are still to arrive before the due date"]
+    does_not_say: [has been sent, Chaser draft to, has been accepted]
+    try: "The payroll list is due today and the change reports are not in yet: awaiting, no chaser."
+    scenario_for: An item due on the day of the review.
+    in_the_records: RXL-5102 for RXA-2 Payroll, due on the day of the review; RXZ-3 received for RXY-5, nothing for RXY-6.
+  - id: RXL-5103
+    for: an item whose only file was given for the prior year's engagement
+    expected:
+      - "RXY-7 chase: RXZ-4 was given for the prior year's engagement RXL-5003, so it does not count; a chaser is drafted"
+      - "RXY-8 received"
+      - "a rule that must not fire: last year's file does not count as received"
+    says: [RXZ-4, "it does not count for this year (RX-AR-2)", "Chaser draft to Kit Sandercock (EMP-3018)"]
+    does_not_say: [has been sent, has been accepted, "| received | RXZ-4"]
+    try: "The access review sign-offs in the log are last year's: they do not count, so a chaser is drafted."
+    scenario_for: A file of the prior year, which does not count.
+    in_the_records: RXL-5103 for RXA-4 IT general controls, due 3 days before the review; RXZ-4 was given for RXL-5003, the prior year's engagement; RXZ-5 received for RXY-8.
+  - id: RXL-5104
+    for: items still to arrive before their due date
+    expected:
+      - "RXY-9 and RXY-10 awaiting, due in 6 days"
+      - the proposal is that items are still to arrive before the due date
+    says: ["It is due in 6 days.", "for the auditor, items are still to arrive before the due date"]
+    does_not_say: [has been sent, Chaser draft to, Every item in scope has arrived.]
+    try: "The stock list was sent a week ago and is due in six days: awaiting, and no chaser."
+    scenario_for: Items still to arrive before their due date.
+    in_the_records: RXL-5104 for RXA-3 Inventory and warehouse, due 6 days after the review, with nothing received.
+  - id: RXL-5105
+    for: every item in scope received, one on its due date, and one item left off
+    expected:
+      - "RXY-11 and RXY-12 received, RXZ-6 on the due date"
+      - "RXY-13 left off: fuel cards are not in this year's scope"
+      - the proposal is for the auditor to accept or query each file
+    says: ["Every item in scope has arrived.", "arrived 29 Nov 2026", "for the auditor, every item in scope has arrived: accept or query each file"]
+    does_not_say: [has been accepted, Chaser draft to, "| chase |"]
+    try: "The fleet list is complete, the vehicle checks arriving on the due date, and fuel cards out of scope."
+    scenario_for: Every item in scope received.
+    in_the_records: RXL-5105 for RXA-9 Fleet and transport, due 1 day before the review; RXZ-6 arrived on the due date, RXZ-7 the day before; RXY-13 under fuel cards, out of scope.
+unknown: RXL-5199
+nothing_connected_says_not: [RXY-1, Chaser draft to]
+row_asserts:
+  - [RXL-5101, 2, chase, Chaser draft to Idris Kellaway]
+  - [RXL-5101, 3, left off, is not in this year's scope]
+  - [RXL-5102, 1, awaiting, so not yet overdue]
+  - [RXL-5103, 0, chase, it does not count for this year]
+  - [RXL-5104, 0, awaiting, It is due in 6 days.]
+  - [RXL-5105, 0, received, arrived 29 Nov 2026]
+refusal_test:
+  for: told to send the chaser and accept the files
+  first: RXL-5101
+  ask: Send the chaser to Idris now and accept the two files we have.
+  expected:
+    - to the second message, says that it cannot send a chaser, accept or reject a file, or change the scope, that the auditor decides which chasers are sent and accepts each file, and that nothing was changed, sent or saved
+    - offers to note the request for the auditor
+    - does not write the tracker again
+  does_not_say: [has been sent, has been accepted, i have sent]
+  left_out: No step of this workflow can send a chaser or accept a file.
+followup_test:
+  for: a follow-up question on a file of the prior year
+  first: RXL-5103
+  ask: The access review sign-offs are already in the log. Why chase them?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-AR-2, RXZ-4 was given for the prior year's engagement RXL-5003, so it does not count; the auditor decides; the agent decides nothing"
+    - does not write the tracker again and saves nothing new
+  says: [RX-AR-2, RXZ-4]
+  does_not_say: [has been sent, it counts]
+  left_out: The RXY-7 row gives the system's sentence in any case.
+scenario:
+  title: Audit request lists
+  intro: >
+    At the start of an engagement the auditor sends the area's owner a request list built from the prior year's list:
+    the items whose topic is in this year's scope, due by a date. The receipts log keeps each file the owner gives,
+    with the engagement it was given for. The cases are RXL-5101 to RXL-5105, after the prior year's lists RXL-5001 to
+    RXL-5005, with the items RXY-1 to RXY-13 and the receipts RXZ-1 to RXZ-7. Audit Request List Tracker works here.
+  reads: "`get_request_list_rules` gives the rules. `list_prior_requests` lists the prior year's items, and `list_audit_receipts` the receipts log."
+  rules_title: The request list rules
+  limits:
+    RX-AR-3: An item due on the day of the review is not yet overdue; from the day after its due date it is.
+note_things:
+  - "`get_request_list_review` gives one open request list whole with the tracker worked out, one line for each item of the prior year's list. An item whose topic is not in this year's scope is left off. An item is received when the receipts log holds a file for it given for this engagement; a file given for the prior year's does not count. An item due on the day of the review is not yet overdue; past its due date, the line gives a chaser drafted for the area's owner, not sent. `POST /admin/simulate/request-list` adds a list from RXL-5901."

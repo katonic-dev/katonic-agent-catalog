@@ -1,0 +1,51 @@
+# Control Evidence Sufficiency Check, Code step 2: check the question and write it for the model. The same text as checked_question and question_text in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = 'Nothing was saved.'
+PICKED = ('procedure', 'performance', 'review', 'follow-up')
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def checked_question(question, asked=""):
+    """The read of the question, held to the evidence submission asked for and to the closed lists the model picks from, one for
+    each part the workflow asks for, in order, each with what is asked and its choices."""
+    question = _loaded(question)
+    if not isinstance(question, dict) or not question.get("id") or not isinstance(question.get("added_by_the_company"), dict):
+        raise SystemExit("The read did not come back as one evidence submission with its question. %s" % NOTHING)
+    if asked and question["id"] != asked:
+        raise SystemExit("The message names %s and the evidence submission that was read is %s. %s" % (asked, question["id"], NOTHING))
+    asks = question["added_by_the_company"].get("question")
+    items = asks.get("items") if isinstance(asks, dict) else None
+    if not isinstance(items, list) or not items:
+        raise SystemExit("The read of %s gives no question with parts to pick from. %s" % (question["id"], NOTHING))
+    for item in items:
+        choices = item.get("choices") if isinstance(item, dict) else None
+        if not isinstance(choices, list) or not choices or not item.get("item") or not item.get("ask") or \
+                not all(isinstance(c, dict) and c.get("choice") and c.get("means") for c in choices):
+            raise SystemExit("The read of %s gives a part without what is asked or without its choices. %s"
+                             % (question["id"], NOTHING))
+    names = [item["item"] for item in items]
+    if names != list(PICKED):
+        raise SystemExit("The question of %s asks for %s, and the workflow asks for %s, each once, in order. %s"
+                         % (question["id"], _and(names), _and(PICKED), NOTHING))
+    return question
+
+
+def question_text(question):
+    """The question as the model step is given it: the JSON text of the question the system wrote, and nothing else."""
+    return json.dumps(_loaded(question)["added_by_the_company"]["question"], ensure_ascii=False)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+question = {{n_get_sufficiency_question}}
+print(question_text(checked_question(question, "$n_find_the_evidence_submission.result")), end="")

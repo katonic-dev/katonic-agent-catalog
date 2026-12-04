@@ -1,0 +1,45 @@
+id: ethics-investigation-chronology
+name: Ethics Investigation Chronology
+pack: risk-compliance
+area: Conduct and ethics
+summary: >
+  Reads an ethics case's allegations, the investigator's case log and the
+  document register, and prepares the chronology, one row for each
+  allegation: the dated log entries that bear on it, in date order with any
+  undated entry last, and the documents linked to it, or that it has no
+  document yet, with the document index of the case. The marks are no
+  document yet, undated entry or documented. People are named only by role
+  or code. It reaches no finding about anyone.
+
+type: workflow
+form: event-triggered
+started_by: The compliance system, when an ethics case is brought up for a chronology
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The compliance system, or the investigator, send one message with the case's id and read the reply. One read gives
+# the whole case: the case as held, and under what the company worked out the document index and one measure for each
+# allegation, with a standing and a sentence. So code writes every row.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The company's compliance system, to read an ethics case with every allegation measured, and to save a draft investigation chronology
+    operations:
+      - get_ethics_case_review
+      - save_investigation_chronology
+
+demo_company_risk_compliance_systems: [compliance]
+
+stops_for_a_person:
+  - The ethics investigator decides what the case concludes. The agent reaches no finding.
+  - Where an allegation has no document yet, the investigator decides what is gathered.
+
+# Saving an investigation chronology is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_investigation_chronology, waits_for_approval: false}

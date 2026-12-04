@@ -1,0 +1,50 @@
+id: data-protection-impact-assessment-preparation
+name: Data Protection Impact Assessment Preparation
+pack: risk-compliance
+area: Privacy and AI governance
+summary: >
+  Pre-fills the impact assessment template for a project that uses personal
+  data, against the assessment rules RX-DP-1 to RX-DP-4, one row for each
+  section: the purpose, the personal data, the processor and where it holds
+  the data, and how long the data is kept, from the project brief and the
+  vendor's documents. A model picks the passage for each section, or none,
+  with the words it rests on; the privacy system measures every pick, names
+  special category data and a transfer outside Meridia, lists a section no
+  passage fills as an open question, and gives the processing records of the
+  system the project runs in. The data protection officer concludes. It
+  concludes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The privacy system, when an impact assessment is asked for a project
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The privacy system, or staff, send one message with the assessment's id and read the reply. The first read gives the
+# project brief and the vendor's documents by label, as the list a model picks from for each of the four sections; the
+# second read gives the assessment with the picks measured and one measure for each rule with a standing and a
+# sentence. So the model only picks, and code writes every row.
+needs:
+  - id: privacy-system
+    kind: api
+    required: true
+    label: The company's privacy system, to read an impact assessment's question, to read the assessment with an answer measured, and to save a draft impact assessment
+    operations:
+      - get_impact_assessment_question
+      - get_impact_assessment_review
+      - save_impact_assessment
+
+demo_company_risk_compliance_systems: [privacy]
+
+stops_for_a_person:
+  - The data protection officer concludes. The agent concludes nothing.
+  - Where a section has no passage, the project is asked.
+
+# Saving an impact assessment is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_impact_assessment, waits_for_approval: false}

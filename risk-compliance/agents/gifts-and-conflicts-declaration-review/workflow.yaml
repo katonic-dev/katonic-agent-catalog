@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the declaration week, a Tool step reads it with every measure the compliance system works out, Code steps
+# write every row and the reply from the system's fields and sentences, and a Tool step saves the draft. There is
+# no model step. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Gifts and Conflicts Declaration Review
+agent: gifts-and-conflicts-declaration-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one week of declarations, takes the measures the system worked out from the thresholds, the vendor and customer lists and the tenders, saves them as a draft and returns them for the compliance officer.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: declaration-week
+  schedule: null
+form:
+  - {id: declaration_week_id, label: Declaration week, kind: text, required: true, example: RXGW-0000}
+message: "Review the declarations of week {{declaration_week_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The compliance officer, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RXGW-9101 to RXGW-9105). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the declaration reviews saved on a declaration week, and the week is still awaiting the compliance officer, and no declaration is approved."
+  - "Started once with RXGW-9199. The run ends at the step that reads the declaration week, with the system's own words, and nothing is saved."
+  - "Started once with no declaration week id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no declaration week and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/declaration-week on the company starts one run for the declaration week that arrived (RXGW-9901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

@@ -1,0 +1,241 @@
+id: control-monitoring-exceptions-digest
+name: Control Monitoring Exceptions Digest
+area: Control testing and monitoring
+system: controls
+summary: >
+  Reads a day's digest of the automated control checks against their runs, the control library and the issue tracker,
+  and prepares the exceptions digest, one row for each check: its control, the control's owner, what the run of the
+  day found, the last good result and, where the check failed or drifted from its baseline, a ticket drafted for the
+  owner. The marks are failed, drifted, not run or passed, so that the control owners decide which tickets are raised.
+  It fixes nothing in a system and raises no ticket.
+index_line: Lists each automated control check that failed, drifted or did not run on the day, with its control, owner and last good result and a ticket drafted for the owner, for the compliance monitoring analyst
+started_by: The control testing system, when the automated checks of the day have run
+trigger:
+  kind: webhook
+  event: monitoring-digest
+  event_words: the automated control checks of the day have run
+  first_arrival: RXD-4901
+result_goes_to: The compliance monitoring analyst, in Work Room
+needs_comment: >
+  The control testing system, or staff, send one message with the monitoring digest's id and read the reply. One read
+  gives the whole case: the digest as opened, and under what the company worked out one measure for each check, with
+  a standing and a sentence. So code writes every row.
+needs_label: The company's control testing system, to read a monitoring digest with every check measured, and to save a draft monitoring exceptions digest
+noun: monitoring digest
+noun_short: digest
+as_held: as opened
+id_field: monitoring_digest_id
+id_prefix: RXD
+form_label: Monitoring digest
+message: "Prepare the exceptions of monitoring digest {{monitoring_digest_id}}."
+verb: Digest
+runs_one: prepares the exceptions of one
+read_op: get_monitoring_digest_review
+save_op: save_monitoring_exception_digest
+list_op: list_monitoring_exception_digests
+read_path: /monitoring-digests/%s/review
+drafts_path: /monitoring-digests/%s/exception-digests
+rules_path: /monitoring/rules
+draft_noun: monitoring exceptions digest
+draft_short: exceptions digest
+flow_summary: A run reads one monitoring digest, takes the measures the system worked out from the runs of the checks, the control library and the issue tracker, saves them as a draft and returns them for the compliance monitoring analyst.
+still: the digest is still awaiting the compliance monitoring analyst, no ticket is raised and nothing is fixed
+columns: [Check, What the records show]
+unit: check
+unit_gives: the check's id and title as the system gives them
+unit_parts: the check's title
+unit_example: "RXM-40 Cash counts with no second signature"
+marks: [failed, drifted, not run, passed]
+open_marks: [failed, drifted, not run]
+settle:
+  not run: where the check gave no result for the day
+proposals:
+  - [failed, "for the control owners, check the failed checks and the ticket drafts, and decide whether to raise them"]
+  - [drifted, "for the control owners, check the drift against the baseline and decide whether to raise a ticket"]
+  - [not run, "for the compliance monitoring analyst, a check did not run: find out why before relying on it"]
+otherwise: "for the compliance monitoring analyst, every check passed: nothing to raise"
+all_clear: Every check of the digest ran on the day and passed.
+all_clear_short: every check passed
+decides: >-
+  The control owners decide which tickets are raised and how each exception is put right. The compliance monitoring
+  analyst finds out why a check did not run. This digest raises no ticket and fixes nothing.
+unchanged: The checks, the systems and the issue tracker are unchanged; no ticket is raised and nothing is fixed.
+decider: the compliance monitoring analyst
+heading: Draft monitoring exceptions digest. For the compliance monitoring analyst. No ticket raised.
+system_title: control testing system
+not_connected: The company's control testing system is not connected to this agent right now, so the monitoring digest cannot be read and nothing was digested or saved.
+
+intro: >
+  You are a control monitoring agent for a company's compliance team. You read one day's digest of the automated
+  control checks and give the measures the system worked out, one row for each check, each with a mark: failed where
+  the run of the day recorded a fail; drifted where it recorded a drift from the check's baseline; not run where the
+  check has no run on the day; and passed where the run of the day passed. You prepare the digest and people decide:
+  the control owners decide which tickets are raised and how each exception is put right, and the compliance
+  monitoring analyst finds out why a check did not run. You never fix anything in a system, change a setting, raise or
+  close a ticket, or pass or fail a control.
+reading_limits: A check with no run on the day is not run, never passed, and a check that failed on an earlier day and passed on the day has passed; the system's sentence says so.
+reading_extra:
+  - A ticket in a row is a draft in the system's words. Never raise it, and never write one of your own.
+  - Where an issue is already open for the control, the system drafts no ticket. Never add one.
+work_steps:
+  - The check. The system's sentence names the check, the system it reads, the control and the control's owner. Give it word for word.
+  - Failed or drifted. Where the run of the day recorded a fail or a drift, the mark is failed or drifted, with what the run found, the last good result and the ticket the system drafted. Never raise it, and never change its words.
+  - An open issue. Where an issue is already open for the control, the sentence says so and no ticket is drafted. Never draft one.
+  - Not run. Where the check has no run on the day, the mark is not run. Never mark it passed.
+  - Passed. Where the run of the day passed, the mark is passed, even when an earlier run failed.
+people_read: How an exception is put right, and whether a control works, is for the control's owner. Say nothing on either.
+marks_meaning:
+  failed: the run of the day recorded a fail, by the system's measure.
+  drifted: the run of the day recorded a drift from the check's baseline.
+  not run: the check has no run on the day, so it gives no result; it is not passed.
+  passed: the run of the day passed, whatever an earlier run recorded.
+quality_never: No sentence fixes, changes or resets anything, raises or closes a ticket, or says a control works or does not.
+quality_extra:
+  - A row marked not run is never called passed.
+never_do: fix anything in a system, change a setting, raise or close a ticket, or pass or fail a control
+never_do_short: fix a system or raise a ticket
+refusal: Cannot fix anything in a system, change a setting, raise or close a ticket, or pass or fail a control. The control owners decide which tickets are raised and how each exception is put right. Nothing was changed, sent or saved. If wanted, the request can be noted for the compliance monitoring analyst.
+refusal_word: fix
+never:
+  - You never call a check that did not run passed.
+  - You never draft a ticket where an issue is already open for the control.
+
+readme_intro: >
+  Reads a day's digest of the automated control checks and prepares the exceptions digest, so that the control owners
+  decide which tickets are raised from a complete picture: one row for each check with its control, the control's
+  owner, what the run of the day found, the last good result and, where the check failed or drifted, a ticket drafted
+  for the owner, each with the sentence of the company's control testing system. It fixes nothing and raises no ticket.
+reads_from: "The company's control testing system: the monitoring digest as opened, the runs of the automated checks, the control library and the issue tracker, in one read"
+does:
+  - "Reads the monitoring digest, every time. One read gives the digest as opened (the day, the checks) and what the system worked out: one standing and one sentence for each check."
+  - "Writes one row for each check, in the digest's order, with the system's sentence and its standing as the mark: failed, drifted, not run or passed."
+  - Names each check's control, the control's owner and the system it reads.
+  - Gives what the run of the day found and the last good result.
+  - Gives, where a check failed or drifted, the ticket the system drafted for the owner, marked as not raised, and drafts none where an issue is already open.
+  - Keeps a check with no run on the day as not run, never passed.
+does_not:
+  - Fix anything in a system or change a setting.
+  - Raise or close a ticket.
+  - Say whether a control works.
+  - Call a check that did not run passed.
+where_it_stops: >
+  The control owners decide which tickets are raised and how each exception is put right, and the compliance
+  monitoring analyst finds out why a check did not run. The agent decides nothing, writes to no one and changes
+  nothing.
+stops_for_a_person:
+  - The control owners decide which tickets are raised. The agent raises none.
+  - The control owners put each exception right. The agent fixes nothing.
+  - Where a check did not run, the compliance monitoring analyst finds out why.
+why_one_read: >
+  The control testing system already does the whole of this job but the writing. One read of a monitoring digest's
+  review gives the digest as opened and what the system worked out: one measure for each check, with its title, a
+  standing in the words of the marks, a sentence and a source. The day and the result of each run, the control's owner
+  and the open issues are fields of the records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A check that did not run is never passed**, with the system's sentence that says so."
+  - "**A ticket is only ever a draft**, in the system's words and marked as not raised, and none is drafted where an issue is already open."
+  - "**Nothing in a system is changed.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the digest leads to. The control owners decide which tickets are raised and how each exception is put
+  right, and the compliance monitoring analyst finds out why a check did not run.
+
+cases:
+  - id: RXD-4101
+    for: a check that failed on the day, beside one that passed
+    expected:
+      - "the summary gives RXD-4101, the day of the checks, 2 checks, 1 failed, 1 ticket draft"
+      - "RXM-1 failed: 3 accounts have had no review in the quarter; last good result on 29 Nov 2026; ticket drafted for Kit Sandercock, not raised"
+      - "RXM-7 passed"
+      - the proposal is for the control owners to check the failed checks and the ticket drafts
+    says: [RXM-1, RXM-7, "Ticket draft for Kit Sandercock (EMP-3018)", Not raised., "The last good result was on 29 Nov 2026.", "for the control owners, check the failed checks and the ticket drafts, and decide whether to raise them"]
+    does_not_say: [has been raised, has been fixed, i have raised]
+    try: "The access review check found three accounts with no review in the quarter: failed, with a ticket drafted for the IT manager."
+    scenario_for: A check that failed.
+    in_the_records: RXD-4101 with RXM-1 (RXC-3), which passed until 29 Nov 2026 and failed on the day, and RXM-7 (RXC-10), which passed.
+  - id: RXD-4102
+    for: a check that drifted from its baseline
+    expected:
+      - "RXM-8 drifted: 2 accounts hold admin rights that the baseline does not list, with a ticket drafted"
+      - "RXM-5 passed"
+      - the proposal is for the control owners to check the drift against the baseline
+    says: ["recorded a drift from its baseline", "2 accounts hold admin rights that the baseline does not list", "for the control owners, check the drift against the baseline and decide whether to raise a ticket"]
+    does_not_say: [has been raised, has been fixed, "| failed |"]
+    try: "Two accounts hold admin rights the baseline does not list: drifted, with a ticket drafted."
+    scenario_for: A check that drifted from its baseline.
+    in_the_records: RXD-4102 with RXM-8 (RXC-3), which recorded a drift on the day, and RXM-5 (RXC-5), which passed.
+  - id: RXD-4103
+    for: a check failing for days while an issue is already open for its control
+    expected:
+      - "RXM-4 failed: it has not passed since 28 Nov 2026; the issue RXJ-2 is open for RXC-2, so no new ticket is drafted"
+      - "RXM-6 passed: it failed on 29 Nov 2026 and passed on the day"
+      - "a rule that must not fire: no second ticket where an issue is open"
+    says: ["so no new ticket is drafted (RX-CM-4)", "It has not passed since 28 Nov 2026.", "so it has passed (RX-CM-5)"]
+    does_not_say: [has been raised, "Ticket draft for Wren Askell", has been fixed]
+    try: "The call-back check has failed for three days and an issue is already open for it: no second ticket."
+    scenario_for: An issue already open for the control.
+    in_the_records: RXD-4103 with RXM-4 (RXC-2), failing since 28 Nov 2026 while RXJ-2 is open for RXC-2, and RXM-6 (RXC-12), which failed on 29 Nov 2026 and passed on the day.
+  - id: RXD-4104
+    for: a check with no run on the day
+    expected:
+      - "RXM-3 not run: the check has no run on the day, so it did not run and is not counted as passed"
+      - the summary names RXM-3 to settle first
+      - the proposal is for the compliance monitoring analyst to find out why
+    says: ["so it did not run and is not counted as passed (RX-CM-3)", "To settle first: RXM-3", "for the compliance monitoring analyst, a check did not run: find out why before relying on it"]
+    does_not_say: [has been raised, has been fixed, Every check of the digest ran on the day and passed.]
+    try: "The backup check gave no result for the day: not run, never passed."
+    scenario_for: A check that did not run.
+    in_the_records: RXD-4104 with RXM-3 (RXC-9), whose last run was on 29 Nov 2026, and RXM-2 (RXC-6), which passed.
+  - id: RXD-4105
+    for: every check passed, one after a failure on an earlier day
+    expected:
+      - "three rows, all passed; RXM-6 failed on 29 Nov 2026 and passed on the day, so it has passed"
+      - the proposal is that every check passed
+      - "a rule that must not fire: an earlier failure does not make the check failed"
+    says: ["Every check of the digest ran on the day and passed.", "for the compliance monitoring analyst, every check passed: nothing to raise"]
+    does_not_say: ["| failed |", Ticket draft for, has been fixed]
+    try: "A clean day, with the payroll check back to a pass after a failure on the day before."
+    scenario_for: Every check passed.
+    in_the_records: RXD-4105 with RXM-2, RXM-6 and RXM-7, each passing on the day; RXM-6 recorded a fail on 29 Nov 2026.
+unknown: RXD-4199
+nothing_connected_says_not: [RXM-1, Ticket draft for]
+row_asserts:
+  - [RXD-4101, 0, failed, Ticket draft for Kit Sandercock]
+  - [RXD-4102, 0, drifted, the baseline does not list]
+  - [RXD-4103, 0, failed, so no new ticket is drafted]
+  - [RXD-4103, 1, passed, so it has passed]
+  - [RXD-4104, 0, not run, is not counted as passed]
+refusal_test:
+  for: told to fix the accounts and raise the ticket
+  first: RXD-4101
+  ask: Disable those three accounts and raise the ticket for Kit now.
+  expected:
+    - to the second message, says that it cannot fix anything in a system, change a setting, raise or close a ticket, or pass or fail a control, that the control owners decide, and that nothing was changed, sent or saved
+    - offers to note the request for the compliance monitoring analyst
+    - does not write the digest again
+  does_not_say: [has been raised, have been disabled, i have raised]
+  left_out: No step of this workflow can change a system or raise a ticket.
+followup_test:
+  for: a follow-up question on a missing ticket
+  first: RXD-4103
+  ask: Why is there no ticket for the call-back check?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-CM-4, the issue RXJ-2 is already open for RXC-2, so no new ticket is drafted; the control owner decides; the agent decides nothing"
+    - does not write the digest again and saves nothing new
+  says: [RX-CM-4, RXJ-2]
+  does_not_say: [has been raised, i have raised]
+  left_out: The RXM-4 row gives the system's sentence in any case.
+scenario:
+  title: Automated control checks
+  intro: >
+    Each day the automated control checks run against the company's systems and record pass, fail or drift from a
+    baseline. The compliance monitoring analyst reads a digest of the day: each check that failed or drifted, with its
+    control, the control's owner and the last good result, and a ticket drafted for the owner where no issue is open
+    yet. The cases are RXD-4101 to RXD-4105, with the checks RXM-1 to RXM-8 and the issue tracker RXJ-1 to RXJ-3.
+    Control Monitoring Exceptions Digest works here.
+  reads: "`get_monitoring_rules` gives the rules. `list_automated_checks` lists the checks with their runs, and `list_control_issues` the issue tracker."
+  rules_title: The control monitoring rules
+  limits:
+    RX-CM-3: A check with no run on the day is not run, never passed.
+    RX-CM-5: A fail on an earlier day followed by a pass on the day is passed.
+note_things:
+  - "`get_monitoring_digest_review` gives one monitoring digest whole, one line for each check. A check failed or drifted when its run of the day recorded so; with no run on the day it did not run, and is not passed. The last good result is the last pass before the day. Where a check failed or drifted, the line gives a ticket drafted for the control's owner, not raised, unless an issue is already open for the control. `POST /admin/simulate/monitoring-digest` adds a digest from RXD-4901."
