@@ -35,5 +35,6 @@ index:
     - area: Internal audit
       agents:
         - audit-request-list-tracker
+        - audit-report-preparation
     - area: Privacy and AI governance
       agents: []
