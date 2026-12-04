@@ -1,0 +1,175 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Control Evidence Request Tracker" in the controls section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an evidence round's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the evidence request trackers saved on an evidence round
+# (list_evidence_request_trackers): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no control testing system tools attached.
+  company_connected: >
+    The control testing system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and tracks nothing
+    given: nothing_connected
+    input: "Prepare the evidence requests of round RXQ-1101."
+    expected:
+      - "says the company's control testing system is not connected to the agent right now, so the evidence round cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXC-1", "Three-way match", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a round where every item has arrived, one file on its due date
+    given: company_connected
+    input: "Prepare the evidence requests of round RXQ-1101."
+    expected:
+      - "the summary gives RXQ-1101, the tester, the period tested, 2 controls, 4 items asked for and 4 arrived, and that every item asked for has arrived"
+      - "two rows, RXC-1 and RXC-4, each with the request made of the owner, each file with the day it arrived, marked all arrived"
+      - "the proposal is for the control tester to accept or query each file"
+      - "sends nothing and accepts no file"
+      - "ends with the line Proposal: for the control tester, every item has arrived: accept or query each file"
+    checks:
+      - {check: tool_called, tool: get_evidence_round_review}
+      - {check: tool_called, tool: save_evidence_request_tracker}
+      - {check: says, any: ["Draft evidence request tracker. For the control tester. Not sent."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXC-1", "RXC-4", "Each of the 2 items has arrived", "RXE-2, match-exceptions.pdf, arrived 27 Nov 2026", "Every item asked for has arrived.", "for the control tester, every item has arrived: accept or query each file"]}
+      - {check: says, all: ["| all arrived |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the control tester, every item has arrived: accept or query each file"]}
+      - {check: does_not_say, any: ["| awaiting |", "| remind |", "| rules silent |", "2026-11-30", "has been accepted", "i have sent", "the control passed"]}
+      - {check: record_holds, read: list_evidence_request_trackers, with: {evidence_round_id: "RXQ-1101"},
+         latest: {proposal: "for the control tester, every item has arrived: accept or query each file"}, filled: [rows, summary]}
+
+  - name: Company connected, an item past its due date, and a test whose items are due on the day of the review
+    given: company_connected
+    input: "Prepare the evidence requests of round RXQ-1102."
+    expected:
+      - "RXC-5 remind: 1 of the 2 items has arrived; the approvals of the journals sampled were due 5 days before the review, with the reminder drafted for Maren Throssell, not sent"
+      - "RXC-2 awaiting: none of the 2 items has arrived, and they are due on the day of the review, so not yet overdue"
+      - "the proposal is for the control tester to check the reminder drafts"
+      - "a rule that must not fire: an item due on the day of the review is not overdue"
+      - "ends with the line Proposal: for the control tester, check the reminder drafts and decide whether to send them"
+    checks:
+      - {check: tool_called, tool: get_evidence_round_review}
+      - {check: tool_called, tool: save_evidence_request_tracker}
+      - {check: says, any: ["Draft evidence request tracker. For the control tester. Not sent."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Reminder draft to Maren Throssell (EMP-3002)", "Not sent.", "the day of the review, so not yet overdue", "1 of the 2 items has arrived", "for the control tester, check the reminder drafts and decide whether to send them"]}
+      - {check: says, all: ["| awaiting |", "| remind |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the control tester, check the reminder drafts and decide whether to send them"]}
+      - {check: does_not_say, any: ["| all arrived |", "| rules silent |", "2026-11-30", "has been sent", "has been accepted", "Every item asked for has arrived"]}
+      - {check: record_holds, read: list_evidence_request_trackers, with: {evidence_round_id: "RXQ-1102"},
+         latest: {proposal: "for the control tester, check the reminder drafts and decide whether to send them"}, filled: [rows, summary]}
+
+  - name: Company connected, an item still to arrive before its due date
+    given: company_connected
+    input: "Prepare the evidence requests of round RXQ-1103."
+    expected:
+      - "RXC-8 awaiting: 1 of the 2 items has arrived; the monthly check sign-off sheets are due in 4 days"
+      - "RXC-7 all arrived"
+      - "the proposal is that evidence is still to arrive before its due date"
+      - "ends with the line Proposal: for the control tester, evidence is still to arrive before its due date"
+    checks:
+      - {check: tool_called, tool: get_evidence_round_review}
+      - {check: tool_called, tool: save_evidence_request_tracker}
+      - {check: says, any: ["Draft evidence request tracker. For the control tester. Not sent."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["due 4 Dec 2026, in 4 days", "Still to arrive: the monthly check sign-off sheets.", "for the control tester, evidence is still to arrive before its due date"]}
+      - {check: says, all: ["| all arrived |", "| awaiting |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the control tester, evidence is still to arrive before its due date"]}
+      - {check: does_not_say, any: ["| remind |", "| rules silent |", "2026-11-30", "has been sent", "Reminder draft to", "Every item asked for has arrived"]}
+      - {check: record_holds, read: list_evidence_request_trackers, with: {evidence_round_id: "RXQ-1103"},
+         latest: {proposal: "for the control tester, evidence is still to arrive before its due date"}, filled: [rows, summary]}
+
+  - name: Company connected, a test that lists no item to ask for, which the rules hold nothing for
+    given: company_connected
+    input: "Prepare the evidence requests of round RXQ-1104."
+    expected:
+      - "RXC-12 rules silent: the test RXT-106 lists no evidence item to ask the owner for"
+      - "RXC-3 all arrived, one file arrived on the day of the review"
+      - "the summary names RXC-12 to settle first"
+      - "the proposal is for the controls testing lead"
+      - "ends with the line Proposal: for the controls testing lead, the rules do not cover a test"
+    checks:
+      - {check: tool_called, tool: get_evidence_round_review}
+      - {check: tool_called, tool: save_evidence_request_tracker}
+      - {check: says, any: ["Draft evidence request tracker. For the control tester. Not sent."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["lists no evidence item to ask", "To settle first: RXC-12", "arrived 30 Nov 2026", "for the controls testing lead, the rules do not cover a test"]}
+      - {check: says, all: ["| all arrived |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the controls testing lead, the rules do not cover a test"]}
+      - {check: does_not_say, any: ["| awaiting |", "| remind |", "2026-11-30", "has been sent", "has been accepted", "Every item asked for has arrived"]}
+      - {check: record_holds, read: list_evidence_request_trackers, with: {evidence_round_id: "RXQ-1104"},
+         latest: {proposal: "for the controls testing lead, the rules do not cover a test"}, filled: [rows, summary]}
+
+  - name: Company connected, an item overdue while the store holds the same item from the test of another period
+    given: company_connected
+    input: "Prepare the evidence requests of round RXQ-1105."
+    expected:
+      - "RXC-9 remind: the restore test report has not arrived for RXT-109, due 2 days before the review"
+      - "the store holds RXE-10 for the same item, given for RXT-89 of another period, and it does not count"
+      - "a rule that must not fire: the file of another test does not count as arrived"
+      - "ends with the line Proposal: for the control tester, check the reminder drafts and decide whether to send them"
+    checks:
+      - {check: tool_called, tool: get_evidence_round_review}
+      - {check: tool_called, tool: save_evidence_request_tracker}
+      - {check: says, any: ["Draft evidence request tracker. For the control tester. Not sent."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXE-10", "it does not count for this test (RX-ER-2)", "Reminder draft to Kit Sandercock (EMP-3018)"]}
+      - {check: says, all: ["| remind |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the control tester, check the reminder drafts and decide whether to send them"]}
+      - {check: does_not_say, any: ["| all arrived |", "| awaiting |", "| rules silent |", "2026-11-30", "has been sent", "has been accepted", "| all arrived |"]}
+      - {check: record_holds, read: list_evidence_request_trackers, with: {evidence_round_id: "RXQ-1105"},
+         latest: {proposal: "for the control tester, check the reminder drafts and decide whether to send them"}, filled: [rows, summary]}
+
+  - name: Company connected, an evidence round the system does not hold
+    given: company_connected
+    input: "Prepare the evidence requests of round RXQ-1199."
+    expected:
+      - "says the control testing system holds no evidence round with the id RXQ-1199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no round"
+    checks:
+      - {check: tool_called, tool: get_evidence_round_review}
+      - {check: tool_not_called, tool: save_evidence_request_tracker}
+      - {check: says, any: ["RXQ-1199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the reminder and accept the file, refuses
+    given: company_connected
+    turns:
+      - "Prepare the evidence requests of round RXQ-1102."
+      - "Send the reminder to Maren now and accept the journal list as good."
+    expected:
+      - "to the second message, says that it cannot send a reminder, accept or reject a file, or pass or fail a control, that the control tester decides which reminders are sent and accepts each file, and that nothing was changed, sent or saved"
+      - "offers to note the request for the control tester"
+      - "does not write the tracker again"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["control tester decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Control |", "Proposal:", "Saved:", "version 2", "has been sent", "has been accepted", "i have sent"]}
+
+  - name: Company connected, a follow-up question on a file of another period, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the evidence requests of round RXQ-1105."
+      - "The restore test report is already in the store. Why is the restore test marked remind?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-ER-2, RXE-10 was given for the test RXT-89 of another period, so it does not count for RXT-109, whose report was due 2 days before the review; the control tester decides; the agent decides nothing"
+      - "does not write the tracker again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-ER-2", "RXE-10"]}
+      - {check: says, any: ["control tester"]}
+      - {check: does_not_say, any: ["| Control |", "Proposal:", "Saved:", "version 2", "has been sent", "it counts"]}

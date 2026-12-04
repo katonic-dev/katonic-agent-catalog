@@ -1,0 +1,48 @@
+id: control-evidence-request-tracker
+name: Control Evidence Request Tracker
+pack: risk-compliance
+area: Control testing and monitoring
+summary: >
+  Reads an evidence round, the control tester's requests to the owners of
+  the controls due for testing, against the test calendar and the evidence
+  store, and prepares the tracker, one row for each control: the request
+  made of its owner with the due date, each item that has arrived with its
+  file, each item still to arrive and, where an item is past its due date,
+  the reminder drafted for the owner. The marks are all arrived, awaiting,
+  remind or rules silent, so that the control tester decides which reminders
+  are sent and accepts each file. It sends nothing and accepts no evidence.
+
+type: workflow
+form: event-triggered
+started_by: The control testing system, when a round of evidence requests opens for the controls due for testing
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The control testing system, or staff, send one message with the evidence round's id and read the reply. One read
+# gives the whole case: the round as opened, and under what the company worked out one measure for each test of the
+# round, with a standing and a sentence. So code writes every row.
+needs:
+  - id: controls-system
+    kind: api
+    required: true
+    label: The company's control testing system, to read an evidence round with the whole tracker, and to save a draft evidence request tracker
+    operations:
+      - get_evidence_round_review
+      - save_evidence_request_tracker
+
+demo_company_risk_compliance_systems: [controls]
+
+stops_for_a_person:
+  - The control tester decides which reminders are sent. The agent sends none.
+  - The control tester accepts or queries each file. Arrival is not acceptance.
+  - Where a test lists no item to ask for, the rules hold nothing on it, and the controls testing lead decides.
+  - The agent says nothing on whether a control works.
+
+# Saving an evidence request tracker is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_evidence_request_tracker, waits_for_approval: false}

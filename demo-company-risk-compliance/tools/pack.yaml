@@ -20,7 +20,8 @@ index:
     - area: Enterprise and operational risk
       agents: []
     - area: Control testing and monitoring
-      agents: []
+      agents:
+        - control-evidence-request-tracker
     - area: Issues, incidents and notifications
       agents: []
     - area: Third-party risk
