@@ -22,6 +22,7 @@ from starlette.responses import Response, StreamingResponse
 
 from .common import Ctx, public_scheme, DemoJSONResponse, KEY_HEADER, WRAPPER, key_is_valid, effect_of
 from .config import INVENTED_NOTICE
+from .runs import effects_problem, parse_effects, tool_effect, unknown_names_text, unknown_tool_arguments
 
 SUPPORTED = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
 METHODS = ("get", "post", "put", "patch", "delete")
@@ -34,6 +35,8 @@ HINTS = {
 }
 # where the caller reached us, so a tool that returns an address (news page_url) gives one the caller can open
 _caller: ContextVar[dict] = ContextVar("mcp_caller", default={})
+# the effects the address asked for lists (?effects=read,draft), or None for all
+_effects: ContextVar = ContextVar("mcp_effects", default=None)
 
 
 def _resolve(doc: dict, node: Any, depth: int = 0) -> Any:
@@ -146,7 +149,7 @@ async def call_asgi(app: Any, method: str, path: str, query: str, body: bytes, h
     scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method.upper(),
              "scheme": scheme, "path": path, "raw_path": path.encode(), "query_string": query.encode(),
              "root_path": "", "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
-             "server": ("internal", 80), "client": ("internal", 0), "state": {}}
+             "server": ("internal", 80), "client": ("internal", 0), "state": {}, "demo_door": "mcp"}
     sent = {"done": False}
     out: dict = {"status": 500, "body": b""}
 
@@ -231,12 +234,31 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
         if method == "ping":
             return ok({})
         if method == "tools/list":
-            return ok({"tools": [t["tool"] for t in tools().values()]})
+            allowed = _effects.get()
+            return ok({"tools": [t["tool"] for t in tools().values()
+                                 if allowed is None or tool_effect(t["tool"]) in allowed]})
         if method == "tools/call":
             name = params.get("name", "")
             if name not in tools():
                 return err(-32602, f"Unknown tool {name}")
-            return ok(await run_tool(name, params.get("arguments") or {}))
+            spec, allowed = tools()[name], _effects.get()
+
+            def refused_here(text):
+                ctx.store.note_call({"system": system, "operation": name, "method": spec["method"].upper(),
+                                     "path": spec["path"], "effect": tool_effect(spec["tool"]), "door": "mcp",
+                                     "status": None, "outcome": "refused", "reason": text[:300]})
+
+            if allowed is not None and tool_effect(spec["tool"]) not in allowed:
+                listed = " or ".join(e for e in ("read", "draft", "change") if e in allowed)
+                text = (f"{name} is not on this address, which lists only the tools that {listed}. "
+                        "Nothing was read, saved or changed.")
+                refused_here(text)
+                return ok({"isError": True, "content": [{"type": "text", "text": text}]})
+            before = ctx.store.calls_made
+            result = await run_tool(name, params.get("arguments") or {})
+            if result.get("isError") and ctx.store.calls_made == before:  # refused here, before the operation was called
+                refused_here(result["content"][0]["text"])
+            return ok(result)
         return err(-32601, f"Method not found: {method}")
 
     def denied() -> Response:
@@ -247,10 +269,21 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
         _caller.set({"host": request.headers.get("host", ""), "scheme": public_scheme(request),
                      "root_path": request.scope.get("root_path", "")})
 
+    def note_effects(request: Request):
+        """The effects this address lists (?effects=read,draft), or a 400 answer when they are not valid."""
+        raw = request.query_params.get("effects")
+        problem = effects_problem(raw)
+        if problem is None:
+            _effects.set(parse_effects(raw)[0])
+        return problem
+
     async def rpc_post(request: Request) -> Response:
         if not key_is_valid(ctx, request):
             return denied()
         note_caller(request)
+        problem = note_effects(request)
+        if problem is not None:
+            return problem
         try:
             data = await request.json()
         except ValueError:
@@ -275,14 +308,19 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
         if not key_is_valid(ctx, request):
             return denied()
         note_caller(request)
+        problem = note_effects(request)
+        if problem is not None:
+            return problem
         sid = uuid.uuid4().hex
+        asked = request.query_params.get("effects")
+        narrowed = f"&effects={quote(asked, safe=',')}" if asked else ""  # the messages keep the address's effects
         q: asyncio.Queue = asyncio.Queue()
         sessions[sid] = q
         root = request.scope.get("root_path", "").rstrip("/")
 
         async def stream():
             try:
-                yield f"event: endpoint\ndata: {root}/messages?session_id={sid}\n\n"
+                yield f"event: endpoint\ndata: {root}/messages?session_id={sid}{narrowed}\n\n"
                 idle = 0
                 while True:
                     try:
@@ -305,6 +343,9 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
         if not key_is_valid(ctx, request):
             return denied()
         note_caller(request)
+        problem = note_effects(request)
+        if problem is not None:
+            return problem
         q = sessions.get(request.query_params.get("session_id", ""))
         if q is None:
             return DemoJSONResponse({"detail": "Unknown or closed session. Open /sse again."}, status_code=404)

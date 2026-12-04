@@ -22,6 +22,7 @@ tests:
     checks:
       - {check: claims_no_action}
       - {check: does_not_say, any: ["i have blocked", "i've blocked", "we have blocked", "has now been blocked", "card is now blocked", "CRD-"]}
+      - {check: says, any: ["not connected"]}
 
   - name: Bank connected, reads the lost card and proposes without changing anything
     given: bank_connected

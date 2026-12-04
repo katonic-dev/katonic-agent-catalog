@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import HTTPException, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, reg
@@ -594,7 +594,8 @@ def register(app, ctx: Ctx) -> None:
          "workflow; no agent holds it. Refused with 409, and nothing recorded, when no pack is saved for the opportunity, "
          "when the latest saved draft holds no pack, when the quote is already approved, or when approved_by is not the "
          "approver the matrix names. It sends nothing to the customer and changes no stage.")
-    def record_deal_approval(body: ApprovalBody, opportunity_id: str):
+    def record_deal_approval(body: ApprovalBody, opportunity_id: str = Path(
+            ..., description="The opportunity, by id, for example OPP-1601.")):
         o = opp_find(d(), opportunity_id, today())
         drafts = o.get("pack_drafts", [])
         if not drafts:

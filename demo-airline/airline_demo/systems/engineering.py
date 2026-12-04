@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from fastapi import Path
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date
@@ -101,7 +101,8 @@ def build(ctx: Ctx):
     @reg(app, "get", "/deferred-defects", "list_deferred_defects", "List the deferred defects",
          "List the deferred defects: id, aircraft_id, title, category (empty when none was recorded), deferred_on, status "
          "(open or closed), extension and deferred_by. A filter by aircraft is optional. It reads only.")
-    def list_deferred_defects(aircraft_id: str | None = None):
+    def list_deferred_defects(aircraft_id: str | None = Query(
+            None, description="Only the defects of this aircraft, by its id, for example ACF-301. Leave empty for every aircraft.")):
         items = [x for x in d().get("en_defects", {}).values()
                  if not aircraft_id or x["aircraft_id"] == aircraft_id.strip().upper()]
         return listing(items, sentence=f"Found {plural(len(items), 'deferred defect')}.")

@@ -167,12 +167,51 @@ def create_app(env: dict | None = None) -> FastAPI:
                 "subscriptions": len(store.subscriptions),
                 "changed_by": {name: rec["sets"] for name, rec in sorted(store.changed.items())}}
 
+    def from_mark(since: str | None) -> bool:
+        """True when a read is asked from the mark (?since=mark). Refused when the value is wrong or no mark is set."""
+        if since is None or since == "":
+            return False
+        if since != "mark":
+            raise HTTPException(422, "since takes one value, mark. Leave it out to read from the starting data.")
+        if store.run_mark is None:
+            raise HTTPException(409, "No mark is set. POST /admin/mark sets one. A full reset clears it.")
+        return True
+
     @admin.get("/changes")
-    async def changes(values: bool = False):
-        sets = store.changes(values)
-        return {"compared_with": "the starting data", "changed": bool(sets), "record_sets": sets,
-                "arrivals": dict(store.simulated),
-                "changed_by": {name: rec["sets"] for name, rec in sorted(store.changed.items())}}
+    async def changes(values: bool = False, since: str | None = None):
+        mark = from_mark(since)
+        sets = store.changes(values, since_mark=mark)
+        if not mark:
+            return {"compared_with": "the starting data", "changed": bool(sets), "record_sets": sets,
+                    "arrivals": dict(store.simulated),
+                    "changed_by": {name: rec["sets"] for name, rec in sorted(store.changed.items())}}
+        before = store.run_mark["arrivals"]
+        arrivals = {k: n - before.get(k, 0) for k, n in sorted(store.simulated.items()) if n > before.get(k, 0)}
+        by = {name: [s for s in rec["sets"] if s in sets] for name, rec in sorted(store.changed.items())}
+        return {"compared_with": f"the mark set at {store.run_mark['set_at']}", "changed": bool(sets),
+                "record_sets": sets, "arrivals": arrivals, "changed_by": {k: v for k, v in by.items() if v}}
+
+    @admin.post("/mark")
+    async def set_mark():
+        mark = store.set_mark()
+        return {"applied": True, "mark": mark,
+                "message": "Marked. GET /admin/changes?since=mark and GET /admin/calls?since=mark now read from here. "
+                           "A full reset clears the mark."}
+
+    @admin.get("/calls")
+    async def calls(since: str | None = None, system: str | None = None):
+        mark = from_mark(since)
+        with store.lock:
+            after = store.run_mark["after_call"] if mark else 0
+            items = [dict(c) for c in store.calls if c["n"] > after and (system is None or c.get("system") == system)]
+            dropped = store.calls_dropped
+        by_effect = {e: sum(1 for c in items if c.get("effect") == e) for e in ("read", "draft", "change")}
+        by_outcome: dict = {}
+        for c in items:
+            by_outcome[c["outcome"]] = by_outcome.get(c["outcome"], 0) + 1
+        return {"since": f"the mark set at {store.run_mark['set_at']}" if mark else "the start or the last full reset",
+                "count": len(items), "by_effect": by_effect, "by_outcome": by_outcome,
+                "older_calls_dropped": dropped, "items": items}
 
     @admin.get("/events")
     async def get_events():

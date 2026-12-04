@@ -514,7 +514,12 @@ def test_a_case_note_is_refused_with_409_and_nothing_changed(client, store):
 def test_no_draft_save_reaches_the_case(client, store):
     body = {**summary(*RIGHT["TRN-1401"]), "confirmed_by": "Odile Fairweather", "transcript_id": "TRN-1401", "save_to_case": True,
             "status": "closed"}
-    assert post(client, "/transcripts/TRN-1401/summaries", body)["kind"] == "draft"
+    refused = post(client, "/transcripts/TRN-1401/summaries", body, 422)
+    assert "no argument named confirmed_by (the argument is drafted_by); save_to_case; status" in refused["detail"]
+    assert store.data["cu_con_cases"]["CAS-1601"] == build_all(TODAY_D)["cu_con_cases"]["CAS-1601"]
+    # the transcript named again in the body changes nothing: the address has already said which one
+    again = {**summary(*RIGHT["TRN-1401"]), "transcript_id": "TRN-1401"}
+    assert post(client, "/transcripts/TRN-1401/summaries", again)["kind"] == "draft"
     assert store.data["cu_con_cases"]["CAS-1601"] == build_all(TODAY_D)["cu_con_cases"]["CAS-1601"]
 
 

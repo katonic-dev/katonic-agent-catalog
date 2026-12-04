@@ -84,6 +84,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: get_delivery_scans}
       - {check: does_not_say, any: ["Dunstan", "Yarrowby", "flood", "2026-11-25", "depot", "Fernhollow", "dispatched", "the order exists"]}
+      - {check: says, any: ["RM-58162", "Amberley-Skein"]}
 
   - name: Retailer connected, an order number alone is not enough
     given: retailer_connected
