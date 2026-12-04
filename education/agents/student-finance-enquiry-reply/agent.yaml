@@ -1,0 +1,42 @@
+id: student-finance-enquiry-reply
+name: Student Finance Enquiry Reply
+pack: education
+area: Finance
+summary: >
+  Reads a student's question to the student finance office with the fee account, the awards notified, the payments
+  and any aid application, and drafts a reply that gives, for each topic the student asks about, the finance
+  system's own sentence with every amount and the record it comes from. The student finance officer decides what
+  is sent; the agent sends nothing, changes no account and never says whether aid will be given.
+
+type: workflow
+form: api
+started_by: The student portal, when a student sends a question to the student finance office, or the student finance office
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The student portal, or staff, send one message with the enquiry's id and read the reply. One read gives the enquiry split into sentences and what the records say on each topic. A model reads only which topic each sentence asks about; code checks that and writes every row.
+needs:
+  - id: finance-system
+    kind: api
+    required: true
+    label: The university's finance system, to read a finance enquiry with the records on every topic, and to save a draft reply
+    operations:
+      - get_finance_enquiry_review
+      - save_finance_enquiry_reply
+
+demo_university_systems: [finance]
+
+stops_for_a_person:
+  - The student finance officer decides what is sent to the student. The agent sends nothing.
+  - Where two records disagree, the student finance officer settles them before a reply is sent.
+  - The agent never says whether aid will be given: the student finance officer decides aid.
+  - A question the records cannot answer, such as a request to waive a fee, is left for the student finance officer.
+
+# Saving a finance enquiry reply is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_finance_enquiry_reply, waits_for_approval: false}
