@@ -160,4 +160,10 @@ CHECKS = {
         "PSR-2204": "for the process safety lead, below tier 2, to confirm",
         "PSR-2205": "for the process safety lead, the event rules are silent",
     }, "PSR-2299"),
+    "leak_follow_up": ("/hse/leak-surveys/%s/follow-up", {
+        "LDS-2301": "for the environmental adviser, every leak in time",
+        "LDS-2302": "for the environmental adviser, leaks late or overdue",
+        "LDS-2303": "for the environmental adviser, leaks late or overdue",
+        "LDS-2304": "for the environmental adviser, the leak rules are silent",
+    }, "LDS-2399"),
 }

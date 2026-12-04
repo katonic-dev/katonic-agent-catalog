@@ -15,7 +15,7 @@ KEY = "hse"
 TITLE = "HSE"
 LINE = ("Health, safety and environment: contractor prequalification, incidents with their statements and actions, and the "
         "safety procedures.")
-PARTS = ["hse_prequalification", "hse_incidents", "hse_procedures", "hse_releases"]
+PARTS = ["hse_prequalification", "hse_incidents", "hse_procedures", "hse_releases", "hse_leaks"]
 
 
 def build(ctx: Ctx):
@@ -24,7 +24,8 @@ def build(ctx: Ctx):
         "insurance, HSE certificate, safety record, trade certificates and declaration, and the requirements PQ-1 to PQ-6; the "
         "incidents with their report entries, witness statements, actions and any notification to the regulator, and the "
         "investigation rules IS-1 to IS-5; the safety procedures SP-1 to SP-24; and the release records with the process "
-        "safety event rules PST-1 to PST-5. The saves are drafts. Nothing here prequalifies a contractor, closes an "
+        "safety event rules PST-1 to PST-5; and the methane leak detection surveys with the leak repair rules MLR-1 to "
+        "MLR-4. The saves are drafts. Nothing here prequalifies a contractor, closes an "
         "investigation, notifies a regulator, confirms a tier or changes a procedure."))
     for name in PARTS:
         importlib.import_module(f"{__package__}.{name}").register(app, ctx)
