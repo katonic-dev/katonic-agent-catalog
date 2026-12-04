@@ -37,6 +37,64 @@ def plural(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else (many or one + 's')}"
 
 
+def plain(value) -> str:
+    """Words as a reader compares them: lower case, plain quotes, single spaces, no full stop at either end."""
+    text = str(value or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    return " ".join(text.lower().split()).strip(" .?\"'")
+
+
+def picks_of(answer: str) -> list:
+    """The picks of a model's answer, one JSON object with a list of picks. Anything else answers 422."""
+    import json
+
+    from fastapi import HTTPException
+    try:
+        value = json.loads(answer)
+    except ValueError:
+        value = None
+    picks = value.get("picks") if isinstance(value, dict) else None
+    if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
+        raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
+                                 "was measured and nothing was saved.")
+    return picks
+
+
+def pick_for(picks: list, item: str, choices: dict, text: str, longest: int = 200) -> tuple:
+    """One item's pick, checked: its state, the choice it names, the words it quotes and the pick as written.
+
+    The state is missing (no pick for the item), many (more than one), none (the answer says none fits), off (not on
+    the item's list), words (on the list, but the words it rests on are not in the text) or ok. choices maps each choice
+    as the list gives it, in plain words, to whatever the caller keeps for it."""
+    mine = [p for p in picks if plain(p.get("item")) == plain(item)]
+    if not mine:
+        return "missing", None, "", ""
+    if len(mine) > 1:
+        return "many", None, "", str(len(mine))
+    raw = str(mine[0].get("choice") or "").strip()
+    quote = " ".join(str(mine[0].get("quote") or "").split())
+    if plain(raw) == "none":
+        return "none", None, quote, raw
+    if plain(raw) not in choices:
+        return "off", None, quote, raw[:60]
+    if not plain(quote) or len(quote) > longest or plain(quote) not in plain(text):
+        return "words", choices[plain(raw)], quote[:longest], raw
+    return "ok", choices[plain(raw)], quote, raw
+
+
+def pick_fault(state: str, item: str, n: int, quote: str, raw: str, what: str = "text") -> tuple | None:
+    """The standing and the sentence of a pick that is not ok, or None where it is. what names the text read."""
+    if state == "missing":
+        return "not a choice", f"The answer gives no pick for {item}."
+    if state == "many":
+        return "not a choice", f"The answer gives {raw} picks for {item}, and one is asked for."
+    if state == "off":
+        return "not a choice", f'The answer picks "{raw}", which is not one of the {n} choices for {item}.'
+    if state == "words":
+        shown = f'from the words "{quote}"' if quote else f"with no words of the {what}"
+        return "check the words", f"The answer picks {raw}, {shown}, and the {what} does not hold those words."
+    return None
+
+
 def clean_choice(value, choices):
     """A proposal or a mark may arrive as the agent wrote it: with the word Proposal in front, a full stop at the end, or
     in capitals."""

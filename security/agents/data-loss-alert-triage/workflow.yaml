@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code
+# step finds the data loss alert, a Tool step reads its question, a model step picks from the question's closed
+# lists with the words each pick rests on, a second Tool step reads the data loss alert with that answer measured by
+# the security monitoring system, Code steps write every row and the reply from the system's fields and sentences,
+# and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Data Loss Alert Triage
+agent: data-loss-alert-triage
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one data loss alert's question, has a model pick the accepted business reason the sender states and what the sender says the file holds, reads the alert with the picks measured against the rules SE-DL-1 to SE-DL-4, saves the triage note as a draft and returns it for the data protection analyst.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: data-loss-alert
+  schedule: null
+form:
+  - {id: alert_id, label: Data loss alert, kind: text, required: true, example: SEDA-0000}
+message: "Triage data loss alert {{alert_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The data protection analyst, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (SEDA-9401 to SEDA-9404). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the data loss triage notes saved on a data loss alert, and the alert still awaits triage, and no transfer is blocked."
+  - "Started once with SEDA-9399. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with no data loss alert id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no data loss alert and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/data-loss-alert on the company starts one run for the data loss alert that arrived (SEDA-9491 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."
