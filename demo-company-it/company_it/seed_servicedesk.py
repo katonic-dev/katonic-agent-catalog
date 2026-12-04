@@ -204,6 +204,14 @@ IT_POLICY = [
      "failed or did not start is run again that day by the infrastructure engineer. A production system with no good "
      "backup for 2 nights or more is overdue, and the infrastructure lead is told. A restore test counts for a quarter, "
      "92 days from the day it passed; a restore test that failed counts for nothing, and the restore is tested again."),
+    ("ITP-24", "Cloud rightsizing", "Each month every cloud account is scanned for resources that are larger than their "
+     "use. A resource is measured over the 14 days before the scan, and one that has run for fewer than 14 days is not "
+     "measured. A resource whose highest processor use in the 14 days was 5% or lower is idle, and is proposed to be shut "
+     "down. A resource that is not idle, whose highest processor use and highest memory use were both 40% or lower, is "
+     "proposed for the size below its own. The saving of a proposal is counted for a month of 730 hours at the price "
+     "list. The owner of a resource decides whether it is resized or shut down, and the cloud engineer makes the change; "
+     "a resource with no owner tag goes to the owner of its account. The cloud cost lead puts each month's list to the "
+     "owners."),
 ]
 
 

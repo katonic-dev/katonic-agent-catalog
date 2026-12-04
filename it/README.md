@@ -1,6 +1,6 @@
 # IT pack
 
-Twenty-one agents for a company's IT department, built on the Katonic platform. They are specified against the IT systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md). Its IT department runs a service desk, the directory and its accounts, the laptops, tablets, phones and software of some 170 people, the servers, network and backups of three sites, and four cloud accounts.
+Twenty-two agents for a company's IT department, built on the Katonic platform. They are specified against the IT systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md). Its IT department runs a service desk, the directory and its accounts, the laptops, tablets, phones and software of some 170 people, the servers, network and backups of three sites, and four cloud accounts.
 
 The company's IT systems run with their tests in [demo-company-it](../demo-company-it/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the IT department, and a 
 
 ## Four things to know before you read the table
 
-- **Twenty-one workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
+- **Twenty-two workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
 - **The system does the sums.** Days, working days, hours, counts, costs and differences come from the company's IT systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.** A text message as a stopgap for exactly 30 days keeps to the most.
 - **Every rule comes from the IT policy.** The company's IT policy is in the service desk system, and each rule an agent measures names its clause.
@@ -45,6 +45,8 @@ Every agent follows one rule: it prepares the work for the IT department, and a 
 | | **Infrastructure** | | |
 | 20 | [Infrastructure Alert Digest](agents/infrastructure-alert-digest/) | Groups a night's monitoring alerts by configuration item and time, sets aside those inside a maintenance window and suggests a ticket for each group that calls for one | Workflow, event-triggered |
 | 21 | [Backup Failure Review](agents/backup-failure-review/) | Lists each failed, missed or overdue backup of a night and each configuration item with no recent restore test, each marked in order, failed, missed, overdue, restore test due or rules silent | Workflow, event-triggered |
+| | **Cloud** | | |
+| 22 | [Cloud Rightsizing List](agents/cloud-rightsizing-list/) | Lists the resources of a cloud account to resize or shut down, with the use, the saving a month and the owner of each, each marked shut down, resize, no change or rules silent | Workflow, event-triggered |
 
 ## How an agent reaches the company's IT systems
 
