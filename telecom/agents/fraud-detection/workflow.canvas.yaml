@@ -18,7 +18,7 @@ nodes:
     - id: account_id
       type: text
       label: Account (leave empty for the whole night's list), for example ACC-0000
-      required: true
+      required: false
   position:
     x: 120
     y: 240

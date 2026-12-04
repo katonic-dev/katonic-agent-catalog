@@ -53,7 +53,7 @@ DEFAULT = {
     "system": "company",          # what the header calls the system the tools connect to
     "hand_written": set(),        # agents whose canvas is not written by this tool
     "stop_at_approve": False,     # True: the canvas ends before an Approve step
-    "first_field_only": False,    # True: the Request step asks for the form's first field only, as required
+    "first_field_only": False,    # True: the Request step asks for the form's first field only, required unless the form says not
     "field_beside_message": False,  # True: the form's field is pasted beside $trigger.message in a first Code step
     "bodies": False,              # True: a save's "body" is written out field by field from the operator's OpenAPI
     "strict": True,               # True: a fault in any agent writes nothing of the pack
@@ -326,7 +326,7 @@ def build(pack, agent, bodies):
             asked = fields[:1] if conf["first_field_only"] else fields
             node.update(kind="in", title="Request", config={"inputs": [
                 {"id": f["id"], "type": "text", "label": field_label(f),
-                 "required": True if conf["first_field_only"] else bool(f.get("required"))} for f in asked]})
+                 "required": bool(f.get("required", conf["first_field_only"]))} for f in asked]})
         elif row["kind"] == "output":
             node.update(kind="out", title="Result", config={"shape": result_of(row), "sideEffect": "none"})
         elif row["kind"] == "code":
