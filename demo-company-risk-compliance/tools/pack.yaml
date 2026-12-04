@@ -34,6 +34,7 @@ index:
     - area: Issues, incidents and notifications
       agents:
         - overdue-remediation-action-digest
+        - incident-notification-readiness-pack
     - area: Third-party risk
       agents:
         - third-party-intake-pre-screen
