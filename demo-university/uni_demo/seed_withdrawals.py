@@ -10,10 +10,11 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_common import d_ago
+
 FREE_DAYS = 14  # a withdrawal on or before the 14th day of the autumn term carries no fee
-# term, first day, last day, share of the year's fee owed by a withdrawal in it
-TERMS = [("autumn term", "2026-09-21", "2026-12-18", 0.25), ("spring term", "2027-01-11", "2027-03-26", 0.5),
-         ("summer term", "2027-04-19", "2027-06-25", 1.0)]
+# term, first day and last day (days after the university date, negative is before), share of the year's fee owed
+TERMS = [("autumn term", -70, 18, 0.25), ("spring term", 42, 116, 0.5), ("summer term", 140, 207, 1.0)]
 
 RULES = [
     ("WFR-1", "Fee liability", "A student who withdraws owes a share of the year's fee by the term the withdrawal falls "
@@ -27,22 +28,25 @@ RULES = [
      "returned to the award in full and does not count against the fee."),
 ]
 
-# id, student, fee status, mode, fee, withdrew on, payments (reference, amount), awards (name, amount, term)
+# id, student, fee status, mode, fee, withdrew (days before the university date), payments, awards (name, amount, term)
 WITHDRAWALS = [
-    ("WDL-7801", "STU-24013", "home", "full-time", 9250.0, "2026-10-04", [("BNK-91011", 4625.0)], []),
-    ("WDL-7802", "STU-24015", "home", "full-time", 9250.0, "2026-10-20", [("BNK-91021", 1000.0)], []),
-    ("WDL-7803", "STU-24026", "international", "full-time", 18500.0, "2026-11-02", [("BNK-91031", 4625.0)],
+    ("WDL-7801", "STU-24013", "home", "full-time", 9250.0, 57, [("BNK-91011", 4625.0)], []),
+    ("WDL-7802", "STU-24015", "home", "full-time", 9250.0, 41, [("BNK-91021", 1000.0)], []),
+    ("WDL-7803", "STU-24026", "international", "full-time", 18500.0, 28, [("BNK-91031", 4625.0)],
      [("International merit scholarship", 2000.0, "spring term")]),
     ("WDL-7804", "STU-24018", "home", "full-time", 9250.0, None, [("BNK-91041", 4625.0)], []),
-    ("WDL-7805", "STU-24020", "home", "full-time", 9250.0, "2026-11-16", [("BNK-91051", 2000.0)],
+    ("WDL-7805", "STU-24020", "home", "full-time", 9250.0, 14, [("BNK-91051", 2000.0)],
      [("Hardship bursary", 500.0, "autumn term")]),
 ]
 
 
 def build_withdrawals(today: date) -> dict:
     return {"fn_withdrawal_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
+            "fn_terms": [{"term": t, "first_day": d_ago(today, -f), "last_day": d_ago(today, -la), "share_owed": s}
+                         for t, f, la, s in TERMS],
             "fn_withdrawals": {i: {"id": i, "student_id": s, "year": "2026-27", "billed_fee_status": fs,
-                                   "billed_mode": m, "fee_for_the_year": fee, "withdrew_on": on,
+                                   "billed_mode": m, "fee_for_the_year": fee,
+                                   "withdrew_on": None if on is None else d_ago(today, on),
                                    "payments_posted": [{"reference": r, "amount": x} for r, x in pays],
                                    "awards_credited": [{"award": a, "amount": x, "term": t} for a, x, t in awards],
                                    "status": "withdrawn, account not yet settled"}

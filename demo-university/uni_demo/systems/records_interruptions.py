@@ -6,7 +6,7 @@ changes a fee account or reports to the immigration authority: the registry offi
 from fastapi import Path
 
 from ..common import Ctx, listing, not_found, reg
-from ..seed_common import add_working_days, days_between, long_date, usd
+from ..seed_common import add_working_days, d_ago, days_between, long_date, usd
 from ..seed_finance import SCHEDULE
 from ..seed_interruptions import EVIDENCE_AFTER_MONTHS, LATE_DAYS, MOST_MONTHS, TERM_SHARES
 from ..seed_records import programme_of, student_of
@@ -68,7 +68,9 @@ def install(app, ctx: Ctx):
     def isr4(r, stu):
         full = SCHEDULE.get((stu.get("fee_status"), "full-time"), 0.0)
         fee = full if stu.get("mode") == "full-time" else full / 2
-        term, share = next(((t, s) for t, last, s in TERM_SHARES if r["starts_on"] <= last), TERM_SHARES[-1][::2])
+        today = st.settings.university_today
+        term, share = next(((t, s) for t, last, s in TERM_SHARES if r["starts_on"] <= d_ago(today, -last)),
+                           TERM_SHARES[-1][::2])
         return m("ISR-4", "fee effect", f"The interruption starts in the {term}, so {int(share * 100)}% of the year's fee "
                                         f"is charged: {usd(fee * share)} of the {stu.get('fee_status')} {stu.get('mode')} "
                                         f"fee of {usd(fee)}. No account is changed.", r["student_id"])
