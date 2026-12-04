@@ -1,18 +1,18 @@
 # Plan and Product Q&A
 
-Answers a question from a customer or a member of staff about plans, add-ons, roaming, devices and the published terms, from the operator's own catalogue, with the id of the record or the clause after every statement. Every reply is in one of five states: answered, the records disagree, the catalogue and the terms do not say, needs a member of staff, or not a plan or product question. Every price and every cost is the catalogue's own figure.
+For care and shop staff. Answers a member of staff's question about plans, add-ons, roaming, devices and the published terms, from the operator's own catalogue, with the id of the record or the clause after every statement. Every reply is in one of five states: answered, the records disagree, the catalogue and the terms do not say, needs a member of staff, or not a plan or product question. Every price and every cost is the catalogue's own figure.
 
 | | |
 |---|---|
 | Type and form | Conversational, answering agent |
-| What starts it | A question from a customer or a member of staff |
+| What starts it | A question from a member of staff |
 | How people meet it | Chat |
 | Reads from | The operator's catalogue: eight plans, five add-ons, three roaming zones and one calling zone, four devices, and the published terms as twelve numbered clauses |
 | Changes | Nothing. It saves nothing and all four of its operations read |
 
 ## Where the catalogue comes from
 
-An operator keeps its published terms as a document, and often its plans and rates too, and this agent would answer from those documents in a knowledge source. Here the invented operator's catalogue system serves each plan, add-on, device, roaming zone and clause as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a record or a clause that speaks of the very thing asked, it gives the id, and it adds nothing where the catalogue and the terms do not say. The same texts are kept as documents in [`telecom/library/catalogue/`](../../library/catalogue/README.md).
+An operator keeps its published terms as a document, and often its plans and rates too, and this agent would answer from those documents in a knowledge source. Here the simulated operator's catalogue system serves each plan, add-on, device, roaming zone and clause as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a record or a clause that speaks of the very thing asked, it gives the id, and it adds nothing where the catalogue and the terms do not say. The same texts are kept as documents in [`telecom/library/catalogue/`](../../library/catalogue/README.md).
 
 One thing is the system's alone. The catalogue finds the zone a country is in and works out a roaming cost, with the working in a sentence. No document holds a cost, and the agent works out none.
 
@@ -65,7 +65,7 @@ Once the sixteen tests pass with the numbered records, you can run the same test
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - "What does Mobile Plus cost and how much data is in it?": answered from PLN-02. USD 31.00 a month, 20 GB of data a month, unlimited calls in Meridia, roaming in zone 1 included.
 - "A week in Sandrake on Mobile Plus: what would 3 GB cost?": answered. Sandrake is in zone 2, and the plan includes roaming in zone 1 only. By the system's working, 3 GB at USD 6.00 a GB is USD 18.00, which is under the USD 50.00 of TRM-6. ADD-01 Roam Pass zone 2 costs USD 12.00 and gives 5 GB for 7 days from the time of purchase. Both ways are given, and a member of staff adds a pass.
@@ -81,7 +81,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - "What does data cost in Brask?": the catalogue and the published terms do not say. The catalogue holds no zone for Brask and gives no rate.
 - "Why is my bill higher this month?": not a plan or product question. The care team explains a bill.
 
-Everyone and everything in the invented operator is invented, the plans, the prices and the countries among them.
+Everyone and everything in the simulated operator is invented, the plans, the prices and the countries among them.
 
 ## Where it stops for a person
 

@@ -51,7 +51,7 @@ The agent is not a workflow agent and has no workflow file. It is started by the
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `SEC-1901`: 412 failed sign-ins in 9 minutes on an aggregation router, from one address. No sign-in succeeded. One past incident like it, `PSI-31`, whose recorded outcome was password guessing from outside, with another source address. The write-up does not say what this alert is. Proposal: for the security team.
 - `SEC-1902`: connection attempts to 64 addresses from `10.20.8.15`. The address, the day of the month and the hour are those on the record of `PSI-27`, the security team's own planned scan. Marked matches a planned scan, and the security team confirms that the scan ran. `PSI-22`, a scan from outside, is listed as like a past incident with another address. This case holds only for the operator date 28 Nov 2026: with another date the alert falls on another day of the month.
@@ -60,7 +60,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `SEC-1905`: 38 failed sign-ins on an access switch, then a sign-in from the same address that succeeded (line 41). That is row 1, marked worth a look. In `PSI-31` no sign-in succeeded. Proposal: for the security team.
 - `SEC-1999`: the system holds no such alert. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

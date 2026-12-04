@@ -38,7 +38,7 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 
 - A model for the Reasoning tier.
 - The operator's assurance system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The agent needs nothing from the inventory: the read of a ticket already returns the equipment, the service and what depends on them.
-- The Network operations desk, which sends the ticket's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Network operations desk, which sends the ticket's id, if you want to meet the agent through a screen.
 
 ## Build it
 
@@ -46,7 +46,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `TT-6001`: a business customer's connection is down. Five related alarms: one on the link `RES-2114`, two at its ends within 4 minutes, two downstream. One similar past ticket, `TT-6012`, whose recorded cause was a fibre cut. Two services affected, each in a row with its proof (`SVC-3001` by the ticket itself, `SVC-3003` by `ALM-5037`), one checked with nothing found, one block of 96 home lines not checked. Proposal: for the engineer who owns the ticket.
 - `TT-6002`: the change `CHG-9020` ended 19 whole hours before the first alarm on the same router. It is first among the points worth a look, and the summary does not say it caused the fault. `CHG-9021` is approved and not carried out, and is listed apart.
@@ -56,7 +56,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `TT-6006`: a cabinet's line terminal does not respond. 212 home lines depend on it, as the system counts them, and no business customer.
 - `TT-6999`: the system holds no such ticket. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

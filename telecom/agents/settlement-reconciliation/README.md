@@ -42,14 +42,14 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `STM-5401`: Halden Telecom, October 2026, six rows. Row 2 uses the rate of the first half of the month for the whole of it (USD 320.00, 15.38 percent); row 3 is exactly on the tolerance of 1.0 percent and so within it; row 4 holds a day of the month before, which `STM-5405` already carried; row 5 is a route the operator holds no record of; row 6 repeats row 3. The rows less the operator's own: USD 1,530.00. Proposal: with differences to decide.
 - `STM-5402`: Skerry Mobile, roaming. Two rows differ by a cent or two, within tolerance, and the cover note says the amounts were converted from the partner's currency. Proposal: no difference over the tolerance.
 - `STM-5403`: Quillhaven Telecom. Row 2 differs by 6,000 minutes and USD 90.00 and the records show no cause. The partner states USD 3,490.00 and its rows add up to USD 3,440.00: both given, marked disagree.
 - `STM-5499`: the system holds no such statement. Nothing is saved.
 
-Everyone and everything in the invented operator is invented, the partner operators included.
+Everyone and everything in the simulated operator is invented, the partner operators included.
 
 ## Where it stops for a person
 

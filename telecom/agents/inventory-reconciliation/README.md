@@ -6,7 +6,7 @@ Each day, for one region, reads every difference between what the inventory says
 |---|---|
 | Type and form | Workflow, scheduled agent |
 | What starts it | A daily clock, once for each region, after the night's reports are taken from the network. Staff can also start a run from Work Room, Automations |
-| How people meet it | It is not behind a desk. The workflow sends the result to the inventory team. It also answers in a chat, which is how it is tested |
+| How people meet it | It is not behind a desk. The workflow sends the result to the inventory team. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's inventory system: the reconciliation of one region, with the report taken from the network, every row, and the orders and changes behind each row |
 | Changes | Saves draft findings. The draft corrects no record and changes nothing on the network |
 
@@ -43,7 +43,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the inventory reconciliation for the Marlow Reach region.", with the region you want.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the inventory reconciliation for the Marlow Reach region.", with the region you want.
 
 - **Marlow Reach**: the report of 28 Nov 2026 at 05:00, complete. 8 rows: 3 in the inventory and not on the network, 3 on the network and not in the inventory, 2 with a field that differs. Five groups:
   - `REC-501` and `REC-502`: two ports active on the network and free in the inventory. Behind each, an order cancelled after its provisioning step ended. Likely cause shown.
@@ -57,7 +57,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - **Eastmere**: the system holds no report for such a region. The run ends with the system's answer, which names the three regions it holds, and nothing is saved.
 - A message that names no region: the run asks for one, and reads and saves nothing.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

@@ -1,6 +1,6 @@
 # Site manuals (invented)
 
-The site manuals of Larkstone Telecom, an invented operator, as documents. Nothing here describes a real operator, a real site or real equipment, and nothing here is an instruction for real work on site.
+The site manuals of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real site or real equipment, and nothing here is an instruction for real work on site.
 
 | Document | Files |
 |---|---|
@@ -10,7 +10,7 @@ The site manuals of Larkstone Telecom, an invented operator, as documents. Nothi
 
 ## Why they are here
 
-The invented operator serves each site manual as numbered pages through its field system, so that the manuals specialist of Field Operations can be tried before any document store is connected. A real operator keeps its site manuals as documents. These files are the same texts as documents, for trying that specialist with the manuals in a knowledge source.
+The simulated operator serves each site manual as numbered pages through its field system, so that the manuals specialist of Field Operations can be tried before any document store is connected. A real operator keeps its site manuals as documents. These files are the same texts as documents, for trying that specialist with the manuals in a knowledge source.
 
 The files are written from the operator's own data by [`demo-operator/tools/make_site_manual_documents.py`](../../../demo-operator/tools/make_site_manual_documents.py), and a test keeps the Markdown in step with the data. Do not edit them by hand. Run the script again after a change to the data. The PDF files need the reportlab package. The dates of revision are those the field system gives at the operator date 28 Nov 2026.
 

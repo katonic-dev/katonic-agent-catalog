@@ -109,7 +109,7 @@ class Assignment(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The field system of the invented operator. It holds the jobs for technicians, the technicians with their skills and "
+        "The field system of the simulated operator. It holds the jobs for technicians, the technicians with their skills and "
         "expiry dates and the zone where each starts the day, the travel minutes between the zones, and the site manuals as "
         "numbered pages. It works out, for each open job of a day and each technician of the region, whether the technician has "
         "the skill in date, the travel minutes and the earliest arrival, whether the job fits the technician's day, and the hours "

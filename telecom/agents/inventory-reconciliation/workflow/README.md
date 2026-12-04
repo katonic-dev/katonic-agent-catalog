@@ -58,7 +58,7 @@ Notes on the code:
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A model step's output is written `$n_<step>` and a Code step's `"$n_<step>.result"`.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - `save_reconciliation_findings` takes its whole body and no id in its path. If the builder lists the body's fields as the tool's arguments, give it `$<step 6>.json` as the whole arguments instead, or one field per argument, written `$<step 6>.json.<field>`.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_inventory_reconciliation.py`](../../../../demo-operator/tests/test_workflow_inventory_reconciliation.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_inventory_reconciliation.py`](../../../../demo-operator/tests/test_workflow_inventory_reconciliation.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
@@ -142,7 +142,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 
 ## What the test of the steps checks
 
-[`test_workflow_inventory_reconciliation.py`](../../../../demo-operator/tests/test_workflow_inventory_reconciliation.py) checks the steps locally, with no model, against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
+[`test_workflow_inventory_reconciliation.py`](../../../../demo-operator/tests/test_workflow_inventory_reconciliation.py) checks the steps locally, with no model, against the simulated operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
 
 - With the right answer, the three regions each give a body the operator saves as a draft, read back from its list of saved findings, and a reply that passes every check of the reply in that region's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. The reconciliation of the region reads as it did before, the operator holds no correction of a port record, and no other region gets a draft. A second run saves version 2 and says so.
 - Eastmere answers 404 at step 3, and the same answer handed to step 4 stops with the three sentences, passing the checks of its test. A message with no region stops at step 2 with the two sentences, passing the checks of its test. Nothing is saved.
@@ -153,7 +153,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 - `step.py` imports the standard library only.
 - Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, for each region, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, how the save's arguments must be given, or what a model answers.
+These checks run the code alone. How a cluster's builder hands over the variables and the save's arguments, and what a model answers, show only in a run on a cluster.
 
 ## What this workflow does not do
 

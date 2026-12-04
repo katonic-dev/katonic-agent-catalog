@@ -52,7 +52,7 @@ Inventory:
 - To depend on equipment is not to be affected by a fault on it. The inventory says what rests on what. Whether a service is down is for the alarms, the outages and the tickets to show.
 - A block of home lines gives a count of lines, never a list of people.
 - The region of a link is the region of its end farther from the core.
-- Of the inventory's thirteen operations eleven read, one saves a draft (`save_reconciliation_findings`) and one is a change held for a named member of the inventory team (`correct_inventory_record`), given to no agent.
+- Of the inventory's fourteen operations twelve read, one saves a draft (`save_reconciliation_findings`) and one is a change held for a named member of the inventory team (`correct_inventory_record`), given to no agent.
 - A port is a record of its own: `PORT-2511-07` is port 7 of RES-2511. It is `free`, or `in service` with one service and a speed profile. A service that is only designed is held on its port as well. The inventory holds the ports the cases use, not every port of the equipment.
 - For each region the inventory holds one report taken from the network: every active port with its equipment, its number, its speed profile and the label the network holds on it. The report says which equipment it was received from, and so whether it is complete.
 - `get_inventory_reconciliation` gives the differences for one region as rows of three kinds: `in the inventory, not on the network`, `on the network, not in the inventory`, and `both, with a field that differs` (the port or the speed profile). A port on which the two agree is not a row. A designed service is compared like an active one.

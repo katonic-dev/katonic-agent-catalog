@@ -14,11 +14,13 @@ type: workflow
 form: event-triggered
 started_by: A porting request arriving
 
-meets_people_through: application
-application: Order desk
+# It is not behind a desk. Staff start it from Work Room, Automations, and the
+# result goes to the porting desk.
+meets_people_through: chat
+application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
 # The desk, or the workflow, sends one message with the request's id and

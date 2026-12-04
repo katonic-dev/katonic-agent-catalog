@@ -6,7 +6,7 @@
 name: Number Porting Check
 agent: number-porting-check
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run checks one porting request against the porting rules, saves the check as a draft and returns it for the porting desk at the order desk.
+summary: A run checks one porting request against the porting rules, saves the check as a draft and returns it for the porting desk.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form

@@ -50,7 +50,7 @@ Notes on the code:
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A Code step's output is written `"$n_<step>.result"`.
 - Each of the two later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - `save_capacity_recommendation` takes its whole body and no id in its path. If the builder lists the body's fields as the tool's arguments, give it `$<step 4>.json` as the whole arguments instead.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_network_optimization.py`](../../../../demo-operator/tests/test_workflow_steps_network_optimization.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_network_optimization.py`](../../../../demo-operator/tests/test_workflow_steps_network_optimization.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
@@ -98,7 +98,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 
 ## What the test of the steps checks
 
-[`test_workflow_steps_network_optimization.py`](../../../../demo-operator/tests/test_workflow_steps_network_optimization.py) checks the steps locally against the invented operator at `OPERATOR_TODAY=2026-11-28`. No model is involved.
+[`test_workflow_steps_network_optimization.py`](../../../../demo-operator/tests/test_workflow_steps_network_optimization.py) checks the steps locally against the simulated operator at `OPERATOR_TODAY=2026-11-28`. No model is involved.
 
 - The three regions each give a body the operator saves as a draft, read back from its list of saved capacity recommendations with the operator's note "Every mark is the standing the system works out.", and a reply that passes every check of the reply in that region's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. No link's readings or capacity record change, and no other region gets a draft. A second run saves version 2 and says so.
 - Harrow Sound stops at step 4 with the three sentences, and a message with no region stops at step 2 with the two sentences, each passing the checks of its test, with nothing saved.
@@ -107,7 +107,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 - `step.py` imports the standard library only.
 - Each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, for each region, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or how the save's arguments must be given.
+These checks run the code alone. How a cluster's builder hands over the variables and the save's arguments shows only in a run on a cluster.
 
 ## What this workflow does not do
 

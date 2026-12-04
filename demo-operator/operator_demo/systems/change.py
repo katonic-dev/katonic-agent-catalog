@@ -131,7 +131,7 @@ class SendNotice(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The change system of the invented operator. It holds change requests with their documents as text, the nine change rules, "
+        "The change system of the simulated operator. It holds change requests with their documents as text, the nine change rules, "
         "the maintenance window of each region, one freeze period, the notice term of each business contract and the notice "
         "templates. For a change request it works out every figure a rule turns on, so that nobody has to count: minutes outside "
         "the window, working days between the request and the work, the room for the rollback, days in a freeze, and other changes "
@@ -786,7 +786,7 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/planned-work/{change_id}/notices/send", "send_planned_work_notice", "Record that a service manager sent the notices of a change (change)",
          "Record that a named service manager checked one saved set of notices and sent it. This is a change for a named person, "
-         "held for the service manager and not for an agent. The invented operator sends nothing real: it records on the change "
+         "held for the service manager and not for an agent. The simulated operator sends nothing real: it records on the change "
          "which version was sent, by whom, when, and to which parties. Refused with 409, and nothing changed, when the change is not "
          "approved, when no saved set with that version exists, or when that version is already recorded as sent. Refused with 422 "
          "when no name is given. It moves no work and changes no status.")

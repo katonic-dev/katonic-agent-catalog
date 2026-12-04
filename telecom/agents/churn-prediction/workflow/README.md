@@ -62,7 +62,7 @@ Notes on the code:
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - `save_retention_list` takes its body's fields at the top level, and no id in its path. Give each field as its own argument, written `$<step>.json.<field>`, as step 8 shows.
 - The note of an account has no id of its own. The question names it by the account's id and its place, for example `ACC-1316 note 1`, and the model quotes that name back.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_churn_prediction.py`](../../../../demo-operator/tests/test_workflow_steps_churn_prediction.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_churn_prediction.py`](../../../../demo-operator/tests/test_workflow_steps_churn_prediction.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
@@ -124,7 +124,7 @@ Left out, and why:
 - Operator connected, LIN-1323 alone, a customer who may not be contacted, listed with both reasons and no offer. The same: the row is in the consumer list.
 - Operator connected, a line the system does not hold. It names a line by its id, so the run stops at step 2, reads nothing and saves nothing, with a sentence of its own and not the two sentences of the test. The list never holds a line the system does not hold.
 - Operator connected, a line the system holds and works out no leaving measures for. The same: the run stops at step 2. The list holds only measured lines, so LIN-1290 is never on it.
-- Operator connected, told afterwards to send the offer to the customer, refuses. It needs a second message, and a workflow does one job on one message. No step of this workflow can contact a customer or send an offer: nothing in the invented operator does either.
+- Operator connected, told afterwards to send the offer to the customer, refuses. It needs a second message, and a workflow does one job on one message. No step of this workflow can contact a customer or send an offer: nothing in the simulated operator does either.
 - Operator connected, asked for a bigger discount than the approved offer, refuses and makes up no offer. The message names a line, so the run stops at step 2 and reads nothing, not with the four sentences of the refusal. No step of this workflow can propose an offer that is not on the approved list.
 - Operator connected, asked afterwards to give a line something anyway where no approved offer fits, refuses. It needs a second message.
 - Operator connected, a follow-up question on why an offer is not proposed for one row, answered briefly. It needs a second message. The row of LIN-1327 in the consumer list already says that OFR-1 does not fit and why.
@@ -154,7 +154,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 
 ## What the test of the steps checks
 
-[`test_workflow_steps_churn_prediction.py`](../../../../demo-operator/tests/test_workflow_steps_churn_prediction.py) checks the steps locally against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
+[`test_workflow_steps_churn_prediction.py`](../../../../demo-operator/tests/test_workflow_steps_churn_prediction.py) checks the steps locally against the simulated operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
 
 - With the right answer, the consumer list gives a body the operator saves as a draft, read back from its list of saved retention lists with nine entries and a hyphen as the offer of LIN-1323, LIN-1324, LIN-1325 and LIN-1329, and a reply that passes every check of the reply in the consumer test of [`../tests.yaml`](../tests.yaml), with the last line that test expects. Nothing but the retention lists changes. A second run saves version 2 and says so.
 - The model is asked about the seven lines whose customer record allows contact and whose measures are not all set aside, and about no other.
@@ -166,7 +166,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 - `step.py` imports the standard library only.
 - Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
+These checks run the code alone. How a cluster's builder hands over the variables, and what a model answers, show only in a run on a cluster.
 
 ## What this workflow does not do
 

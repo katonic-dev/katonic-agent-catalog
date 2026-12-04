@@ -263,7 +263,7 @@ class PortingDecision(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The orders system of the invented operator. It holds the orders with their steps, the porting requests with the losing "
+        "The orders system of the simulated operator. It holds the orders with their steps, the porting requests with the losing "
         "operator's record beside each, and the porting rules PR-1 to PR-8. An order has up to five steps, always in this order, "
         "each with the hours it is allowed: credit check (4), number assignment (8), provisioning (24), activation (4), first "
         "bill set up (24). A home fibre order has no number assignment step. The system keeps the clock: the hours of an open "

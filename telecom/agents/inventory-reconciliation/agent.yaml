@@ -14,16 +14,16 @@ type: workflow
 form: scheduled
 started_by: A daily clock, once for each region, after the night's reports are taken from the network. The workflow sends the result to the inventory team. Staff can also start a run by hand
 
-# It is not behind a desk. The workflow's result goes to the inventory team,
-# and a person can also ask it in a chat, which is how it is tested.
+# It is not behind a desk. The workflow's result goes to the inventory team.
+# Staff can also start a run from Work Room, Automations.
 meets_people_through: chat
 application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The workflow, or a person in a chat, sends one message with the region's
+# The workflow sends one message with the region's
 # name. One read gives the whole reconciliation of the region: the report
 # taken from the network and whether it is complete, the count of each kind of
 # row, every row with what the inventory holds and what the network reports,

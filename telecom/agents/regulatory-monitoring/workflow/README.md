@@ -60,7 +60,7 @@ Notes on the code:
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - Step 3 takes two arguments, `since` and `publication_id`, from step 2's object. No Tool step of this catalogue has yet been given a Code step's object as its whole arguments on a cluster. If the builder will not take it, type `{"since": "...", "publication_id": "..."}` with each field read from step 2, and record which worked.
 - `save_regulatory_impact_note` takes its whole body and no id in its path. If the builder lists the body's fields as the tool's arguments, give it `$<step 7>.json` as the whole arguments instead, and record which worked.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_regulatory_monitoring.py`](../../../../demo-operator/tests/test_workflow_steps_regulatory_monitoring.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_regulatory_monitoring.py`](../../../../demo-operator/tests/test_workflow_steps_regulatory_monitoring.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 

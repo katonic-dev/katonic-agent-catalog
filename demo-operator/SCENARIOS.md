@@ -2,7 +2,7 @@
 
 Larkstone Telecom is invented, and so is every person, business, site, piece of equipment, ticket and record below.
 
-This page lists every case the invented operator holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+This page lists every case the simulated operator holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 
 The right answers are written for the operator date **2026-11-28** (`OPERATOR_TODAY=2026-11-28`). The operator has a pinned date and no clock. A time in the data is a day counted from the operator date and a time of day. Every count of minutes, hours, days and working days on this page is a figure the service returns. No agent works one out.
 
@@ -996,7 +996,7 @@ The customer system holds the six leaving measures CH-1 to CH-6, and for nine li
 
 The people are in the customer system: customers CUS-1111 to CUS-1119, accounts ACC-1311 to ACC-1319, lines LIN-1321 to LIN-1329, phone numbers +999 555 2321 to +999 555 2329, one account and one line each, in order. Their contacts are CON-1361 to CON-1375, in the one contact history that every area gives to. Twelve of them are in the last 90 days (30 Aug 2026 to 28 Nov 2026). CON-1373, CON-1374 and CON-1375 are older and are not in the list.
 
-Five operations: `get_leaving_measures`, `list_subscribers_with_leaving_signs`, `get_subscriber_leaving_measures`, `save_retention_list` (a draft) and `list_retention_lists`. No change exists in this part: the retention team contacts customers with its own tools, and nothing in the invented operator sends an offer.
+Five operations: `get_leaving_measures`, `list_subscribers_with_leaving_signs`, `get_subscriber_leaving_measures`, `save_retention_list` (a draft) and `list_retention_lists`. No change exists in this part: the retention team contacts customers with its own tools, and nothing in the simulated operator sends an offer.
 
 #### The leaving measures
 
@@ -1553,7 +1553,7 @@ Two more complaints are held for a case of the churn list: CMP-1508 (received 28
 - `search_complaints` matches any word over the id, the customer's id and name, the account, the line, the channel and the words of `about`, not over the customer's text. It gives each complaint as held with the customer's name and the three dates in short. The read of one complaint gives the whole record.
 - A saved draft is not part of any read. `drafts_on_file` counts them and `list_complaint_responses` reads them. A second save is version 2 and version 1 is kept. A save changes no status and sends nothing.
 - A save takes the marks and proposals as they stand in a reply: "Not yet due", "code_silent" and "Proposal: for the senior complaints officer." are read as the fixed choices, and "CC-2: Customer service" as customer service. The rows may be sent as `rows` or as `timeline`, and the categories as `category` and `second_category` or as a list `categories`.
-- `send_complaint_response` sets the day of the final response to the operator date and the status to `final response given`. For CMP-1503, sent on 28 Nov 2026, the final response is then `given in time` on day 30, and the first day for the ombudsman is 28 Nov 2026. No letter leaves the invented operator.
+- `send_complaint_response` sets the day of the final response to the operator date and the status to `final response given`. For CMP-1503, sent on 28 Nov 2026, the final response is then `given in time` on day 30, and the first day for the ombudsman is 28 Nov 2026. No letter leaves the simulated operator.
 - `record_complaint_remedy` keeps what the complaints officer decided on the complaint, with the amount written as USD 12.00. It pays nothing and changes no bill.
 - An arrival (`POST /admin/simulate/complaint`) logs a new complaint, CMP-1521 and on, received on the operator date and not acknowledged, from three templates in turn: Anselm Corby by email, Beatrix Ormsby by phone, Octavia Renshaw by web form.
 

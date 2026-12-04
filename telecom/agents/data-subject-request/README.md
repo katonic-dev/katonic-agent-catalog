@@ -42,7 +42,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `DSR-5601`: a clean request to see data. Due 20 Dec 2026, 22 days after the operator date. Six rows in scope, and complaints hold none. Proposal: to approve the release.
 - `DSR-5602`: an erasure of a closed account. The account, its contacts and 3 orders in scope; 31 bills (until 30 Jun 2032) and 2,040 call records (until 30 Jun 2027) kept by law. Proposal: to approve the erasure, with records kept by law.
@@ -53,7 +53,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `DSR-5607`: logged as a request to see data, while its own words ask that everything be deleted. Both are given, nothing is marked. Proposal: with a point that needs settling first.
 - `DSR-5699`: the system holds no such request. Nothing is saved.
 
-Everyone and everything in the invented operator is invented, and so is its data protection office.
+Everyone and everything in the simulated operator is invented, and so is its data protection office.
 
 ## Also tried with documents
 

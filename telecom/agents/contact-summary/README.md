@@ -4,7 +4,7 @@ Reads the transcript of a call or a chat when it ends and prepares the draft cas
 
 | | |
 |---|---|
-| Type and form | Workflow, API agent |
+| Type and form | Workflow, event-triggered agent |
 | What starts it | A call from the contact centre's system when a call or a chat ends |
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's customer system: the transcript with every turn, the customer, the account with its lines, and the case |
@@ -44,7 +44,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `TRN-1401`: a home move. Agreed: the line moves on 12 Dec 2026 (turn 9). Still to do: the care agent raises the move request (turn 11), and the customer sends proof of the new address by 3 Dec 2026 (turn 12). Proposal: for the care agent to read and confirm.
 - `TRN-1402`: at turn 14 the care agent says he will waive the early termination fee of USD 50.00. Recorded as said and marked worth a look. Proposal: with a point to settle before it is saved.
@@ -55,7 +55,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `TRN-1407`: a question about a shop's opening. Three rows: the reason, nothing agreed, nothing to do.
 - `TRN-1499`: the system holds no such transcript. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

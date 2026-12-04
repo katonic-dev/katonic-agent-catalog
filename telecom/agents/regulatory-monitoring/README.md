@@ -6,7 +6,7 @@ Each week reads what the operator's two regulators have published since the last
 |---|---|
 | Type and form | Workflow, scheduled agent |
 | What starts it | A weekly clock, with the date of the last run. Staff can also start it from Work Room, Automations |
-| How people meet it | The run's result, for the compliance officer. The publications reach the regulatory change desk the catalog already has: see "The regulatory change desk" below |
+| How people meet it | The run's result, for the compliance officer. It has no desk: staff can also start it from Work Room, Automations. Its publications can be passed to the catalog's regulatory change desk: see "The regulatory change desk" below |
 | Reads from | The operator's compliance system: the publications of the Meridia Communications Authority and the Meridia Data Protection Office (both invented) of the last 30 days, and the obligations register |
 | Changes | Saves a draft impact note. It notes no publication and changes no obligation |
 
@@ -43,7 +43,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `Prepare the regulatory impact note for the publications since 21 Nov 2026.`: five rows. PUB-5701 bears on OBL-01 (the final response to a complaint within 20 days in place of 30, from 1 Feb 2027, 65 days after the operator date). PUB-5702 is a consultation only (it would bear on OBL-03; comments until 15 Jan 2027). PUB-5703 asks for a coverage map, which no obligation covers. PUB-5704 was noted earlier, on 21 Nov 2026 against OBL-06. What PUB-5706 changes cannot be told: it points to an annex it did not come with. Proposal: for the compliance officer.
 - The same run after `POST /compliance/feeds/default/mdpo/unreadable?on=true` on the operator: the MCA's three publications as above, and one row for the MDPO, feed not read. Proposal: for the compliance officer, with a feed that could not be read. `POST /admin/reset/compliance` puts it back.
@@ -58,12 +58,12 @@ The operator serves the same publications as two RSS feeds a tester controls, `/
 
 ## The regulatory change desk
 
-The design says Regulatory Monitoring is met through the regulatory change desk the catalog already has: the case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), run with no settings folder of its own, as the banking pack runs it. No new desk is built for this agent. How the two meet, and what is not done:
+The catalog already has a regulatory change desk: the case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), run with no settings folder of its own, as the banking pack runs it. This agent does not need it. The two can be joined, and this is how they fit:
 
 - **What the desk is.** That desk takes one publication at a time as a case (dropped in by an officer, sent to `POST /api/intake` with the intake token, or found by a sweep), and asks its own agent for a gap analysis of that one publication against a policy library: seven columns and the marks covered, partly covered, not covered and not found. Its decisions and register are the compliance officer's.
-- **What reaches it from this agent.** The publications. Each row of a note that the compliance officer should sign off (every mark but noted earlier and feed not read) is a publication the desk can take in by intake, with the fields it asks for: the title, the regulator, the date published, and the text, all of which the compliance system's read gives. A small adapter that posts them after a run is needed between the two. It is not written.
-- **What does not reach it.** This agent's note. The desk reads its own agent's reply, in its own seven columns, and the design says the desk's columns hold where the two differ. So the desk does not read this workflow's reply, and the note stays the run's result for the compliance officer.
-- **Not done.** No desk settings folder points the engine at the operator's regulators (the design names one, `telecom/desks/regulatory-change/`, which this group leaves for the pack's lead), no adapter posts the publications, and nothing has been run against the desk. The desk's own agent reads a policy library; for this operator that is the obligations register, which it would need as documents.
+- **What can reach it from this agent.** The publications. Each row of a note that the compliance officer should sign off (every mark but noted earlier and feed not read) is a publication the desk can take in by intake, with the fields it asks for: the title, the regulator, the date published, and the text, all of which the compliance system's read gives. A small adapter that posts them after a run joins the two. The pack holds none.
+- **What does not reach it.** This agent's note. The desk reads its own agent's reply, in its own seven columns, so the desk does not read this workflow's reply, and the note stays the run's result for the compliance officer.
+- **What the desk needs for this operator.** A settings folder that points the engine at the operator's regulators, and the obligations register as documents, because the desk's own agent reads a policy library.
 
 ## Where it stops for a person
 

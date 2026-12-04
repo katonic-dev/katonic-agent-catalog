@@ -20,7 +20,7 @@ meets_people_through: chat
 application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
 # One read lists every line of the segment on which a measure is met, each as
@@ -29,7 +29,7 @@ platform:
 # name, value, threshold and sentence, and the facts an offer turns on. So the
 # read of the written measures is not held: the list already gives each
 # measure's name. The read of one line is for a single subscriber asked for by
-# id in a chat. The catalogue's one read gives the approved offers with their
+# id. The catalogue's one read gives the approved offers with their
 # conditions as sentences and as facts, and the one rule of the list.
 needs:
   - id: customer-system

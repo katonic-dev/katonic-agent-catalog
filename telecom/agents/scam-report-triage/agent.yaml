@@ -19,7 +19,7 @@ meets_people_through: application
 application: Fraud desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
 # The workflow sends one message that names a period by its last day, or names

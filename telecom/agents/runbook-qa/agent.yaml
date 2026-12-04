@@ -22,7 +22,7 @@ platform:
   tier: balanced
 
 # An operator keeps its runbooks and manuals as documents in a knowledge
-# source. Here the invented operator's performance system serves each runbook
+# source. Here the simulated operator's performance system serves each runbook
 # and manual as numbered sections, so that the agent can be tried before any
 # document store is connected. The same texts are kept as documents in
 # telecom/library/runbooks/. The README says how to try the agent with them.

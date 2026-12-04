@@ -39,7 +39,7 @@ Writes the first draft of a post-incident review from the operator's records, in
 
 - A model for the Reasoning tier.
 - The operator's assurance system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. All four are needed: the read of an incident does not give the waits between the steps or the review format.
-- The Network operations desk, which sends the incident's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Network operations desk, which sends the incident's id, if you want to meet the agent through a screen.
 
 ## Build it
 
@@ -47,7 +47,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `INC-8001`: a link was down for 204 minutes. Every step has a time and a source. The bridge notes record the cause as confirmed on site, a cut fibre (`INC-8001 note 5`). No gap. Proposal: for the incident manager to check.
 - `INC-8002`: a switch came back after a restart and nobody recorded why it stopped. The cause section opens with "The records name no cause." The records rule out the power of the cabinet. The first action cannot be told. Proposal: for the incident manager, with a cause the records do not show.
@@ -55,7 +55,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `INC-8004`: the incident record gives the restore at 02:14 and the outage record at 02:31. Both are shown, marked disagree, and neither is chosen. Why the standby link was down is recorded nowhere, and is listed as not covered.
 - `INC-8999`: the system holds no such incident. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

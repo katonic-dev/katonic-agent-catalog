@@ -17,7 +17,7 @@ meets_people_through: application
 application: Network operations desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
 # The desk, or the workflow, sends one message with the

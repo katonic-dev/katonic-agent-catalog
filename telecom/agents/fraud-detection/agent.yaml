@@ -13,13 +13,13 @@ type: workflow
 form: scheduled
 started_by: A clock, each night, for the whole night's list. The workflow sends the result to the fraud desk. Staff can also start a run by hand, for the whole list or for one account of it
 
-# It is not behind a desk. The workflow's result goes to the fraud desk, and a
-# person can also send it the same message in a chat, which is how it is tested.
+# It is not behind a desk. The workflow's result goes to the fraud desk. Staff
+# can also start a run from Work Room, Automations.
 meets_people_through: chat
 application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
 # The workflow sends one message that names one account by its id, or names

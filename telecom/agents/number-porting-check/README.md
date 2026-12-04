@@ -6,7 +6,7 @@ Sets a request to bring a number, or a range of numbers, from another operator a
 |---|---|
 | Type and form | Workflow, event-triggered agent |
 | What starts it | A porting request arriving |
-| How people meet it | An application: the Order desk. Staff can also start it from Work Room, Automations |
+| How people meet it | Its result goes to the porting desk. It has no desk: staff start it from Work Room, Automations |
 | Reads from | The operator's orders system: the porting request with the losing operator's record, the account with its notes and the system's comparison and counts, and the porting rules |
 | Changes | Saves a draft check. The draft leaves the status of the request as it was |
 
@@ -39,7 +39,6 @@ Sets a request to bring a number, or a range of numbers, from another operator a
 
 - A model for the Reasoning tier.
 - The operator's orders system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The operation that records the porting desk's decision is not given to the agent.
-- The Order desk, which sends the request's id, if you want to meet the agent through a screen. The agent also answers in a chat.
 
 ## Build it
 
@@ -47,7 +46,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Check porting request PRT-4501 against the porting rules.", with the request you want. Every request is open and waits for the porting desk.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Check porting request PRT-4501 against the porting rules.", with the request you want. Every request is open and waits for the porting desk.
 
 - `PRT-4501`: everything the rules ask for is shown. The name differs from the losing operator's record only in capital letters and spacing, which the system gives as the same. Eight rows: seven met, and PR-8 does not apply. Proposal: for the porting desk, complete.
 - `PRT-4502`: no authorisation on the request. PR-4 is missing. This request holds the number of the order ORD-4402. Proposal: for the porting desk, with points to settle.
@@ -59,7 +58,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `PRT-4508`: the losing operator holds the number with no registered name. PR-1 is marked rules silent. Proposal: for the porting desk, the rules do not cover it.
 - `PRT-4599`: the system holds no such request. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

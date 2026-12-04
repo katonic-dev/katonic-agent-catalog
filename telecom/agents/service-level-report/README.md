@@ -42,7 +42,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`, for October 2026:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`, for October 2026:
 
 - `CTR-4801`: OUT-7802 excluded under SL-6 on the field technician's note; SL-1 99.720 percent, then 99.933 percent, met; SL-3 missed (41 minutes). Proposal: a target was missed.
 - `CTR-4802`: notice of OUT-7803 came 8 days before, so it counts; OUT-7804 excluded under SL-5; SL-1 99.731 percent, missed.
@@ -51,7 +51,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `CTR-4805`: the service desk and the field technician give different causes. Disagree; SL-1 99.843 percent, missed.
 - `CTR-4801` for November 2026: the month is not over, and nothing is measured.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

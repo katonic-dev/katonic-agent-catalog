@@ -34,7 +34,7 @@ TELECOM_HEADER = """# The canvas of this workflow in the form the workflow build
 # demo-operator/tools/make_workflow_canvases.py from this folder's workflow/ files: change those and run the tool again.
 #
 # To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
-# press Apply. Then open each Tool step and pick its tool on your own connection to the invented operator: the step's
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated operator: the step's
 # title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
 """
 
@@ -53,7 +53,7 @@ DEFAULT = {
     "system": "company",          # what the header calls the system the tools connect to
     "hand_written": set(),        # agents whose canvas is not written by this tool
     "stop_at_approve": False,     # True: the canvas ends before an Approve step
-    "first_field_only": False,    # True: the Request step asks for the form's first field only, as required
+    "first_field_only": False,    # True: the Request step asks for the form's first field only, required unless the form says not
     "field_beside_message": False,  # True: the form's field is pasted beside $trigger.message in a first Code step
     "bodies": False,              # True: a save's "body" is written out field by field from the operator's OpenAPI
     "strict": True,               # True: a fault in any agent writes nothing of the pack
@@ -202,8 +202,12 @@ def form_fields(flow):
 
 
 def code_source(pack, text, fields):
-    """The text of a Code step as the canvas holds it: the code file, and for telecom the form's field beside the message."""
-    if settings(pack)["field_beside_message"] and "r'''$trigger.message'''" in text:
+    """The text of a Code step as the canvas holds it: the code file, and for telecom the form's field beside the message.
+
+    A field the form marks not required is not put beside the message: a run that leaves it empty has no such field,
+    and a step that names it cannot start. A filled field is in the message itself, which the step reads."""
+    if (settings(pack)["field_beside_message"] and fields[0].get("required", True)
+            and "r'''$trigger.message'''" in text):
         return text.replace("r'''$trigger.message'''", "r'''$trigger.message $trigger.%s'''" % fields[0]["id"])
     return text
 
@@ -326,7 +330,7 @@ def build(pack, agent, bodies):
             asked = fields[:1] if conf["first_field_only"] else fields
             node.update(kind="in", title="Request", config={"inputs": [
                 {"id": f["id"], "type": "text", "label": field_label(f),
-                 "required": True if conf["first_field_only"] else bool(f.get("required"))} for f in asked]})
+                 "required": bool(f.get("required", conf["first_field_only"]))} for f in asked]})
         elif row["kind"] == "output":
             node.update(kind="out", title="Result", config={"shape": result_of(row), "sideEffect": "none"})
         elif row["kind"] == "code":

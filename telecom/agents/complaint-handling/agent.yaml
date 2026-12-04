@@ -18,7 +18,7 @@ meets_people_through: application
 application: Customer care desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
 # The desk, or the workflow, sends one message with the complaint's id and

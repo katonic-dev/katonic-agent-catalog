@@ -10,14 +10,14 @@ summary: >
   as said without judging it, and puts no note on a case.
 
 type: workflow
-form: api
+form: event-triggered
 started_by: A call from the contact centre's system when a call or a chat ends
 
 meets_people_through: application
 application: Customer care desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
 # The desk, or the workflow, sends one message with the

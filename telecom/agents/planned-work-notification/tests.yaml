@@ -10,14 +10,14 @@
 # The tester reads what was saved with the operation that lists the sets of notices saved on a change
 # (list_planned_work_notices). The same read shows the record of every set a service manager has sent:
 # after every test it must be empty, because the agent holds no operation that sends.
-# These tests try the chat agent. The hold before the send is in the workflow that wraps the agent
-# (workflow.yaml) and is checked there, by a person, when the workflow is started from Automations.
+# These tests try the draft. The hold before the send is the workflow's approval step (workflow.yaml)
+# and is checked there, by a person, when the workflow is started from Automations.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
 
 states:
   nothing_connected: The agent as built, with no change system tools attached.
   operator_connected: >
-    The change system of the invented operator connected and its three tools
+    The change system of the simulated operator connected and its three tools
     attached. The operator started with OPERATOR_TODAY=2026-11-28.
 
 tests:

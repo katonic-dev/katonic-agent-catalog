@@ -60,7 +60,7 @@ Notes on the code:
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A model step's output is written `$n_<step>`, and a Code step's printed text `"$n_<step>.result"` inside quotes.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - The draft's version for step 12 is read from the output of step 8 (`draft.version`), and the approver's name from the Approve step. How a Tool step after an Approve step reads them was settled for Planned Work Notification only on paper: record what worked.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_regulatory_return_preparation.py`](../../../../demo-operator/tests/test_workflow_steps_regulatory_return_preparation.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_regulatory_return_preparation.py`](../../../../demo-operator/tests/test_workflow_steps_regulatory_return_preparation.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
