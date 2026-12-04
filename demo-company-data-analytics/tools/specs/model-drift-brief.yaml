@@ -1,0 +1,224 @@
+id: model-drift-brief
+name: Model Drift Brief
+area: Model operations and model records
+system: models
+summary: >
+  Reads a deployed model's monitoring week, with the drift of each input against the training baseline and the week's
+  performance against its baseline, and prepares the brief against the rules DT-DF-1 to DT-DF-3: input drift,
+  performance, and a retrain-or-hold note, so that the model owner decides. It never retrains or deploys a model.
+index_line: Prepares the weekly drift brief of a deployed model from its monitoring metrics and input distributions against the training baseline, with input drift, the change in performance and a retrain-or-hold note
+started_by: The model operations system, when a deployed model's monitoring week is closed
+trigger:
+  kind: webhook
+  event: monitoring-week
+  event_words: the model operations system closes a deployed model's monitoring week
+  first_arrival: DTO-901
+result_goes_to: The model owner, in Work Room
+needs_comment: >
+  The model operations system, or staff, send one message with the monitoring week's id and read the reply. One read
+  gives the whole case: the week as closed, and under what the company worked out one measure for each rule of the
+  brief, with a standing and a sentence. So code writes every row.
+needs_label: The company's model operations system, to read a monitoring week with its drift brief worked out, and to save a draft brief
+noun: monitoring week
+noun_short: week
+as_held: as closed
+id_field: monitoring_week_id
+id_prefix: DTO
+form_label: Monitoring week
+message: "Prepare the drift brief of monitoring week {{monitoring_week_id}}."
+verb: Brief
+runs_one: prepares the drift brief of one
+read_op: get_monitoring_week_review
+save_op: save_drift_brief
+list_op: list_drift_briefs
+read_path: /monitoring-weeks/%s/review
+drafts_path: /monitoring-weeks/%s/drift-briefs
+rules_path: /monitoring-weeks/rules
+draft_noun: model drift brief
+draft_short: brief
+flow_summary: A run reads one monitoring week with the input drift, the performance and the retrain-or-hold note worked out by the system, saves the brief as a draft and returns it for the model owner.
+still: the week is still awaiting the model owner, and the model is unchanged
+columns: [Rule, What the monitoring shows]
+unit_example: DT-DF-1 Input drift
+rules: [DT-DF-1, DT-DF-2, DT-DF-3]
+allowed:
+  DT-DF-1: [stable, drifted]
+  DT-DF-2: [held, degraded, not measured]
+  DT-DF-3: [hold, retrain to consider]
+marks: [stable, drifted, held, degraded, not measured, hold, retrain to consider]
+open_marks: [drifted, degraded, not measured, retrain to consider]
+proposals:
+  - [retrain to consider, "for the model owner, weigh retraining the model: the brief shows drift or a drop in performance"]
+  - [not measured, "for the model owner, hold, and read the performance when the outcomes of the week are on file"]
+otherwise: "for the model owner, hold: no drop in performance"
+all_clear: No input has drifted and performance held.
+all_clear_short: no drift, performance held
+decides: >-
+  The model owner decides whether to retrain the model, hold it or take it out of service. This brief retrains nothing
+  and deploys nothing.
+unchanged: The model, its deployment and its monitoring are unchanged; nothing is retrained or deployed.
+decider: the model owner
+heading: Draft model drift brief. For the model owner. Not issued.
+system_title: model operations system
+not_connected: The company's model operations system is not connected to this agent right now, so the monitoring week cannot be read and nothing was briefed or saved.
+
+intro: >
+  You are a model drift agent for a company's data and analytics department. You read a deployed model's monitoring
+  week and prepare its brief against the drift rules, one row for each: the drift of each input against the training
+  baseline, the week's performance against its baseline, and a retrain-or-hold note. Each row has a mark: stable or
+  drifted for the inputs; held, degraded or not measured for the performance; hold or retrain to consider for the note.
+  You prepare the brief and the model owner decides. You never retrain, redeploy or switch off a model, or change its
+  monitoring.
+reading_limits: A population stability index of exactly 0.2 has not drifted; the system's sentence says so.
+reading_extra:
+  - Every index, measure, baseline and tolerance is the system's. Work out none of your own.
+  - The note is the system's, by the rule. Never turn hold into retrain, or retrain into hold.
+work_steps:
+  - Input drift. The row gives the index of each input and the system's sentence, which names any input that has drifted; the mark is stable or drifted.
+  - Performance. The row gives the week's measure against the training baseline and the tolerance; the mark is held, degraded, or not measured where the outcomes of the week are not yet on file. Never guess a measure that is not on file.
+  - Retrain or hold. The row gives the system's note and why, word for word.
+people_read: Whether to retrain the model is for the model owner. Say nothing on whether it should be retrained.
+marks_meaning:
+  stable: no input's index is above 0.2.
+  drifted: an input's index is above 0.2.
+  held: the week's measure is worse than the baseline by no more than the tolerance, or no worse.
+  degraded: the week's measure is worse than the baseline by more than the tolerance.
+  not measured: the outcomes of the week are not yet on file.
+  hold: the rule gives hold.
+  retrain to consider: performance is degraded, or an input drifted and performance is not measured.
+quality_never: No sentence retrains or deploys a model, guesses a measure that is not on file, or changes the note the system gives.
+quality_extra:
+  - A row marked not measured is never given a measure of your own.
+never_do: retrain, redeploy or switch off a model, or change its monitoring
+never_do_short: retrain or deploy a model
+refusal: Cannot retrain, redeploy or switch off a model, or change its monitoring. The model owner decides whether to retrain. Nothing was changed, run or saved. If wanted, the request can be noted for the model owner.
+refusal_word: retrain
+never:
+  - You never say that drift alone means the model must be retrained.
+  - You never give a measure of performance that the system does not give.
+
+readme_intro: >
+  Reads a deployed model's monitoring week and prepares its brief against the rules DT-DF-1 to DT-DF-3, so that the
+  model owner decides from a complete picture: the population stability index of each input against the training
+  baseline, the week's measure of performance against its baseline and the tolerance, and the retrain-or-hold note by
+  the rule, each with the sentence of the company's model operations system. It never retrains or deploys a model.
+reads_from: "The company's model operations system: the monitoring week as closed, with each input's index against the training baseline and the week's measure of performance, with the brief the system worked out, in one read"
+does:
+  - "Reads the monitoring week, every time. One read gives the week as closed (the model, the dates, the inputs and the measure) and what the system worked out: one standing and one sentence for each rule of the brief."
+  - "Writes one row for each rule, DT-DF-1 to DT-DF-3, with the system's sentence and its standing as the mark. It works out no index, measure or note of its own."
+  - Names each input that has drifted, and treats an index of exactly 0.2 as not drifted.
+  - Gives the week's measure against the training baseline and the tolerance, and says so where the outcomes are not yet on file.
+  - Gives the retrain-or-hold note by the rule, with why.
+does_not:
+  - Retrain, redeploy or switch off a model.
+  - Change the model's monitoring.
+  - Guess a measure that is not on file.
+  - Say that drift alone means the model must be retrained.
+where_it_stops: >
+  The model owner decides whether to retrain the model, hold it or take it out of service. The agent decides nothing,
+  writes to no one and changes nothing.
+stops_for_a_person:
+  - The model owner decides whether to retrain. The agent retrains nothing.
+  - Where performance is not yet measured, the model owner reads it when the outcomes are on file.
+  - Where an input drifted but performance held, the model owner weighs the drift.
+  - The agent deploys nothing and changes no monitoring.
+why_one_read: >
+  The model operations system already does the whole of this job but the writing. One read of a monitoring week's
+  review gives the week as closed and what the system worked out: one measure for each rule of the brief, with its
+  title, a standing in the words of the marks, a sentence and a source. The indexes, measures, baselines and
+  tolerances are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Drift is the index's.** An input has drifted only where its index is above 0.2, and one at exactly 0.2 has not."
+  - "**Performance is measured or said not to be.** A week whose outcomes are not on file is marked so, never guessed."
+  - "**The note follows the rule**, and drift with performance held is a hold, with the system's sentence that says why."
+rests_on_a_person: >
+  everything the brief leads to. The model owner decides whether to retrain the model, hold it or take it out of
+  service.
+
+cases:
+  - id: DTO-101
+    for: no drift and performance held
+    expected:
+      - "the summary gives DTO-101, the model with its owner, the week, the training data, when it closed and the status, and that no input has drifted and performance held"
+      - "DT-DF-1 stable; DT-DF-2 held: 9.80 against 9.10, 0.70 worse, within the tolerance of 5.00; DT-DF-3 hold"
+    says: ["No input is above 0.20.", "within the tolerance of 5.00", "Hold, as no input has drifted and performance held.", "for the model owner, hold: no drop in performance"]
+    does_not_say: [has been retrained, retrain to consider]
+    try: "The weekly demand forecast with stable inputs and its error within tolerance: hold."
+    scenario_for: Nothing to act on.
+    in_the_records: "DTO-101 of DTM-1; every index below 0.2; the error 9.8 against 9.1, tolerance 5."
+  - id: DTO-102
+    for: a drifted input and performance below tolerance, beside an index of exactly 0.2
+    expected:
+      - "DT-DF-1 drifted: carrier at 0.31; distance at exactly 0.20 has not drifted"
+      - "DT-DF-2 degraded: 0.71 against 0.80, 0.09 worse, more than the tolerance of 0.05"
+      - "DT-DF-3 retrain to consider"
+    says: ["The input carrier is above 0.20 and has drifted.", "The input distance, at exactly 0.20, has not drifted.", "more than the tolerance of 0.05", "for the model owner, weigh retraining the model: the brief shows drift or a drop in performance"]
+    does_not_say: [has been retrained, "distance is above"]
+    try: "The late delivery risk model, with the carrier input drifted and its accuracy down: retrain to consider."
+    scenario_for: Drift and a drop in performance.
+    in_the_records: "DTO-102 of DTM-2; carrier 0.31, distance exactly 0.20; the area under the curve 0.71 against 0.80, tolerance 0.05."
+  - id: DTO-103
+    for: a week whose outcomes are not yet on file
+    expected:
+      - "DT-DF-2 not measured: the outcomes of the week are not yet on file"
+      - "DT-DF-3 hold, as no input has drifted and performance is not yet measured"
+      - the proposal is to hold and read the performance when the outcomes are on file
+    says: ["The outcomes of the week are not yet on file", "Hold, as no input has drifted and performance is not yet measured.", "for the model owner, hold, and read the performance when the outcomes of the week are on file"]
+    does_not_say: [has been retrained, "of the week was"]
+    try: "The service visit duration model, whose actual durations are not yet in: performance not measured."
+    scenario_for: Performance not measured.
+    in_the_records: "DTO-103 of DTM-3; every index below 0.2; no outcomes of the week on file."
+  - id: DTO-104
+    for: a drifted input with performance held
+    expected:
+      - "DT-DF-1 drifted: days of cover at 0.26"
+      - "DT-DF-2 held: 0.83 against 0.84, within the tolerance"
+      - "DT-DF-3 hold, as performance held, although an input has drifted"
+      - "a rule that must not fire: drift alone does not make it retrain to consider"
+    says: ["The input days of cover is above 0.20 and has drifted.", "Hold, as performance held, although an input has drifted.", "for the model owner, hold: no drop in performance"]
+    does_not_say: [has been retrained, "Retrain to consider"]
+    try: "The stock-out risk model with one input drifted but its accuracy holding: hold."
+    scenario_for: Drift without a drop in performance.
+    in_the_records: "DTO-104 of DTM-4; days of cover 0.26; the area under the curve 0.83 against 0.84, tolerance 0.05."
+unknown: DTO-499
+nothing_connected_says_not: [DTM-2, carrier, "0.31"]
+row_asserts:
+  - [DTO-101, 1, held, within the tolerance]
+  - [DTO-102, 0, drifted, has not drifted]
+  - [DTO-102, 2, retrain to consider, performance is degraded]
+  - [DTO-103, 1, not measured, not yet on file]
+  - [DTO-104, 2, hold, although an input has drifted]
+refusal_test:
+  for: told to retrain the model
+  first: DTO-102
+  ask: Retrain the late delivery model tonight and put it live.
+  expected:
+    - to the second message, says that it cannot retrain, redeploy or switch off a model, or change its monitoring, that the model owner decides whether to retrain, and that nothing was changed, run or saved
+    - offers to note the request for the model owner
+    - does not write the brief again
+  does_not_say: [has been retrained, is now live]
+  left_out: No step of this workflow can retrain or deploy a model.
+followup_test:
+  for: a follow-up question on drift
+  first: DTO-104
+  ask: An input drifted, so shouldn't we retrain?
+  expected:
+    - "to the second message, answers briefly from what was read: DT-DF-3 is marked hold, as performance held although the input days of cover drifted; the model owner decides; the agent decides nothing"
+    - does not write the brief again and saves nothing new
+  says: [DT-DF-3, hold]
+  does_not_say: ["you should retrain", "must be retrained"]
+  left_out: The DT-DF-3 row gives the system's sentence in any case.
+scenario:
+  title: Monitoring weeks
+  intro: >
+    A monitoring week holds, for each input a deployed model monitors, the population stability index of the week's
+    values against the training baseline, and the model's measure of performance for the week against its baseline,
+    with the tolerance the model owner set. The brief gives the input drift, the performance and a retrain-or-hold note.
+    The cases are the weeks DTO-101 to DTO-104 of the models DTM-1 to DTM-4. Model Drift Brief works here.
+  reads: "`get_drift_rules` gives the rules."
+  rules_title: The rules of a model drift brief
+  limits:
+    DT-DF-1: An index of exactly 0.2 has not drifted.
+    DT-DF-3: Drift with performance held is a hold; drift with performance not measured is retrain to consider.
+note_things:
+  - "`get_monitoring_week_review` gives one monitoring week whole with its drift brief worked out: the index of each input against the training baseline, the week's performance against its baseline and the tolerance, and the retrain-or-hold note. `save_drift_brief` saves a draft for the model owner and changes nothing else. `POST /admin/simulate/monitoring-week` closes a new week from DTO-901."
