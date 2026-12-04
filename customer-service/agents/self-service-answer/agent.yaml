@@ -45,6 +45,11 @@ needs:
     operations:
       - search_help_articles
       - get_help_article
+  - id: help-article-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps its help articles in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Atlassian, Notion]
 
 demo_company_systems: [support]
 
