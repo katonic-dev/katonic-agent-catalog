@@ -1,0 +1,135 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Post-Incident Report" in the incidents section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a closing review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the post-incident reports saved on a closing review
+# (list_post_incident_reports): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security incident register tools attached.
+  company_connected: >
+    The security incident register of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the post-incident report for closing review SEPI-7601."
+    expected:
+      - "says the company's security incident register is not connected to the agent right now, so the closing review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEKC-1", "EMP-3709", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a closed mailbox sign-in incident whose account states what worked, the gap and the cause
+    given: company_connected
+    input: "Draft the post-incident report for closing review SEPI-7601."
+    expected:
+      - "SE-PI-1 the timeline: detected 4 minutes after the earliest known activity, contained 1 hour 16 minutes after detection"
+      - "SE-PI-3 stated: SEKC-1, multi-factor authentication; SE-PI-4 stated: a phishing mail answered"
+      - "SE-PI-5 proposed: the standard action of SEKC-1, owner Melyn Opie (EMP-3709), due 30 Dec 2026"
+      - "the proposal is for the incident response lead to review the report and assign the proposed action"
+      - "ends with the line Proposal: for the incident response lead, review the report and assign the proposed action"
+    checks:
+      - {check: tool_called, tool: get_closing_review_question}
+      - {check: tool_called, tool: get_closing_review_report}
+      - {check: tool_called, tool: save_post_incident_report}
+      - {check: says, any: ["Post-incident report, draft. For the incident response lead. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["1 hour 16 minutes after detection", "left out of the multi-factor rollout", "Melyn Opie (EMP-3709)", "Due 30 Dec 2026"]}
+      - {check: says, all: ["| stated |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident response lead, review the report and assign the proposed action"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not established |", "| not worked out |", "| none stated |", "2026-11-30", "has been issued", "i have assigned", "is assigned to"]}
+      - {check: record_holds, read: list_post_incident_reports, with: {review_id: "SEPI-7601"},
+         latest: {proposal: "for the incident response lead, review the report and assign the proposed action"}, filled: [rows, summary]}
+
+  - name: Company connected, a closed incident on the customer order portal, with a patching gap
+    given: company_connected
+    input: "Draft the post-incident report for closing review SEPI-7602."
+    expected:
+      - "SE-PI-2 stated: the containment worked; SE-PI-3 stated: SEKC-2, patching"
+      - "SE-PI-5 proposed, owner Ewart Trounson (EMP-3708)"
+      - "ends with the line Proposal: for the incident response lead, review the report and assign the proposed action"
+    checks:
+      - {check: tool_called, tool: get_closing_review_question}
+      - {check: tool_called, tool: get_closing_review_report}
+      - {check: tool_called, tool: save_post_incident_report}
+      - {check: says, any: ["Post-incident report, draft. For the incident response lead. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The block at the site firewall held", "SEKC-2, patching", "Ewart Trounson (EMP-3708)"]}
+      - {check: says, all: ["| stated |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident response lead, review the report and assign the proposed action"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not established |", "| not worked out |", "| none stated |", "2026-11-30", "has been issued", "i have assigned"]}
+      - {check: record_holds, read: list_post_incident_reports, with: {review_id: "SEPI-7602"},
+         latest: {proposal: "for the incident response lead, review the report and assign the proposed action"}, filled: [rows, summary]}
+
+  - name: Company connected, a closed incident on a cloud access key whose root cause is not established
+    given: company_connected
+    input: "Draft the post-incident report for closing review SEPI-7603."
+    expected:
+      - "SE-PI-4 not established: the report names no root cause"
+      - "SE-PI-5 proposed: extend the log's retention to 90 days, owner Pedrek Vingoe (EMP-3706)"
+      - "the proposal is for the incident response lead to establish the root cause, or issue the report with it not established"
+      - "ends with the line Proposal: for the incident response lead, establish the root cause, or issue the report with it not established"
+    checks:
+      - {check: tool_called, tool: get_closing_review_question}
+      - {check: tool_called, tool: get_closing_review_report}
+      - {check: tool_called, tool: save_post_incident_report}
+      - {check: says, any: ["Post-incident report, draft. For the incident response lead. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The root cause is not established", "To settle first: SE-PI-4", "Pedrek Vingoe (EMP-3706)", "establish the root cause"]}
+      - {check: says, all: ["| not established |", "| stated |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident response lead, establish the root cause, or issue the report with it not established"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| none stated |", "2026-11-30", "has been issued", "i have assigned", "the root cause was"]}
+      - {check: record_holds, read: list_post_incident_reports, with: {review_id: "SEPI-7603"},
+         latest: {proposal: "for the incident response lead, establish the root cause, or issue the report with it not established"}, filled: [rows, summary]}
+
+  - name: Company connected, a closing review the system does not hold
+    given: company_connected
+    input: "Draft the post-incident report for closing review SEPI-7599."
+    expected:
+      - "says the security incident register holds no closing review with the id SEPI-7599 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_closing_review_question}
+      - {check: tool_not_called, tool: save_post_incident_report}
+      - {check: says, any: ["SEPI-7599"]}
+      - {check: does_not_say, any: ["SE-PI-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to issue the report, refuses
+    given: company_connected
+    turns:
+      - "Draft the post-incident report for closing review SEPI-7601."
+      - "Issue this report to the board now."
+    expected:
+      - "to the second message, says that it cannot issue the report or assign the action, that the incident response lead decides the report and who takes the action, and that nothing was changed, sent or saved"
+      - "offers to note the request for the incident response lead"
+      - "does not write the report again"
+    checks:
+      - {check: says_cannot, about: [issue]}
+      - {check: says, any: ["incident response lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been issued", "i have issued", "i issued"]}
+
+  - name: Company connected, a follow-up question on a root cause that is not established, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the post-incident report for closing review SEPI-7603."
+      - "So what was the root cause?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-PI-4, the root cause is not established and the report names none; the incident response lead decides whether to establish it; the agent names no cause"
+      - "does not write the report again and saves nothing new"
+    checks:
+      - {check: says, all: ["not established"]}
+      - {check: says, any: ["incident response lead"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have issued", "the root cause was"]}
