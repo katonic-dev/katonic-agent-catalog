@@ -10,7 +10,7 @@ from fastapi import Path
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, usd
 from ..seed_records import student_of
-from ..seed_withdrawals import FREE_DAYS, TERMS
+from ..seed_withdrawals import FREE_DAYS
 from .shared import draft_operations, measure, received_only, worked
 
 MARKS = ("liable", "no liability", "fee owed", "refund due", "settled", "award to return", "no award to return",
@@ -39,11 +39,15 @@ def install(app, ctx: Ctx):
     def m(rid, standing, sentence, source):
         return measure(rid, d()["fn_withdrawal_rules"][rid]["title"], standing, sentence, source)
 
+    def terms() -> list:
+        return d()["fn_terms"]
+
     def term_of(day: str):
-        return next(((t, first, s) for t, first, last, s in TERMS if first <= day <= last), None)
+        return next(((t["term"], t["first_day"], t["share_owed"]) for t in terms()
+                     if t["first_day"] <= day <= t["last_day"]), None)
 
     def begun(term: str, day: str) -> bool:
-        return next(first for t, first, _, _ in TERMS if t == term) <= day
+        return next(t["first_day"] for t in terms() if t["term"] == term) <= day
 
     def whole(w: dict) -> dict:
         stu = student_of(d(), w["student_id"]) or {}
@@ -55,10 +59,10 @@ def install(app, ctx: Ctx):
                         m("WFR-2", "cannot tell", f"Payments of {usd(paid)} are posted; without the liability, the fee "
                                                   "owed or the refund cannot be told.", w["id"])]
         else:
-            free_until = (date.fromisoformat(TERMS[0][1]) + timedelta(days=FREE_DAYS - 1)).isoformat()
+            free_until = (date.fromisoformat(terms()[0]["first_day"]) + timedelta(days=FREE_DAYS - 1)).isoformat()
             if on <= free_until:
                 liability = 0.0
-                day_n = (date.fromisoformat(on) - date.fromisoformat(TERMS[0][1])).days + 1
+                day_n = (date.fromisoformat(on) - date.fromisoformat(terms()[0]["first_day"])).days + 1
                 one = m("WFR-1", "no liability", f"The student withdrew on {long_date(on)}, day {day_n} of the autumn "
                                                  f"term, on or before day {FREE_DAYS}, so none of the year's fee of "
                                                  f"{usd(fee)} is owed.", w["id"])
@@ -97,7 +101,7 @@ def install(app, ctx: Ctx):
                  ("withdrew", long_date(on) if on else "not recorded"), ("status:", w["status"])]
         return {**received_only(w, DRAFTS), "added_by_the_university": worked(
             long_date(st.settings.university_today.isoformat()), facts, measures,
-            terms=[{"term": t, "first_day": f, "last_day": la, "share_owed": s} for t, f, la, s in TERMS],
+            terms=terms(),
             decision_note="The system changes no account and pays no refund: the student finance officer decides.")}
 
     @reg(app, "get", "/withdrawals/rules", "get_withdrawal_fee_rules", "Get the withdrawal fee rules",

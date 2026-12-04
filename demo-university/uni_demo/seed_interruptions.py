@@ -15,8 +15,9 @@ from .seed_common import d_ago
 MOST_MONTHS = 12
 LATE_DAYS = 30
 EVIDENCE_AFTER_MONTHS = 3
-# the share of the year's fee charged by the term the interruption starts in: (term, last day of the term, share)
-TERM_SHARES = [("autumn term", "2026-12-31", 0.25), ("spring term", "2027-03-31", 0.5), ("summer term", "2027-08-31", 1.0)]
+# the share of the year's fee charged by the term the interruption starts in: (term, last day of the term in days after
+# the university date, share)
+TERM_SHARES = [("autumn term", 31, 0.25), ("spring term", 121, 0.5), ("summer term", 274, 1.0)]
 
 RULES = [
     ("ISR-1", "Length", "An interruption lasts at most 12 months. Exactly 12 months is within the limit."),
