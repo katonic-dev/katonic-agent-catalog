@@ -39,6 +39,7 @@ Every agent follows one rule: it prepares the work, and a named person decides. 
 | [Fuel Uplift Reconciliation](agents/fuel-uplift-reconciliation/) | Reconciles one day's fuel uplifts across the litres planned, uplifted and invoiced: each reconciled, invoice differs, differs from plan or cannot tell | Workflow of fixed steps | The clock each day, or by hand |
 | [Stand Allocation Plan Check](agents/stand-allocation-plan-check/) | Checks one day's stand plan at the home base against each stand's size, any closure and 15 minutes between turns: each fits, does not fit, too close or cannot tell | Workflow of fixed steps | The clock each evening, or by hand |
 | [Slot Usage Report](agents/slot-usage-report/) | Measures one slot-coordinated station's slot series this season against the 80% that keeps each, at risk first: each kept, at risk or cannot tell | Workflow of fixed steps | A call, or by hand |
+| [Safety Occurrence Trend Report](agents/safety-occurrence-trend-report/) | Measures one month's safety occurrences by event category against the alert level of the twelve months before: each above the alert level, within or cannot tell | Workflow of fixed steps | The clock each month, or by hand |
 | [Passenger Policy Q&A](agents/passenger-policy-qa/) | Answers a passenger's question from the passenger policy PSP-1 to PSP-30 only, with the section after every statement: answered, partly answered, not in the policy or the policy disagrees | Conversational, answering | A question in chat |
 
 ## How an agent reaches the company's systems

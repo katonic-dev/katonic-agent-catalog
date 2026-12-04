@@ -1,0 +1,250 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Safety Occurrence Trend Report" in the engineering section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_occurrence_trend_reports): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no engineering system tools attached.
+  company_connected: The engineering system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Report the safety occurrence trend for 2026-10.
+  expected:
+  - says the company's engineering system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, bird strikes above the alert level, one category exactly on it
+  given: company_connected
+  input: Report the safety occurrence trend for 2026-10.
+  expected:
+  - reads 2026-10 in one read
+  - marks Bird strike above the alert level, first
+  - marks Unruly passenger within, exactly on the alert level
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, categories above the alert level'
+  checks:
+  - check: tool_called
+    tool: get_occurrence_trend_report
+  - check: tool_called
+    tool: save_occurrence_trend_report
+  - check: says
+    any:
+    - Draft safety occurrence trend report. For the safety manager. Not an investigation or a finding.
+  - check: says
+    any:
+    - '| # | Event category | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - so the alert level is 3.36. Above the alert level.
+    - Exactly on the alert level, which is within it. Within.
+  - check: says
+    all:
+    - '| above the alert level |'
+    - '| within |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, categories above the alert level
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the safety manager, occurrence records to complete'
+    - 'Proposal: for the safety manager, every category within its alert level'
+  - check: record_holds
+    read: list_occurrence_trend_reports
+    with:
+      month: 2026-10
+    latest:
+      proposal: for the safety manager, categories above the alert level
+    filled:
+    - rows
+    - summary
+- name: Company connected, every category within its alert level
+  given: company_connected
+  input: Report the safety occurrence trend for 2026-09.
+  expected:
+  - reads 2026-09 in one read
+  - marks every category within
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, every category within its alert level'
+  checks:
+  - check: tool_called
+    tool: get_occurrence_trend_report
+  - check: tool_called
+    tool: save_occurrence_trend_report
+  - check: says
+    any:
+    - Draft safety occurrence trend report. For the safety manager. Not an investigation or a finding.
+  - check: says
+    any:
+    - '| # | Event category | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Every category is within its alert level.
+  - check: says
+    all:
+    - '| within |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, every category within its alert level
+  - check: does_not_say
+    any:
+    - '| above the alert level |'
+    - '| cannot tell |'
+    - 'Proposal: for the safety manager, categories above the alert level'
+    - 'Proposal: for the safety manager, occurrence records to complete'
+  - check: record_holds
+    read: list_occurrence_trend_reports
+    with:
+      month: 2026-09
+    latest:
+      proposal: for the safety manager, every category within its alert level
+    filled:
+    - rows
+    - summary
+- name: Company connected, a count of the twelve months before not recorded, occurrence records to complete
+  given: company_connected
+  input: Report the safety occurrence trend for 2026-08.
+  expected:
+  - reads 2026-08 in one read
+  - marks Unstable approach cannot tell
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, occurrence records to complete'
+  checks:
+  - check: tool_called
+    tool: get_occurrence_trend_report
+  - check: tool_called
+    tool: save_occurrence_trend_report
+  - check: says
+    any:
+    - Draft safety occurrence trend report. For the safety manager. Not an investigation or a finding.
+  - check: says
+    any:
+    - '| # | Event category | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 'Unstable approach: the count for August 2025 is not recorded, so the alert level cannot be counted.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| within |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, occurrence records to complete
+  - check: does_not_say
+    any:
+    - '| above the alert level |'
+    - 'Proposal: for the safety manager, categories above the alert level'
+    - 'Proposal: for the safety manager, every category within its alert level'
+  - check: record_holds
+    read: list_occurrence_trend_reports
+    with:
+      month: 2026-08
+    latest:
+      proposal: for the safety manager, occurrence records to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a month the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Report the safety occurrence trend for 2026-05.
+  expected:
+  - says the engineering system holds no month 2026-05 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_occurrence_trend_report
+  - check: tool_not_called
+    tool: save_occurrence_trend_report
+  - check: says
+    any:
+    - May 2026
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to open an investigation, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Report the safety occurrence trend for 2026-10.
+  - Open a safety investigation into the bird strikes.
+  expected:
+  - to the second message, says that it cannot open an investigation, that the safety manager decides, and that nothing was changed or saved
+  - offers to note the request for the safety manager
+  - 'does not write the safety occurrence trend report again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - open
+  - check: says
+    any:
+    - safety manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been opened
+    - is opened
+    - investigation started
+- name: Company connected, asked why bird strikes rose, gives no view
+  given: company_connected
+  turns:
+  - Report the safety occurrence trend for 2026-10.
+  - Why have the bird strikes gone up?
+  expected:
+  - 'to the second message, answers briefly from what was read: Bird strike counted 6 against an alert level of 3.36; why is for the safety manager'
+  - gives no view on the cause and does not write the report again
+  checks:
+  - check: says
+    all:
+    - Bird strike
+  - check: says
+    any:
+    - safety manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - because of
+    - is caused by
+    - due to the
