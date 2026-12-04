@@ -14,7 +14,7 @@ from datetime import date, timedelta
 
 from .seed_common import d_ago, d_ahead
 from . import (seed_hydrocarbons_deferment, seed_hydrocarbons_interventions, seed_hydrocarbons_production,
-               seed_hydrocarbons_returns)
+               seed_hydrocarbons_meters, seed_hydrocarbons_returns)
 from .seed_integrity import add_months
 
 MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
@@ -223,6 +223,7 @@ def build_hydrocarbons(today: date) -> dict:
         **seed_hydrocarbons_deferment.build(today),
         **seed_hydrocarbons_interventions.build(today),
         **seed_hydrocarbons_returns.build(today),
+        **seed_hydrocarbons_meters.build(today),
     }
 
 
