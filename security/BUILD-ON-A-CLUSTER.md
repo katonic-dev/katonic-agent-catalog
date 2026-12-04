@@ -43,7 +43,7 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 | `Tarnwell Security: mail` | 15 |
 | `Tarnwell Security: exposure` | 27 |
 | `Tarnwell Security: access` | 26 |
-| `Tarnwell Security: assurance` | 17 |
+| `Tarnwell Security: assurance` | 19 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -153,7 +153,7 @@ For the chat agent: a blank chat agent with its name, a description of at most 1
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
-
+| [Security Policy and Playbook Q&A](agents/security-policy-and-playbook-qa/) | balanced | assurance | `search_security_pages`, `get_security_page` | 10 |
 
 The `needs` block of its `agent.yaml` is the truth for the operations; this table repeats it. It saves nothing, so there is no draft to read after a run and no tool approval policy to set.
 

@@ -1,0 +1,56 @@
+id: security-policy-and-playbook-qa
+name: Security Policy and Playbook Q&A
+pack: security
+area: Awareness, reporting and policy
+summary: >
+  Answers a question from a member of staff about the company's security rules
+  (reporting a suspicious mail or an incident, labelling and sending data,
+  exceptions to a standard, fixing vulnerabilities, what to do when something
+  happens) from the security pages only, the clauses of the security policy
+  and the playbook pages, with the page after every statement. Every reply is
+  in one of four answer states: answered, partly answered, not in the pages,
+  or the pages disagree. It never looks up or decides one alert, case,
+  incident, request or account: for that it gives a set sentence and the page
+  that names who decides. It works out no date, and isolates, blocks,
+  approves, closes and changes nothing.
+
+type: conversational
+form: answering
+started_by: A question from a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A company keeps its security policy, its standards and its playbooks as
+# documents in a knowledge source. Here the simulated company's security
+# assurance system serves each clause and each playbook page as a numbered
+# record, so that the agent can be tried before any document store is
+# connected.
+# The search matches any word and returns each matching page whole, with its
+# id, kind, title and text; with no words it lists every page. The read of one
+# page gives it by its id. The agent holds no read of an alert, a case, an
+# incident, a request, an account or a person.
+needs:
+  - id: assurance-system
+    kind: api
+    required: true
+    label: The company's security assurance system, to search the security pages and to read one page by its id
+    operations:
+      - search_security_pages
+      - get_security_page
+
+demo_company_security_systems: [assurance]
+
+stops_for_a_person:
+  - It looks up and decides no one alert, case, incident, request or account. The security operations desk can help, and the agent gives the page that names who decides.
+  - Where two pages give different rules for the same thing, the agent gives both with their ids and chooses neither. The security assurance lead confirms which one applies.
+  - Where no page speaks of what is asked, the agent says so and adds nothing from general knowledge. The head of information security decides.
+  - It works out no date from the pages' figures.
+  - It isolates, blocks, approves, closes and changes nothing. The security operations team does the work.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
