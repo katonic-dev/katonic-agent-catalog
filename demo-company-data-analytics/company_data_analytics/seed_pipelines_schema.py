@@ -1,5 +1,6 @@
 """Seed of the schema changes part of the pipelines and data quality system: the impact rules DT-SI-1 to DT-SI-3 and the
-proposed schema changes DTS-601 to DTS-604, each to one column of one table.
+schema changes DTS-601 to DTS-607, each to one column of one table: DTS-601 to DTS-604 proposed, DTS-605 to DTS-607
+approved.
 
 Schema Change Impact Report reads one proposed change with every downstream table, dashboard and model feature measured
 by the column-level lineage of the data catalogue.
@@ -21,13 +22,18 @@ RULES = [
      "owner on file is named for the change approver."),
 ]
 STATUS = "proposed, awaiting the change approver"
+APPROVED = "approved, notice to be sent"
 
-# change, table, column, change, new name or type (or None), proposed by, days back, clock
+# change, table, column, change, new name or type (or None), proposed by, days back, clock, and the status where it
+# is not STATUS
 CHANGES = [
     ("DTS-601", "DTT-11", "Channel", "drop the column", None, "EMP-3724", 1, "11:20"),
     ("DTS-602", "DTT-19", "Outcome", "rename the column", "VisitOutcome", "EMP-3726", 0, "09:05"),
     ("DTS-603", "DTT-15", "Amount", "change the type of the column", "text", "EMP-3727", 2, "14:40"),
     ("DTS-604", "DTT-13", "Segment", "drop the column", None, "EMP-3724", 0, "10:15"),
+    ("DTS-605", "DTT-14", "Orders", "rename the column", "OrderCount", "EMP-3724", 6, "10:40", APPROVED),
+    ("DTS-606", "DTT-13", "Region", "drop the column", None, "EMP-3724", 5, "15:10", APPROVED),
+    ("DTS-607", "DTT-20", "Week", "change the type of the column", "date", "EMP-3726", 4, "09:30", APPROVED),
 ]
 
 
@@ -35,8 +41,8 @@ def build(today: date) -> dict:
     return {
         "pi_schema_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
         "pi_schema_changes": {c: {"id": c, "table_id": t, "column": col, "change": what, "to": to, "proposed_by": who,
-                                  "proposed_at": at(today, back, clock), "status": STATUS}
-                              for c, t, col, what, to, who, back, clock in CHANGES},
+                                  "proposed_at": at(today, back, clock), "status": (rest or [STATUS])[0]}
+                              for c, t, col, what, to, who, back, clock, *rest in CHANGES},
     }
 
 
