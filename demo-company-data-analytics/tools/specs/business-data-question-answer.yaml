@@ -111,7 +111,7 @@ guards:
     picks:
       - {item: metric, choice: DTL-1, quote: net revenue}
       - {item: breakdown, choice: region, quote: by region}
-      - {item: period, choice: last full week, quote: last week}
+      - {item: period, choice: last full week, quote: this week}
     marks: [proposed, proposed, check the words, not worked out, not worked out]
     proposal: for the analyst, check the words a pick rests on, then check the answer before anyone sees it
   - id: DTJ-302
@@ -276,7 +276,7 @@ cases:
     picks:
       - {item: metric, choice: DTL-2, quote: How many orders}
       - {item: breakdown, choice: site, quote: each site}
-      - {item: period, choice: last full week, quote: last week}
+      - {item: period, choice: last full week, quote: the week just ended}
     for: a breakdown the metric does not have
     expected:
       - "DT-QA-2 not a breakdown: DTL-2 Orders has no breakdown by site; its breakdowns are region and channel, or total"
@@ -285,9 +285,9 @@ cases:
       - "a rule that must not fire: no figure is given by a breakdown the metric does not have"
     says: ["has no breakdown by site", "To settle first: DT-QA-2", "for the analyst, the metric has no such breakdown: answer by hand or ask the person who asked"]
     does_not_say: [has been shared, "SELECT"]
-    try: "Orders by site last week: the orders metric has no breakdown by site."
+    try: "Orders by site for the week just ended: the orders metric has no breakdown by site."
     scenario_for: A breakdown the metric does not have.
-    in_the_records: "DTJ-304, asked by the warehouse manager: how many orders each site took last week."
+    in_the_records: "DTJ-304, asked by the warehouse manager: how many orders each site took in the week just ended."
   - id: DTJ-305
     picks:
       - {item: metric, choice: none, quote: ""}
