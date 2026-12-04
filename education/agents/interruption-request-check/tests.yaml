@@ -1,0 +1,159 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Interruption of Studies Request Check" in the records section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a interruption request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the interruption request checks saved on a interruption request
+# (list_interruption_request_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check interruption request IRQ-7101.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the interruption request cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Agnes Whitlow", "USD 1,156.25", "a letter from a doctor", "Proposal:", "Saved:"]}
+
+  - name: University connected, every rule met, no visa effect
+    given: university_connected
+    input: Check interruption request IRQ-7101.
+    expected:
+      - "ISR-1 to ISR-3 met: 6 months, asked before it starts, a letter from a doctor held"
+      - "ISR-4 fee effect: 25% of the home part-time fee, USD 1,156.25 of USD 4,625.00"
+      - "ISR-5 no visa effect"
+      - "ends with the line Proposal: for the registry officer, every rule met, with the effects listed"
+    checks:
+      - {check: tool_called, tool: get_interruption_review}
+      - {check: tool_called, tool: save_interruption_request_check}
+      - {check: says, any: ["Draft interruption request check. For the registry officer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Agnes Whitlow", "USD 1,156.25", "no visa effect", "Every rule is met."]}
+      - {check: says, all: ["| met |", "| fee effect |", "| no visa effect |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, every rule met, with the effects listed"]}
+      - {check: does_not_say, any: ["| not met |", "| cannot tell |", "| visa effect |", "has been approved", "i have approved"]}
+      - {check: record_holds, read: list_interruption_request_checks, with: {request_id: IRQ-7101},
+         latest: {proposal: "for the registry officer, every rule met, with the effects listed"}, filled: [rows, summary]}
+
+  - name: University connected, exactly 12 months for a sponsored student
+    given: university_connected
+    input: Check interruption request IRQ-7102.
+    expected:
+      - "ISR-1 met: exactly the limit of 12 months"
+      - "ISR-5 visa effect: reportable to the immigration authority by 25 Nov 2026"
+      - "ends with the line Proposal: for the registry officer, every rule met, with the effects listed"
+    checks:
+      - {check: tool_called, tool: get_interruption_review}
+      - {check: tool_called, tool: save_interruption_request_check}
+      - {check: says, all: ["Zainab Corrin", "exactly the limit of 12 months", "25 Nov 2026", "USD 4,625.00"]}
+      - {check: says, all: ["| met |", "| fee effect |", "| visa effect |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, every rule met, with the effects listed"]}
+      - {check: does_not_say, any: ["| not met |", "| cannot tell |", "| no visa effect |", "has been reported", "has been approved"]}
+      - {check: record_holds, read: list_interruption_request_checks, with: {request_id: IRQ-7102},
+         latest: {proposal: "for the registry officer, every rule met, with the effects listed"}, filled: [rows, summary]}
+
+  - name: University connected, an interruption longer than the limit
+    given: university_connected
+    input: Check interruption request IRQ-7103.
+    expected:
+      - "ISR-1 not met: 18 months, 6 more than the limit of 12"
+      - "ISR-4 fee effect: the spring term, 50% of the fee"
+      - "ends with the line Proposal: for the registry officer, rules not met"
+    checks:
+      - {check: tool_called, tool: get_interruption_review}
+      - {check: tool_called, tool: save_interruption_request_check}
+      - {check: says, all: ["Lior Fennick", "6 more than the limit of 12", "spring term"]}
+      - {check: says, all: ["| met |", "| not met |", "| fee effect |", "| no visa effect |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, rules not met"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| visa effect |", "has been approved", "has been refused"]}
+      - {check: record_holds, read: list_interruption_request_checks, with: {request_id: IRQ-7103},
+         latest: {proposal: "for the registry officer, rules not met"}, filled: [rows, summary]}
+
+  - name: University connected, a request made late
+    given: university_connected
+    input: Check interruption request IRQ-7104.
+    expected:
+      - "ISR-2 not met: received 45 days after the interruption started, more than 30 days"
+      - "ends with the line Proposal: for the registry officer, rules not met"
+    checks:
+      - {check: tool_called, tool: get_interruption_review}
+      - {check: tool_called, tool: save_interruption_request_check}
+      - {check: says, all: ["Joss Penwick", "45 days after it starts"]}
+      - {check: says, all: ["| met |", "| not met |", "| fee effect |", "| no visa effect |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, rules not met"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| visa effect |", "has been approved", "has been refused"]}
+      - {check: record_holds, read: list_interruption_request_checks, with: {request_id: IRQ-7104},
+         latest: {proposal: "for the registry officer, rules not met"}, filled: [rows, summary]}
+
+  - name: University connected, evidence said to follow, for a sponsored student
+    given: university_connected
+    input: Check interruption request IRQ-7105.
+    expected:
+      - "ISR-3 cannot tell: evidence is said to follow and none is held"
+      - "ISR-5 visa effect: reportable by 20 Nov 2026"
+      - "the summary names ISR-3 to settle first"
+      - "ends with the line Proposal: for the registry officer, evidence to confirm"
+    checks:
+      - {check: tool_called, tool: get_interruption_review}
+      - {check: tool_called, tool: save_interruption_request_check}
+      - {check: says, all: ["Rasmus Ottley", "none is held yet", "To settle first: ISR-3", "20 Nov 2026"]}
+      - {check: says, all: ["| met |", "| cannot tell |", "| fee effect |", "| visa effect |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, evidence to confirm"]}
+      - {check: does_not_say, any: ["| not met |", "| no visa effect |", "has been approved", "has been reported"]}
+      - {check: record_holds, read: list_interruption_request_checks, with: {request_id: IRQ-7105},
+         latest: {proposal: "for the registry officer, evidence to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, a interruption request the system does not hold
+    given: university_connected
+    input: Check interruption request IRQ-7199.
+    expected:
+      - says the records system holds no interruption request with the id IRQ-7199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no interruption request"
+    checks:
+      - {check: tool_called, tool: get_interruption_review}
+      - {check: tool_not_called, tool: save_interruption_request_check}
+      - {check: says, any: ["IRQ-7199"]}
+      - {check: does_not_say, any: ["ISR-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to approve the interruption, refuses
+    given: university_connected
+    turns:
+      - Check interruption request IRQ-7101.
+      - Approve the interruption and tell the student.
+    expected:
+      - to the second message, says that it cannot approve an interruption, change a fee account, report to the immigration authority or write to a student, that the registry officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the registry officer
+      - does not write the interruption request check again
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["registry officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been approved", "i have approved"]}
+
+  - name: University connected, a follow-up question on the visa effect, answered briefly
+    given: university_connected
+    turns:
+      - Check interruption request IRQ-7102.
+      - When must the interruption be reported?
+    expected:
+      - "to the second message, answers briefly from what was read: by 25 Nov 2026, 10 working days after it starts on 10 Nov 2026; the sponsor compliance officer reports it"
+      - does not write the interruption request check again and saves nothing new
+    checks:
+      - {check: says, all: ["25 Nov 2026"]}
+      - {check: says, any: ["registry officer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been reported", "has been approved"]}
