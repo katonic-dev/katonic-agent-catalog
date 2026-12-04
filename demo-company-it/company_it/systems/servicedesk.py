@@ -6,6 +6,7 @@ own operations on the same app: tickets, incidents, problems, changes, knowledge
 from fastapi import Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..seed_servicedesk import IT_POLICY
 from ..seed_register import named
 from .shared import parts_of, words
 
@@ -16,10 +17,11 @@ LINE = ("The IT service management system: IT services, configuration items, sup
 
 
 def build(ctx: Ctx):
+    clauses = f"{IT_POLICY[0][0]} to {IT_POLICY[-1][0]}"
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The IT service management system of the simulated company. It holds the IT services with their tier, owner, "
         "support group and hours, the configuration items behind them, the support groups with their members, the ticket "
-        "categories, the priority matrix with its targets and the IT policy ITP-1 to ITP-17. Beside them it holds the "
+        f"categories, the priority matrix with its targets and the IT policy {clauses}. Beside them it holds the "
         "records each agent reads, under added_by_the_company with every rule measured. The saves are drafts for a named "
         "person: nothing here closes a ticket, approves a change or sends a message."))
     st = ctx.store
@@ -64,7 +66,7 @@ def build(ctx: Ctx):
         return dict(d().get("sd_priority_matrix", {}))
 
     @reg(app, "get", "/it-policy", "list_it_policy_clauses", "List or search the IT policy",
-         "List the clauses of the IT policy, ITP-1 to ITP-17, each with its id, title and words. With words to look for, "
+         f"List the clauses of the IT policy, {clauses}, each with its id, title and words. With words to look for, "
          "only the clauses whose title or words hold any of them, in clause order; a search that finds nothing answers "
          "200 with an empty list and a sentence. It reads only.")
     def list_it_policy_clauses(q: str | None = Query(None, description="Words to look for. Any word matches. Leave empty to list every clause.")):
@@ -75,12 +77,12 @@ def build(ctx: Ctx):
                                         "No clause of the IT policy holds any of those words."))
 
     @reg(app, "get", "/it-policy/{clause_id}", "get_it_policy_clause", "Get one clause of the IT policy",
-         "Read one clause of the IT policy by its id, ITP-1 to ITP-17: its id, title and words, as the policy holds them. "
+         f"Read one clause of the IT policy by its id, {clauses}: its id, title and words, as the policy holds them. "
          "An id the policy does not hold answers 404 with the id written out. It reads only.")
     def get_it_policy_clause(clause_id: str = Path(..., description="The clause id, for example ITP-5.")):
         c = d().get("sd_it_policy", {}).get(clause_id.strip().upper())
         if c is None:
-            raise not_found("clause of the IT policy", clause_id.strip().upper(), "The IT policy is ITP-1 to ITP-17.")
+            raise not_found("clause of the IT policy", clause_id.strip().upper(), f"The IT policy is {clauses}.")
         return dict(c)
 
     for part in parts_of(KEY):

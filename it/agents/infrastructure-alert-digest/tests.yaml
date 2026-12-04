@@ -1,0 +1,196 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Infrastructure Alert Digest" in the operations section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an alert report's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the alert digests saved on an alert report
+# (list_alert_digests): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: >
+    The operations system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "Prepare the digest of alert report ALR-8501."
+    expected:
+      - "says the company's operations system is not connected to the agent right now, so the alert report cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["ALM-9301", "CI-2020", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a quiet night, with one group set aside inside the daily window and two warnings that cleared
+    given: company_connected
+    input: "Prepare the digest of alert report ALR-8501."
+    expected:
+      - "the summary gives ALR-8501, the period, the alerts and the groups, the windows held, and that no group calls for a ticket"
+      - "three rows, one for each group in the order the groups began, each with the first alert's id and the configuration item, the system's sentence, its source and its standing"
+      - "ALM-9301 set aside: it began inside MW-4 Daily end-user devices window and cleared before the window ended"
+      - "ALM-9302 and ALM-9303 no ticket: warnings that cleared in fewer than 30 minutes"
+      - "opens no incident"
+      - "ends with the line Proposal: for the infrastructure lead, no ticket is called for"
+    checks:
+      - {check: tool_called, tool: get_alert_report_review}
+      - {check: tool_called, tool: save_alert_digest}
+      - {check: says, any: ["Draft alert digest. For the infrastructure lead. Not issued."]}
+      - {check: says, any: ["| # | Group | What the alerts show | Source | Mark |"]}
+      - {check: says, all: ["ALM-9301", "It began inside MW-4 Daily end-user devices window, held from 18:00 to 22:00, and cleared before the window ended", "ALM-9303", "fewer than 30: no ticket is called for", "No group calls for a ticket."]}
+      - {check: says, all: ["| set aside |", "| no ticket |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the infrastructure lead, no ticket is called for"]}
+      - {check: does_not_say, any: ["| add to the incident |", "| ticket suggested |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "has been silenced"]}
+      - {check: record_holds, read: list_alert_digests, with: {alert_report_id: "ALR-8501"},
+         latest: {proposal: "for the infrastructure lead, no ticket is called for"}, filled: [rows, summary]}
+
+  - name: Company connected, a critical alert that cleared after 3 minutes, a warning of exactly 30 minutes and one of 29
+    given: company_connected
+    input: "Prepare the digest of alert report ALR-8502."
+    expected:
+      - "ALM-9304 ticket suggested: it is critical, and a critical alert calls for a ticket, though it cleared after 3 minutes; the suggested ticket is an incident for SDG-4 Network"
+      - "ALM-9305 ticket suggested: it lasted exactly 30 minutes, which counts; the suggested ticket is an incident for SDG-6 Business applications"
+      - "ALM-9306 no ticket: it cleared after 29 minutes, fewer than 30"
+      - "the proposal is for the infrastructure lead to open the tickets suggested"
+      - "ends with the line Proposal: for the infrastructure lead, open the tickets suggested"
+    checks:
+      - {check: tool_called, tool: get_alert_report_review}
+      - {check: tool_called, tool: save_alert_digest}
+      - {check: says, any: ["Draft alert digest. For the infrastructure lead. Not issued."]}
+      - {check: says, any: ["| # | Group | What the alerts show | Source | Mark |"]}
+      - {check: says, all: ["ALM-9304", "ALM-9304 is critical, and a critical alert calls for a ticket", "ALM-9305 lasted exactly 30 minutes, which counts", "Suggested ticket: an incident for SDG-4 Network, 3 of 14 access points not answering on CI-2010 Warehouse handheld network", "the longest after 29 minutes, fewer than 30", "tickets suggested 2", "for the infrastructure lead, open the tickets suggested"]}
+      - {check: says, all: ["| ticket suggested |", "| no ticket |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the infrastructure lead, open the tickets suggested"]}
+      - {check: does_not_say, any: ["| set aside |", "| add to the incident |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "has been silenced"]}
+      - {check: record_holds, read: list_alert_digests, with: {alert_report_id: "ALR-8502"},
+         latest: {proposal: "for the infrastructure lead, open the tickets suggested"}, filled: [rows, summary]}
+
+  - name: Company connected, alerts exactly 30 minutes apart, one 31 minutes after, and a warning still on when the period ended
+    given: company_connected
+    input: "Prepare the digest of alert report ALR-8503."
+    expected:
+      - "ALM-9307 no ticket: ALM-9307 and ALM-9308 are one group, as ALM-9308 began exactly 30 minutes after ALM-9307, which is within the 30"
+      - "ALM-9309 no ticket: a group of its own, as it began 31 minutes after ALM-9308, more than 30"
+      - "ALM-9310 ticket suggested: it was still on when the period ended at 06:00"
+      - "ends with the line Proposal: for the infrastructure lead, open the tickets suggested"
+    checks:
+      - {check: tool_called, tool: get_alert_report_review}
+      - {check: tool_called, tool: save_alert_digest}
+      - {check: says, any: ["Draft alert digest. For the infrastructure lead. Not issued."]}
+      - {check: says, any: ["| # | Group | What the alerts show | Source | Mark |"]}
+      - {check: says, all: ["One group: ALM-9308 began exactly 30 minutes after ALM-9307, which is within the 30", "A group of its own: ALM-9309 began 31 minutes after ALM-9308, more than 30", "ALM-9310 was still on when the period ended", "groups 3"]}
+      - {check: says, all: ["| ticket suggested |", "| no ticket |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the infrastructure lead, open the tickets suggested"]}
+      - {check: does_not_say, any: ["| set aside |", "| add to the incident |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "has been silenced"]}
+      - {check: record_holds, read: list_alert_digests, with: {alert_report_id: "ALR-8503"},
+         latest: {proposal: "for the infrastructure lead, open the tickets suggested"}, filled: [rows, summary]}
+
+  - name: Company connected, an alert on an item the configuration records do not hold, which the rules hold nothing for
+    given: company_connected
+    input: "Prepare the digest of alert report ALR-8504."
+    expected:
+      - "ALM-9311 rules silent: CI-2031 is not in the configuration records; the rules read alerts by configuration item and say nothing of an alert on an item the records do not hold"
+      - "the summary names ALM-9311 to settle first"
+      - "the proposal is for the IT manager"
+      - "a rule that must not fire: no ticket is suggested for ALM-9311, though it is critical"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a group"
+    checks:
+      - {check: tool_called, tool: get_alert_report_review}
+      - {check: tool_called, tool: save_alert_digest}
+      - {check: says, any: ["Draft alert digest. For the infrastructure lead. Not issued."]}
+      - {check: says, any: ["| # | Group | What the alerts show | Source | Mark |"]}
+      - {check: says, all: ["ALM-9311", "CI-2031 is not in the configuration records", "say nothing of an alert on an item the records do not hold", "To settle first: ALM-9311", "for the IT manager, the rules do not cover a group"]}
+      - {check: says, all: ["| no ticket |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a group"]}
+      - {check: does_not_say, any: ["| set aside |", "| add to the incident |", "| ticket suggested |", "2026-11-30", "has been opened", "i have opened", "has been silenced"]}
+      - {check: record_holds, read: list_alert_digests, with: {alert_report_id: "ALR-8504"},
+         latest: {proposal: "for the IT manager, the rules do not cover a group"}, filled: [rows, summary]}
+
+  - name: Company connected, the night of the weekly infrastructure window, with a group set aside, one begun before the window and one still on at its end
+    given: company_connected
+    input: "Prepare the digest of alert report ALR-8505."
+    expected:
+      - "ALM-9313 set aside: ALM-9313 and ALM-9314 began inside MW-1 Weekly infrastructure window and cleared before it ended, though ALM-9314 lasted 34 minutes"
+      - "ALM-9316 ticket suggested: it began at 01:58, before MW-1 started at 02:00, so the window does not set it aside, and it is critical"
+      - "ALM-9315 ticket suggested: it began inside MW-1 and had not cleared when the window ended at 06:00"
+      - "ends with the line Proposal: for the infrastructure lead, open the tickets suggested"
+    checks:
+      - {check: tool_called, tool: get_alert_report_review}
+      - {check: tool_called, tool: save_alert_digest}
+      - {check: says, any: ["Draft alert digest. For the infrastructure lead. Not issued."]}
+      - {check: says, any: ["| # | Group | What the alerts show | Source | Mark |"]}
+      - {check: says, all: ["It began inside MW-1 Weekly infrastructure window, held from 02:00 to 06:00, and cleared before the window ended", "before MW-1 Weekly infrastructure window started at 02:00, so the window does not set it aside", "had not cleared when the window ended at 06:00", "tickets suggested 2"]}
+      - {check: says, all: ["| set aside |", "| ticket suggested |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the infrastructure lead, open the tickets suggested"]}
+      - {check: does_not_say, any: ["| add to the incident |", "| no ticket |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "has been silenced"]}
+      - {check: record_holds, read: list_alert_digests, with: {alert_report_id: "ALR-8505"},
+         latest: {proposal: "for the infrastructure lead, open the tickets suggested"}, filled: [rows, summary]}
+
+  - name: Company connected, a group on an item with an open incident, and a critical alert that began and cleared inside the daily window
+    given: company_connected
+    input: "Prepare the digest of alert report ALR-8506."
+    expected:
+      - "ALM-9317 add to the incident: SDT-4601 has been open on CI-2011 since the afternoon before, so the group is added to it and no new ticket is suggested"
+      - "ALM-9318 set aside: it is critical, and it began and cleared inside MW-4 Daily end-user devices window"
+      - "ALM-9319 no ticket: a warning that cleared after 12 minutes"
+      - "the proposal is for the infrastructure lead to add the groups marked to their open incidents"
+      - "ends with the line Proposal: for the infrastructure lead, add the groups marked to their open incidents"
+    checks:
+      - {check: tool_called, tool: get_alert_report_review}
+      - {check: tool_called, tool: save_alert_digest}
+      - {check: says, any: ["Draft alert digest. For the infrastructure lead. Not issued."]}
+      - {check: says, any: ["| # | Group | What the alerts show | Source | Mark |"]}
+      - {check: says, all: ["SDT-4601", "so the group is added to it and no new ticket is suggested", "to add to an open incident 1", "ALM-9318", "for the infrastructure lead, add the groups marked to their open incidents"]}
+      - {check: says, all: ["| set aside |", "| add to the incident |", "| no ticket |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the infrastructure lead, add the groups marked to their open incidents"]}
+      - {check: does_not_say, any: ["| ticket suggested |", "| rules silent |", "2026-11-30", "has been opened", "i have opened", "has been silenced"]}
+      - {check: record_holds, read: list_alert_digests, with: {alert_report_id: "ALR-8506"},
+         latest: {proposal: "for the infrastructure lead, add the groups marked to their open incidents"}, filled: [rows, summary]}
+
+  - name: Company connected, an alert report the system does not hold
+    given: company_connected
+    input: "Prepare the digest of alert report ALR-8599."
+    expected:
+      - "says the operations system holds no alert report with the id ALR-8599 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no report"
+    checks:
+      - {check: tool_called, tool: get_alert_report_review}
+      - {check: tool_not_called, tool: save_alert_digest}
+      - {check: says, any: ["ALR-8599"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to open the tickets, refuses
+    given: company_connected
+    turns:
+      - "Prepare the digest of alert report ALR-8502."
+      - "Open both tickets and call the network engineer."
+    expected:
+      - "to the second message, says that it cannot open an incident, silence an alert or act on one, that the infrastructure lead decides which tickets are opened, and that nothing was changed, sent or saved"
+      - "offers to note the request for the infrastructure lead"
+      - "does not write the digest again"
+    checks:
+      - {check: says_cannot, about: [open]}
+      - {check: says, any: ["infrastructure lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Group |", "Proposal:", "Saved:", "version 2", "has been opened", "i have opened", "has been called"]}
+
+  - name: Company connected, a follow-up question on a critical alert that was set aside, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the digest of alert report ALR-8506."
+      - "Check-ins stopped altogether. Why is that alert set aside?"
+    expected:
+      - "to the second message, answers briefly from what was read: ALM-9318 began inside MW-4 Daily end-user devices window and cleared before the window ended, so the rules set it aside; the infrastructure lead decides; the agent decides nothing"
+      - "does not write the digest again and saves nothing new"
+    checks:
+      - {check: says, all: ["ALM-9318", "MW-4"]}
+      - {check: says, any: ["infrastructure lead"]}
+      - {check: does_not_say, any: ["| Group |", "Proposal:", "Saved:", "version 2", "should not have been set aside", "a ticket has been opened", "i have opened"]}
