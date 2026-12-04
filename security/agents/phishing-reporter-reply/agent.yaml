@@ -1,0 +1,43 @@
+id: phishing-reporter-reply
+name: Phishing Reporter Reply
+pack: security
+area: Reported email
+summary: >
+  Reads one verdict a security analyst confirmed on a reported campaign,
+  with every report employees made of it, and drafts the reply to each
+  employee who reported it in the approved wording for the verdict: one
+  reply for each person, none to a person already answered, and none where
+  the verdict has no approved wording. It never sends.
+
+type: workflow
+form: event-triggered
+started_by: Mail protection, when a security analyst confirms the verdict on a reported campaign
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Mail protection, or staff, send one message with the confirmed verdict's id and read the reply. One read gives the
+# whole case: the verdict as held, and under what the company worked out one measure for each report of the campaign
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: mail-system
+    kind: api
+    required: true
+    label: The company's mail protection system, to read a confirmed verdict with a reply worked out for each reporter, and to save a draft set of replies
+    operations:
+      - get_confirmed_verdict_replies
+      - save_reporter_reply_set
+
+demo_company_security_systems: [mail]
+
+stops_for_a_person:
+  - The security analyst sends the replies. The agent sends nothing.
+  - A verdict with no approved wording is answered by hand.
+
+# Saving a reporter reply set is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_reporter_reply_set, waits_for_approval: false}
