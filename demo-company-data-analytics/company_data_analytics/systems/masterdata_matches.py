@@ -39,7 +39,7 @@ def install(app, ctx: Ctx):
         return r
 
     def whole(r: dict) -> dict:
-        weights = d()["ma_match_weights"][r["entity_id"]]["fields"]
+        weights = next(w for w in d()["ma_match_weights"].values() if w["entity_id"] == r["entity_id"])["fields"]
         records = d()["ma_records"]
         pairs = [p for p in d().get("ma_match_pairs", {}).values() if p["review_id"] == r["id"]]
         rows = []
