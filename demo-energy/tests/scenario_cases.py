@@ -87,4 +87,10 @@ CASES: list[str] = [
     "SHL-1303",
     "SHL-1304",
     "SHL-1399",
+    # safety-critical-maintenance-backlog-report
+    "SBL-1401",
+    "SBL-1402",
+    "SBL-1403",
+    "SBL-1404",
+    "SBL-1499",
 ]

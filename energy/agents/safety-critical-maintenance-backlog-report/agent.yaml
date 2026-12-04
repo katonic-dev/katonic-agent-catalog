@@ -1,0 +1,43 @@
+id: safety-critical-maintenance-backlog-report
+name: Safety-Critical Maintenance Backlog Report
+pack: energy
+area: Asset integrity
+summary: >
+  For the backlog report of one installation at the end of a week, sets out the open maintenance work orders on
+  safety-critical elements against the backlog rules BKL-1 to BKL-4 as the integrity system measured them: the hours
+  open, overdue and deferred in each element group, with each work order named. It prepares the weekly report for the
+  maintenance manager and defers nothing.
+
+type: workflow
+form: by hand
+started_by: The maintenance planner, at the end of each week
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the maintenance manager, send one message with the backlog report's id and read the reply. One read gives the
+# whole case: the backlog report as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: integrity-system
+    kind: api
+    required: true
+    label: The company's integrity system, to read a backlog report with every rule measured, and to save a draft backlog report
+    operations:
+      - get_backlog_report_case
+      - save_backlog_report
+
+demo_energy_systems: [integrity]
+
+stops_for_a_person:
+  - The maintenance manager decides the response to the backlog. The agent completes, defers and plans nothing.
+  - Each element group with work overdue, and each deferral that has lapsed, is named for the maintenance manager.
+  - Where a work order has no element group recorded, the agent says so and the maintenance manager decides.
+
+# Saving is a draft kept with its author, a time and a version number. No work order was completed, deferred or planned.
+changes:
+  - {tool: save_backlog_report, waits_for_approval: false}
