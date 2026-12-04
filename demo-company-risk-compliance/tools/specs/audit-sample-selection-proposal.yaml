@@ -135,7 +135,7 @@ cases:
       - "RX-SS-5 exceptions found: T145 repeats T044"
       - the proposal is for the auditor to decide whether to test each in full and set the sample from the rest
     says: ["T017 USD 62,500.00", "T145 repeats T044", "one in every 7", "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"]
-    does_not_say: [is an error, sample is selected, i have selected]
+    does_not_say: [is an error, sample has been selected, i have selected]
     try: "Supplier payments for the quarter: three large ones, one keyed and approved by the same person, and one paid twice."
     scenario_for: Exceptions under three set rules.
     in_the_records: "RXSS-9601 for RXA-1: 300 payments; T017, T128 and T233 at or over USD 50,000; T091 keyed and approved by one person; T145 repeats T044."
@@ -146,7 +146,7 @@ cases:
       - "RX-SS-4 exceptions found: T102"
       - "25 items picked at random from the 117 left"
     says: ["T008 keyed and approved by", "T102 has no approver", "25 items picked at random"]
-    does_not_say: [is an error, sample is selected, i have selected]
+    does_not_say: [is an error, sample has been selected, i have selected]
     try: "Two payroll changes approved by the person who keyed them, and one with no approver."
     scenario_for: Same person and no approval.
     in_the_records: "RXSS-9602 for RXA-2: 120 payroll changes; T008 and T063 keyed and approved by one person; T102 has no approver."
@@ -167,7 +167,7 @@ cases:
       - "RX-SS-2 exceptions found: T022 and T071, T071 exactly at USD 5,000"
       - "RX-SS-4 none found"
     says: ["T071 USD 5,000.00", "T022 USD 7,400.00"]
-    does_not_say: [is an error, sample is selected, i have selected]
+    does_not_say: [is an error, sample has been selected, i have selected]
     try: "One write-off well over the limit, one exactly at it."
     scenario_for: An item at the threshold.
     in_the_records: "RXSS-9604 for RXA-3: 80 write-offs; T022 over USD 5,000 and T071 exactly at it."
@@ -178,7 +178,7 @@ cases:
       - "251 items, 1 exception, 250 left, so 25 items picked at random"
       - "a rule that must not fire: the interval selection of 40 items is not proposed"
     says: ["T150 repeats T012", "25 items picked at random, as the population is from 60 to 250 items"]
-    does_not_say: [even interval, sample is selected, i have selected]
+    does_not_say: [even interval, sample has been selected, i have selected]
     try: "Treasury payments: one payment made twice, and the rest just at the size boundary."
     scenario_for: An exception that changes the method.
     in_the_records: "RXSS-9605 for RXA-7: 251 payments; T150 repeats T012, leaving 250."

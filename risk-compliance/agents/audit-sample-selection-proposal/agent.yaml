@@ -1,0 +1,44 @@
+id: audit-sample-selection-proposal
+name: Audit Sample Selection Proposal
+pack: risk-compliance
+area: Internal audit
+summary: >
+  Reads the whole population of an audit test and prepares the sample
+  selection proposal: one row for each set rule run over every item (over
+  the threshold, same person, no approval, repeated), with every item that
+  breaks it, and the sampling method the rules give for the population left,
+  with the count it implies. The marks are exceptions found or none found.
+  The auditor sets the method and the sample. It selects no sample.
+
+type: workflow
+form: event-triggered
+started_by: The internal audit system, when an auditor opens a sampling request
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The internal audit system, or staff, send one message with the sampling request's id and read the reply. One read
+# gives the whole case: the request as opened, and under what the company worked out one measure for each set rule run
+# over the population, with a standing and a sentence. So code writes every row.
+needs:
+  - id: audit-system
+    kind: api
+    required: true
+    label: The company's internal audit system, to read a sampling request with every set rule run over the population, and to save a draft sample selection proposal
+    operations:
+      - get_sampling_request_review
+      - save_sample_selection_proposal
+
+demo_company_risk_compliance_systems: [audit]
+
+stops_for_a_person:
+  - The auditor sets the method and the sample. The agent proposes only.
+  - Whether an exception is an error is for the auditor.
+
+# Saving a sample selection proposal is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_sample_selection_proposal, waits_for_approval: false}

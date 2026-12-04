@@ -496,6 +496,26 @@ Table heading `Draft request list tracker. For the auditor. Not sent.`, columns 
 
 - `get_request_list_review` with `RXL-5199` answers 404: "No request list with id RXL-5199. The internal audit system holds no open request list with that id. Nothing else was looked up and nothing was saved."
 
+### Sampling for an audit test
+
+Before an audit test the auditor takes the whole population of the period, every payment, change or write-off, runs the set rules over every item and decides the sample. Items that break a set rule are tested in full and taken out of the population the sample is drawn from. The cases are RXSS-9601 to RXSS-9605, for the audit areas RXA-1, RXA-2, RXA-3, RXA-6 and RXA-7. Audit Sample Selection Proposal works here.
+
+`get_sampling_request_review` gives the whole case in one call, with one measure for each set rule under `added_by_the_company`. `get_sampling_rules` gives the rules. `get_sampling_request_review` gives one request whole.
+
+#### Audit Sample Selection Proposal
+
+Table heading `Draft sample selection proposal. For the auditor. No sample selected.`, columns `| # | Set rule | What the records show | Source | Mark |`, one row for each set rule. Marks: `exceptions found`, `none found`. Proposals, the first that applies: `for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest`; otherwise `for the auditor, no item breaks a set rule: set the method and the sample`. Saved with `save_sample_selection_proposal` (draft); `list_sample_selection_proposals` lists the drafts. The agent's folder is [risk-compliance/agents/audit-sample-selection-proposal](../risk-compliance/agents/audit-sample-selection-proposal/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| RXSS-9601 | Exceptions under three set rules. | RXSS-9601 for RXA-1: 300 payments; T017, T128 and T233 at or over USD 50,000; T091 keyed and approved by one person; T145 repeats T044. | RX-SS-2 exceptions found: "Over the threshold of USD 50,000.00, run over all 300 items. 3 items break it, each tested in full: T017 USD 62,500.00; T128 USD 50,000.00; T233 USD 81,200.00 (RX-SS-2)." RX-SS-3 exceptions found: "Same person, run over all 300 items. 1 item breaks it, tested in full: T091 keyed and approved by Ansel Merriweather (EMP-3017) (RX-SS-3)." RX-SS-4 none found: "No approval, run over all 300 items. No item breaks it (RX-SS-4)." RX-SS-5 exceptions found: "Repeated, run over all 300 items. 1 item breaks it, tested in full: T145 repeats T044: RXV-3, USD 1,850.00 (RX-SS-5)." To settle first: RX-SS-2, RX-SS-3, RX-SS-5. Proposal: `for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest`. |
+| RXSS-9602 | Same person and no approval. | RXSS-9602 for RXA-2: 120 payroll changes; T008 and T063 keyed and approved by one person; T102 has no approver. | RX-SS-3 exceptions found: "Same person, run over all 120 items. 2 items break it, each tested in full: T008 keyed and approved by Idris Kellaway (EMP-3003); T063 keyed and approved by Idris Kellaway (EMP-3003) (RX-SS-3)." RX-SS-4 exceptions found: "No approval, run over all 120 items. 1 item breaks it, tested in full: T102 has no approver (RX-SS-4)." To settle first: RX-SS-3, RX-SS-4. Proposal: `for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest`. |
+| RXSS-9603 | No exceptions. | RXSS-9603 for RXA-6: 40 credit notes, none at or over USD 10,000 and none keyed and approved by one person. | No item of the population breaks a set rule. RX-SS-2 none found: "Over the threshold of USD 10,000.00, run over all 40 items. No item breaks it (RX-SS-2)." Proposal: `for the auditor, no item breaks a set rule: set the method and the sample`. |
+| RXSS-9604 | An item at the threshold. | RXSS-9604 for RXA-3: 80 write-offs; T022 over USD 5,000 and T071 exactly at it. | RX-SS-2 exceptions found: "Over the threshold of USD 5,000.00, run over all 80 items. 2 items break it, each tested in full: T022 USD 7,400.00; T071 USD 5,000.00 (RX-SS-2)." To settle first: RX-SS-2. Proposal: `for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest`. |
+| RXSS-9605 | An exception that changes the method. | RXSS-9605 for RXA-7: 251 payments; T150 repeats T012, leaving 250. | RX-SS-5 exceptions found: "Repeated, run over all 251 items. 1 item breaks it, tested in full: T150 repeats T012: RXV-1, USD 655.00 (RX-SS-5)." To settle first: RX-SS-5. Proposal: `for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest`. |
+
+- `get_sampling_request_review` with `RXSS-9199` answers 404: "No sampling request with id RXSS-9199. The internal audit system holds no sampling request with that id. Nothing else was looked up and nothing was saved."
+
 ### Closing audit findings
 
 When an action owner says an agreed action is done, they submit evidence and ask for the finding to be closed. The auditor checks the evidence against each part of the agreed action, and evidence from before the action was agreed does not show it done. The cases are RXFC-9501 to RXFC-9505, for findings RXF-7101 to RXF-7105. Finding Closure Evidence Pack works here.
