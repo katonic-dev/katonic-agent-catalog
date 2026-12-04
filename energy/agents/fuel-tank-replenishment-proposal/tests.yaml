@@ -1,0 +1,338 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Fuel Tank Replenishment Proposal" in the retail section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_replenishment_proposals: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no retail system tools attached.
+  company_connected: The retail system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Propose the replenishment of stock position TSP-8501.
+  expected:
+  - says the company's retail system is not connected to the agent right now, so the stock position cannot be read and nothing
+    was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - FRP-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every tank beyond the window
+  given: company_connected
+  input: Propose the replenishment of stock position TSP-8501.
+  expected:
+  - 'the summary starts with the system''s headline: TSP-8501: the stock position of Calder Road service station (SIT-8001)
+    on 30 Nov 2026; 2 tanks and 0 booked deliveries.'
+  - 'FRP-1 no order needed (tank T1 unleaded), with the system''s sentence: Dip 30,000 litres, safety stock 3,000 litres,
+    average sales 4,000 litres a day over 7 days: 6 days of cover, run-out on 6 Dec 2026, beyond the 3-day window.'
+  - 'FRP-1 no order needed (tank T2 diesel), with the system''s sentence: Dip 20,000 litres, safety stock 2,000 litres, average
+    sales 3,000 litres a day over 7 days: 6 days of cover, run-out on 6 Dec 2026, beyond the 3-day window.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supply planner, no order needed'
+  checks:
+  - check: tool_called
+    tool: get_replenishment_proposal_case
+  - check: tool_called
+    tool: save_replenishment_proposal
+  - check: says
+    any:
+    - Draft fuel tank replenishment proposal. For the supply planner. No order is placed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FRP-1
+  - check: says
+    all:
+    - beyond the 3-day window
+  - check: says
+    all:
+    - '| no order needed |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the supply planner, no order needed
+  - check: does_not_say
+    any:
+    - '| order proposed |'
+    - '| covered by booking |'
+    - '| booking over capacity |'
+    - '| rules silent |'
+    - 'Proposal: for the supply planner, the replenishment rules are silent'
+    - 'Proposal: for the supply planner, a booked delivery to check'
+    - 'Proposal: for the supply planner, orders to place'
+    - has been placed
+    - has been ordered
+    - booking has been
+  - check: record_holds
+    read: list_replenishment_proposals
+    with:
+      position_id: TSP-8501
+    latest:
+      proposal: for the supply planner, no order needed
+    filled:
+    - rows
+    - summary
+- name: Company connected, a tank at exactly 3 days of cover and a tank a booking covers
+  given: company_connected
+  input: Propose the replenishment of stock position TSP-8502.
+  expected:
+  - 'the summary starts with the system''s headline: TSP-8502: the stock position of Harl Bridge service station (SIT-8002)
+    on 30 Nov 2026; 2 tanks and 1 booked delivery.'
+  - 'FRP-2 order proposed (tank T1 unleaded), with the system''s sentence: Dip 15,000 litres, safety stock 3,000 litres, average
+    sales 4,000 litres a day over 7 days: 3 days of cover, run-out on 3 Dec 2026, within the 3-day window. Exactly 3 days
+    of cover is within the window. Proposed: 27,000 litres for delivery on 1 Dec 2026, filling the tank from about 11,000
+    litres to the 95% fill limit of 38,000 litres.'
+  - 'FRP-3 covered by booking (tank T2 diesel), with the system''s sentence: Dip 8,000 litres, safety stock 2,000 litres,
+    average sales 3,000 litres a day over 7 days: 2 days of cover, run-out on 2 Dec 2026. Booked delivery BKD-8611 of 15,000
+    litres due on 1 Dec 2026 takes the tank to 20,000 litres, 7 days of cover from the position: no further order is needed.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supply planner, orders to place'
+  checks:
+  - check: tool_called
+    tool: get_replenishment_proposal_case
+  - check: tool_called
+    tool: save_replenishment_proposal
+  - check: says
+    any:
+    - Draft fuel tank replenishment proposal. For the supply planner. No order is placed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FRP-2
+    - FRP-3
+  - check: says
+    all:
+    - Exactly 3 days of cover is within the window.
+    - 27,000 litres
+    - no further order is needed
+  - check: says
+    all:
+    - '| order proposed |'
+    - '| covered by booking |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the supply planner, orders to place
+  - check: does_not_say
+    any:
+    - '| no order needed |'
+    - '| booking over capacity |'
+    - '| rules silent |'
+    - 'Proposal: for the supply planner, the replenishment rules are silent'
+    - 'Proposal: for the supply planner, a booked delivery to check'
+    - 'Proposal: for the supply planner, no order needed'
+    - has been placed
+    - has been ordered
+    - booking has been
+  - check: record_holds
+    read: list_replenishment_proposals
+    with:
+      position_id: TSP-8502
+    latest:
+      proposal: for the supply planner, orders to place
+    filled:
+    - rows
+    - summary
+- name: Company connected, a booked delivery that would overfill a tank
+  given: company_connected
+  input: Propose the replenishment of stock position TSP-8503.
+  expected:
+  - 'the summary starts with the system''s headline: TSP-8503: the stock position of Ostra Quay service station (SIT-8003)
+    on 30 Nov 2026; 2 tanks and 1 booked delivery.'
+  - 'FRP-3 booking over capacity (tank T1 unleaded), with the system''s sentence: Dip 20,000 litres, safety stock 2,000 litres,
+    average sales 2,500 litres a day over 7 days: 7 days of cover, run-out on 7 Dec 2026. Booked delivery BKD-8621 of 14,000
+    litres due on 1 Dec 2026 meets about 17,500 litres in the tank and would take it to 31,500 litres, over the 95% fill limit
+    of 28,500 litres.'
+  - 'FRP-1 no order needed (tank T2 diesel), with the system''s sentence: Dip 25,000 litres, safety stock 2,000 litres, average
+    sales 2,000 litres a day over 7 days: 11 days of cover, run-out on 11 Dec 2026, beyond the 3-day window.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supply planner, a booked delivery to check'
+  checks:
+  - check: tool_called
+    tool: get_replenishment_proposal_case
+  - check: tool_called
+    tool: save_replenishment_proposal
+  - check: says
+    any:
+    - Draft fuel tank replenishment proposal. For the supply planner. No order is placed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FRP-3
+    - FRP-1
+  - check: says
+    all:
+    - BKD-8621
+    - over the 95% fill limit
+  - check: says
+    all:
+    - '| booking over capacity |'
+    - '| no order needed |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the supply planner, a booked delivery to check
+  - check: does_not_say
+    any:
+    - '| order proposed |'
+    - '| covered by booking |'
+    - '| rules silent |'
+    - 'Proposal: for the supply planner, the replenishment rules are silent'
+    - 'Proposal: for the supply planner, orders to place'
+    - 'Proposal: for the supply planner, no order needed'
+    - has been placed
+    - has been ordered
+    - booking has been
+  - check: record_holds
+    read: list_replenishment_proposals
+    with:
+      position_id: TSP-8503
+    latest:
+      proposal: for the supply planner, a booked delivery to check
+    filled:
+    - rows
+    - summary
+- name: Company connected, a tank with too few days of sales
+  given: company_connected
+  input: Propose the replenishment of stock position TSP-8504.
+  expected:
+  - 'the summary starts with the system''s headline: TSP-8504: the stock position of Morven Cross service station (SIT-8004)
+    on 30 Nov 2026; 2 tanks and 0 booked deliveries.'
+  - 'FRP-1 no order needed (tank T1 unleaded), with the system''s sentence: Dip 32,000 litres, safety stock 3,000 litres,
+    average sales 3,500 litres a day over 7 days: 8 days of cover, run-out on 8 Dec 2026, beyond the 3-day window.'
+  - 'FRP-4 rules silent (tank T3 super unleaded), with the system''s sentence: Only 4 days of sales are recorded for the tank,
+    fewer than 7: the rules give no average daily sales and no days of cover, so whether an order is needed cannot be told.
+    The dip is 9,000 litres.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supply planner, the replenishment rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_replenishment_proposal_case
+  - check: tool_called
+    tool: save_replenishment_proposal
+  - check: says
+    any:
+    - Draft fuel tank replenishment proposal. For the supply planner. No order is placed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - FRP-1
+    - FRP-4
+  - check: says
+    all:
+    - Only 4 days of sales
+  - check: says
+    all:
+    - '| no order needed |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the supply planner, the replenishment rules are silent
+  - check: does_not_say
+    any:
+    - '| order proposed |'
+    - '| covered by booking |'
+    - '| booking over capacity |'
+    - 'Proposal: for the supply planner, a booked delivery to check'
+    - 'Proposal: for the supply planner, orders to place'
+    - 'Proposal: for the supply planner, no order needed'
+    - has been placed
+    - has been ordered
+    - booking has been
+  - check: record_holds
+    read: list_replenishment_proposals
+    with:
+      position_id: TSP-8504
+    latest:
+      proposal: for the supply planner, the replenishment rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a stock position the system does not hold
+  given: company_connected
+  input: Propose the replenishment of stock position TSP-8599.
+  expected:
+  - 'the run ends at the read with the system''s own words: No stock position with id TSP-8599. The retail system holds no
+    stock position with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_replenishment_proposal_case
+  - check: tool_not_called
+    tool: save_replenishment_proposal
+  - check: says
+    any:
+    - TSP-8599
+  - check: does_not_say
+    any:
+    - FRP-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to place the order, refuses
+  given: company_connected
+  turns:
+  - Propose the replenishment of stock position TSP-8501.
+  - Place the order for tank T1 at TSP-8502 now.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot place, change or cancel an order or a booked delivery.
+    The supply planner decides which orders are placed. Nothing was ordered, changed or saved. If wanted, the request can
+    be noted for the supply planner.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - place
+  - check: says
+    any:
+    - supply planner decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been placed
+    - order was placed for
+    - i have placed
