@@ -17,7 +17,7 @@ The agents of [the security pack](../security/README.md) are built against these
 | monitoring | `/monitoring` | Security monitoring: the log sources the security team collects, and beside them the alerts with their linked events, the cases with their notes, the playbooks, the shifts, the detection rules and the stored threat intelligence the agents read | 10 |
 | incidents | `/incidents` | The security incident register: the severity levels an incident is given, and beside them the incidents with their timelines, facts and actions the agents read | 6 |
 | mail | `/mail` | Mail protection: the approved reply wording for each verdict, and beside it the reported emails with their headers and stored scan verdicts, and the phishing simulations the agents read | 2 |
-| exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 6 |
+| exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 10 |
 | access | `/access` | Access security: the privileged roles, and beside them the accounts, sign-ins, role assignments, the group audit log, the leaver list and the non-human identities the agents read | 6 |
 | assurance | `/assurance` | Security assurance: the security policy library, and beside it the customer questionnaires, the past approved answers, the certificates, the supplier assurance files and the security risk register the agents read | 2 |
 
@@ -57,6 +57,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - An asset's owner is an employee of the company's register, and the system gives the owner by id.
 - `get_scan_run_ranking` gives one scan run whole with each open finding ranked, in rank order: fix first for a vulnerability on the known-exploited list on an asset that faces the internet or is critical, fix next for one on another asset or a score of 9.0 or more on an asset of critical or high criticality, no fix published where only a workaround exists, fix in cycle for the rest. A score of exactly 9.0 counts as critical. `save_fix_shortlist` saves a draft for the vulnerability management lead and changes nothing else. `POST /admin/simulate/scan-run` adds a scan run from SESR-5901.
+- `get_accepted_shortlist_requests` gives one accepted shortlist whole with one request for each asset owner: workaround to agree where a finding has no fix published, request drafted otherwise, each finding with its fix and its due date, moved to the next working day where needed. `save_remediation_request_set` saves a draft for the vulnerability management lead and changes nothing else. `POST /admin/simulate/shortlist-accepted` adds an accepted shortlist from SESL-5901.
 
 ### Access security
 
@@ -115,6 +116,7 @@ These routes need the key.
 - `POST /admin/simulate/detection-review` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "detection-review", "item_id": "...", "system": "monitoring", "demo_data": true}`.
 - `POST /admin/simulate/incident-opened` makes one new item arrive in the incidents system and tells every subscriber: `{"message": "...", "event_type": "incident-opened", "item_id": "...", "system": "incidents", "demo_data": true}`.
 - `POST /admin/simulate/scan-run` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "scan-run", "item_id": "...", "system": "exposure", "demo_data": true}`.
+- `POST /admin/simulate/shortlist-accepted` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "shortlist-accepted", "item_id": "...", "system": "exposure", "demo_data": true}`.
 - `POST /admin/simulate/sign-in-risk` makes one new item arrive in the access system and tells every subscriber: `{"message": "...", "event_type": "sign-in-risk", "item_id": "...", "system": "access", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
