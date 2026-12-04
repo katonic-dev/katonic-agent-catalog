@@ -38,6 +38,11 @@ needs:
     operations:
       - search_student_handbook
       - get_handbook_section
+  - id: document-store-server
+    kind: server
+    required: false
+    label: Optional. Where the university keeps these documents in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Atlassian, Notion, Box]
 
 demo_university_systems: [welfare]
 

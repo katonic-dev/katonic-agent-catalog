@@ -497,7 +497,7 @@ def check_the_workflow_file_agrees_with_its_folder_and_the_clock(form, clock=Tru
         assert trigger["schedule"]["cron"] and trigger["schedule"]["in_words"]
     saves = {c["tool"] for c in a["changes"]}
     assert k["tools"][1] in saves and not any(c["waits_for_approval"] for c in a["changes"])
-    ops = [op for need in a["needs"] for op in need["operations"]]
+    ops = [op for need in a["needs"] for op in need.get("operations", [])]
     assert set(k["tools"]) <= set(ops) and set(ops) - set(k["tools"]) <= {"list_support_rules", "get_conversation_review",
                                                                           "save_conversation_review", "get_review_sample",
                                                                           "save_review_sample"}

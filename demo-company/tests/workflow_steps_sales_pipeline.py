@@ -454,7 +454,7 @@ def check_the_workflow_file_agrees_with_its_folder_and_the_clock(agent):
     assert trigger["kind"] == "clock" and trigger["also_by_hand"] is True and trigger["event"] is None
     assert trigger["schedule"]["cron"] and trigger["schedule"]["in_words"]
     assert {c["tool"] for c in a["changes"]} == {k["tools"][1]} and not any(c["waits_for_approval"] for c in a["changes"])
-    assert [op for need in a["needs"] for op in need["operations"]] == list(k["tools"])
+    assert [op for need in a["needs"] for op in need.get("operations", [])] == list(k["tools"])
     assert flow["checks_on_a_cluster"]
     text = (folder / "workflow.yaml").read_text(encoding="utf-8")
     assert "has not been built on a cluster" not in text, "a record of our own build"
