@@ -104,6 +104,25 @@ Mail protection: the mail gateway and the report box, with the approved reply wo
 - `get_reply_wording` with `SERW-1` gives phishing.
 - `get_reply_wording` with `SERW-999` answers 404: "No reply wording with id SERW-999. The reply wordings are SERW-1 to SERW-4."
 
+### Confirmed verdicts and their reporters
+
+When a security analyst confirms the verdict on a reported campaign, mail protection holds the verdict with the campaign's sender and subject, and every report employees made of it, each with the day a reply was sent where one was. The approved reply wordings are SERW-1 to SERW-4, one for each of phishing, spam, safe and simulation. The cases are SEVC-6501 to SEVC-6504. Phishing Reporter Reply works here.
+
+`get_confirmed_verdict_replies` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_reporter_reply_rules` gives the rules and the approved wordings.
+
+#### Phishing Reporter Reply
+
+Table heading `Draft reporter replies. For the security analyst. Not sent.`, columns `| # | Report | What the records show | Source | Mark |`, one row for each rule. Marks: `no approved wording`, `already replied`, `one reply covers it`, `reply drafted`. Proposals, the first that applies: `for the security analyst, no approved wording fits the verdict: write the replies by hand`; otherwise `for the security analyst, send the replies as drafted`. Saved with `save_reporter_reply_set` (draft); `list_reporter_reply_sets` lists the drafts. The agent's folder is [security/agents/phishing-reporter-reply](../security/agents/phishing-reporter-reply/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| SEVC-6501 | A person already answered. | SEVC-6501 covers the parcel campaign; SECR-6601 to SECR-6603 are its reports; SECR-6602 was answered the day before. | Every reporter has a reply drafted, or has one already. SECR-6601 reply drafted: "SECR-6601: Kasimir Dunlevy (EMP-3044) reported it on 28 Nov 2026 at 08:41. Reply in the approved wording SERW-1 for phishing: "Thank you for reporting this email. The security team found it to be a phishing email. Do not open its links or attachments, and delete it from your inbox. If you opened a link or an attachment, tell the service desk."" SECR-6602 already replied: "SECR-6602: Freya Tullock (EMP-3016) reported it on 28 Nov 2026 at 08:57, and a reply was sent on 29 Nov 2026: no second reply is drafted." Proposal: `for the security analyst, send the replies as drafted`. |
+| SEVC-6502 | The same person reporting twice. | SEVC-6502 covers the shift swap exercise; SECR-6611 and SECR-6613 are both by Tamsin Rookwood. | Every reporter has a reply drafted, or has one already. SECR-6613 one reply covers it: "SECR-6613: Tamsin Rookwood (EMP-3025) reported it on 27 Nov 2026 at 10:48, a second report by the same person after SECR-6611: the reply drafted for SECR-6611 covers it." Proposal: `for the security analyst, send the replies as drafted`. |
+| SEVC-6503 | No approved wording. | SEVC-6503 covers the scanned document campaign, confirmed as malware; SECR-6621 and SECR-6622 are its reports. | SECR-6621 no approved wording: "SECR-6621: Toby Swaledale (EMP-3042) reported it on 28 Nov 2026 at 16:30. The verdict malware has none of the approved reply wordings, which are for phishing, spam, safe and simulation: no reply is drafted." SECR-6622 no approved wording: "SECR-6622: Nico Farrance (EMP-3009) reported it on 28 Nov 2026 at 16:44. The verdict malware has none of the approved reply wordings, which are for phishing, spam, safe and simulation: no reply is drafted." To settle first: SECR-6621, SECR-6622. Proposal: `for the security analyst, no approved wording fits the verdict: write the replies by hand`. |
+| SEVC-6504 | One reporter, a safe email. | SEVC-6504 covers the open day email; SECR-6631 is its one report. | Every reporter has a reply drafted, or has one already. SECR-6631 reply drafted: "SECR-6631: Niamh Arkwright (EMP-3051) reported it on 26 Nov 2026 at 12:05. Reply in the approved wording SERW-3 for safe: "Thank you for reporting this email. The security team found it to be a safe email from a known sender. You may act on it as normal."" Proposal: `for the security analyst, send the replies as drafted`. |
+
+- `get_confirmed_verdict_replies` with `SEVC-6199` answers 404: "No confirmed verdict with id SEVC-6199. Mail protection holds no confirmed verdict with that id. Nothing else was looked up and nothing was saved."
+
 ### Reported emails to triage
 
 An employee reports a suspicious email to the report box. The gateway holds the message as it logged it: the sender's name and address, any reply-to, the subject and the body as text, the result of the sender checks, each link and attachment with its stored scan verdict, whether it is bulk mail and the mark of a phishing exercise where it carries one. The gateway also keeps when it first saw each sending domain. The cases are SERE-6301 to SERE-6306. Reported Phishing Email Triage works here: a model picks what the email asks, who it claims to be and the pressure, and the system measures the picks and works out the verdict.

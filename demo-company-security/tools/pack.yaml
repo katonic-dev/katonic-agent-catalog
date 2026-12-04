@@ -22,6 +22,7 @@ index:
     - area: Reported email
       agents:
         - reported-phishing-email-triage
+        - phishing-reporter-reply
     - area: Vulnerabilities and exposure
       agents:
         - vulnerability-fix-shortlist
