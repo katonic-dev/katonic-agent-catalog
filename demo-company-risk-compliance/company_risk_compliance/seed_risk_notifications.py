@@ -32,7 +32,7 @@ MATRIX = [
      "72 hours from the moment the company became aware",
      [("Nature of the breach", "title"), ("Records affected", "records_affected"),
       ("Likely effect on the people", "effect_on_people"), ("Measures taken", "measures")]),
-    ("RXNM-2", "Meridia Financial Conduct Authority", "Major ICT incident", ["ict"],
+    ("RXNM-2", "Meridia Financial Markets Board", "Major ICT incident", ["ict"],
      "4 hours from classification as major, and at the latest 24 hours from awareness",
      [("Service affected", "service"), ("Clients affected", "clients_affected_pct"),
       ("Duration", "duration_hours"), ("Data lost", "data_lost"),
