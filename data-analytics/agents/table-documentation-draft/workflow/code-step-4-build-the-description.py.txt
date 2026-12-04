@@ -32,12 +32,12 @@ def _measures(case):
 
 
 def checked_read(case, asked=""):
-    """The read of the case, held to the table asked for and to the parts the reply is written from."""
+    """The read of the case, held to the documentation request asked for and to the parts the reply is written from."""
     case = _loaded(case)
     if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
-        raise SystemExit("The read did not come back as one table with its measures. %s" % NOTHING)
+        raise SystemExit("The read did not come back as one documentation request with its measures. %s" % NOTHING)
     if asked and case["id"] != asked:
-        raise SystemExit("The message names %s and the table that was read is %s. %s" % (asked, case["id"], NOTHING))
+        raise SystemExit("The message names %s and the documentation request that was read is %s. %s" % (asked, case["id"], NOTHING))
     worked = case["added_by_the_company"]
     missing = [k for k in WORKED_KEYS if k not in worked]
     if missing:
@@ -98,10 +98,10 @@ def summary_lines(case):
 def save_body(case):
     """The fields of save_table_description, each given to the Tool step as its own argument."""
     case = _loaded(case)
-    return {"table_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
+    return {"doc_request_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
             "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 case = {{n_get_table_doc_review}}
-print(json.dumps(save_body(checked_read(case, "$n_find_the_table.result"))), end="")
+print(json.dumps(save_body(checked_read(case, "$n_find_the_documentation_request.result"))), end="")

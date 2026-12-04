@@ -1,7 +1,7 @@
 """The workflow of Table Documentation Draft: its code steps, held to the company's data and analytics systems at company date 2026-11-30.
 
 The helpers and the general tests are in test_workflow_steps.py. The workflow has one model step, which picks from the
-closed lists of a table's question with the words each pick rests on. Here the laptop plays the model: each case is
+closed lists of a documentation request's question with the words each pick rests on. Here the laptop plays the model: each case is
 given the answer a right model gives, and the guards give wrong answers, which the data catalogue's second read must
 mark and the code steps must stop. Code writes the table description from the system's measures.
 """
@@ -16,35 +16,35 @@ AG = "table-documentation-draft"
 if AG not in FORMS:
     pytest.skip("the workflow folder of Table Documentation Draft is not next to this copy of the company's data and analytics systems", allow_module_level=True)
 
-CASES = ('DTT-14', 'DTT-21', 'DTT-23', 'DTT-19')
-UNKNOWN = "DTT-499"
-FIELD = "table_id"
+CASES = ('DTDR-401', 'DTDR-402', 'DTDR-403', 'DTDR-404')
+UNKNOWN = "DTDR-499"
+FIELD = "doc_request_id"
 # The answer a right model gives for each case: one pick for each part of the question.
 RIGHT = {
-    'DTT-14': [{'item': 'business term', 'choice': 'DTG-2', 'quote': 'Daily net revenue'}, {'item': 'grain', 'choice': 'one row per Day, Region and Channel', 'quote': 'GROUP BY OrderDate, Region, Channel'}],
-    'DTT-21': [{'item': 'business term', 'choice': 'DTG-3', 'quote': 'Sales target'}, {'item': 'grain', 'choice': 'one row per Month and Region', 'quote': 'Sales target of each region for the month'}],
-    'DTT-23': [{'item': 'business term', 'choice': 'DTG-1', 'quote': 'Copy of the orders'}, {'item': 'grain', 'choice': 'one row per OrderId', 'quote': 'one row per order'}],
-    'DTT-19': [{'item': 'business term', 'choice': 'DTG-4', 'quote': 'Service visits'}, {'item': 'grain', 'choice': 'one row per VisitId', 'quote': 'SELECT VisitId'}],
+    'DTDR-401': [{'item': 'business term', 'choice': 'DTG-2', 'quote': 'Daily net revenue'}, {'item': 'grain', 'choice': 'one row per Day, Region and Channel', 'quote': 'GROUP BY OrderDate, Region, Channel'}],
+    'DTDR-402': [{'item': 'business term', 'choice': 'DTG-3', 'quote': 'Sales target'}, {'item': 'grain', 'choice': 'one row per Month and Region', 'quote': 'Sales target of each region for the month'}],
+    'DTDR-403': [{'item': 'business term', 'choice': 'DTG-1', 'quote': 'Copy of the orders'}, {'item': 'grain', 'choice': 'one row per OrderId', 'quote': 'one row per order'}],
+    'DTDR-404': [{'item': 'business term', 'choice': 'DTG-4', 'quote': 'Service visits'}, {'item': 'grain', 'choice': 'one row per VisitId', 'quote': 'SELECT VisitId'}],
 }
 # (case, row, mark, words): the row a case is for, with the standing and the words of the system's sentence it must give.
-ROWS = (('DTT-14', 0, 'proposed', 'from the words "Daily net revenue"'), ('DTT-14', 2, 'covered', 'Every one of the 5 columns is described'), ('DTT-21', 2, 'gaps', 'Target has no entry in the column dictionary'), ('DTT-23', 1, 'not unique', 'so the grain does not hold'), ('DTT-19', 3, 'description held', 'a published description would replace it'))
+ROWS = (('DTDR-401', 0, 'proposed', 'from the words "Daily net revenue"'), ('DTDR-401', 2, 'covered', 'Every one of the 5 columns is described'), ('DTDR-402', 2, 'gaps', 'Target has no entry in the column dictionary'), ('DTDR-403', 1, 'not unique', 'so the grain does not hold'), ('DTDR-404', 3, 'description held', 'a published description would replace it'))
 # (case, the answer, the marks of the rows in order, the proposal): wrong answers the second read must mark.
 GUARDS = [
-    ('DTT-14', {'picks': [{'item': 'business term', 'choice': 'DTG-2', 'quote': 'net revenue by month'}, {'item': 'grain', 'choice': 'one row per Day, Region and Channel', 'quote': 'GROUP BY OrderDate, Region, Channel'}]}, ['check the words', 'proposed', 'covered', 'no description'], 'for the steward, check the words a pick rests on, then approve or change the description'),
-    ('DTT-14', {'picks': [{'item': 'business term', 'choice': 'DTG-12', 'quote': 'Daily net revenue'}, {'item': 'grain', 'choice': 'one row per Day, Region and Channel', 'quote': 'GROUP BY OrderDate, Region, Channel'}]}, ['not a choice', 'proposed', 'covered', 'no description'], 'for the steward, a pick is missing or not on its list: document the table by hand'),
-    ('DTT-14', {'picks': [{'item': 'business term', 'choice': 'DTG-2', 'quote': 'Daily net revenue'}, {'item': 'grain', 'choice': 'one row per Day', 'quote': 'SELECT Day, SUM(Orders)'}]}, ['proposed', 'not unique', 'covered', 'no description'], 'for the steward, the grain picked is not unique in the sample: settle the grain before anything is published'),
+    ('DTDR-401', {'picks': [{'item': 'business term', 'choice': 'DTG-2', 'quote': 'net revenue by month'}, {'item': 'grain', 'choice': 'one row per Day, Region and Channel', 'quote': 'GROUP BY OrderDate, Region, Channel'}]}, ['check the words', 'proposed', 'covered', 'no description'], 'for the steward, check the words a pick rests on, then approve or change the description'),
+    ('DTDR-401', {'picks': [{'item': 'business term', 'choice': 'DTG-12', 'quote': 'Daily net revenue'}, {'item': 'grain', 'choice': 'one row per Day, Region and Channel', 'quote': 'GROUP BY OrderDate, Region, Channel'}]}, ['not a choice', 'proposed', 'covered', 'no description'], 'for the steward, a pick is missing or not on its list: document the table by hand'),
+    ('DTDR-401', {'picks': [{'item': 'business term', 'choice': 'DTG-2', 'quote': 'Daily net revenue'}, {'item': 'grain', 'choice': 'one row per Day', 'quote': 'SELECT Day, SUM(Orders)'}]}, ['proposed', 'not unique', 'covered', 'no description'], 'for the steward, the grain picked is not unique in the sample: settle the grain before anything is published'),
 ]
 # (case, the reply, the words of the stop): replies the step that reads the answer must stop.
 STOPS = [
-    ('DTT-14', 'Term: DTG-2. Grain: one row per Day.', 'is not one JSON object'),
-    ('DTT-14', '{"business term": "DTG-2"}', 'holds no list of picks'),
-    ('DTT-14', '{"picks": [{"item": "grain", "choice": "one row per Day", "quote": "Day"}, {"item": "grain", "choice": "one row per Day and Region", "quote": "Day"}]}', 'picks the grain more than once'),
-    ('DTT-14', '{"picks": [{"item": "description", "choice": "Daily revenue", "quote": "Daily net revenue"}]}', 'which the question does not ask for'),
+    ('DTDR-401', 'Term: DTG-2. Grain: one row per Day.', 'is not one JSON object'),
+    ('DTDR-401', '{"business term": "DTG-2"}', 'holds no list of picks'),
+    ('DTDR-401', '{"picks": [{"item": "grain", "choice": "one row per Day", "quote": "Day"}, {"item": "grain", "choice": "one row per Day and Region", "quote": "Day"}]}', 'picks the grain more than once'),
+    ('DTDR-401', '{"picks": [{"item": "description", "choice": "Daily revenue", "quote": "Daily net revenue"}]}', 'which the question does not ask for'),
 ]
 
 
 def message(ident: str) -> str:
-    return 'Draft the description of table %s.' % ident
+    return 'Draft the table description of documentation request %s.' % ident
 
 
 def question_path(ident: str) -> str:
@@ -68,7 +68,7 @@ def review(client, ident: str, answer: str) -> dict:
 def ag_run(client, sent: str, reply=None):
     """One run of the workflow on the company: steps 2 to 10 of workflow/README.md, with the model's reply given."""
     s = step(AG)
-    asked = s.find_table(sent)
+    asked = s.find_doc_request(sent)
     question = s.checked_question(read(client, question_path(asked)), asked)
     assert json.loads(s.question_text(question)) == question["added_by_the_company"]["question"]
     given = s.answer_of(json.dumps({"picks": RIGHT[asked]}) if reply is None else reply)
@@ -152,7 +152,7 @@ def test_the_answer_is_read_in_every_shape_a_model_step_hands_on(wrapped):
 
 def test_an_id_the_system_does_not_hold_ends_at_the_question(client):
     test = the_test(AG, message(UNKNOWN))
-    assert step(AG).find_table(message(UNKNOWN)) == UNKNOWN
+    assert step(AG).find_doc_request(message(UNKNOWN)) == UNKNOWN
     answer = client.get(question_path(UNKNOWN), headers=H)
     assert answer.status_code == 404
     assert failures(answer.json()["detail"], test["checks"]) == [], answer.text
@@ -172,30 +172,30 @@ def test_an_id_the_system_does_not_hold_ends_at_the_question(client):
 ], ids=["bare", "sentence", "field colon", "field colon twice", "field space", "form JSON", "form JSON and field",
         "lower case", "message and field"])
 def test_the_id_is_found_in_every_shape_the_platform_sends(sent):
-    assert step(AG).find_table(sent) == CASES[0]
+    assert step(AG).find_doc_request(sent) == CASES[0]
 
 
 def test_the_id_is_found_in_the_message_of_an_arrival(client):
     arrived = client.post("/admin/simulate/table-to-document", headers=H).json()
-    assert step(AG).find_table(arrived["message"]) == arrived["item_id"]
+    assert step(AG).find_doc_request(arrived["message"]) == arrived["item_id"]
 
 
 @pytest.mark.parametrize("sent, fault", [
     (message(CASES[0]) + " and " + CASES[1], "it names %s and %s." % (CASES[0], CASES[1])),
-    ("Check it, please.", "The message names no table."),
-    ('{"%s": ""}' % FIELD, "The message names no table."),
-    ("", "The message names no table."),
+    ("Check it, please.", "The message names no documentation request."),
+    ('{"%s": ""}' % FIELD, "The message names no documentation request."),
+    ("", "The message names no documentation request."),
 ])
 def test_a_message_without_one_id_stops_first(sent, fault):
-    assert fault in stopped(step(AG).find_table, sent)
+    assert fault in stopped(step(AG).find_doc_request, sent)
 
 
 def test_another_record_than_the_one_asked_for_stops(client):
     s = step(AG)
     said = stopped(s.checked_question, read(client, question_path(CASES[0])), CASES[1])
-    assert "The message names %s and the table that was read is %s." % (CASES[1], CASES[0]) in said
+    assert "The message names %s and the documentation request that was read is %s." % (CASES[1], CASES[0]) in said
     case = review(client, CASES[0], s.answer_of(json.dumps({"picks": RIGHT[CASES[0]]})))
-    assert "The message names %s and the table that was read is %s." % (CASES[1], CASES[0]) in stopped(s.checked_read, case, CASES[1])
+    assert "The message names %s and the documentation request that was read is %s." % (CASES[1], CASES[0]) in stopped(s.checked_read, case, CASES[1])
 
 
 def test_a_question_without_its_lists_stops(client):
@@ -250,15 +250,15 @@ def test_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, ident
     files = code_files_of(AG)
     sent = message(ident)
     found = run(pasted(files["1"], sent, {}, as_json))
-    assert found == s.find_table(sent)
+    assert found == s.find_doc_request(sent)
     question = read(client, question_path(found))
-    written = run(pasted(files["2"], sent, {"get_table_doc_question": question, "find_the_table": found}, as_json))
+    written = run(pasted(files["2"], sent, {"get_table_doc_question": question, "find_the_documentation_request": found}, as_json))
     assert written == s.question_text(s.checked_question(question, found))
     reply = json.dumps({"picks": RIGHT[found]})
     given = run(pasted(files["3"], sent, {"pick_the_term_and_grain": reply}, as_json))
     assert given == s.answer_of(reply)
     case = review(client, found, given)
-    args = json.loads(run(pasted(files["4"], sent, {"get_table_doc_review": case, "find_the_table": found}, as_json)))
+    args = json.loads(run(pasted(files["4"], sent, {"get_table_doc_review": case, "find_the_documentation_request": found}, as_json)))
     assert args == s.save_body(s.checked_read(case, found))
     saved = save(client, drafts_path(args[FIELD]), args, FIELD)
     out = run(pasted(files["5"], sent, {"get_table_doc_review": case, "save_table_description": saved}, as_json))
