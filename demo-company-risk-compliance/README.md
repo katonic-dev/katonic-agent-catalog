@@ -18,7 +18,7 @@ The agents of [the risk and compliance pack](../risk-compliance/README.md) are b
 | risk | `/risk` | The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read | 19 |
 | controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 25 |
 | thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 24 |
-| audit | `/audit` | The internal audit system: the audit universe with each area's owner, and beside it the engagements, the workpapers, the request lists, the issues and the methodology the agents read | 17 |
+| audit | `/audit` | The internal audit system: the audit universe with each area's owner, and beside it the engagements, the workpapers, the request lists, the issues and the methodology the agents read | 21 |
 | privacy | `/privacy` | The privacy and AI governance system: the system inventory with each system's owner, and beside it the data maps, the records of processing, the AI system inventory and the files the agents read | 2 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -142,6 +142,7 @@ These routes need the key.
 - `POST /admin/simulate/register-batch` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "register-batch", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
 - `POST /admin/simulate/regulator-publication` makes one new item arrive in the compliance system and tells every subscriber: `{"message": "...", "event_type": "regulator-publication", "item_id": "...", "system": "compliance", "demo_data": true}`.
 - `POST /admin/simulate/request-list` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "request-list", "item_id": "...", "system": "audit", "demo_data": true}`.
+- `POST /admin/simulate/sampling-request` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "sampling-request", "item_id": "...", "system": "audit", "demo_data": true}`.
 - `POST /admin/simulate/self-assessment` makes one new item arrive in the risk system and tells every subscriber: `{"message": "...", "event_type": "self-assessment", "item_id": "...", "system": "risk", "demo_data": true}`.
 - `POST /admin/simulate/workpaper` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "workpaper", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
