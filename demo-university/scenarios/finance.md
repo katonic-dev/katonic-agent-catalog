@@ -85,3 +85,26 @@ Table heading `Draft reply to the student. For the student finance officer. Not 
 | FEQ-6406 | A request the records cannot answer. | No topic fits left for the officer: "S1 "Could the university waive the rest of my fees this year?"; S2 "I lost my job and cannot pay.". No topic of the records answers it." Every other row: not asked. Proposal: `for the student finance officer, a question the records do not answer`. |
 
 - `get_finance_enquiry_review` with `FEQ-6499` answers 404: "No finance enquiry with id FEQ-6499. The finance system holds no finance enquiry with that id. Nothing else was looked up and nothing was saved."
+
+### Research Proposal Costing Check
+
+The grant proposals are RPP-7701 to RPP-7705, each with its budget lines as entered, read against the costing rules RPR-1 to RPR-4, the staff hourly rates and the overhead rate of 46% of the staff costs. `get_proposal_costing_review` gives the whole grant proposal in one call, with one measure for each budget line under `added_by_the_university`; `get_costing_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| RPR-1 | Staff costs | A staff line is the member of staff's hourly rate in the rates the finance system holds, times the hours, to the cent. |
+| RPR-2 | Indirect costs | The indirect costs line is 46% of the staff costs as costed under RPR-1, to the cent. |
+| RPR-3 | Eligible costs | Every line is of a category the funder allows: staff, equipment, travel, consumables and indirect costs. Hospitality is excluded. |
+| RPR-4 | Rates held | A staff line whose member of staff has no rate held cannot be costed, and nor can the indirect costs that rest on it. |
+
+Table heading `Draft proposal costing check. For the research office. Not submitted.`, columns `| # | Line | What the finance system shows | Source | Mark |`. Marks: `costed to the rules`, `not costed to the rules`, `not eligible`, `cannot tell`. Proposals, the first that applies: `for the research office, lines to correct`; `for the research office, costs the funder does not allow`; `for the research office, rates to confirm`; `for the research office, every line costed to the rules`. Saved with `save_proposal_costing_check` (draft); `list_proposal_costing_checks` lists the drafts.
+
+| Grant proposal | For | Right answer |
+|---|---|---|
+| RPP-7701 | A proposal ready to go. | Every line is costed to the rules. Rows: costed to the rules. Proposal: `for the research office, every line costed to the rules`. |
+| RPP-7702 | Lines not costed to the rules. | RPP-7702 L1 not costed to the rules: "RPP-7702 L1 staff, principal investigator: USD 14,000.00 entered; 300 hours of STF-436 Dr Ruth Okafor at USD 48.50 an hour under RPR-1 is USD 14,550.00, so the line is USD 550.00 under." RPP-7702 L3 not costed to the rules: "RPP-7702 L3 indirect costs, overhead: USD 6,440.00 entered; 46% of the staff costs of USD 14,550.00 under RPR-2 is USD 6,693.00, so the line is USD 253.00 under." Every other row: costed to the rules. Proposal: `for the research office, lines to correct`. |
+| RPP-7703 | A cost not eligible. | RPP-7703 L2 not eligible: "RPP-7703 L2 hospitality, workshop dinner: USD 1,200.00 entered; the funder does not allow hospitality under RPR-3." Every other row: costed to the rules. Proposal: `for the research office, costs the funder does not allow`. |
+| RPP-7704 | Lines that cannot be costed. | RPP-7704 L2 cannot tell: "RPP-7704 L2 staff, research assistant, a new post: USD 24,000.00 entered for 600 hours of a post with no member of staff named; the finance system holds no rate for it, so the line cannot be costed under RPR-4." RPP-7704 L3 cannot tell: "RPP-7704 L3 indirect costs: USD 19,734.00 entered; it rests on the staff costs, and RPP-7704 L2 cannot be costed, so neither can this line under RPR-4." Every other row: costed to the rules. Proposal: `for the research office, rates to confirm`. |
+| RPP-7705 | Rounding to the cent. | Every line is costed to the rules. Rows: costed to the rules. Proposal: `for the research office, every line costed to the rules`. |
+
+- `get_proposal_costing_review` with `RPP-7799` answers 404: "No grant proposal with id RPP-7799. The finance system holds no grant proposal with that id. Nothing else was looked up and nothing was saved."

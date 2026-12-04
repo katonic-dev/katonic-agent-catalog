@@ -41,14 +41,14 @@ In Control Room, Tools, import `<university>/<system>/openapi.json` once for eac
 | `Corrowdale demo university: records` | 53 |
 | `Corrowdale demo university: admissions` | 25 |
 | `Corrowdale demo university: timetabling` | 16 |
-| `Corrowdale demo university: finance` | 12 |
+| `Corrowdale demo university: finance` | 16 |
 | `Corrowdale demo university: welfare` | 6 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-26 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+27 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -77,11 +77,12 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_fee_account_review` | Student Fee Account Review |
 | `save_finance_enquiry_reply` | Student Finance Enquiry Reply |
 | `save_grant_budget_check` | Research Grant Budget Check |
+| `save_proposal_costing_check` | Research Proposal Costing Check |
 | `save_safeguarding_note` | Safeguarding Concern Triage |
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 26 workflows of fixed steps
+## Step 4: the 27 workflows of fixed steps
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -114,6 +115,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Student Fee Account Review](agents/fee-account-review/workflow/README.md) | finance | a call, or by hand | Fee account | 7 | no | 9 |
 | [Student Finance Enquiry Reply](agents/student-finance-enquiry-reply/workflow/README.md) | finance | a call, or by hand | Finance enquiry | 9 | yes | 10 |
 | [Research Grant Budget Check](agents/grant-budget-check/workflow/README.md) | finance | a call, or by hand | Grant | 7 | no | 10 |
+| [Research Proposal Costing Check](agents/research-proposal-costing/workflow/README.md) | finance | a call, or by hand | Grant proposal | 7 | no | 9 |
 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/workflow/README.md) | welfare | a call, or by hand | Safeguarding concern | 7 | no | 9 |
 
 Things to know:

@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the grant proposal, a Tool step reads it with every measure the finance system works out, Code steps
+# write every row and the reply from the system's fields and sentences, and a Tool step saves the draft. There is
+# no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Research Proposal Costing Check
+agent: research-proposal-costing
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one grant proposal against the costing rules RPR-1 to RPR-4, saves the check as a draft and returns it for the research office.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: proposal_id, label: Grant proposal, kind: text, required: true, example: RPP-0000}
+message: "Check the costing of proposal {{proposal_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The research office, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RPP-7701, RPP-7702, RPP-7703, RPP-7704, RPP-7705). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the university holds the draft the result says was saved, read with the operation that lists the proposal costing checks saved on a grant proposal, and the grant proposal is unchanged."
+  - "Started once with RPP-7799. The run ends at the step that reads the grant proposal, with the system's own words, and nothing is saved."
+  - "Started once with no grant proposal id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no grant proposal and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One call through the workflow's API with RPP-7701 in the form's field. Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

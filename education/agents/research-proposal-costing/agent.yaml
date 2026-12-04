@@ -1,0 +1,41 @@
+id: research-proposal-costing
+name: Research Proposal Costing Check
+pack: education
+area: Research
+summary: >
+  Reads a grant proposal's budget lines against the costing rules RPR-1 to RPR-4, the staff hourly rates and the
+  overhead rate, and lists each line as costed to the rules, not costed to the rules (with the difference), not
+  eligible or cannot tell. The research office decides; the agent never submits the proposal or changes a line.
+
+type: workflow
+form: api
+started_by: The research office, before a proposal is submitted
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The research office sends one message with the proposal's id and reads the reply. One read gives the proposal with every line costed to the rules, each with a standing and a sentence with the difference. So code writes every row.
+needs:
+  - id: finance-system
+    kind: api
+    required: true
+    label: The university's finance system, to read a grant proposal with every line costed to the rules, and to save a draft check
+    operations:
+      - get_proposal_costing_review
+      - save_proposal_costing_check
+
+demo_university_systems: [finance]
+
+stops_for_a_person:
+  - The research office decides whether the proposal is submitted and how each line is corrected. The agent submits nothing.
+  - A line that rests on a staff rate not held is costed once the rate is confirmed.
+  - The agent changes no line and sets no rate.
+  - The agent writes to no funder.
+
+# Saving a proposal costing check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_proposal_costing_check, waits_for_approval: false}

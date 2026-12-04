@@ -58,8 +58,10 @@ def fee_records(today: date) -> list[dict]:
 def build_finance(today: date) -> dict:
     from .seed_enquiries import build_enquiries
     from .seed_grants import build_grants
+    from .seed_proposals import build_proposals
     return {"fn_fee_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-            "fn_fee_accounts": {a["id"]: a for a in fee_records(today)}, **build_grants(today), **build_enquiries(today)}
+            "fn_fee_accounts": {a["id"]: a for a in fee_records(today)}, **build_grants(today), **build_enquiries(today),
+            **build_proposals(today)}
 
 
 def counts(d: dict) -> dict:
