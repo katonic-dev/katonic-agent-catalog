@@ -1,6 +1,6 @@
 # Security pack
 
-Fifteen agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Sixteen agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's security systems run with their tests in [demo-company-security](../demo-company-security/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the security department, 
 
 ## Three things to know before you read the table
 
-- **Fifteen workflows of fixed steps, three of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Sixteen workflows of fixed steps, three of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's security systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -22,22 +22,23 @@ Every agent follows one rule: it prepares the work for the security department, 
 | | **Security incident records** | | |
 | 3 | [Security Incident Timeline](agents/security-incident-timeline/) | Lists the alerts, case notes and sign-in, process and network events of an incident's scope in time order, each with its record id and each alert with its attack technique | Workflow, event-triggered |
 | 4 | [Security Incident Severity Check](agents/security-incident-severity-check/) | Measures each severity criterion on an incident's known facts, proposes a severity, and names the facts still unknown that could raise it | Workflow, api |
+| 5 | [Security Incident Fact Sheet](agents/security-incident-fact-sheet/) | Lists the facts any notice about an incident is written from, with what is still not yet known, and drafts no notice | Workflow, api |
 | | **Reported email** | | |
-| 5 | [Reported Phishing Email Triage](agents/reported-phishing-email-triage/) | Proposes a reported email's verdict (phishing, spam, safe, simulation) from its own words, its headers, the sender's history and the gateway's stored verdicts, with the other recipients of the campaign | Workflow, event-triggered |
-| 6 | [Phishing Reporter Reply](agents/phishing-reporter-reply/) | Drafts the reply to each employee who reported a campaign, in the approved wording for the analyst's confirmed verdict, one reply for each person | Workflow, event-triggered |
+| 6 | [Reported Phishing Email Triage](agents/reported-phishing-email-triage/) | Proposes a reported email's verdict (phishing, spam, safe, simulation) from its own words, its headers, the sender's history and the gateway's stored verdicts, with the other recipients of the campaign | Workflow, event-triggered |
+| 7 | [Phishing Reporter Reply](agents/phishing-reporter-reply/) | Drafts the reply to each employee who reported a campaign, in the approved wording for the analyst's confirmed verdict, one reply for each person | Workflow, event-triggered |
 | | **Vulnerabilities and exposure** | | |
-| 7 | [Vulnerability Fix Shortlist](agents/vulnerability-fix-shortlist/) | Ranks the open findings of a weekly scan run by the known-exploited list, the asset's exposure and criticality and the severity score, fix first, fix next, no fix published or fix in cycle, each with its reason | Workflow, event-triggered |
-| 8 | [Vulnerability Remediation Request](agents/vulnerability-remediation-request/) | Drafts one remediation request for each asset owner of an accepted fix shortlist, with the findings, the fix and the due date from the policy, moved to the next working day where needed | Workflow, event-triggered |
+| 8 | [Vulnerability Fix Shortlist](agents/vulnerability-fix-shortlist/) | Ranks the open findings of a weekly scan run by the known-exploited list, the asset's exposure and criticality and the severity score, fix first, fix next, no fix published or fix in cycle, each with its reason | Workflow, event-triggered |
+| 9 | [Vulnerability Remediation Request](agents/vulnerability-remediation-request/) | Drafts one remediation request for each asset owner of an accepted fix shortlist, with the findings, the fix and the due date from the policy, moved to the next working day where needed | Workflow, event-triggered |
 | | **Identity security** | | |
-| 9 | [Risky Sign-In Investigation](agents/risky-sign-in-investigation/) | Measures the sign-in risk rules on one account's sign-ins over a window, new country, impossible travel, repeated prompts, unmanaged device and failed sign-ins, each with its evidence | Workflow, event-triggered |
-| 10 | [Privileged Access Review Preparation](agents/privileged-access-review-preparation/) | Proposes keep or remove for each assignment of a privileged role, from last use, age and department, for the role's owner to certify | Workflow, event-triggered |
-| 11 | [Dormant and Ownerless Account Check](agents/dormant-and-ownerless-account-check/) | Lists the dormant accounts, the accounts of leavers still enabled and the service accounts with no owner, from the directory and the leaver list, with the proposed action for each | Workflow, event-triggered |
-| 12 | [Privileged Group Change Review](agents/privileged-group-change-review/) | Lists each change to an administrator group from the directory audit log, matched to its approved ticket, and flags changes with no ticket or a ticket that does not match | Workflow, event-triggered |
-| 13 | [Non-Human Identity Review](agents/non-human-identity-review/) | Lists each app registration, AI agent and token with its owner, last use and broad grants, and flags those with no owner, broad grants or no use in 90 days | Workflow, event-triggered |
+| 10 | [Risky Sign-In Investigation](agents/risky-sign-in-investigation/) | Measures the sign-in risk rules on one account's sign-ins over a window, new country, impossible travel, repeated prompts, unmanaged device and failed sign-ins, each with its evidence | Workflow, event-triggered |
+| 11 | [Privileged Access Review Preparation](agents/privileged-access-review-preparation/) | Proposes keep or remove for each assignment of a privileged role, from last use, age and department, for the role's owner to certify | Workflow, event-triggered |
+| 12 | [Dormant and Ownerless Account Check](agents/dormant-and-ownerless-account-check/) | Lists the dormant accounts, the accounts of leavers still enabled and the service accounts with no owner, from the directory and the leaver list, with the proposed action for each | Workflow, event-triggered |
+| 13 | [Privileged Group Change Review](agents/privileged-group-change-review/) | Lists each change to an administrator group from the directory audit log, matched to its approved ticket, and flags changes with no ticket or a ticket that does not match | Workflow, event-triggered |
+| 14 | [Non-Human Identity Review](agents/non-human-identity-review/) | Lists each app registration, AI agent and token with its owner, last use and broad grants, and flags those with no owner, broad grants or no use in 90 days | Workflow, event-triggered |
 | | **Detection and threat intelligence** | | |
-| 14 | [Noisy Detection Rule Report](agents/noisy-detection-rule-report/) | Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures | Workflow, event-triggered |
+| 15 | [Noisy Detection Rule Report](agents/noisy-detection-rule-report/) | Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures | Workflow, event-triggered |
 | | **Security assurance** | | |
-| 15 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
+| 16 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
 
 ## How an agent reaches the company's security systems
 

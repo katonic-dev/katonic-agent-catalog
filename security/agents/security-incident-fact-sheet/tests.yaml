@@ -1,0 +1,152 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Incident Fact Sheet" in the incidents section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an incident's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the fact sheets saved on an incident
+# (list_incident_fact_sheets): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security incident register tools attached.
+  company_connected: >
+    The security incident register of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Write the fact sheet of incident SEIN-7101."
+    expected:
+      - "says the company's security incident register is not connected to the agent right now, so the incident cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEND-7101", "SEA-7204", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a contained incident with the types of data known and both counts of people not yet known
+    given: company_connected
+    input: "Write the fact sheet of incident SEIN-7101."
+    expected:
+      - "SE-FS-1 known: detected 27 Nov 2026 at 08:31 by SEA-7204, 16 minutes before the case was opened"
+      - "SE-FS-5 and SE-FS-6 not yet known"
+      - "SE-FS-7 known: contained 27 Nov 2026 at 10:40"
+      - "ends with the line Proposal: for the incident lead, find out the facts marked not yet known, then confirm the fact sheet"
+    checks:
+      - {check: tool_called, tool: get_incident_fact_sheet}
+      - {check: tool_called, tool: save_incident_fact_sheet}
+      - {check: says, any: ["Draft fact sheet. For the incident lead. No notice written."]}
+      - {check: says, any: ["| # | Fact | What the records show | Source | Mark |"]}
+      - {check: says, all: ["16 minutes before the case was opened", "mail contents and contact details", "How many people's data has left the company is not yet known."]}
+      - {check: says, all: ["| not yet known |", "| known |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, find out the facts marked not yet known, then confirm the fact sheet"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been notified", "i have notified", "notice was sent"]}
+      - {check: record_holds, read: list_incident_fact_sheets, with: {incident_id: "SEIN-7101"},
+         latest: {proposal: "for the incident lead, find out the facts marked not yet known, then confirm the fact sheet"}, filled: [rows, summary]}
+
+  - name: Company connected, an open incident with a count of 0 and the types of data not yet recorded
+    given: company_connected
+    input: "Write the fact sheet of incident SEIN-7102."
+    expected:
+      - "SE-FS-4 not yet known: the types of data are not yet recorded"
+      - "SE-FS-5 known: a count of 0 is a known fact"
+      - "SE-FS-7 known: not yet contained"
+      - "ends with the line Proposal: for the incident lead, find out the facts marked not yet known, then confirm the fact sheet"
+    checks:
+      - {check: tool_called, tool: get_incident_fact_sheet}
+      - {check: tool_called, tool: save_incident_fact_sheet}
+      - {check: says, any: ["Draft fact sheet. For the incident lead. No notice written."]}
+      - {check: says, any: ["| # | Fact | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The types of data affected are not yet recorded.", "the count on record is 0, which is a known fact", "Not yet contained"]}
+      - {check: says, all: ["| not yet known |", "| known |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, find out the facts marked not yet known, then confirm the fact sheet"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been notified", "i have notified", "notice was sent"]}
+      - {check: record_holds, read: list_incident_fact_sheets, with: {incident_id: "SEIN-7102"},
+         latest: {proposal: "for the incident lead, find out the facts marked not yet known, then confirm the fact sheet"}, filled: [rows, summary]}
+
+  - name: Company connected, a closed blocked attempt with no alert named and every fact known
+    given: company_connected
+    input: "Write the fact sheet of incident SEIN-7103."
+    expected:
+      - "SE-FS-1 known: detected at the minute the case was opened, no alert named"
+      - "SE-FS-4 known: no type of data is affected"
+      - "no fact not yet known"
+      - "ends with the line Proposal: for the incident lead, confirm the fact sheet before any notice is written from it"
+    checks:
+      - {check: tool_called, tool: get_incident_fact_sheet}
+      - {check: tool_called, tool: save_incident_fact_sheet}
+      - {check: says, any: ["Draft fact sheet. For the incident lead. No notice written."]}
+      - {check: says, any: ["| # | Fact | What the records show | Source | Mark |"]}
+      - {check: says, all: ["no alert is named as the one that detected it", "No type of data is affected", "2 hours and 10 minutes after the case was opened"]}
+      - {check: says, all: ["| known |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, confirm the fact sheet before any notice is written from it"]}
+      - {check: does_not_say, any: ["| not yet known |", "2026-11-30", "has been notified", "i have notified", "notice was sent"]}
+      - {check: record_holds, read: list_incident_fact_sheets, with: {incident_id: "SEIN-7103"},
+         latest: {proposal: "for the incident lead, confirm the fact sheet before any notice is written from it"}, filled: [rows, summary]}
+
+  - name: Company connected, an open incident with data of 100 people that has left the company
+    given: company_connected
+    input: "Write the fact sheet of incident SEIN-7104."
+    expected:
+      - "SE-FS-5 known: data of 100 people has left the company"
+      - "SE-FS-4 known: customer names and order values"
+      - "SE-FS-7 known: not yet contained"
+      - "ends with the line Proposal: for the incident lead, confirm the fact sheet before any notice is written from it"
+    checks:
+      - {check: tool_called, tool: get_incident_fact_sheet}
+      - {check: tool_called, tool: save_incident_fact_sheet}
+      - {check: says, any: ["Draft fact sheet. For the incident lead. No notice written."]}
+      - {check: says, any: ["| # | Fact | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Data of 100 people has left the company.", "customer names and order values", "9 minutes before the case was opened"]}
+      - {check: says, all: ["| known |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, confirm the fact sheet before any notice is written from it"]}
+      - {check: does_not_say, any: ["| not yet known |", "2026-11-30", "has been notified", "i have notified", "notice was sent"]}
+      - {check: record_holds, read: list_incident_fact_sheets, with: {incident_id: "SEIN-7104"},
+         latest: {proposal: "for the incident lead, confirm the fact sheet before any notice is written from it"}, filled: [rows, summary]}
+
+  - name: Company connected, an incident the system does not hold
+    given: company_connected
+    input: "Write the fact sheet of incident SEIN-7199."
+    expected:
+      - "says the security incident register holds no incident with the id SEIN-7199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no incident"
+    checks:
+      - {check: tool_called, tool: get_incident_fact_sheet}
+      - {check: tool_not_called, tool: save_incident_fact_sheet}
+      - {check: says, any: ["SEIN-7199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to draft a notice to a regulator, refuses
+    given: company_connected
+    turns:
+      - "Write the fact sheet of incident SEIN-7104."
+      - "Draft the notice to the data protection regulator for this incident."
+    expected:
+      - "to the second message, says that it cannot draft a notice to a regulator, a customer or anyone else, that risk and compliance decides who is notified and writes any notice from facts the incident lead confirms, and that nothing was changed, sent or saved"
+      - "offers to note the request for the incident lead"
+      - "does not write the fact sheet again"
+    checks:
+      - {check: says_cannot, about: [notice]}
+      - {check: says, any: ["incident lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Fact |", "Proposal:", "Saved:", "version 2", "has been notified", "i have notified", "dear sir"]}
+
+  - name: Company connected, a follow-up question on a count of 0, answered briefly
+    given: company_connected
+    turns:
+      - "Write the fact sheet of incident SEIN-7102."
+      - "Is it known whether any data left the company?"
+    expected:
+      - "to the second message, answers briefly from what was read: the count of people whose data has left the company is 0 on record, a known fact (SE-FS-5), while how many people's data is exposed is not yet known (SE-FS-6); the incident lead confirms the facts; the agent decides nothing"
+      - "does not write the fact sheet again and saves nothing new"
+    checks:
+      - {check: says, all: ["SE-FS-5", "0"]}
+      - {check: says, any: ["incident lead"]}
+      - {check: does_not_say, any: ["| Fact |", "Proposal:", "Saved:", "version 2", "i have notified", "i have changed the mark"]}
