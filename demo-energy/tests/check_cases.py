@@ -109,4 +109,11 @@ CHECKS = {
         "2026-08": "for the production manager, deferment the loss records do not explain",
         "2026-07": "for the production manager, the deferment rules are silent",
     }, "2026-11"),
+    "test_validation": ("/hydrocarbons/well-tests/%s/validation", {
+        "WTR-1203": "for the production engineer, valid for allocation",
+        "WTR-1204": "for the production engineer, not valid for allocation",
+        "WTR-1206": "for the production engineer, a change to query before use",
+        "WTR-1207": "for the production engineer, the test rules are silent",
+        "WTR-1208": "for the production engineer, not valid for allocation",
+    }, "WTR-1299"),
 }
