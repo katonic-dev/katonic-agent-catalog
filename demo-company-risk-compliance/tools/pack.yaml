@@ -56,3 +56,4 @@ index:
       agents:
         - ai-system-risk-classification-preparation
         - processing-records-update-check
+        - ai-system-technical-file-check

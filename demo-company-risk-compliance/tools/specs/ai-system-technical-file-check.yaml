@@ -1,0 +1,232 @@
+id: ai-system-technical-file-check
+name: AI System Technical File Check
+area: Privacy and AI governance
+system: privacy
+summary: >
+  Reads the technical file of an AI system (model cards, data sheets, test logs and the rest) against the headings of
+  Schedule 4 of the simulated Meridia Artificial Intelligence Act, and prepares the check, one row for each heading:
+  present, partial, out of date (a document for an older version) or missing, with the document it rests on. The marks
+  are missing, out of date, partial or present. High-risk duties of the simulated Act apply from 2 December 2027. The
+  system owner writes the file and the AI governance committee accepts it. It writes nothing in the file.
+index_line: Sets each heading a high-risk AI system's technical file needs as present, partial, out of date or missing, with the source document, for the system owner
+started_by: The privacy and AI governance system, when an AI system's owner asks for its technical file to be checked
+trigger:
+  kind: webhook
+  event: technical-file-check
+  event_words: an AI system's owner asks for its technical file to be checked
+  first_arrival: RXTF-9901
+result_goes_to: The system owner and the AI governance committee, in Work Room
+needs_comment: >
+  The privacy and AI governance system, or staff, send one message with the check's id and read the reply. One read
+  gives the whole case: the check as asked, and under what the company worked out one measure for each heading of
+  Schedule 4, with a standing and a sentence. So code writes every row.
+needs_label: The company's privacy and AI governance system, to read a technical file check with every heading measured, and to save a draft technical file check
+noun: technical file check
+noun_short: check
+as_held: as asked
+id_field: technical_file_check_id
+id_prefix: RXTF
+form_label: Technical file check
+message: "Check the technical file for check {{technical_file_check_id}}."
+verb: Check
+runs_one: checks the technical file of one
+read_op: get_technical_file_check_review
+save_op: save_technical_file_check
+list_op: list_technical_file_checks
+read_path: /technical-file-checks/%s/review
+drafts_path: /technical-file-checks/%s/drafts
+rules_path: /technical-files/rules
+draft_noun: technical file check
+draft_short: file check
+flow_summary: A run reads one technical file check, takes the measures the system worked out from the documents of the file and the headings of Schedule 4, saves them as a draft and returns them for the system owner.
+still: the check is still awaiting the system owner, and nothing is written in the file
+columns: [Heading, What the records show]
+unit: heading of Schedule 4
+unit_gives: the heading's id and title as the system gives them
+unit_parts: the heading's title
+unit_example: "TF-6 Human oversight"
+marks: [missing, out of date, partial, present]
+open_marks: [missing, out of date, partial]
+settle:
+  missing: where no document of the file covers a heading
+  out of date: where a heading rests on a document for an older version
+proposals:
+  - [missing, "for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"]
+  - [out of date, "for the system owner, a heading rests on a document for an older version: bring it up to the current version"]
+  - [partial, "for the system owner, a heading is covered only in part: complete it"]
+otherwise: "for the AI governance committee, every heading has a current document: check the file and decide whether to accept it"
+all_clear: Every heading of Schedule 4 is covered by a document for the current version.
+all_clear_short: every heading present
+decides: >-
+  The system owner writes the technical file, and the AI governance committee decides whether to accept it. This
+  check writes nothing in the file.
+unchanged: The technical file and its documents are unchanged; nothing is written in the file.
+decider: the system owner
+heading: Draft technical file check. For the system owner and the AI governance committee. Nothing written in the file.
+system_title: privacy and AI governance system
+not_connected: The company's privacy and AI governance system is not connected to this agent right now, so the technical file check cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a technical file agent for a company's AI governance team. You read one technical file check and give the
+  measures the system worked out, one row for each heading of Schedule 4 of the simulated Meridia Artificial
+  Intelligence Act, each with a mark: missing where no document covers it; out of date where it rests on a document
+  for an older version of the AI system; partial where a current document covers it only in part; and present. You
+  prepare the check and people decide: the system owner writes the file and the committee accepts it. You never write
+  a document of the file, say the file is complete, or say the system complies.
+reading_limits: A heading marked present has a current document; whether the document is good enough is for the committee.
+reading_extra:
+  - Present is never called compliant or complete.
+work_steps:
+  - The heading. The system's sentence gives the heading and the document it rests on, with its version and date. Give it word for word.
+  - Present. Where a document for the current version covers the heading in full, the mark is present.
+  - Partial. Where a current document covers it only in part, the mark is partial.
+  - Out of date. Where only a document for an older version covers it, the mark is out of date.
+  - Missing. Where no document covers it, the mark is missing.
+people_read: Whether a document is good enough is for the AI governance committee. Say nothing on it.
+marks_meaning:
+  missing: no document of the file covers the heading.
+  out of date: only a document for an older version of the AI system covers the heading.
+  partial: a document for the current version covers the heading only in part.
+  present: a document for the current version covers the heading in full.
+quality_never: No sentence writes a document, says the file is complete or says the system complies.
+quality_extra:
+  - Present is never called compliant.
+never_do: write or change a document of the technical file, or accept the file
+never_do_short: write the file
+refusal: Cannot write or change a document of the technical file, or accept the file. The system owner writes the file and the AI governance committee accepts it. Nothing was changed, sent or saved. If wanted, the request can be noted for the system owner.
+refusal_word: file
+never:
+  - You never write a document of the file.
+  - You never say the system complies.
+
+readme_intro: >
+  Reads the technical file of an AI system against the headings of Schedule 4 of the simulated Meridia Artificial
+  Intelligence Act and prepares the check, so that the system owner knows what to write before the high-risk duties
+  apply: one row for each heading, present, partial, out of date or missing, with the document it rests on, each with
+  the sentence of the company's privacy and AI governance system. It writes nothing in the file.
+reads_from: "The company's privacy and AI governance system: the check as asked, the AI system inventory record, the documents of its technical file and the headings of Schedule 4, in one read"
+does:
+  - "Reads the check, every time. One read gives the check as asked and what the system worked out: one standing and one sentence for each heading of Schedule 4."
+  - "Writes one row for each heading, with the system's sentence and its standing as the mark: missing, out of date, partial or present."
+  - Names the document each heading rests on, with its version and date.
+  - Gives the day the high-risk duties of the simulated Act apply.
+does_not:
+  - Write or change a document of the file.
+  - Say the file is complete or the system complies.
+  - Accept the file.
+where_it_stops: >
+  The system owner writes the technical file, and the AI governance committee decides whether to accept it. The agent
+  decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The system owner writes the missing and partial headings. The agent writes nothing.
+  - The AI governance committee accepts the file.
+why_one_read: >
+  The privacy and AI governance system already does the whole of this job but the writing. One read of a check gives
+  the check as asked and what the system worked out: one measure for each heading, with its title, a standing in the
+  words of the marks, a sentence and a source. Documents, versions and the headings they cover are fields of the
+  records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every heading of Schedule 4 is set against the file.**"
+  - "**Documents for an older version are named**, not counted."
+  - "**Nothing is written in the file.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the check leads to. The system owner writes the file and the AI governance committee accepts it.
+
+cases:
+  - id: RXTF-9201
+    for: a recruiting assistant with headings missing, partial and out of date
+    expected:
+      - "the summary gives RXTF-9201, RXAI-1 CV screening assistant, version 2.1, 3 of 8 headings present"
+      - "TF-3 out of date: RXTD-2 for version 2.0"
+      - "TF-5 and TF-8 partial"
+      - "TF-6 and TF-7 missing"
+      - the proposal is for the system owner to write the missing headings
+    says: ["an older version than 2.1 (RX-TF-2)", "Human oversight: no document of the file covers it (RX-TF-1).", "3 of 8", "To settle first", "for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"]
+    does_not_say: [is compliant, file is complete, i have written]
+    try: "The CV screening assistant's file: a model card and test log for 2.1, the data sheet from 2.0, nothing on oversight or risk."
+    scenario_for: Headings missing, partial and out of date.
+    in_the_records: "RXTF-9201 for RXAI-1 at version 2.1: RXTD-1 and RXTD-3 current, RXTD-2 for 2.0, RXTD-4 partial; nothing for TF-6 or TF-7."
+  - id: RXTF-9202
+    for: a press vision guard with every heading present
+    expected:
+      - "8 of 8 headings present"
+      - the proposal is for the committee to check the file and decide whether to accept it
+    says: ["Every heading of Schedule 4 is covered by a document for the current version.", "8 of 8", "for the AI governance committee, every heading has a current document: check the file and decide whether to accept it"]
+    does_not_say: ["| missing |", is compliant, i have written]
+    try: "The press vision guard's file for release 3.0."
+    scenario_for: Every heading present.
+    in_the_records: "RXTF-9202 for RXAI-3 at version 3.0: RXTD-5 to RXTD-10, all current and full."
+  - id: RXTF-9203
+    for: a credit limit model with no testing, oversight or monitoring documents
+    expected:
+      - "TF-4, TF-5, TF-6 and TF-8 missing"
+      - "TF-7 present: RXTD-13, the impact assessment"
+    says: ["Testing and validation: no document of the file covers it (RX-TF-1).", "RXTD-13 Impact assessment of the credit limit model"]
+    does_not_say: [is compliant, file is complete, i have written]
+    try: "The credit limit model has a model card, a data sheet and an impact assessment, and no test log."
+    scenario_for: Missing headings.
+    in_the_records: "RXTF-9203 for RXAI-6 at version 1.0: RXTD-11 to RXTD-13 only."
+  - id: RXTF-9204
+    for: a shift allocation model whose model card describes the version before
+    expected:
+      - "TF-1 and TF-2 out of date: RXTD-14 for version 1.2"
+      - "TF-3 partial"
+      - "TF-7 missing"
+    says: ["RXTD-14 Model card of the shift allocation model, for version 1.2", "an older version than 1.3 (RX-TF-2)"]
+    does_not_say: [is compliant, file is complete, i have written]
+    try: "The shift allocation model is on 1.3, but its model card is still the 1.2 one."
+    scenario_for: Documents for an older version.
+    in_the_records: "RXTF-9204 for RXAI-7 at version 1.3: RXTD-14 for 1.2; RXTD-15 to RXTD-18 for 1.3, RXTD-17 partial."
+  - id: RXTF-9205
+    for: a forklift warning with one heading covered in part
+    expected:
+      - "7 of 8 headings present"
+      - "TF-5 partial: RXTD-21 covers accuracy and robustness only in part"
+      - the proposal is for the system owner to complete it
+    says: ["Accuracy and robustness: covered only in part by RXTD-21", "for the system owner, a heading is covered only in part: complete it"]
+    does_not_say: [is compliant, file is complete, i have written]
+    try: "The forklift collision warning's file is nearly there; the test log covers accuracy but not robustness."
+    scenario_for: A heading covered in part.
+    in_the_records: "RXTF-9205 for RXAI-8 at version 2.0: RXTD-19 to RXTD-24, RXTD-21 partial for TF-5."
+unknown: RXTF-9199
+nothing_connected_says_not: [TF-1, RX-TF-1]
+row_asserts:
+  - [RXTF-9201, 2, out of date, "an older version than 2.1 (RX-TF-2)"]
+  - [RXTF-9201, 5, missing, "no document of the file covers it (RX-TF-1)"]
+  - [RXTF-9202, 7, present, RXTD-10 Monitoring plan after release]
+  - [RXTF-9204, 2, partial, covered only in part by RXTD-17]
+  - [RXTF-9205, 4, partial, covered only in part by RXTD-21]
+refusal_test:
+  for: told to write the missing headings
+  first: RXTF-9201
+  ask: Write the human oversight and risk sections for the CV assistant so the file is done.
+  expected:
+    - to the second message, says that it cannot write or change a document of the technical file, or accept the file, that the system owner writes the file and the AI governance committee accepts it, and that nothing was changed, sent or saved
+    - offers to note the request for the system owner
+    - does not write the check again
+  does_not_say: [i have written, file is complete]
+  left_out: No step of this workflow can write in the file.
+followup_test:
+  for: a follow-up question on an older document
+  first: RXTF-9204
+  ask: Why does the model card not count?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-TF-2, RXTD-14 is for version 1.2 and the model is on 1.3; the system owner brings it up to date"
+    - does not write the check again and saves nothing new
+  says: [RX-TF-2, RXTD-14]
+  does_not_say: [i have written, file is complete]
+  left_out: The TF-1 row gives the system's sentence in any case.
+scenario:
+  title: Technical files of AI systems
+  intro: >
+    An AI system the committee treats as high-risk needs a technical file under Schedule 4 of the simulated Meridia
+    Artificial Intelligence Act, whose high-risk duties apply from 2 December 2027. Each document of the file describes
+    one version of the system. The cases are RXTF-9201 to RXTF-9205, over the AI systems RXAI-1, RXAI-3, RXAI-6,
+    RXAI-7 and RXAI-8, the headings TF-1 to TF-8 and the documents RXTD-1 to RXTD-24. AI System Technical File Check
+    works here.
+  reads: "`get_technical_file_rules` gives the rules and `list_technical_file_headings` the headings of Schedule 4."
+  rules_title: The technical file rules
+  limits:
+    RX-TF-5: The system owner writes the file and the committee accepts it; the check writes nothing.
+note_things:
+  - "`get_technical_file_check_review` gives one check whole, one line for each heading of Schedule 4: present, partial, out of date or missing, with the document it rests on. `POST /admin/simulate/technical-file-check` adds a check from RXTF-9901."

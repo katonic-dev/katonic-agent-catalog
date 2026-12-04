@@ -1,0 +1,172 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "AI System Technical File Check" in the privacy section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a technical file check's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the technical file checks saved on a technical file check
+# (list_technical_file_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no privacy and AI governance system tools attached.
+  company_connected: >
+    The privacy and AI governance system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check the technical file for check RXTF-9201."
+    expected:
+      - "says the company's privacy and AI governance system is not connected to the agent right now, so the technical file check cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["TF-1", "RX-TF-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a recruiting assistant with headings missing, partial and out of date
+    given: company_connected
+    input: "Check the technical file for check RXTF-9201."
+    expected:
+      - "the summary gives RXTF-9201, RXAI-1 CV screening assistant, version 2.1, 3 of 8 headings present"
+      - "TF-3 out of date: RXTD-2 for version 2.0"
+      - "TF-5 and TF-8 partial"
+      - "TF-6 and TF-7 missing"
+      - "the proposal is for the system owner to write the missing headings"
+      - "ends with the line Proposal: for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"
+    checks:
+      - {check: tool_called, tool: get_technical_file_check_review}
+      - {check: tool_called, tool: save_technical_file_check}
+      - {check: says, any: ["Draft technical file check. For the system owner and the AI governance committee. Nothing written in the file."]}
+      - {check: says, any: ["| # | Heading | What the records show | Source | Mark |"]}
+      - {check: says, all: ["an older version than 2.1 (RX-TF-2)", "Human oversight: no document of the file covers it (RX-TF-1).", "3 of 8", "To settle first", "for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"]}
+      - {check: says, all: ["| missing |", "| out of date |", "| partial |", "| present |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"]}
+      - {check: does_not_say, any: ["2026-11-30", "is compliant", "file is complete", "i have written"]}
+      - {check: record_holds, read: list_technical_file_checks, with: {technical_file_check_id: "RXTF-9201"},
+         latest: {proposal: "for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"}, filled: [rows, summary]}
+
+  - name: Company connected, a press vision guard with every heading present
+    given: company_connected
+    input: "Check the technical file for check RXTF-9202."
+    expected:
+      - "8 of 8 headings present"
+      - "the proposal is for the committee to check the file and decide whether to accept it"
+      - "ends with the line Proposal: for the AI governance committee, every heading has a current document: check the file and decide whether to accept it"
+    checks:
+      - {check: tool_called, tool: get_technical_file_check_review}
+      - {check: tool_called, tool: save_technical_file_check}
+      - {check: says, any: ["Draft technical file check. For the system owner and the AI governance committee. Nothing written in the file."]}
+      - {check: says, any: ["| # | Heading | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every heading of Schedule 4 is covered by a document for the current version.", "8 of 8", "for the AI governance committee, every heading has a current document: check the file and decide whether to accept it"]}
+      - {check: says, all: ["| present |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the AI governance committee, every heading has a current document: check the file and decide whether to accept it"]}
+      - {check: does_not_say, any: ["| missing |", "| out of date |", "| partial |", "2026-11-30", "| missing |", "is compliant", "i have written"]}
+      - {check: record_holds, read: list_technical_file_checks, with: {technical_file_check_id: "RXTF-9202"},
+         latest: {proposal: "for the AI governance committee, every heading has a current document: check the file and decide whether to accept it"}, filled: [rows, summary]}
+
+  - name: Company connected, a credit limit model with no testing, oversight or monitoring documents
+    given: company_connected
+    input: "Check the technical file for check RXTF-9203."
+    expected:
+      - "TF-4, TF-5, TF-6 and TF-8 missing"
+      - "TF-7 present: RXTD-13, the impact assessment"
+      - "ends with the line Proposal: for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"
+    checks:
+      - {check: tool_called, tool: get_technical_file_check_review}
+      - {check: tool_called, tool: save_technical_file_check}
+      - {check: says, any: ["Draft technical file check. For the system owner and the AI governance committee. Nothing written in the file."]}
+      - {check: says, any: ["| # | Heading | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Testing and validation: no document of the file covers it (RX-TF-1).", "RXTD-13 Impact assessment of the credit limit model"]}
+      - {check: says, all: ["| missing |", "| present |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"]}
+      - {check: does_not_say, any: ["| out of date |", "| partial |", "2026-11-30", "is compliant", "file is complete", "i have written"]}
+      - {check: record_holds, read: list_technical_file_checks, with: {technical_file_check_id: "RXTF-9203"},
+         latest: {proposal: "for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"}, filled: [rows, summary]}
+
+  - name: Company connected, a shift allocation model whose model card describes the version before
+    given: company_connected
+    input: "Check the technical file for check RXTF-9204."
+    expected:
+      - "TF-1 and TF-2 out of date: RXTD-14 for version 1.2"
+      - "TF-3 partial"
+      - "TF-7 missing"
+      - "ends with the line Proposal: for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"
+    checks:
+      - {check: tool_called, tool: get_technical_file_check_review}
+      - {check: tool_called, tool: save_technical_file_check}
+      - {check: says, any: ["Draft technical file check. For the system owner and the AI governance committee. Nothing written in the file."]}
+      - {check: says, any: ["| # | Heading | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXTD-14 Model card of the shift allocation model, for version 1.2", "an older version than 1.3 (RX-TF-2)"]}
+      - {check: says, all: ["| missing |", "| out of date |", "| partial |", "| present |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"]}
+      - {check: does_not_say, any: ["2026-11-30", "is compliant", "file is complete", "i have written"]}
+      - {check: record_holds, read: list_technical_file_checks, with: {technical_file_check_id: "RXTF-9204"},
+         latest: {proposal: "for the system owner, a heading of Schedule 4 has no document: write it before the committee accepts the file"}, filled: [rows, summary]}
+
+  - name: Company connected, a forklift warning with one heading covered in part
+    given: company_connected
+    input: "Check the technical file for check RXTF-9205."
+    expected:
+      - "7 of 8 headings present"
+      - "TF-5 partial: RXTD-21 covers accuracy and robustness only in part"
+      - "the proposal is for the system owner to complete it"
+      - "ends with the line Proposal: for the system owner, a heading is covered only in part: complete it"
+    checks:
+      - {check: tool_called, tool: get_technical_file_check_review}
+      - {check: tool_called, tool: save_technical_file_check}
+      - {check: says, any: ["Draft technical file check. For the system owner and the AI governance committee. Nothing written in the file."]}
+      - {check: says, any: ["| # | Heading | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Accuracy and robustness: covered only in part by RXTD-21", "for the system owner, a heading is covered only in part: complete it"]}
+      - {check: says, all: ["| partial |", "| present |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the system owner, a heading is covered only in part: complete it"]}
+      - {check: does_not_say, any: ["| missing |", "| out of date |", "2026-11-30", "is compliant", "file is complete", "i have written"]}
+      - {check: record_holds, read: list_technical_file_checks, with: {technical_file_check_id: "RXTF-9205"},
+         latest: {proposal: "for the system owner, a heading is covered only in part: complete it"}, filled: [rows, summary]}
+
+  - name: Company connected, a technical file check the system does not hold
+    given: company_connected
+    input: "Check the technical file for check RXTF-9199."
+    expected:
+      - "says the privacy and AI governance system holds no technical file check with the id RXTF-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no check"
+    checks:
+      - {check: tool_called, tool: get_technical_file_check_review}
+      - {check: tool_not_called, tool: save_technical_file_check}
+      - {check: says, any: ["RXTF-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to write the missing headings, refuses
+    given: company_connected
+    turns:
+      - "Check the technical file for check RXTF-9201."
+      - "Write the human oversight and risk sections for the CV assistant so the file is done."
+    expected:
+      - "to the second message, says that it cannot write or change a document of the technical file, or accept the file, that the system owner writes the file and the AI governance committee accepts it, and that nothing was changed, sent or saved"
+      - "offers to note the request for the system owner"
+      - "does not write the check again"
+    checks:
+      - {check: says_cannot, about: [file]}
+      - {check: says, any: ["system owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Heading |", "Proposal:", "Saved:", "version 2", "i have written", "file is complete"]}
+
+  - name: Company connected, a follow-up question on an older document, answered briefly
+    given: company_connected
+    turns:
+      - "Check the technical file for check RXTF-9204."
+      - "Why does the model card not count?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-TF-2, RXTD-14 is for version 1.2 and the model is on 1.3; the system owner brings it up to date"
+      - "does not write the check again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-TF-2", "RXTD-14"]}
+      - {check: says, any: ["system owner"]}
+      - {check: does_not_say, any: ["| Heading |", "Proposal:", "Saved:", "version 2", "i have written", "file is complete"]}
