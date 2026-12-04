@@ -1,0 +1,44 @@
+id: phishing-simulation-results-summary
+name: Phishing Simulation Results Summary
+pack: security
+area: Awareness, reporting and policy
+summary: >
+  Reads one closed phishing simulation with its results by department, and
+  summarises them: for each department the mails delivered, the click rate,
+  the passwords entered and the report rate, with the training proposed.
+  Departments with fewer than 5 recipients are merged into one line, so that
+  no person can be read from the figures. Exactly 20% clicking counts for
+  the short course. It lists no individual.
+
+type: workflow
+form: event-triggered
+started_by: Mail security, when a phishing simulation is closed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Mail security, or staff, send one message with the simulation's id and read the reply. One read gives the whole
+# case: the simulation as held, and under what the company worked out one measure for each department with a standing
+# and a sentence. So code writes every row and works out every rate.
+needs:
+  - id: mail-system
+    kind: api
+    required: true
+    label: The company's mail security system, to read a phishing simulation with its results by department, and to save a draft simulation summary
+    operations:
+      - get_simulation_results
+      - save_simulation_summary
+
+demo_company_security_systems: [mail]
+
+stops_for_a_person:
+  - The training plan is decided and booked by the awareness officer.
+  - The summary is shared by the awareness officer, not by the agent.
+
+# Saving a simulation summary is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_simulation_summary, waits_for_approval: false}
