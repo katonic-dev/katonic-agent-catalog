@@ -1,0 +1,64 @@
+name: demo-company-security tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "demo-company-security/**"
+      - "security/agents/**"
+      - "security/library/**"
+      - "security/README.md"
+      - "tools/pack_generator/**"
+      - ".github/workflows/demo-company-security-tests.yml"
+  pull_request:
+    paths:
+      - "demo-company-security/**"
+      - "security/agents/**"
+      - "security/library/**"
+      - "security/README.md"
+      - "tools/pack_generator/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    defaults:
+      run:
+        working-directory: demo-company-security
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install -r requirements-dev.txt
+      - name: Test
+        run: pytest -q
+
+  generated:
+    name: the generator writes what is on file
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r demo-company-security/requirements-dev.txt
+      - name: Write every agent and every page again
+        run: python tools/pack_generator/regen_all.py demo-company-security
+      - name: Nothing changed
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            git diff | head -200
+            echo "The files on the branch are not what the generator writes. A written file is never edited: change its spec, its records or its template (for README.md of the service, tools/README.template.md), then run tools/pack_generator/regen_all.py demo-company-security and commit."
+            exit 1
+          fi

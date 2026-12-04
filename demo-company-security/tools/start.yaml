@@ -1,0 +1,181 @@
+# The start file of the security pack, for tools/pack_generator/new_pack.py. It names the department and the six
+# systems it runs; the script wrote the frame of demo-company-security from it.
+
+pack: security
+name: security
+title: Security
+rule_prefix: SE
+# after "No agent" and "There is no operation that"
+never: closes an alert, isolates a host, disables an account, revokes a grant, blocks a sender, purges mail, deploys a rule, applies a fix, sends a message or changes a record
+# after "so is every"
+simulated_things: employee, alert, case, incident, email, asset, finding, account, rule, report and record
+
+# The security team sits in DEP-13 Information technology, at Northgate, and its head reports to the IT manager.
+# employee, name, title, entity, department, cost centre, grade, manager, start date as written
+staff_ids: [3700, 3719]
+staff:
+  - [EMP-3700, Isaura Penhaligon, head of information security, ENT-1, DEP-13, CC-105, G5, EMP-3018, 3 Mar 2019]
+  - [EMP-3701, Corentin Hosking, security operations lead, ENT-1, DEP-13, CC-105, G4, EMP-3700, 14 Jun 2020]
+  - [EMP-3702, Mireille Tangye, security analyst, ENT-1, DEP-13, CC-105, G3, EMP-3701, 2 Feb 2023]
+  - [EMP-3703, Ludo Trethewey, security analyst, ENT-1, DEP-13, CC-105, G3, EMP-3701, 19 Sep 2024]
+  - [EMP-3704, Annis Carlyon, senior security analyst, ENT-1, DEP-13, CC-105, G4, EMP-3701, 7 Nov 2021]
+  - [EMP-3705, Tegwen Moyse, incident response lead, ENT-1, DEP-13, CC-105, G4, EMP-3700, 11 Apr 2020]
+  - [EMP-3706, Pedrek Vingoe, detection engineer, ENT-1, DEP-13, CC-106, G4, EMP-3701, 23 Aug 2022]
+  - [EMP-3707, Clowance Retallick, threat intelligence analyst, ENT-1, DEP-13, CC-106, G3, EMP-3701, 5 Jan 2024]
+  - [EMP-3708, Ewart Trounson, vulnerability management lead, ENT-1, DEP-13, CC-106, G4, EMP-3700, 30 Oct 2019]
+  - [EMP-3709, Melyn Opie, identity security engineer, ENT-1, DEP-13, CC-106, G4, EMP-3700, 16 May 2022]
+  - [EMP-3710, Thurstan Edyvean, security assurance lead, ENT-1, DEP-13, CC-106, G4, EMP-3700, 8 Jul 2021]
+  - [EMP-3711, Ebrel Lanxon, security awareness officer, ENT-1, DEP-13, CC-106, G3, EMP-3710, 12 Mar 2025]
+  - [EMP-3712, Silvan Trudgeon, data protection analyst, ENT-1, DEP-13, CC-106, G3, EMP-3700, 27 Jan 2023]
+  - [EMP-3713, Oriana Tamblyn, security analyst, ENT-1, DEP-13, CC-105, G3, EMP-3701, 9 Dec 2024]
+  - [EMP-3714, Davy Rodda, security analyst, ENT-1, DEP-13, CC-105, G3, EMP-3704, 18 Apr 2025]
+
+# The systems, in the order of the landing page.
+systems:
+  - key: monitoring
+    title: Security monitoring
+    holds: "Security monitoring: the log sources the security team collects, and beside them the alerts with their linked events, the cases with their notes, the playbooks, the shifts, the detection rules and the stored threat intelligence the agents read"
+    line: "The security monitoring system: the log sources the security team collects, each with its kind and its owner."
+    description: >
+      The security monitoring system of the simulated company. It holds the log sources the security team collects,
+      each with its owner. Beside them it holds the records each agent reads, under added_by_the_company with every
+      rule measured. The saves are drafts for a named person: nothing here closes an alert, isolates a host, disables an
+      account or deploys a rule.
+    thing: A log source's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: mo_log_sources
+      noun: log source
+      plural: log sources
+      id_prefix: SELS
+      fields: [name, kind, owner_id]
+      rows:
+        - [Endpoint agent, endpoint, EMP-3706]
+        - [Directory sign-in log, identity, EMP-3709]
+        - [Mail gateway log, email, EMP-3701]
+        - [Cloud audit log, cloud, EMP-3706]
+        - [Firewall log, network, EMP-3706]
+        - [Data loss tool, data, EMP-3712]
+  - key: incidents
+    title: Security incident register
+    holds: "The security incident register: the severity levels an incident is given, and beside them the incidents with their timelines, facts and actions the agents read"
+    line: "The security incident register: the severity levels an incident is given, each with what it means."
+    description: >
+      The security incident register of the simulated company. It holds the severity levels an incident is given.
+      Beside them it holds the incidents each agent reads, under added_by_the_company with every rule measured. The
+      saves are drafts for a named person: nothing here sets a severity, closes an incident or writes to anyone.
+    thing: An incident's lead is an employee of the company's register, and the register gives the lead by id.
+    starter:
+      set: ir_severity_levels
+      noun: severity level
+      plural: severity levels
+      id_prefix: SESV
+      fields: [name, meaning]
+      rows:
+        - [Severity 1, "A critical incident: a core system is down, or data of many people has left the company. The head of information security leads it."]
+        - [Severity 2, "A major incident: one site or one business system is affected, or data of a few people is exposed. The incident response lead leads it."]
+        - [Severity 3, "A contained incident: one host or one account is affected, and no data is known to have left. A senior security analyst leads it."]
+        - [Severity 4, "A minor incident: a breach of policy or a blocked attempt with no effect on any system. A security analyst handles it."]
+  - key: mail
+    title: Mail protection
+    holds: "Mail protection: the approved reply wording for each verdict, and beside it the reported emails with their headers and stored scan verdicts, and the phishing simulations the agents read"
+    line: "Mail protection: the mail gateway and the report box, with the approved reply wording for each verdict."
+    description: >
+      The mail protection system of the simulated company: the mail gateway and the box employees report emails to.
+      It holds the approved reply wording for each verdict. Beside it it holds the records each agent reads, under
+      added_by_the_company with every rule measured. The saves are drafts for a named person: nothing here opens a
+      link or an attachment, purges mail, blocks a sender or sends a reply.
+    thing: A reported email names its reporter by employee id, from the company's register.
+    starter:
+      set: ml_reply_wordings
+      noun: reply wording
+      plural: reply wordings
+      id_prefix: SERW
+      fields: [verdict, wording]
+      rows:
+        - [phishing, "Thank you for reporting this email. The security team found it to be a phishing email. Do not open its links or attachments, and delete it from your inbox. If you opened a link or an attachment, tell the service desk."]
+        - [spam, "Thank you for reporting this email. The security team found it to be unwanted bulk mail and not a threat. You may delete it."]
+        - [safe, "Thank you for reporting this email. The security team found it to be a safe email from a known sender. You may act on it as normal."]
+        - [simulation, "Thank you for reporting this email. It was part of a phishing exercise run by the security team, and reporting it was the right thing to do."]
+  - key: exposure
+    title: Exposure management
+    holds: "Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read"
+    line: "Exposure management: the asset inventory, each asset with its product, version, criticality, exposure and owner."
+    description: >
+      The exposure management system of the simulated company. It holds the asset inventory, each asset with its
+      product and version, its criticality, whether it faces the internet, and its owner. Beside it it holds the
+      records each agent reads, under added_by_the_company with every rule measured. The saves are drafts for a named
+      person: nothing here applies a fix, raises a ticket, grants an exception or runs a scan or a test.
+    thing: An asset's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: ex_assets
+      noun: asset
+      plural: assets
+      id_prefix: SEAS
+      fields: [name, kind, product, version, criticality, internet_facing, owner_id]
+      rows:
+        - [Remote access gateway, appliance, Corvane VPN, "9.2.1", critical, true, EMP-3018]
+        - [Customer order portal, web application, Tessaly web server, "2.8.4", critical, true, EMP-3039]
+        - [ERP application server, server, Merrow ERP, "14.1", critical, false, EMP-3002]
+        - [ERP database server, server, Velmora database, "12.6", critical, false, EMP-3002]
+        - [Payroll and HR server, server, Quillon HR suite, "7.3", high, false, EMP-3014]
+        - [Mail relay, server, Ostrel mail relay, "5.0.2", high, true, EMP-3018]
+        - [Northgate file server, server, Tessaly file services, "3.1", high, false, EMP-3019]
+        - [Warehouse scanner hub, server, Kellan device hub, "4.4", medium, false, EMP-3033]
+        - [Press line controller, industrial controller, Strake line controller, "2.0", high, false, EMP-3024]
+        - [Backup server, server, Dunmere backup, "8.2", high, false, EMP-3135]
+        - [Company website, web application, Tessaly web server, "2.9.0", medium, true, EMP-3039]
+        - [Test laboratory workstation, workstation, Corvane desktop, "23.4", low, false, EMP-3028]
+        - [Service planning app, web application, Pellow planner, "6.1", medium, false, EMP-3054]
+        - [Directory server, server, Kestle directory, "11.0", critical, false, EMP-3018]
+        - [Ferry Row print server, server, Dunmere print services, "2.2", low, false, EMP-3135]
+        - [Sales laptop pool, laptops, Corvane desktop, "23.2", medium, false, EMP-3039]
+  - key: access
+    title: Access security
+    holds: "Access security: the privileged roles, and beside them the accounts, sign-ins, role assignments, the group audit log, the leaver list and the non-human identities the agents read"
+    line: "Access security: the privileged roles of the company's directory, servers and cloud, each with what it covers and its owner."
+    description: >
+      The access security system of the simulated company. It holds the privileged roles of the company's directory,
+      servers and cloud, each with what it covers and its owner. Beside them it holds the records each agent reads,
+      under added_by_the_company with every rule measured. The saves are drafts for a named person: nothing here
+      disables an account, revokes a role or a token, resets a password or changes a group.
+    thing: A role's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: ac_privileged_roles
+      noun: privileged role
+      plural: privileged roles
+      id_prefix: SEPR
+      fields: [name, scope, owner_id]
+      rows:
+        - [Directory administrator, the whole directory, EMP-3018]
+        - [Server administrator, the servers at Northgate and Ferry Row, EMP-3018]
+        - [Cloud subscription owner, the company's cloud subscription, EMP-3018]
+        - [Mail administrator, the mail gateway and the mailboxes, EMP-3018]
+        - [Firewall administrator, the firewalls of the three sites, EMP-3018]
+        - [Backup operator, the backup server and its copies, EMP-3135]
+        - [ERP administrator, the ERP system, EMP-3002]
+        - [Payroll administrator, the payroll and HR system, EMP-3014]
+  - key: assurance
+    title: Security assurance
+    holds: "Security assurance: the security policy library, and beside it the customer questionnaires, the past approved answers, the certificates, the supplier assurance files and the security risk register the agents read"
+    line: "Security assurance: the security policy library, each policy with its owner."
+    description: >
+      The security assurance system of the simulated company. It holds the security policy library, each policy with
+      its owner. Beside it it holds the records each agent reads, under added_by_the_company with every rule measured.
+      The saves are drafts for a named person: nothing here sends an answer to a customer, accepts a supplier,
+      approves a report or changes a policy.
+    thing: A policy's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: sa_policies
+      noun: policy
+      plural: policies
+      id_prefix: SEPL
+      fields: [title, owner_id]
+      rows:
+        - [Information security policy, EMP-3700]
+        - [Access control standard, EMP-3709]
+        - [Vulnerability management standard, EMP-3708]
+        - [Incident response standard, EMP-3705]
+        - [Data handling standard, EMP-3712]
+        - [Supplier security standard, EMP-3710]
+        - [Logging and monitoring standard, EMP-3701]
+        - [Acceptable use standard, EMP-3711]

@@ -1,0 +1,15 @@
+# What tools/pack_generator needs to know of the security pack: the pack's folder, the package and the systems of this
+# service, and how the pack's index page, ../../security/README.md, is laid out. The spec of each agent is in specs/.
+pack: security
+package: company_security
+company: Tarnwell Group
+company_date: "2026-11-30"
+department_systems: security systems  # as in: the company's security systems
+systems: [monitoring, incidents, mail, exposure, access, assurance]
+
+index:
+  # said on the index page when the pack has a workflow with a model step, and when it has a chat agent
+  model_line: Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+  chat_line: "@@chat@@ is a chat agent over the security department's own pages."
+  # the areas of the index table in order, each with its agents in order
+  areas: []
