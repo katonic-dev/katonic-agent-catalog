@@ -211,7 +211,7 @@ def test_a_question_without_its_lists_stops(client):
         return stopped(s.checked_question, changed, CASES[0])
 
     assert "without what is asked or without its choices" in changed_with(lambda q: q["items"][0].update(choices=[]))
-    assert "asks for" in changed_with(lambda q: q["items"].pop(-1))
+    assert "asks for" in changed_with(lambda q: q["items"].append(dict(q["items"][0], item="something else")))
     assert "gives no question" in changed_with(lambda q: q.update(items=[]))
 
 
