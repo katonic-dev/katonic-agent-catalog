@@ -1,6 +1,6 @@
 """Seed of the matches part of the master data hub: the match rules DT-MM-1 to DT-MM-4, the weights of the fields each
-entity is matched on, the golden records DTMR-1 to DTMR-14, the candidate match pairs DTMP-1 to DTMP-7 and the match
-reviews DTMB-301 to DTMB-303, one for each entity.
+entity is matched on (DTMW-1 to DTMW-3), the golden records DTMR-1 to DTMR-14, the candidate match pairs DTMP-1 to
+DTMP-7 and the match reviews DTMB-301 to DTMB-303, one for each entity.
 
 Master Data Match Review reads one review with each candidate pair scored: a merge proposed, a keep proposed, or
 unclear for the steward to look at.
@@ -66,8 +66,9 @@ REVIEWS = [("DTMB-301", "DTE-1"), ("DTMB-302", "DTE-2"), ("DTMB-303", "DTE-3")]
 def build(today: date) -> dict:
     return {
         "ma_match_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-        "ma_match_weights": {e: {"id": e, "fields": [{"field": f, "weight": w} for f, w in ws]}
-                             for e, ws in WEIGHTS.items()},
+        "ma_match_weights": {f"DTMW-{n}": {"id": f"DTMW-{n}", "entity_id": e,
+                                           "fields": [{"field": f, "weight": w} for f, w in ws]}
+                             for n, (e, ws) in enumerate(WEIGHTS.items(), start=1)},
         "ma_records": {r: {"id": r, "entity_id": e, "fields": dict(f)} for r, e, f in RECORDS},
         "ma_match_pairs": {p: {"id": p, "review_id": rv, "first_id": a, "second_id": b} for p, rv, a, b in PAIRS},
         "ma_match_reviews": {r: {"id": r, "entity_id": e, "opened_at": at(today, 0, "05:30"), "status": STATUS}
