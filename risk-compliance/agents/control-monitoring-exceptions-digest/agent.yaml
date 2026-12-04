@@ -1,0 +1,47 @@
+id: control-monitoring-exceptions-digest
+name: Control Monitoring Exceptions Digest
+pack: risk-compliance
+area: Control testing and monitoring
+summary: >
+  Reads a day's digest of the automated control checks against their runs,
+  the control library and the issue tracker, and prepares the exceptions
+  digest, one row for each check: its control, the control's owner, what the
+  run of the day found, the last good result and, where the check failed or
+  drifted from its baseline, a ticket drafted for the owner. The marks are
+  failed, drifted, not run or passed, so that the control owners decide
+  which tickets are raised. It fixes nothing in a system and raises no
+  ticket.
+
+type: workflow
+form: event-triggered
+started_by: The control testing system, when the automated checks of the day have run
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The control testing system, or staff, send one message with the monitoring digest's id and read the reply. One read
+# gives the whole case: the digest as opened, and under what the company worked out one measure for each check, with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: controls-system
+    kind: api
+    required: true
+    label: The company's control testing system, to read a monitoring digest with every check measured, and to save a draft monitoring exceptions digest
+    operations:
+      - get_monitoring_digest_review
+      - save_monitoring_exception_digest
+
+demo_company_risk_compliance_systems: [controls]
+
+stops_for_a_person:
+  - The control owners decide which tickets are raised. The agent raises none.
+  - The control owners put each exception right. The agent fixes nothing.
+  - Where a check did not run, the compliance monitoring analyst finds out why.
+
+# Saving a monitoring exceptions digest is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_monitoring_exception_digest, waits_for_approval: false}
