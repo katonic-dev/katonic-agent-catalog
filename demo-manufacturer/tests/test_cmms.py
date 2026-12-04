@@ -50,7 +50,7 @@ def test_the_limits_of_history_and_permits(client):
 
 def test_rules_lists_and_a_work_order_not_held(client):
     assert [x["id"] for x in get(client, "/mw-rules")["items"]] == [f"MW-{n}" for n in range(1, 7)]
-    assert get(client, "/assets")["count"] == 6
+    assert get(client, "/assets")["count"] == 10
     assert get(client, "/work-orders")["count"] == 8
     assert get(client, "/work-orders/MWO-5199/check", 404)["detail"] == (
         "No maintenance work order with id MWO-5199. The CMMS holds no maintenance work order with that id. Nothing else "

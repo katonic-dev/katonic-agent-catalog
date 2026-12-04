@@ -40,7 +40,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 |---|---|
 | `Tessmoor demo manufacturer: erp` | 24 |
 | `Tessmoor demo manufacturer: qms` | 21 |
-| `Tessmoor demo manufacturer: cmms` | 7 |
+| `Tessmoor demo manufacturer: cmms` | 13 |
 | `Tessmoor demo manufacturer: mes` | 29 |
 | `Tessmoor demo manufacturer: ehs` | 6 |
 
@@ -48,7 +48,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-12 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
+13 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -64,6 +64,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_warranty_assessment` | Warranty Claim Assessment |
 | `save_shift_handover` | Production Shift Handover |
 | `save_shortage_outlook` | Component Shortage Outlook |
+| `save_request_review` | Maintenance Request Review |
 
 Tools that change a record: none. No agent and no workflow of this pack holds one, so nothing needs a "Requires approval" rule and no workflow has an approval step.
 
@@ -81,7 +82,7 @@ The `needs` block of each `agent.yaml` is the truth for the operations; this tab
 
 After Plant Procedures Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/procedures](library/procedures/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 12 workflows
+## Step 5: the 13 workflows
 
 Each workflow agent is built once, as the fixed steps of its folder's `workflow/` (the README there gives every step, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor). Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. No workflow of this pack has a model step. Staff start each from Work Room, Automations, and a clock or an arrival can start it. The table gives how each workflow starts, what its form asks, the message its Request step receives, the tools its two Tool steps call and the number of its tests.
 
@@ -99,6 +100,7 @@ Each workflow agent is built once, as the fixed steps of its folder's `workflow/
 | [Warranty Claim Assessment](agents/warranty-claim-assessment/workflow/README.md) | the arrival `warranty-claim-received`, or by hand | Warranty claim | `Assess warranty claim {{claim_id}}.` | qms: `get_warranty_assessment`, `save_warranty_assessment` | 9 |
 | [Production Shift Handover](agents/production-shift-handover/workflow/README.md) | a clock (At 05:45, 13:45 and 21:45 each day, once for each plant, for the shift that is ending; each start carries the shift's id as the value of the form's field. On 30 Nov 2026 at 13:45 the starts are SFT-3101 and SFT-3103), or by hand | Shift | `Write the handover of shift {{shift_id}}.` | mes: `get_shift_handover`, `save_shift_handover` | 9 |
 | [Component Shortage Outlook](agents/component-shortage-outlook/workflow/README.md) | a clock (Each working day at 06:00, once for each planning group the ERP holds; each start carries the group's id as the value of the form's field. On 30 Nov 2026 the starts are PLG-6101 to PLG-6105), or by hand | Planning group | `List the component shortages of planning group {{group_id}} for the next ten working days.` | erp: `get_shortage_outlook`, `save_shortage_outlook` | 9 |
+| [Maintenance Request Review](agents/maintenance-request-review/workflow/README.md) | the arrival `maintenance-request-raised`, or by hand | Maintenance request | `Review maintenance request {{request_id}}.` | cmms: `get_request_review`, `save_request_review` | 10 |
 
 Plant Procedures Q&A is a chat agent and has no workflow.
 

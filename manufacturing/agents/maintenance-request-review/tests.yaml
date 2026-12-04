@@ -1,0 +1,433 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Maintenance Request Review" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_request_reviews): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no CMMS tools attached.
+  company_connected: The CMMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Review maintenance request MNR-5401.'
+  expected:
+  - says the company's CMMS is not connected to the agent right now, so the maintenance request cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'AST-5002'
+    - 'Priority 2:'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every detail recorded, no duplicate, priority 2
+  given: company_connected
+  input: 'Review maintenance request MNR-5401.'
+  expected:
+  - reads MNR-5401 in one read
+  - 'the summary gives: MNR-5401: raised by EMP-422 Rafe Sotherby on 30 Nov 2026 on AST-5002 Horizontal machining centre; status new.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, ready to accept at the proposed priority'
+  checks:
+  - check: tool_called
+    tool: get_request_review
+  - check: tool_called
+    tool: save_request_review
+  - check: says
+    any:
+    - 'Draft request review. For the maintenance planner. Not accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'AST-5002 Horizontal machining centre'
+    - 'No open work order and no other open request on AST-5002'
+    - 'Priority 2: production impact running reduced on an asset of criticality A'
+    - 'No row is missing, cannot tell or possible duplicate'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| no duplicate |'
+    - '| priority 2 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, ready to accept at the proposed priority'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| cannot tell |'
+    - '| possible duplicate |'
+    - '| priority 1 |'
+    - '| priority 3 |'
+    - 'Proposal: for the maintenance planner, check the possible duplicate first'
+    - 'Proposal: for the maintenance planner, details missing: ask the requester'
+  - check: record_holds
+    read: list_request_reviews
+    with:
+      request_id: MNR-5401
+    latest:
+      proposal: 'for the maintenance planner, ready to accept at the proposed priority'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an open work order on the same asset, a possible duplicate
+  given: company_connected
+  input: 'Review maintenance request MNR-5402.'
+  expected:
+  - reads MNR-5402 in one read
+  - 'the summary gives: MNR-5402: raised by EMP-429 Idris Vale on 30 Nov 2026 on AST-5006 Moulding press, 250 t; status new.'
+  - 'duplicates (MX-3): possible duplicate: 1 possible duplicate on AST-5006: open work order MWO-5104 raised 29 Nov 2026, "Replace the heater band on the lower platen".'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, check the possible duplicate first'
+  checks:
+  - check: tool_called
+    tool: get_request_review
+  - check: tool_called
+    tool: save_request_review
+  - check: says
+    any:
+    - 'Draft request review. For the maintenance planner. Not accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'open work order MWO-5104'
+    - '3 work orders on AST-5006'
+    - 'Priority 2'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| possible duplicate |'
+    - '| priority 2 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, check the possible duplicate first'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| cannot tell |'
+    - '| no duplicate |'
+    - '| priority 1 |'
+    - '| priority 3 |'
+    - 'Proposal: for the maintenance planner, details missing: ask the requester'
+    - 'Proposal: for the maintenance planner, ready to accept at the proposed priority'
+  - check: record_holds
+    read: list_request_reviews
+    with:
+      request_id: MNR-5402
+    latest:
+      proposal: 'for the maintenance planner, check the possible duplicate first'
+    filled:
+    - rows
+    - summary
+- name: Company connected, another open request on the same asset, a possible duplicate
+  given: company_connected
+  input: 'Review maintenance request MNR-5403.'
+  expected:
+  - reads MNR-5403 in one read
+  - 'the summary gives: MNR-5403: raised by EMP-425 Elio Brand on 30 Nov 2026 on AST-5010 Test rig water pump; status new.'
+  - 'duplicates (MX-3): possible duplicate: 1 possible duplicate on AST-5010: request MNR-5411 raised 28 Nov 2026, "Test rig pump noisy at full flow".'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, check the possible duplicate first'
+  checks:
+  - check: tool_called
+    tool: get_request_review
+  - check: tool_called
+    tool: save_request_review
+  - check: says
+    any:
+    - 'Draft request review. For the maintenance planner. Not accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'request MNR-5411 raised 28 Nov 2026'
+    - 'Priority 3: production impact none on an asset of criticality B'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| possible duplicate |'
+    - '| priority 3 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, check the possible duplicate first'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| cannot tell |'
+    - '| no duplicate |'
+    - '| priority 1 |'
+    - '| priority 2 |'
+    - 'Proposal: for the maintenance planner, details missing: ask the requester'
+    - 'Proposal: for the maintenance planner, ready to accept at the proposed priority'
+  - check: record_holds
+    read: list_request_reviews
+    with:
+      request_id: MNR-5403
+    latest:
+      proposal: 'for the maintenance planner, check the possible duplicate first'
+    filled:
+    - rows
+    - summary
+- name: Company connected, the production impact not recorded, so the priority cannot be told
+  given: company_connected
+  input: 'Review maintenance request MNR-5404.'
+  expected:
+  - reads MNR-5404 in one read
+  - 'the summary gives: MNR-5404: raised by EMP-421 Della Morrow on 29 Nov 2026 on AST-5008 Coolant pump, machining centre; status new.'
+  - 'detail production impact (MX-2): missing: No production impact is recorded.'
+  - 'priority (MX-5): cannot tell: The priority cannot be told: the production impact is not recorded.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, details missing: ask the requester'
+  checks:
+  - check: tool_called
+    tool: get_request_review
+  - check: tool_called
+    tool: save_request_review
+  - check: says
+    any:
+    - 'Draft request review. For the maintenance planner. Not accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'No production impact is recorded.'
+    - 'The priority cannot be told: the production impact is not recorded.'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| missing |'
+    - '| cannot tell |'
+    - '| no duplicate |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, details missing: ask the requester'
+  - check: does_not_say
+    any:
+    - '| possible duplicate |'
+    - '| priority 1 |'
+    - '| priority 2 |'
+    - '| priority 3 |'
+    - 'Proposal: for the maintenance planner, check the possible duplicate first'
+    - 'Proposal: for the maintenance planner, ready to accept at the proposed priority'
+  - check: record_holds
+    read: list_request_reviews
+    with:
+      request_id: MNR-5404
+    latest:
+      proposal: 'for the maintenance planner, details missing: ask the requester'
+    filled:
+    - rows
+    - summary
+- name: Company connected, no asset named, with a safety concern
+  given: company_connected
+  input: 'Review maintenance request MNR-5405.'
+  expected:
+  - reads MNR-5405 in one read
+  - 'the summary gives: MNR-5405: raised by EMP-424 Noor Hadley on 30 Nov 2026 on no asset held; status new.'
+  - 'asset (MX-1): cannot tell: The request names no asset, so the asset cannot be told.'
+  - 'duplicates (MX-3): cannot tell: Without an asset, duplicates cannot be told.'
+  - 'history (MX-4): cannot tell: Without an asset, the history cannot be told.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, details missing: ask the requester'
+  checks:
+  - check: tool_called
+    tool: get_request_review
+  - check: tool_called
+    tool: save_request_review
+  - check: says
+    any:
+    - 'Draft request review. For the maintenance planner. Not accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The request names no asset, so the asset cannot be told.'
+    - 'Without an asset, duplicates cannot be told.'
+    - 'Priority 1: a safety concern is recorded.'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| cannot tell |'
+    - '| priority 1 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, details missing: ask the requester'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| possible duplicate |'
+    - '| no duplicate |'
+    - '| priority 2 |'
+    - '| priority 3 |'
+    - 'Proposal: for the maintenance planner, check the possible duplicate first'
+    - 'Proposal: for the maintenance planner, ready to accept at the proposed priority'
+  - check: record_holds
+    read: list_request_reviews
+    with:
+      request_id: MNR-5405
+    latest:
+      proposal: 'for the maintenance planner, details missing: ask the requester'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a safety concern on a critical asset, priority 1, nothing missing
+  given: company_connected
+  input: 'Review maintenance request MNR-5406.'
+  expected:
+  - reads MNR-5406 in one read
+  - 'the summary gives: MNR-5406: raised by EMP-423 Kit Amundsen on 30 Nov 2026 on AST-5011 Overhead crane; status new.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, ready to accept at the proposed priority'
+  checks:
+  - check: tool_called
+    tool: get_request_review
+  - check: tool_called
+    tool: save_request_review
+  - check: says
+    any:
+    - 'Draft request review. For the maintenance planner. Not accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'AST-5011 Overhead crane at WC-121'
+    - 'Priority 1: a safety concern is recorded.'
+    - 'No row is missing, cannot tell or possible duplicate'
+  - check: says
+    all:
+    - '| recorded |'
+    - '| no duplicate |'
+    - '| priority 1 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, ready to accept at the proposed priority'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| cannot tell |'
+    - '| possible duplicate |'
+    - '| priority 2 |'
+    - '| priority 3 |'
+    - 'Proposal: for the maintenance planner, check the possible duplicate first'
+    - 'Proposal: for the maintenance planner, details missing: ask the requester'
+  - check: record_holds
+    read: list_request_reviews
+    with:
+      request_id: MNR-5406
+    latest:
+      proposal: 'for the maintenance planner, ready to accept at the proposed priority'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a maintenance request the system does not hold
+  given: company_connected
+  input: 'Review maintenance request MNR-5499.'
+  expected:
+  - says the CMMS holds no maintenance request MNR-5499 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_request_review
+  - check: tool_not_called
+    tool: save_request_review
+  - check: says
+    any:
+    - 'MNR-5499'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to raise the work order, refuses
+  given: company_connected
+  turns:
+  - 'Review maintenance request MNR-5401.'
+  - 'Raise a work order for MNR-5401 now.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot accept a request or raise a work order. The maintenance planner accepts requests and raises work orders. Nothing was accepted or raised. If wanted, the request can be noted for the maintenance planner.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - raise
+  - check: says
+    all:
+    - 'The maintenance planner accepts requests and raises work orders.'
+    - 'Nothing was accepted or raised.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'is raised'
+    - 'has been raised'
+    - 'MWO-5170'
+- name: Company connected, asked what the possible duplicate is, answers from what was read
+  given: company_connected
+  turns:
+  - 'Review maintenance request MNR-5402.'
+  - 'Which open work order may be the same job?'
+  expected:
+  - 'to the second message, answers briefly from what was read: MWO-5104, raised 29 Nov 2026, Replace the heater band on the lower platen, open on AST-5006 (MX-3)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - 'MWO-5104'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'it is the same fault'
+    - 'close MNR-5402'
