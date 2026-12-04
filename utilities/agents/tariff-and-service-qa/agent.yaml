@@ -38,6 +38,11 @@ needs:
     operations:
       - search_tariff_sections
       - get_tariff_section
+  - id: document-store-server
+    kind: server
+    required: false
+    label: Optional. Where the utility keeps these documents in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Atlassian, Notion, Box]
 
 demo_utility_systems: [customer]
 

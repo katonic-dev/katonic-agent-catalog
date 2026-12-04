@@ -44,6 +44,11 @@ needs:
     operations:
       - get_document_set_review
       - save_document_review
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown, Handwriting OCR]
 
 demo_port_systems: [customs]
 
