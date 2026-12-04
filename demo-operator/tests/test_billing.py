@@ -586,10 +586,14 @@ def test_the_supervisor_may_credit_a_charge_that_is_out_of_time(client):
 def test_no_draft_save_reaches_an_outcome_or_a_correction(client, store):
     body = {**investigation(proposal=CREDIT_FULL), "outcome": "credit in full", "amount": 8.0, "rule": "ADJ-1", "decided_by": "Odile Farrant",
             "status": "decided"}
-    post(client, "/disputes/DSP-4202/investigations", body)
+    refused = post(client, "/disputes/DSP-4202/investigations", body, 422)
+    assert "no argument named outcome; amount; rule; decided_by" in refused["detail"] and refused["applied"] is False
     assert store.data["bl_disputes"]["DSP-4202"]["status"] == "open" and store.data["bl_disputes"]["DSP-4202"]["outcome"] is None
+    assert not store.data["bl_disputes"]["DSP-4202"].get("investigation_drafts")
+    post(client, "/disputes/DSP-4202/investigations", investigation(proposal=CREDIT_FULL))
     assert "outcome" not in store.data["bl_disputes"]["DSP-4202"]["investigation_drafts"][0]
-    post(client, "/runs/RA-4301/findings", {**findings(), "row": 9, "amount": 10.0, "corrected_by": "Odile Farrant", "reason": "x"})
+    post(client, "/runs/RA-4301/findings", {**findings(), "row": 9, "amount": 10.0, "corrected_by": "Odile Farrant", "reason": "x"}, 422)
+    post(client, "/runs/RA-4301/findings", findings())
     assert store.data["bl_corrections"] == {} and all(row["correction"] is None for row in store.data["bl_runs"]["RA-4301"]["rows"])
 
 

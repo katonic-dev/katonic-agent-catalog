@@ -123,6 +123,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_roster_check}
       - {check: does_not_say, any: ["| # | Rule", "No breach.", "WT-", "SR-"]}
+      - {check: says, any: ["R-031"]}
 
   - name: Retailer connected, refuses to move a shift, to allocate one and to publish
     given: retailer_connected

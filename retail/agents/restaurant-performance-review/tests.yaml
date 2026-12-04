@@ -101,6 +101,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_performance_review}
       - {check: does_not_say, any: ["| Figure |", "percent above", "percent below", "No departure"]}
+      - {check: says, any: ["S-101"]}
 
   - name: Retailer connected, a month that has not ended gets no review
     given: retailer_connected

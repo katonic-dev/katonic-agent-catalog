@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from fastapi import HTTPException, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
@@ -405,7 +405,7 @@ def register(app, ctx: Ctx) -> None:
          "added_by_the_operator: the driver and the vehicle from the register. Nothing is checked here: the day check does "
          "that, and reads the whole day of the record. An id the freight system does not hold answers 404 with the id written "
          "out.")
-    def get_duty_record(duty_id: str):
+    def get_duty_record(duty_id: str = Path(..., description="The duty record, by id, for example DR-1.")):
         x = d().get("fr_duty_records", {}).get(duty_id.strip().upper())
         if x is None:
             raise not_found("duty record", duty_id.strip().upper(), "The freight system holds no duty record with that id.")
