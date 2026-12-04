@@ -29,6 +29,8 @@ CASES: list[str] = [
     "MPT-101", "MPT-102", "MPT-103", "MPT-104", "MPT-202", "ACF-306",
     # Turnaround Delay Review
     "TNA-6101", "TNA-6111", "TNA-6121", "TNA-6122", "TNA-6123", "TNA-6131",
+    # Crew Roster Rule Check
+    "2026-12", "2027-01", "2027-02", "2027-06",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]

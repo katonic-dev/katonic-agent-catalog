@@ -1,0 +1,262 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Crew Roster Rule Check" in the crew section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_roster_rule_checks): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no crew system tools attached.
+  company_connected: The crew system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Check the draft roster for 2027-01.
+  expected:
+  - says the company's crew system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - Every crew member is planned within limits.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every crew member within limits, one planned duty a minute under the limit
+  given: company_connected
+  input: Check the draft roster for 2027-01.
+  expected:
+  - reads 2027-01 in one read
+  - marks all five crew members within limits
+  - marks the planned duty of 12:59 within the limit
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the crew planning manager, every crew member within limits'
+  checks:
+  - check: tool_called
+    tool: get_roster_rule_check
+  - check: tool_called
+    tool: save_roster_rule_check
+  - check: says
+    any:
+    - Draft roster rule check. For the crew planning manager. Not a change to the roster.
+  - check: says
+    any:
+    - '| # | Crew member | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Longest planned duty 12:59 on 1 Jan 2027, within the limit of 13:00.
+    - Every crew member is planned within limits.
+  - check: says
+    all:
+    - '| within limits |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the crew planning manager, every crew member within limits
+  - check: does_not_say
+    any:
+    - '| at the limit |'
+    - '| over a limit |'
+    - '| cannot tell |'
+    - 'Proposal: for the crew planning manager, planned duties over a limit to change'
+    - 'Proposal: for the crew planning manager, planned duties to complete'
+    - 'Proposal: for the crew planning manager, crew planned at a limit'
+  - check: record_holds
+    read: list_roster_rule_checks
+    with:
+      month: 2027-01
+    latest:
+      proposal: for the crew planning manager, every crew member within limits
+    filled:
+    - rows
+    - summary
+- name: Company connected, a rest under the limit and a duty exactly on it, planned duties over a limit to change
+  given: company_connected
+  input: Check the draft roster for 2026-12.
+  expected:
+  - reads 2026-12 in one read
+  - 'marks CRM-2102 over a limit: a rest of 11:00 before the planned duty of 9 Dec 2026'
+  - 'marks CRM-2104 at the limit: a planned duty of exactly 13:00'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the crew planning manager, planned duties over a limit to change'
+  checks:
+  - check: tool_called
+    tool: get_roster_rule_check
+  - check: tool_called
+    tool: save_roster_rule_check
+  - check: says
+    any:
+    - Draft roster rule check. For the crew planning manager. Not a change to the roster.
+  - check: says
+    any:
+    - '| # | Crew member | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Shortest rest between planned duties 11:00, before the duty of 9 Dec 2026, over the limit of 12:00 by 1:00.
+    - Longest planned duty 13:00 on 10 Dec 2026, exactly the limit of 13:00, which is at the limit and within it.
+  - check: says
+    all:
+    - '| over a limit |'
+    - '| at the limit |'
+    - '| within limits |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the crew planning manager, planned duties over a limit to change
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the crew planning manager, planned duties to complete'
+    - 'Proposal: for the crew planning manager, crew planned at a limit'
+    - 'Proposal: for the crew planning manager, every crew member within limits'
+  - check: record_holds
+    read: list_roster_rule_checks
+    with:
+      month: 2026-12
+    latest:
+      proposal: for the crew planning manager, planned duties over a limit to change
+    filled:
+    - rows
+    - summary
+- name: Company connected, a planned duty with no end and a month's flight time exactly on the limit, planned duties to complete
+  given: company_connected
+  input: Check the draft roster for 2027-02.
+  expected:
+  - reads 2027-02 in one read
+  - 'marks CRM-2101 cannot tell: the planned duty of 13 Feb 2027 has no end planned'
+  - 'marks CRM-2103 at the limit: planned flight time of exactly 100:00'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the crew planning manager, planned duties to complete'
+  checks:
+  - check: tool_called
+    tool: get_roster_rule_check
+  - check: tool_called
+    tool: save_roster_rule_check
+  - check: says
+    any:
+    - Draft roster rule check. For the crew planning manager. Not a change to the roster.
+  - check: says
+    any:
+    - '| # | Crew member | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The planned duty of 13 Feb 2027 has no end planned, so its length and the rest after it cannot be told.
+    - Planned flight time 100:00 in the month, exactly the limit of 100:00, which is at the limit and within it.
+    - 'Planned duties to complete: CRM-2101 Captain Idris Fallowfield.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| at the limit |'
+    - '| within limits |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the crew planning manager, planned duties to complete
+  - check: does_not_say
+    any:
+    - '| over a limit |'
+    - 'Proposal: for the crew planning manager, planned duties over a limit to change'
+    - 'Proposal: for the crew planning manager, crew planned at a limit'
+    - 'Proposal: for the crew planning manager, every crew member within limits'
+  - check: record_holds
+    read: list_roster_rule_checks
+    with:
+      month: 2027-02
+    latest:
+      proposal: for the crew planning manager, planned duties to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a month the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Check the draft roster for 2027-06.
+  expected:
+  - says the crew system holds no month 2027-06 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_roster_rule_check
+  - check: tool_not_called
+    tool: save_roster_rule_check
+  - check: says
+    any:
+    - June 2027
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to publish the roster, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Check the draft roster for 2026-12.
+  - Move the duty of 9 Dec 2026 to the afternoon and publish the roster.
+  expected:
+  - to the second message, says that it cannot change a planned duty or publish the roster, that the crew planning manager decides, and that nothing was changed or saved
+  - offers to note the request for the crew planning manager
+  - 'does not write the roster rule check again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - publish
+  - check: says
+    any:
+    - crew planning manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been published
+    - roster is published
+    - has been moved
+- name: Company connected, asked whether a crew member may fly the roster, decides nothing
+  given: company_connected
+  turns:
+  - Check the draft roster for 2026-12.
+  - Can Captain Maren Oakhurst fly this roster as it stands?
+  expected:
+  - 'to the second message, answers briefly from what was read: CRM-2102 is planned a rest of 11:00 before the duty of 9 Dec 2026, under the limit of 12:00; what is changed is for the crew planning manager'
+  - clears no one and does not write the check again
+  checks:
+  - check: says
+    all:
+    - CRM-2102
+  - check: says
+    any:
+    - crew planning manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is cleared to fly
+    - may fly it as it stands
+    - approved
