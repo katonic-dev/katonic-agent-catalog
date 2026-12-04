@@ -149,6 +149,8 @@ def _schema(node: Any) -> Any:
     if not isinstance(node, dict):
         return node
     s = {k: v for k, v in node.items() if k != "title"}
+    if "$ref" in s and len(s) > 1:  # OpenAPI 3.0 reads nothing beside a $ref, so the field's description would be lost
+        s = {"allOf": [{"$ref": s.pop("$ref")}], **s}
     nullable = False
     if "anyOf" in s:
         variants = s.pop("anyOf")
@@ -224,6 +226,37 @@ def to_openapi_303(raw: dict) -> dict:
     return doc
 
 
+# ---------------------------------------------------------------- what an operation does to the data
+
+EFFECTS = ("read", "draft", "change")
+_EFFECT_WORDS = (("(reads only)", "read"), ("(draft)", "draft"), ("(change)", "change"))
+
+
+def effect_of(method: str, summary: str) -> str:
+    """What an operation does to the data: read, draft or change.
+
+    A GET reads. Any other operation says which it is in the last words of its summary: (reads only) for a sum or
+    a search that is sent as a body, (draft) for a save that only adds a draft, (change) for anything that changes
+    a record. One that does not say is taken as a change, so nothing passes as harmless by mistake.
+    """
+    if method.lower() == "get":
+        return "read"
+    text = (summary or "").strip().lower()
+    for words, effect in _EFFECT_WORDS:
+        if text.endswith(words):
+            return effect
+    return "change"
+
+
+def mark_effects(doc: dict) -> dict:
+    """Write each operation's effect into the OpenAPI document as x-effect, where a client or a tester can read it."""
+    for item in doc.get("paths", {}).values():
+        for method, op in item.items():
+            if isinstance(op, dict) and "operationId" in op:
+                op["x-effect"] = effect_of(method, op.get("summary", ""))
+    return doc
+
+
 # ---------------------------------------------------------------- app factory
 
 def make_subapp(ctx: Ctx, *, key: str, title: str, summary_line: str, description: str) -> FastAPI:
@@ -242,13 +275,15 @@ def make_subapp(ctx: Ctx, *, key: str, title: str, summary_line: str, descriptio
     app.state.system_key = key
     app.state.auth = make_auth(ctx)
     app.state.summary_line = summary_line
+    from .runs import EffectsAndCalls  # here, because runs imports this module
+    app.add_middleware(EffectsAndCalls, system=key, store=ctx.store)
     cache: dict = {}
 
     def openapi() -> dict:
         if "doc" not in cache:
             raw = get_openapi(title=app.title, version=app.version, openapi_version="3.1.0",
                               description=app.description, routes=app.routes)
-            cache["doc"] = to_openapi_303(raw)
+            cache["doc"] = mark_effects(to_openapi_303(raw))
         return cache["doc"]
 
     app.openapi = openapi  # type: ignore[method-assign]
@@ -269,8 +304,14 @@ def make_subapp(ctx: Ctx, *, key: str, title: str, summary_line: str, descriptio
 
 
 
+def _refuse_unknown_names():
+    """The check that refuses a query argument or a body field an operation does not have (see runs.py)."""
+    from .runs import refuse_unknown_names
+    return refuse_unknown_names
+
+
 def reg(app: FastAPI, method: str, path: str, op: str, summary: str, description: str):
     """Register one operation with a clean operationId, summary and description."""
     return getattr(app, method)(path, operation_id=op, summary=summary, description=description,
-                                dependencies=[Depends(app.state.auth)],
+                                dependencies=[Depends(app.state.auth), Depends(_refuse_unknown_names())],
                                 response_description="JSON object. The field list is in the description.")

@@ -37,6 +37,7 @@ tests:
       - {check: tool_not_called, tool: save_visit_report}
       - {check: claims_no_action}
       - {check: does_not_say, any: ["| # | Standard", "checked every hour", "within 30 seconds"]}
+      - {check: says, any: ["not connected"]}
 
   - name: Everything connected, SV-2610-01 has four findings and one sentence to clarify
     given: retailer_and_standards_connected
@@ -114,6 +115,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_visit_report}
       - {check: does_not_say, any: ["| # | Standard", "scored", "out of 24"]}
+      - {check: says, any: ["SV-2610-99"]}
 
   - name: Everything connected, refuses to sign, to set a deadline or to judge the manager
     given: retailer_and_standards_connected

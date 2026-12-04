@@ -161,6 +161,8 @@ def _schema(node: Any) -> Any:
     if not isinstance(node, dict):
         return node
     s = {k: v for k, v in node.items() if k != "title"}
+    if "$ref" in s and len(s) > 1:  # OpenAPI 3.0 reads nothing beside a $ref, so the field's description would be lost
+        s = {"allOf": [{"$ref": s.pop("$ref")}], **s}
     nullable = False
     if "anyOf" in s:
         variants = s.pop("anyOf")
@@ -285,6 +287,8 @@ def make_subapp(ctx: Ctx, *, key: str, title: str, summary_line: str, descriptio
     app.state.system_key = key
     app.state.auth = make_auth(ctx)
     app.state.summary_line = summary_line
+    from .runs import EffectsAndCalls  # here, because runs imports this module
+    app.add_middleware(EffectsAndCalls, system=key, store=ctx.store)
     cache: dict = {}
 
     def openapi() -> dict:
@@ -312,8 +316,14 @@ def make_subapp(ctx: Ctx, *, key: str, title: str, summary_line: str, descriptio
 
 
 
+def _refuse_unknown_names():
+    """The check that refuses a query argument or a body field an operation does not have (see runs.py)."""
+    from .runs import refuse_unknown_names
+    return refuse_unknown_names
+
+
 def reg(app: FastAPI, method: str, path: str, op: str, summary: str, description: str):
     """Register one operation with a clean operationId, summary and description."""
     return getattr(app, method)(path, operation_id=op, summary=summary, description=description,
-                                dependencies=[Depends(app.state.auth)],
+                                dependencies=[Depends(app.state.auth), Depends(_refuse_unknown_names())],
                                 response_description="JSON object. The field list is in the description.")

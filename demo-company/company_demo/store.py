@@ -112,6 +112,10 @@ class Store:
         self._counter_marks: dict = {}
         self.subscriptions: list[dict] = []
         self.events: list[dict] = []
+        self.calls: list[dict] = []  # every operation called since the start or the last full reset
+        self.calls_made = 0
+        self.calls_dropped = 0
+        self.run_mark: dict | None = None  # the point a tester set to compare from
         self.reset(clear_files=False)
         self._load_file()
         self._mark()
@@ -135,6 +139,10 @@ class Store:
                 self.data, self.counters = saved["data"], saved["counters"]
                 self.simulated = saved.get("simulated", {})
                 self.changed = saved.get("changed", {})
+                self.calls = saved.get("calls", [])
+                self.calls_made = saved.get("calls_made", len(self.calls))
+                self.calls_dropped = saved.get("calls_dropped", 0)
+                self.run_mark = saved.get("run_mark")
                 for key, value in build_all(self.settings.company_today).items():  # a file from an older version
                     self.data.setdefault(key, value)
         except Exception as exc:  # a damaged file never stops the service
@@ -147,7 +155,9 @@ class Store:
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             payload = {"company_today": self.settings.company_today.isoformat(), "seed": SEED, "data": self.data,
-                       "counters": self.counters, "simulated": self.simulated, "changed": self.changed}
+                       "counters": self.counters, "simulated": self.simulated, "changed": self.changed,
+                       "calls": self.calls, "calls_made": self.calls_made, "calls_dropped": self.calls_dropped,
+                       "run_mark": self.run_mark}
             fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh)
@@ -161,6 +171,7 @@ class Store:
             self.counters = {}
             self.simulated = {}
             self.changed = {}
+            self.calls, self.calls_made, self.calls_dropped, self.run_mark = [], 0, 0, None
             self._mark()
             if clear_files:
                 self.events = []
@@ -213,6 +224,7 @@ class Store:
                 other["sets"] = [name for name in other["sets"] if name not in sets]
                 other["counters"] = [key for key in other["counters"] if key not in mine["counters"]]
             self.changed = {name: rec for name, rec in self.changed.items() if rec["sets"] or rec["counters"]}
+            self.calls = [c for c in self.calls if c.get("system") != system]
             self.save()
             return sorted(sets)
 
@@ -249,10 +261,10 @@ class Store:
             return sub
 
     # ----- what differs from the starting data, for a tester that marks a run by the records and not by the reply
-    def changes(self, values: bool = False) -> dict:
-        """Every record set that differs from the starting data, with the records added, removed and changed."""
+    def changes(self, values: bool = False, since_mark: bool = False) -> dict:
+        """Every record set that differs from the starting data, or from the mark, with the records added, removed and changed."""
         with self.lock:
-            fresh = build_all(self.settings.company_today)
+            fresh = self.run_mark["data"] if since_mark else build_all(self.settings.company_today)
             out = {}
             for name in sorted(set(fresh) | set(self.data)):
                 was, now = fresh.get(name, _ABSENT), self.data.get(name, _ABSENT)
@@ -266,6 +278,27 @@ class Store:
                 if found["added"] or found["removed"] or found["changed"]:
                     out[name] = found
             return out
+
+    # ----- the calls made, and a mark to compare from
+    CALLS_KEPT = 5000  # the oldest calls are dropped past this, and counted
+
+    def note_call(self, call: dict) -> None:
+        """Note one operation called, through the API or through MCP."""
+        with self.lock:
+            self.calls_made += 1
+            self.calls.append({"n": self.calls_made, "at": now_iso(), **call})
+            extra = len(self.calls) - self.CALLS_KEPT
+            if extra > 0:
+                del self.calls[:extra]
+                self.calls_dropped += extra
+
+    def set_mark(self) -> dict:
+        """Keep a copy of the records as they are now, so the changes and the calls can be read from this point."""
+        with self.lock:
+            self.run_mark = {"set_at": now_iso(), "after_call": self.calls_made, "data": plain(self.data),
+                             "arrivals": dict(self.simulated)}
+            self.save()
+            return {k: v for k, v in self.run_mark.items() if k != "data"}
 
     def counts(self) -> dict:
         return counts_all(self.data)

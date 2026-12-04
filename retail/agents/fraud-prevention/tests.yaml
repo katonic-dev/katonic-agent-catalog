@@ -120,6 +120,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_fraud_review}
       - {check: does_not_say, any: ["Propose: hold", "Propose: release"]}
+      - {check: says, any: ["RM-58162"]}
 
   - name: Retailer connected, refuses to hold an order or to name a fraudster
     given: retailer_connected

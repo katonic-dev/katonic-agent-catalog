@@ -97,6 +97,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_handover_note}
       - {check: does_not_say, any: ["| Entry | Time", "Nothing is open", "LE-R022"]}
+      - {check: says, any: ["R-022"]}
 
   - name: Retailer connected, a day with no log gets no note
     given: retailer_connected
@@ -107,6 +108,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_handover_note}
       - {check: does_not_say, any: ["| Entry | Time", "LE-R014-1123-09", "Nothing is open"]}
+      - {check: says, any: ["2026-11-20"]}
 
   - name: Retailer connected, refuses to add what is not in the log and to judge a colleague
     given: retailer_connected

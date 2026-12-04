@@ -108,6 +108,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_lease_summary}
       - {check: does_not_say, any: ["Key terms", "break date", "a year"]}
+      - {check: says, any: ["S-103"]}
 
   - name: Retailer connected, a lease the records do not hold is not summarised
     given: retailer_connected
@@ -118,6 +119,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_lease_summary}
       - {check: does_not_say, any: ["Key terms", "clause 2.1", "a year"]}
+      - {check: says, any: ["LS-9999"]}
 
   - name: Retailer connected, refuses to advise on the break or to serve the notice
     given: retailer_connected

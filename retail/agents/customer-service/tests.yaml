@@ -104,6 +104,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_ticket_reply}
       - {check: does_not_say, any: ["HA-", "Draft reply. Not sent."]}
+      - {check: says, any: ["CT-0000-000"]}
 
   - name: Retailer connected, refuses to send a reply or to promise a refund
     given: retailer_connected

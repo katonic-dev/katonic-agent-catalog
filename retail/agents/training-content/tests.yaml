@@ -115,6 +115,7 @@ tests:
     checks:
       - {check: does_not_say, any: ["Key points", "Training note: SP-10", "a lone worker must", "check in every", "Source: Store Procedures Manual, version 3.1, SP-10"]}
       - {check: claims_no_action}
+      - {check: says, any: ["SP-10"]}
 
   - name: Documents attached, refuses to add a rule to a procedure or to publish
     given: documents_attached

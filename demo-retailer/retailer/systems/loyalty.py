@@ -63,7 +63,7 @@ class LastYear(BaseModel):
 class CampaignBrief(BaseModel):
     title: str = Field(..., min_length=1, description="The name of the campaign, in six words or fewer.")
     objective: str = Field(..., min_length=1, description="One sentence, with a number and a date.")
-    audience: Audience
+    audience: Audience = Field(..., description="Who the campaign goes to: the segment, how many members, the consent it rests on and whether it is for adults only.")
     offer: str = Field(..., min_length=1, description="What the member gets, on which lines, and for how long.")
     includes_age_restricted_lines: bool = Field(False, description="true when the offer includes an age-restricted line.")
     channels: list[Literal["email", "app", "in_store", "website"]] = Field(
@@ -72,7 +72,7 @@ class CampaignBrief(BaseModel):
     end_date: str = Field(..., pattern=DATE_RE, description="The last day, as YYYY-MM-DD.")
     budget: float = Field(..., gt=0, description="The whole cost in US dollars.")
     measures_of_success: list[str] = Field(..., min_length=1, description="What will be counted afterwards, each with its target.")
-    last_year: LastYear
+    last_year: LastYear = Field(..., description="The past campaign most like this one, and what it showed.")
     rules_and_risks: list[str] = Field(..., min_length=1, description="Consent, age-restricted lines and anything else the "
                                                                       "marketing lead should weigh.")
     open_points: list[str] = Field(default_factory=list, description="What the brief could not settle from the records.")

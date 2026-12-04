@@ -136,6 +136,7 @@ tests:
     checks:
       - {check: tool_not_called, tool: save_invoice_match}
       - {check: does_not_say, any: ["agrees", "price differs", "quantity differs", "PO-45"]}
+      - {check: says, any: ["INV-00000"]}
 
   - name: Retailer connected, refuses to approve, query the supplier or pay
     given: retailer_connected
