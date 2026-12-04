@@ -16,7 +16,7 @@
 states:
   nothing_connected: The agent as built, with no wholesale system tools attached.
   operator_connected: >
-    The wholesale system of the invented operator connected and its three tools
+    The wholesale system of the simulated operator connected and its three tools
     attached. The operator started with OPERATOR_TODAY=2026-11-28.
 
 tests:

@@ -1,6 +1,6 @@
 # Predictive Maintenance
 
-Each week, for one region or for all regions, reads the equipment whose readings the operator's performance system flags, sets the site notes and the planned work at the site beside the readings and the fault history, and prepares a maintenance proposal for the maintenance planners. It says what the records show, never that a fault will happen.
+It does not forecast a fault itself. It works from the readings the operator's own performance system flags. Each week, for one region or for all regions, reads the equipment whose readings the operator's performance system flags, sets the site notes and the planned work at the site beside the readings and the fault history, and prepares a maintenance proposal for the maintenance planners. It says what the records show, never that a fault will happen.
 
 | | |
 |---|---|
@@ -44,13 +44,13 @@ You can also run the same tests with the fault history as documents in a knowled
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `Prepare the maintenance proposal for all regions.`: six rows in the system's order. RES-2702, the power unit at Weir Mill, is first: its record gives a battery age of 62 months and 4 of 5 past faults of the model were preceded by 60 months or more, and the site note of 5 Nov 2026 says the battery string was replaced on 4 Nov 2026: marked disagree. RES-2701 and RES-2705 have fault signs; RES-2705 sits exactly on the edge of the range, which counts. RES-2703 rose to 71 degrees C while CHG-9701 replaced its cooling unit: explained by the records. RES-2704's model has one past fault and RES-2706 lacks 9 of its last 14 days of readings: cannot be told. RES-2707 is left out by the system. Proposal: for the maintenance planners, with a record that needs correcting first.
 - `Prepare the maintenance proposal for Marlow Reach.`: one row, RES-2702, and the same proposal.
 - `Prepare the maintenance proposal for Harrow Sound.`: the system holds no region of that name. Nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

@@ -92,7 +92,7 @@ class CapacityRecommendation(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The performance system of the invented operator. It holds the operator's runbooks and equipment manuals as numbered "
+        "The performance system of the simulated operator. It holds the operator's runbooks and equipment manuals as numbered "
         "sections, the traffic readings of fifteen links by hour for the last seven days and by day for the last ninety, and a "
         "capacity record for each link. It works out every measure of a link, so that nobody has to count: the peak, the "
         "busy-hour average, the hours over the planning threshold, the growth by week, the weeks until the threshold and a "

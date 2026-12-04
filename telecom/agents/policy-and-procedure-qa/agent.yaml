@@ -22,7 +22,7 @@ platform:
   tier: balanced
 
 # An operator keeps its staff policies as documents in a knowledge source. Here
-# the invented operator's compliance system serves each policy as numbered
+# the simulated operator's compliance system serves each policy as numbered
 # sections, so that the agent can be tried before any document store is
 # connected. The same texts are kept as documents in telecom/library/policies/.
 # The README says how the agent is also to be tried with them.

@@ -12,7 +12,7 @@ trigger:
   also_by_hand: true         # staff start it from Work Room, Automations with the form
   event: bill-cycle-closed   # the operator's arrival: POST /admin/simulate/bill-cycle-closed adds a further run, RA-4304 onward
   schedule: null
-  # The agent's form is scheduled: a run follows each bill cycle. The cycle closes on a day of the month and its
+  # A run follows each bill cycle. The cycle closes on a day of the month and its
   # comparison is made some days later, so what starts the workflow is the arrival of the comparison, not a clock of
   # the workflow's own. The arrival's message carries the new run's id as its item id. That id fills the form's field.
 form:

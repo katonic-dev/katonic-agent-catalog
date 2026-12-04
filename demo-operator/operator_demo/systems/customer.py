@@ -19,7 +19,7 @@ def _words(text: str) -> list[str]:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The customer system of the invented operator. It holds customers (people and businesses), their accounts with the notes "
+        "The customer system of the simulated operator. It holds customers (people and businesses), their accounts with the notes "
         "and the changes made on each, and their lines, each with its phone number, its plan, its SIM and the record of how it was "
         "opened. Every operation here reads. The words customer, account and status follow the public standard TMF629; everything "
         "else is the operator's own and is in plain words. The operator is not an implementation of that standard. Phone numbers "

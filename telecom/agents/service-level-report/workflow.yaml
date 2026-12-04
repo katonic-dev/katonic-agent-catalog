@@ -45,7 +45,7 @@ steps:
       month: The month, from the second Code step.
       draft_version: The saved report's version, from the save's Tool step.
       sent_by: The name of the service manager who approved at the approval step. Never the workflow.
-    # On the invented operator this step sends nothing real: it records which version was sent, by whom and the day,
+    # On the simulated operator this step sends nothing real: it records which version was sent, by whom and the day,
     # and the report then counts as sent under SL-4.
 result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13; never the approval record
 checks_on_a_cluster:

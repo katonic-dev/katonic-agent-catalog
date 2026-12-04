@@ -13,7 +13,7 @@
 # and names the rows in no group: the tester checks that no row is in no group, and that the operator
 # holds no correction.
 # One message form is used for the work: "Prepare the revenue assurance findings for run <id>." The
-# workflow that wraps the agent builds the same message from its one form field.
+# workflow builds the same message from its one form field.
 # How the table comes out, so that the checks read one way. One table row for each group. The Rows cell
 # holds the run's row numbers with a semicolon and a space between them, and the next cell the count and
 # the total from the system's sum, so "| 1; 2; 3 | 3 rows, USD -6.20 |" is those two cells of one group.
@@ -31,7 +31,7 @@
 states:
   nothing_connected: The agent as built, with no billing system tools attached.
   operator_connected: >
-    The billing system of the invented operator connected and the agent's
+    The billing system of the simulated operator connected and the agent's
     three tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
 
 tests:

@@ -37,7 +37,7 @@ For an approved change, lists everyone a notice of planned work is owed to, with
 
 - A model for the Reasoning tier.
 - The operator's change system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The agent does not hold `send_planned_work_notice`.
-- The Change desk, which sends the change's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Change desk, which sends the change's id, if you want to meet the agent through a screen.
 
 ## Build it
 
@@ -45,7 +45,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `CHG-9001`: work on 10 Dec 2026, 01:00 to 03:00. Three notices, all inside their terms: Orchard Road Surgery (`NT-4816`, last day 5 Dec 2026) and Tallowby Seed Merchants (`NT-4817`, last day 3 Dec 2026) under `TPL-N1`, and the 140 home lines served from the Orchard Road cabinet in Tallowby under `TPL-N2` (last day 7 Dec 2026). The first notice says the service is back by 10 Dec 2026 at 03:00 at the latest, because `NT-4816` asks for it. Proposal: for the service manager to check and send.
 - `CHG-9010`: work on 4 Dec 2026. Kestrel Print Works' contract asks for 10 days (`NT-4813`): the last day was 24 Nov 2026 and the term is missed by 4 days. The notice is still written. The regional notice, for the lines served from the Kestrel Hill radio site in Marlow Reach, is inside its term. Proposal: for the service manager, a notice term is missed.
@@ -53,7 +53,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `CHG-9015`: one service keeps a path and its contract asks for no notice of that, and one service has no contract on file. No notice is written. The service manager decides whether the second customer is told.
 - `CHG-9012`: not approved. No notice is drafted and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

@@ -1,4 +1,5 @@
 # Scam Report Triage, Code step 1: the last day of the period the message names, or none. The same text as find_last_day in step.py.
+import json
 import re
 
 ASKED = r"\bthe\s+period\s+to\b(.*)$"
@@ -16,6 +17,16 @@ def find_last_day(message):
     own date. A message that asks to block or submit stops with the four sentences the instructions set, and a message that
     names no period stops before any read."""
     text = " ".join(str(message or "").split())
+    if text.startswith("{"):
+        # A run started from the Work Room's form gives the form as JSON text, with fields of the Work Room's own beside
+        # the form's (a preset, a list of sources): only a field that holds text or a number is a word of the form.
+        try:
+            form, end = json.JSONDecoder().raw_decode(text)
+        except ValueError:
+            form = None
+        if isinstance(form, dict):
+            values = [str(v) for v in form.values() if isinstance(v, (str, int, float)) and not isinstance(v, bool)]
+            text = " ".join(" ".join(values + [text[end:]]).split())
     if re.search(REFUSE, text, re.I):
         raise SystemExit(REFUSAL)
     found = re.search(ASKED, text, re.I)

@@ -60,11 +60,11 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_wholesale_agreement_review.py`](../../../../demo-operator/tests/test_workflow_steps_wholesale_agreement_review.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_wholesale_agreement_review.py`](../../../../demo-operator/tests/test_workflow_steps_wholesale_agreement_review.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
-The agent's form is API: a call from the wholesale team's contract system when a partner's agreement is sent for review. A workflow starts with a Request step that takes one message, so the call, or a member of staff in Work Room, Automations, sends one message that holds the agreement's id, for example `Review agreement AGR-5301 against the standard terms.` Step 2 takes the id by one pattern, `AGR-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form. The invented operator raises no event for an agreement: a call is the start.
+The agent's form is API: a call from the wholesale team's contract system when a partner's agreement is sent for review. A workflow starts with a Request step that takes one message, so the call, or a member of staff in Work Room, Automations, sends one message that holds the agreement's id, for example `Review agreement AGR-5301 against the standard terms.` Step 2 takes the id by one pattern, `AGR-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form. The simulated operator raises no event for an agreement: a call is the start.
 
 ## The model's prompt
 

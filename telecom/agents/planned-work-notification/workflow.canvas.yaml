@@ -2,7 +2,7 @@
 # demo-operator/tools/make_workflow_canvases.py from this folder's workflow/ files: change those and run the tool again.
 #
 # To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
-# press Apply. Then open each Tool step and pick its tool on your own connection to the invented operator: the step's
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated operator: the step's
 # title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
 type: workflow_dag
 version: 1

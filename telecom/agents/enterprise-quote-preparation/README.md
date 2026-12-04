@@ -41,7 +41,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `REQ-4601`: three Site Connect lines at 100 Mbps for 36 months, all confirmed by fibre. USD 1,200.00 a month, USD 43,200.00, connection charges waived. Proposal: complete.
 - `REQ-4602`: line 2 asks 1 Gbps at an address served by fixed wireless with a top speed of 300 Mbps. Speed above what the address takes; the totals cover 1 of 2 lines, USD 14,360.00.
@@ -51,7 +51,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `REQ-4606`: a term of 60 months. The system gives the list's monthly figures and no total. Rules silent. Proposal: the price rules do not cover it.
 - `REQ-4607`: line 2 is keyed at 100 Mbps and the text says 1 Gbps. Disagree, both shown; the system prices what was keyed.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

@@ -2,13 +2,13 @@
 
 Agents a telecom operator can build on the Katonic platform, and the desks people use them through. Each agent has its own folder: the instructions, what it needs connected, its tests and how to build it.
 
-The pack is built against Larkstone Telecom, an invented operator with mobile, home broadband, business services and wholesale in the invented country Meridia. Its systems run as one small service in [`demo-operator/`](../demo-operator/README.md), so every agent here can be built and tested before any real system is connected.
+The pack is built against Larkstone Telecom, a simulated operator with mobile, home broadband, business services and wholesale in the invented country Meridia. Its systems run as one small service in [`demo-operator/`](../demo-operator/README.md), so every agent here can be built and tested before any real system is connected.
 
-One rule holds for every agent: it prepares the work, and an engineer or a named member of staff decides. No agent changes the network, a bill or a customer's account. A tool that changes something waits for approval unless the operator has decided otherwise for that tool.
+One rule holds for every agent: it prepares the work, and an engineer or a named member of staff decides. No agent changes the network, a bill or a customer's account. What an agent saves is a draft, and a step that sends or submits something runs only after a named person approves it.
 
 ## A short way in
 
-Three agents show the pack in a quarter of an hour, against the invented operator:
+Three agents show the pack in a quarter of an hour, against the simulated operator:
 
 1. **[Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/)** on ticket `TT-6002`: the alarms, what depends on the router, and a software upgrade carried out on it 19 hours before the first alarm. The agent puts the change first among the points worth a look and does not say the change caused the fault.
 2. **[Post-incident Review](agents/post-incident-review/)** on incident `INC-8002`: the service came back after a restart and nobody recorded why it failed. The review says the records name no cause.
@@ -16,7 +16,7 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 
 ## Get started
 
-1. **Run the invented operator.** From [`demo-operator/`](../demo-operator/README.md): `pip install -r requirements.txt`, then `python -m uvicorn main:app --port 8080`. Its [scenario list](../demo-operator/SCENARIOS.md) gives every case and its right answer.
+1. **Run the simulated operator.** From [`demo-operator/`](../demo-operator/README.md): `pip install -r requirements.txt`, then set `OPERATOR_TODAY=2026-11-28` and run `python -m uvicorn main:app --port 8080`. With that date every case gives the answer the scenario list shows. Its [scenario list](../demo-operator/SCENARIOS.md) gives every case and its right answer.
 2. **Read an agent's folder.** `README.md` says what the agent does and what you set up. `instructions.md` is what the agent is told. `agent.yaml` lists the operations it needs. `tests.yaml` holds its tests.
 3. **Build it on your Katonic cluster.** [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through deploying the operator, creating the connections, and building the agents and the desks.
 4. **Write your own.** [The agent folder format](../docs/agent-folder-format.md) describes every file, so a new agent can be written the same way.
@@ -41,22 +41,22 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 | [Planned Work Notification](agents/planned-work-notification/) | For a piece of planned work, lists the services and customers it will affect and drafts the notice each contract requires | Workflow, event-triggered | Change desk |
 | [Network Optimization](agents/network-optimization/) | Finds where load is heading towards congestion and recommends rerouting or capacity changes, with the readings behind each | Workflow, scheduled | Sent to the capacity planning team |
 | [Runbook Q&A](agents/runbook-qa/) | Answers an engineer's question from the operator's own runbooks and equipment manuals, with the section cited, and says when they are silent or disagree | Conversational, answering | Chat |
-| **Security** | | | |
+| **Fraud and security** | | | |
 | [Network Security](agents/network-security/) | Takes a security alert, gathers the readings and logs around it and past incidents like it, and writes up what it found | Autonomous | Network operations desk |
 | [SIM Swap Check](agents/sim-swap-check/) | Sets a SIM swap request against the identity procedure, one row for each step, with the system's comparisons and the network's record of the last SIM change, for the member of staff who decides the swap | Workflow, event-triggered | Fraud desk |
 | [Scam Report Triage](agents/scam-report-triage/) | Each morning, classes the reports customers made of a suspicious call or message, sets each sender against the blocking procedure with the system's own counts, and drafts a blocking request where the procedure allows one | Workflow, scheduled | Fraud desk |
 | [Fraud Detection](agents/fraud-detection/) | Reads the accounts the night's screening put up, each measured against the written fraud patterns, sets the notes on each account beside the measures and prepares a draft referral list for the fraud desk | Workflow, scheduled | Sent to the fraud desk |
 | **Customer care** | | | |
-| [Bill Explanation](agents/bill-explanation/) | Explains a bill line by line: what each charge is, which tariff or usage produced it and what changed since the last bill, and says when it cannot account for a charge | Conversational, answering | Chat |
-| [Plan and Product Q&A](agents/plan-and-product-qa/) | Answers a question about plans, roaming, devices and terms from the operator's own catalogue and published terms, with the source, and says when they are silent | Conversational, answering | Chat |
-| [Contact Summary](agents/contact-summary/) | Reads the transcript of a call or a chat when it ends and drafts the case note: why the customer made contact, what was agreed and what is still to do, each with the turn it rests on; a promise is recorded as said and a gap in the speech is never filled | Workflow, API | Customer care desk; staff can also start it from Work Room, Automations |
+| [Bill Explanation](agents/bill-explanation/) | For care staff. Explains a bill line by line: what each charge is, which tariff or usage produced it and what changed since the last bill, and says when it cannot account for a charge | Conversational, answering | Chat |
+| [Plan and Product Q&A](agents/plan-and-product-qa/) | For care and shop staff. Answers a question about plans, roaming, devices and terms from the operator's own catalogue and published terms, with the source, and says when they are silent | Conversational, answering | Chat |
+| [Contact Summary](agents/contact-summary/) | Reads the transcript of a call or a chat when it ends and drafts the case note: why the customer made contact, what was agreed and what is still to do, each with the turn it rests on; a promise is recorded as said and a gap in the speech is never filled | Workflow, event-triggered | Customer care desk; staff can also start it from Work Room, Automations |
 | [Complaint Handling](agents/complaint-handling/) | Prepares the draft response to a complaint: whether it is one under the complaints code, its category, the timeline, where each date of the code stands by the system's count, the response and the log entry, offering nothing | Workflow, event-triggered | Customer care desk |
-| [Bill Dispute Investigation](agents/bill-dispute-investigation/) | Reads a disputed charge with its bill, usage, tariff terms, earlier bills and contacts, sets them against the adjustment rules point by point, and proposes an outcome for billing staff | Workflow, event-triggered | Customer care desk |
 | [Churn Prediction](agents/churn-prediction/) | Lists the subscribers on whom the operator's leaving measures are met, sets the notes and the status history beside them, and proposes an approved retention offer only where its conditions are met | Workflow, scheduled | Sent to the retention team |
 | **Billing and revenue** | | | |
-| [Billing & Revenue](agents/billing-and-revenue/) | After a bill cycle closes, reads why each row of the comparison of rated and billed amounts differs, groups the rows by likely cause with the system's totals, and drafts the findings | Workflow, scheduled | Work Room, Automations |
+| [Billing & Revenue](agents/billing-and-revenue/) | After a bill cycle closes, reads why each row of the comparison of rated and billed amounts differs, groups the rows by likely cause with the system's totals, and drafts the findings | Workflow, event-triggered | Revenue assurance desk; staff can also start it from Work Room, Automations |
+| [Bill Dispute Investigation](agents/bill-dispute-investigation/) | Reads a disputed charge with its bill, usage, tariff terms, earlier bills and contacts, sets them against the adjustment rules point by point, and proposes an outcome for billing staff | Workflow, event-triggered | Customer care desk |
 | **Orders and activation** | | | |
-| [Number Porting Check](agents/number-porting-check/) | Checks a request to bring a number, or a range of numbers, from another operator against the porting rules, one row for each rule, and leaves the decision to the porting desk | Workflow, event-triggered | Order desk |
+| [Number Porting Check](agents/number-porting-check/) | Checks a request to bring a number, or a range of numbers, from another operator against the porting rules, one row for each rule, and leaves the decision to the porting desk | Workflow, event-triggered | Work Room, Automations |
 | [Order Fallout](agents/order-fallout/) | Each morning, finds where each stopped order stands and why from the step's message and the inventory's records, and drafts the fallout list with a fix proposed for each | Workflow, scheduled | Sent to the order desk |
 | [Inventory Reconciliation](agents/inventory-reconciliation/) | Sets what the inventory says is in service beside what the network reports, groups the differences by the likely cause the orders and changes behind them show, and says where the records show none | Workflow, scheduled | Sent to the inventory team |
 | **Business customers** | | | |
@@ -69,9 +69,9 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 | [Field Operations](agents/field-operations/) | Proposes which technician to send to each job from the system's measures and the dispatcher's practice, and answers a technician's question on site from the site manuals, citing the page | Multi-agent, manager | Chat |
 | **Wholesale and partners** | | | |
 | [Wholesale Agreement Review](agents/wholesale-agreement-review/) | Reads a roaming, interconnect or wholesale agreement against the standard terms and lists each clause that differs, with the standard wording beside it | Workflow, API | Sent to the wholesale manager |
-| [Settlement Reconciliation](agents/settlement-reconciliation/) | Sets a partner's settlement statement beside the operator's own records of the same traffic and lists the differences by route, period and likely cause | Workflow, event-triggered | Work Room, Automations |
+| [Settlement Reconciliation](agents/settlement-reconciliation/) | Sets a partner's settlement statement beside the operator's own records of the same traffic and lists the differences by route, period and likely cause | Workflow, event-triggered | Revenue assurance desk; staff can also start it from Work Room, Automations |
 | **Regulatory and compliance** | | | |
-| [Regulatory Monitoring](agents/regulatory-monitoring/) | Reads the regulators the operator names, summarises what changed and maps each change to the obligations register | Workflow, scheduled | Regulatory change desk |
+| [Regulatory Monitoring](agents/regulatory-monitoring/) | Reads the regulators the operator names, summarises what changed and maps each change to the obligations register | Workflow, scheduled | Work Room, Automations |
 | [Regulatory Return Preparation](agents/regulatory-return-preparation/) | Prepares a return the regulator requires from the operator's records and in the regulator's format, and lists what the records do not hold | Workflow, scheduled | Compliance desk |
 | [Data Subject Request](agents/data-subject-request/) | For a request to see or erase personal data, lists the systems that hold it, assembles what is in scope and marks what concerns other people or must be kept by law | Workflow, event-triggered | Compliance desk |
 | [Policy and Procedure Q&A](agents/policy-and-procedure-qa/) | Answers a member of staff's question from the operator's own policies and procedures, with the section cited, and says when they are silent | Conversational, answering | Chat |
@@ -88,13 +88,16 @@ A desk is the shared [case desk](https://github.com/katonic-dev/katonic-case-des
 | [Change desk](desks/change/) | Change Request Review, Planned Work Notification | The change board; the service manager |
 | [Business desk](desks/business/) | Enterprise Quote Preparation, Tender Response, Service Level Report | The account manager and the pricing desk; the bid manager; the service manager |
 | [Compliance desk](desks/compliance/) | Regulatory Return Preparation, Data Subject Request | The compliance officer; the privacy officer |
+| [Fraud desk](desks/fraud/) | SIM Swap Check, Scam Report Triage | The member of staff who decides the swap; the fraud team |
+| [Customer care desk](desks/customer-care/) | Contact Summary, Complaint Handling, Bill Dispute Investigation | The care agent who took the contact; the complaints officer; billing staff |
+| [Revenue assurance desk](desks/revenue-assurance/) | Billing & Revenue, Settlement Reconciliation | The revenue assurance team; the settlement analyst |
 
 ## Four things to know
 
 - **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code.
-- **Rules and documents are records here.** A real operator keeps its runbooks, tariffs and change rules as documents. The invented operator serves them as numbered sections, so that an agent can be tried before any document store is connected. The same texts are in [`library/`](library/) as documents, for the agents that answer from a knowledge source.
+- **Rules and documents are records here.** A real operator keeps its runbooks, tariffs and change rules as documents. The simulated operator serves them as numbered sections, so that an agent can be tried before any document store is connected. The same texts are in [`library/`](library/) as documents, for the agents that answer from a knowledge source.
 - **The system does the sums.** Minutes between two alarms, working days to a deadline, a bill line against the last bill, a reading against its threshold: these come from the operator's systems as figures. The agent's work is the reading: which rule bears on the facts, what a note contradicts, what a document does not say, where two records disagree.
-- **The systems speak the words of the public standards.** Tickets, alarms, services, bills, orders and change requests use the resource names, field names and status values of TM Forum's Open APIs. The invented operator is not an implementation of those standards and claims no conformance.
+- **The systems speak the words of the public standards.** Tickets, alarms, services, bills, orders and change requests use the resource names, field names and status values of TM Forum's Open APIs. The simulated operator is not an implementation of those standards and claims no conformance.
 
 ## How an agent reaches an operator's systems
 
@@ -103,7 +106,7 @@ A desk is the shared [case desk](https://github.com/katonic-dev/katonic-case-des
 3. **A knowledge source.** Runbooks, manuals, tariffs, product terms and policies, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-The invented operator offers the first two routes for every one of its systems.
+The simulated operator offers the first two routes for every one of its systems.
 
 ## Where the designs come from
 

@@ -42,7 +42,7 @@ A person still reads the draft. The order desk decides and makes each fix, settl
 | 8 | Write the reply | Code | [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with the outputs of steps 3, 5 and 7 | The reply in the shape [`../instructions.md`](../instructions.md) sets |
 | 9 | Result | Output | `$<step 8>.result` | What the order desk reads |
 
-A run makes one model call. On the invented operator's morning the model is given six orders and one of them, ORD-4403, waits for the customer.
+A run makes one model call. On the simulated operator's morning the model is given six orders and one of them, ORD-4403, waits for the customer.
 
 Why fixed steps and not a chat agent:
 
@@ -56,7 +56,7 @@ Notes on the code:
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A model step's output is written `$n_<step>`.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - `save_fallout_list` takes the fields of its body as its arguments: give each one as `$<step 6>.json.<field>`, as the table says.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_order_fallout.py`](../../../../demo-operator/tests/test_workflow_steps_order_fallout.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_order_fallout.py`](../../../../demo-operator/tests/test_workflow_steps_order_fallout.py) holds it to the simulated operator and holds each code file to it.
 
 ## The trigger
 
@@ -143,7 +143,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 
 ## What the test of the steps checks
 
-[`test_workflow_steps_order_fallout.py`](../../../../demo-operator/tests/test_workflow_steps_order_fallout.py) checks the steps locally, with no model, against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
+[`test_workflow_steps_order_fallout.py`](../../../../demo-operator/tests/test_workflow_steps_order_fallout.py) checks the steps locally, with no model, against the simulated operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
 
 - With the right answer, the two messages of the whole list each give a body the operator saves as a draft, read back from its list of saved drafts with seven rows that name eight orders, and a reply that passes every check of the reply in that message's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. No order has a retry on it, no order's state changes and PRT-4502 is still open. A second run saves version 2 and says so.
 - The model is asked about the six stopped orders whose step left a message, and not about ORD-4404 or ORD-4405.
@@ -154,7 +154,7 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 - `step.py` imports the standard library only.
 - Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
+These checks run the code alone. How a cluster's builder hands over the variables, and what a model answers, show only in a run on a cluster.
 
 ## What this workflow does not do
 

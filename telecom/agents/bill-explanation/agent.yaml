@@ -3,7 +3,7 @@ name: Bill Explanation
 pack: telecom
 area: Customer care
 summary: >
-  Explains one bill line by line to the customer or to the care agent who has
+  For care staff. Explains one bill line by line to the care agent who has
   the customer on the line: what each charge is, the tariff or the rating rule
   behind it by id, the usage or the purchase behind it with its dates, and what
   changed since the previous bill, with the difference as the billing system
@@ -15,7 +15,7 @@ summary: >
 
 type: conversational
 form: answering
-started_by: A question about one bill, from a customer or from a care agent
+started_by: A question about one bill, from a care agent who has the customer on the line
 
 meets_people_through: chat
 application: null
@@ -55,7 +55,7 @@ stops_for_a_person:
   - It does not say that a charge is wrong. Where no tariff, rating rule, usage record or purchase record is behind a line, it says the records do not account for the charge, gives no reason for it, and offers a call back from the care team.
   - It promises no new discount, no price and no change of plan. A member of the care team decides each of these.
   - It does not say what a later bill will hold. It gives the term or the rule that bears on the question in its own words.
-  - It explains a bill to the customer it belongs to, or to the care agent who has that customer on the line. A question about another customer's bill goes to the care team.
+  - It is for care staff: it explains a bill to the care agent who has that bill's customer on the line. A question about another customer's bill goes to the care team.
   - A question that is not about a bill goes to the care team.
 
 # A call-back request is stored at once, and only when the person asks for it

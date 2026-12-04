@@ -48,7 +48,7 @@ The identity procedure is also kept as a document, [`identity-procedure-for-a-si
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. Every request was received on 27 Nov 2026 and waits for a member of staff to decide.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. Every request was received on 27 Nov 2026 and waits for a member of staff to decide.
 
 - `SWP-1701`: everything the procedure asks for is present. Seven rows. Proposal: for the member of staff, every step is present.
 - `SWP-1702`: the one document sent is a picture of a household water bill, and no document number was given. ID-2 is missing. Proposal: for the member of staff, with a point to settle first.
@@ -59,7 +59,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `SWP-1707`: a SIM change 9,600 hours before and a change of address 61 days before. Neither fires. Proposal: for the member of staff, every step is present.
 - `SWP-1708`: made by a person who holds a power of attorney and is not recorded on the account. ID-1 is marked procedure silent, ID-2 and ID-3 disagree. Proposal: for the fraud desk, the procedure does not cover it.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

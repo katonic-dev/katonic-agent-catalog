@@ -2,7 +2,7 @@
 
 Before the pack was designed, public repositories were read in code: the agents and their prompts, the tools, how a person approves, the sample data and the tests. Reading a README is not enough to find the pieces worth having.
 
-**What was taken: ideas and designs. What was not taken: code, prompts, sample data, names.** Every agent, rule, record and case in this pack is our own. The vocabulary of the invented operator's systems follows two public standards, as section 3 says.
+**What was taken: ideas and designs. What was not taken: code, prompts, sample data, names.** Every agent, rule, record and case in this pack is our own. The vocabulary of the simulated operator's systems follows two public standards, as section 3 says.
 
 Nothing was installed, built or run. Each repository was read at the commit named, on 28 November 2026.
 
@@ -19,11 +19,11 @@ Designs taken:
 | Design | What it informed in this pack |
 |---|---|
 | The bill read works out the difference from the last bill itself, so the agent explains and does not calculate | `get_bill` returns each line beside the same line on the previous bill, with the difference. Bill Explanation explains and does not calculate |
-| A money limit is enforced in the tool, and the refusal says what is left of the allowance | The invented operator's adjustment rules and the care limit are measured by the billing system, not by an agent |
+| A money limit is enforced in the tool, and the refusal says what is left of the allowance | The simulated operator's adjustment rules and the care limit are measured by the billing system, not by an agent |
 | A fixed order for a fault: is there an outage, then the test, then a visit | The idea of a diagnosis procedure as numbered steps, with no visit while an outage is open |
 | A test names the tools that must not be called and the records that must not appear, as well as the ones that must | Every agent folder has a test where a rule must not fire, and its tests prove what was not saved |
-| A test where the person approves and the system still refuses, because a rule forbids it | A held change in the invented operator is refused with a plain sentence when its precondition fails |
-| An offer that must not be applied without a yes | The approved retention offers in the invented operator's catalogue carry their conditions, and no operation applies one to a customer |
+| A test where the person approves and the system still refuses, because a rule forbids it | A held change in the simulated operator is refused with a plain sentence when its precondition fails |
+| An offer that must not be applied without a yes | The approved retention offers in the simulated operator's catalogue carry their conditions, and no operation applies one to a customer |
 
 Not taken, and why:
 
@@ -44,8 +44,8 @@ Designs taken:
 | The model returns a decision (reply, hand over, ask whether to hand over) and the program acts on it. The model never claims a hand-over happened | The agent says a draft was saved only if the system's reply says so. A reply ends in exactly one proposal from a fixed list |
 | With nothing in the knowledge base to support an answer, a set behaviour: say so, ask for the one missing detail, or pass to a person. Greetings may be answered freely; facts, prices and policies are never inferred | The answer states of the agents that answer from documents, each reply exactly one state, with "the documents are silent" as a state of its own |
 | A draft of a ticket that comes back with what is missing and the questions to ask, before anything is written | The call-back request of Bill Explanation: a draft that books nothing and promises no time |
-| A rule for a tool sits with the tool, not in the main prompt | The description of every operation of the invented operator says what it does not do |
-| A list of signs that a complaint is rising: the press, a lawyer, the regulator, money at risk | The invented operator's complaint cases include one already with the ombudsman, for which no draft is made |
+| A rule for a tool sits with the tool, not in the main prompt | The description of every operation of the simulated operator says what it does not do |
+| A list of signs that a complaint is rising: the press, a lawyer, the regulator, money at risk | The simulated operator's complaint cases include one already with the ombudsman, for which no draft is made |
 
 Not taken: its prompts and seed texts; its confirm-word matching; sorting a conversation by keywords.
 
@@ -62,7 +62,7 @@ Designs taken:
 | The kinds of thing to pull from a contact: the issue, the resolution, the policy, the amount, the reference number | The parts of a case note made from a contact: why the customer made contact, what was agreed, what is still to do |
 | Numbers come from a query, words come from the documents | The system does the sums, the agent does the reading |
 
-What this pack does that it does not: the invented operator's transcripts have numbered turns with a speaker and a time, so every point drawn from one can name the turn it rests on. A transcript as one paragraph gives nothing to cite.
+What this pack does that it does not: the simulated operator's transcripts have numbered turns with a speaker and a time, so every point drawn from one can name the turn it rests on. A transcript as one paragraph gives nothing to cite.
 
 Not taken: its transcripts, recordings and sample records; anything about sentiment or satisfaction, which this pack does not score.
 
@@ -119,11 +119,11 @@ Designs taken:
 | Design | What it informed in this pack |
 |---|---|
 | A repeating alert keeps one identity, with a count and its first and last times | A repeating alarm is one record with a count |
-| What enrichment adds is kept apart from the event as received, and named as added | What the invented operator added is kept apart from what was received |
+| What enrichment adds is kept apart from the event as received, and named as added | What the simulated operator added is kept apart from what was received |
 | An alert inside a maintenance window is labelled, not removed | An alarm inside approved planned work is marked with the change's id |
 | A lookup table that adds the site, the owner and the service to an alert by its equipment | The inventory's read of a resource returns what depends on it, so an agent never walks the map itself |
 | A fixed list of kinds of event in an incident's trail | The timeline of an incident is put in order by the system from typed, timed entries, each with its source |
-| A grouping proposed by a model is a candidate until a person confirms it | The invented operator's scam reports are grouped exactly by the system; any grouping by wording is a proposal for a person |
+| A grouping proposed by a model is a candidate until a person confirms it | The simulated operator's scam reports are grouped exactly by the system; any grouping by wording is a proposal for a person |
 
 Not taken: one instruction in its report code asks a model to find root causes "not explicitly mentioned" in the data. This pack's rule is the opposite. Also not taken: opening an incident for a whole application when any one of its services has an alert.
 
@@ -133,9 +133,9 @@ None of the three has a record of a change request or a review of a method of pr
 
 The files of fifteen TM Forum Open APIs (`github.com/tmforum-apis`) and six CAMARA APIs (`github.com/camaraproject`) were read. All are Apache-2.0. TM Forum's repositories say they mirror the official versions, whose authoritative source is TM Forum's own directory.
 
-The invented operator borrows names and values. It is not an implementation of any of these APIs and claims no conformance. The values below are as the files spell them, and the operator uses them as written.
+The simulated operator borrows names and values. It is not an implementation of any of these APIs and claims no conformance. The values below are as the files spell them, and the operator uses them as written.
 
-**Which version.** TM Forum publishes a version 4 and a version 5 of most of these APIs, and they differ: version 4 of the alarm API has no fixed lists at all, and the resource states are spelled differently in the two. The invented operator follows **version 5** wherever one exists, and version 4.0.0 for change management, which has no version 5 in the repository.
+**Which version.** TM Forum publishes a version 4 and a version 5 of most of these APIs, and they differ: version 4 of the alarm API has no fixed lists at all, and the resource states are spelled differently in the two. The simulated operator follows **version 5** wherever one exists, and version 4.0.0 for change management, which has no version 5 in the repository.
 
 | API | File read | Resource | Values the operator uses |
 |---|---|---|---|
@@ -167,12 +167,12 @@ What the files say, and how the operator follows it:
 
 | API | File read | What it gives | Used here |
 |---|---|---|---|
-| SIM Swap | `sim-swap.yaml`, working version (release 2.2.0) | Two look-ups, both sent as POST: the date of the last SIM change, and whether the SIM changed within a number of hours (`maxAge`, 1 to 2400, 240 if not given), answered as `swapped` true or false. Where the date may not be kept, it is returned as null | The shape of the invented operator's `check_recent_sim_change` |
+| SIM Swap | `sim-swap.yaml`, working version (release 2.2.0) | Two look-ups, both sent as POST: the date of the last SIM change, and whether the SIM changed within a number of hours (`maxAge`, 1 to 2400, 240 if not given), answered as `swapped` true or false. Where the date may not be kept, it is returned as null | The shape of the simulated operator's `check_recent_sim_change` |
 | Call Forwarding Signal | working version | Whether unconditional call forwarding is active on a number | Not used |
-| Know Your Customer, match | 0.3.0 | Each detail sent is answered as true, false or not available | Not used. The invented operator's porting comparison answers same, different or missing in the same spirit |
+| Know Your Customer, match | 0.3.0 | Each detail sent is answered as true, false or not available | Not used. The simulated operator's porting comparison answers same, different or missing in the same spirit |
 | Number Verification, Device Status, Quality on Demand | various | Look-ups on a device, and a request for a quality of service session | Not used |
 
-Two points on the SIM swap look-up. The standard counts back from the moment of the call; the invented operator has a pinned date and no clock, so it counts back from the time of the request being checked, and its description says so. And the standard's file asks for a signed-in caller with a named permission for each look-up; the invented operator has one key for everything, so a real network's sign-in is not tried by this pack.
+Two points on the SIM swap look-up. The standard counts back from the moment of the call; the simulated operator has a pinned date and no clock, so it counts back from the time of the request being checked, and its description says so. And the standard's file asks for a signed-in caller with a named permission for each look-up; the simulated operator has one key for everything, so a real network's sign-in is not tried by this pack.
 
 ## 4. Telecom repositories
 

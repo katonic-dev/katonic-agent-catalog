@@ -1,6 +1,6 @@
 # Runbook library (invented)
 
-The runbooks and equipment manuals of Larkstone Telecom, an invented operator, as documents. Nothing here describes a real operator, a real network or real equipment, and nothing here is an instruction for real equipment.
+The runbooks and equipment manuals of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real network or real equipment, and nothing here is an instruction for real equipment.
 
 | Document | Files |
 |---|---|
@@ -15,7 +15,7 @@ The runbooks and equipment manuals of Larkstone Telecom, an invented operator, a
 
 ## Why they are here
 
-The invented operator serves each runbook and manual as numbered sections through its performance system, so that an agent can be tried before any document store is connected. A real operator keeps its runbooks as documents. These files are the same texts as documents, for trying an agent with the runbooks in a knowledge source.
+The simulated operator serves each runbook and manual as numbered sections through its performance system, so that an agent can be tried before any document store is connected. A real operator keeps its runbooks as documents. These files are the same texts as documents, for trying an agent with the runbooks in a knowledge source.
 
 The files are written from the operator's own data by [`demo-operator/tools/make_runbook_documents.py`](../../../demo-operator/tools/make_runbook_documents.py), and a test keeps the Markdown in step with the data. Do not edit them by hand. Run the script again after a change to the data. The PDF files need the reportlab package.
 

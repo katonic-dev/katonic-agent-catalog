@@ -49,7 +49,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Investigate bill dispute DSP-4201.", with the dispute you want.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Investigate bill dispute DSP-4201.", with the dispute you want.
 
 - `DSP-4201`: the customer says no call abroad was made. The usage records show 8 calls, 92 minutes, USD 18.40, equal to the line, and the same number is on two earlier bills. Both are shown. ADJ-3 bears. Proposal: not supported by the records.
 - `DSP-4202`: two lines "Data Boost 10 GB" from one purchase record, `PUR-5203`. ADJ-1 bears. Proposal: credit in full supported by the records.
@@ -59,7 +59,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `DSP-4206`: four charges for a service a third party sold through the bill. No adjustment rule covers it. Proposal: the adjustment rules do not cover it.
 - `DSP-4299`: the system holds no such dispute. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

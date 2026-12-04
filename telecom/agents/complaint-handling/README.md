@@ -37,20 +37,20 @@ Prepares the draft response to a complaint for the complaints officer: whether t
 
 - A model for the Reasoning tier.
 - The operator's care system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The agent does not hold the operation that works the dates out for a day sent to it: the read of a complaint already gives every date. It does not hold the two changes of the care system either: sending a response and recording what is given belong to a named complaints officer.
-- The Customer care desk, which sends the complaint's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Customer care desk, which sends the complaint's id, if you want to meet the agent through a screen.
 
 ## Build it
 
 This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
 - **Where staff start it.** In Work Room, Automations, as "Complaint Handling", with one field, "Complaint": the complaint's id.
-- **What else starts it.** A webhook. When a complaint arrives at the operator, the arrival `complaint` calls the workflow's webhook with the new complaint's id. On the invented operator, `POST /admin/simulate/complaint` makes one arrive.
+- **What else starts it.** A webhook. When a complaint arrives at the operator, the arrival `complaint` calls the workflow's webhook with the new complaint's id. On the simulated operator, `POST /admin/simulate/complaint` makes one arrive.
 - **What the model does.** One model step reads the customer's words and the notes of the contacts and gives marks and quotes, word for word. Code checks every quote against the record and writes every row, the response, the log entry and the summary. No model counts a day or writes a sentence of the response.
 - **No approval step and no step that sends.** The run saves a draft and changes nothing else. Sending the response and recording what is given are changes for a named complaints officer, made at the desk with the officer's own tools. No workflow step calls them.
 
 ## Try it
 
-Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
 - `CMP-1501`: charged for a Roam Pass she asked to have removed. Billing. The contact `CON-1321` of 3 Nov 2026 is in the timeline. The acknowledgement is not yet due: 1 working day has elapsed and 1 is left. Proposal: for the complaints officer to check and send.
 - `CMP-1502`: dropped calls, and his mother's fall alarm uses the line. Acknowledged on the second working day, with Charter Day passed over: in time, not late. The clause on a safety device applies. Proposal: for the senior complaints officer.
@@ -61,7 +61,7 @@ Against the invented operator at its starting data, started with `OPERATOR_TODAY
 - `CMP-1507`: she asks for USD 200.00 for lost working time. The code does not cover it. Proposal: for the complaints officer, with a point the code does not cover.
 - `CMP-1599`: the system holds no such complaint. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented operator is invented.
+Everyone and everything in the simulated operator is invented.
 
 ## Where it stops for a person
 

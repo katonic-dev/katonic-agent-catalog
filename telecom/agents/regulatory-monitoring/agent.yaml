@@ -14,8 +14,10 @@ type: workflow
 form: scheduled
 started_by: A weekly clock, with the date of the last run
 
-meets_people_through: application
-application: Regulatory change desk (the desk the catalog already has; see the README)
+# It is not behind a desk. The run's result goes to the compliance officer. How
+# its publications can reach the catalog's regulatory change desk is in the README.
+meets_people_through: chat
+application: null
 
 platform:
   kind: workflow

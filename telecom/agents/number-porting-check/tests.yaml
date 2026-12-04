@@ -34,7 +34,7 @@
 states:
   nothing_connected: The agent as built, with no orders system tools attached.
   operator_connected: >
-    The orders system of the invented operator connected and the agent's three
+    The orders system of the simulated operator connected and the agent's three
     tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
 
 tests:

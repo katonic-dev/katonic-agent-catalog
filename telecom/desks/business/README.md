@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a telecom operator's business customers. Three kinds of case sit in one queue. A business customer's requirement gets a draft quote, for the account manager and the pricing desk. A tender gets a draft response, for the bid manager. A contract's month gets a draft service level report, for the service manager. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (an invented operator), its business customers, their sites, requirements, tenders and contracts, the approved answers, the certificates, the tickets and the outages are invented. Nothing here makes or sends a quote, submits a tender, sends a report or gives a customer a credit.
+Larkstone Telecom (a simulated operator), its business customers, their sites, requirements, tenders and contracts, the approved answers, the certificates, the tickets and the outages are invented. Nothing here makes or sends a quote, submits a tender, sends a report or gives a customer a credit.
 
 ## The three kinds of case
 
@@ -148,7 +148,7 @@ The kind of a case is the value of its "Kind of work" field: `Quote`, `Tender` o
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (`REQ-4604 quote:`, `TND-4701 tender:`, `CTR-4801 report, October 2026:`). Each full reply is the reply the agent's workflow writes: it was produced by each folder's `workflow/step.py` against the invented operator started with the operator date 28 Nov 2026, with the right answers of the laptop tests, so every id, figure, date and sentence of the system in it is what the operator returns. Its Saved line says that the stand-in saved nothing. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (`REQ-4604 quote:`, `TND-4701 tender:`, `CTR-4801 report, October 2026:`). Each full reply is the reply the agent's workflow writes: it was produced by each folder's `workflow/step.py` against the simulated operator started with the operator date 28 Nov 2026, with the right answers of the laptop tests, so every id, figure, date and sentence of the system in it is what the operator returns. Its Saved line says that the stand-in saved nothing. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/telecom/desks/business/desk.config.json node demo/fake-platform.js

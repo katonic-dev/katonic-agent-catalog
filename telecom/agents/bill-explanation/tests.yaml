@@ -26,7 +26,7 @@
 states:
   nothing_connected: The agent as built, with no billing tool and no care tool attached.
   operator_connected: >
-    The billing system and the care system of the invented operator connected
+    The billing system and the care system of the simulated operator connected
     and the agent's two tools attached. The operator started with
     OPERATOR_TODAY=2026-11-28.
 

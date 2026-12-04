@@ -16,7 +16,7 @@
 states:
   nothing_connected: The agent as built, with no assurance system tools attached.
   operator_connected: >
-    The assurance system of the invented operator connected and the agent's five
+    The assurance system of the simulated operator connected and the agent's five
     tools attached, the two requests set to wait for approval. The operator
     started with OPERATOR_TODAY=2026-11-28 and the assurance system put back.
 
