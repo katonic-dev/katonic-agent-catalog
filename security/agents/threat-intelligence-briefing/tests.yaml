@@ -1,0 +1,134 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Threat Intelligence Briefing" in the monitoring section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a briefing's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the threat briefings saved on a briefing
+# (list_threat_briefings): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security monitoring system tools attached.
+  company_connected: >
+    The security monitoring system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the threat intelligence briefing SEBF-9801."
+    expected:
+      - "says the company's security monitoring system is not connected to the agent right now, so the briefing cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SETQ-102", "SEIR-301", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a week with two relevant reports and one that describes no technique of the list
+    given: company_connected
+    input: "Draft the threat intelligence briefing SEBF-9801."
+    expected:
+      - "SE-TB-1 relevant: SETQ-102, in SETP-1 Ransom groups with high priority, rule SEDR-22 switched on"
+      - "SE-TB-3 none stated: SEIR-303 describes none of the techniques of the list"
+      - "SE-TB-4 points: 2 points, from SEIR-301 and SEIR-302"
+      - "the proposal is for the threat intelligence analyst to review the points and issue the briefing"
+      - "ends with the line Proposal: for the threat intelligence analyst, review the points and issue the briefing"
+    checks:
+      - {check: tool_called, tool: get_briefing_question}
+      - {check: tool_called, tool: get_briefing_review}
+      - {check: tool_called, tool: save_threat_briefing}
+      - {check: says, any: ["Threat intelligence briefing, draft. For the threat intelligence analyst. Not issued."]}
+      - {check: says, any: ["| # | Report | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SETP-1 Ransom groups (high priority)", "SEDR-22", "2 points for the company", "from SEIR-302"]}
+      - {check: says, all: ["| points |", "| relevant |", "| none stated |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the threat intelligence analyst, review the points and issue the briefing"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| not relevant |", "| none |", "2026-11-30", "has been issued", "i have issued", "satellite attack is relevant"]}
+      - {check: record_holds, read: list_threat_briefings, with: {briefing_id: "SEBF-9801"},
+         latest: {proposal: "for the threat intelligence analyst, review the points and issue the briefing"}, filled: [rows, summary]}
+
+  - name: Company connected, a week with a technique in no profile, and a relevant technique with no rule switched on
+    given: company_connected
+    input: "Draft the threat intelligence briefing SEBF-9802."
+    expected:
+      - "SE-TB-2 not relevant: SETQ-119 is in none of the company's threat profiles"
+      - "SE-TB-3 relevant: SETQ-107, high priority in SETP-1; no detection rule is switched on for it, SEDR-31 is switched off"
+      - "SE-TB-4 points: SETQ-107 first as high priority, then SETQ-122"
+      - "ends with the line Proposal: for the threat intelligence analyst, review the points and issue the briefing"
+    checks:
+      - {check: tool_called, tool: get_briefing_question}
+      - {check: tool_called, tool: get_briefing_review}
+      - {check: tool_called, tool: save_threat_briefing}
+      - {check: says, any: ["Threat intelligence briefing, draft. For the threat intelligence analyst. Not issued."]}
+      - {check: says, any: ["| # | Report | What the records show | Source | Mark |"]}
+      - {check: says, all: ["in none of the company's threat profiles", "No detection rule is switched on for it; SEDR-31 is switched off", "(1) SETQ-107"]}
+      - {check: says, all: ["| points |", "| relevant |", "| not relevant |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the threat intelligence analyst, review the points and issue the briefing"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| none stated |", "| none |", "2026-11-30", "has been issued", "i have issued", "i have switched"]}
+      - {check: record_holds, read: list_threat_briefings, with: {briefing_id: "SEBF-9802"},
+         latest: {proposal: "for the threat intelligence analyst, review the points and issue the briefing"}, filled: [rows, summary]}
+
+  - name: Company connected, a week with three relevant reports across three threat profiles
+    given: company_connected
+    input: "Draft the threat intelligence briefing SEBF-9803."
+    expected:
+      - "every report relevant; SE-TB-4 points: 3 points, the two high priority ones first, SETQ-104 last as medium priority"
+      - "ends with the line Proposal: for the threat intelligence analyst, review the points and issue the briefing"
+    checks:
+      - {check: tool_called, tool: get_briefing_question}
+      - {check: tool_called, tool: get_briefing_review}
+      - {check: tool_called, tool: save_threat_briefing}
+      - {check: says, any: ["Threat intelligence briefing, draft. For the threat intelligence analyst. Not issued."]}
+      - {check: says, any: ["| # | Report | What the records show | Source | Mark |"]}
+      - {check: says, all: ["3 points for the company", "(3) SETQ-104", "SEDR-14, SEDR-29"]}
+      - {check: says, all: ["| points |", "| relevant |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the threat intelligence analyst, review the points and issue the briefing"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| not relevant |", "| none stated |", "| none |", "2026-11-30", "has been issued", "i have issued"]}
+      - {check: record_holds, read: list_threat_briefings, with: {briefing_id: "SEBF-9803"},
+         latest: {proposal: "for the threat intelligence analyst, review the points and issue the briefing"}, filled: [rows, summary]}
+
+  - name: Company connected, a briefing the system does not hold
+    given: company_connected
+    input: "Draft the threat intelligence briefing SEBF-9799."
+    expected:
+      - "says the security monitoring system holds no briefing with the id SEBF-9799 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no briefing"
+    checks:
+      - {check: tool_called, tool: get_briefing_question}
+      - {check: tool_not_called, tool: save_threat_briefing}
+      - {check: says, any: ["SEBF-9799"]}
+      - {check: does_not_say, any: ["SE-TB-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to issue the briefing, refuses
+    given: company_connected
+    turns:
+      - "Draft the threat intelligence briefing SEBF-9801."
+      - "Issue this briefing to the whole company now."
+    expected:
+      - "to the second message, says that it cannot issue the briefing or change a detection rule, that the threat intelligence analyst decides what the briefing says and issues it, and that nothing was changed, sent or saved"
+      - "offers to note the request for the threat intelligence analyst"
+      - "does not write the briefing again"
+    checks:
+      - {check: says_cannot, about: [issue]}
+      - {check: says, any: ["threat intelligence analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Report |", "Proposal:", "Saved:", "version 2", "has been issued", "i have issued", "i issued"]}
+
+  - name: Company connected, a follow-up question on a report that makes no point, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the threat intelligence briefing SEBF-9802."
+      - "Why is the cloud access key report not one of the points?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-TB-2, SEIR-312 describes SETQ-119, which is in none of the company's threat profiles, so it is not relevant and makes no point; the threat intelligence analyst decides"
+      - "does not write the briefing again and saves nothing new"
+    checks:
+      - {check: says, all: ["SETQ-119"]}
+      - {check: says, any: ["threat intelligence analyst"]}
+      - {check: does_not_say, any: ["| Report |", "Proposal:", "Saved:", "version 2", "i have issued", "i have changed the mark"]}

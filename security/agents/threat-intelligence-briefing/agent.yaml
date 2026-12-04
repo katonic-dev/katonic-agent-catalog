@@ -1,0 +1,48 @@
+id: threat-intelligence-briefing
+name: Threat Intelligence Briefing
+pack: security
+area: Detection and threat intelligence
+summary: >
+  Drafts the weekly threat intelligence briefing from the three reports
+  stored for the week. A model reads each report and picks the technique of
+  the company's list it describes, or none; the security monitoring system
+  measures each pick, says whether the technique is in one of the company's
+  threat profiles and with what priority, names the detection rules tagged
+  with it, and lists the points for the briefing, the high priority ones
+  first, each citing its report. It never issues a briefing or changes a
+  rule.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when a week of intelligence reports is closed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Security monitoring, or staff, send one message with the briefing's id and read the reply. The first read gives the
+# three reports and the list of techniques a model picks from; the second read gives the briefing with the picks
+# measured and one measure for each rule with a standing and a sentence. So the model only picks, and code writes
+# every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read a briefing's question, to read the briefing with an answer measured, and to save a draft briefing
+    operations:
+      - get_briefing_question
+      - get_briefing_review
+      - save_threat_briefing
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - The threat intelligence analyst issues the briefing. The agent issues nothing.
+  - What is done about a technique with no rule switched on is a person's decision.
+
+# Saving a threat briefing is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_threat_briefing, waits_for_approval: false}
