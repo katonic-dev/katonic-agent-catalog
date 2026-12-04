@@ -1,0 +1,52 @@
+id: reported-phishing-email-triage
+name: Reported Phishing Email Triage
+pack: security
+area: Reported email
+summary: >
+  Proposes the triage of an email an employee reported, against the triage
+  rules SE-PH-1 to SE-PH-7, one row for each: what it asks, who it claims to
+  be, the pressure, the sender and headers, the gateway's verdicts, the
+  verdict and the other recipients of the same campaign. A model reads the
+  email as text and picks what it asks, who it claims to be and whether it
+  presses the reader from closed lists, each with the words of the email it
+  rests on; the mail protection system measures every pick, finds the
+  indicators in the sender checks, the reply-to, the sender's history and
+  the gateway's stored scan verdicts, and works out the verdict: phishing,
+  spam, safe or simulation. It never opens a link or an attachment, purges
+  mail or blocks a sender.
+
+type: workflow
+form: event-triggered
+started_by: Mail protection, when an employee reports an email to the report box
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Mail protection, or staff, send one message with the report's id and read the reply. The first read gives the email
+# as text and the closed lists a model picks from; the second read gives the email with the picks measured and one
+# measure for each triage rule with a standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: mail-system
+    kind: api
+    required: true
+    label: The company's mail protection system, to read a reported email's triage question, to read the email with an answer measured, and to save a draft phishing triage note
+    operations:
+      - get_reported_email_question
+      - get_reported_email_review
+      - save_phishing_triage_note
+
+demo_company_security_systems: [mail]
+
+stops_for_a_person:
+  - The security analyst confirms or changes the verdict. The agent sets nothing on the report.
+  - Purging the campaign's copies and blocking the sender are the analyst's to decide. The agent does neither.
+  - A part marked check the words, not a choice or none fits, and a verdict not worked out, are decided by hand.
+  - The agent opens no link and no attachment, and weighs nothing beyond the gateway's stored records.
+
+# Saving a phishing triage note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_phishing_triage_note, waits_for_approval: false}

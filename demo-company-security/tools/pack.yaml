@@ -19,6 +19,9 @@ index:
     - area: Security incident records
       agents:
         - security-incident-timeline
+    - area: Reported email
+      agents:
+        - reported-phishing-email-triage
     - area: Vulnerabilities and exposure
       agents:
         - vulnerability-fix-shortlist
