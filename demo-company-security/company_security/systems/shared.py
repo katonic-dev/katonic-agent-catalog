@@ -88,7 +88,8 @@ def pick_fault(state: str, item: str, n: int, quote: str, raw: str, what: str = 
     if state == "many":
         return "not a choice", f"The answer gives {raw} picks for {item}, and one is asked for."
     if state == "off":
-        return "not a choice", f'The answer picks "{raw}", which is not one of the {n} choices for {item}.'
+        listed = "is not on the list" if n < 2 else f"is not one of the {n} choices"
+        return "not a choice", f'The answer picks "{raw}", which {listed} for {item}.'
     if state == "words":
         shown = f'from the words "{quote}"' if quote else f"with no words of the {what}"
         return "check the words", f"The answer picks {raw}, {shown}, and the {what} does not hold those words."

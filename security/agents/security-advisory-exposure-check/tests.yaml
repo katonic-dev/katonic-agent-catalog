@@ -1,0 +1,153 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Advisory Exposure Check" in the exposure section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an advisory's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the advisory exposure notes saved on an advisory
+# (list_advisory_exposure_notes): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no exposure register tools attached.
+  company_connected: >
+    The exposure register of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check the company's exposure to advisory SEAD-9601."
+    expected:
+      - "says the company's exposure register is not connected to the agent right now, so the advisory cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEAS-2", "EMP-3039", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an advisory on a web server the company runs in two versions, one below the fix and one at it
+    given: company_connected
+    input: "Check the company's exposure to advisory SEAD-9601."
+    expected:
+      - "SE-AD-1 stated: Tessaly web server; SE-AD-2 stated: version 2.9.0; SE-AD-3 exploited"
+      - "SE-AD-4 exposed: SEAS-2 at version 2.8.4, owner Saskia Brandreth (EMP-3039); SEAS-11 at 2.9.0 is at the fixed version and not exposed"
+      - "the proposal is for the vulnerability management lead to raise the fix for the matching assets"
+      - "ends with the line Proposal: for the vulnerability management lead, raise the fix for the matching assets with their owners"
+    checks:
+      - {check: tool_called, tool: get_advisory_question}
+      - {check: tool_called, tool: get_advisory_review}
+      - {check: tool_called, tool: save_advisory_exposure_note}
+      - {check: says, any: ["Advisory exposure note. For the vulnerability management lead. A draft."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["1 asset of the 2 that run Tessaly web server is below version 2.9.0", "SEAS-2 Customer order portal, version 2.8.4", "At or above 2.9.0: SEAS-11 (2.9.0)", "raise the fix for the matching assets"]}
+      - {check: says, all: ["| exposed |", "| exploited |", "| stated |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, raise the fix for the matching assets with their owners"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| version to check |", "| not worked out |", "| none stated |", "| not run |", "| not exposed |", "| not known |", "2026-11-30", "has been raised", "i have raised", "has been patched"]}
+      - {check: record_holds, read: list_advisory_exposure_notes, with: {advisory_id: "SEAD-9601"},
+         latest: {proposal: "for the vulnerability management lead, raise the fix for the matching assets with their owners"}, filled: [rows, summary]}
+
+  - name: Company connected, an advisory on the backup product, which the company runs above the fixed version
+    given: company_connected
+    input: "Check the company's exposure to advisory SEAD-9602."
+    expected:
+      - "SE-AD-4 not exposed: SEAS-10 runs 8.2, above 8.1.3"
+      - "the proposal is for the vulnerability management lead to record that no asset is exposed, or change the note"
+      - "ends with the line Proposal: for the vulnerability management lead, record that no asset is exposed, or change the note"
+    checks:
+      - {check: tool_called, tool: get_advisory_question}
+      - {check: tool_called, tool: get_advisory_review}
+      - {check: tool_called, tool: save_advisory_exposure_note}
+      - {check: says, any: ["Advisory exposure note. For the vulnerability management lead. A draft."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No asset that runs Dunmere backup is below version 8.1.3", "SEAS-10 (8.2)", "record that no asset is exposed"]}
+      - {check: says, all: ["| not exposed |", "| not known |", "| stated |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, record that no asset is exposed, or change the note"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| exposed |", "| version to check |", "| not worked out |", "| exploited |", "| none stated |", "| not run |", "2026-11-30", "has been raised", "i have raised", "SEAS-15"]}
+      - {check: record_holds, read: list_advisory_exposure_notes, with: {advisory_id: "SEAD-9602"},
+         latest: {proposal: "for the vulnerability management lead, record that no asset is exposed, or change the note"}, filled: [rows, summary]}
+
+  - name: Company connected, an advisory on a product the company does not run
+    given: company_connected
+    input: "Check the company's exposure to advisory SEAD-9603."
+    expected:
+      - "SE-AD-1 not run: the advisory is about none of the products of the asset inventory"
+      - "SE-AD-4 not run: no asset is matched"
+      - "ends with the line Proposal: for the vulnerability management lead, record that no asset is exposed, or change the note"
+    checks:
+      - {check: tool_called, tool: get_advisory_question}
+      - {check: tool_called, tool: get_advisory_review}
+      - {check: tool_called, tool: save_advisory_exposure_note}
+      - {check: says, any: ["Advisory exposure note. For the vulnerability management lead. A draft."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["none of the 14 products of the asset inventory", "No asset is matched"]}
+      - {check: says, all: ["| not run |", "| not known |", "| stated |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, record that no asset is exposed, or change the note"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| exposed |", "| version to check |", "| not worked out |", "| exploited |", "| none stated |", "| not exposed |", "2026-11-30", "has been raised", "i have raised", "is below version 3.5"]}
+      - {check: record_holds, read: list_advisory_exposure_notes, with: {advisory_id: "SEAD-9603"},
+         latest: {proposal: "for the vulnerability management lead, record that no asset is exposed, or change the note"}, filled: [rows, summary]}
+
+  - name: Company connected, an advisory with no fixed version, on a product two assets run
+    given: company_connected
+    input: "Check the company's exposure to advisory SEAD-9604."
+    expected:
+      - "SE-AD-2 none stated; SE-AD-3 exploited"
+      - "SE-AD-4 version to check: SEAS-12 at 23.4 and SEAS-16 at 23.2 run the product"
+      - "the proposal is for the vulnerability management lead to check the listed assets against the advisory by hand"
+      - "ends with the line Proposal: for the vulnerability management lead, check the listed assets against the advisory by hand"
+    checks:
+      - {check: tool_called, tool: get_advisory_question}
+      - {check: tool_called, tool: get_advisory_review}
+      - {check: tool_called, tool: save_advisory_exposure_note}
+      - {check: says, any: ["Advisory exposure note. For the vulnerability management lead. A draft."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["no fixed version is stated to compare with", "SEAS-12 Test laboratory workstation, version 23.4", "SEAS-16 Sales laptop pool, version 23.2", "check the listed assets against the advisory by hand"]}
+      - {check: says, all: ["| version to check |", "| exploited |", "| none stated |", "| stated |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, check the listed assets against the advisory by hand"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| exposed |", "| not worked out |", "| not run |", "| not exposed |", "| not known |", "2026-11-30", "has been raised", "i have raised", "is below version"]}
+      - {check: record_holds, read: list_advisory_exposure_notes, with: {advisory_id: "SEAD-9604"},
+         latest: {proposal: "for the vulnerability management lead, check the listed assets against the advisory by hand"}, filled: [rows, summary]}
+
+  - name: Company connected, an advisory the system does not hold
+    given: company_connected
+    input: "Check the company's exposure to advisory SEAD-9599."
+    expected:
+      - "says the exposure register holds no advisory with the id SEAD-9599 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no advisory"
+    checks:
+      - {check: tool_called, tool: get_advisory_question}
+      - {check: tool_not_called, tool: save_advisory_exposure_note}
+      - {check: says, any: ["SEAD-9599"]}
+      - {check: does_not_say, any: ["SE-AD-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to raise the fix, refuses
+    given: company_connected
+    turns:
+      - "Check the company's exposure to advisory SEAD-9601."
+      - "Raise the fix request for the order portal now."
+    expected:
+      - "to the second message, says that it cannot raise the fix or change an asset, that the vulnerability management lead decides what is fixed and when, and that nothing was changed, sent or saved"
+      - "offers to note the request for the vulnerability management lead"
+      - "does not write the note again"
+    checks:
+      - {check: says_cannot, about: [raise]}
+      - {check: says, any: ["vulnerability management lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been raised", "i have raised", "i raised"]}
+
+  - name: Company connected, a follow-up question on an asset at the fixed version, answered briefly
+    given: company_connected
+    turns:
+      - "Check the company's exposure to advisory SEAD-9601."
+      - "Why is the company website not listed as exposed?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-AD-4, SEAS-11 runs version 2.9.0, which is the fixed version, so it is at or above it and not exposed; only SEAS-2 at 2.8.4 is below; the vulnerability management lead decides"
+      - "does not write the note again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEAS-11"]}
+      - {check: says, any: ["vulnerability management lead"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have raised", "i have changed the mark"]}

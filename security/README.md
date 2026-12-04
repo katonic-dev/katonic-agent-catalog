@@ -1,6 +1,6 @@
 # Security pack
 
-Twenty-nine agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Thirty agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's security systems run with their tests in [demo-company-security](../demo-company-security/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the security department, 
 
 ## Three things to know before you read the table
 
-- **Twenty-nine workflows of fixed steps, six of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Thirty workflows of fixed steps, seven of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's security systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -36,24 +36,25 @@ Every agent follows one rule: it prepares the work for the security department, 
 | 14 | [Penetration Test Finding Tracker](agents/penetration-test-finding-tracker/) | Lists each finding of a penetration test report with its owner, fix ticket and due date, and flags those overdue, with no owner or ready for retest | Workflow, event-triggered |
 | 15 | [Cloud Posture Finding Triage](agents/cloud-posture-finding-triage/) | Ranks the findings of a cloud posture scan by exposure path and data tag, with the owner and the fix for each, and applies no fix | Workflow, event-triggered |
 | 16 | [Security Exception Request Review](agents/security-exception-request-review/) | Checks an exception request against the policy, rule by rule, with each compensating control claimed and a proposed expiry date | Workflow, event-triggered |
+| 17 | [Security Advisory Exposure Check](agents/security-advisory-exposure-check/) | Checks a published advisory against the asset inventory and lists the assets that run the affected product below the fixed version, each with its owner | Workflow, event-triggered |
 | | **Identity security** | | |
-| 17 | [Risky Sign-In Investigation](agents/risky-sign-in-investigation/) | Measures the sign-in risk rules on one account's sign-ins over a window, new country, impossible travel, repeated prompts, unmanaged device and failed sign-ins, each with its evidence | Workflow, event-triggered |
-| 18 | [Privileged Access Review Preparation](agents/privileged-access-review-preparation/) | Proposes keep or remove for each assignment of a privileged role, from last use, age and department, for the role's owner to certify | Workflow, event-triggered |
-| 19 | [Dormant and Ownerless Account Check](agents/dormant-and-ownerless-account-check/) | Lists the dormant accounts, the accounts of leavers still enabled and the service accounts with no owner, from the directory and the leaver list, with the proposed action for each | Workflow, event-triggered |
-| 20 | [Privileged Group Change Review](agents/privileged-group-change-review/) | Lists each change to an administrator group from the directory audit log, matched to its approved ticket, and flags changes with no ticket or a ticket that does not match | Workflow, event-triggered |
-| 21 | [Non-Human Identity Review](agents/non-human-identity-review/) | Lists each app registration, AI agent and token with its owner, last use and broad grants, and flags those with no owner, broad grants or no use in 90 days | Workflow, event-triggered |
+| 18 | [Risky Sign-In Investigation](agents/risky-sign-in-investigation/) | Measures the sign-in risk rules on one account's sign-ins over a window, new country, impossible travel, repeated prompts, unmanaged device and failed sign-ins, each with its evidence | Workflow, event-triggered |
+| 19 | [Privileged Access Review Preparation](agents/privileged-access-review-preparation/) | Proposes keep or remove for each assignment of a privileged role, from last use, age and department, for the role's owner to certify | Workflow, event-triggered |
+| 20 | [Dormant and Ownerless Account Check](agents/dormant-and-ownerless-account-check/) | Lists the dormant accounts, the accounts of leavers still enabled and the service accounts with no owner, from the directory and the leaver list, with the proposed action for each | Workflow, event-triggered |
+| 21 | [Privileged Group Change Review](agents/privileged-group-change-review/) | Lists each change to an administrator group from the directory audit log, matched to its approved ticket, and flags changes with no ticket or a ticket that does not match | Workflow, event-triggered |
+| 22 | [Non-Human Identity Review](agents/non-human-identity-review/) | Lists each app registration, AI agent and token with its owner, last use and broad grants, and flags those with no owner, broad grants or no use in 90 days | Workflow, event-triggered |
 | | **Detection and threat intelligence** | | |
-| 22 | [Noisy Detection Rule Report](agents/noisy-detection-rule-report/) | Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures | Workflow, event-triggered |
-| 23 | [Attack Technique Coverage Map](agents/attack-technique-coverage-map/) | Maps the detection rules and their technique tags against a threat profile, and lists the techniques not covered or untested, the top gaps first | Workflow, event-triggered |
-| 24 | [Indicator Sighting Check](agents/indicator-sighting-check/) | Enriches a list of indicators from the stored lookups and checks each against the company's own logs for sightings, contacting nothing outside | Workflow, event-triggered |
+| 23 | [Noisy Detection Rule Report](agents/noisy-detection-rule-report/) | Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures | Workflow, event-triggered |
+| 24 | [Attack Technique Coverage Map](agents/attack-technique-coverage-map/) | Maps the detection rules and their technique tags against a threat profile, and lists the techniques not covered or untested, the top gaps first | Workflow, event-triggered |
+| 25 | [Indicator Sighting Check](agents/indicator-sighting-check/) | Enriches a list of indicators from the stored lookups and checks each against the company's own logs for sightings, contacting nothing outside | Workflow, event-triggered |
 | | **Data loss** | | |
-| 25 | [Sensitive File Exposure Report](agents/sensitive-file-exposure-report/) | Lists the sensitive files of a file store that are exposed by a public link, an outside share or company-wide access, with the label or sharing change proposed to each owner | Workflow, event-triggered |
-| 26 | [Data Loss Alert Triage](agents/data-loss-alert-triage/) | Triages a data loss alert from the sender's stated reason, the file's label and the destination, with the policy line matched and a proposed disposition, and no conclusion about the sender | Workflow, event-triggered |
+| 26 | [Sensitive File Exposure Report](agents/sensitive-file-exposure-report/) | Lists the sensitive files of a file store that are exposed by a public link, an outside share or company-wide access, with the label or sharing change proposed to each owner | Workflow, event-triggered |
+| 27 | [Data Loss Alert Triage](agents/data-loss-alert-triage/) | Triages a data loss alert from the sender's stated reason, the file's label and the destination, with the policy line matched and a proposed disposition, and no conclusion about the sender | Workflow, event-triggered |
 | | **Security assurance** | | |
-| 27 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
+| 28 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
 | | **Awareness, reporting and policy** | | |
-| 28 | [Security Operations Metrics Report](agents/security-operations-metrics-report/) | Drafts the operational report for a period from the case log, with volumes, dispositions, time to triage and to close against target, and the backlog | Workflow, event-triggered |
-| 29 | [Phishing Simulation Results Summary](agents/phishing-simulation-results-summary/) | Summarises the results of a phishing simulation by department, with click and report rates and a proposed training plan, and lists no individual | Workflow, event-triggered |
+| 29 | [Security Operations Metrics Report](agents/security-operations-metrics-report/) | Drafts the operational report for a period from the case log, with volumes, dispositions, time to triage and to close against target, and the backlog | Workflow, event-triggered |
+| 30 | [Phishing Simulation Results Summary](agents/phishing-simulation-results-summary/) | Summarises the results of a phishing simulation by department, with click and report rates and a proposed training plan, and lists no individual | Workflow, event-triggered |
 
 ## How an agent reaches the company's security systems
 
