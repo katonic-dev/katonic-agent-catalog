@@ -1,0 +1,48 @@
+# The start file of the example pack, for new_pack.py. A start file names a department and the systems it runs; the
+# script writes the frame of the department's service from it. Every field but areas is needed.
+
+pack: example                  # the pack's folder. The service is demo-company-example, its package company_example
+name: example                  # the department in a sentence: "the company's example systems", "the example pack"
+title: Example                 # the department as a heading
+rule_prefix: ZZ                # every rule id starts with ZZ-, and no other service uses the prefix
+# after "No agent" and "There is no operation that"
+never: lends a document, calls one back, reminds a borrower or changes a record
+# after "so is every"
+simulated_things: employee, shelf, document, loan and record
+
+# The people only this service names, with ids demo-company does not use, in the range kept for this service. Each sits
+# in an entity, department and cost centre of the company's register and reports to a person of the register or of this
+# list: employee, name, title, entity, department, cost centre, grade, manager, start date as written.
+staff_ids: [3980, 3989]
+staff:
+  - [EMP-3980, Merryn Roskilly, records keeper, ENT-1, DEP-25, CC-129, G4, EMP-3060, 9 Apr 2018]
+  - [EMP-3981, Cador Pendarves, records clerk, ENT-1, DEP-25, CC-129, G2, EMP-3980, 2 Sep 2022]
+
+# The systems, in the order of the landing page. Each starts with one set of records and two reads of it, a list and a
+# get, so that the service runs and its tests pass before the first agent is written.
+systems:
+  - key: library               # the system's path, /library, and the name of its modules
+    title: Document library
+    holds: "The document library: the shelves of controlled documents with their keeper, and beside them the loans and the loan checks the agents read"
+    line: "The document library system: the shelves of the company's controlled documents and who keeps each."
+    description: >
+      The document library of the simulated company. It holds the shelves of controlled documents, each with its
+      keeper. Beside them it holds the records each agent reads, under added_by_the_company with every rule measured.
+      The saves are drafts for a named person: nothing here lends a document, calls one back or changes a record.
+    thing: A shelf's keeper is an employee of the company's register, and the system gives the keeper by id.
+    starter:
+      set: lb_shelves          # the record set's name: the system's two letters, an underscore, the records
+      noun: shelf
+      plural: shelves
+      id_prefix: ZZS           # ids ZZS-1, ZZS-2 and so on. A prefix no other service uses
+      fields: [name, keeper_id]
+      rows:
+        - [Quality procedures, EMP-3980]
+        - [Site drawings, EMP-3980]
+        - [Supplier certificates, EMP-3981]
+
+# The areas of the pack's index page in order, each with its agents in order. An agent that is not written yet is
+# passed over by the index.
+areas:
+  - area: Document loans
+    agents: [overdue-document-loan-list]

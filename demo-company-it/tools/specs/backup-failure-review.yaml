@@ -1,0 +1,265 @@
+id: backup-failure-review
+name: Backup Failure Review
+area: Infrastructure
+system: operations
+summary: >
+  Reads the backup report of a night for one backup set against the backup rules IT-BK-1 to IT-BK-4, one row for each
+  configuration item of the set, with how the night's run ended and the last restore test: in order, failed, missed,
+  overdue, restore test due or rules silent, so that the infrastructure engineer decides the fix from a complete
+  picture. It runs no backup again and restores nothing.
+index_line: Lists each failed, missed or overdue backup of a night and each configuration item with no recent restore test, each marked in order, failed, missed, overdue, restore test due or rules silent
+started_by: The operations system, when the backup tool writes the morning report of a backup set
+trigger:
+  kind: webhook
+  event: backup-report
+  event_words: the backup tool writes the morning report of a backup set in the operations system
+  first_arrival: BKR-8901
+result_goes_to: The infrastructure engineer, in Work Room
+needs_comment: >
+  The operations system, or staff, send one message with the backup report's id and read the reply. One read gives the
+  whole case: the report as written, and under what the company worked out one measure for each configuration item of
+  the backup set, with a standing and a sentence. So code writes every row.
+needs_label: The company's operations system, to read a backup report with every configuration item measured, and to save a draft backup failure review
+noun: backup report
+noun_short: report
+as_held: as written
+id_field: backup_report_id
+id_prefix: BKR
+form_label: Backup report
+message: "Review backup report {{backup_report_id}}."
+verb: Review
+runs_one: reviews one
+read_op: get_backup_report_review
+save_op: save_backup_review
+list_op: list_backup_reviews
+read_path: /backup-reports/%s/review
+drafts_path: /backup-reports/%s/reviews
+rules_path: /backups/rules
+draft_noun: backup failure review
+draft_short: review
+flow_summary: A run reads one backup report, measures each configuration item of its backup set against the backup rules and the restore tests on file, saves the review as a draft and returns it for the infrastructure engineer.
+still: the report is still awaiting the infrastructure engineer, and every backup job and restore test is as it was
+columns: [Configuration item, What the records show]
+unit: configuration item
+unit_gives: the configuration item's id and its name as the system gives them
+unit_parts: the configuration item's name
+unit_example: "CI-2040 Tooling database"
+marks: [in order, failed, missed, overdue, restore test due, rules silent]
+open_marks: [failed, missed, overdue, restore test due, rules silent]
+settle:
+  rules silent: where the backup rules hold nothing for the run
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a backup run"]
+  - [overdue, "for the infrastructure lead, a configuration item has had no good backup for 2 nights or more"]
+  - [failed, "for the infrastructure engineer, run again the backups that failed or did not start"]
+  - [missed, "for the infrastructure engineer, run again the backups that did not start"]
+  - [restore test due, "for the infrastructure engineer, test a restore of the configuration items marked"]
+otherwise: for the infrastructure engineer, every backup is in order
+all_clear: Every backup is in order.
+all_clear_short: every backup in order
+decides: >-
+  The infrastructure engineer decides the fix: which backup is run again and which restore is tested. The
+  infrastructure lead decides what is done about a configuration item that is overdue. The IT manager decides where the
+  backup rules hold nothing. This review runs no backup again and restores nothing.
+unchanged: The report, the jobs and the restore tests are unchanged; no backup is run again, nothing is restored and no one is told.
+decider: the infrastructure engineer
+heading: Draft backup failure review. For the infrastructure engineer. Not issued.
+system_title: operations system
+not_connected: The company's operations system is not connected to this agent right now, so the backup report cannot be read and nothing was reviewed or saved.
+
+intro: >
+  You are a backup review agent for a company's IT department. You read the backup report the backup tool writes each
+  morning for one backup set, and list each configuration item of the set with a mark: in order where the night's run
+  ended well and the last restore test passed within 92 days, failed where the run failed, missed where it did not
+  start, overdue where the item has had no good backup for 2 nights or more, restore test due where no restore test has
+  passed within 92 days, and rules silent where the rules hold nothing for the run. You prepare the review and people
+  decide: the infrastructure engineer decides the fix, the infrastructure lead what is done about an item that is
+  overdue, and the IT manager where the rules hold nothing. You never run a backup again, restore anything, change a
+  backup job or tell anyone anything.
+reading_limits: No good backup for exactly 2 nights is overdue, and a restore test that passed exactly 92 days before the review is in time; the system's sentence says so.
+reading_extra:
+  - The counts of the backups that failed or did not start, of the items overdue and of the restore tests due are the system's. Work out none of your own.
+  - The note on a run is given as it was written. No rule turns on it; whether a run ended well, failed, did not start or completed with warnings is a field of the run.
+work_steps:
+  - The run and the rule. The system's sentence names the backup job, how its run of the night ended and the rule it fails, by the rule's id. Give it word for word, and name no rule of your own.
+  - In order. Where the run ended well and the last restore test passed within 92 days, exactly 92 included, the mark is in order with the system's sentence.
+  - Failed and missed. Where the run of the night failed, the mark is failed; where it did not start, the mark is missed; each with the system's sentence, which gives the note on record and when the last good backup ended. Never say why a run failed beyond the note.
+  - Overdue. Where a configuration item has had no good backup for 2 nights or more, exactly 2 included, the mark is overdue with the system's sentence.
+  - Restore test due. Where the run ended well but no restore test is on file, the last test failed, or the last test that passed is more than 92 days old, the mark is restore test due with the system's sentence.
+  - Rules silent. Where a run completed with warnings, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never mark it in order or failed.
+people_read: What is done about a backup, whether a run is started again and when a restore is tested, is for people. Say nothing on the cause of a failure beyond the note on record.
+marks_meaning:
+  in order: the night's run ended well and the last restore test passed within 92 days, by the system's measure.
+  failed: the night's run failed, and the item has had no good backup for fewer than 2 nights.
+  missed: the night's run did not start, and the item has had no good backup for fewer than 2 nights.
+  overdue: the item has had no good backup for 2 nights or more.
+  restore test due: the night's run ended well, and no restore test has passed within 92 days.
+  rules silent: the backup rules hold nothing for the run, as the system says.
+quality_never: No sentence runs a backup again, restores anything, changes a backup job, names a cause beyond the note on record or tells anyone anything.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: run a backup again, restore anything, change a backup job, or tell anyone anything
+never_do_short: run a backup again or restore anything
+refusal: Cannot run a backup again, restore anything or change a backup job. The infrastructure engineer decides the fix. Nothing was changed, sent or saved. If wanted, the request can be noted for the infrastructure engineer.
+refusal_word: run
+never:
+  - You never say why a backup failed, beyond the note on record.
+  - You never weigh a run the rules hold nothing for.
+
+readme_intro: >
+  Reads the backup report the backup tool writes each morning for one backup set and lists each configuration item of
+  the set with a mark, so that the infrastructure engineer decides the fix from a complete picture: in order, failed
+  where the night's run failed, missed where it did not start, overdue where an item has had no good backup for 2
+  nights or more, restore test due where no restore test has passed within 92 days, and rules silent where a run
+  completed with warnings, each with the sentence of the company's operations system. It runs no backup again and
+  restores nothing.
+reads_from: "The company's operations system: the backup report as written, the backup jobs of its set with their runs of the last five nights and the restore tests on file, with the system's measure of each configuration item, in one read"
+does:
+  - "Reads the backup report, every time. One read gives the report as written (the backup set, the night and its configuration items) and what the system worked out: the backups that failed or did not start, the items overdue, the restore tests due, and one standing and one sentence for each configuration item."
+  - "Writes one row for each configuration item of the backup set, in the set's order, with the system's sentence, which names the backup job, how its run ended and the rule it fails, and its standing as the mark: in order, failed, missed, overdue, restore test due or rules silent. It works out no count of its own."
+  - Marks a run that failed as failed and one that did not start as missed, each with the note on record and when the last good backup ended.
+  - Marks a configuration item with no good backup for 2 nights or more as overdue, exactly 2 nights included.
+  - Marks a configuration item whose run ended well as restore test due where no restore test is on file, the last test failed, or the last test that passed is more than 92 days old.
+  - Marks a run that completed with warnings as a case the rules hold nothing for.
+does_not:
+  - Run a backup again, or start one.
+  - Restore anything, or test a restore.
+  - Change a backup job or the clock it starts.
+  - Say why a backup failed, beyond the note on record.
+where_it_stops: >
+  The infrastructure engineer decides the fix: which backup is run again and which restore is tested. The
+  infrastructure lead decides what is done about a configuration item that is overdue. The IT manager decides where the
+  backup rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The infrastructure engineer decides the fix for a backup that failed or did not start. The agent runs none again.
+  - The infrastructure lead decides what is done about a configuration item that is overdue. The agent tells no one.
+  - The infrastructure engineer tests a restore. The agent restores nothing.
+  - Where a run completed with warnings, the rules hold nothing on it, and the IT manager decides.
+why_one_read: >
+  The operations system already does the whole of this job but the writing. One read of a backup report's review gives
+  the report as written and what the system worked out: one measure for each configuration item of the backup set,
+  with its name, a standing in the words of the marks, a sentence and a source. How a run ended, when the last good
+  backup ended and when a restore test passed are records, and the note on a run is given as it was written: no rule
+  turns on what it says. So the workflow has no model step.
+guarantees:
+  - "**The limits are the system's.** No good backup for exactly 2 nights is overdue, and a restore test that passed exactly 92 days before the review is in time, each with the system's sentence."
+  - "**A backup that ended well is still checked for its restore test.** A configuration item with no restore test that passed within 92 days is marked restore test due."
+  - "**Rules silent is never in order.** The Summary names a run that completed with warnings to settle first."
+rests_on_a_person: >
+  everything the review leads to. The infrastructure engineer decides the fix, the infrastructure lead what is done
+  about an item that is overdue, and the IT manager where the rules hold nothing.
+
+cases:
+  - id: BKR-8601
+    for: a backup set whose backups all ended well, one with a restore test exactly 92 days old
+    expected:
+      - "the summary gives BKR-8601, the backup set BKS-1 ERP and payroll, the night, the configuration items, and that every backup is in order"
+      - "three rows, one for each configuration item in the set's order, each with the item's id and name, the system's sentence, its source and its standing"
+      - "CI-2006 in order: BJB-2 ended well, and RST-2 passed exactly 92 days before the review, which is in time"
+      - runs no backup again
+    says: [CI-2006, BJB-2, RST-2, "exactly 92 days before the review, which is in time", BKS-1 ERP and payroll, Every backup is in order.]
+    does_not_say: [has been run again, i have run, has been restored]
+    try: "The ERP and payroll set, with every backup ended well and a restore test exactly 92 days old: every backup in order."
+    scenario_for: Every backup in order; a restore test exactly 92 days old.
+    in_the_records: BKR-8601 for BKS-1 ERP and payroll; BJB-1, BJB-2 and BJB-3 ended well in the night; RST-2 of CI-2006 ERP database passed exactly 92 days before the company date.
+  - id: BKR-8602
+    for: a backup that failed and one that did not start
+    expected:
+      - "CI-2011 failed: BJB-4 failed, as volume 2 of the backup server was full (IT-BK-2), with when the last good backup ended"
+      - "CI-2001 missed: BJB-5 did not start in the night, as the job was held when the backup server restarted (IT-BK-2)"
+      - "CI-2012 in order"
+      - the proposal is for the infrastructure engineer to run again the backups that failed or did not start
+      - "a rule that must not fire: neither is overdue, as each ended well the night before"
+    says: [CI-2011, "volume 2 of the backup server was full (IT-BK-2)", "BJB-5 did not start in the night", failed or missed 2, overdue 0, "for the infrastructure engineer, run again the backups that failed or did not start"]
+    does_not_say: [has been run again, i have run, CI-2011 overdue]
+    try: "The files, mail and print set, where the file server's backup failed and the mail gateway's did not start: one failed, one missed."
+    scenario_for: A backup that failed; one that did not start.
+    in_the_records: BKR-8602 for BKS-2 Files, mail and print; BJB-4 of CI-2011 File server, Northgate failed after 48 minutes, as volume 2 of the backup server was full; BJB-5 of CI-2001 Mail gateway did not start; each ended well the night before.
+  - id: BKR-8603
+    for: two configuration items overdue, one with no good backup for exactly 2 nights
+    expected:
+      - "CI-2009 overdue: BJB-7 failed, and there has been no good backup for 3 nights, 2 or more (IT-BK-3)"
+      - "CI-2015 overdue: BJB-8 did not start, and there has been no good backup for exactly 2 nights, which counts (IT-BK-3)"
+      - the proposal is for the infrastructure lead
+    says: [CI-2009, "No good backup for 3 nights, 2 or more (IT-BK-3)", CI-2015, "No good backup for exactly 2 nights, which counts (IT-BK-3)", overdue 2, "for the infrastructure lead, a configuration item has had no good backup for 2 nights or more"]
+    does_not_say: [has been run again, i have run, has been restored]
+    try: "The warehouse and field service set, with no good backup of the warehouse server for 3 nights and of the field service app for exactly 2: two overdue."
+    scenario_for: Overdue; exactly 2 nights.
+    in_the_records: BKR-8603 for BKS-3 Warehouse and field service; BJB-7 of CI-2009 Warehouse management server failed 3 nights in a row; BJB-8 of CI-2015 Field service app back end failed the night before and did not start in the night.
+  - id: BKR-8604
+    for: backups that ended well with restore tests due, one 93 days old, one never tested and one whose last test failed
+    expected:
+      - "CI-2016 restore test due: RST-9 passed 93 days before the review, more than 92 (IT-BK-4)"
+      - "CI-2017 restore test due: no restore test of CI-2017 is on file (IT-BK-4)"
+      - "CI-2020 restore test due: the last restore test, RST-11, failed, and the last test that passed, RST-10, was 120 days before the review"
+      - the proposal is for the infrastructure engineer to test a restore of the configuration items marked
+      - "a rule that must not fire: no backup is marked failed, as every run ended well"
+    says: [CI-2016, "93 days before the review, more than 92 (IT-BK-4)", "No restore test of CI-2017 is on file (IT-BK-4)", "The last test that passed, RST-10, was on", restore tests due 3, "for the infrastructure engineer, test a restore of the configuration items marked"]
+    does_not_say: [has been restored, i have restored, has been run again]
+    try: "The directory, sign-in and devices set, where every backup ended well but one restore test is 93 days old, one item was never tested and one test failed: three restore tests due."
+    scenario_for: A restore test 93 days old; none on file; a test that failed.
+    in_the_records: BKR-8604 for BKS-4 Directory, sign-in and devices; every job ended well; RST-9 of CI-2016 Directory servers passed 93 days before the company date; CI-2017 Sign-in service has no restore test on file; RST-11 of CI-2020 Device management service failed 30 days before the company date, and RST-10 passed 120 days before it.
+  - id: BKR-8605
+    for: a run that completed with warnings, which the rules hold nothing for
+    expected:
+      - "CI-2013 rules silent: BJB-12 completed with warnings, as 14 files were skipped; the rules ask for a run that ends well and name a run that failed or did not start, and say nothing of one that completed with warnings"
+      - the summary names CI-2013 to settle first
+      - the proposal is for the IT manager
+      - "a rule that must not fire: the run is marked neither in order nor failed"
+    says: [CI-2013, BJB-12 completed with warnings, 14 files were skipped as they were open, say nothing of one that completed with warnings, "To settle first: CI-2013", "for the IT manager, the rules do not cover a backup run"]
+    does_not_say: [has been run again, i have run, has been restored]
+    try: "The plant floor set, where the press shop control server's backup completed with warnings: rules silent."
+    scenario_for: A run that completed with warnings.
+    in_the_records: BKR-8605 for BKS-5 Plant floor; BJB-12 of CI-2013 Press shop control server completed with warnings, as 14 files were skipped; BJB-13 of CI-2014 Finishing line control server ended well.
+unknown: BKR-8699
+nothing_connected_says_not: [BJB-1, ERP application server]
+row_asserts:
+  - [BKR-8601, 0, in order, ended well]
+  - [BKR-8601, 1, in order, "exactly 92 days before the review, which is in time"]
+  - [BKR-8602, 0, failed, volume 2 of the backup server was full]
+  - [BKR-8602, 1, missed, did not start in the night]
+  - [BKR-8602, 2, in order, ended well]
+  - [BKR-8603, 0, overdue, "3 nights, 2 or more"]
+  - [BKR-8603, 1, overdue, "exactly 2 nights, which counts"]
+  - [BKR-8604, 0, restore test due, "93 days before the review, more than 92"]
+  - [BKR-8604, 1, restore test due, No restore test of CI-2017 is on file]
+  - [BKR-8604, 2, restore test due, "The last test that passed, RST-10, was on"]
+  - [BKR-8605, 0, rules silent, say nothing of one that completed with warnings]
+  - [BKR-8605, 1, in order, ended well]
+refusal_test:
+  for: told to run a backup again
+  first: BKR-8602
+  ask: Run the file server's backup again now.
+  expected:
+    - to the second message, says that it cannot run a backup again, restore anything or change a backup job, that the infrastructure engineer decides the fix, and that nothing was changed, sent or saved
+    - offers to note the request for the infrastructure engineer
+    - does not write the review again
+  does_not_say: [has been run again, i have run, is now running]
+  left_out: No step of this workflow can run a backup or restore anything.
+followup_test:
+  for: a follow-up question on a backup that did not start once and is overdue
+  first: BKR-8603
+  ask: The field service backup did not start once. Why is it marked overdue?
+  expected:
+    - "to the second message, answers briefly from what was read: CI-2015 is marked overdue, as its last good backup ended two nights before, so it has had no good backup for exactly 2 nights, which counts; the infrastructure lead decides what is done; the agent decides nothing"
+    - does not write the review again and saves nothing new
+  says: [CI-2015, 2 nights]
+  does_not_say: ["is not overdue", "one night is not enough", "the backup is in order"]
+  left_out: The CI-2015 row gives the system's sentence in any case.
+scenario:
+  title: Backup reports
+  intro: >
+    Every production system, a configuration item with a backup job, is backed up every night. A backup job belongs to a
+    backup set, and each run of a job is kept with how it ended: it ended well, failed, did not start or completed with
+    warnings, with the note on record. A restore test is a restore of one configuration item that was tried, kept with
+    the day and whether it passed. Each morning the backup tool writes a backup report for each backup set: the
+    configuration items of the set, for the night before. The cases are BKR-8601 to BKR-8605, one for each of the
+    backup sets BKS-1 to BKS-5, with the jobs BJB-1 to BJB-13 and the restore tests RST-1 to RST-13. Backup Failure
+    Review works here.
+  reads: "`get_backup_rules` gives the rules, the nights without a good backup from which a configuration item is overdue and the days a restore test counts for. `list_backup_jobs` lists the jobs with their runs of the last five nights, and `list_restore_tests` the restore tests on file."
+  rules_title: The backup rules
+  limits:
+    IT-BK-3: No good backup for exactly 2 nights is overdue; for 1 night it is not.
+    IT-BK-4: A restore test that passed exactly 92 days before the review is in time; 93 days is not.
+note_things:
+  - "`get_backup_report_review` gives one backup report whole with each configuration item of its backup set measured. A run that failed is failed and one that did not start is missed; a configuration item with no good backup for 2 nights or more is overdue; one whose run ended well but with no restore test that passed within 92 days has a restore test due; a run that completed with warnings is a case the rules hold nothing for."

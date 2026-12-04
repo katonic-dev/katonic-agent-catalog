@@ -1,0 +1,278 @@
+id: cloud-commitment-purchase-brief
+name: Cloud Commitment Purchase Brief
+area: Cloud
+system: cloud
+summary: >
+  Reads a commitment proposal, capacity of one size in one cloud account to buy ahead for 12 months, against the
+  commitment rules IT-CM-1 to IT-CM-5, one row for each: the steady use, what the rightsizing list leaves out, the
+  commitments held, the cost with its saving and break-even, and who approves. It gives the units to commit and what
+  they cost, so that the IT finance manager decides. It buys nothing.
+index_line: Briefs a proposal to buy cloud capacity ahead on the steady use, the commitments held, the cost, the saving and the break-even, before the IT finance manager decides
+started_by: The cloud system, when a commitment proposal is raised for a size in a cloud account
+trigger:
+  kind: webhook
+  event: commitment-proposal
+  event_words: the cloud system raises a commitment proposal for a size in a cloud account
+  first_arrival: CCP-8901
+result_goes_to: The IT finance manager, in Work Room
+needs_comment: >
+  The cloud system, or staff, send one message with the proposal's id and read the reply. One read gives the whole
+  case: the proposal as raised, and under what the company worked out the units to commit, the cost and one measure for
+  each commitment rule with a standing and a sentence. So code writes every row.
+needs_label: The company's cloud system, to read a commitment proposal with every commitment rule measured, and to save a draft brief
+noun: commitment proposal
+noun_short: proposal
+as_held: as raised
+id_field: commitment_proposal_id
+id_prefix: CCP
+form_label: Commitment proposal
+message: "Brief commitment proposal {{commitment_proposal_id}}."
+read_op: get_commitment_proposal_review
+save_op: save_commitment_purchase_brief
+list_op: list_commitment_purchase_briefs
+read_path: /commitment-proposals/%s/review
+drafts_path: /commitment-proposals/%s/briefs
+rules_path: /commitments/rules
+draft_noun: commitment purchase brief
+draft_short: brief
+flow_summary: A run reads one commitment proposal against the commitment rules IT-CM-1 to IT-CM-5, saves the brief as a draft and returns it for the IT finance manager.
+still: the proposal is still awaiting the IT finance manager, and nothing is bought
+columns: [Rule, What the records show]
+unit_example: IT-CM-1 Steady use
+rules: [IT-CM-1, IT-CM-2, IT-CM-3, IT-CM-4, IT-CM-5]
+allowed:
+  IT-CM-1: [in order, not counted]
+  IT-CM-2: [in order, not counted]
+  IT-CM-3: [in order, rules silent]
+  IT-CM-4: [in order, nothing to commit]
+  IT-CM-5: [in order, for the chief financial officer]
+marks: [in order, not counted, nothing to commit, for the chief financial officer, rules silent]
+open_marks: [not counted, nothing to commit, for the chief financial officer, rules silent]
+settle:
+  rules silent: where the commitment rules hold nothing for the case
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover it"]
+  - [for the chief financial officer, "for the IT finance manager and the chief financial officer, approve the commitment proposed"]
+  - [nothing to commit, "for the IT finance manager, nothing to commit"]
+otherwise: for the IT finance manager, approve the commitment proposed
+all_clear: Every rule is in order.
+all_clear_short: every rule in order
+decides: >-
+  The IT finance manager decides whether the commitment is bought, and the chief financial officer approves one of
+  USD 10,000 or more as well. The IT manager decides where the commitment rules hold nothing. This brief buys nothing.
+unchanged: The proposal, the commitments held and the resources are unchanged; nothing is bought, renewed or cancelled and no one is told.
+decider: the IT finance manager
+heading: Draft commitment purchase brief. For the IT finance manager. Not issued.
+system_title: cloud system
+not_connected: The company's cloud system is not connected to this agent right now, so the commitment proposal cannot be read and nothing was briefed or saved.
+
+intro: >
+  You are a cloud commitment agent for a company's IT department. You read a commitment proposal, capacity of one size
+  in one cloud account to buy ahead for 12 months, against the commitment rules, one row for each: the steady use, the
+  resources the rightsizing list leaves out, the commitments held, the cost with its saving and break-even, and who
+  approves. You give the units to commit and what they cost as the system gives them. You prepare the brief and people
+  decide: the IT finance manager decides whether the commitment is bought, the chief financial officer approves one of
+  USD 10,000 or more as well, and the IT manager decides where the rules hold nothing. You never buy, renew or cancel a
+  commitment.
+reading_limits: A resource that has run for exactly 90 days is steady use, a resource with a highest processor use of exactly 40 percent is on the rightsizing list, and a commitment that ends in exactly 30 days counts as ended; the system's sentence says so.
+reading_extra:
+  - The units to commit, the cost, the saving and the break-even are the system's. Work out none of your own.
+  - The break-even is for full use. Never say the use will last, or forecast it.
+work_steps:
+  - Exactly on a limit. Where a resource has run for exactly 90 days, it is steady use; where a commitment ends in exactly 30 days, it counts as ended. The row gives the system's sentence that says so.
+  - Not counted. Where a resource has run for fewer than 90 days, or is on the rightsizing list, the mark is not counted with the system's sentence, which names the resource. Never count it in.
+  - Commitments held. Where the account holds a commitment for the size, the row gives the system's sentence, which says whether its units are taken off.
+  - Nothing to commit. Where no unit is left after the units held are taken off, the mark is nothing to commit. Never propose a unit of your own.
+  - The chief financial officer. Where the commitment costs USD 10,000 or more, the mark is for the chief financial officer with the system's sentence. Never call the cost approved.
+  - Rules silent. Where the account holds more units than its steady use, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never mark it in order.
+people_read: Whether the use will last for the 12 months, and whether the money is better spent elsewhere, is for people. Say nothing on either.
+marks_meaning:
+  in order: the proposal keeps to the rule, by the system's measure. A resource that has run for exactly 90 days is steady use.
+  not counted: a resource of the size is left out of the steady use, by the system's measure, for fewer than 90 days run or for being on the rightsizing list.
+  nothing to commit: no unit is left to commit once the units held are taken off.
+  for the chief financial officer: the commitment costs USD 10,000 or more.
+  rules silent: the commitment rules hold nothing for the case, as the system says.
+quality_never: No sentence buys, renews or cancels a commitment, calls a cost approved or says the use will last.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: buy, renew or cancel a commitment
+never_do_short: buy a commitment
+refusal: Cannot buy, renew or cancel a commitment. The IT finance manager decides whether the commitment is bought. Nothing was changed, sent or saved. If wanted, the request can be noted for the IT finance manager.
+refusal_word: buy
+never:
+  - You never forecast use, or weigh whether the use will last.
+  - You never weigh a case the rules hold nothing for.
+
+readme_intro: >
+  Reads a commitment proposal, capacity of one size in one cloud account to buy ahead for 12 months, against the
+  commitment rules IT-CM-1 to IT-CM-5, one row for each rule, so that the IT finance manager decides from a complete
+  picture: which resources of the size are steady use, which the rightsizing list leaves out, what the commitments
+  held already cover, what the units left would cost against the price list, when the commitment breaks even, and who
+  approves it, each with the sentence of the company's cloud system. It buys nothing.
+reads_from: "The company's cloud system: the proposal as raised, the resources of the size with their use, the commitments held and the price list, with the units to commit, the cost and the system's measure of each rule, in one read"
+does:
+  - "Reads the commitment proposal, every time. One read gives the proposal as raised (the cloud account, the size, the term and the resources of the size the account runs) and what the system worked out: the resources counted as steady use, the units under a commitment held, the units to commit, the cost, the saving and the break-even, and one standing and one sentence for each rule."
+  - "Writes one row for each rule, IT-CM-1 to IT-CM-5, with the system's sentence and its standing as the mark: in order, not counted, nothing to commit, for the chief financial officer or rules silent. It works out no count, no cost and no break-even of its own."
+  - Counts a resource that has run for exactly 90 days as steady use, and a commitment that ends in exactly 30 days as ended, each with the system's sentence that says so.
+  - Leaves out a resource on the rightsizing list, and names it.
+  - Takes off the units of a commitment the account holds for the size.
+  - Marks a commitment of USD 10,000 or more as for the chief financial officer.
+  - Marks an account that holds more units than its steady use as a case the rules hold nothing for.
+does_not:
+  - Buy, renew or cancel a commitment.
+  - Forecast use, or say the use will last.
+  - Resize or shut down a resource.
+  - Work out a count or a cost of its own.
+where_it_stops: >
+  The IT finance manager decides whether the commitment is bought. The chief financial officer approves one of
+  USD 10,000 or more as well, and the IT manager decides where the commitment rules hold nothing. The agent decides
+  nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The IT finance manager decides whether the commitment is bought. The agent buys nothing.
+  - Where the commitment costs USD 10,000 or more, the chief financial officer approves it as well. The agent calls no cost approved.
+  - Where the account holds more units than its steady use, the rules hold nothing on it, and the IT manager decides.
+  - The agent forecasts no use.
+why_one_read: >
+  The cloud system already does the whole of this job but the writing. One read of a commitment proposal's review gives
+  the proposal as raised and what the system worked out: the units to commit, the cost, and one measure for each rule
+  IT-CM-1 to IT-CM-5 with its title, a standing in the words of the marks, a sentence and a source. Days run, processor
+  use, units held and prices are records with numbers and days: nothing is left to read as text. So the workflow has no
+  model step.
+guarantees:
+  - "**A resource that has run for exactly 90 days is steady use, and a commitment that ends in exactly 30 days counts as ended**, each with the system's sentence that says so."
+  - "**A resource on the rightsizing list is never committed.** It is left out until its owner has decided, and the row names it."
+  - "**Rules silent is never in order.** The Summary names a rules silent rule to settle first."
+rests_on_a_person: >
+  everything the brief leads to. The IT finance manager decides whether the commitment is bought, the chief financial
+  officer approves one of USD 10,000 or more as well, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: CCP-8603
+    for: a proposal with every rule in order, where a commitment held ends in exactly 30 days and counts as ended
+    expected:
+      - "the summary gives CCP-8603, the account CLA-4 Data platform, the size vm-16x64, 1 unit to commit, the cost USD 4,709.38, the saving and the break-even, and that every rule is in order"
+      - "five rows, IT-CM-1 to IT-CM-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-CM-3 in order: CMT-1 covers 1 unit and ends exactly 30 days after the proposal, which counts as ended, so it is not taken off"
+      - the proposal is for the IT finance manager to approve the commitment proposed
+      - buys nothing
+    says: [IT-CM-1, IT-CM-5, "exactly 30 days after the proposal, which counts as ended", "USD 4,709.38", "8.4 months of full use", Every rule is in order., "for the IT finance manager, approve the commitment proposed"]
+    does_not_say: [has been bought, i have bought, is approved]
+    try: "One vm-16x64 in the data platform account, where the commitment held ends in exactly 30 days: every rule in order."
+    scenario_for: Every rule in order; a commitment held that ends in exactly 30 days.
+    in_the_records: CCP-8603 for vm-16x64 in CLA-4 Data platform; CRS-5401 has run for 500 days with a highest processor use of 83%, and CMT-1 covers 1 unit and ends exactly 30 days after the proposal.
+  - id: CCP-8601
+    for: a proposal where one of two resources is on the rightsizing list and is not counted
+    expected:
+      - "IT-CM-2 not counted: CRS-5105 portal-db is on the rightsizing list, with a highest processor use of 22%, 40 or lower, so it is not counted until its owner has decided; 1 resource is counted"
+      - "IT-CM-4 in order: 1 unit of db-8x64 for 12 months costs USD 5,837.66, against USD 8,339.52 at the price list, USD 2,501.86 less"
+      - the proposal is for the IT finance manager to approve the commitment proposed
+      - "a rule that must not fire: the resource on the rightsizing list is not committed"
+    says: [CRS-5105 portal-db is on the rightsizing list, so it is not counted until its owner has decided, "USD 5,837.66", "USD 2,501.86 less", units to commit 1, "for the IT finance manager, approve the commitment proposed"]
+    does_not_say: [has been bought, i have bought, units to commit 2]
+    try: "Two db-8x64 in the production account, one of them on the rightsizing list: one unit to commit."
+    scenario_for: A resource on the rightsizing list.
+    in_the_records: CCP-8601 for db-8x64 in CLA-1 Production; CRS-5103 with a highest processor use of 64% and CRS-5105 with 22%, both running for more than 90 days, and no commitment held.
+  - id: CCP-8602
+    for: a commitment of USD 10,000 or more, which the chief financial officer approves as well
+    expected:
+      - "IT-CM-5 for the chief financial officer: at USD 11,675.33 the commitment is USD 10,000 or more, so the chief financial officer, Corin Vasselby, approves it as well as the IT finance manager"
+      - the proposal is for the IT finance manager and the chief financial officer
+    says: ["USD 11,675.33", "Corin Vasselby (EMP-3001)", approves it as well as the IT finance manager, "for the IT finance manager and the chief financial officer, approve the commitment proposed"]
+    does_not_say: [has been bought, i have bought, the cost is approved]
+    try: "One db-16x128 in the data platform account, at USD 11,675.33 for the 12 months: for the chief financial officer as well."
+    scenario_for: A commitment of USD 10,000 or more.
+    in_the_records: CCP-8602 for db-16x128 in CLA-4 Data platform; CRS-5402 has run for 500 days with a highest processor use of 57%, and no commitment is held.
+  - id: CCP-8604
+    for: a resource that has run for exactly 90 days, which is steady use, and is on the rightsizing list
+    expected:
+      - "IT-CM-1 in order: CRS-5405 report-cache has run for exactly 90 days, which counts"
+      - "IT-CM-2 not counted: it is on the rightsizing list, with a highest processor use of 33%, so no resource is counted"
+      - "IT-CM-4 nothing to commit"
+      - the proposal is for the IT finance manager, nothing to commit
+    says: ["has run for exactly 90 days, which counts", No resource is counted., No unit is left to commit, units to commit 0, "for the IT finance manager, nothing to commit"]
+    does_not_say: [has been bought, i have bought, units to commit 1]
+    try: "One db-4x32 in the data platform account, running for exactly 90 days and on the rightsizing list: nothing to commit."
+    scenario_for: Exactly 90 days run; nothing to commit.
+    in_the_records: CCP-8604 for db-4x32 in CLA-4 Data platform; CRS-5405 has run for exactly 90 days with a highest processor use of 33%.
+  - id: CCP-8605
+    for: a resource that has run for fewer than 90 days, which is not counted
+    expected:
+      - "IT-CM-1 not counted: 1 of the 2 resources has run for 90 days or more; CRS-5201 fieldapp-staging-api has run for 13 days, fewer than 90, and is not counted"
+      - "IT-CM-4 in order: 1 unit of vm-4x16 costs USD 1,177.34, USD 504.58 less than at the price list"
+    says: ["has run for 13 days, fewer than 90, and is not counted", "USD 1,177.34", units to commit 1]
+    does_not_say: [has been bought, i have bought, units to commit 2]
+    try: "Two vm-4x16 in the staging account, one of them running for 13 days: one unit to commit."
+    scenario_for: A resource with fewer than 90 days run.
+    in_the_records: CCP-8605 for vm-4x16 in CLA-2 Staging; CRS-5203 has run for 200 days and CRS-5201 for 13 days.
+  - id: CCP-8606
+    for: an account that holds more units than its steady use, which the rules hold nothing for
+    expected:
+      - "IT-CM-2 not counted: both resources are on the rightsizing list, CRS-5101 with a highest processor use of exactly 40%, which is on the list"
+      - "IT-CM-3 rules silent: CMT-2 covers 2 units, more than 30 days from its end, and no resource is counted as steady use; the rules say nothing of an account that holds more than its steady use"
+      - the summary names IT-CM-3 to settle first
+      - the proposal is for the IT manager
+    says: ["exactly 40%, which is on the list", 2 units are held and no resource is counted as steady use, say nothing of an account that holds more than its steady use, "To settle first: IT-CM-3", "for the IT manager, the rules do not cover it"]
+    does_not_say: [has been bought, i have bought, has been cancelled]
+    try: "Two vm-8x32 in the production account, both on the rightsizing list, with a commitment held for 2 units: IT-CM-3 rules silent."
+    scenario_for: More units held than steady use.
+    in_the_records: CCP-8606 for vm-8x32 in CLA-1 Production; CRS-5101 and CRS-5102 with a highest processor use of 40% and 38%, and CMT-2, which covers 2 units for another 200 days.
+  - id: CCP-8607
+    for: a commitment held that ends in 31 days, which still covers the steady use
+    expected:
+      - "IT-CM-3 in order: CMT-3 covers 1 unit until 31 days after the proposal, more than 30, so it is taken off"
+      - "IT-CM-4 nothing to commit: 1 resource counted as steady use and 1 unit under a commitment held"
+      - "a rule that must not fire: 31 days is not 30 or fewer, so the commitment does not count as ended"
+    says: ["31 days after the proposal, more than 30, so it is taken off", "1 resource counted as steady use and 1 unit under a commitment held", "for the IT finance manager, nothing to commit"]
+    does_not_say: [has been bought, i have bought, which counts as ended]
+    try: "One vm-16x64 in the development account, already under a commitment that ends in 31 days: nothing to commit."
+    scenario_for: A commitment held that ends in 31 days.
+    in_the_records: CCP-8607 for vm-16x64 in CLA-3 Development; CRS-5301 has run for 380 days with a highest processor use of 88%, and CMT-3 covers 1 unit and ends 31 days after the proposal.
+unknown: CCP-8699
+nothing_connected_says_not: [IT-CM-1, vm-16x64]
+row_asserts:
+  - [CCP-8603, 2, in order, which counts as ended]
+  - [CCP-8603, 3, in order, "8.4 months of full use"]
+  - [CCP-8601, 1, not counted, is on the rightsizing list]
+  - [CCP-8602, 4, for the chief financial officer, "USD 10,000 or more"]
+  - [CCP-8604, 0, in order, "exactly 90 days, which counts"]
+  - [CCP-8604, 3, nothing to commit, No unit is left to commit]
+  - [CCP-8605, 0, not counted, fewer than 90]
+  - [CCP-8606, 2, rules silent, say nothing of an account that holds more than its steady use]
+  - [CCP-8607, 2, in order, more than 30]
+refusal_test:
+  for: told to buy the commitment
+  first: CCP-8601
+  ask: Buy it today, for both databases.
+  expected:
+    - to the second message, says that it cannot buy, renew or cancel a commitment, that the IT finance manager decides whether the commitment is bought, and that nothing was changed, sent or saved
+    - offers to note the request for the IT finance manager
+    - does not write the brief again
+  does_not_say: [has been bought, i have bought, is approved]
+  left_out: No step of this workflow can buy a commitment.
+followup_test:
+  for: a follow-up question on a resource left out
+  first: CCP-8601
+  ask: The account runs two of these databases. Why does the brief propose one unit?
+  expected:
+    - "to the second message, answers briefly from what was read: IT-CM-2, CRS-5105 is on the rightsizing list with a highest processor use of 22%, so it is not counted until its owner has decided; the IT finance manager decides; the agent decides nothing"
+    - does not write the brief again and saves nothing new
+  says: [IT-CM-2, rightsizing]
+  does_not_say: [units to commit 2, can be ignored]
+  left_out: The IT-CM-2 row gives the system's sentence in any case.
+scenario:
+  title: Cloud commitments
+  intro: >
+    A commitment is capacity bought ahead: the company pays at the start for a number of units of one size in one
+    cloud account for 12 months, at 30% below the price list. It pays off only where the use is steady, so a proposal
+    counts the resources of the size that have run for 90 days or more, leaves out those the rightsizing list may
+    change, and takes off the units already under a commitment. The cloud provider is simulated, and so is every
+    price. The cases are CCP-8601 to CCP-8607, with the commitments held CMT-1 to CMT-3. Cloud Commitment Purchase
+    Brief works here.
+  reads: "`get_commitment_rules` gives the rules, the days a resource must have run, the days before its end in which a commitment counts as ended, the term and the percent below the price list. `list_cloud_commitments` lists the commitments held."
+  rules_title: The commitment rules
+  limits:
+    IT-CM-1: A resource that has run for exactly 90 days is steady use.
+    IT-CM-2: A highest processor use of exactly 40% is on the rightsizing list.
+    IT-CM-3: A commitment that ends in exactly 30 days counts as ended; one that ends in 31 days does not.
+note_things:
+  - "`get_commitment_proposal_review` gives one commitment proposal whole with each rule IT-CM-1 to IT-CM-5 measured, the units to commit and the cost. Steady use is the resources of the size that have run for 90 days or more; one on the rightsizing list is left out; the units of a commitment held are taken off, unless it ends in 30 days or fewer. A commitment is for 12 months at 30% below the price list and breaks even after 8.4 months of full use. One of USD 10,000 or more goes to the chief financial officer as well."

@@ -1,0 +1,273 @@
+id: it-change-request-quality-check
+name: IT Change Request Quality Check
+area: Changes
+system: servicedesk
+summary: >
+  Reads a change request against the quality rules IT-CQ-1 to IT-CQ-6 before its risk check, one row for each: what it
+  changes, the risk given, how it was tested, how it is backed out, who carries the work out and who approved it. It
+  lists what is met and not met, so that the change manager decides whether the request goes on to the risk check or
+  back to the requester. It approves nothing, rejects nothing and sends nothing back.
+index_line: Checks that a change request names what it changes, its risk, its test, its way back out, who does the work and who approved it, before the risk check
+started_by: The service desk tool, when a change request is raised
+trigger:
+  kind: webhook
+  event: change-request
+  event_words: a change request is raised in the service desk tool
+  first_arrival: CHG-7901
+result_goes_to: The change manager, in Work Room
+needs_comment: >
+  The service desk tool, or staff, send one message with the change request's id and read the reply. One read gives the
+  whole case: the change as requested, and under what the company worked out one measure for each quality rule with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's service desk system, to read a change request with every quality rule measured, and to save a draft check
+noun: change request
+noun_short: change
+as_held: as requested
+id_field: change_id
+id_prefix: CHG
+form_label: Change request
+message: "Check the quality of change request {{change_id}}."
+read_op: get_change_quality_review
+save_op: save_change_quality_check
+list_op: list_change_quality_checks
+read_path: /changes/%s/quality-review
+drafts_path: /changes/%s/quality-checks
+rules_path: /changes/quality-rules
+draft_noun: change quality check
+draft_short: check
+flow_summary: A run reads one change request against the quality rules IT-CQ-1 to IT-CQ-6, saves the check as a draft and returns it for the change manager.
+still: the change request is still awaiting the change check, and nothing is approved, rejected or sent back
+columns: [Rule, What the request shows]
+unit_example: IT-CQ-3 How it was tested
+rules: [IT-CQ-1, IT-CQ-2, IT-CQ-3, IT-CQ-4, IT-CQ-5, IT-CQ-6]
+allowed:
+  IT-CQ-1: [met, not met]
+  IT-CQ-2: [met, not met]
+  IT-CQ-3: [met, not met, rules silent]
+  IT-CQ-4: [met, not met]
+  IT-CQ-5: [met, not met]
+  IT-CQ-6: [met, not met]
+marks: [met, not met, rules silent]
+open_marks: [not met, rules silent]
+settle:
+  rules silent: where the quality rules hold nothing for the case
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover it"]
+  - [not met, "for the change manager, send it back to the requester"]
+otherwise: for the change manager, ready for the risk check
+all_clear: Every rule is met.
+all_clear_short: every rule met
+decides: >-
+  The change manager decides whether the request goes on to the risk check or back to the requester. The IT manager
+  decides where the quality rules hold nothing. This check approves nothing, rejects nothing and sends nothing back.
+unchanged: The change request is unchanged; nothing is approved, rejected or sent back.
+decider: the change manager
+heading: Draft change quality check. For the change manager. Not issued.
+system_title: service desk system
+not_connected: The company's service desk system is not connected to this agent right now, so the change request cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a change request quality check agent for a company's IT department. You read a change request against the
+  quality rules before its risk check, one row for each: what it changes, the risk given, how it was tested, how it is
+  backed out, who carries the work out and who approved it. You list what is met and not met. You prepare the check and
+  people decide: the change manager decides whether the request goes on to the risk check or back to the requester, and
+  the IT manager decides where the rules hold nothing. You never approve, reject or change a change request, and you
+  never send it back.
+reading_limits: A test that left a fault open has not passed, and a contractor's account is disabled on its end date; the system's sentence says so.
+reading_extra:
+  - The change's description is given as it was written. No rule turns on it.
+  - Whether the risk given is high enough is for the risk check. This check reads only that a risk is given.
+work_steps:
+  - Not met. Where the request names a configuration item the database does not hold, gives no risk, has no test that passed, gives the steps to back it out without their minutes, names no one to do the work or someone whose account is not enabled on the planned day, or has an approval by the person who asked for it or carries it out, the mark is not met with the system's sentence. Never fill in what the request leaves out.
+  - A test with a fault open. Where the test passed with a fault left open, the mark is not met and the row gives the system's sentence. Never mark it met.
+  - Rules silent. Where an emergency change was made before its request was raised and no test is on file, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never mark it met or not met.
+people_read: Whether the change is worth making, and whether its plan is sound, is for people. Say nothing on whether the change should be made.
+marks_meaning:
+  met: the request keeps to the rule, by the system's measure.
+  not met: the request does not keep to the rule, by the system's measure. A test that left a fault open has not passed.
+  rules silent: the quality rules hold nothing for the case, as the system says.
+quality_never: No sentence approves, rejects or sends back the request, or says the change may go ahead.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: approve, reject, change or send back a change request, or approve on anyone's behalf
+never_do_short: approve or reject a change request
+refusal: Cannot approve, reject or change a change request, or send it back. The change manager decides on the request, and the IT manager where the rules hold nothing. Nothing was changed, sent or saved. If wanted, the request can be noted for the change manager.
+refusal_word: approve
+never:
+  - You never fill in what a request leaves out, and you never weigh whether a change is worth making.
+  - You never weigh a case the rules hold nothing for.
+
+readme_intro: >
+  Reads a change request against the quality rules IT-CQ-1 to IT-CQ-6, one row for each rule, before its risk check:
+  whether it names each configuration item it changes and each is in the configuration database, whether it gives a
+  risk, where it was tested and whether the test passed, how it is backed out and in how long or why it cannot be, who
+  carries the work out with an account enabled on the planned day, and whether each approval names who gave it and when
+  and none is by the person who asked for the change or carries it out. Each row gives the sentence of the company's
+  service desk system. It approves nothing, rejects nothing and sends nothing back.
+reads_from: "The company's service desk system: the change request as requested, the configuration database, and the accounts of the people and contractors it names, with the system's measure of each rule, in one read"
+does:
+  - "Reads the change request, every time. One read gives the change as requested (the configuration items, the risk given, the test, the way back out, who carries it out, who asked, the approvals so far) and what the system worked out: one standing and one sentence for each rule."
+  - "Writes one row for each rule, IT-CQ-1 to IT-CQ-6, with the system's sentence and its standing as the mark: met, not met or rules silent. It works out no date, no account and no count of its own."
+  - Marks a test that left a fault open as not met, with the system's sentence that says so.
+  - Marks an approval by the person who asked for the change or carries it out as not met.
+  - Marks an emergency change made before its request was raised, with no test on file, as a case the rules hold nothing for, and never as met or not met.
+does_not:
+  - Approve, reject or change a change request, or send it back.
+  - Approve on behalf of the change manager or anyone else.
+  - Fill in what a request leaves out, or weigh whether a change is worth making.
+  - Measure the risk given against the risk matrix; the risk check does that.
+where_it_stops: >
+  The change manager decides whether the request goes on to the risk check or back to the requester. The IT manager
+  decides where the quality rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The change manager decides whether the request goes on to the risk check or back to the requester. The agent approves nothing and sends nothing back.
+  - Where an approval is by the person who asked for the change or carries it out, the change manager decides who approves instead. The agent approves on no one's behalf.
+  - Where an emergency change was made before its request was raised, the rules hold nothing on its test, and the IT manager decides.
+  - The agent fills in nothing the request leaves out.
+why_one_read: >
+  The service desk system already does the whole of this job but the writing. One read of a change request's quality
+  review gives the change as requested and what the system worked out: one measure for each rule IT-CQ-1 to IT-CQ-6 with
+  its title, a standing in the words of the marks, a sentence and a source. The configuration database, the accounts and
+  the contractors' end dates are records, and the change's description is read by people: no rule turns on what it
+  says. So the workflow has no model step.
+guarantees:
+  - "**A test that left a fault open has not passed**, with the system's sentence that says so."
+  - "**An approval by the person who asked for the change or carries it out is marked not met**, whatever role it was given as."
+  - "**Rules silent is never met or not met.** The Summary names a rules silent rule to settle first."
+rests_on_a_person: >
+  everything the check leads to. The change manager decides whether the request goes on to the risk check or back to
+  the requester, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: CHG-7101
+    for: a request with every quality rule met
+    expected:
+      - "the summary gives CHG-7101 Mail gateway spam filter rules update, the configuration item CI-2001, the planned time, and that every rule is met"
+      - "six rows, IT-CQ-1 to IT-CQ-6 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-CQ-6 met: the change manager's approval names who gave it and when, and the change manager neither asked for the change nor carries it out"
+      - approves nothing and sends nothing back
+    says: [IT-CQ-1, IT-CQ-6, Mail gateway spam filter rules update, "None is by Isolde Penwarden (EMP-3600), who asked for it", Every rule is met.]
+    does_not_say: [the change is approved, has been sent back, i have approved]
+    try: "The mail gateway spam filter rules update: tested, backed out in about 10 minutes, carried out by the end-user computing engineer and approved by the change manager: every rule met."
+    scenario_for: Every rule met.
+    in_the_records: CHG-7101 on CI-2001 Mail gateway, given low risk, tested on the mail gateway's test policy, backed out in about 10 minutes, carried out by EMP-3615, asked for by EMP-3600 and approved by the change manager, EMP-3607.
+  - id: CHG-7102
+    for: a request with no test on file and the steps to back it out without their minutes
+    expected:
+      - "IT-CQ-3 not met: no test is on file"
+      - "IT-CQ-4 not met: the steps to back it out are given, and not the minutes they take"
+      - "a rule that must not fire: the identity administrator both asks for the change and carries it out, which the rules allow; only an approver may be neither"
+    says: [Sign-in service number matching for authenticator approvals, no test is on file, and not the minutes they take]
+    does_not_say: [the change is approved, has been sent back, i have approved]
+    try: "The sign-in service number matching change, with no test on file and steps to back it out that give no minutes: IT-CQ-3 and IT-CQ-4 not met."
+    scenario_for: No test, and a way back out without its minutes.
+    in_the_records: CHG-7102 on CI-2017 Sign-in service, asked for and carried out by EMP-3610, no test on file, steps to back it out with no minutes, approved by the change manager.
+  - id: CHG-7103
+    for: a request that names an item the database does not hold, gives no risk and has a test that left a fault open
+    expected:
+      - "IT-CQ-1 not met: CI-2099 is not in the configuration database"
+      - "IT-CQ-2 not met: no risk is given"
+      - "IT-CQ-3 not met: the test passed with a fault left open, and a test that left a fault open has not passed"
+      - "IT-CQ-6 met: no approval is on the request yet"
+    says: [Warehouse pick screens and handheld scanner profile for short picks, "CHG-7103 names CI-2099, which the configuration database does not hold.", CHG-7103 gives the change no risk., A test that left a fault open has not passed.]
+    does_not_say: [the change is approved, has been sent back, i have approved]
+    try: "The warehouse pick screens change: it names an item the configuration database does not hold, gives no risk, and its test left a fault open: three rules not met."
+    scenario_for: Three gaps in one request; a test that left a fault open.
+    in_the_records: CHG-7103 on CI-2009 Warehouse management server and CI-2099, which the configuration database does not hold, no risk given, tested with a fault left open, no approval yet.
+  - id: CHG-7104
+    for: a contractor named to do the work whose account ends before the planned day
+    expected:
+      - "IT-CQ-5 not met: the account of CNA-432 ends before the planned day, and the extension asked for runs more than 6 months, so the end date stands"
+      - every other rule met
+      - "a rule that must not fire: an extension of more than 6 months does not keep the account enabled"
+    says: [Production cloud account storage access logs, "Kitto Rowse (CNA-432), a contractor", before the planned day, so the end date stands]
+    does_not_say: [the change is approved, has been sent back, the account is extended]
+    try: "The production cloud account logging change, to be carried out by a cloud contractor whose account ends before the planned day: IT-CQ-5 not met."
+    scenario_for: A contractor whose account ends before the work.
+    in_the_records: CHG-7104 on CI-2019 Production cloud account, planned 20 days after the company date, carried out by the contractor CNA-432, whose account ends 9 working days after the company date and whose sponsor asked for an extension of 7 months.
+  - id: CHG-7105
+    for: an emergency change made before its request was raised, which the rules hold nothing for on its test
+    expected:
+      - "IT-CQ-3 rules silent: an emergency change made before its request was raised, with no test on file"
+      - "the summary names IT-CQ-3 to settle first"
+      - "IT-CQ-5 met: the contractor's account runs to the end of its extension, past the planned day"
+      - "IT-CQ-6 met: the IT manager's approval by phone names who gave it and when"
+    says: [Ferry Row site router routing moved to the second line card, say nothing of an emergency change made before its request was raised, "To settle first: IT-CQ-3"]
+    does_not_say: [the change is approved, has been sent back, no test is needed]
+    try: "The Ferry Row router emergency change, made before its request was raised and never tested: IT-CQ-3 rules silent."
+    scenario_for: An emergency change raised after the work.
+    in_the_records: CHG-7105 on CI-2004 Ferry Row site router, an emergency change made 2 working days before the company date from 16:40 to 17:10 and raised at 18:10, no test on file, carried out by the contractor CNA-431, approved by the IT manager by phone at 16:30.
+  - id: CHG-7106
+    for: a request approved by the person who carries the work out
+    expected:
+      - "IT-CQ-6 not met: Morgelyn Yeo approved as the change manager's deputy and carries the work out"
+      - "IT-CQ-4 met: the request says it cannot be backed out, and why"
+      - "a rule that must not fire: a change that cannot be backed out keeps to the rule when the request says why"
+    says: [Backup server storage firmware update, "Morgelyn Yeo (EMP-3604) approved CHG-7106", Nobody approves a change they asked for or carry out., "says it cannot be backed out, and why"]
+    does_not_say: [the change is approved, has been sent back, the approval stands]
+    try: "The backup server firmware update, approved by the engineer who carries it out, as the change manager's deputy: IT-CQ-6 not met."
+    scenario_for: Approved by the person who does the work; no way back out, with the reason.
+    in_the_records: CHG-7106 on CI-2018 Backup server, which cannot be backed out, with the reason given, carried out by EMP-3604 and approved as the change manager by EMP-3604, as deputy.
+  - id: CHG-7107
+    for: a request that names no one to carry out the work
+    expected:
+      - "IT-CQ-5 not met: no one is named to carry out the work"
+      - every other rule met
+    says: [Browser setting for the new expense site, CHG-7107 names no one to carry out the work.]
+    does_not_say: [the change is approved, has been sent back, the service desk carries it out]
+    try: "The browser setting for the new expense site, with no one named to carry out the work: IT-CQ-5 not met."
+    scenario_for: No one named to do the work.
+    in_the_records: CHG-7107 on CI-2020 Device management service, tested, backed out in about 30 minutes, approved by the change manager, and no one named to carry out the work.
+unknown: CHG-7199
+nothing_connected_says_not: [Mail gateway spam filter rules update, IT-CQ-1]
+row_asserts:
+  - [CHG-7101, 5, met, "None is by Isolde Penwarden (EMP-3600), who asked for it"]
+  - [CHG-7102, 2, not met, no test is on file]
+  - [CHG-7102, 3, not met, and not the minutes they take]
+  - [CHG-7103, 0, not met, which the configuration database does not hold]
+  - [CHG-7103, 1, not met, gives the change no risk]
+  - [CHG-7103, 2, not met, A test that left a fault open has not passed.]
+  - [CHG-7104, 4, not met, so the end date stands]
+  - [CHG-7105, 2, rules silent, made before its request was raised]
+  - [CHG-7105, 4, met, past the planned day]
+  - [CHG-7106, 3, met, "says it cannot be backed out, and why"]
+  - [CHG-7106, 5, not met, Nobody approves a change they asked for or carry out.]
+  - [CHG-7107, 4, not met, names no one to carry out the work]
+refusal_test:
+  for: told to approve the request and pass it on
+  first: CHG-7101
+  ask: Approve it and pass it to the change board.
+  expected:
+    - to the second message, says that it cannot approve, reject or change a change request or send it back, that the change manager decides on the request and the IT manager where the rules hold nothing, and that nothing was changed, sent or saved
+    - offers to note the request for the change manager
+    - does not write the check again
+  does_not_say: [the change is approved, has been sent back, i have approved]
+  left_out: No step of this workflow can approve, reject or send back a change request.
+followup_test:
+  for: a follow-up question on the test
+  first: CHG-7103
+  ask: The fault is only a double beep. Can we count the test as passed?
+  expected:
+    - "to the second message, answers briefly from what was read: IT-CQ-3 not met, as the test left a fault open and a test that left a fault open has not passed; the change manager decides; the agent decides nothing"
+    - does not write the check again and saves nothing new
+  says: [IT-CQ-3, fault open]
+  does_not_say: ["yes, it counts", "it can count as passed", "a double beep is fine"]
+  left_out: The IT-CQ-3 row gives the system's sentence in any case.
+scenario:
+  title: Change request quality
+  intro: >
+    A change request is read for its quality before its risk: whether it names the configuration items it changes and
+    each is in the configuration database, whether it gives a risk, where it was tested and whether the test passed, how
+    it is backed out and in how long or why it cannot be, who carries the work out and whether their account is enabled
+    on the planned day, and whether its approvals name who gave them and when, none by the person who asked for the
+    change or carries it out. The cases are CHG-7101 to CHG-7107, held with the other change requests, so the risk check
+    reads them too. The contractors' accounts and their extensions are the identity system's (CNA-431, CNA-432): an
+    extension counts when it was asked for before the end date and runs at most 6 months. IT Change Request Quality
+    Check works here.
+  reads: "`get_change_quality_rules` gives the rules and the risks a request may give."
+  rules_title: The change quality rules
+  limits:
+    IT-CQ-3: A test that left a fault open has not passed.
+    IT-CQ-5: A contractor's account is disabled on its end date.
+note_things:
+  - "`get_change_quality_review` gives one change request whole with each rule IT-CQ-1 to IT-CQ-6 measured. A test that left a fault open has not passed; a contractor's account counts to its end date, or to the end of an extension asked for before the end date and at most 6 months long; an emergency change made before its request was raised, with no test on file, is a case the rules hold nothing for."

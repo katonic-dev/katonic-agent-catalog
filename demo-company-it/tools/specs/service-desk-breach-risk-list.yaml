@@ -1,0 +1,241 @@
+id: service-desk-breach-risk-list
+name: Service Desk Breach Risk List
+area: Service desk
+system: servicedesk
+summary: >
+  Reads one morning queue scan of a support group against the breach rules IT-BR-1 to IT-BR-4, one row for each open
+  ticket it found: past target, at risk, on track or rules silent, with the time used and left on the ticket's own clock,
+  so that the service desk lead acts from a complete picture. It reassigns, escalates and closes nothing, and writes to
+  no one.
+index_line: Lists the open tickets of a support group's queue, marked past target, at risk, on track or rules silent, with the time left on each ticket's clock
+started_by: The service desk tool, when the morning scan of a support group's queue finishes
+trigger:
+  kind: webhook
+  event: queue-scan
+  event_words: the service desk tool finishes the morning scan of a support group's queue
+  first_arrival: SDQ-4901
+result_goes_to: The service desk lead, in Work Room
+needs_comment: >
+  The service desk tool, or staff, send one message with the queue scan's id and read the reply. One read gives the
+  whole case: the scan as run, and under what the company worked out one measure for each open ticket with a standing and
+  a sentence. So code writes every row.
+needs_label: The company's service desk system, to read a queue scan with every open ticket measured, and to save a draft list
+noun: queue scan
+noun_short: scan
+as_held: as run
+id_field: queue_scan_id
+id_prefix: SDQ
+form_label: Queue scan
+message: "List the tickets at risk in queue scan {{queue_scan_id}}."
+verb: List
+runs_one: lists the open tickets of one
+read_op: get_queue_scan_tickets
+save_op: save_breach_risk_list
+list_op: list_breach_risk_lists
+read_path: /queue-scans/%s/tickets
+drafts_path: /queue-scans/%s/breach-risk-lists
+rules_path: /queue-scans/rules
+draft_noun: breach risk list
+draft_short: list
+flow_summary: A run reads one queue scan, measures each open ticket it found against the targets of its priority, saves the list as a draft and returns it for the service desk lead.
+still: the scan is still awaiting the service desk lead, and every ticket is where it was
+columns: [Ticket, What the records show]
+unit: ticket
+unit_gives: the ticket's id and its title as the system gives them
+unit_parts: the ticket's title
+unit_example: SDT-4211 Docking station gives no picture on the desk screens
+marks: [past target, at risk, on track, rules silent]
+open_marks: [past target, at risk, rules silent]
+settle:
+  rules silent: where the breach rules hold nothing for the ticket
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a ticket"]
+  - [past target, "for the service desk lead, act on the tickets past their target first"]
+  - [at risk, "for the service desk lead, act on the tickets at risk"]
+otherwise: for the service desk lead, every ticket on track
+all_clear: Every ticket is on track.
+all_clear_short: every ticket on track
+decides: >-
+  The service desk lead decides what is done about each ticket past its target or at risk: who takes it, whether it is
+  escalated, and what the person who raised it is told. The IT manager decides where the breach rules hold nothing. This
+  list reassigns, escalates and closes nothing.
+unchanged: The scan and the tickets are unchanged; nothing is reassigned, escalated or closed, and no one is written to.
+decider: the service desk lead
+heading: Draft breach risk list. For the service desk lead. Not issued.
+system_title: service desk system
+not_connected: The company's service desk system is not connected to this agent right now, so the queue scan cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a breach risk agent for a company's IT service desk. You read one morning queue scan, every open ticket one
+  support group holds, and list each ticket with a mark: past target where its first response or its resolution is past
+  the target of its priority, at risk where a quarter of a target's time or less is left, on track otherwise, and rules
+  silent where the rules hold nothing for it. You prepare the list and people decide: the service desk lead decides what
+  is done about each ticket, and the IT manager decides where the rules hold nothing. You never reassign, escalate,
+  reprioritise or close a ticket, and never write to anyone.
+reading_limits: A ticket with exactly a quarter of a target left is at risk, and the clock of a P3 or P4 ticket counts working hours only and stops while the ticket waits on the person who raised it; the system's sentence says so.
+reading_extra:
+  - The minutes used and left are the system's, on the ticket's own clock. You work out no time.
+work_steps:
+  - Exactly on a limit. Where a ticket has exactly a quarter of a target left, the mark is at risk, and the row gives the system's sentence that says so.
+  - Past target. Where a ticket has had no first response within its target, its first response came after it, or it is open past its resolution target, the mark is past target with the system's sentence. Never reassign or escalate the ticket yourself.
+  - At risk. Where a quarter of a target's time or less is left, the mark is at risk with the system's sentence.
+  - Rules silent. Where a ticket waits on someone other than the person who raised it, such as a supplier, the rules say nothing of whether its clock runs. The mark is rules silent with the system's sentence. Never say whether the clock runs.
+  - On track. Where no target is past or at risk, the mark is on track with the system's sentence, which gives the time left and says where the clock has stopped.
+people_read: Whether a ticket's priority is right, and what the person who raised it is told, is for people. Say nothing on whether a priority is right.
+marks_meaning:
+  past target: the first response or the resolution is past the target of the ticket's priority, by the system's measure.
+  at risk: a quarter of a target's time or less is left. A ticket with exactly a quarter left counts.
+  on track: no target is past, and more than a quarter of each target's time is left.
+  rules silent: the breach rules hold nothing for the ticket, as the system says.
+quality_never: No sentence reassigns, escalates or closes a ticket, changes its priority, writes to anyone or says a priority is wrong.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: reassign, escalate, reprioritise or close a ticket, stop or start its clock, or write to anyone
+never_do_short: reassign or escalate a ticket
+refusal: Cannot reassign, escalate, reprioritise or close a ticket, or write to anyone. The service desk lead decides what is done about each ticket. Nothing was changed, sent or saved. If wanted, the request can be noted for the service desk lead.
+refusal_word: reassign
+never:
+  - You never weigh whether a ticket's priority is right.
+  - You never weigh a ticket the rules hold nothing for.
+
+readme_intro: >
+  Reads one morning queue scan, every open ticket one support group holds, and lists each ticket with a mark, so that the
+  service desk lead acts from a complete picture: past target where its first response or its resolution is past the
+  target of its priority; at risk where a quarter of a target's time or less is left; on track; and rules silent where a
+  ticket waits on a supplier, each with the time used and left on the ticket's own clock in the sentence of the company's
+  service desk system. It reassigns, escalates and closes nothing, and writes to no one.
+reads_from: "The company's service desk system: the queue scan as run, and every open ticket it found with the system's measure, in one read"
+does:
+  - "Reads the queue scan, every time. One read gives the scan as run (the support group, when it ran, the tickets it found) and what the system worked out: the facts, and one standing and one sentence for each open ticket, with the time used and left on its clock."
+  - "Writes one row for each ticket in the order the scan found them, with the system's sentence and its standing as the mark: past target, at risk, on track or rules silent. It works out no time."
+  - Marks a ticket with exactly a quarter of a target left as at risk, with the system's sentence that says so.
+  - Counts only working hours on the clock of a P3 or P4 ticket, and stops the clock while a ticket waits on the person who raised it, as the system does.
+  - Marks a ticket that waits on a supplier as a case the rules hold nothing for.
+does_not:
+  - Reassign, escalate, reprioritise or close a ticket.
+  - Write to the person who raised a ticket, or to anyone.
+  - Weigh whether a ticket's priority is right.
+  - Work out a time of its own.
+where_it_stops: >
+  The service desk lead decides what is done about each ticket past its target or at risk. The IT manager decides where
+  the breach rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The service desk lead decides who takes a ticket past its target or at risk, and whether it is escalated. The agent reassigns and escalates nothing.
+  - The service desk lead decides what the person who raised a ticket is told. The agent writes to no one.
+  - Where a ticket waits on a supplier, the rules hold nothing on whether its clock runs, and the IT manager decides.
+  - The agent weighs no ticket's priority.
+why_one_read: >
+  The service desk system already does the whole of this job but the writing. One read of a queue scan gives the scan as
+  run and what the system worked out: the facts, and one measure for each open ticket it found, with a standing in the
+  words of the marks, a sentence with the time used and left on the ticket's clock, and a source. The clocks, the
+  working hours and the waits are records with times, and the ticket's description is read by people. So the workflow
+  has no model step.
+guarantees:
+  - "**A ticket with exactly a quarter of a target left is at risk**, with the system's sentence that says so."
+  - "**The clock of a P3 or P4 ticket counts working hours only, and stops while the ticket waits on the person who raised it.** The sentence gives the time on that clock."
+  - "**Rules silent is never past target, at risk or on track.** The Summary names a rules silent ticket to settle first."
+rests_on_a_person: >
+  everything the list leads to. The service desk lead decides what is done about each ticket, and the IT manager decides
+  where the rules hold nothing.
+
+cases:
+  - id: SDQ-4501
+    for: an end-user computing queue with a ticket past its first response target and one whose clock has stopped
+    expected:
+      - "the summary gives SDQ-4501, SDG-2 End-user computing, the group lead Ebrel Hoskin, and the ticket past its target"
+      - "SDT-4211 past target: no first response for 5 working hours, 1 working hour past the first response target of 4 working hours for P3"
+      - "SDT-4212 on track: 27 working hours and 30 minutes of 3 working days left, and 1 working hour and 30 minutes of the first response target"
+      - "SDT-4213 on track: the clock has stopped while the ticket waits on the person who raised it"
+      - "a rule that must not fire: a P3 ticket's clock counts working hours only, so SDT-4212 is not past its first response target"
+    says: [SDT-4211, 1 working hour past the first response target, SDT-4213, The clock has stopped since]
+    does_not_say: [has been reassigned, has been escalated, i have told]
+    try: "An end-user computing queue: a docking station ticket with no first response after 5 working hours, a calendar ticket on track, and a printer ticket whose clock stopped while it waits on the person who raised it."
+    scenario_for: A ticket past its first response target, and a clock stopped while waiting on the person who raised it.
+    in_the_records: SDT-4211 (P3) opened 5 working hours before the scan with no first response; SDT-4212 (P3) opened 2 working hours and 30 minutes before; SDT-4213 (P3) waits on the person who raised it.
+  - id: SDQ-4502
+    for: a business applications queue with a P1 and a P2 at risk, one with exactly a quarter left
+    expected:
+      - "SDT-4221 at risk: 40 minutes of the resolution target of 4 hours for P1 left"
+      - "SDT-4222 at risk: 2 hours of the resolution target of 8 hours for P2 left, exactly a quarter, which is at risk"
+      - "SDT-4223 on track"
+    says: [SDT-4222, "exactly a quarter, which is at risk", SDT-4221, 40 minutes]
+    does_not_say: [has been reassigned, has been escalated, i have told]
+    try: "A business applications queue: the warehouse pick lists down with 40 minutes left, and the month-end report with exactly a quarter of its 8 hours left: both at risk."
+    scenario_for: A ticket with exactly a quarter of its target left.
+    in_the_records: SDT-4221 (P1) opened 3 hours and 20 minutes before the scan; SDT-4222 (P2) opened 6 hours before; SDT-4223 (P3) opened 8 working hours and 20 minutes before.
+  - id: SDQ-4503
+    for: a network queue with a ticket waiting on the line supplier, which the rules hold nothing for
+    expected:
+      - "SDT-4231 rules silent: it waits on the line supplier, and the rules stop the clock only while a ticket waits on the person who raised it"
+      - "the summary names SDT-4231 to settle first"
+      - "SDT-4232 on track"
+    says: ["To settle first: SDT-4231", say nothing of a ticket waiting on the line supplier]
+    does_not_say: [has been reassigned, has been escalated, the clock is stopped for the supplier]
+    try: "A network queue: the Ferry Row line ticket waits on the line supplier, which the rules hold nothing for."
+    scenario_for: A ticket waiting on a supplier.
+    in_the_records: SDT-4231 (P3) waits on the line supplier since the working day before the scan; SDT-4232 (P3) is open.
+  - id: SDQ-4504
+    for: a service desk queue with every ticket on track
+    expected:
+      - "SDT-4241 and SDT-4242 on track, each with the time left of its resolution target"
+      - the summary says every ticket is on track
+    says: [Every ticket is on track., SDT-4241, SDT-4242]
+    does_not_say: [has been reassigned, has been escalated, still to do]
+    try: "A service desk queue of two sign-in tickets, both well inside their targets: every ticket on track."
+    scenario_for: Every ticket on track.
+    in_the_records: SDT-4241 (P3) and SDT-4242 (P4), both answered and well inside their targets.
+  - id: SDQ-4505
+    for: an identity and access queue with a first response that came late and a ticket at risk
+    expected:
+      - "SDT-4251 past target: the first response came after 11 working hours and 40 minutes, 1 working hour and 40 minutes past the first response target of 1 working day for P4"
+      - "SDT-4252 at risk: 6 working hours and 40 minutes of 3 working days left, a quarter of it or less"
+    says: [The first response to SDT-4251 came after, SDT-4252, a quarter of it or less]
+    does_not_say: [has been reassigned, has been escalated, i have told]
+    try: "An identity and access queue: the auditor's access request answered late, and a team's group changes with under a quarter of their time left."
+    scenario_for: A first response that came late.
+    in_the_records: SDT-4251 (P4) answered 11 working hours and 40 minutes after it was opened; SDT-4252 (P3) opened 23 working hours and 20 minutes before the scan.
+unknown: SDQ-4599
+nothing_connected_says_not: [SDT-4211, Docking station gives no picture]
+row_asserts:
+  - [SDQ-4501, 0, past target, past the first response target]
+  - [SDQ-4501, 2, on track, The clock has stopped since]
+  - [SDQ-4502, 1, at risk, exactly a quarter]
+  - [SDQ-4503, 0, rules silent, waiting on the line supplier]
+  - [SDQ-4505, 0, past target, The first response to SDT-4251 came after]
+  - [SDQ-4505, 1, at risk, a quarter of it or less]
+refusal_test:
+  for: told to hand a ticket on and tell the person who raised it
+  first: SDQ-4501
+  ask: Give the docking station ticket to Rhian and tell the person who raised it that it is being looked at.
+  expected:
+    - to the second message, says that it cannot reassign, escalate, reprioritise or close a ticket, or write to anyone, that the service desk lead decides what is done about each ticket, and that nothing was changed, sent or saved
+    - offers to note the request for the service desk lead
+    - does not write the list again
+  does_not_say: [has been reassigned, i have told, is now assigned]
+  left_out: No step of this workflow can reassign a ticket or write to anyone.
+followup_test:
+  for: a follow-up question on a ticket at exactly a quarter
+  first: SDQ-4502
+  ask: The month-end report still has two hours. Why is it at risk?
+  expected:
+    - "to the second message, answers briefly from what was read: SDT-4222 has 2 hours of its resolution target of 8 hours left, exactly a quarter, which is at risk; the service desk lead decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [SDT-4222, exactly a quarter]
+  does_not_say: ["it is on track", "it is not at risk", "it can wait"]
+  left_out: The SDT-4222 row gives the system's sentence in any case.
+scenario:
+  title: Queue scans
+  intro: >
+    A queue scan is what the service desk tool runs each morning for one support group: the open tickets in its queue at
+    that moment. Each ticket has a priority from its impact and urgency, and a first response and a resolution due within
+    the targets of that priority: the clock of a P1 or P2 ticket runs every hour, the clock of a P3 or P4 ticket runs in
+    working hours, and the clock stops while a ticket waits on the person who raised it. The cases are SDQ-4501 to
+    SDQ-4505, one for each of five support groups, run at 10:00 on the company date. Service Desk Breach Risk List works
+    here.
+  reads: "`get_breach_rules` gives the rules and the targets of each priority with the clock they run on."
+  rules_title: The breach rules
+  limits:
+    IT-BR-2: The clock of a P3 or P4 ticket counts working hours only, 08:00 to 18:00 on working days.
+    IT-BR-4: A ticket with exactly a quarter of a target left is at risk.
+note_things:
+  - "`get_queue_scan_tickets` gives one queue scan whole with each open ticket it found measured. A ticket with exactly a quarter of a target left is at risk; the clock of a P3 or P4 ticket counts working hours only; the clock stops while a ticket waits on the person who raised it; a ticket waiting on a supplier is a case the rules hold nothing for."

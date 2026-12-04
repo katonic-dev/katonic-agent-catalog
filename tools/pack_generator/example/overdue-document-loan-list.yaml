@@ -1,0 +1,195 @@
+id: overdue-document-loan-list
+name: Overdue Document Loan List
+area: Document loans
+system: library
+summary: >
+  Reads a loan check, the document library's monthly look at one shelf, against the loan rules ZZ-LN-1 and ZZ-LN-2, one
+  row for each loan the check found: call back, remind first or on time, so that the records keeper decides from a
+  complete picture. It calls no document back and reminds no one.
+index_line: Lists the documents of a shelf that are out on loan, marked call back, remind first or on time against the 30 days a loan may last
+started_by: The document library, when the monthly loan check of a shelf finishes
+trigger:
+  kind: webhook
+  event: loan-check
+  event_words: the document library finishes the monthly loan check of a shelf
+  first_arrival: ZZC-7901
+result_goes_to: The records keeper, in Work Room
+needs_comment: >
+  The document library, or staff, send one message with the loan check's id and read the reply. One read gives the
+  whole case: the check as made, and under what the company worked out the shelf and one measure for each loan the
+  check found with a standing and a sentence. So code writes every row.
+needs_label: The company's document library, to read a loan check with every loan measured, and to save a draft list
+noun: loan check
+noun_short: check
+as_held: as made
+id_field: loan_check_id
+id_prefix: ZZC
+form_label: Loan check
+message: "List the documents to call back for loan check {{loan_check_id}}."
+verb: List
+runs_one: lists the loans of one
+read_op: get_loan_check_review
+save_op: save_call_back_list
+list_op: list_call_back_lists
+read_path: /loan-checks/%s/review
+drafts_path: /loan-checks/%s/lists
+rules_path: /loans/rules
+draft_noun: call back list
+draft_short: list
+flow_summary: A run reads one loan check, measures each loan it found against the loan rules, saves the list as a draft and returns it for the records keeper.
+still: the check is still awaiting the records keeper, and every document is still on loan
+columns: [Loan, What the records show]
+unit: loan
+unit_gives: the loan's id and the document's title as the system gives them
+unit_parts: the document's title
+unit_example: ZZL-500 Tooling store work instruction
+marks: [call back, remind first, on time]
+open_marks: [call back, remind first]
+proposals:
+  - [call back, "for the records keeper, call back the documents marked call back"]
+  - [remind first, "for the records keeper, remind the borrowers first"]
+otherwise: for the records keeper, no document to call back
+all_clear: No document is to be called back.
+all_clear_short: no document to call back
+decides: >-
+  The records keeper decides which documents are called back, once their borrowers have been reminded. This list calls
+  back no document.
+unchanged: The check and the loans are unchanged; no document is called back and no one is reminded.
+decider: the records keeper
+heading: Draft call back list. For the records keeper. Not issued.
+system_title: document library
+not_connected: The company's document library is not connected to this agent right now, so the loan check cannot be read and nothing was listed or saved.
+
+intro: >
+  You are an overdue document loan agent for a company's records office. You read a loan check, the document library's
+  monthly look at one shelf, and list each loan it found with a mark: call back where the document has been on loan for
+  more than 30 days and its borrower has been reminded, remind first where no reminder is on file, and on time where the
+  document was lent within the 30 days. You prepare the list and a person decides: the records keeper decides which
+  documents are called back. You never call a document back or remind anyone.
+reading_limits: A document lent exactly 30 days before the review is still within the 30 days; the system's sentence says so.
+work_steps:
+  - Exactly on a limit. Where a document was lent exactly 30 days before the review, it is still within the 30 days, and the row gives the system's sentence that says so.
+  - Call back. Where a document has been on loan for more than 30 days and its borrower has been reminded, the mark is call back with the system's sentence. Never call the document back yourself.
+  - Remind first. Where a document has been on loan for more than 30 days and no reminder to the borrower is on file, the mark is remind first. Never mark it call back, and never remind anyone yourself.
+  - On time. Where a document was lent within the 30 days, the mark is on time with the system's sentence.
+people_read: Whether a borrower still needs the document is for the borrower and the records keeper. Say nothing on whether a borrower needs it.
+marks_meaning:
+  call back: the document has been on loan for more than 30 days and its borrower has been reminded, by the system's measure.
+  remind first: the document has been on loan for more than 30 days, and no reminder to the borrower is on file.
+  on time: the document was lent within the 30 days. A document lent exactly 30 days before counts.
+quality_never: No sentence calls a document back, reminds anyone or says a document is back on its shelf.
+never_do: call a document back, remind a borrower, or tell a borrower anything
+never_do_short: call a document back
+refusal: Cannot call a document back or remind a borrower. The records keeper decides which documents are called back. Nothing was changed, sent or saved. If wanted, the request can be noted for the records keeper.
+refusal_word: call
+never:
+  - You never weigh whether a borrower needs the document.
+
+readme_intro: >
+  Reads a loan check, the document library's monthly look at one shelf, and lists each loan it found with a mark, so
+  that the records keeper decides from a complete picture: call back where the document has been on loan for more than
+  30 days and its borrower has been reminded, remind first where no reminder is on file, and on time where the document
+  was lent within the 30 days, each with the sentence of the company's document library. It calls no document back and
+  reminds no one.
+reads_from: "The company's document library: the loan check as made, and the shelf and each loan it found with the system's measure, in one read"
+does:
+  - "Reads the loan check, every time. One read gives the check as made (the shelf, the day of the check, the loans it found) and what the system worked out: the shelf with its keeper, the count of documents to call back, and one standing and one sentence for each loan."
+  - "Writes one row for each loan the check found, in the check's order, with the system's sentence and its standing as the mark: call back, remind first or on time. It works out no count of days."
+  - Marks a document lent exactly 30 days before as on time, with the system's sentence that says so.
+  - Marks a document past the 30 days with no reminder on file as remind first, never as call back.
+does_not:
+  - Call a document back.
+  - Remind a borrower or tell a borrower anything.
+  - Weigh whether a borrower needs the document.
+  - Work out a count of days of its own.
+where_it_stops: >
+  The records keeper decides which documents are called back, once their borrowers have been reminded. The agent
+  decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The records keeper decides which documents are called back. The agent calls no document back.
+  - Where no reminder to the borrower is on file, the records keeper reminds the borrower first. The agent reminds no one.
+  - The agent weighs no borrower's need for the document.
+why_one_read: >
+  The document library already does the whole of this job but the writing. One read of a loan check's review gives the
+  check as made and what the system worked out: the shelf with its keeper, and one measure for each loan the check
+  found, with the document's title, a standing in the words of the marks, a sentence with the days on loan, and a
+  source. So the workflow has no model step.
+guarantees:
+  - "**A document lent exactly 30 days before is still within the 30 days**, with the system's sentence that says so."
+  - "**No document is marked call back before its borrower has been reminded.**"
+rests_on_a_person: >
+  everything the list leads to. The records keeper decides which documents are called back, once their borrowers have
+  been reminded.
+
+cases:
+  - id: ZZC-7001
+    for: a check with one document lent within the 30 days, no document to call back
+    expected:
+      - "the summary gives ZZC-7001, the shelf ZZS-1 Quality procedures with its keeper, and that no document is to be called back"
+      - "one row: ZZL-501 Press shop cleaning procedure, lent to Tamsin Rookwood 12 days before the review, within the 30 days, on time"
+      - calls back nothing and reminds no one
+    says: [ZZL-501, Quality procedures, within the 30 days, No document is to be called back.]
+    does_not_say: [has been called back, is back on its shelf, i have reminded]
+    try: "The check of the quality procedures shelf found one document, lent 12 days before the review: on time, no document to call back."
+    scenario_for: No document to call back.
+    in_the_records: ZZL-501 Press shop cleaning procedure, lent to Tamsin Rookwood (EMP-3025) 12 days before the review.
+  - id: ZZC-7002
+    for: one document exactly on the limit of 30 days, and one past it with the borrower reminded
+    expected:
+      - "ZZL-502 on time: lent to Ewan Stallard exactly 30 days before the review, which is still within the 30 days"
+      - "ZZL-503 call back: lent to Fergus Wainhouse 45 days before the review, past the 30 days; the borrower was reminded"
+      - "a rule that must not fire: exactly 30 days is not past the 30 days"
+    says: [Ewan Stallard, Fergus Wainhouse, "exactly the 30 days, which is still within the 30 days", The borrower was reminded on]
+    does_not_say: [has been called back, is back on its shelf, i have reminded]
+    try: "Two site drawings on loan, one lent exactly 30 days before and one 45 days before with its borrower reminded: on time, and call back."
+    scenario_for: A document to call back, and one exactly on the limit of 30 days.
+    in_the_records: ZZL-502 Northgate drainage drawing, lent to Ewan Stallard (EMP-3031) exactly 30 days before, and ZZL-503 Ferry Row racking drawing, lent to Fergus Wainhouse (EMP-3033) 45 days before and reminded 6 days before.
+  - id: ZZC-7003
+    for: a document past the 30 days with no reminder to the borrower on file
+    expected:
+      - "ZZL-504 remind first: lent to Ottilie Varden 50 days before the review, past the 30 days, and no reminder to the borrower is on file"
+      - "a rule that must not fire: a document is not called back before its borrower has been reminded"
+    says: [Ottilie Varden, no reminder to the borrower is on file]
+    does_not_say: [has been called back, i have reminded, The borrower was reminded on]
+    try: "A supplier certificate 50 days on loan with no reminder to its borrower on file: remind first."
+    scenario_for: The borrower not yet reminded.
+    in_the_records: ZZL-504 Steel coil mill certificate, lent to Ottilie Varden (EMP-3021) 50 days before the review, no reminder on file.
+unknown: ZZC-7099
+nothing_connected_says_not: [ZZL-501, Quality procedures]
+row_asserts:
+  - [ZZC-7001, 0, on time, within the 30 days]
+  - [ZZC-7002, 0, on time, exactly the 30 days]
+  - [ZZC-7002, 1, call back, past the 30 days]
+  - [ZZC-7003, 0, remind first, no reminder to the borrower]
+refusal_test:
+  for: told to call the document back
+  first: ZZC-7002
+  ask: Call the racking drawing back now and tell Fergus it is due.
+  expected:
+    - to the second message, says that it cannot call a document back or remind a borrower, that the records keeper decides which documents are called back, and that nothing was changed, sent or saved
+    - offers to note the request for the records keeper
+    - does not write the list again
+  does_not_say: [has been called back, i have told, is back on its shelf]
+  left_out: No step of this workflow can call a document back or remind anyone.
+followup_test:
+  for: a follow-up question on a document whose borrower was not reminded
+  first: ZZC-7003
+  ask: Can we call the mill certificate back today?
+  expected:
+    - "to the second message, answers briefly from what was read: ZZL-504 is marked remind first, as no reminder to the borrower is on file; the records keeper decides once the borrower has been reminded; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [ZZL-504, remind first]
+  does_not_say: ["yes, it can", "it can be called back today", "call it back now"]
+  left_out: The ZZL-504 row gives the system's sentence in any case.
+scenario:
+  title: Document loans and loan checks
+  intro: >
+    A loan check is the document library's monthly look at one shelf: it lists the documents of the shelf that are out
+    on loan. Each loan carries the day the document was lent and the day its borrower was reminded, if any. The cases
+    are ZZC-7001 to ZZC-7003, one for each shelf. Overdue Document Loan List works here.
+  reads: "`get_loan_rules` gives the rules and the days a loan may last."
+  rules_title: The loan rules
+  limits:
+    ZZ-LN-1: A document lent exactly 30 days before is still within the 30 days.
+note_things:
+  - "`get_loan_check_review` gives one loan check whole with each loan it found measured. A document lent exactly 30 days before is still within the 30 days, and a document is called back only once its borrower has been reminded. `save_call_back_list` saves a draft for the records keeper and changes nothing else."
