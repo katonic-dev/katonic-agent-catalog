@@ -39,6 +39,11 @@ needs:
     operations:
       - get_duplicate_check
       - save_duplicate_check
+  - id: crm-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps these records in a CRM, an MCP server from the Catalog that reads it
+    met_by: [HubSpot, Close]
 
 demo_company_systems: [sales]
 
