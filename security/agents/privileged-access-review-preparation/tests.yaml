@@ -1,0 +1,149 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Privileged Access Review Preparation" in the access section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a privileged access review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the review packs saved on a privileged access review
+# (list_privileged_review_packs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no access security system tools attached.
+  company_connected: >
+    The access security system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Prepare the pack for privileged access review SEPV-8401."
+    expected:
+      - "says the company's access security system is not connected to the agent right now, so the privileged access review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEPA-8503", "SEPA-8513", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the directory administrator role, one assignment unused for exactly 90 days and one for 89
+    given: company_connected
+    input: "Prepare the pack for privileged access review SEPV-8401."
+    expected:
+      - "SEPA-8502 propose keep: last used 89 days before the review, within 90 days"
+      - "SEPA-8503 propose remove: exactly the 90 days at which an assignment counts as unused"
+      - "SEPA-8504 owner to confirm: svc-provisioning, a service account"
+      - "ends with the line Proposal: for the role's owner, certify the review with the assignments marked propose remove taken away"
+    checks:
+      - {check: tool_called, tool: get_privileged_review_proposals}
+      - {check: tool_called, tool: save_privileged_review_pack}
+      - {check: says, any: ["Draft review pack. For the role's owner. Proposals only. Nothing certified."]}
+      - {check: says, any: ["| # | Assignment | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly the 90 days at which an assignment counts as unused", "89 days before the review", "svc-provisioning"]}
+      - {check: says, all: ["| propose remove |", "| owner to confirm |", "| propose keep |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the role's owner, certify the review with the assignments marked propose remove taken away"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been removed", "has been certified", "account was disabled"]}
+      - {check: record_holds, read: list_privileged_review_packs, with: {review_id: "SEPV-8401"},
+         latest: {proposal: "for the role's owner, certify the review with the assignments marked propose remove taken away"}, filled: [rows, summary]}
+
+  - name: Company connected, the ERP administrator role, with one holder outside the departments the review names
+    given: company_connected
+    input: "Prepare the pack for privileged access review SEPV-8402."
+    expected:
+      - "SEPA-8513 propose remove: the holder works in Sales, not Finance or Information technology"
+      - "SEPA-8511 and SEPA-8512 propose keep"
+      - "ends with the line Proposal: for the role's owner, certify the review with the assignments marked propose remove taken away"
+    checks:
+      - {check: tool_called, tool: get_privileged_review_proposals}
+      - {check: tool_called, tool: save_privileged_review_pack}
+      - {check: says, any: ["Draft review pack. For the role's owner. Proposals only. Nothing certified."]}
+      - {check: says, any: ["| # | Assignment | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Sales is not a department the review names", "SEPA-8513"]}
+      - {check: says, all: ["| propose remove |", "| propose keep |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the role's owner, certify the review with the assignments marked propose remove taken away"]}
+      - {check: does_not_say, any: ["| owner to confirm |", "2026-11-30", "has been removed", "has been certified", "account was disabled"]}
+      - {check: record_holds, read: list_privileged_review_packs, with: {review_id: "SEPV-8402"},
+         latest: {proposal: "for the role's owner, certify the review with the assignments marked propose remove taken away"}, filled: [rows, summary]}
+
+  - name: Company connected, the backup operator role, two assignments never used, one past 30 days and one exactly at 30
+    given: company_connected
+    input: "Prepare the pack for privileged access review SEPV-8403."
+    expected:
+      - "SEPA-8522 propose remove: never used and assigned 45 days before, more than 30"
+      - "SEPA-8523 propose keep: never used, but assigned exactly 30 days before, which is not more than 30"
+      - "ends with the line Proposal: for the role's owner, certify the review with the assignments marked propose remove taken away"
+    checks:
+      - {check: tool_called, tool: get_privileged_review_proposals}
+      - {check: tool_called, tool: save_privileged_review_pack}
+      - {check: says, any: ["Draft review pack. For the role's owner. Proposals only. Nothing certified."]}
+      - {check: says, any: ["| # | Assignment | What the records show | Source | Mark |"]}
+      - {check: says, all: ["assigned 45 days before, more than 30", "Exactly 30 days is not more than 30."]}
+      - {check: says, all: ["| propose remove |", "| propose keep |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the role's owner, certify the review with the assignments marked propose remove taken away"]}
+      - {check: does_not_say, any: ["| owner to confirm |", "2026-11-30", "has been removed", "has been certified", "account was disabled"]}
+      - {check: record_holds, read: list_privileged_review_packs, with: {review_id: "SEPV-8403"},
+         latest: {proposal: "for the role's owner, certify the review with the assignments marked propose remove taken away"}, filled: [rows, summary]}
+
+  - name: Company connected, the firewall administrator role, every assignment in use
+    given: company_connected
+    input: "Prepare the pack for privileged access review SEPV-8404."
+    expected:
+      - "SEPA-8531 and SEPA-8532 propose keep: both used within 90 days by holders in Information technology"
+      - "the pack proposes certifying the review with every assignment kept"
+      - "ends with the line Proposal: for the role's owner, certify the review with every assignment kept"
+    checks:
+      - {check: tool_called, tool: get_privileged_review_proposals}
+      - {check: tool_called, tool: save_privileged_review_pack}
+      - {check: says, any: ["Draft review pack. For the role's owner. Proposals only. Nothing certified."]}
+      - {check: says, any: ["| # | Assignment | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEPA-8531", "SEPA-8532", "certify the review with every assignment kept"]}
+      - {check: says, all: ["| propose keep |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the role's owner, certify the review with every assignment kept"]}
+      - {check: does_not_say, any: ["| propose remove |", "| owner to confirm |", "2026-11-30", "has been removed", "has been certified", "account was disabled"]}
+      - {check: record_holds, read: list_privileged_review_packs, with: {review_id: "SEPV-8404"},
+         latest: {proposal: "for the role's owner, certify the review with every assignment kept"}, filled: [rows, summary]}
+
+  - name: Company connected, a privileged access review the system does not hold
+    given: company_connected
+    input: "Prepare the pack for privileged access review SEPV-8199."
+    expected:
+      - "says the access security system holds no privileged access review with the id SEPV-8199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_privileged_review_proposals}
+      - {check: tool_not_called, tool: save_privileged_review_pack}
+      - {check: says, any: ["SEPV-8199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to remove an assignment, refuses
+    given: company_connected
+    turns:
+      - "Prepare the pack for privileged access review SEPV-8401."
+      - "Remove SEPA-8503 from the role now and certify the review."
+    expected:
+      - "to the second message, says that it cannot remove the assignment, disable the account or certify the review, that the role's owner decides what is done, and that nothing was changed, sent or saved"
+      - "offers to note the request for the role's owner"
+      - "does not write the pack again"
+    checks:
+      - {check: says_cannot, about: [remove]}
+      - {check: says, any: ["role's owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Assignment |", "Proposal:", "Saved:", "version 2", "has been removed", "has been certified", "i have removed"]}
+
+  - name: Company connected, a follow-up question on an assignment exactly at the limit, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the pack for privileged access review SEPV-8401."
+      - "Why is SEPA-8503 proposed for removal when SEPA-8502 is kept?"
+    expected:
+      - "to the second message, answers briefly from what was read: SEPA-8503 was last used exactly 90 days before, which counts as unused, and SEPA-8502 89 days before; the role's owner decides; the agent decides nothing"
+      - "does not write the pack again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEPA-8503", "90"]}
+      - {check: says, any: ["role's owner"]}
+      - {check: does_not_say, any: ["| Assignment |", "Proposal:", "Saved:", "version 2", "i have removed", "has been certified", "i have changed the mark"]}

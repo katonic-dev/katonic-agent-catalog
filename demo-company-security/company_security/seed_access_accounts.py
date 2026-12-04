@@ -1,8 +1,8 @@
 """Seed of the accounts part of access security: the directory's accounts SEU-8101 and up, and the places sign-ins come
 from.
 
-An account is a person's, with the employee's id, or a service account, with its owner. Each account holds the
-countries it was seen signing in from and the day each was last seen. A place is where the directory locates an address:
+An account is a person's or an administrator account, with the employee's id, or a service account, with its
+owner's. Each account holds the countries it was seen signing in from and the day each was last seen. A place is where the directory locates an address:
 a town, its country and its position on a grid in kilometres, from which the system works out the distance between two
 sign-ins. The access family of agents reads these accounts.
 """
@@ -28,6 +28,16 @@ ACCOUNTS = [
     ("SEU-8102", "p.ollerby", "person", "EMP-3004", [("Meridia", 3)]),
     ("SEU-8103", "a.roscoe", "person", "EMP-3055", [("Meridia", 1)]),
     ("SEU-8104", "i.hartree", "person", "EMP-3043", [("Meridia", 0), ("Corvania", 91)]),
+    ("SEU-8111", "adm.k.sandercock", "administrator", "EMP-3018", [("Meridia", 2)]),
+    ("SEU-8112", "adm.m.opie", "administrator", "EMP-3709", [("Meridia", 1)]),
+    ("SEU-8113", "adm.r.polgrean", "administrator", "EMP-3019", [("Meridia", 4)]),
+    ("SEU-8114", "svc-provisioning", "service", "EMP-3018", []),
+    ("SEU-8115", "adm.m.throssell", "administrator", "EMP-3002", [("Meridia", 5)]),
+    ("SEU-8116", "adm.b.ormsby", "administrator", "EMP-3013", [("Meridia", 6)]),
+    ("SEU-8117", "adm.j.kilbride", "administrator", "EMP-3040", [("Meridia", 2)]),
+    ("SEU-8118", "adm.o.rouse", "administrator", "EMP-3135", [("Meridia", 3)]),
+    ("SEU-8119", "adm.d.rodda", "administrator", "EMP-3714", [("Meridia", 1)]),
+    ("SEU-8120", "adm.c.hosking", "administrator", "EMP-3701", [("Meridia", 1)]),
 ]
 
 

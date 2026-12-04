@@ -26,6 +26,7 @@ index:
     - area: Identity security
       agents:
         - risky-sign-in-investigation
+        - privileged-access-review-preparation
     - area: Detection and threat intelligence
       agents:
         - noisy-detection-rule-report

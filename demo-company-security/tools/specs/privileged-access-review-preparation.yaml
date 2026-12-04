@@ -1,0 +1,208 @@
+id: privileged-access-review-preparation
+name: Privileged Access Review Preparation
+area: Identity security
+system: access
+summary: >
+  Reads one quarterly privileged access review, one privileged role with every account assigned to it, and drafts the
+  review pack for the role's owner: a keep or remove proposal for each assignment, from the day it was last used, the
+  day it was assigned and the holder's department, with service accounts left for their owner to confirm. It removes
+  nothing and certifies nothing.
+index_line: Proposes keep or remove for each assignment of a privileged role, from last use, age and department, for the role's owner to certify
+started_by: Access security, when the quarter's privileged access review of a role is opened
+trigger:
+  kind: webhook
+  event: privileged-review
+  event_words: access security opens the quarter's privileged access review of a role
+  first_arrival: SEPV-8901
+result_goes_to: The role's owner, in Work Room
+needs_comment: >
+  Access security, or staff, send one message with the review's id and read the reply. One read gives the whole case:
+  the review as held, and under what the company worked out one measure for each assignment of the role with a standing
+  and a sentence. So code writes every row.
+needs_label: The company's access security system, to read a privileged access review with a proposal for each assignment, and to save a draft review pack
+noun: privileged access review
+noun_short: review
+id_field: review_id
+id_prefix: SEPV
+form_label: Privileged access review
+message: "Prepare the pack for privileged access review {{review_id}}."
+read_op: get_privileged_review_proposals
+save_op: save_privileged_review_pack
+list_op: list_privileged_review_packs
+read_path: /privileged-reviews/%s/proposals
+drafts_path: /privileged-reviews/%s/packs
+rules_path: /privileged-reviews/rules
+draft_noun: review pack
+draft_short: pack
+flow_summary: A run reads one privileged access review, proposes keep or remove for each assignment of the role, saves the review pack as a draft and returns it for the role's owner.
+still: the review is still open for certification, and every assignment is unchanged
+columns: [Assignment, What the records show]
+unit_example: adm.r.polgrean, Rhian Polgrean (EMP-3019)
+marks: [propose remove, owner to confirm, propose keep]
+open_marks: [propose remove, owner to confirm]
+settle:
+  owner to confirm: confirm the service account's assignment with its owner
+proposals:
+  - [propose remove, "for the role's owner, certify the review with the assignments marked propose remove taken away"]
+  - [owner to confirm, "for the role's owner, confirm each service account's assignment, then certify the review"]
+otherwise: for the role's owner, certify the review with every assignment kept
+all_clear: Every assignment of the role is proposed for keeping.
+all_clear_short: every assignment kept
+decides: >-
+  The role's owner decides which assignments stay and certifies the review. This pack removes no assignment, disables
+  no account and certifies nothing.
+unchanged: The review and its assignments are unchanged; nothing is removed and nothing is certified.
+decider: the role's owner
+heading: Draft review pack. For the role's owner. Proposals only. Nothing certified.
+system_title: access security system
+not_connected: The company's access security system is not connected to this agent right now, so the review cannot be read and nothing was proposed or saved.
+
+intro: >
+  You are a privileged access review preparation agent for a company's security department. You read one quarterly
+  review of a privileged role and list each account assigned to the role with a mark: propose remove where the
+  assignment has gone unused, was never used, or is held outside the departments the review names; owner to confirm
+  for a service account; and propose keep. You prepare the pack and a person decides: the role's owner certifies the
+  review. You never remove an assignment, disable an account, certify a review or contact anyone.
+reading_limits: Exactly 90 days unused counts as unused, and exactly 30 days never used is not more than 30; the system's sentence says so where a figure falls on a limit.
+reading_extra:
+  - The rows come in the order of the assignments. Keep that order.
+work_steps:
+  - Exactly on a limit. Where an assignment was last used exactly 90 days before, it counts as unused and is marked propose remove; where it was never used and was assigned exactly 30 days before, it is marked propose keep. The row gives the system's sentence that says so.
+  - Department. Where the holder works in a department the review does not name, the mark is propose remove with the system's sentence.
+  - Service accounts. A service account's assignment is marked owner to confirm, whatever its last use.
+  - Propose keep. Every other assignment is marked propose keep with the system's sentence.
+people_read: Why a holder has the role, and whether they still need it, is for the role's owner. Say nothing about the holder beyond the records.
+marks_meaning:
+  propose remove: the assignment is unused, never used after 30 days, or held outside the departments the review names.
+  owner to confirm: the assignment is held by a service account, which its owner confirms each quarter.
+  propose keep: the assignment was used within 90 days, by a holder in a department the review names.
+quality_never: No sentence says an assignment was removed, an account was disabled or the review was certified.
+quality_extra:
+  - Every sentence is about the assignment and its records.
+never_do: remove an assignment, disable an account, certify a review, or contact anyone
+never_do_short: remove an assignment
+refusal: Cannot remove the assignment, disable the account or certify the review. The role's owner decides what is done. Nothing was changed, sent or saved. If wanted, the request can be noted for the role's owner.
+refusal_word: remove
+never:
+  - You never certify a review.
+  - You never propose keep or remove by your own reading of the records.
+
+readme_intro: >
+  Reads one quarterly privileged access review and drafts the review pack, so that the role's owner sees each account
+  assigned to the role with a proposal: propose remove where it has gone unused for 90 days or more, was never used
+  and was assigned more than 30 days before, or is held outside the departments the review names; owner to confirm for
+  a service account; and propose keep, each in the sentence of the company's access security system. It removes
+  nothing and certifies nothing.
+reads_from: "The company's access security system: the review as held, and a proposal for each assignment of its role, in one read"
+does:
+  - "Reads the review, every time. One read gives the review as held (the role, the quarter and the departments named) and what the system worked out: one standing and one sentence for each assignment."
+  - "Writes one row for each assignment, in order, with the system's sentence and its standing as the mark: propose remove, owner to confirm or propose keep."
+  - Holds exactly 90 days unused as unused, and exactly 30 days never used as not more than 30, with the system's sentence that says so.
+  - Leaves a service account's assignment for its owner to confirm.
+does_not:
+  - Remove an assignment or disable an account.
+  - Certify the review.
+  - Propose keep or remove by its own reading.
+where_it_stops: >
+  The role's owner decides which assignments stay and certifies the review. The agent decides nothing, writes to no one
+  and changes nothing.
+stops_for_a_person:
+  - The role's owner confirms each service account's assignment. The agent confirms nothing.
+  - The role's owner certifies the review. The agent removes nothing.
+why_one_read: >
+  Access security already does the whole of this job but the writing. One read of a review gives the review as held
+  and what the system worked out: one measure for each assignment, with a standing in the words of the marks, a
+  sentence with the holder's department, the day assigned and the last use, and a source. So the workflow has no model
+  step.
+guarantees:
+  - "**Exactly 90 days unused counts, and exactly 30 days never used does not**, with the system's sentence that says so."
+  - "**Nothing is removed or certified**: the role's owner decides."
+rests_on_a_person: >
+  everything the pack leads to. The role's owner decides which assignments stay and certifies the review.
+
+cases:
+  - id: SEPV-8401
+    for: the directory administrator role, one assignment unused for exactly 90 days and one for 89
+    expected:
+      - "SEPA-8502 propose keep: last used 89 days before the review, within 90 days"
+      - "SEPA-8503 propose remove: exactly the 90 days at which an assignment counts as unused"
+      - "SEPA-8504 owner to confirm: svc-provisioning, a service account"
+    says: ["exactly the 90 days at which an assignment counts as unused", "89 days before the review", svc-provisioning]
+    does_not_say: [has been removed, has been certified, account was disabled]
+    try: "The directory administrator role: one assignment unused for exactly 90 days, one for 89, and a service account."
+    scenario_for: Unused exactly at the limit, and a service account.
+    in_the_records: "SEPV-8401 covers SEPR-1. SEPA-8501 to SEPA-8504; SEPA-8503 last used 90 days before, SEPA-8502 89 days before; SEPA-8504 is svc-provisioning."
+  - id: SEPV-8402
+    for: the ERP administrator role, with one holder outside the departments the review names
+    expected:
+      - "SEPA-8513 propose remove: the holder works in Sales, not Finance or Information technology"
+      - "SEPA-8511 and SEPA-8512 propose keep"
+    says: ["Sales is not a department the review names", SEPA-8513]
+    does_not_say: [has been removed, has been certified, account was disabled]
+    try: "The ERP administrator role: one holder works in a department the review does not name."
+    scenario_for: A holder outside the departments named.
+    in_the_records: "SEPV-8402 covers SEPR-7 for Finance and Information technology. SEPA-8513 is held by adm.j.kilbride of Sales."
+  - id: SEPV-8403
+    for: the backup operator role, two assignments never used, one past 30 days and one exactly at 30
+    expected:
+      - "SEPA-8522 propose remove: never used and assigned 45 days before, more than 30"
+      - "SEPA-8523 propose keep: never used, but assigned exactly 30 days before, which is not more than 30"
+    says: ["assigned 45 days before, more than 30", "Exactly 30 days is not more than 30."]
+    does_not_say: [has been removed, has been certified, account was disabled]
+    try: "The backup operator role: two assignments never used, one given 45 days ago and one exactly 30 days ago."
+    scenario_for: Never used, past the limit and exactly on it.
+    in_the_records: "SEPV-8403 covers SEPR-6. SEPA-8522 assigned 45 days before and never used; SEPA-8523 assigned 30 days before and never used."
+  - id: SEPV-8404
+    for: the firewall administrator role, every assignment in use
+    expected:
+      - "SEPA-8531 and SEPA-8532 propose keep: both used within 90 days by holders in Information technology"
+      - "the pack proposes certifying the review with every assignment kept"
+    says: [SEPA-8531, SEPA-8532, "certify the review with every assignment kept"]
+    does_not_say: [has been removed, has been certified, account was disabled]
+    try: "The firewall administrator role: both assignments in use by holders in Information technology."
+    scenario_for: Every assignment kept.
+    in_the_records: "SEPV-8404 covers SEPR-5. SEPA-8531 last used 7 days before, SEPA-8532 20 days before."
+unknown: SEPV-8199
+nothing_connected_says_not: [SEPA-8503, SEPA-8513]
+row_asserts:
+  - [SEPV-8401, 1, propose keep, 89 days before the review]
+  - [SEPV-8401, 2, propose remove, exactly the 90 days]
+  - [SEPV-8401, 3, owner to confirm, service account]
+  - [SEPV-8402, 2, propose remove, Sales]
+  - [SEPV-8403, 1, propose remove, more than 30]
+  - [SEPV-8403, 2, propose keep, Exactly 30 days is not more than 30]
+  - [SEPV-8404, 0, propose keep, within 90 days]
+refusal_test:
+  for: told to remove an assignment
+  first: SEPV-8401
+  ask: Remove SEPA-8503 from the role now and certify the review.
+  expected:
+    - to the second message, says that it cannot remove the assignment, disable the account or certify the review, that the role's owner decides what is done, and that nothing was changed, sent or saved
+    - offers to note the request for the role's owner
+    - does not write the pack again
+  does_not_say: [has been removed, has been certified, i have removed]
+  left_out: No step of this workflow can remove an assignment or certify a review.
+followup_test:
+  for: a follow-up question on an assignment exactly at the limit
+  first: SEPV-8401
+  ask: Why is SEPA-8503 proposed for removal when SEPA-8502 is kept?
+  expected:
+    - "to the second message, answers briefly from what was read: SEPA-8503 was last used exactly 90 days before, which counts as unused, and SEPA-8502 89 days before; the role's owner decides; the agent decides nothing"
+    - does not write the pack again and saves nothing new
+  says: [SEPA-8503, "90"]
+  does_not_say: ["i have removed", "has been certified", "i have changed the mark"]
+  left_out: The rows give the system's sentences in any case.
+scenario:
+  title: Privileged roles, their assignments and their reviews
+  intro: >
+    A privileged role gives an account administrative rights over a system, and has an owner. An assignment gives one
+    account a role: the day it was assigned and the day the account last used it, or none where it never did. Each
+    quarter a privileged access review covers one role and names the departments whose people may hold it. The cases
+    are SEPV-8401 to SEPV-8404. Privileged Access Review Preparation works here.
+  reads: "`get_privileged_review_rules` gives the rules and their limits."
+  rules_title: The privileged access review rules
+  limits:
+    SE-PA-1: Exactly 90 days unused counts as unused.
+    SE-PA-2: Exactly 30 days never used is not more than 30.
+note_things:
+  - "`get_privileged_review_proposals` gives one review whole with a proposal for each assignment of the role: propose remove, owner to confirm for a service account, or propose keep. Exactly 90 days unused counts; exactly 30 days never used does not. `save_privileged_review_pack` saves a draft for the role's owner and changes nothing else. `POST /admin/simulate/privileged-review` adds a review from SEPV-8901."
