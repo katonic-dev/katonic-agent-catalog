@@ -29,6 +29,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 10 | [Warranty Claim Assessment](agents/warranty-claim-assessment/) | Assesses a warranty claim against the warranty, the claim period, commissioning and non-conformances on the build, and drafts the assessment | Workflow, event-triggered | Work Room, Automations |
 | 11 | [Production Shift Handover](agents/production-shift-handover/) | Writes a shift's handover: each line against plan, lines stopped and open quality holds, as a draft for the next shift | Workflow, scheduled | Work Room, Automations |
 | 12 | [Plant Procedures Q&A](agents/plant-procedures-qa/) | Answers a question from the numbered sections of the plant procedures, with the section cited; never judges a case | Conversational, answering | Chat |
+| 13 | [Component Shortage Outlook](agents/component-shortage-outlook/) | Each working day, lists for a planning group each component short for the orders starting in the next ten working days, with the orders it holds up and the earliest supply | Workflow, scheduled | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

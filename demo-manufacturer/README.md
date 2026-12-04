@@ -14,7 +14,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 19 |
+| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 24 |
 | qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 21 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 7 |
 | mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 29 |
@@ -35,6 +35,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 ### ERP
 
 - The master data is fixed. `list_lines`, `list_people` (by role, plant or skill), `get_person`, `list_items`, `get_item` (the MCP read), `list_suppliers` and `get_supplier` read it.
+- Planning groups PLG-6101 to PLG-6105 each plan made items at one plant; `get_shortage_outlook` sets out the components their open orders need in the next ten working days against stock and open purchase orders (`list_purchase_orders`).
 
 ### QMS
 
