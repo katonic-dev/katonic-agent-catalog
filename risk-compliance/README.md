@@ -1,0 +1,32 @@
+# Risk and compliance pack
+
+One agents for a company's risk and compliance department, built on the Katonic platform. They are specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+
+The company's risk and compliance systems run with their tests in [demo-company-risk-compliance](../demo-company-risk-compliance/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
+
+Every agent follows one rule: it prepares the work for the risk and compliance department, and a named person decides. No agent approves, publishes, rates a risk, passes or fails a control, closes a finding, notifies a regulator, files a register, contacts a reporter or changes a record. The last line of every reply hands the decision to a named role.
+
+## Three things to know before you read the table
+
+- **One workflow of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
+- **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's risk and compliance systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
+- **A value exactly on its limit falls one way, and the system's sentence says which.**
+
+## The agents
+
+| # | Agent | What it does | Type and form |
+|---|---|---|---|
+| | **Control testing and monitoring** | | |
+| 1 | [Control Evidence Request Tracker](agents/control-evidence-request-tracker/) | Prepares the evidence requests of a testing round, one row for each control with the files that have arrived, the items still to arrive and a reminder drafted where an item is overdue, for the control tester | Workflow, event-triggered |
+
+## How an agent reaches the company's risk and compliance systems
+
+1. **An imported API.** The company gives the platform the OpenAPI file of an API it already runs, and each operation becomes a tool.
+2. **An MCP server** running inside the company's own cluster.
+3. **A knowledge source.** The department's own pages, indexed with each reader's permissions kept.
+
+To try an agent before your own systems are connected, the simulated company in [`demo-company-risk-compliance/`](../demo-company-risk-compliance/README.md) offers the first two routes, and its [scenario list](../demo-company-risk-compliance/SCENARIOS.md) gives the right answer for every case.
+
+## Simulated data
+
+Tarnwell Group does not exist. Every employee, regulator, law, obligation, policy, risk, control, test, finding, incident, third party, declaration, audit, AI system and record of it in this repository is simulated, and is labelled as simulated where it appears. No product, vendor or standard named as a product in this pack is real.
