@@ -1,0 +1,72 @@
+# What tools/pack_generator needs to know of the IT pack: the pack's folder, the package and the systems of this
+# service, and how the pack's index page, ../../it/README.md, is laid out. The spec of each agent is in specs/.
+pack: it
+package: company_it
+company: Tarnwell Group
+company_date: "2026-11-30"
+department_systems: IT systems  # as in: the company's IT systems
+systems: [servicedesk, identity, assets, operations, cloud]
+
+index:
+  # said on the index page when the pack has a workflow with a model step, and when it has a chat agent
+  model_line: Where a step reads free text, such as a ticket's words or an incident's timeline, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+  chat_line: "@@chat@@ is a chat agent over the IT help pages: the clauses of the IT policy and the how-to pages."
+  # the areas of the index table in order, each with its agents in order
+  areas:
+    - area: Service desk
+      agents:
+        - service-desk-ticket-triage
+        - service-desk-reply-draft
+        - ticket-resolution-notes-draft
+        - service-desk-breach-risk-list
+    - area: Identity and access
+      agents:
+        - credential-reset-request-check
+        - application-access-request-preparation
+        - joiner-access-and-device-pack
+        - leaver-access-and-asset-checklist
+        - business-system-access-review-preparation
+        - mover-access-change-pack
+        - contractor-account-expiry-review
+    - area: Incidents and problems
+      agents:
+        - it-incident-investigation-brief
+        - it-root-cause-analysis-draft
+        - it-post-incident-review-draft
+        - it-problem-record-proposal
+        - it-major-incident-update-draft
+    - area: Changes
+      agents:
+        - it-change-risk-check
+        - it-change-request-quality-check
+        - it-post-change-review
+    - area: Assets and licences
+      agents:
+        - software-licence-reclamation-list
+        - software-renewal-usage-brief
+        - software-licence-position
+        - it-asset-register-reconciliation
+        - end-of-support-and-refresh-list
+    - area: Devices
+      agents:
+        - patch-deployment-plan
+        - device-compliance-exception-list
+    - area: Infrastructure
+      agents:
+        - infrastructure-alert-digest
+        - backup-failure-review
+    - area: Cloud
+      agents:
+        - cloud-rightsizing-list
+        - cloud-cost-anomaly-note
+        - cloud-cost-showback-report
+        - cloud-commitment-purchase-brief
+    - area: Knowledge
+      agents:
+        - it-knowledge-article-draft
+        - it-how-to-and-policy-qa
+        - it-knowledge-gap-report
+    - area: Running IT
+      agents:
+        - it-service-level-report
+        - it-control-evidence-pack

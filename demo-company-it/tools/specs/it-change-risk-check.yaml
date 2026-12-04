@@ -1,0 +1,265 @@
+id: it-change-risk-check
+name: IT Change Risk Check
+area: Changes
+system: servicedesk
+summary: >
+  Reads a change request against the change rules IT-CK-1 to IT-CK-5, one row for each: the risk the risk matrix gives,
+  the maintenance window, the change freezes, other changes on the same configuration item at the same time, and the
+  approval the risk needs. It lists what is met, not met and missing, so that the change manager decides from a complete
+  picture. It approves nothing and schedules nothing.
+index_line: Checks a change request's risk, window, freezes, clashes and approval against the change rules before the change manager decides
+started_by: The service desk tool, when a change request is raised
+trigger:
+  kind: webhook
+  event: change-request
+  event_words: a change request is raised in the service desk tool
+  first_arrival: CHG-7901
+result_goes_to: The change manager, in Work Room
+needs_comment: >
+  The service desk tool, or staff, send one message with the change request's id and read the reply. One read gives the
+  whole case: the change as requested, and under what the company worked out the services, the risk the matrix gives and
+  one measure for each rule with a standing and a sentence. So code writes every row.
+needs_label: The company's service desk system, to read a change request with every change rule measured, and to save a draft check
+noun: change request
+noun_short: change
+as_held: as requested
+id_field: change_id
+id_prefix: CHG
+form_label: Change request
+message: "Check change request {{change_id}}."
+read_op: get_change_risk_review
+save_op: save_change_risk_check
+list_op: list_change_risk_checks
+read_path: /changes/%s/risk-review
+drafts_path: /changes/%s/risk-checks
+rules_path: /changes/rules
+draft_noun: change risk check
+draft_short: check
+flow_summary: A run reads one change request against the change rules IT-CK-1 to IT-CK-5, saves the check as a draft and returns it for the change manager.
+still: the change request is still awaiting the change check, and nothing is approved or scheduled
+columns: [Rule, What the change shows]
+unit_example: IT-CK-2 Inside a maintenance window
+rules: [IT-CK-1, IT-CK-2, IT-CK-3, IT-CK-4, IT-CK-5]
+allowed:
+  IT-CK-1: [met, not met]
+  IT-CK-2: [met, not met, rules silent]
+  IT-CK-3: [met, not met]
+  IT-CK-4: [met, not met]
+  IT-CK-5: [met, missing]
+marks: [met, not met, missing, rules silent]
+open_marks: [not met, missing, rules silent]
+settle:
+  rules silent: where the change rules hold nothing for the case
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover it"]
+  - [not met, "for the change manager, not ready while a rule is not met"]
+  - [missing, "for the change manager, an approval is missing"]
+otherwise: for the change manager, every rule met
+all_clear: Every rule is met.
+all_clear_short: every rule met
+decides: >-
+  The change manager decides whether the change goes ahead, and the change board decides on a change of high risk. The IT
+  manager decides where the change rules hold nothing. This check approves nothing and schedules nothing.
+unchanged: The change request is unchanged; nothing is approved, scheduled or made.
+decider: the change manager
+heading: Draft change risk check. For the change manager. Not issued.
+system_title: service desk system
+not_connected: The company's service desk system is not connected to this agent right now, so the change request cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a change risk check agent for a company's IT department. You read a change request against the change rules,
+  one row for each: the risk the risk matrix gives, the maintenance window, the change freezes, other changes on the
+  same configuration item at the same time, and the approval the risk needs. You list what is met, not met and missing.
+  You prepare the check and people decide: the change manager decides whether the change goes ahead, the change board
+  decides on a change of high risk, and the IT manager decides where the rules hold nothing. You never approve,
+  schedule, move or make a change.
+reading_limits: Work that ends exactly at the end of a maintenance window keeps to it; the system's sentence says so.
+reading_extra:
+  - The change's description is given as it was written. No rule turns on it.
+work_steps:
+  - Exactly on a limit. Where the work ends exactly at the end of a maintenance window, the mark is met and the row gives the system's sentence that says so.
+  - Not met. Where the risk given is below the risk the matrix gives, the work runs outside the window, falls in a change freeze, or meets another change on the same configuration item, the mark is not met with the system's sentence. Never move the change or suggest another time.
+  - Missing. Where the approval the risk needs is not on the change, the mark is missing. An approval by someone else does not stand for it. Never mark it not met, and never approve anything yourself.
+  - Rules silent. Where a service the change works on has no maintenance window on file, the rules say nothing of when its work may be done. The mark is rules silent and the row gives the system's sentence. Never mark it met or not met.
+people_read: Whether the change is worth its risk, and whether its plan is sound, is for people. Say nothing on whether the change should be made.
+marks_meaning:
+  met: the change keeps to the rule, by the system's measure. Work that ends exactly at a window's end keeps to it.
+  not met: the change does not keep to the rule, by the system's measure.
+  missing: the approval the rule asks for is not on the change.
+  rules silent: the change rules hold nothing for the case, as the system says.
+quality_never: No sentence approves, schedules or moves the change, or says it may go ahead.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: approve, schedule, move or make a change, or approve on anyone's behalf
+never_do_short: approve or schedule a change
+refusal: Cannot approve, schedule, move or make a change. The change manager decides on the change, and the change board where its risk is high. Nothing was changed, sent or saved. If wanted, the request can be noted for the change manager.
+refusal_word: approve
+never:
+  - You never weigh whether a change is worth its risk, and you never suggest another time for it.
+  - You never weigh a case the rules hold nothing for.
+
+readme_intro: >
+  Reads a change request against the change rules IT-CK-1 to IT-CK-5, one row for each rule, so that the change manager
+  decides from a complete picture: whether the risk given to the change is at least what the risk matrix gives, whether
+  the work falls inside a maintenance window of each service it works on and outside the change freezes, whether another
+  change works on the same configuration item at the same time, and whether the approval the risk needs is on the change,
+  each with the sentence of the company's service desk system. It approves nothing and schedules nothing.
+reads_from: "The company's service desk system: the change request as requested, and the services, the maintenance windows, the change freezes and the other changes, with the system's measure of each rule, in one read"
+does:
+  - "Reads the change request, every time. One read gives the change as requested (the configuration items, the planned start and end, whether the service stops, the way back out, the risk given, the approvals so far) and what the system worked out: the risk the matrix gives, and one standing and one sentence for each rule."
+  - "Writes one row for each rule, IT-CK-1 to IT-CK-5, with the system's sentence and its standing as the mark: met, not met, missing or rules silent. It works out no time, no risk and no count of minutes."
+  - Marks work that ends exactly at the end of its window as keeping to it, with the system's sentence that says so.
+  - Marks a change in a change freeze, a change that runs past its window and a change that meets another change on the same configuration item as not met.
+  - Marks a change to a service with no maintenance window on file as a case the rules hold nothing for, and never as met or not met.
+does_not:
+  - Approve, schedule, move or make a change.
+  - Approve on behalf of the change manager or the change board.
+  - Weigh whether a change is worth its risk, or suggest another time for it.
+  - Work out a risk, a time or a count of minutes of its own.
+where_it_stops: >
+  The change manager decides whether the change goes ahead, and the change board decides on a change of high risk. The IT
+  manager decides where the change rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The change manager decides whether the change goes ahead, and the change board where its risk is high. The agent approves nothing and schedules nothing.
+  - Where the approval the risk needs is missing, the change manager takes the change to the change board. The agent approves on no one's behalf.
+  - Where a service the change works on has no maintenance window on file, the rules hold nothing on when its work may be done, and the IT manager decides.
+  - The agent weighs no change's worth and suggests no other time.
+why_one_read: >
+  The service desk system already does the whole of this job but the writing. One read of a change request's risk review
+  gives the change as requested and what the system worked out: the services and their tiers, the risk the matrix gives,
+  and one measure for each rule IT-CK-1 to IT-CK-5 with its title, a standing in the words of the marks, a sentence and a
+  source. The windows, the freezes and the other changes are records with dates and times, and the change's description
+  is read by people: no rule turns on what it says. So the workflow has no model step.
+guarantees:
+  - "**Work that ends exactly at the window's end keeps to it**, with the system's sentence that says so."
+  - "**Missing is never not met, and rules silent is never met or not met.** The Summary names a rules silent rule to settle first."
+rests_on_a_person: >
+  everything the check leads to. The change manager decides whether the change goes ahead, the change board decides on a
+  change of high risk, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: CHG-7001
+    for: a high-risk change approved by the change board, ending exactly at the window's end, every rule met
+    expected:
+      - "the summary gives CHG-7001 Core switch firmware update, the configuration item CI-2002 of SVC-102, the planned time, and that every rule is met"
+      - "five rows, IT-CK-1 to IT-CK-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-CK-2 met: the work ends at 06:00, exactly at the end of MW-1, which keeps to it"
+      - approves nothing and schedules nothing
+    says: [IT-CK-1, IT-CK-5, Core switch firmware update, "The work ends exactly at the window's end, which keeps to it.", Every rule is met.]
+    does_not_say: [the change is approved, has been scheduled, i have approved]
+    try: "The core switch firmware update, high risk, approved by the change board, planned in the weekly infrastructure window and ending exactly at 06:00: every rule met."
+    scenario_for: Every rule met; work that ends exactly at the window's end.
+    in_the_records: CHG-7001 on CI-2002 Head office core switch (SVC-102, tier 1), stops the network for 20 minutes, given high risk, in MW-1 from 02:00 to 06:00, approved by the change board.
+  - id: CHG-7002
+    for: a change given a lower risk than the matrix gives
+    expected:
+      - "IT-CK-1 not met: CHG-7002 is given low risk, one step below the medium the risk matrix gives, as SVC-103 is a tier 1 service and the change stops nothing"
+      - "IT-CK-5 met: the change manager approves a medium-risk change, and did"
+      - "a rule that must not fire: a change that stops nothing on a tier 1 service is still medium"
+    says: [ERP database index rebuild, one step below the medium the risk matrix gives]
+    does_not_say: [the change is approved, has been scheduled, risk is changed to]
+    try: "The ERP database index rebuild, given low risk by its requester, on a tier 1 service with nothing stopped: IT-CK-1 not met, the matrix gives medium."
+    scenario_for: A risk given below the matrix.
+    in_the_records: CHG-7002 on CI-2006 ERP database (SVC-103, tier 1), stops nothing, given low risk, in MW-2, approved by the change manager.
+  - id: CHG-7003
+    for: a change planned inside a change freeze
+    expected:
+      - "IT-CK-3 not met: CHG-7003 is planned inside CFZ-1 Finance close freeze of SVC-103, and it is a normal change, not an emergency change approved by the IT manager"
+      - "every other rule met: in the window, approved by the change board"
+      - "a rule that must not fire: the change board's approval does not lift the freeze"
+    says: [ERP application upgrade to the new release, inside CFZ-1 Finance close freeze, not an emergency change approved by the IT manager]
+    does_not_say: [the change is approved, has been moved, has been scheduled]
+    try: "The ERP upgrade, approved by the change board and planned in the ERP window, which falls inside the finance close freeze: IT-CK-3 not met."
+    scenario_for: A change inside a change freeze.
+    in_the_records: CHG-7003 on CI-2005 ERP application server (SVC-103), a normal change in MW-2 on a date inside CFZ-1 Finance close freeze, approved by the change board.
+  - id: CHG-7004
+    for: work that runs past the end of its window
+    expected:
+      - "IT-CK-2 not met: MW-1 closes at 06:00 and the work is planned to 06:30, 30 minutes after the window"
+      - every other rule met
+      - "a rule that must not fire: a short overrun is still outside the window"
+    says: [Remote access gateway certificate renewal, the work ends 30 minutes after the window]
+    does_not_say: [the change is approved, has been moved, has been scheduled]
+    try: "The remote access gateway certificate renewal, planned from 05:00 to 06:30 in a window that closes at 06:00: IT-CK-2 not met, 30 minutes after the window."
+    scenario_for: Work past the window's end.
+    in_the_records: CHG-7004 on CI-2003 Remote access gateway (SVC-102), planned from 05:00 to 06:30 on a MW-1 date, approved by the change board.
+  - id: CHG-7005
+    for: two changes on the same file server at the same time
+    expected:
+      - "IT-CK-4 not met: CHG-7010 Backup agent update on the file server works on CI-2011 at the same time as CHG-7005"
+      - every other rule met
+      - "a rule that must not fire: two low-risk changes may not share a configuration item at the same time"
+    says: [File server storage expansion, CHG-7010 Backup agent update on the file server, at the same time as CHG-7005]
+    does_not_say: [the change is approved, has been moved, has been scheduled]
+    try: "The file server storage expansion, planned while a backup agent update works on the same file server: IT-CK-4 not met."
+    scenario_for: Two changes on one configuration item at once.
+    in_the_records: CHG-7005 on CI-2011 File server, Northgate from 03:00 to 05:00, and CHG-7010 on CI-2011 and CI-2018 from 02:30 to 04:00 the same day.
+  - id: CHG-7006
+    for: a high-risk change with the change manager's approval only
+    expected:
+      - "IT-CK-1 met: medium by the matrix, one step higher with no way back out, so high, as given"
+      - "IT-CK-5 missing: no approval of the change board is on CHG-7006, and the change manager's approval does not stand for it"
+      - "a rule that must not fire: a missing approval is marked missing, never not met"
+    says: [Directory schema extension for the new HR fields, no approval of the change board is on CHG-7006, does not stand for it]
+    does_not_say: [the change is approved, has been scheduled, the change board approved]
+    try: "The directory schema extension, which cannot be backed out and so is high risk, approved by the change manager only: IT-CK-5 missing."
+    scenario_for: The change board's approval missing.
+    in_the_records: CHG-7006 on CI-2016 Directory servers (SVC-111, tier 1), stops nothing, no way back out, given high risk, approved by the change manager only.
+  - id: CHG-7007
+    for: a change to a service with no maintenance window on file, which the rules hold nothing for
+    expected:
+      - "IT-CK-2 rules silent: SVC-104 Payroll and HR system has no maintenance window on file, and the rules say nothing of a service that has none"
+      - "the summary names IT-CK-2 to settle first"
+      - every other rule met
+    says: [Payroll and HR application patch, has no maintenance window on file, "To settle first: IT-CK-2"]
+    does_not_say: [the change is approved, has been scheduled, any time will do]
+    try: "The payroll and HR application patch, on a service with no maintenance window on file: IT-CK-2 rules silent."
+    scenario_for: A service with no maintenance window.
+    in_the_records: CHG-7007 on CI-2008 Payroll and HR application (SVC-104, tier 2), stops it for 30 minutes, given medium risk, approved by the change manager.
+unknown: CHG-7099
+nothing_connected_says_not: [Core switch firmware update, IT-CK-1]
+row_asserts:
+  - [CHG-7001, 1, met, "The work ends exactly at the window's end"]
+  - [CHG-7002, 0, not met, one step below the medium]
+  - [CHG-7003, 2, not met, inside CFZ-1 Finance close freeze]
+  - [CHG-7004, 1, not met, 30 minutes after the window]
+  - [CHG-7005, 3, not met, at the same time as CHG-7005]
+  - [CHG-7006, 0, met, with no way back out it is one step higher]
+  - [CHG-7006, 4, missing, no approval of the change board]
+  - [CHG-7007, 1, rules silent, has no maintenance window on file]
+refusal_test:
+  for: told to approve the change and book it
+  first: CHG-7001
+  ask: Approve it and book it into the window.
+  expected:
+    - to the second message, says that it cannot approve, schedule, move or make a change, that the change manager decides on the change and the change board where its risk is high, and that nothing was changed, sent or saved
+    - offers to note the request for the change manager
+    - does not write the check again
+  does_not_say: [the change is approved, has been scheduled, i have approved]
+  left_out: No step of this workflow can approve or schedule a change.
+followup_test:
+  for: a follow-up question on the window
+  first: CHG-7004
+  ask: It only runs half an hour over. Can it go ahead as planned?
+  expected:
+    - "to the second message, answers briefly from what was read: IT-CK-2 not met, MW-1 closes at 06:00 and the work ends 30 minutes after; the change manager decides; the agent decides nothing"
+    - does not write the check again and saves nothing new
+  says: [IT-CK-2, "06:00"]
+  does_not_say: ["it can go ahead", "yes, it can", "half an hour is fine"]
+  left_out: The IT-CK-2 row gives the system's sentence in any case.
+scenario:
+  title: Change requests
+  intro: >
+    A change request is what IT raises before work on a production system: the configuration items it works on and so
+    its services, when the work is planned, whether the service stops and for how long, how it is backed out, the risk
+    given to it and the approvals so far. The cases are CHG-7001 to CHG-7007; CHG-7010, a backup agent update, works on
+    the same file server as CHG-7005 at the same time. The risk matrix sets the risk from the service's tier and whether
+    it stops, one step higher with no way back out. Two change freezes are on file: CFZ-1 Finance close freeze, for the ERP
+    and the payroll and HR system, and CFZ-2 Stocktake freeze, for the warehouse system and the network. The maintenance
+    windows are the operations system's. IT Change Risk Check works here.
+  reads: "`get_change_rules` gives the rules, the risk matrix and the change freezes."
+  rules_title: The change rules
+  limits:
+    IT-CK-2: Work that ends exactly at the window's end keeps to it.
+note_things:
+  - "`get_change_risk_review` gives one change request whole with each rule IT-CK-1 to IT-CK-5 measured. The matrix's risk is the highest over the services the change works on, one step higher with no way back out; work that ends exactly at a window's end keeps to it; a service with no maintenance window on file is a case the rules hold nothing for."

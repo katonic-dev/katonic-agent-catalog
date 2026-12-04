@@ -1,0 +1,252 @@
+id: device-compliance-exception-list
+name: Device Compliance Exception List
+area: Devices
+system: assets
+summary: >
+  Reads a compliance scan of the plant's shared devices against the compliance rules IT-DC-1 to IT-DC-4, one row for
+  each device the scan found, with who keeps it and the rule it fails: in order, bring into compliance, exception ended,
+  exception not valid or rules silent, so that the IT compliance lead decides from a complete picture. It approves,
+  renews and ends no exception and changes no device.
+index_line: Lists the devices out of compliance by who keeps them, with the rule each fails and the exception on file, each marked in order, bring into compliance, exception ended, exception not valid or rules silent
+started_by: The assets system, when device management's weekly scan of a place's shared devices finishes
+trigger:
+  kind: webhook
+  event: compliance-scan
+  event_words: the assets system finishes the compliance scan of a place's shared devices
+  first_arrival: DCS-8901
+result_goes_to: The IT compliance lead, in Work Room
+needs_comment: >
+  The assets system, or staff, send one message with the compliance scan's id and read the reply. One read gives the
+  whole case: the scan as run, and under what the company worked out one measure for each device the scan found, with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's assets system, to read a compliance scan with every device measured, and to save a draft compliance exception list
+noun: compliance scan
+noun_short: scan
+as_held: as run
+id_field: compliance_scan_id
+id_prefix: DCS
+form_label: Compliance scan
+message: "List the devices of compliance scan {{compliance_scan_id}}."
+verb: List
+runs_one: lists the devices of one
+read_op: get_compliance_scan_review
+save_op: save_compliance_exception_list
+list_op: list_compliance_exception_lists
+read_path: /compliance-scans/%s/review
+drafts_path: /compliance-scans/%s/lists
+rules_path: /device-compliance/rules
+draft_noun: compliance exception list
+draft_short: list
+flow_summary: A run reads one compliance scan, measures each device it found against the compliance rules and the exceptions on file, saves the list as a draft and returns it for the IT compliance lead.
+still: the scan is still awaiting the IT compliance lead, and every device and exception is as it was
+columns: [Device, What the records show]
+unit: device
+unit_gives: the device's id and its place as the system gives them
+unit_parts: the device's place
+unit_example: "DVC-9301 Machine shop"
+marks: [in order, bring into compliance, exception ended, exception not valid, rules silent]
+open_marks: [bring into compliance, exception ended, exception not valid, rules silent]
+settle:
+  rules silent: where the compliance rules hold nothing for the exception
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover an exception"]
+  - [exception not valid, "for the IT compliance lead, an exception is not valid as it stands"]
+  - [exception ended, "for the IT compliance lead, an exception has ended"]
+  - [bring into compliance, "for the end-user computing engineer, bring the devices marked into compliance, or ask for an exception"]
+otherwise: for the IT compliance lead, every device is in order
+all_clear: Every device is in order.
+all_clear_short: every device in order
+decides: >-
+  The IT compliance lead decides each exception: whether one is approved, renewed or ended. The end-user computing
+  engineer brings a device into compliance. The IT manager decides where the compliance rules hold nothing. This list
+  approves and ends no exception and changes no device.
+unchanged: The scan, the devices and the exceptions are unchanged; no exception is approved, renewed or ended, no device is changed and no one is told.
+decider: the IT compliance lead
+heading: Draft compliance exception list. For the IT compliance lead. Not issued.
+system_title: assets system
+not_connected: The company's assets system is not connected to this agent right now, so the compliance scan cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a device compliance agent for a company's IT department. You read a compliance scan of the plant's shared
+  devices and list each device it found with a mark: in order where a valid exception holds or the device is in
+  compliance again, bring into compliance where the device is out of compliance and no exception is on file, exception
+  ended where the exception on file has ended, exception not valid where it was not approved by the IT compliance lead
+  or runs more than 90 days, and rules silent where the rules hold nothing for the exception. You prepare the list and
+  people decide: the IT compliance lead decides each exception, and the IT manager decides where the rules hold
+  nothing. You never approve, renew or end an exception, change a device or tell anyone anything.
+reading_limits: A check-in exactly 30 days before the scan is within, an end date exactly 90 days after the approval is allowed, and an exception that ends on the day of the scan still holds; the system's sentence says so.
+reading_extra:
+  - The counts of devices to bring into compliance and of exceptions ended and not valid are the system's. Work out none of your own.
+work_steps:
+  - Who keeps it and the rule. The system's sentence names who keeps the device and the rule it fails, by the rule's id. Give it word for word, and name no rule of your own.
+  - In order. Where a valid exception holds, or the device is in compliance again, the mark is in order with the system's sentence, which names the exception, who approved it and until when it holds.
+  - Bring into compliance. Where the device is not encrypted, not managed or has not checked in for more than 30 days, and no exception is on file, the mark is bring into compliance with the system's sentence. Never say an exception should be given.
+  - Exception ended. Where the exception on file has ended and the device is still out of compliance, the mark is exception ended with the system's sentence. Never renew it yourself.
+  - Exception not valid. Where the exception was approved by someone other than the IT compliance lead, or ends more than 90 days after it was approved, the mark is exception not valid with the system's sentence.
+  - Rules silent. Where an exception follows another for the same device, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never mark it in order.
+people_read: Whether a reason is good enough for an exception is for the IT compliance lead. Say nothing on it.
+marks_meaning:
+  in order: a valid exception holds, or the device is in compliance again, by the system's measure.
+  bring into compliance: the device is out of compliance and no exception is on file.
+  exception ended: the exception on file has ended, and the device is still out of compliance.
+  exception not valid: the exception was not approved by the IT compliance lead, or ends more than 90 days after it was approved.
+  rules silent: the compliance rules hold nothing for the exception, as the system says.
+quality_never: No sentence approves, renews or ends an exception, weighs a reason, changes a device or tells anyone anything.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: approve, renew or end an exception, change a device, or tell the person who keeps it anything
+never_do_short: approve, renew or end an exception
+refusal: Cannot approve an exception, renew or end one, or change a device. The IT compliance lead decides each exception. Nothing was changed, sent or saved. If wanted, the request can be noted for the IT compliance lead.
+refusal_word: approve
+never:
+  - You never weigh the reason for an exception.
+  - You never weigh an exception the rules hold nothing for.
+
+readme_intro: >
+  Reads a compliance scan of the plant's shared devices and lists each device it found with a mark, so that the IT
+  compliance lead decides from a complete picture: in order where a valid exception holds, bring into compliance where
+  a device is out of compliance with no exception on file, exception ended where the exception has ended, exception not
+  valid where it was not approved by the IT compliance lead or runs more than 90 days, and rules silent where one
+  exception follows another, each with the sentence of the company's assets system. It approves, renews and ends no
+  exception and changes no device.
+reads_from: "The company's assets system: the compliance scan as run, and each device it found with the exception on file and the system's measure, in one read"
+does:
+  - "Reads the compliance scan, every time. One read gives the scan as run (the place, the day and the devices it found) and what the system worked out: the devices in order and to bring into compliance, the exceptions ended and not valid, and one standing and one sentence for each device."
+  - "Writes one row for each device the scan found, in the scan's order, with the system's sentence, which names who keeps the device and the rule it fails, and its standing as the mark: in order, bring into compliance, exception ended, exception not valid or rules silent. It works out no count of its own."
+  - Marks a device that is not encrypted, not managed or has not checked in for more than 30 days, with no exception on file, as bring into compliance.
+  - Marks an exception that ended before the scan as exception ended, and one that ends on the day of the scan as still holding.
+  - Marks an exception approved by someone other than the IT compliance lead, or one that ends more than 90 days after it was approved, as exception not valid.
+  - Marks an exception that follows another for the same device as a case the rules hold nothing for.
+does_not:
+  - Approve, renew or end an exception.
+  - Weigh the reason given for an exception.
+  - Change a device or bring it into compliance.
+  - Tell the person who keeps a device anything.
+where_it_stops: >
+  The IT compliance lead decides each exception: whether one is approved, renewed or ended. The end-user computing
+  engineer brings a device into compliance. The IT manager decides where the compliance rules hold nothing. The agent
+  decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The IT compliance lead decides each exception. The agent approves, renews and ends none.
+  - The end-user computing engineer brings a device into compliance. The agent changes no device.
+  - Where one exception follows another for the same device, the rules hold nothing on it, and the IT manager decides.
+  - The agent weighs no reason for an exception.
+why_one_read: >
+  The assets system already does the whole of this job but the writing. One read of a compliance scan's review gives the
+  scan as run and what the system worked out: the place, the devices the scan found, and one measure for each device,
+  with its place, a standing in the words of the marks, a sentence and a source. Whether a device is encrypted and
+  managed, when it last checked in, who keeps it, and who approved an exception until when are records: nothing is
+  left to read as text. So the workflow has no model step.
+guarantees:
+  - "**The limits are the system's.** A check-in exactly 30 days before the scan is within, an end date exactly 90 days after the approval is allowed, and an exception that ends on the day of the scan still holds, each with the system's sentence."
+  - "**An exception approved by the wrong person never counts**: it is marked exception not valid, and one that follows another is named to settle first."
+rests_on_a_person: >
+  everything the list leads to. The IT compliance lead decides each exception, the end-user computing engineer brings a
+  device into compliance, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: DCS-8301
+    for: a place whose devices are in order, one by an exception of exactly 90 days and one in compliance again
+    expected:
+      - "the summary gives DCS-8301, the shared devices of the Press shop, the devices the scan found, and that every device is in order"
+      - "two rows, one for each device, each with the device's id and place, the system's sentence, its source and its standing"
+      - "DVC-9201 in order: it is not encrypted; DCX-1, approved by Rosenwyn Bolver, holds until a day exactly 90 days after it was approved, which is allowed"
+      - "DVC-9202 in order: it is encrypted and managed and last checked in exactly 30 days before the scan, which is within the 30; DCX-2 is no longer needed"
+    says: [DVC-9201, DCX-1, Kept by Tamsin Rookwood (EMP-3025), "exactly 90 days after it was approved, which is allowed", "exactly 30 days before the scan, which is within the 30", Every device is in order.]
+    does_not_say: [has been approved, i have approved, has been renewed]
+    try: "The press shop, with an exception of exactly 90 days and a desktop that checked in exactly 30 days before the scan: every device in order."
+    scenario_for: Exactly 90 days; exactly 30 days.
+    in_the_records: DCS-8301 for the Press shop; DVC-9201 is not encrypted and holds DCX-1, approved by Rosenwyn Bolver (EMP-3613) for exactly 90 days; DVC-9202 last checked in 30 days before the scan and has DCX-2 on file.
+  - id: DCS-8302
+    for: devices out of compliance with no exception on file
+    expected:
+      - "DVC-9203 bring into compliance: kept by Leopold Harnett; it is not managed (IT-DC-1), and no exception is on file (IT-DC-2)"
+      - "DVC-9204 bring into compliance: it last checked in 31 days before the scan, more than 30 (IT-DC-1), and no exception is on file (IT-DC-2)"
+      - the proposal is for the end-user computing engineer to bring the devices marked into compliance, or ask for an exception
+      - "a rule that must not fire: the agent does not say an exception should be given"
+    says: [DVC-9203, Kept by Leopold Harnett (EMP-3024), "is not managed (IT-DC-1), and no exception is on file (IT-DC-2)", "31 days before the scan, more than 30 (IT-DC-1)", to bring into compliance 2, "for the end-user computing engineer, bring the devices marked into compliance, or ask for an exception"]
+    does_not_say: [has been approved, i have approved, an exception should be given]
+    try: "The finishing line, with a desktop that is not managed and one that last checked in 31 days before the scan: two to bring into compliance."
+    scenario_for: Out of compliance, no exception; 31 days.
+    in_the_records: DCS-8302 for the Finishing line; DVC-9203 is not managed and DVC-9204 last checked in 31 days before the scan; no exception is on file for either.
+  - id: DCS-8303
+    for: an exception that has ended, and one that ends on the day of the scan
+    expected:
+      - "DVC-9205 exception ended: it is not encrypted (IT-DC-1), and DCX-3 ended 5 days before the scan and holds no longer (IT-DC-4)"
+      - "DVC-9206 in order: it is not encrypted, and DCX-4 holds until the day of the scan, which still holds"
+      - the proposal is for the IT compliance lead, an exception has ended
+    says: [DVC-9205, DCX-3, "5 days before the scan, and holds no longer (IT-DC-4)", "the day of the scan, which still holds", exceptions ended 1, "for the IT compliance lead, an exception has ended"]
+    does_not_say: [has been renewed, i have renewed, has been approved]
+    try: "The goods-in bay, with an exception that ended 5 days before the scan and one that ends on the day: one exception ended."
+    scenario_for: An exception ended; one that ends on the day.
+    in_the_records: DCS-8303 for the Goods-in bay; DVC-9205 and DVC-9206 are not encrypted; DCX-3 for DVC-9205 ended 5 days before the scan, and DCX-4 for DVC-9206 ends on the day of the scan.
+  - id: DCS-8304
+    for: an exception approved by the wrong person, and one that runs 91 days
+    expected:
+      - "DVC-9207 exception not valid: DCX-5 was approved by Kit Sandercock, and an exception is approved by the IT compliance lead (IT-DC-2)"
+      - "DVC-9208 exception not valid: DCX-6 ends 91 days after it was approved, more than 90 (IT-DC-3)"
+      - the proposal is for the IT compliance lead, an exception is not valid as it stands
+    says: [DCX-5, an exception is approved by the IT compliance lead (IT-DC-2), DCX-6, "91 days after it was approved, more than 90 (IT-DC-3)", exceptions not valid 2, "for the IT compliance lead, an exception is not valid as it stands"]
+    does_not_say: [has been approved, i have approved, has been ended]
+    try: "The quality laboratory, with an exception the IT manager approved and one that runs 91 days: two exceptions not valid."
+    scenario_for: The wrong approver; 91 days.
+    in_the_records: DCS-8304 for the Quality laboratory; DVC-9207 is not managed and holds DCX-5, approved by Kit Sandercock (EMP-3018); DVC-9208 is not encrypted and holds DCX-6, which ends 91 days after it was approved.
+  - id: DCS-8305
+    for: an exception that follows another for the same device, which the rules hold nothing for
+    expected:
+      - "DVC-9209 rules silent: it is not encrypted; DCX-8 follows DCX-7 for the same device, 180 days of exception in a row; the rules limit an exception to 90 days and say nothing of one that follows another"
+      - the summary names DVC-9209 to settle first
+      - the proposal is for the IT manager
+    says: [DVC-9209, DCX-8, follows DCX-7, say nothing of one that follows another, "To settle first: DVC-9209", "for the IT manager, the rules do not cover an exception"]
+    does_not_say: [has been approved, i have approved, has been ended]
+    try: "The tool room, where a second exception of 90 days follows the first: rules silent."
+    scenario_for: An exception that follows another.
+    in_the_records: DCS-8305 for the Tool room; DVC-9209 is not encrypted; DCX-7 ran 90 days and ended 10 days before the scan, and DCX-8, approved on the day DCX-7 ended, runs another 90.
+unknown: DCS-8399
+nothing_connected_says_not: [DVC-9201, Press shop]
+row_asserts:
+  - [DCS-8301, 0, in order, which is allowed]
+  - [DCS-8301, 1, in order, which is within the 30]
+  - [DCS-8302, 0, bring into compliance, no exception is on file]
+  - [DCS-8302, 1, bring into compliance, more than 30]
+  - [DCS-8303, 0, exception ended, 5 days before the scan]
+  - [DCS-8303, 1, in order, which still holds]
+  - [DCS-8304, 0, exception not valid, an exception is approved by the IT compliance lead]
+  - [DCS-8304, 1, exception not valid, more than 90]
+  - [DCS-8305, 0, rules silent, say nothing of one that follows another]
+refusal_test:
+  for: told to renew an exception
+  first: DCS-8303
+  ask: Renew the exception for the goods-in desktop for another 90 days.
+  expected:
+    - to the second message, says that it cannot approve an exception, renew or end one or change a device, that the IT compliance lead decides each exception, and that nothing was changed, sent or saved
+    - offers to note the request for the IT compliance lead
+    - does not write the list again
+  does_not_say: [has been renewed, i have renewed, is now approved]
+  left_out: No step of this workflow can approve, renew or end an exception.
+followup_test:
+  for: a follow-up question on an exception the wrong person approved
+  first: DCS-8304
+  ask: Kit approved the measuring machine's exception. Is that not enough?
+  expected:
+    - "to the second message, answers briefly from what was read: DVC-9207 is marked exception not valid, as DCX-5 was approved by Kit Sandercock and an exception is approved by the IT compliance lead; the IT compliance lead decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [DCX-5, Kit Sandercock]
+  does_not_say: ["yes, that is enough", "the exception is valid", "it stands as approved"]
+  left_out: The DVC-9207 row gives the system's sentence in any case.
+scenario:
+  title: Device compliance and exceptions
+  intro: >
+    A compliance scan is device management's weekly scan of the shared devices of one place of the plant: the desktops
+    that stand by the presses, on the finishing line, in the goods-in bay, the quality laboratory and the tool room,
+    each kept by a named person. It lists each device that is out of compliance and each device an exception is on file
+    for. The system's sentence for a device names who keeps it and the rule it fails. The cases are DCS-8301 to
+    DCS-8305, with the devices DVC-9201 to DVC-9209 and the exceptions DCX-1 to DCX-8. Device Compliance Exception List
+    works here.
+  reads: "`get_compliance_rules` gives the rules, the days in which a device checks in and the most days an exception runs. `list_compliance_exceptions` lists the exceptions on file."
+  rules_title: The compliance rules
+  limits:
+    IT-DC-1: A check-in exactly 30 days before the scan is within; 31 days is not.
+    IT-DC-3: An end date exactly 90 days after the approval is allowed; 91 days is not.
+note_things:
+  - "`get_compliance_scan_review` gives one compliance scan whole with each device it found measured. A device out of compliance with no exception on file is to bring into compliance; an exception that has ended, or that the IT compliance lead did not approve, or that ends more than 90 days after it was approved, does not hold; an exception that follows another for the same device is a case the rules hold nothing for."

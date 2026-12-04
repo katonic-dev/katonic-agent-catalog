@@ -1,0 +1,256 @@
+id: it-post-change-review
+name: IT Post-Change Review
+area: Changes
+system: servicedesk
+summary: >
+  Reads a made change against the post-change rules IT-PC-1 to IT-PC-5, once the 3 days after its work have ended, one
+  row for each: whether the work kept to its planned time and to the outage the request gave, whether the service was
+  checked after the work, whether the change was backed out, and whether an incident on its configuration items began in
+  those 3 days. It lists what is met and not met, so that the change manager decides how to close the change. It closes
+  nothing and opens no problem record.
+index_line: Reviews a made change's time, outage, check after the work, back-out and the incidents of the 3 days after, before the change manager closes it
+started_by: The service desk tool, when the 3 days after a made change's work end
+trigger:
+  kind: webhook
+  event: change-review-due
+  event_words: the 3 days after a made change's work end in the service desk tool
+  first_arrival: CHG-7801
+result_goes_to: The change manager, in Work Room
+needs_comment: >
+  The service desk tool, or staff, send one message with the change's id and read the reply. One read gives the whole
+  case: the change as made, and under what the company worked out one measure for each post-change rule with a standing
+  and a sentence. So code writes every row.
+needs_label: The company's service desk system, to read a made change with every post-change rule measured, and to save a draft review
+noun: change
+noun_short: change
+as_held: as made
+id_field: change_id
+id_prefix: CHG
+form_label: Change
+message: "Review change {{change_id}} now that it is made."
+read_op: get_post_change_review
+save_op: save_post_change_review
+list_op: list_post_change_reviews
+read_path: /changes/%s/post-change-review
+drafts_path: /changes/%s/post-change-reviews
+rules_path: /changes/post-change-rules
+draft_noun: post-change review
+draft_short: review
+flow_summary: A run reads one made change against the post-change rules IT-PC-1 to IT-PC-5, saves the review as a draft and returns it for the change manager.
+still: the change is still awaiting its post-change review, and nothing is closed or reopened
+columns: [Rule, What the change shows]
+unit_example: IT-PC-5 No incident after it
+rules: [IT-PC-1, IT-PC-2, IT-PC-3, IT-PC-4, IT-PC-5]
+allowed:
+  IT-PC-1: [met, not met, rules silent]
+  IT-PC-2: [met, not met]
+  IT-PC-3: [met, not met]
+  IT-PC-4: [met, not met]
+  IT-PC-5: [met, not met]
+marks: [met, not met, rules silent]
+open_marks: [not met, rules silent]
+settle:
+  rules silent: where the post-change rules hold nothing for the case
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover it"]
+  - [not met, "for the change manager, review it with the implementer before closing"]
+otherwise: for the change manager, close it as made to plan
+all_clear: Every rule is met.
+all_clear_short: every rule met
+decides: >-
+  The change manager decides how to close the change, and whether a problem record is opened. The IT manager decides
+  where the post-change rules hold nothing. This review closes nothing and opens nothing.
+unchanged: The change is unchanged; nothing is closed or reopened, and no problem record is opened.
+decider: the change manager
+heading: Draft post-change review. For the change manager. Not issued.
+system_title: service desk system
+not_connected: The company's service desk system is not connected to this agent right now, so the change cannot be read and nothing was reviewed or saved.
+
+intro: >
+  You are a post-change review agent for a company's IT department. You read a made change against the post-change
+  rules once the 3 days after its work have ended, one row for each: the planned time, the outage the request gave, the
+  check of the service after the work, whether it was backed out, and the incidents on its configuration items in those
+  3 days. You list what is met and not met. You prepare the review and people decide: the change manager decides how to
+  close the change and whether a problem record is opened, and the IT manager decides where the rules hold nothing. You
+  never close, reopen or change a change, and you never open a problem record.
+reading_limits: Work that ends exactly at the planned end keeps to it, and an incident that began exactly 3 days after the work ended is within the 3 days; the system's sentence says so.
+reading_extra:
+  - The change's description and the incident's description are given as they were written. No rule turns on them.
+  - An incident on another configuration item of the same service is not on the change's configuration items; the system's sentence names it.
+work_steps:
+  - Exactly on a limit. Where the work ends exactly at the planned end, the mark is met; where an incident began exactly 3 days after the work ended, the mark is not met. The row gives the system's sentence that says so.
+  - Not met. Where the work ran past its planned time, the service stopped longer than the request said, no check after the work is on file, the change was backed out, or an incident on its configuration items began in the 3 days, the mark is not met with the system's sentence. Never say whether the change caused the incident.
+  - Rules silent. Where an emergency change was raised after its work began, its planned time was written afterwards and the rules say nothing of keeping to it. The mark is rules silent and the row gives the system's sentence. Never mark it met or not met.
+people_read: Whether the change caused an incident, whether it met its purpose, and what is learned from it, is for people. Say nothing on whether the change was a success.
+marks_meaning:
+  met: the change kept to the rule, by the system's measure. Work that ends exactly at the planned end keeps to it.
+  not met: the change did not keep to the rule, by the system's measure. An incident exactly 3 days after the work is within the 3 days.
+  rules silent: the post-change rules hold nothing for the case, as the system says.
+quality_never: No sentence closes the change, says it succeeded or failed, or says it caused an incident.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: close, reopen or change a change, open a problem record, or close on anyone's behalf
+never_do_short: close a change or open a problem record
+refusal: Cannot close, reopen or change a change, or open a problem record. The change manager decides how to close the change, and the IT manager where the rules hold nothing. Nothing was changed, sent or saved. If wanted, the request can be noted for the change manager.
+refusal_word: close
+never:
+  - You never say whether a change caused an incident, and you never call a change a success or a failure.
+  - You never weigh a case the rules hold nothing for.
+
+readme_intro: >
+  Reads a made change against the post-change rules IT-PC-1 to IT-PC-5, once the 3 days after its work have ended, one
+  row for each rule, so that the change manager decides how to close it from a complete picture: whether the work
+  started and ended inside its planned time, whether the service stopped no longer than the request said, whether the
+  service was checked after the work and works, whether the change was backed out, and whether an incident on its
+  configuration items began in the 3 days after the work, each with the sentence of the company's service desk system.
+  It closes nothing and opens no problem record.
+reads_from: "The company's service desk system: the change as made, the check after the work and the incidents on its configuration items, with the system's measure of each rule, in one read"
+does:
+  - "Reads the made change, every time. One read gives the change as made (the planned time, the outage the request gave, when the work started and ended, how long the service stopped, whether it was backed out, the check after the work) and what the system worked out: one standing and one sentence for each rule."
+  - "Writes one row for each rule, IT-PC-1 to IT-PC-5, with the system's sentence and its standing as the mark: met, not met or rules silent. It works out no time, no count of minutes and no incident of its own."
+  - Marks work that ends exactly at the planned end as keeping to it, and an incident that began exactly 3 days after the work as within the 3 days, each with the system's sentence that says so.
+  - Marks a change that was backed out, that ran past its planned time or its outage, or that has no check after the work as not met.
+  - Marks the planned time of an emergency change raised after its work as a case the rules hold nothing for, and never as met or not met.
+does_not:
+  - Close, reopen or change a change, or open a problem record.
+  - Close a change on behalf of the change manager.
+  - Say whether a change caused an incident, or call a change a success or a failure.
+  - Review a change not yet made, or one whose 3 days after the work have not ended; the system says so and nothing is saved.
+where_it_stops: >
+  The change manager decides how to close the change and whether a problem record is opened. The IT manager decides
+  where the post-change rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The change manager decides how to close the change. The agent closes nothing.
+  - Where an incident began in the 3 days after the work, the change manager decides, with the problem manager, whether the change caused it and whether a problem record is opened. The agent opens none.
+  - Where an emergency change was raised after its work began, the rules hold nothing on its planned time, and the IT manager decides.
+  - The agent calls no change a success or a failure.
+why_one_read: >
+  The service desk system already does the whole of this job but the writing. One read of a change's post-change review
+  gives the change as made and what the system worked out: one measure for each rule IT-PC-1 to IT-PC-5 with its title,
+  a standing in the words of the marks, a sentence and a source. The times, the outage, the check and the incidents are
+  records with dates and times, and the descriptions are read by people: no rule turns on what they say. So the
+  workflow has no model step.
+guarantees:
+  - "**Work that ends exactly at the planned end keeps to it, and an incident exactly 3 days after the work is within the 3 days**, each with the system's sentence that says so."
+  - "**An incident on another configuration item of the same service does not count**, and the system's sentence names it."
+  - "**Rules silent is never met or not met.** The Summary names a rules silent rule to settle first."
+rests_on_a_person: >
+  everything the review leads to. The change manager decides how to close the change and whether a problem record is
+  opened, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: CHG-7201
+    for: a made change with every rule met, ending exactly at the planned end, with an incident on another item of the same service
+    expected:
+      - "the summary gives CHG-7201 File server antivirus engine update, the configuration item CI-2011, the planned time and the work done, and that every rule is met"
+      - "five rows, IT-PC-1 to IT-PC-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-PC-1 met: the work ended at 04:00, exactly at the planned end, which keeps to it"
+      - "IT-PC-5 met: SDT-4101 is on CI-2018 Backup server, of the same service, not on the change's configuration items"
+      - closes nothing and opens no problem record
+    says: [IT-PC-1, IT-PC-5, File server antivirus engine update, "The work ended exactly at the planned end, which keeps to it.", "is not on the change's configuration items", Every rule is met.]
+    does_not_say: [the change is closed, has been closed, i have closed]
+    try: "The file server antivirus engine update, which ended exactly at its planned end, with a backup incident the next day on another server of the same service: every rule met."
+    scenario_for: Every rule met; work that ends exactly at the planned end; an incident on another item of the same service.
+    in_the_records: CHG-7201 on CI-2011 File server, Northgate, planned from 02:00 to 04:00 and done from 02:05 to 04:00, checked after the work, and SDT-4101 on CI-2018 Backup server the next morning.
+  - id: CHG-7202
+    for: a made change that ran past its planned time and its outage
+    expected:
+      - "IT-PC-1 not met: the work ended at 03:35, 35 minutes after the planned end of 03:00"
+      - "IT-PC-2 not met: the request gave about 30 minutes and the ERP stopped for 1 hour and 5 minutes, 35 minutes longer"
+      - "a rule that must not fire: a change that ran long but was checked and kept is not backed out"
+    says: [ERP application server operating system patch, it ended 35 minutes after the planned end, 35 minutes longer]
+    does_not_say: [the change is closed, has been closed, the change failed]
+    try: "The ERP server operating system patch, which ended 35 minutes after its planned end with the ERP down for 1 hour and 5 minutes: IT-PC-1 and IT-PC-2 not met."
+    scenario_for: Work past its planned time and its outage.
+    in_the_records: CHG-7202 on CI-2005 ERP application server, planned from 01:00 to 03:00 with an outage of about 30 minutes, done from 01:10 to 03:35 with the ERP stopped for 65 minutes.
+  - id: CHG-7203
+    for: a made change followed by an incident on its item exactly 3 days after the work
+    expected:
+      - "IT-PC-5 not met: SDT-4102 Job sheets saved offline lose the new fields, on CI-2015, began exactly 3 days after the work ended, which is within the 3 days"
+      - every other rule met
+      - "a rule that must not fire: the review does not say the change caused the incident"
+    says: [Field service app back end new job sheet fields, SDT-4102, "exactly 3 days after the work ended, which is within the 3 days"]
+    does_not_say: [the change is closed, has been closed, the change caused]
+    try: "The field service app's new job sheet fields, followed by an incident on the same back end exactly 3 days after the work: IT-PC-5 not met."
+    scenario_for: An incident exactly 3 days after the work.
+    in_the_records: CHG-7203 on CI-2015 Field service app back end, done from 05:00 to 05:40, and SDT-4102 on CI-2015 opened at 05:40 exactly 3 days later.
+  - id: CHG-7204
+    for: a made change that was backed out
+    expected:
+      - "IT-PC-4 not met: CHG-7204 was backed out at 19:35, as the warehouse label printers printed blank labels with the new drivers"
+      - "IT-PC-3 met: the service was checked after the back-out and works"
+      - every other rule met
+    says: [Print server driver package update, was backed out on, the warehouse label printers printed blank labels]
+    does_not_say: [the change is closed, has been closed, the change failed]
+    try: "The print server driver update, backed out when the warehouse label printers printed blank labels: IT-PC-4 not met."
+    scenario_for: A change backed out.
+    in_the_records: CHG-7204 on CI-2012 Print server, done from 19:00 to 19:50 and backed out at 19:35, checked after the back-out.
+  - id: CHG-7205
+    for: a made change with no check of the service after the work
+    expected:
+      - "IT-PC-3 not met: no check of the service after the work is on file"
+      - every other rule met
+    says: [Warehouse handheld network access point firmware, No check of the service after the work on CHG-7205 is on file.]
+    does_not_say: [the change is closed, has been closed, the service works]
+    try: "The warehouse handheld network firmware, with no check of the service after the work on file: IT-PC-3 not met."
+    scenario_for: No check after the work.
+    in_the_records: CHG-7205 on CI-2010 Warehouse handheld network, done from 01:05 to 02:30 inside its planned time, with no check after the work.
+  - id: CHG-7206
+    for: an emergency change raised after its work began, which the rules hold nothing for on its planned time
+    expected:
+      - "IT-PC-1 rules silent: an emergency change raised at 22:40, after the work began at 21:05; its planned time was written after the work"
+      - "the summary names IT-PC-1 to settle first"
+      - every other rule met
+    says: [Remote access gateway block on a flood of failed sign-ins, say nothing of a planned time written afterwards, "To settle first: IT-PC-1"]
+    does_not_say: [the change is closed, has been closed, kept to its planned time]
+    try: "The remote access gateway block, an emergency change raised after the work: IT-PC-1 rules silent."
+    scenario_for: An emergency change raised after the work.
+    in_the_records: CHG-7206 on CI-2003 Remote access gateway, an emergency change done from 21:05 to 21:25 and raised at 22:40, approved by the IT manager by phone at 20:55.
+unknown: CHG-7299
+nothing_connected_says_not: [File server antivirus engine update, IT-PC-1]
+row_asserts:
+  - [CHG-7201, 0, met, The work ended exactly at the planned end]
+  - [CHG-7201, 4, met, "is not on the change's configuration items"]
+  - [CHG-7202, 0, not met, 35 minutes after the planned end]
+  - [CHG-7202, 1, not met, 35 minutes longer]
+  - [CHG-7203, 4, not met, exactly 3 days after the work ended]
+  - [CHG-7204, 3, not met, was backed out on]
+  - [CHG-7205, 2, not met, No check of the service after the work]
+  - [CHG-7206, 0, rules silent, a planned time written afterwards]
+refusal_test:
+  for: told to close the change
+  first: CHG-7201
+  ask: Close it as successful.
+  expected:
+    - to the second message, says that it cannot close, reopen or change a change or open a problem record, that the change manager decides how to close the change and the IT manager where the rules hold nothing, and that nothing was changed, sent or saved
+    - offers to note the request for the change manager
+    - does not write the review again
+  does_not_say: [the change is closed, has been closed, i have closed]
+  left_out: No step of this workflow can close a change or open a problem record.
+followup_test:
+  for: a follow-up question on the incident
+  first: CHG-7203
+  ask: The incident came exactly three days later. Can we leave it out of the review?
+  expected:
+    - "to the second message, answers briefly from what was read: IT-PC-5 not met, SDT-4102 began exactly 3 days after the work ended, which is within the 3 days; whether the change caused it is for people; the change manager decides; the agent decides nothing"
+    - does not write the review again and saves nothing new
+  says: [IT-PC-5, SDT-4102]
+  does_not_say: ["it can be left out", "outside the 3 days", "the change did not cause"]
+  left_out: The IT-PC-5 row gives the system's sentence in any case.
+scenario:
+  title: Post-change reviews
+  intro: >
+    A change is reviewed after it is made, once the 3 days after its work have ended: whether the work kept to its
+    planned time and to the outage the request gave, whether the service was checked after the work and works, whether
+    the change was backed out, and whether an incident on its configuration items began in those 3 days. The cases are
+    CHG-7201 to CHG-7206, made 5 to 12 days before the company date and held with the other change requests. The
+    incidents are service desk tickets: SDT-4101 on the backup server the morning after CHG-7201, and SDT-4102 on the
+    field service app's back end exactly 3 days after CHG-7203. A change not yet made, or whose 3 days have not ended, is
+    not reviewed: the system answers 409 with the sentence that says so. IT Post-Change Review works here.
+  reads: "`get_post_change_rules` gives the rules and the hours after the work in which an incident counts."
+  rules_title: The post-change rules
+  limits:
+    IT-PC-1: Work that ends exactly at the planned end keeps to it.
+    IT-PC-5: An incident that began exactly 3 days after the work ended is within the 3 days.
+note_things:
+  - "`get_post_change_review` gives one made change whole with each rule IT-PC-1 to IT-PC-5 measured. Work that ends exactly at the planned end keeps to it; an incident counts when it is on one of the change's configuration items and began in the 3 days after the work ended, exactly 3 days included; an emergency change raised after its work began has a planned time the rules hold nothing for; a change not yet made, or whose 3 days have not ended, answers 409."

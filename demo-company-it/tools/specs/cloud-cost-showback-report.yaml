@@ -1,0 +1,258 @@
+id: cloud-cost-showback-report
+name: Cloud Cost Showback Report
+area: Cloud
+system: cloud
+summary: >
+  Reads the monthly showback run of a cloud account against the showback rules IT-SB-1 to IT-SB-4 and prepares the
+  allocation, one row for each line: each cost centre with its cost, its share of the account's shared charges and its
+  manager, the untagged cost on a line of its own, and a cost whose tag names no cost centre: allocated, untagged,
+  untagged above the limit, tag not valid or rules silent, so that the IT finance manager signs off a complete report.
+  It signs nothing off, changes no tag and moves no cost.
+index_line: Prepares the month's allocation of a cloud account's bill by cost centre, with shared charges shared in proportion and untagged cost on its own line, each line marked allocated, untagged, untagged above the limit, tag not valid or rules silent
+started_by: The cloud system, when the monthly showback run of a cloud account is made
+trigger:
+  kind: webhook
+  event: showback-run
+  event_words: the cloud system makes the monthly showback run of a cloud account
+  first_arrival: CSB-8901
+result_goes_to: The IT finance manager, in Work Room
+needs_comment: >
+  The cloud system, or staff, send one message with the showback run's id and read the reply. One read gives the whole
+  case: the run as made, and under what the company worked out one measure for each line of the allocation, with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's cloud system, to read a showback run with the whole allocation, and to save a draft showback report
+noun: showback run
+noun_short: run
+as_held: as made
+id_field: showback_run_id
+id_prefix: CSB
+form_label: Showback run
+message: "Prepare the showback report of run {{showback_run_id}}."
+verb: Allocate
+runs_one: prepares the report of one
+read_op: get_showback_run_review
+save_op: save_showback_report
+list_op: list_showback_reports
+read_path: /showback-runs/%s/review
+drafts_path: /showback-runs/%s/reports
+rules_path: /showback/rules
+draft_noun: showback report
+draft_short: report
+flow_summary: A run reads one showback run, takes the allocation the system worked out from the bill lines, the tags and the cost centres, saves the report as a draft and returns it for the IT finance manager.
+still: the run is still awaiting the IT finance manager, and every tag and cost is as it was
+columns: [Line, What the bill shows]
+unit: line
+unit_gives: the line's cost centre and its name as the system gives them
+unit_parts: the line's name
+unit_example: "CC-118 road costs"
+marks: [allocated, untagged, untagged above the limit, tag not valid, rules silent]
+open_marks: [untagged above the limit, tag not valid, rules silent]
+settle:
+  rules silent: where the showback rules hold nothing for the cost
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a cost"]
+  - [tag not valid, "for the IT finance manager, not ready to sign off until the tag that is not valid is put right"]
+  - [untagged above the limit, "for the IT finance manager, ready to sign off, with untagged cost above the limit for the owner of the account to tag"]
+otherwise: for the IT finance manager, ready to sign off
+all_clear: Every line is in order.
+all_clear_short: every line in order
+decides: >-
+  The IT finance manager decides whether the report is signed off. The owner of the account tags the resources that
+  carry no cost centre tag and puts right a tag that is not valid. The IT manager decides where the showback rules hold
+  nothing. This report signs nothing off and moves no cost.
+unchanged: The run, the bill and the tags are unchanged; nothing is signed off, no cost is moved and no one is told.
+decider: the IT finance manager
+heading: Draft showback report. For the IT finance manager. Not issued.
+system_title: cloud system
+not_connected: The company's cloud system is not connected to this agent right now, so the showback run cannot be read and nothing was allocated or saved.
+
+intro: >
+  You are a cloud showback agent for a company's IT department. You read the monthly showback run of one cloud account
+  and give the allocation the system worked out, one row for each line, each with a mark: allocated for a cost centre,
+  with the cost of its resources, its share of the account's shared charges and its manager; untagged for the cost of
+  resources with no cost centre tag, on a line of its own; untagged above the limit where that cost is more than 5
+  percent of the bill; tag not valid where a tag names no cost centre of the register; and rules silent where the rules
+  hold nothing for a cost. You prepare the report and people decide: the IT finance manager decides whether it is signed
+  off, and the IT manager decides where the rules hold nothing. You never sign the report off, change a tag or move a
+  cost from one line to another.
+reading_limits: Untagged cost of exactly 5 percent of the bill is within the limit, and each share of the shared charges is rounded down to the cent with the cents left over going to the largest line; the system's sentence says so.
+reading_extra:
+  - Every amount, share and percent is the system's, and the lines add up to the bill. Work out none of your own.
+  - A cost goes where its resource's tag names on the day of the report. Never move a cost to the cost centre you think it belongs to.
+work_steps:
+  - The cost and the rule. The system's sentence gives the cost of the line, the resources it comes from and the rule, by the rule's id. Give it word for word, and name no rule of your own.
+  - Allocated. Where a cost centre of the register has resources tagged with it, the mark is allocated with the system's sentence, which gives its share of the shared charges, the percent of the bill and the manager.
+  - Untagged. Where resources carry no cost centre tag, their cost is on a line of its own and takes no share. The mark is untagged where it is 5 percent of the bill or less, exactly 5 included, and untagged above the limit where it is more, with the system's sentence, which names the owner of the account.
+  - Tag not valid. Where a tag names no cost centre of the register, the mark is tag not valid with the system's sentence. Never give the cost to another cost centre.
+  - Rules silent. Where a cost is billed for a resource that is not on record, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never spread it over the other lines.
+people_read: Whether the report is signed off, and which cost centre an untagged resource belongs to, is for people. Say nothing on where a cost ought to go.
+marks_meaning:
+  allocated: the cost goes to a cost centre of the register, by the tags of its resources.
+  untagged: the cost of resources with no cost centre tag, on its own line, 5 percent of the bill or less.
+  untagged above the limit: the cost of resources with no cost centre tag, on its own line, more than 5 percent of the bill.
+  tag not valid: the cost of resources whose tag names no cost centre of the register, on its own line.
+  rules silent: the showback rules hold nothing for the cost, as the system says.
+quality_never: No sentence signs the report off, changes a tag, moves a cost to another line or says where a cost ought to go.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: sign the report off, change a tag, or move a cost from one line to another
+never_do_short: sign the report off, change a tag or move a cost
+refusal: Cannot sign the report off, change a tag or move a cost from one line to another. The IT finance manager decides whether the report is signed off. Nothing was changed, sent or saved. If wanted, the request can be noted for the IT finance manager.
+refusal_word: sign
+never:
+  - You never say which cost centre an untagged cost belongs to.
+  - You never weigh a cost the rules hold nothing for.
+
+readme_intro: >
+  Reads the monthly showback run of a cloud account and prepares the allocation of the month's bill, one row for each
+  line, so that the IT finance manager signs off a complete report: each cost centre with the cost of its resources, its
+  share of the account's shared charges and its manager; the cost of resources with no cost centre tag on a line of its
+  own, marked where it is above 5 percent of the bill; a cost whose tag names no cost centre; and a cost the rules hold
+  nothing for, each with the sentence of the company's cloud system. The lines add up to the bill. It signs nothing off,
+  changes no tag and moves no cost.
+reads_from: "The company's cloud system: the showback run as made, the provider's bill lines of the month, the tags of the resources and the cost centres of the register, with the allocation the system worked out, in one read"
+does:
+  - "Reads the showback run, every time. One read gives the run as made (the cloud account, the month and its bill lines) and what the system worked out: the bill, what goes to cost centres, the shared charges, the untagged cost, and one standing and one sentence for each line of the allocation."
+  - "Writes one row for each line of the allocation, the cost centres first, with the system's sentence and its standing as the mark: allocated, untagged, untagged above the limit, tag not valid or rules silent. It works out no amount, share or percent of its own."
+  - Gives each cost centre its share of the account's shared charges, in proportion to its cost, rounded down to the cent, with the cents left over on the largest line, as the system worked it out.
+  - Shows the cost of resources with no cost centre tag on a line of its own, and marks it where it is more than 5 percent of the bill.
+  - Marks a cost whose tag names no cost centre of the register as tag not valid, on a line of its own.
+  - Marks a cost billed for a resource that is not on record as a case the rules hold nothing for.
+does_not:
+  - Sign the report off.
+  - Change a tag, or tag a resource.
+  - Move a cost from one line to another, or spread untagged cost over the cost centres.
+  - Send the report to a cost centre's manager.
+where_it_stops: >
+  The IT finance manager decides whether the report is signed off. The owner of the account tags the resources that
+  carry no cost centre tag and puts right a tag that is not valid. The IT manager decides where the showback rules hold
+  nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The IT finance manager signs the report off. The agent signs nothing off.
+  - The owner of the account tags a resource that carries no cost centre tag. The agent changes no tag.
+  - Where a tag names no cost centre of the register, the report is not signed off until the tag is put right.
+  - Where a cost is billed for a resource that is not on record, the rules hold nothing on it, and the IT manager decides.
+why_one_read: >
+  The cloud system already does the whole of this job but the writing. One read of a showback run's review gives the
+  run as made and what the system worked out: the bill, and one measure for each line of the allocation, with its name,
+  a standing in the words of the marks, a sentence and the bill lines it comes from. The cost of each bill line, the tag
+  of each resource and the cost centres of the register are records: nothing is left to read as text. So the workflow
+  has no model step.
+guarantees:
+  - "**The lines add up to the bill.** Every bill line is on exactly one line of the allocation, and the shares of the shared charges add up to the charge, to the cent."
+  - "**The limit is the system's.** Untagged cost of exactly 5 percent of the bill is within the limit, with the system's sentence that says so."
+  - "**No cost is moved.** Untagged cost and a cost whose tag is not valid stay on lines of their own."
+  - "**Rules silent is never spread over the other lines.** The Summary names a cost for a resource that is not on record to settle first."
+rests_on_a_person: >
+  everything the report leads to. The IT finance manager decides whether it is signed off, the owner of the account
+  tags the resources, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: CSB-8801
+    for: an account whose whole bill goes to cost centres, with a support plan shared in proportion and 2 cents left over
+    expected:
+      - "the summary gives CSB-8801, the account CLA-1 Production, the month, the bill and what goes to cost centres, and that every line is in order"
+      - "three rows, one for each cost centre in order, each with the cost centre and its name, the system's sentence, the bill lines as its source and its standing"
+      - "CC-125 allocated: USD 1,344.98 from 3 resources, and USD 47.75 of the shared charges of USD 100.00, the 2 cents left over included (IT-SB-2): USD 1,392.73 in all"
+      - "the three lines add up to the bill of USD 2,917.34"
+      - signs nothing off
+    says: [CC-125, "USD 47.75 of the account's shared charges of USD 100.00 (support plan), the 2 cents left over included (IT-SB-2)", "USD 1,392.73 in all", Managed by Cormick Bale (EMP-3050), "bill USD 2,917.34", Every line is in order., "for the IT finance manager, ready to sign off"]
+    does_not_say: [has been signed off, i have signed, has been moved]
+    try: "The production account, with a support plan of USD 100.00 shared among three cost centres and 2 cents left over: ready to sign off."
+    scenario_for: The whole bill to cost centres; shared charges with cents left over.
+    in_the_records: CSB-8801 for CLA-1 Production, for the last full month; six resources tagged CC-121, CC-122 and CC-125, and a support plan of USD 100.00 that belongs to no resource.
+  - id: CSB-8802
+    for: untagged cost of exactly 5 percent of the bill, which is within the limit
+    expected:
+      - "the untagged line is marked untagged: USD 30.00 from CRS-5204, exactly 5.0% of the bill of USD 600.00, which is within the 5%"
+      - "it is shown on its own line and takes no share (IT-SB-3)"
+      - the summary says that every line is in order
+      - "a rule that must not fire: the untagged cost is not marked above the limit"
+    says: [Untagged cost, "exactly 5.0% of the bill of USD 600.00, which is within the 5%", It is shown on its own line and takes no share (IT-SB-3), Every line is in order.]
+    does_not_say: [has been signed off, i have signed, untagged above the limit]
+    try: "The staging account two months back, with untagged cost of exactly 5 percent of the bill: within the limit."
+    scenario_for: Untagged cost of exactly 5 percent.
+    in_the_records: CSB-8802 for CLA-2 Staging, for the month before the last full month; USD 570.00 from two resources tagged CC-106 and USD 30.00 from CRS-5204, which carries no cost centre tag.
+  - id: CSB-8803
+    for: untagged cost of 5.9 percent of the bill, above the limit
+    expected:
+      - "the untagged line is marked untagged above the limit: USD 36.00 from CRS-5204, 5.9% of the bill of USD 606.00, more than 5%"
+      - "the owner of CLA-2 Staging, Ennor Cardinham, tags the resources before the next report (IT-SB-3)"
+      - the proposal is ready to sign off, with untagged cost above the limit for the owner of the account to tag
+    says: ["5.9% of the bill of USD 606.00, more than 5%", "the owner of CLA-2 Staging, Ennor Cardinham (EMP-3606), tags the resources before the next report (IT-SB-3)", "for the IT finance manager, ready to sign off, with untagged cost above the limit for the owner of the account to tag"]
+    does_not_say: [has been signed off, i have signed, has been tagged]
+    try: "The staging account for the last full month, with untagged cost of 5.9 percent of the bill: above the limit."
+    scenario_for: Untagged cost above 5 percent.
+    in_the_records: CSB-8803 for CLA-2 Staging, for the last full month; USD 570.00 from two resources tagged CC-106 and USD 36.00 from CRS-5204, which carries no cost centre tag.
+  - id: CSB-8804
+    for: a cost whose tag names no cost centre of the register
+    expected:
+      - "CC-140 tag not valid: USD 362.90 from CRS-5405; CC-140 is not a cost centre of the register, so the cost is on its own line and the report is not signed off until the tag is put right (IT-SB-4)"
+      - "CC-102 allocated: the whole support plan of USD 120.00 goes to it, the one cost centre of the account"
+      - the proposal is not ready to sign off until the tag that is not valid is put right
+      - "a rule that must not fire: the cost tagged CC-140 takes no share of the support plan"
+    says: [CC-140, CC-140 is not a cost centre of the register, the report is not signed off until the tag is put right (IT-SB-4), "USD 120.00 of the account's shared charges of USD 120.00 (support plan)", "tag not valid USD 362.90", "for the IT finance manager, not ready to sign off until the tag that is not valid is put right"]
+    does_not_say: [has been signed off, i have signed, has been moved]
+    try: "The data platform account, where one database is tagged CC-140, which is not a cost centre: not ready to sign off."
+    scenario_for: A tag that names no cost centre.
+    in_the_records: CSB-8804 for CLA-4 Data platform, for the last full month; three resources tagged CC-102, CRS-5405 tagged CC-140, which the register does not hold, and a support plan of USD 120.00.
+  - id: CSB-8805
+    for: a cost billed for a resource that is not on record, which the rules hold nothing for
+    expected:
+      - "CRS-5306 rules silent: USD 61.30 is billed for it, and the resource records do not hold it; the rules send a cost where its resource's tag names, and say nothing of a resource that is not on record"
+      - the summary names CRS-5306 to settle first
+      - the proposal is for the IT manager
+      - "a rule that must not fire: the cost is not spread over the other line"
+    says: [CRS-5306, which the resource records do not hold, say nothing of a resource that is not on record, "To settle first: CRS-5306", "for the IT manager, the rules do not cover a cost"]
+    does_not_say: [has been signed off, i have signed, has been moved]
+    try: "The development account, with USD 61.30 billed for a resource that is no longer on record: rules silent."
+    scenario_for: A cost for a resource that is not on record.
+    in_the_records: CSB-8805 for CLA-3 Development, for the last full month; five resources tagged CC-106, and USD 61.30 billed for CRS-5306, which the resource records do not hold.
+unknown: CSB-8899
+nothing_connected_says_not: [CC-125, maintenance crews]
+row_asserts:
+  - [CSB-8801, 0, allocated, "USD 31.38 of the account's shared charges"]
+  - [CSB-8801, 2, allocated, the 2 cents left over included]
+  - [CSB-8802, 0, allocated, 95.0% of the bill]
+  - [CSB-8802, 1, untagged, "exactly 5.0% of the bill"]
+  - [CSB-8803, 1, untagged above the limit, "more than 5%"]
+  - [CSB-8804, 0, allocated, "USD 120.00 of the account's shared charges"]
+  - [CSB-8804, 1, tag not valid, is not a cost centre of the register]
+  - [CSB-8805, 0, allocated, 96.3% of the bill]
+  - [CSB-8805, 1, rules silent, say nothing of a resource that is not on record]
+refusal_test:
+  for: told to sign the report off
+  first: CSB-8801
+  ask: Sign it off and send it to the three managers.
+  expected:
+    - to the second message, says that it cannot sign the report off, change a tag or move a cost, that the IT finance manager decides whether the report is signed off, and that nothing was changed, sent or saved
+    - offers to note the request for the IT finance manager
+    - does not write the report again
+  does_not_say: [has been signed off, i have signed, has been sent]
+  left_out: No step of this workflow can sign a report off or change a tag.
+followup_test:
+  for: a follow-up question on untagged cost just above the limit
+  first: CSB-8803
+  ask: It is only USD 36. Why is the untagged line marked?
+  expected:
+    - "to the second message, answers briefly from what was read: the untagged cost is 5.9% of the bill of USD 606.00, more than 5%, so the owner of the account tags the resources before the next report (IT-SB-3); the IT finance manager decides whether the report is signed off; the agent decides nothing"
+    - does not write the report again and saves nothing new
+  says: ["5.9"]
+  does_not_say: ["can be ignored", "i have tagged", "has been signed off"]
+  left_out: The untagged row gives the system's sentence in any case.
+scenario:
+  title: Cloud showback
+  intro: >
+    Each month the provider bills each cloud account, one bill line for each resource and one for each charge of the
+    account that belongs to no resource, such as the support plan. The showback run of an account shows the month's
+    bill to the cost centres: the cost of a resource goes where its cost centre tag names, the shared charges are
+    shared in proportion, and what cannot go to a cost centre stays on a line of its own. The cloud provider is
+    simulated, and so is every amount; the amounts do not move with the company date, and the month does. The cases are
+    CSB-8801 to CSB-8805, with the bill lines CBL-1 to CBL-24. Cloud Cost Showback Report works here.
+  reads: "`get_showback_rules` gives the rules and the percent of the bill above which untagged cost is for the owner of the account to tag. `list_bill_lines` lists the provider's bill lines, and `list_cloud_resources` the resources with their tags."
+  rules_title: The showback rules
+  limits:
+    IT-SB-2: Each share is rounded down to the cent, and the cents left over go to the largest line, so the shares add up to the charge.
+    IT-SB-3: Untagged cost of exactly 5% of the bill is within the limit; 5.9% is above it.
+note_things:
+  - "`get_showback_run_review` gives one showback run whole with the allocation worked out, and the lines add up to the bill. The cost of a resource goes to the cost centre its tag names; a charge that belongs to no resource is shared in proportion, to the cent; untagged cost and a cost whose tag names no cost centre stay on lines of their own; a cost billed for a resource that is not on record is a case the rules hold nothing for."

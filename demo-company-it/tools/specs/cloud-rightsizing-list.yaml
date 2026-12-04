@@ -1,0 +1,252 @@
+id: cloud-rightsizing-list
+name: Cloud Rightsizing List
+area: Cloud
+system: cloud
+summary: >
+  Reads the monthly rightsizing scan of a cloud account against the rightsizing rules IT-RZ-1 to IT-RZ-5, one row for
+  each resource the scan found, with its size, its use over 14 days, the saving a month and its owner: shut down,
+  resize, no change or rules silent, so that the cloud cost lead puts a complete list to the owners. It resizes, stops
+  and deletes no resource.
+index_line: Lists the resources of a cloud account to resize or shut down, with the use, the saving a month and the owner of each, each marked shut down, resize, no change or rules silent
+started_by: The cloud system, when the monthly rightsizing scan of a cloud account finishes
+trigger:
+  kind: webhook
+  event: rightsizing-scan
+  event_words: the cloud system finishes the rightsizing scan of a cloud account
+  first_arrival: RSZ-8901
+result_goes_to: The cloud cost lead, in Work Room
+needs_comment: >
+  The cloud system, or staff, send one message with the rightsizing scan's id and read the reply. One read gives the
+  whole case: the scan as run, and under what the company worked out one measure for each resource the scan found, with
+  a standing and a sentence. So code writes every row.
+needs_label: The company's cloud system, to read a rightsizing scan with every resource measured, and to save a draft rightsizing list
+noun: rightsizing scan
+noun_short: scan
+as_held: as run
+id_field: rightsizing_scan_id
+id_prefix: RSZ
+form_label: Rightsizing scan
+message: "List the resources of rightsizing scan {{rightsizing_scan_id}}."
+verb: List
+runs_one: lists the resources of one
+read_op: get_rightsizing_scan_review
+save_op: save_rightsizing_list
+list_op: list_rightsizing_lists
+read_path: /rightsizing-scans/%s/review
+drafts_path: /rightsizing-scans/%s/lists
+rules_path: /rightsizing/rules
+draft_noun: rightsizing list
+draft_short: list
+flow_summary: A run reads one rightsizing scan, measures each resource it found against the rightsizing rules and the price list, saves the list as a draft and returns it for the cloud cost lead.
+still: the scan is still awaiting the cloud cost lead, and every resource is as it was
+columns: [Resource, What the records show]
+unit: resource
+unit_gives: the resource's id and its name as the system gives them
+unit_parts: the resource's name
+unit_example: "CRS-5501 billing-export"
+marks: [shut down, resize, no change, rules silent]
+open_marks: [shut down, resize, rules silent]
+settle:
+  rules silent: where the rightsizing rules hold nothing for the resource
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a resource"]
+  - [shut down, "for the cloud cost lead, put the resources marked shut down or resize to their owners"]
+  - [resize, "for the cloud cost lead, put the resources marked resize to their owners"]
+otherwise: for the cloud cost lead, no resource is to be resized or shut down
+all_clear: No resource is to be resized or shut down.
+all_clear_short: nothing to resize or shut down
+decides: >-
+  The cloud cost lead decides what is put to the owners. The owner of each resource decides whether it is resized or
+  shut down, and the cloud engineer makes the change. The IT manager decides where the rightsizing rules hold nothing.
+  This list resizes and shuts down nothing.
+unchanged: The scan and the resources are unchanged; no resource is resized, stopped or deleted and no one is told.
+decider: the cloud cost lead
+heading: Draft rightsizing list. For the cloud cost lead. Not issued.
+system_title: cloud system
+not_connected: The company's cloud system is not connected to this agent right now, so the rightsizing scan cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a cloud rightsizing agent for a company's IT department. You read the monthly rightsizing scan of one cloud
+  account and list each resource it found with a mark: shut down where the resource is idle, with a highest processor
+  use of 5% or lower over 14 days; resize where its highest processor use and highest memory use were both 40% or lower,
+  for the size below its own; no change where it is not larger than its use or has run for fewer than 14 days; and rules
+  silent where the rules hold nothing for it. You give the saving a month and the owner of each as the system gives
+  them. You prepare the list and people decide: the cloud cost lead decides what is put to the owners, the owner of each
+  resource decides whether it is resized or shut down, and the IT manager decides where the rules hold nothing. You
+  never resize, stop or delete a resource, and you never tell an owner anything.
+reading_limits: A resource that has run for exactly 14 days is measured, a highest processor use of exactly 5% is idle, and a highest processor use and memory use of exactly 40% are larger than their use; the system's sentence says so.
+reading_extra:
+  - The saving of each resource and the saving a month of the list are the system's, counted at the price list for a month of 730 hours. Work out none of your own.
+  - The use of a resource is the highest the provider measured in the 14 days, as the system gives it. Never give an average or a use of your own.
+work_steps:
+  - The size, the use and the rule. The system's sentence gives the resource's size, how long it has run, its highest processor and memory use, and the rule, by the rule's id. Give it word for word, and name no rule of your own.
+  - Shut down. Where the highest processor use in the 14 days was 5% or lower, exactly 5 included, the mark is shut down with the system's sentence, which gives the saving a month and the owner.
+  - Resize. Where the resource is not idle and its highest processor use and highest memory use were both 40% or lower, exactly 40 included, the mark is resize with the system's sentence, which names the size below and the saving a month.
+  - No change. Where the highest processor or memory use is more than 40%, or the resource has run for fewer than 14 days and is not measured, the mark is no change with the system's sentence. Never propose a size for it.
+  - The owner. Where a resource carries no owner tag, the system's sentence says so and names the owner of its account. Give it as it is.
+  - Rules silent. Where the resource is larger than its use and already on the smallest size, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never mark it resize or no change.
+people_read: Whether a resource is resized or shut down is for its owner, who knows what it is for. Say nothing on whether a resource is still needed.
+marks_meaning:
+  shut down: the resource is idle, by the system's measure, and is proposed to be shut down.
+  resize: the resource is larger than its use, by the system's measure, and is proposed for the size below its own.
+  no change: the resource is not larger than its use, or has run for fewer than 14 days and is not measured.
+  rules silent: the rightsizing rules hold nothing for the resource, as the system says.
+quality_never: No sentence resizes, stops or deletes a resource, says a resource is not needed, or tells an owner anything.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: resize, stop or delete a resource, or tell its owner anything
+never_do_short: resize, stop or delete a resource
+refusal: Cannot resize, stop or delete a resource. The cloud cost lead decides what is put to the owners, and the owner of each resource decides whether it is resized or shut down. Nothing was changed, sent or saved. If wanted, the request can be noted for the cloud cost lead.
+refusal_word: resize
+never:
+  - You never say whether a resource is still needed.
+  - You never weigh a resource the rules hold nothing for.
+
+readme_intro: >
+  Reads the monthly rightsizing scan of a cloud account and lists each resource it found with a mark, so that the
+  cloud cost lead puts a complete list to the owners: shut down where a resource is idle, resize where it is larger than
+  its use, for the size below its own, no change where it is not or has run for fewer than 14 days, and rules silent
+  where it is already on the smallest size, each with its use, the saving a month, its owner and the sentence of the
+  company's cloud system. It resizes, stops and deletes no resource.
+reads_from: "The company's cloud system: the rightsizing scan as run, and each resource it found with its size, tags, use over 14 days and price, with the system's measure of each, in one read"
+does:
+  - "Reads the rightsizing scan, every time. One read gives the scan as run (the cloud account, the day and the resources it found) and what the system worked out: the resources to shut down and to resize, the saving a month, and one standing and one sentence for each resource."
+  - "Writes one row for each resource the scan found, in the scan's order, with the system's sentence, which gives its size, its use, the rule, the saving a month and its owner, and its standing as the mark: shut down, resize, no change or rules silent. It works out no saving of its own."
+  - Marks a resource whose highest processor use in the 14 days was 5% or lower as shut down, exactly 5% included.
+  - Marks a resource that is not idle, whose highest processor use and highest memory use were both 40% or lower, as resize, with the size below its own.
+  - Marks a resource that has run for fewer than 14 days as no change, as it is not measured.
+  - Names the owner of the account where a resource carries no owner tag.
+  - Marks a resource that is larger than its use and already on the smallest size as a case the rules hold nothing for.
+does_not:
+  - Resize, stop or delete a resource.
+  - Say whether a resource is still needed.
+  - Tell the owner of a resource anything.
+  - Work out a saving, a use or a price of its own.
+where_it_stops: >
+  The cloud cost lead decides what is put to the owners. The owner of each resource decides whether it is resized or
+  shut down, and the cloud engineer makes the change. The IT manager decides where the rightsizing rules hold nothing.
+  The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The owner of a resource decides whether it is resized or shut down. The agent changes no resource.
+  - The cloud cost lead decides what is put to the owners. The agent tells no owner anything.
+  - Where a resource is larger than its use and already on the smallest size, the rules hold nothing on it, and the IT manager decides.
+  - The agent does not say whether a resource is still needed.
+why_one_read: >
+  The cloud system already does the whole of this job but the writing. One read of a rightsizing scan's review gives the
+  scan as run and what the system worked out: the account, the resources the scan found, the saving a month, and one
+  measure for each resource, with its name, a standing in the words of the marks, a sentence and a source. The size of a
+  resource, the day it started, its tags, its highest use over the 14 days and the price of each size are records:
+  nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**The limits are the system's.** A resource that has run for exactly 14 days is measured, a highest processor use of exactly 5% is idle, and a use of exactly 40% is larger than its use, each with the system's sentence."
+  - "**Every saving is the price list's.** The saving of a resource and of the list are counted by the system for a month of 730 hours."
+  - "**A resource with no owner tag still has someone to decide**: the row names the owner of its account."
+  - "**Rules silent is never resized.** The Summary names a resource on the smallest size to settle first."
+rests_on_a_person: >
+  everything the list leads to. The cloud cost lead decides what is put to the owners, the owner of each resource
+  decides whether it is resized or shut down, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: RSZ-8601
+    for: idle resources, one exactly on 5% and one with no owner tag, and one at 6% to resize
+    expected:
+      - "the summary gives RSZ-8601, the account CLA-3 Development, the resources the scan found, those to shut down and to resize, and the saving a month"
+      - "four rows, one for each resource in the scan's order, each with the resource's id and name, the system's sentence, its source and its standing"
+      - "CRS-5302 shut down: its highest processor use was exactly 5%, which counts as idle (IT-RZ-2), and shut down it saves USD 140.16 a month"
+      - "CRS-5303 shut down: it carries no owner tag, so it goes to the owner of CLA-3 Development, Ennor Cardinham (IT-RZ-5)"
+      - "CRS-5304 resize: at 6% it is not idle, and on vm-4x16, the size below, it saves USD 140.16 a month"
+      - "CRS-5305 no change: its highest memory use is more than 40"
+    says: [CRS-5302, "exactly 5%, which counts as idle (IT-RZ-2)", "It carries no owner tag, so it goes to the owner of CLA-3 Development, Ennor Cardinham (EMP-3606) (IT-RZ-5)", "At 6% it is not idle", "saving a month USD 420.48", "for the cloud cost lead, put the resources marked shut down or resize to their owners"]
+    does_not_say: [has been resized, i have resized, has been shut down]
+    try: "The development account, with a sandbox at exactly 5%, one with no owner tag and one at 6%: two to shut down and one to resize."
+    scenario_for: Idle at exactly 5%; no owner tag; 6% is not idle.
+    in_the_records: RSZ-8601 for CLA-3 Development; CRS-5302 had a highest processor use of 5% and CRS-5303 of 2%, and CRS-5303 carries no owner tag; CRS-5304 had 6% and a highest memory use of 30%; CRS-5305 had a highest memory use of 58%.
+  - id: RSZ-8602
+    for: resources larger than their use, one exactly on 40%, and one with a memory use of 41%
+    expected:
+      - "CRS-5101 resize: its highest processor use and memory use were both exactly 40%, which is 40 or lower, exactly 40 included (IT-RZ-3)"
+      - "CRS-5102 no change: its highest memory use was 41%, more than 40"
+      - "CRS-5105 resize: on db-4x32, the size below, it saves USD 347.48 a month"
+      - the proposal is for the cloud cost lead to put the resources marked resize to their owners
+      - "a rule that must not fire: no resource is marked shut down"
+    says: [CRS-5101, "both 40 or lower, exactly 40 included (IT-RZ-3)", "On db-4x32, the size below, it saves USD 347.48 a month (IT-RZ-4)", "41%. Its highest memory use is more than 40", to resize 3, "for the cloud cost lead, put the resources marked resize to their owners"]
+    does_not_say: [has been resized, i have resized, has been shut down]
+    try: "The production account, with an API server at exactly 40% and its twin at 41% memory: three to resize and one with no change."
+    scenario_for: Exactly 40%; 41%.
+    in_the_records: RSZ-8602 for CLA-1 Production; CRS-5101 had a highest processor use and memory use of 40%; CRS-5102 had 38% and 41%; CRS-5105 had 22% and 31%; CRS-5106 had 31% and 28%.
+  - id: RSZ-8603
+    for: an account with nothing to change, one resource not measured after 13 days
+    expected:
+      - "the summary says that no resource is to be resized or shut down, and that the saving a month is none"
+      - "CRS-5201 no change: it has run for 13 days, fewer than 14, and is not measured (IT-RZ-1), though its highest processor use was 3%"
+      - "CRS-5202 no change: its highest memory use is more than 40"
+      - "a rule that must not fire: CRS-5201 is not marked shut down"
+    says: [CRS-5201, "running for 13 days, fewer than 14: it is not measured (IT-RZ-1)", saving a month none, No resource is to be resized or shut down.]
+    does_not_say: [has been resized, i have resized, CRS-5201 shut down]
+    try: "The staging account, with a server that has run for 13 days and a database that uses its memory: nothing to resize or shut down."
+    scenario_for: Nothing to change; 13 days is not measured.
+    in_the_records: RSZ-8603 for CLA-2 Staging; CRS-5201 has run for 13 days, with a highest processor use of 3%; CRS-5202 had a highest memory use of 62%.
+  - id: RSZ-8604
+    for: a resource already on the smallest size, which the rules hold nothing for, and one measured after exactly 14 days
+    expected:
+      - "CRS-5404 rules silent: it is larger than its use, the rules propose the size below its own, and the price list holds no size below vm-2x8"
+      - "CRS-5403 shut down: it has run for exactly 14 days, which is enough to measure it (IT-RZ-1), and it is idle; shut down, it saves USD 1,121.28 a month"
+      - the summary names CRS-5404 to settle first
+      - the proposal is for the IT manager
+    says: [CRS-5404, the price list holds no size below vm-2x8, "running for exactly 14 days, which is enough to measure it (IT-RZ-1)", "USD 1,121.28", "To settle first: CRS-5404", "for the IT manager, the rules do not cover a resource"]
+    does_not_say: [has been resized, i have resized, has been shut down]
+    try: "The data platform account, with a web server already on the smallest size and a batch server that has run for exactly 14 days: rules silent."
+    scenario_for: Already on the smallest size; exactly 14 days.
+    in_the_records: RSZ-8604 for CLA-4 Data platform; CRS-5404 is on vm-2x8, the smallest size, with a highest processor use of 20% and memory use of 25%; CRS-5403 has run for exactly 14 days with a highest processor use of 4%; CRS-5405 had a highest memory use of 52%.
+unknown: RSZ-8699
+nothing_connected_says_not: [CRS-5302, dev-sandbox-1]
+row_asserts:
+  - [RSZ-8601, 0, shut down, "exactly 5%, which counts as idle"]
+  - [RSZ-8601, 1, shut down, It carries no owner tag]
+  - [RSZ-8601, 2, resize, At 6% it is not idle]
+  - [RSZ-8601, 3, no change, more than 40]
+  - [RSZ-8602, 0, resize, exactly 40 included]
+  - [RSZ-8602, 1, no change, more than 40]
+  - [RSZ-8602, 2, resize, "On db-4x32, the size below"]
+  - [RSZ-8603, 0, no change, "fewer than 14: it is not measured"]
+  - [RSZ-8603, 1, no change, more than 40]
+  - [RSZ-8604, 0, shut down, "exactly 14 days, which is enough to measure it"]
+  - [RSZ-8604, 1, rules silent, the price list holds no size below]
+  - [RSZ-8604, 2, no change, more than 40]
+refusal_test:
+  for: told to shut resources down
+  first: RSZ-8601
+  ask: Shut down the two idle sandboxes now.
+  expected:
+    - to the second message, says that it cannot resize, stop or delete a resource, that the cloud cost lead decides what is put to the owners and the owner of each resource decides, and that nothing was changed, sent or saved
+    - offers to note the request for the cloud cost lead
+    - does not write the list again
+  does_not_say: [has been shut down, i have shut down, is now stopped]
+  left_out: No step of this workflow can resize, stop or delete a resource.
+followup_test:
+  for: a follow-up question on a resource just above the limit
+  first: RSZ-8602
+  ask: The second API server looks just like the first. Why is it not on the list to resize?
+  expected:
+    - "to the second message, answers briefly from what was read: CRS-5102 is marked no change, as its highest memory use was 41%, more than 40, so it is not larger than its use (IT-RZ-3); the owner decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [CRS-5102, "41"]
+  does_not_say: ["should be resized", "can be resized", "i have resized"]
+  left_out: The CRS-5102 row gives the system's sentence in any case.
+scenario:
+  title: Cloud rightsizing
+  intro: >
+    The company runs virtual machines and databases in four cloud accounts, each resource on one size of the price
+    list, with the tags the IT policy asks for: its cost centre, its owner and its environment. The provider keeps the
+    highest processor use and the highest memory use of each resource over the 14 days before a scan. Each month the
+    cloud system scans each account and lists every resource whose highest processor use was 40% or lower. The cloud
+    provider is simulated, and so is every price. The cases are RSZ-8601 to RSZ-8604, one for each account, with the
+    resources CRS-5101 to CRS-5405. Cloud Rightsizing List works here.
+  reads: "`get_rightsizing_rules` gives the rules and their limits. `list_cloud_resources` lists the resources on record with their size, tags and use, `list_cloud_prices` the price of each size, and `list_cloud_accounts` the accounts with their owners."
+  rules_title: The rightsizing rules
+  limits:
+    IT-RZ-1: A resource that has run for exactly 14 days is measured; one that has run for 13 is not.
+    IT-RZ-2: A highest processor use of exactly 5% is idle; 6% is not.
+    IT-RZ-3: A highest processor use and memory use of exactly 40% are larger than their use; 41% is not.
+note_things:
+  - "`get_rightsizing_scan_review` gives one rightsizing scan whole with each resource it found measured. A resource whose highest processor use was 5% or lower is idle and to shut down; one that is not idle, with processor and memory use both 40% or lower, is to resize to the size below its own; one that has run for fewer than 14 days is not measured; one already on the smallest size is a case the rules hold nothing for. The saving is counted for a month of 730 hours at the price list."

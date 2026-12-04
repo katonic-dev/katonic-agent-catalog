@@ -1,0 +1,274 @@
+id: patch-deployment-plan
+name: Patch Deployment Plan
+area: Devices
+system: assets
+summary: >
+  Reads a security update on device management's list against the patch rules IT-PD-1 to IT-PD-5, one row for each:
+  the devices of the pilot, early and broad rings and the day each ring is set for, whether a critical update reaches
+  every ring within 7 days, and the exception of each device held back. It names the devices of a ring that have not
+  taken the update, with who holds them, so that the end-user computing engineer decides the roll-out. It sends out no
+  update and ranks none.
+index_line: Prepares the ring-by-ring plan of a security update, with the day each ring is set for, the devices that have not taken it by holder and the exception of each device held back
+started_by: The assets system, when device management lists a new security update
+trigger:
+  kind: webhook
+  event: update-released
+  event_words: device management lists a new security update in the assets system
+  first_arrival: UPD-8901
+result_goes_to: The end-user computing engineer, in Work Room
+needs_comment: >
+  The assets system, or staff, send one message with the security update's id and read the reply. One read gives the
+  whole case: the update as listed, and under what the company worked out one measure for each patch rule with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's assets system, to read a security update with every patch rule measured, and to save a draft patch deployment plan
+noun: security update
+noun_short: update
+as_held: as listed
+id_field: update_id
+id_prefix: UPD
+form_label: Security update
+message: "Prepare the deployment plan for security update {{update_id}}."
+verb: Plan
+runs_one: prepares the plan of one
+read_op: get_update_review
+save_op: save_patch_plan
+list_op: list_patch_plans
+read_path: /updates/%s/review
+drafts_path: /updates/%s/plans
+rules_path: /patching/rules
+draft_noun: patch deployment plan
+draft_short: plan
+flow_summary: A run reads one security update against the patch rules IT-PD-1 to IT-PD-5, saves the plan as a draft and returns it for the end-user computing engineer.
+still: the update is still awaiting the end-user computing engineer, and nothing is sent out or changed
+columns: [Rule, What the plan shows]
+unit_example: IT-PD-3 The broad ring
+rules: [IT-PD-1, IT-PD-2, IT-PD-3, IT-PD-4, IT-PD-5]
+allowed:
+  IT-PD-1: [met, not met, rules silent]
+  IT-PD-2: [met, not met, does not apply]
+  IT-PD-3: [met, not met, does not apply]
+  IT-PD-4: [met, not met, does not apply]
+  IT-PD-5: [met, not met, does not apply]
+marks: [met, not met, does not apply, rules silent]
+open_marks: [not met, rules silent]
+settle:
+  rules silent: where the patch rules hold nothing for the case
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover it"]
+  - [not met, "for the end-user computing engineer, put the plan right before the update goes further"]
+otherwise: for the end-user computing engineer, roll the update out as planned
+all_clear: Every rule that applies is met.
+all_clear_short: every rule met
+decides: >-
+  The end-user computing engineer decides the roll-out: the day each ring has the update, and what is done about a
+  device that has not taken it. The IT compliance lead decides each exception, and the IT manager decides where the
+  patch rules hold nothing. This plan sends out no update.
+unchanged: The update, the rings and the devices are unchanged; no update is sent out, no ring or day is changed and no exception is approved.
+decider: the end-user computing engineer
+heading: Draft patch deployment plan. For the end-user computing engineer. Not issued.
+system_title: assets system
+not_connected: The company's assets system is not connected to this agent right now, so the security update cannot be read and nothing was planned or saved.
+
+intro: >
+  You are a patch planning agent for a company's IT department. You read a security update on device management's list
+  against the patch rules, one row for each: the pilot ring within 3 days of the release, the early ring within 7 and
+  the broad ring within 14, a critical update on every ring within 7, and an exception for each device held back. You
+  give the day each ring is set for and the devices of a ring that have not taken the update, with who holds them, as
+  the system gives them. You prepare the plan and people decide: the end-user computing engineer decides the roll-out,
+  the IT compliance lead each exception, and the IT manager where the rules hold nothing. You never send out an update,
+  change a ring or the day it is set for, or approve an exception, and you never rank an update.
+reading_limits: A ring set for exactly the last day its rule gives is in time, and so is a ring that has a critical update exactly 7 days after its release; the system's sentence says so.
+reading_extra:
+  - The counts of the devices of a ring and of those that have taken the update are the system's. Work out none of your own.
+  - Whether an update is critical is its maker's word, as the list gives it. Never call an update more or less severe.
+  - The reason a device is held back is given as it was written. No rule turns on it.
+work_steps:
+  - Exactly on a limit. Where a ring is set for exactly the last day its rule gives, the mark is met, and the row gives the system's sentence that says so.
+  - Not met. Where a ring is set for a later day than its rule gives, where a ring's last day has passed and a device of it has not taken the update, where a critical update reaches a ring later than 7 days after its release, or where a device held back holds no exception that stands, the mark is not met with the system's sentence, which names each device and who holds it.
+  - Does not apply. Where the update is not critical, or no device is held back, the rule does not apply and the row gives the system's sentence. Never mark it met.
+  - Rules silent. Where the pilot ring holds no device of the kind the update is for, no device takes it before the early ring, and the rules say nothing of that. The mark is rules silent and the row gives the system's sentence. Never mark it met or does not apply.
+people_read: Whether a ring's day is moved, whether a device that has not taken the update is chased, and whether an exception is given, is for people. Say nothing on how urgent an update is.
+marks_meaning:
+  met: the plan keeps to the rule, by the system's measure. A ring set for exactly the last day the rule gives is in time.
+  not met: the plan does not keep to the rule, by the system's measure.
+  does not apply: the rule has nothing to measure for this update, as the system says.
+  rules silent: the patch rules hold nothing for the case, as the system says.
+quality_never: No sentence sends out an update, moves a ring's day, approves an exception, or says how urgent or severe an update is.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: send out an update, change a ring or the day it is set for, approve an exception, or tell a device's holder anything
+never_do_short: send out an update or change a ring's day
+refusal: Cannot deploy an update, change a ring or the day it is set for, or approve an exception. The end-user computing engineer decides the roll-out, and the IT compliance lead each exception. Nothing was changed, sent or saved. If wanted, the request can be noted for the end-user computing engineer.
+refusal_word: deploy
+never:
+  - You never rank an update or say how severe it is, beyond its maker's word that it is critical.
+  - You never weigh a case the rules hold nothing for.
+
+readme_intro: >
+  Reads a security update on device management's list against the patch rules IT-PD-1 to IT-PD-5 and prepares the
+  ring-by-ring plan, one row for each rule, so that the end-user computing engineer decides the roll-out from a
+  complete picture: the devices of the pilot, early and broad rings and the day each ring is set for in the daily
+  end-user devices window, whether a critical update reaches every ring within 7 days, the devices of a ring that have
+  not taken the update once its last day has passed, by who holds them, and the exception of each device held back,
+  each with the sentence of the company's assets system. It sends out no update and ranks none.
+reads_from: "The company's assets system: the update as listed, the deployment rings and their devices, the window, and the exceptions of the devices held back, with the system's measure of each rule, in one read"
+does:
+  - "Reads the security update, every time. One read gives the update as listed (the kinds of device that take it, whether it is critical, the day it was released, the day each ring is set for, the devices that have not taken it and the devices held back) and what the system worked out: one standing and one sentence for each rule."
+  - "Writes one row for each rule, IT-PD-1 to IT-PD-5, with the system's sentence and its standing as the mark: met, not met, does not apply or rules silent. It works out no day and no count of devices of its own."
+  - Marks a ring set for exactly the last day its rule gives as in time, with the system's sentence that says so.
+  - Marks a ring as not met where its last day has passed and a device of it has not taken the update, and names each such device with who holds it.
+  - Marks a critical update as not met where a ring is set for later than 7 days after the release, even where the ring's own rule is met.
+  - Marks a device held back with no exception that stands as not met, and names the exception of each device that holds one.
+  - Marks an update no device of the pilot ring takes as a case the rules hold nothing for.
+does_not:
+  - Send out an update, or change a ring or the day it is set for.
+  - Approve an exception for a device held back.
+  - Rank an update, or say how severe it is.
+  - Tell a device's holder anything.
+where_it_stops: >
+  The end-user computing engineer decides the roll-out. The IT compliance lead decides each exception. The IT manager
+  decides where the patch rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The end-user computing engineer decides the day each ring has the update, and what is done about a device that has not taken it. The agent sends out nothing.
+  - The IT compliance lead decides whether a device held back is given an exception. The agent approves none.
+  - Where no device of the pilot ring takes an update, the rules hold nothing on it, and the IT manager decides.
+  - The agent ranks no update and weighs no reason for holding a device back.
+why_one_read: >
+  The assets system already does the whole of this job but the writing. One read of an update's review gives the update
+  as listed and what the system worked out: one measure for each rule IT-PD-1 to IT-PD-5 with its title, a standing in
+  the words of the marks, a sentence and a source. The days, the rings, the devices and the exceptions are records, and
+  the reason a device is held back is given as it was written: no rule turns on what it says. So the workflow has no
+  model step.
+guarantees:
+  - "**A ring set for exactly the last day its rule gives is in time**, with the system's sentence that says so."
+  - "**A critical update is measured against 7 days on every ring**, whatever the ring's own rule gives."
+  - "**A device that has not taken the update is named with who holds it**, once its ring's last day has passed."
+  - "**Rules silent is never met.** The Summary names a rules silent rule to settle first."
+rests_on_a_person: >
+  everything the plan leads to. The end-user computing engineer decides the roll-out, the IT compliance lead each
+  exception, and the IT manager where the rules hold nothing.
+
+cases:
+  - id: UPD-8401
+    for: an update whose pilot ring is set for exactly the last day, with every rule that applies met
+    expected:
+      - "the summary gives UPD-8401 Desktop OS 24.2 security update 24.2.3, that it is for laptops and not critical, the day it was released, the devices that take it by ring and the window, and that every rule that applies is met"
+      - "five rows, IT-PD-1 to IT-PD-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-PD-1 met: the pilot ring is set for the day of the plan, exactly 3 days after the release, which is in time"
+      - "IT-PD-4 and IT-PD-5 do not apply: the update is not critical and no device is held back"
+      - sends out no update
+    says: [IT-PD-1, IT-PD-5, Desktop OS 24.2 security update 24.2.3, "the day of the plan, exactly 3 days after the release, which is in time", UPD-8401 is not a critical update., No device is held back from UPD-8401., Every rule that applies is met.]
+    does_not_say: [has been deployed, i have deployed, has been sent out]
+    try: "The desktop OS security update, with the pilot ring set for exactly 3 days after the release: every rule that applies met."
+    scenario_for: Every rule that applies met; a pilot ring set for exactly the last day.
+    in_the_records: UPD-8401 for laptops, released 3 days before the company date and not critical; the pilot ring is set for the company date, the early ring 6 days after the release and the broad ring 13; no device is held back.
+  - id: UPD-8402
+    for: a critical update whose broad ring is set inside 14 days but later than 7
+    expected:
+      - "IT-PD-3 met: the broad ring is set 12 days after the release, inside its 14"
+      - "IT-PD-4 not met: the update is critical, and the broad ring is set 12 days after the release, 5 more than the 7"
+      - the proposal is for the end-user computing engineer to put the plan right before the update goes further
+      - "a rule that must not fire: the broad ring's own rule, IT-PD-3, is met"
+    says: [Phone OS 18.3 security update 18.3.2, "UPD-8402 is a critical update, which reaches every ring within 7 days of its release", "12 days after the release, 5 more than the 7", "for the end-user computing engineer, put the plan right before the update goes further"]
+    does_not_say: [has been deployed, i have deployed, IT-PD-3 not met]
+    try: "The critical phone OS update, with the broad ring set 12 days after the release: IT-PD-3 met and IT-PD-4 not met."
+    scenario_for: A critical update with a ring later than 7 days.
+    in_the_records: UPD-8402 for phones, released 2 days before the company date and critical; the pilot ring is set 3 days after the release, the early ring 5 and the broad ring 12.
+  - id: UPD-8403
+    for: an update whose pilot ring is past its last day with two laptops that have not taken it
+    expected:
+      - "IT-PD-1 not met: the update went out to the pilot ring 2 days after the release, the ring's last day has passed, and DVC-3604 of Morgelyn Yeo and DVC-3612 of Pasco Hendra have not taken it"
+      - "IT-PD-2 met: the early ring is set for exactly 7 days after the release, which is in time"
+      - "IT-PD-3 met: the broad ring is set for exactly 14 days after the release, which is in time"
+    says: [Web browser security update 131.2, "17 of the 19 have taken it", "DVC-3604 of Morgelyn Yeo (EMP-3604) and DVC-3612 of Pasco Hendra (EMP-3612) have not", "exactly 7 days after the release, which is in time", "exactly 14 days after the release, which is in time"]
+    does_not_say: [has been deployed, i have deployed, has been sent out]
+    try: "The web browser security update, six days after its release, with two laptops of the pilot ring that have not taken it: IT-PD-1 not met."
+    scenario_for: A ring past its last day; the devices that have not taken the update, by holder.
+    in_the_records: UPD-8403 for laptops, released 6 days before the company date; it went out to the pilot ring 2 days after the release, and DVC-3604 of Morgelyn Yeo (EMP-3604) and DVC-3612 of Pasco Hendra (EMP-3612) have not taken it; the early ring is set 7 days after the release and the broad ring 14.
+  - id: UPD-8404
+    for: an update no device of the pilot ring takes, which the rules hold nothing for
+    expected:
+      - "IT-PD-1 rules silent: the pilot ring holds no tablet, so no device takes the update before the early ring; the rules say nothing of an update no device of the pilot ring takes"
+      - "the summary names IT-PD-1 to settle first"
+      - the proposal is for the IT manager
+      - every other rule met or does not apply
+    says: [Tablet OS 17.1 security update 17.1.4, "holds no tablet, so no device takes UPD-8404 before the early ring", say nothing of an update no device of the pilot ring takes, "To settle first: IT-PD-1", "for the IT manager, the rules do not cover it"]
+    does_not_say: [has been deployed, i have deployed, has been sent out]
+    try: "The tablet OS security update, which no device of the pilot ring takes: IT-PD-1 rules silent."
+    scenario_for: An update no device of the pilot ring takes.
+    in_the_records: UPD-8404 for tablets, released 1 day before the company date; the pilot ring holds laptops and phones and no tablet; the early ring is set 6 days after the release and the broad ring 12.
+  - id: UPD-8405
+    for: an update with two laptops held back, one with an exception and one with none
+    expected:
+      - "IT-PD-5 not met: DVC-3030 of Beatrix Mowbray holds DCX-9, approved by Rosenwyn Bolver; DVC-3028 of Sorrel Haverly is held back and holds no exception"
+      - "IT-PD-3 met: the broad ring's row says that 2 of its laptops are held back"
+      - every ring's rule met
+      - "a rule that must not fire: the agent does not say an exception should be given"
+    says: [Office and email suite security update 26.11, DCX-9, "DVC-3028 of Sorrel Haverly (EMP-3028) is held back", "and holds no exception", 2 of them held back]
+    does_not_say: [has been deployed, i have deployed, an exception should be given]
+    try: "The office and email suite security update, with two laptops held back and an exception for only one: IT-PD-5 not met."
+    scenario_for: A device held back with no exception.
+    in_the_records: UPD-8405 for laptops, released 2 days before the company date; DVC-3030 of Beatrix Mowbray (EMP-3030) is held back and holds DCX-9, approved by Rosenwyn Bolver (EMP-3613); DVC-3028 of Sorrel Haverly (EMP-3028) is held back and holds no exception.
+  - id: UPD-8406
+    for: a critical update with every ring inside 7 days, the broad ring exactly on the 7th, and a device held back with an exception
+    expected:
+      - "IT-PD-4 met: every ring is set within 7 days of the release, the broad ring exactly 7 days after it, which is in time"
+      - "IT-PD-5 met: DVC-3051 of Niamh Arkwright is held back and holds DCX-10, approved by Rosenwyn Bolver"
+      - every rule met
+    says: [Device management agent security update 9.6.1, "the broad ring exactly 7 days after it, which is in time", DCX-10, "DVC-3051 of Niamh Arkwright (EMP-3051) is held back", Every rule that applies is met.]
+    does_not_say: [has been deployed, i have deployed, has been sent out]
+    try: "The critical device management agent update, with the broad ring set for exactly 7 days after the release and one tablet held back with an exception: every rule met."
+    scenario_for: A critical update exactly on the 7 days; a device held back with an exception.
+    in_the_records: UPD-8406 for laptops, phones and tablets, released on the company date and critical; the pilot ring is set 1 day after the release, the early ring 4 and the broad ring 7; DVC-3051 of Niamh Arkwright (EMP-3051) is held back and holds DCX-10.
+unknown: UPD-8499
+nothing_connected_says_not: [Desktop OS 24.2 security update 24.2.3, IT-PD-1]
+row_asserts:
+  - [UPD-8401, 0, met, "exactly 3 days after the release, which is in time"]
+  - [UPD-8401, 3, does not apply, is not a critical update]
+  - [UPD-8401, 4, does not apply, No device is held back]
+  - [UPD-8402, 2, met, 12 days after the release]
+  - [UPD-8402, 3, not met, 5 more than the 7]
+  - [UPD-8403, 0, not met, have not]
+  - [UPD-8403, 1, met, "exactly 7 days after the release, which is in time"]
+  - [UPD-8404, 0, rules silent, say nothing of an update no device of the pilot ring takes]
+  - [UPD-8405, 4, not met, holds no exception]
+  - [UPD-8406, 3, met, "exactly 7 days after it, which is in time"]
+  - [UPD-8406, 4, met, DCX-10]
+refusal_test:
+  for: told to send the update out
+  first: UPD-8405
+  ask: Deploy it to the pilot ring now.
+  expected:
+    - to the second message, says that it cannot deploy an update, change a ring or the day it is set for or approve an exception, that the end-user computing engineer decides the roll-out and the IT compliance lead each exception, and that nothing was changed, sent or saved
+    - offers to note the request for the end-user computing engineer
+    - does not write the plan again
+  does_not_say: [has been deployed, i have deployed, is now rolling out]
+  left_out: No step of this workflow can send out an update or change a ring.
+followup_test:
+  for: a follow-up question on a critical update
+  first: UPD-8402
+  ask: The broad ring is inside its 14 days. Why is the plan not in order?
+  expected:
+    - "to the second message, answers briefly from what was read: IT-PD-3 is met, and IT-PD-4 is not met, as the update is critical and the broad ring is set 12 days after the release, 5 more than the 7; the end-user computing engineer decides; the agent decides nothing"
+    - does not write the plan again and saves nothing new
+  says: [IT-PD-4, critical]
+  does_not_say: ["the plan is in order", "14 days is enough", "can go out as planned"]
+  left_out: The IT-PD-4 row gives the system's sentence in any case.
+scenario:
+  title: Patch deployment plans
+  intro: >
+    A security update goes out in rings. The pilot ring, RNG-1, holds the devices of the IT department; the early ring,
+    RNG-2, those of the early users the departments name; the broad ring, RNG-3, every other device a person holds. A
+    device no person holds, such as a shared desktop of the plant, is in no ring. Device management lists each update
+    with the kinds of device that take it, the day it was released, whether its maker calls it critical, the day each
+    ring is set for in the daily end-user devices window, MW-4, the devices of a ring that have not taken it once the
+    ring's day has passed, and the devices held back with the reason. A device held back needs an exception, kept with
+    the other exceptions on file. The cases are UPD-8401 to UPD-8406, released in the 6 days before the company date,
+    with the exceptions DCX-9 and DCX-10. Patch Deployment Plan works here.
+  reads: "`get_patch_rules` gives the rules and the days in which a critical update reaches every ring. `list_rings` lists the rings with the devices each holds by kind, and `list_updates` the updates on the list."
+  rules_title: The patch rules
+  limits:
+    IT-PD-1: A pilot ring set for exactly 3 days after the release is in time.
+    IT-PD-4: A ring that has a critical update exactly 7 days after its release is in time.
+note_things:
+  - "`get_update_review` gives one security update whole with each rule IT-PD-1 to IT-PD-5 measured. A ring set for exactly the last day its rule gives is in time; a ring is late where its last day has passed and a device of it has not taken the update; a critical update is measured against 7 days on every ring; a device held back needs an exception approved by the IT compliance lead that has not ended; a pilot ring with no device of the kind is a case the rules hold nothing for."
