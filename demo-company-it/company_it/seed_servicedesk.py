@@ -234,6 +234,13 @@ IT_POLICY = [
      "the account already holds are taken off; a commitment that ends in 30 days or fewer counts as ended. The cloud "
      "cost lead proposes a commitment and the IT finance manager approves it; one of USD 10,000 or more is approved by "
      "the chief financial officer as well."),
+    ("ITP-28", "Service levels", "Each month the levels of each IT service are reported to its owner. A tier 1 service "
+     "is down for no more than 45 minutes in a month, a tier 2 service for no more than 240 and a tier 3 service for no "
+     "more than 480; planned work that was announced does not count. A service keeps its first response level when 90% "
+     "or more of the month's tickets had a first response within the target of their priority, and its resolution level "
+     "when 90% or more were resolved within it. Exactly on a limit meets the level. A ticket that missed a target "
+     "carries the reason on record; a miss with no reason goes back to the lead of the support group before the report "
+     "is signed off. The owner of the service signs the report off."),
 ]
 
 
