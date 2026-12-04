@@ -1,0 +1,52 @@
+id: it-root-cause-analysis-draft
+name: IT Root Cause Analysis Draft
+pack: it
+area: Incidents and problems
+summary: >
+  Drafts the root cause analysis of a problem record from the timeline its
+  engineers kept, against the root cause rules IT-RC-1 to IT-RC-5, one row
+  for each: what set the incident off, why it went wrong, how it was
+  noticed, what restored the service, and whether the service was restored
+  within the target of the incident's priority. A model picks, for the
+  trigger, the cause, the detection and the recovery, the one timeline entry
+  that says it, with the words of that entry it rests on; the service desk
+  system measures every pick and works out the time to restore. The problem
+  manager checks the analysis and decides what is done about the cause. It
+  writes nothing on the problem record and closes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The service desk system, when a problem record is ready for its root cause analysis
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The service desk system, or staff, send one message with the problem record's id and read the reply. The first read
+# gives the record's own words and its timeline, numbered, as the list a model picks from; the second read gives the
+# record with the picks measured and one measure for each root cause rule with a standing and a sentence. So the model
+# only picks, and code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a problem record's root cause question, to read the record with an answer measured, and to save a draft root cause analysis
+    operations:
+      - get_root_cause_question
+      - get_root_cause_review
+      - save_root_cause_analysis
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The problem manager checks the analysis and decides what is done about the cause. The agent writes nothing on the record.
+  - Where no timeline entry says a part, the problem manager asks the engineer or records it as not known.
+  - Where the service was restored past its target, the problem manager says why in the analysis.
+  - The agent weighs nothing beyond the timeline.
+
+# Saving a root cause analysis is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_root_cause_analysis, waits_for_approval: false}
