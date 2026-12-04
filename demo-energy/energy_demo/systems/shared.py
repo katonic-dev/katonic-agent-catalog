@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Literal
 
-from fastapi import HTTPException, Path
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, create_model, field_validator
 
 from ..common import ForgivingModel, listing, reg
@@ -113,6 +113,7 @@ class Check:
     who: str                  # who reads the draft, for example "the area authority"
     rules_words: str          # the rules, for example "the control of work rules CW-1 to CW-6"
     not_found_words: str = ""  # the 404 sentence's own words, when "No <kind> with id X" does not fit
+    answer_words: str = ""    # where a model's answer is measured: the case read takes it as "answer", described so
 
     @property
     def drafts_field(self) -> str:
@@ -140,8 +141,8 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
                                      f"id. Nothing else was looked up and nothing was saved.")
         return r
 
-    def whole(r: dict) -> dict:
-        built = check.build(d(), r, today())
+    def whole(r: dict, answer: str | None = None) -> dict:
+        built = check.build(d(), r, today(), answer) if check.answer_words else check.build(d(), r, today())
         measures = built["rule_measures"]
         return {**received_only(r, check.drafts_field, check.drafts_label), "added_by_the_company": {
             "day_of_the_check": long_date(today()),
@@ -179,8 +180,8 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
         drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")),
     )
 
-    def one(ident: str) -> dict:
-        return whole(record_or_404(ident))
+    def one(ident: str, answer: str | None = None) -> dict:
+        return whole(record_or_404(ident), answer)
 
     def drafts_of(ident: str) -> dict:
         r = record_or_404(ident)
@@ -201,7 +202,11 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
         f"rule in the order of the table, each with the item it checks, the rule, a standing in the words of the marks ("
         f"{', '.join(check.marks)}), a sentence, a source and the facts; a sentence that lists the rules by standing; and "
         f"proposal_the_rules_give. The read decides nothing. Saved drafts are not part of it: drafts_on_file counts them. An id "
-        f"the system does not hold answers 404 with the id written out.")(endpoint(one, check.id_param, id_p))
+        f"the system does not hold answers 404 with the id written out." + (
+            " The answer to measure is given as answer; an answer that is not one JSON object with a list of picks answers "
+            "422." if check.answer_words else ""))(
+        endpoint(one, check.id_param, id_p, query=("answer", Query(..., description=check.answer_words)))
+        if check.answer_words else endpoint(one, check.id_param, id_p))
 
     reg(app, "get", check.path + "/drafts", f"list_{check.op}s", f"List the {check.name}s saved on a {check.kind}",
         f"Read every {check.name} saved on one {check.kind}, oldest first, each with its version number, who wrote it and when, "
@@ -218,17 +223,21 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
         endpoint(save, check.id_param, id_p, Body))
 
 
-def endpoint(fn, name: str, param, body=None):
+def endpoint(fn, name: str, param, body=None, query=None):
     """An endpoint whose path parameter has its own name (permit_id, period...), so the tool's argument is named for it."""
     import inspect
 
     def call(**kwargs):
         ident = kwargs.pop(name)
+        if query is not None:
+            return fn(ident, kwargs[query[0]])
         return fn(ident, kwargs["body"]) if body is not None else fn(ident)
 
     params = [inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, default=param, annotation=str)]
     if body is not None:
         params.insert(0, inspect.Parameter("body", inspect.Parameter.KEYWORD_ONLY, annotation=body))
+    if query is not None:
+        params.append(inspect.Parameter(query[0], inspect.Parameter.KEYWORD_ONLY, default=query[1], annotation=str))
     call.__signature__ = inspect.Signature(params)
     call.__name__ = fn.__name__
     return call

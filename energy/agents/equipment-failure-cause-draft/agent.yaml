@@ -1,0 +1,46 @@
+id: equipment-failure-cause-draft
+name: Equipment Failure Cause Draft
+pack: energy
+area: Asset integrity
+summary: >
+  For one equipment failure, drafts its cause map against the failure cause rules EFC-1 to EFC-3: a model picks, for
+  each possible cause of the failure mode as the failure mode library gives them, the record that shows it with the
+  words it rests on, or none; the integrity system measures every pick and says whether the failure is a repeat
+  failure. The reliability engineer accepts or rejects the cause map. It closes no failure.
+
+type: workflow
+form: by hand
+started_by: The reliability engineer, when a failure is reported
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The reliability engineer sends one message with the failure's id and reads the reply. The first read gives the
+# failure's own words and its records, numbered, as the list a model picks from for each possible cause of
+# its failure mode; the second read gives the failure with the picks measured and one measure for each cause
+# and rule with a standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: integrity-system
+    kind: api
+    required: true
+    label: The company's integrity system, to read a failure's question, to read the failure with an answer measured, and to save a draft cause map
+    operations:
+      - get_cause_map_question
+      - get_cause_map_case
+      - save_cause_map
+
+demo_energy_systems: [integrity]
+
+stops_for_a_person:
+  - The reliability engineer accepts or rejects the cause map. The agent closes no failure and accepts no cause.
+  - Where no record shows a cause, the row says so and the reliability engineer decides whether to look further.
+  - Where a pick's words are not in its record, or a pick is not one of the records, the reliability engineer checks it or maps the cause by hand.
+  - Where the failure mode is not in the library, the agent says so and the reliability engineer maps the causes.
+
+# Saving is a draft kept with its author, a time and a version number. The failure is not closed, no cause is accepted and no record was changed.
+changes:
+  - {tool: save_cause_map, waits_for_approval: false}
