@@ -115,7 +115,8 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/obligations", "list_obligations", "List the obligations register",
          "List the obligations of the obligations register: id, the reference of the publication it came from "
-         "(source_reference), title and the business line (business_line_id). No filter. It reads only.")
+         "(source_reference), title, the business line (business_line_id, none for the whole group), the topic and the "
+         "status (live or retired). No filter. It reads only.")
     def list_obligations():
         items = list(d().get("cp_obligations", {}).values())
         return listing(items, sentence=f"The obligations register holds {len(items)} obligations.")

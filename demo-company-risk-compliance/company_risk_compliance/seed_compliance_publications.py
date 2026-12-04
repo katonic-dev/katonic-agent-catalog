@@ -1,5 +1,5 @@
 """Seed of the publications part of the compliance system: the triage rules RX-PT-1 to RX-PT-4, the obligations register
-RXO-1 to RXO-3, and the regulator publications of the day's feed, RXH-8101 to RXH-8105, each with its paragraphs.
+RXO-1 to RXO-12, and the regulator publications of the day's feed, RXH-8101 to RXH-8105, each with its paragraphs.
 
 Every regulator, law and publication here is simulated: the regulators of Meridia, the simulated home country. The
 regulatory change analyst triages each publication: whether it likely bears on a business line of the company's
@@ -23,11 +23,21 @@ RULES = [
      "A corrected version of a publication is the same reference."),
 ]
 
-# obligation, the publication reference it came from, title, business line
+# obligation, the publication reference it came from, title, business line (None: the whole group), topic, status
 OBLIGATIONS = [
-    ("RXO-1", "MSE/2025/08", "Lifting equipment examined every six months", "RXB-2"),
-    ("RXO-2", "MDC/2026/14", "Monitoring of employees explained to them before it starts", "RXB-2"),
-    ("RXO-3", "MFA/2025/22", "Customer credit terms disclosed in writing", "RXB-4"),
+    ("RXO-1", "MSE/2025/08", "Lifting equipment examined every six months", "RXB-2", "machinery safety", "live"),
+    ("RXO-2", "MDC/2026/14", "Monitoring of employees explained to them before it starts", "RXB-2", "employee monitoring",
+     "live"),
+    ("RXO-3", "MFA/2025/22", "Customer credit terms disclosed in writing", "RXB-4", "credit terms", "live"),
+    ("RXO-4", "MSE/2024/11", "Guards on power presses kept in place and checked", "RXB-1", "machinery safety", "live"),
+    ("RXO-5", "MSE/2023/02", "Noise at work assessed each year", "RXB-1", "noise", "live"),
+    ("RXO-6", "MFA/2024/09", "Payments to new bank details confirmed with the payee", None, "payments fraud", "live"),
+    ("RXO-7", "MAB/2025/03", "Procedures to prevent bribery in tendering", None, "bribery", "live"),
+    ("RXO-8", "MSE/2022/15", "Forklift operators hold a current licence", "RXB-2", "workplace transport", "live"),
+    ("RXO-9", "MSE/2019/04", "Guarding of presses under the old standard", "RXB-1", "machinery safety", "retired"),
+    ("RXO-10", "MFA/2023/30", "Prices quoted to customers honoured for the period quoted", "RXB-4", "pricing", "live"),
+    ("RXO-11", "MSE/2021/07", "Permits for work at height on a customer's site", "RXB-3", "work at height", "live"),
+    ("RXO-12", "MSE/2020/12", "Induction recorded before work on a customer's site", "RXB-3", "site safety", "live"),
 ]
 
 # publication, regulator, reference, title, scope, received and in force (days before the company date; in force may
@@ -78,8 +88,8 @@ def publication_record(today: date, pid, regulator, ref, title, scope, received,
 def build(today: date) -> dict:
     return {
         "cp_triage_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-        "cp_obligations": {o: {"id": o, "source_reference": ref, "title": t, "business_line_id": b}
-                           for o, ref, t, b in OBLIGATIONS},
+        "cp_obligations": {o: {"id": o, "source_reference": ref, "title": t, "business_line_id": b, "topic": tp,
+                               "status": stt} for o, ref, t, b, tp, stt in OBLIGATIONS},
         "cp_publications": {p[0]: publication_record(today, *p) for p in PUBLICATIONS},
     }
 

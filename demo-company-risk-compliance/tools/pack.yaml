@@ -16,6 +16,7 @@ index:
     - area: Regulatory change and obligations
       agents:
         - regulatory-publication-triage
+        - obligation-control-mapping
     - area: Policies and attestations
       agents:
         - policy-attestation-follow-up
