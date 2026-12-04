@@ -1,0 +1,46 @@
+id: data-platform-cost-breakdown
+name: Data Platform Cost Breakdown
+pack: data-analytics
+area: Data products, platform cost and the governance office
+summary: >
+  Reads a billing month of the data warehouse, with the query history, the
+  bill and the warehouse settings, and prepares the cost breakdown against
+  the rules DT-CB-1 to DT-CB-5: spend by team and by workload, the top cost
+  drivers, the change from last month and the savings options with their
+  saving, so that the data platform owner decides from a complete picture.
+  It never resizes or suspends a pool and changes no refresh.
+
+type: workflow
+form: event-triggered
+started_by: The data warehouse, when the month's bill is closed and the billing month is opened for review
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The data warehouse, or staff, send one message with the billing month's id and read the reply. One read gives the
+# whole case: the billing month as closed, and under what the company worked out one measure for each rule of the
+# breakdown, with a standing and a sentence. So code writes every row.
+needs:
+  - id: warehouse-system
+    kind: api
+    required: true
+    label: The company's data warehouse, to read a billing month with its cost breakdown worked out, and to save a draft breakdown
+    operations:
+      - get_billing_month_review
+      - save_cost_breakdown
+
+demo_company_data_analytics_systems: [warehouse]
+
+stops_for_a_person:
+  - The data platform owner decides whether to take a savings option. The agent resizes and suspends nothing.
+  - The data platform owner looks into spend that rose. The agent says nothing on why it rose.
+  - Where an account with no team on file ran queries, the data platform owner names its team before the breakdown is shared.
+  - The agent changes no dashboard's refresh.
+
+# Saving a cost breakdown is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_cost_breakdown, waits_for_approval: false}
