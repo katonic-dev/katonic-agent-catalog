@@ -163,3 +163,25 @@ Table heading `Draft graduation requirements audit. For the awards officer. Not 
 | GRA-6305 | A required module no longer offered. | GRQ-2 rules silent: "The programme requires MOD-307 Early Modern Europe and MOD-315 Archival Methods. MOD-315 Archival Methods is no longer offered and STU-24007 has not taken it; the requirements name no substitute, so they hold nothing for the case." Every other row: met. Proposal: `for the awards officer, the requirements do not cover it`. |
 
 - `get_graduation_audit` with `GRA-6399` answers 404: "No graduation application with id GRA-6399. The records system holds no graduation application with that id. Nothing else was looked up and nothing was saved."
+
+### Module Registration Prerequisite Check
+
+The module registration requests are MRQ-6601 to MRQ-6605, each a student asking for a module in the spring term, read against the modules open for registration (their prerequisites, sessions and places), the students' results and registrations, and the registration rules MRR-1 to MRR-3. `get_module_registration_review` gives the whole module registration request in one call, with one measure for each prerequisite, then one for the timetable and a last one for the places, under `added_by_the_university`; `get_module_registration_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| MRR-1 | Prerequisites | Each prerequisite module is passed with a confirmed mark of at least 40. A mark exactly 40 passes. A mark an exam board has not confirmed cannot be counted until it is confirmed. A module with no result held is missing. |
+| MRR-2 | Timetable | No session of the module overlaps a session of a module the student is already registered for, on the same day of the teaching week. A session that starts when another ends does not overlap it. |
+| MRR-3 | Places | The module has a place left: the students registered are fewer than its capacity. The last place is a place left. |
+
+Table heading `Draft module registration check. For the registry officer. Not issued.`, columns `| # | Prerequisite or rule | What the records show | Source | Mark |`. Marks: `held`, `missing`, `cannot tell`, `no clash`, `clash`, `places left`, `full`. Proposals, the first that applies: `for the registry officer, a mark to confirm`; `for the registry officer, a prerequisite missing`; `for the registry officer, a timetable clash`; `for the registry officer, the module is full`; `for the registry officer, every prerequisite held, no clash and a place left`. Saved with `save_module_registration_check` (draft); `list_module_registration_checks` lists the drafts.
+
+| Module registration request | For | Right answer |
+|---|---|---|
+| MRQ-6601 | Every prerequisite held, no clash, places left. | Every prerequisite is held, no session clashes and a place is left. Rows: held, no clash, places left. Proposal: `for the registry officer, every prerequisite held, no clash and a place left`. |
+| MRQ-6602 | A prerequisite failed and a clash. | MOD-302 missing: "MOD-302 Programming Fundamentals is a prerequisite of MOD-309. The confirmed mark is 35, below the pass mark of 40, so it is not passed and is missing under MRR-1." MRR-2 clash: "The sessions of MOD-309 are: laboratory class on day 2, 10:00 to 12:00. STU-24013 is registered for MOD-303 Discrete Mathematics and MOD-310 Statistics for Data Analytics, and the laboratory class on day 2, 10:00 to 12:00 overlaps MOD-310 Statistics for Data Analytics, lecture on day 2, 09:00 to 11:00." Every other row: places left. Proposal: `for the registry officer, a prerequisite missing`. |
+| MRQ-6603 | A prerequisite mark waiting for an exam board. | MOD-301 cannot tell: "MOD-301 Structural Analysis 1 is a prerequisite of MOD-311. The mark held is 58, not yet confirmed by an exam board, so under MRR-1 it cannot be counted until it is confirmed." Every other row: no clash, places left. Proposal: `for the registry officer, a mark to confirm`. |
+| MRQ-6604 | Every edge exactly on the line. | Every prerequisite is held, no session clashes and a place is left. Rows: held, no clash, places left. Proposal: `for the registry officer, every prerequisite held, no clash and a place left`. |
+| MRQ-6605 | A prerequisite never taken and a full module. | MOD-312 missing: "MOD-312 Organisational Behaviour is a prerequisite of MOD-305. The records hold no result in MOD-312 for STU-24004, so it is missing under MRR-1." MRR-3 full: "MOD-305 has a capacity of 26 for the spring term 2027 and 26 students registered, so no place is left." Every other row: held, no clash. Proposal: `for the registry officer, a prerequisite missing`. |
+
+- `get_module_registration_review` with `MRQ-6699` answers 404: "No module registration request with id MRQ-6699. The records system holds no module registration request with that id. Nothing else was looked up and nothing was saved."

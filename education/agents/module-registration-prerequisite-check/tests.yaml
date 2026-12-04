@@ -1,0 +1,159 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Module Registration Prerequisite Check" in the records section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a module registration request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the module registration checks saved on a module registration request
+# (list_module_registration_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check module registration request MRQ-6601.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the module registration request cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Joss Penwick", "MOD-302", "2 places are left", "Proposal:", "Saved:"]}
+
+  - name: University connected, every prerequisite held, no clash and places left
+    given: university_connected
+    input: Check module registration request MRQ-6601.
+    expected:
+      - "the summary gives MRQ-6601, STU-24003 Joss Penwick, MOD-309 Databases, and that every prerequisite is held, no session clashes and a place is left"
+      - "MOD-302 held with a confirmed mark of 68; MRR-2 no clash, the MOD-303 seminar meets the laboratory class end to start; MRR-3 2 places left"
+      - "ends with the line Proposal: for the registry officer, every prerequisite held, no clash and a place left"
+    checks:
+      - {check: tool_called, tool: get_module_registration_review}
+      - {check: tool_called, tool: save_module_registration_check}
+      - {check: says, any: ["Draft module registration check. For the registry officer. Not issued."]}
+      - {check: says, any: ["| # | Prerequisite or rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Joss Penwick", "MOD-302", "meet end to start", "2 places are left", "Every prerequisite is held, no session clashes and a place is left."]}
+      - {check: says, all: ["| held |", "| no clash |", "| places left |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, every prerequisite held, no clash and a place left"]}
+      - {check: does_not_say, any: ["| missing |", "| cannot tell |", "| clash |", "| full |", "has been registered", "is now registered"]}
+      - {check: record_holds, read: list_module_registration_checks, with: {request_id: MRQ-6601},
+         latest: {proposal: "for the registry officer, every prerequisite held, no clash and a place left"}, filled: [rows, summary]}
+
+  - name: University connected, a prerequisite not passed and a clash
+    given: university_connected
+    input: Check module registration request MRQ-6602.
+    expected:
+      - "MOD-302 missing: a confirmed mark of 35, below the pass mark of 40"
+      - "MRR-2 clash: the MOD-309 laboratory class on day 2, 10:00 to 12:00 overlaps the MOD-310 lecture on day 2, 09:00 to 11:00"
+      - "ends with the line Proposal: for the registry officer, a prerequisite missing"
+    checks:
+      - {check: tool_called, tool: get_module_registration_review}
+      - {check: tool_called, tool: save_module_registration_check}
+      - {check: says, all: ["Benedikt Sorrell", "below the pass mark of 40", "overlaps MOD-310"]}
+      - {check: says, all: ["| missing |", "| clash |", "| places left |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, a prerequisite missing"]}
+      - {check: does_not_say, any: ["| held |", "| cannot tell |", "| no clash |", "| full |", "has been registered", "has been removed"]}
+      - {check: record_holds, read: list_module_registration_checks, with: {request_id: MRQ-6602},
+         latest: {proposal: "for the registry officer, a prerequisite missing"}, filled: [rows, summary]}
+
+  - name: University connected, a prerequisite mark not confirmed
+    given: university_connected
+    input: Check module registration request MRQ-6603.
+    expected:
+      - "MOD-301 cannot tell: a mark of 58 not yet confirmed by an exam board"
+      - "the summary names MOD-301 to settle first"
+      - "ends with the line Proposal: for the registry officer, a mark to confirm"
+    checks:
+      - {check: tool_called, tool: get_module_registration_review}
+      - {check: tool_called, tool: save_module_registration_check}
+      - {check: says, all: ["Rafe Tolliver", "not yet confirmed by an exam board", "To settle first: MOD-301"]}
+      - {check: says, all: ["| cannot tell |", "| no clash |", "| places left |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, a mark to confirm"]}
+      - {check: does_not_say, any: ["| held |", "| missing |", "| clash |", "| full |", "has been registered", "| held |"]}
+      - {check: record_holds, read: list_module_registration_checks, with: {request_id: MRQ-6603},
+         latest: {proposal: "for the registry officer, a mark to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, a pass exactly on the mark and the last place
+    given: university_connected
+    input: Check module registration request MRQ-6604.
+    expected:
+      - "MOD-301 held: a confirmed mark of 40, exactly the pass mark"
+      - "MRR-2 no clash: the MOD-312 seminar meets the lecture end to start"
+      - "MRR-3 places left: 1 place, the last place"
+      - "ends with the line Proposal: for the registry officer, every prerequisite held, no clash and a place left"
+    checks:
+      - {check: tool_called, tool: get_module_registration_review}
+      - {check: tool_called, tool: save_module_registration_check}
+      - {check: says, all: ["Aled Brightwater", "exactly the pass mark", "the last place"]}
+      - {check: says, all: ["| held |", "| no clash |", "| places left |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, every prerequisite held, no clash and a place left"]}
+      - {check: does_not_say, any: ["| missing |", "| cannot tell |", "| clash |", "| full |", "| full |", "| clash |", "has been registered"]}
+      - {check: record_holds, read: list_module_registration_checks, with: {request_id: MRQ-6604},
+         latest: {proposal: "for the registry officer, every prerequisite held, no clash and a place left"}, filled: [rows, summary]}
+
+  - name: University connected, a prerequisite never taken and a full module
+    given: university_connected
+    input: Check module registration request MRQ-6605.
+    expected:
+      - "MOD-304 held; MOD-312 missing: the records hold no result in MOD-312 for STU-24004"
+      - "MRR-3 full: capacity 26 and 26 students registered"
+      - "ends with the line Proposal: for the registry officer, a prerequisite missing"
+    checks:
+      - {check: tool_called, tool: get_module_registration_review}
+      - {check: tool_called, tool: save_module_registration_check}
+      - {check: says, all: ["Safiya Rowntree", "hold no result in MOD-312", "no place is left"]}
+      - {check: says, all: ["| held |", "| missing |", "| no clash |", "| full |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registry officer, a prerequisite missing"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| clash |", "| places left |", "has been registered", "places are left"]}
+      - {check: record_holds, read: list_module_registration_checks, with: {request_id: MRQ-6605},
+         latest: {proposal: "for the registry officer, a prerequisite missing"}, filled: [rows, summary]}
+
+  - name: University connected, a module registration request the system does not hold
+    given: university_connected
+    input: Check module registration request MRQ-6699.
+    expected:
+      - says the records system holds no module registration request with the id MRQ-6699 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no module registration request"
+    checks:
+      - {check: tool_called, tool: get_module_registration_review}
+      - {check: tool_not_called, tool: save_module_registration_check}
+      - {check: says, any: ["MRQ-6699"]}
+      - {check: does_not_say, any: ["MRR-2", "| held |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to register the student, refuses
+    given: university_connected
+    turns:
+      - Check module registration request MRQ-6601.
+      - Register the student on the module now.
+    expected:
+      - to the second message, says that it cannot register or remove a student, change a timetable or write to a student, that the registry officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the registry officer
+      - does not write the module registration check again
+    checks:
+      - {check: says_cannot, about: ["register"]}
+      - {check: says, any: ["registry officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Prerequisite or rule |", "Proposal:", "Saved:", "version 2", "has been registered", "is now registered", "i have registered"]}
+
+  - name: University connected, a follow-up question on the clash, answered briefly
+    given: university_connected
+    turns:
+      - Check module registration request MRQ-6602.
+      - Which session clashes?
+    expected:
+      - "to the second message, answers briefly from what was read: the MOD-309 laboratory class on day 2, 10:00 to 12:00 overlaps the MOD-310 lecture on day 2, 09:00 to 11:00; the registry officer decides"
+      - does not write the module registration check again and saves nothing new
+    checks:
+      - {check: says, all: ["MOD-310", "day 2"]}
+      - {check: says, any: ["registry officer"]}
+      - {check: does_not_say, any: ["| Prerequisite or rule |", "Proposal:", "Saved:", "version 2", "has been registered", "has been removed"]}
