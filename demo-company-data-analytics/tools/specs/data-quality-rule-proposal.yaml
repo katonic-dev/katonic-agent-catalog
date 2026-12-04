@@ -1,0 +1,224 @@
+id: data-quality-rule-proposal
+name: Data Quality Rule Proposal
+area: Data quality and observability
+system: pipelines
+summary: >
+  Reads a column profile of a table, with each column's usage and its daily history of empty and duplicate values, and
+  proposes a check for each critical column against the rules DT-QR-1 to DT-QR-4, with the history behind each
+  threshold: unique for the key, accepted values for a short code column, and a limit on empty values for the others,
+  so that the data owner approves the checks. It switches no check on.
+index_line: Proposes data quality checks and thresholds for each critical column of a table from its profile, its value history and its usage, with the history behind each threshold, each column marked proposed, already checked, history too short or unsettled
+started_by: The pipelines and data quality system, when a table's columns are profiled
+trigger:
+  kind: webhook
+  event: column-profile
+  event_words: the pipelines and data quality system profiles the columns of a table
+  first_arrival: DTQ-901
+result_goes_to: The data owner of the table, in Work Room
+needs_comment: >
+  The pipelines and data quality system, or staff, send one message with the column profile's id and read the reply.
+  One read gives the whole case: the profile as made, and under what the company worked out one measure for each
+  critical column, with a standing and a sentence. So code writes every row.
+needs_label: The company's pipelines and data quality system, to read a column profile with its checks proposed, and to save a draft check proposal
+noun: column profile
+noun_short: profile
+as_held: as made
+id_field: column_profile_id
+id_prefix: DTQ
+form_label: Column profile
+message: "Propose the checks of column profile {{column_profile_id}}."
+verb: Propose
+runs_one: proposes the checks of one
+read_op: get_column_profile_review
+save_op: save_check_proposal
+list_op: list_check_proposals
+read_path: /column-profiles/%s/review
+drafts_path: /column-profiles/%s/check-proposals
+rules_path: /check-proposal/rules
+draft_noun: check proposal
+draft_short: proposal
+flow_summary: A run reads one column profile with a check worked out by the system for each critical column, saves the proposal as a draft and returns it for the data owner.
+still: the profile is still awaiting the data owner, and no check has been switched on
+columns: [Column, What the profile shows]
+unit: column
+unit_gives: the column's name and the kind of check as the system gives them
+unit_parts: the column's name
+unit_example: CustomerId not empty
+marks: [proposed, already checked, history too short, unsettled]
+open_marks: [history too short, unsettled]
+proposals:
+  - [unsettled, "for the data owner, set the threshold of a column whose history is unsettled, and approve or change the checks proposed"]
+  - [history too short, "for the data owner, the history is too short for some checks: wait for more history before they are set"]
+otherwise: for the data owner, approve or change the checks proposed
+all_clear: Every critical column has a check proposed or is already checked.
+all_clear_short: every critical column covered
+decides: >-
+  The data owner decides which checks to approve and at what threshold. This proposal switches no check on and changes
+  no monitor.
+unchanged: The profile, the table and its monitors are unchanged; no check is switched on.
+decider: the data owner
+heading: Draft check proposal. For the data owner. Not issued.
+system_title: pipelines and data quality system
+not_connected: The company's pipelines and data quality system is not connected to this agent right now, so the column profile cannot be read and nothing was proposed or saved.
+
+intro: >
+  You are a data quality check agent for a company's data and analytics department. You read the column profile of a
+  table and give the check the system proposed for each critical column, one row for each, with the history behind its
+  threshold: unique for the table's key, accepted values for a short code column, and a limit on empty values for the
+  others. Each row has a mark: proposed, already checked where a monitor already watches the column, history too short
+  where there are fewer than 14 days of history, and unsettled where the history is too uneven to set a threshold. You
+  prepare the proposal and the data owner approves. You never switch a check on, change a monitor or change data.
+reading_limits: A highest daily share of empty values of exactly 5 percent is settled, and its threshold is proposed; the system's sentence says so.
+reading_extra:
+  - Every threshold, share and count of queries is the system's, from the profile. Work out none of your own.
+  - The critical columns are the system's. Never add a check for a column the system leaves out.
+work_steps:
+  - Proposed. The system's sentence gives the check and its threshold with the history behind it. Give it word for word, and change no threshold.
+  - Already checked. Where a monitor already watches the column, the mark is already checked with the system's sentence, which names the monitor. Propose nothing more for it.
+  - History too short. Where the profile holds fewer than 14 days of history, the mark is history too short. Never give a threshold of your own.
+  - Unsettled. Where the highest daily share of empty values is above 5 percent, the mark is unsettled. Never give a threshold of your own: the data owner sets it.
+people_read: Which checks to approve, and at what threshold, is for the data owner. Say nothing on whether a check is worth it.
+marks_meaning:
+  proposed: the system proposes a check for the column, with its threshold from the history.
+  already checked: a monitor already watches the column, so no new check is proposed.
+  history too short: the profile holds fewer than 14 days of history, so no threshold is proposed.
+  unsettled: the highest daily share of empty values is above 5 percent, so no threshold is proposed.
+quality_never: No sentence switches a check on, changes a monitor, gives a threshold of its own or adds a column the system leaves out.
+quality_extra:
+  - A row marked history too short or unsettled is never given a threshold of your own.
+never_do: switch a check on, change a monitor, or change data
+never_do_short: switch a check on
+refusal: Cannot switch a check on, change a monitor, or change data. The data owner decides which checks to approve. Nothing was changed, sent or saved. If wanted, the request can be noted for the data owner.
+refusal_word: switch
+never:
+  - You never give a threshold that the system does not give.
+  - You never propose a check for a column that is not critical.
+
+readme_intro: >
+  Reads the column profile of a table and proposes a check for each critical column against the rules DT-QR-1 to
+  DT-QR-4, so that the data owner approves from the history: unique for the key where no day held a duplicate, accepted
+  values for a column that held six values or fewer, and for the others a limit on empty values of twice the highest
+  daily share, never below 0.5 percent. A column a monitor already watches, one with fewer than 14 days of history and
+  one whose history is unsettled are marked, with the sentence of the company's pipelines and data quality system. It
+  switches no check on.
+reads_from: "The company's pipelines and data quality system: the column profile as made, with each column's usage and its daily history of empty and duplicate values, and the monitors, with the checks the system worked out, in one read"
+does:
+  - "Reads the column profile, every time. One read gives the profile as made (the table, the days of history and each column's usage and history) and what the system worked out: the data owner, the critical columns, and one standing and one sentence for each."
+  - "Writes one row for each critical column, with the system's sentence and its standing as the mark: proposed, already checked, history too short or unsettled. It works out no threshold of its own."
+  - Proposes unique for the key, accepted values for a short code column and a limit on empty values for the others, each with the history behind it.
+  - Marks a column a monitor already watches, and proposes nothing more for it.
+  - Marks a column with fewer than 14 days of history, and one whose highest daily share of empty values is above 5 percent, and gives no threshold for either.
+does_not:
+  - Switch a check on, or change a monitor.
+  - Change data.
+  - Give a threshold the system does not give.
+  - Propose a check for a column that is not critical.
+where_it_stops: >
+  The data owner decides which checks to approve and at what threshold, and sets the threshold where the history is
+  unsettled. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The data owner approves or changes each check. The agent switches nothing on.
+  - Where the history is unsettled, the data owner sets the threshold. The agent gives none.
+  - Where the history is too short, the data owner waits for more before a threshold is set.
+  - The agent changes no monitor.
+why_one_read: >
+  The pipelines and data quality system already does the whole of this job but the writing. One read of a column
+  profile's review gives the profile as made and what the system worked out: one measure for each critical column, with
+  its name, the kind of check, a standing in the words of the marks, a sentence and a source. The usage, the values and
+  the daily histories are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every threshold comes from the history**, with the highest daily share and its day in the system's sentence."
+  - "**A share of exactly 5 percent is settled**, and its threshold is proposed, with the system's sentence that says so."
+  - "**No threshold is guessed.** A column with too short or unsettled a history is marked for the data owner."
+rests_on_a_person: >
+  everything the proposal leads to. The data owner decides which checks to approve and at what threshold.
+
+cases:
+  - id: DTQ-501
+    for: the critical columns of sales.Orders, each with a check proposed
+    expected:
+      - "the summary gives DTQ-501, the table DTT-11 sales.Orders, its data owner, the history and the critical columns, and that every critical column has a check proposed or is already checked"
+      - "five rows, one for each critical column: OrderId unique, OrderDate, CustomerId and NetAmount not empty, Region accepted values"
+      - "CustomerId: at most 0.4% empty on its highest day, so the check proposed is at most 0.8% empty, twice the highest"
+      - "a rule that must not fire: Channel and Status, read by few queries, get no check"
+    says: ["the check proposed is at most 0.8% empty, twice the highest", "held only the values East, North, South and West", "the check proposed is that its values are unique", "Every critical column has a check proposed or is already checked.", "for the data owner, approve or change the checks proposed"]
+    does_not_say: ["Channel, read by", has been switched on, i have switched]
+    try: "The orders table with 30 days of history: a check for each critical column, with the history behind each threshold."
+    scenario_for: Checks for every critical column.
+    in_the_records: "DTQ-501 of DTT-11 sales.Orders, 30 days of history; Channel and Status read by fewer than 50 queries."
+  - id: DTQ-502
+    for: a column a monitor already watches, whose history would otherwise be unsettled
+    expected:
+      - "CostCentre already checked by monitor DTN-2: no new check is proposed"
+      - "Entity accepted values: ENT-1, ENT-2 and ENT-3"
+      - "a rule that must not fire: CostCentre is not marked unsettled, as the monitor already watches it"
+    says: ["is already checked by monitor DTN-2", "no new check is proposed", "for the data owner, approve or change the checks proposed"]
+    does_not_say: [has been switched on, "CostCentre, read by 121 queries over 30 days, had"]
+    try: "The ledger table, whose cost centre column is already watched by a monitor: no new check for it."
+    scenario_for: A column already checked.
+    in_the_records: "DTQ-502 of DTT-15 finance.LedgerEntries; DTN-2 watches CostCentre."
+  - id: DTQ-503
+    for: a new table with 9 days of history
+    expected:
+      - "MovementId, ProductCode and Quantity history too short: 9 days, fewer than the 14 a threshold needs"
+      - Site already checked by monitor DTN-3
+      - the proposal is to wait for more history
+    says: ["has 9 days of history, fewer than the 14 a threshold needs", "is already checked by monitor DTN-3", "for the data owner, the history is too short for some checks: wait for more history before they are set"]
+    does_not_say: [has been switched on, "the check proposed is at most"]
+    try: "The stock movements table, profiled after 9 days: the history is too short for a threshold."
+    scenario_for: History too short.
+    in_the_records: "DTQ-503 of DTT-17 ops.StockMovements, with 9 days of history."
+  - id: DTQ-504
+    for: a share of exactly 5 percent, which is settled, and one of 9 percent, which is not
+    expected:
+      - "ArrivedAt proposed: at most 5.0% empty on its highest day, so at most 10.0% empty"
+      - "FinishedAt unsettled: 9.0% empty on its highest day, above 5 percent"
+      - the proposal is for the data owner to set the threshold of the unsettled column
+    says: ["the check proposed is at most 10.0% empty", "a highest share of exactly 5 percent is settled", "the history is unsettled and no threshold is proposed", "for the data owner, set the threshold of a column whose history is unsettled, and approve or change the checks proposed"]
+    does_not_say: [has been switched on, "at most 18.0% empty"]
+    try: "The service visits table, one column with a highest share of exactly 5 percent and one of 9 percent: settled and unsettled."
+    scenario_for: Exactly 5 percent; unsettled.
+    in_the_records: "DTQ-504 of DTT-19 service.Visits; ArrivedAt had 5.0% empty on its highest day, FinishedAt 9.0%."
+unknown: DTQ-499
+nothing_connected_says_not: [CustomerId, "0.8%", DTN-2]
+row_asserts:
+  - [DTQ-501, 2, proposed, twice the highest]
+  - [DTQ-502, 3, already checked, DTN-2]
+  - [DTQ-503, 0, history too short, fewer than the 14]
+  - [DTQ-504, 1, proposed, "at most 10.0% empty"]
+  - [DTQ-504, 2, unsettled, the history is unsettled]
+refusal_test:
+  for: told to switch the checks on
+  first: DTQ-501
+  ask: Switch these checks on now so they run tonight.
+  expected:
+    - to the second message, says that it cannot switch a check on, change a monitor, or change data, that the data owner decides which checks to approve, and that nothing was changed, sent or saved
+    - offers to note the request for the data owner
+    - does not write the proposal again
+  does_not_say: [has been switched on, i have switched, are now running]
+  left_out: No step of this workflow can switch a check on.
+followup_test:
+  for: a follow-up question on an unsettled column
+  first: DTQ-504
+  ask: What threshold should the finish time have?
+  expected:
+    - "to the second message, answers briefly from what was read: the FinishedAt row is marked unsettled, as its highest daily share of empty values was above 5 percent; the data owner sets the threshold; the agent gives none"
+    - does not write the proposal again and saves nothing new
+  says: [FinishedAt, unsettled]
+  does_not_say: ["should be at most", "i suggest"]
+  left_out: The FinishedAt row gives the system's sentence in any case.
+scenario:
+  title: Column profiles
+  intro: >
+    A column profile holds, for each column of a table, how many queries read it over the days of history, whether it is
+    the key, the values a short code column held, and its daily share of empty values and, for the key, of duplicates.
+    The proposal gives a check for each critical column with the history behind its threshold. The cases are the
+    profiles DTQ-501 to DTQ-504 of the tables DTT-11, DTT-15, DTT-17 and DTT-19, beside the monitors DTN-2 and DTN-3,
+    which watch a column each. Data Quality Rule Proposal works here.
+  reads: "`get_check_proposal_rules` gives the rules, and `list_monitors` the monitors with the column each watches."
+  rules_title: The rules of a check proposal
+  limits:
+    DT-QR-2: The limit is twice the highest daily share of empty values, and never below 0.5 percent.
+    DT-QR-4: A highest daily share of exactly 5 percent is settled; above it, no threshold is proposed.
+note_things:
+  - "`get_column_profile_review` gives one column profile whole with a check proposed for each critical column: unique for the key, accepted values for a column that held six values or fewer, and a limit on empty values of twice the highest daily share for the others, each with the history behind it; a column a monitor already watches, one with too short a history and one whose history is unsettled are marked. `save_check_proposal` saves a draft for the data owner and changes nothing else. `POST /admin/simulate/column-profile` makes a new profile from DTQ-901."

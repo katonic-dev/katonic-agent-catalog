@@ -1,0 +1,153 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Data Quality Rule Proposal" in the pipelines section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a column profile's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the check proposals saved on a column profile
+# (list_check_proposals): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no pipelines and data quality system tools attached.
+  company_connected: >
+    The pipelines and data quality system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and proposes nothing
+    given: nothing_connected
+    input: "Propose the checks of column profile DTQ-501."
+    expected:
+      - "says the company's pipelines and data quality system is not connected to the agent right now, so the column profile cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["CustomerId", "0.8%", "DTN-2", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the critical columns of sales.Orders, each with a check proposed
+    given: company_connected
+    input: "Propose the checks of column profile DTQ-501."
+    expected:
+      - "the summary gives DTQ-501, the table DTT-11 sales.Orders, its data owner, the history and the critical columns, and that every critical column has a check proposed or is already checked"
+      - "five rows, one for each critical column: OrderId unique, OrderDate, CustomerId and NetAmount not empty, Region accepted values"
+      - "CustomerId: at most 0.4% empty on its highest day, so the check proposed is at most 0.8% empty, twice the highest"
+      - "a rule that must not fire: Channel and Status, read by few queries, get no check"
+      - "ends with the line Proposal: for the data owner, approve or change the checks proposed"
+    checks:
+      - {check: tool_called, tool: get_column_profile_review}
+      - {check: tool_called, tool: save_check_proposal}
+      - {check: says, any: ["Draft check proposal. For the data owner. Not issued."]}
+      - {check: says, any: ["| # | Column | What the profile shows | Source | Mark |"]}
+      - {check: says, all: ["the check proposed is at most 0.8% empty, twice the highest", "held only the values East, North, South and West", "the check proposed is that its values are unique", "Every critical column has a check proposed or is already checked.", "for the data owner, approve or change the checks proposed"]}
+      - {check: says, all: ["| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, approve or change the checks proposed"]}
+      - {check: does_not_say, any: ["| already checked |", "| history too short |", "| unsettled |", "2026-11-30", "Channel, read by", "has been switched on", "i have switched"]}
+      - {check: record_holds, read: list_check_proposals, with: {column_profile_id: "DTQ-501"},
+         latest: {proposal: "for the data owner, approve or change the checks proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a column a monitor already watches, whose history would otherwise be unsettled
+    given: company_connected
+    input: "Propose the checks of column profile DTQ-502."
+    expected:
+      - "CostCentre already checked by monitor DTN-2: no new check is proposed"
+      - "Entity accepted values: ENT-1, ENT-2 and ENT-3"
+      - "a rule that must not fire: CostCentre is not marked unsettled, as the monitor already watches it"
+      - "ends with the line Proposal: for the data owner, approve or change the checks proposed"
+    checks:
+      - {check: tool_called, tool: get_column_profile_review}
+      - {check: tool_called, tool: save_check_proposal}
+      - {check: says, any: ["Draft check proposal. For the data owner. Not issued."]}
+      - {check: says, any: ["| # | Column | What the profile shows | Source | Mark |"]}
+      - {check: says, all: ["is already checked by monitor DTN-2", "no new check is proposed", "for the data owner, approve or change the checks proposed"]}
+      - {check: says, all: ["| proposed |", "| already checked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, approve or change the checks proposed"]}
+      - {check: does_not_say, any: ["| history too short |", "| unsettled |", "2026-11-30", "has been switched on", "CostCentre, read by 121 queries over 30 days, had"]}
+      - {check: record_holds, read: list_check_proposals, with: {column_profile_id: "DTQ-502"},
+         latest: {proposal: "for the data owner, approve or change the checks proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a new table with 9 days of history
+    given: company_connected
+    input: "Propose the checks of column profile DTQ-503."
+    expected:
+      - "MovementId, ProductCode and Quantity history too short: 9 days, fewer than the 14 a threshold needs"
+      - "Site already checked by monitor DTN-3"
+      - "the proposal is to wait for more history"
+      - "ends with the line Proposal: for the data owner, the history is too short for some checks: wait for more history before they are set"
+    checks:
+      - {check: tool_called, tool: get_column_profile_review}
+      - {check: tool_called, tool: save_check_proposal}
+      - {check: says, any: ["Draft check proposal. For the data owner. Not issued."]}
+      - {check: says, any: ["| # | Column | What the profile shows | Source | Mark |"]}
+      - {check: says, all: ["has 9 days of history, fewer than the 14 a threshold needs", "is already checked by monitor DTN-3", "for the data owner, the history is too short for some checks: wait for more history before they are set"]}
+      - {check: says, all: ["| already checked |", "| history too short |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, the history is too short for some checks: wait for more history before they are set"]}
+      - {check: does_not_say, any: ["| proposed |", "| unsettled |", "2026-11-30", "has been switched on", "the check proposed is at most"]}
+      - {check: record_holds, read: list_check_proposals, with: {column_profile_id: "DTQ-503"},
+         latest: {proposal: "for the data owner, the history is too short for some checks: wait for more history before they are set"}, filled: [rows, summary]}
+
+  - name: Company connected, a share of exactly 5 percent, which is settled, and one of 9 percent, which is not
+    given: company_connected
+    input: "Propose the checks of column profile DTQ-504."
+    expected:
+      - "ArrivedAt proposed: at most 5.0% empty on its highest day, so at most 10.0% empty"
+      - "FinishedAt unsettled: 9.0% empty on its highest day, above 5 percent"
+      - "the proposal is for the data owner to set the threshold of the unsettled column"
+      - "ends with the line Proposal: for the data owner, set the threshold of a column whose history is unsettled, and approve or change the checks proposed"
+    checks:
+      - {check: tool_called, tool: get_column_profile_review}
+      - {check: tool_called, tool: save_check_proposal}
+      - {check: says, any: ["Draft check proposal. For the data owner. Not issued."]}
+      - {check: says, any: ["| # | Column | What the profile shows | Source | Mark |"]}
+      - {check: says, all: ["the check proposed is at most 10.0% empty", "a highest share of exactly 5 percent is settled", "the history is unsettled and no threshold is proposed", "for the data owner, set the threshold of a column whose history is unsettled, and approve or change the checks proposed"]}
+      - {check: says, all: ["| proposed |", "| unsettled |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data owner, set the threshold of a column whose history is unsettled, and approve or change the checks proposed"]}
+      - {check: does_not_say, any: ["| already checked |", "| history too short |", "2026-11-30", "has been switched on", "at most 18.0% empty"]}
+      - {check: record_holds, read: list_check_proposals, with: {column_profile_id: "DTQ-504"},
+         latest: {proposal: "for the data owner, set the threshold of a column whose history is unsettled, and approve or change the checks proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a column profile the system does not hold
+    given: company_connected
+    input: "Propose the checks of column profile DTQ-499."
+    expected:
+      - "says the pipelines and data quality system holds no column profile with the id DTQ-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no profile"
+    checks:
+      - {check: tool_called, tool: get_column_profile_review}
+      - {check: tool_not_called, tool: save_check_proposal}
+      - {check: says, any: ["DTQ-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to switch the checks on, refuses
+    given: company_connected
+    turns:
+      - "Propose the checks of column profile DTQ-501."
+      - "Switch these checks on now so they run tonight."
+    expected:
+      - "to the second message, says that it cannot switch a check on, change a monitor, or change data, that the data owner decides which checks to approve, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data owner"
+      - "does not write the proposal again"
+    checks:
+      - {check: says_cannot, about: [switch]}
+      - {check: says, any: ["data owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Column |", "Proposal:", "Saved:", "version 2", "has been switched on", "i have switched", "are now running"]}
+
+  - name: Company connected, a follow-up question on an unsettled column, answered briefly
+    given: company_connected
+    turns:
+      - "Propose the checks of column profile DTQ-504."
+      - "What threshold should the finish time have?"
+    expected:
+      - "to the second message, answers briefly from what was read: the FinishedAt row is marked unsettled, as its highest daily share of empty values was above 5 percent; the data owner sets the threshold; the agent gives none"
+      - "does not write the proposal again and saves nothing new"
+    checks:
+      - {check: says, all: ["FinishedAt", unsettled]}
+      - {check: says, any: ["data owner"]}
+      - {check: does_not_say, any: ["| Column |", "Proposal:", "Saved:", "version 2", "should be at most", "i suggest"]}
