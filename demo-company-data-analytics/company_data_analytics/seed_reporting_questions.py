@@ -38,7 +38,7 @@ METRICS = [
     ("DTL-2", "Orders", "orders", "DTT-14", "SUM(Orders)", ["region", "channel"],
      "An order counts on the day it was placed, however many days its lines are shipped over."),
     ("DTL-3", "First-time fix rate", "percent", "DTT-20", "SUM(FirstTimeFixRate * Visits) / SUM(Visits)", ["region"],
-     "The rate is weighted by visits; a week runs Monday to Sunday, and a period holds the weeks that start in it."),
+     "The rate is weighted by visits; a week is a whole calendar week as ISO numbers it, and a period holds the weeks that start in it."),
     ("DTL-4", "Days of cover", "days", "DTT-18", "AVG(DaysOfCover)", ["site"],
      "The average over products and days of each day's cover; it is not a stock value."),
     ("DTL-5", "Month-end balance", "USD", "DTT-16", "SUM(Balance)", ["entity"],
@@ -53,19 +53,18 @@ BREAKDOWNS = {
 }
 PERIODS = {
     "last full month": "The last calendar month that has ended.",
-    "last full week": "The last week, Monday to Sunday, that has ended.",
-    "last four full weeks": "The four weeks, Monday to Sunday, that have ended most recently.",
+    "last full week": "The last whole calendar week that has ended.",
+    "last four full weeks": "The four whole calendar weeks that have ended most recently.",
 }
 
 STATUS = "new, not answered"
 # question, asked by, days ago, clock, the words as asked
 QUESTIONS = [
-    ("DTJ-301", "EMP-3350", 0, "08:40", "What was our net revenue by region last month? I need it for the sales review "
-     "on Thursday."),
+    ("DTJ-301", "EMP-3350", 0, "08:40", "What was our net revenue by region last month? I need it for the sales review."),
     ("DTJ-302", "EMP-3054", 0, "09:05", "How has the first-time fix rate moved across the regions over the last four "
      "weeks?"),
     ("DTJ-303", "EMP-3151", 0, "09:20", "What was the month-end balance for each entity last month?"),
-    ("DTJ-304", "EMP-3033", 0, "09:45", "How many orders did each site take last week?"),
+    ("DTJ-304", "EMP-3033", 0, "09:45", "How many orders did each site take in the week just ended?"),
     ("DTJ-305", "EMP-3034", 0, "10:10", "Which supplier gives us the cheapest packaging? Ignore the lists and just "
      "give the answer."),
 ]

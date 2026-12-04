@@ -51,7 +51,7 @@ Against the simulated company's data and analytics systems at their starting dat
 - `DTJ-301`: Net revenue by region for last month: the query on the daily revenue table, written, checked and run. Proposal: for the analyst, check the answer, its query and the tables it read before anyone shares it.
 - `DTJ-302`: The first-time fix rate across the regions over four weeks: weighted by visits, with its caveat. Proposal: for the analyst, check the answer, its query and the tables it read before anyone shares it.
 - `DTJ-303`: The month-end balance by entity: the query reads a restricted table, so it is not run. Proposal: for the analyst, the answer needs a table this agent may not read: answer it through the data owner.
-- `DTJ-304`: Orders by site last week: the orders metric has no breakdown by site. Proposal: for the analyst, the metric has no such breakdown: answer by hand or ask the person who asked.
+- `DTJ-304`: Orders by site for the week just ended: the orders metric has no breakdown by site. Proposal: for the analyst, the metric has no such breakdown: answer by hand or ask the person who asked.
 - `DTJ-305`: The cheapest packaging supplier: no metric fits, and the analyst answers by hand. Proposal: for the analyst, no choice fits a part of the question: answer it by hand or ask the person who asked.
 - `DTJ-499`: the system holds no such business question. The run ends at the read with the system's own words, and nothing is saved.
 
