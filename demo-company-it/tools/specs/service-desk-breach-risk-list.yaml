@@ -239,3 +239,7 @@ scenario:
     IT-BR-4: A ticket with exactly a quarter of a target left is at risk.
 note_things:
   - "`get_queue_scan_tickets` gives one queue scan whole with each open ticket it found measured. A ticket with exactly a quarter of a target left is at risk; the clock of a P3 or P4 ticket counts working hours only; the clock stops while a ticket waits on the person who raised it; a ticket waiting on a supplier is a case the rules hold nothing for."
+servers:
+  - id: service-desk-server
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]

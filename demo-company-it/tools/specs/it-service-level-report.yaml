@@ -256,3 +256,7 @@ scenario:
     IT-SL-3: Exactly 90% meets the level, and a resolution exactly on the target is within it.
 note_things:
   - "`get_service_level_run_review` gives one service level run whole with the report worked out: the availability against the minutes the service's tier allows, the share of the month's tickets with a first response within target and the share resolved within target, and each ticket that missed a target with the reason on record. Exactly on a limit is met. A miss with no reason on record goes back to the lead of the support group; a ticket resolved twice is a case the rules hold nothing for."
+servers:
+  - id: service-desk-server
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]

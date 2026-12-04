@@ -33,6 +33,11 @@ needs:
     operations:
       - get_alert_report_review
       - save_alert_digest
+  - id: metrics-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps these readings in a monitoring system, an MCP server from the Catalog that reads it
+    met_by: [Grafana, Prometheus, Dynatrace, CloudWatch]
 
 demo_company_it_systems: [operations]
 

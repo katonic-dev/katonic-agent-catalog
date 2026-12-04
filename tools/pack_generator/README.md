@@ -173,6 +173,7 @@ example's spec shows each one filled in.
 | `trigger` | `kind: webhook` with `event` (the arrival's name in the seed part's `EVENTS`), `event_words` (when it arrives, as a clause) and `first_arrival` (the id the first simulated arrival gets). The other kinds are `call`, with `call_words`, and `clock`, with `schedule`, `clock_words` and `real_start` |
 | `result_goes_to` | Who gets the result and where: "The records keeper, in Work Room" |
 | `needs_label`, `needs_comment` | What the agent needs the system for, in one line, and a short comment on why one read is enough. The comment has a default |
+| `servers` | Optional. The Catalog servers that can meet the need where the company keeps the records in one of them: a list, each with `id`, `label` and `met_by` (the servers' names). Each is written to `agent.yaml` as a need of the kind `server` that is not required |
 | `flow_summary` | One sentence on what a run does, for `workflow.yaml` |
 | `connection` | The name of the platform connection, if it is not the system's key |
 

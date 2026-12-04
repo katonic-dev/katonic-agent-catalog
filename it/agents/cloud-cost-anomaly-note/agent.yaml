@@ -33,6 +33,11 @@ needs:
     operations:
       - get_cost_report_review
       - save_anomaly_note
+  - id: cloud-cost-server
+    kind: server
+    required: false
+    label: Optional. Where the company's cloud account is with this provider, an MCP server from the Catalog that reads its cost
+    met_by: [AWS Cost Explorer, AWS Billing and Cost Management]
 
 demo_company_it_systems: [cloud]
 

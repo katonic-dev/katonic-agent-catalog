@@ -37,6 +37,11 @@ needs:
       - get_resolution_question
       - get_resolution_review
       - save_resolution_note
+  - id: service-desk-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]
 
 demo_company_it_systems: [servicedesk]
 
