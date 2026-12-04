@@ -1,0 +1,23 @@
+### Lot Trace and Recall Scope
+
+Suspect lots LOT-7501 to LOT-7506; LOT-7599 is not held. LOT-7512 is the shaft lot made from LOT-7502. The uses USE-7501 to USE-7533 say what each lot went into, and the serial numbers SN-40-26101 to SN-65-26133 say where each unit is; USE-7522 names SN-40-26129, which is not held, on purpose. The arrival `lot-held-as-suspect` adds one from LOT-7570 upward, from two templates in turn. `get_lot_trace` gives the whole case in one call; `get_trace_rules` gives RY-1 to RY-5, `list_lot_uses` and `list_serials` list the records.
+
+| Rule | What is worked out |
+|---|---|
+| RY-1 | The suspect lot, with its item, supplier, quantity and the reason it is held. |
+| RY-2 | Each location still holding the lot, or a lot made from it, with the quantity there. |
+| RY-3 | Each lot made with the suspect lot, traced in turn to the end of the genealogy. |
+| RY-4 | Units built with it: in the plant by plant, shipped by customer with the days; a use naming a record not held cannot be told. |
+| RY-5 | The proposal: units with customers; otherwise cannot tell, records missing; otherwise inside the plants; otherwise nothing to contain. |
+
+Table heading `Draft lot trace and recall scope. For the quality manager. Nothing contained.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `recorded`, `made from it`, `in stock`, `in plant`, `shipped`, `cannot tell`, `none`. Proposals, the first that applies: `for the quality manager, containment and recall scope: units with customers`; `for the quality manager, cannot tell: records missing`; `for the quality manager, containment scope: inside the plants`; `for the quality manager, nothing to contain`. Saved with `save_lot_trace` (draft); `list_lot_traces` lists the drafts; `get_lot` gives the record as held.
+
+| Case | For | Rows to look at, as the service gives them | Proposal |
+|---|---|---|---|
+| LOT-7501 | a seal lot with units at two customers, units in the plant and stock left | 5 rows. stock LOT-7501 at PLT-1 (RY-2) in stock: 6 of LOT-7501 at PLT-1 Ostler Lane Works.; in plant PLT-1 (RY-4) in plant: 2 units built with LOT-7501 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26105 and SN-40-26106.; customer CUS-5101 (RY-4) shipped: 2 units shipped to CUS-5101 Marlow Reach Water: SN-40-26101 on 9 Oct 2026 and SN-40-26102 on 9 Oct 2026.; customer CUS-5102 (RY-4) shipped: 2 units shipped to CUS-5102 Port Ilvane Process Plants: SN-40-26103 on 16 Oct 2026 and SN-40-26104 on 16 Oct 2026. | for the quality manager, containment and recall scope: units with customers |
+| LOT-7502 | a bar stock lot traced through the shaft lot made from it | 5 rows. stock LOT-7502 at PLT-1 (RY-2) in stock: 4 of LOT-7502 at PLT-1 Ostler Lane Works.; stock LOT-7512 at PLT-1 (RY-2) in stock: 12 of LOT-7512 at PLT-1 Ostler Lane Works.; in plant PLT-1 (RY-4) in plant: 4 units built with LOT-7502 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26111, SN-40-26112, SN-40-26113 and SN-40-26114. | for the quality manager, containment scope: inside the plants |
+| LOT-7503 | a bearing lot only in stock, in stores and at the line | 3 rows. stock LOT-7503 at PLT-1 (RY-2) in stock: 32 of LOT-7503 at PLT-1 Ostler Lane Works.; stock LOT-7503 at LN-12 (RY-2) in stock: 8 of LOT-7503 at LN-12 Pump assembly line. | for the quality manager, containment scope: inside the plants |
+| LOT-7504 | a gasket lot whose use names a serial number the MES does not hold | 4 rows. stock LOT-7504 at PLT-1 (RY-2) in stock: 46 of LOT-7504 at PLT-1 Ostler Lane Works.; in plant PLT-1 (RY-4) in plant: 1 unit built with LOT-7504 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26121.; use USE-7522 (RY-4) cannot tell: USE-7522 names the serial number SN-40-26129, which the MES does not hold, so where it went cannot be told. | for the quality manager, cannot tell: records missing |
+| LOT-7505 | an impeller lot fully used, every unit with one customer | 2 rows. customer CUS-5103 (RY-4) shipped: 3 units shipped to CUS-5103 Brackwater Irrigation Co-operative: SN-65-26131 on 11 Sep 2026, SN-65-26132 on 11 Sep 2026 and SN-65-26133 on 18 Sep 2026. | for the quality manager, containment and recall scope: units with customers |
+| LOT-7506 | nothing left in stock and nothing made with the lot | 2 rows. Every row recorded or none | for the quality manager, nothing to contain |
+| LOT-7599 | not held | `get_lot_trace` answers 404: "No lot with id LOT-7599. The MES holds no lot with that id. Nothing else was looked up and nothing was saved." | nothing saved |

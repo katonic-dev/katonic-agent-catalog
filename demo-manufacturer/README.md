@@ -17,7 +17,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 24 |
 | qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 28 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 13 |
-| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 29 |
+| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 36 |
 | ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -64,6 +64,8 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - A critical step of a batch record signed twice by the same person is unsigned; a lot released on the day of the batch is released; a result exactly on a limit is within.
 - A line at exactly 95 per cent of plan is on plan; a line with a stoppage open at the end of the shift is stopped; a hold released before the end of the shift is not carried over.
 - Arrival: `batch-record-closed` (BR-4170 onwards), from two rotating templates.
+- A suspect lot LOT-7501 to LOT-7506 is traced by `get_lot_trace` through the lots made from it to the stock left, the units in the plant and the units shipped to each customer (RY-1 to RY-5).
+- Arrival: `lot-held-as-suspect` (LOT-7570 onwards), from two rotating templates.
 
 ### EHS
 
@@ -118,6 +120,7 @@ These routes need the key.
 - `POST /admin/simulate/batch-record-closed` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "batch-record-closed", "item_id": "...", "system": "mes", "demo_data": true}`.
 - `POST /admin/simulate/engineering-change-raised` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "engineering-change-raised", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/gauge-calibration-failed` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "gauge-calibration-failed", "item_id": "...", "system": "qms", "demo_data": true}`.
+- `POST /admin/simulate/lot-held-as-suspect` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "lot-held-as-suspect", "item_id": "...", "system": "mes", "demo_data": true}`.
 - `POST /admin/simulate/maintenance-request-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-request-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/maintenance-work-order-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-work-order-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
