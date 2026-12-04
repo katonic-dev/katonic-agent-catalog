@@ -621,3 +621,21 @@ The master data hub: the company's master data entities (customers, suppliers an
 
 - `get_master_data_entity` with `DTE-1` gives Customer.
 - `get_master_data_entity` with `DTE-999` answers 404: "No master data entity with id DTE-999. The master data entities are DTE-1 to DTE-3."
+
+### Master data match reviews
+
+The master data hub holds the golden records of customers, suppliers and products (DTMR-1 to DTMR-14), the weights of the fields each entity is matched on, and the candidate match pairs (DTMP-1 to DTMP-7). A match review is opened for each entity's pairs. The cases are DTMB-301 to DTMB-303. Master Data Match Review works here.
+
+`get_match_review` gives the whole case in one call, with one measure for each candidate pair under `added_by_the_company`. `get_match_rules` gives the rules; `list_match_pairs` gives the pairs.
+
+#### Master Data Match Review
+
+Table heading `Draft match proposal. For the master data steward. Not decided.`, columns `| # | Pair | What the fields show | Source | Mark |`, one row for each candidate pair. Marks: `merge proposed`, `keep proposed`, `unclear`. Proposals, the first that applies: `for the steward, look at each unclear pair, then merge or keep each pair`; otherwise `for the steward, merge or keep each pair from the proposals`. Saved with `save_match_proposal` (draft); `list_match_proposals` lists the drafts. The agent's folder is [data-analytics/agents/master-data-match-review](../data-analytics/agents/master-data-match-review/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| DTMB-301 | Merge, unclear and keep. | DTMB-301, customers: DTMP-1 to DTMP-3, DTMR-1 to DTMR-6. | DTMP-1 merge proposed: "DTMR-1 Pellow Garden Supplies Ltd and DTMR-2 Pellow Garden Supplies Limited score 100 of 100: Name, Email, Phone and Postcode agree. At 80 or more a merge is proposed." DTMP-2 unclear: "DTMR-3 Kitto Hardware and DTMR-4 Kitto Hardware score 60 of 100: Name, Phone and Postcode agree; Email (sales@kitto.example; accounts@kitto.example) differs. Between 50 and 80 the steward looks at the pair." DTMP-3 keep proposed: "DTMR-5 Vosper Building and DTMR-6 Vosper Builders score 0 of 100: no field agrees; Name (Vosper Building; Vosper Builders), Email (hello@vosperbuilding.example; office@vosperbuilders.example), Phone (01632 960522; 01632 960577) and Postcode (PL1 4DX; PL4 8NQ) differ. Below 50 the records are proposed to stay apart." Proposal: `for the steward, look at each unclear pair, then merge or keep each pair`. |
+| DTMB-302 | The edge and an empty field. | DTMB-302, suppliers: DTMP-4 and DTMP-5, DTMR-7 to DTMR-10. | DTMP-4 merge proposed: "DTMR-7 Harrow Fasteners Ltd and DTMR-8 Harrow Fasteners score 80 of 100: Name and TaxNumber agree; Country (GB; IE) differs; Postcode is empty on one side. A score of exactly 80 proposes a merge." DTMP-5 unclear: "DTMR-9 Lantry Freight and DTMR-10 Lantry Freight Services score 70 of 100: TaxNumber, Country and Postcode agree; Name (Lantry Freight; Lantry Freight Services) differs. Between 50 and 80 the steward looks at the pair." Proposal: `for the steward, look at each unclear pair, then merge or keep each pair`. |
+| DTMB-303 | No pair unclear. | DTMB-303, products: DTMP-6 and DTMP-7, DTMR-11 to DTMR-14. | Every pair scores clearly for a merge or for keeping apart. DTMP-7 keep proposed: "DTMR-13 Pallet wrap 500mm and DTMR-14 Pallet wrap 450mm score 20 of 100: Unit and Brand agree; Description (Pallet wrap 500mm; Pallet wrap 450mm) and Gtin (5012345000024; 5012345000031) differ. Below 50 the records are proposed to stay apart." Proposal: `for the steward, merge or keep each pair from the proposals`. |
+
+- `get_match_review` with `DTMB-499` answers 404: "No match review with id DTMB-499. The master data hub holds no match review with that id. Nothing else was looked up and nothing was saved."
