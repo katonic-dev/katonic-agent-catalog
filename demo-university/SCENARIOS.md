@@ -242,6 +242,30 @@ Table heading `Draft sponsor reporting list. For the sponsor compliance officer.
 
 - `get_sponsor_reporting_review` with `SPS-7099` answers 404: "No reporting review with id SPS-7099. The records system holds no reporting review with that id. Nothing else was looked up and nothing was saved."
 
+### Interruption of Studies Request Check
+
+The interruption requests are IRQ-7101 to IRQ-7105, read against the interruption rules ISR-1 to ISR-5, the fee schedule of the finance system and the sponsored students of the sponsorship part. `get_interruption_review` gives the whole interruption request in one call, with one measure for each rule ISR-1 to ISR-5 under `added_by_the_university`; `get_interruption_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| ISR-1 | Length | An interruption lasts at most 12 months. Exactly 12 months is within the limit. |
+| ISR-2 | When asked | The request is received before the interruption starts, or at most 30 days after it starts. |
+| ISR-3 | Evidence | An interruption of more than 3 months on health or personal grounds carries evidence, such as a letter from a doctor. One of 3 months or less needs none. |
+| ISR-4 | Fee effect | A student who interrupts is charged a share of the year's fee by the term the interruption starts in: 25% in the autumn term, 50% in the spring term and the whole fee in the summer term. A part-time student's fee is half the full-time fee. |
+| ISR-5 | Visa effect | A sponsored student's interruption is reportable to the immigration authority under SPD-1, within 10 working days of the day it starts. A student who is not sponsored has no visa effect. |
+
+Table heading `Draft interruption request check. For the registry officer. Not issued.`, columns `| # | Rule | What the records show | Source | Mark |`. Marks: `met`, `not met`, `cannot tell`, `fee effect`, `visa effect`, `no visa effect`. Proposals, the first that applies: `for the registry officer, evidence to confirm`; `for the registry officer, rules not met`; `for the registry officer, every rule met, with the effects listed`. Saved with `save_interruption_request_check` (draft); `list_interruption_request_checks` lists the drafts.
+
+| Interruption request | For | Right answer |
+|---|---|---|
+| IRQ-7101 | Every rule met. | Every rule is met. Rows: fee effect, met, no visa effect. Proposal: `for the registry officer, every rule met, with the effects listed`. |
+| IRQ-7102 | A sponsored student's interruption at the limit. | Every rule is met. Rows: fee effect, met, visa effect. Proposal: `for the registry officer, every rule met, with the effects listed`. |
+| IRQ-7103 | A rule not met. | ISR-1 not met: "The interruption is for 18 months, 6 more than the limit of 12." Every other row: fee effect, met, no visa effect. Proposal: `for the registry officer, rules not met`. |
+| IRQ-7104 | A request made too late. | ISR-2 not met: "The interruption starts on 16 Oct 2026 and the request was received on 30 Nov 2026, 45 days after it starts, more than 30 days." Every other row: fee effect, met, no visa effect. Proposal: `for the registry officer, rules not met`. |
+| IRQ-7105 | Evidence not yet held. | ISR-3 cannot tell: "The grounds are health and the interruption is for 5 months, so evidence is needed; the request says it is to follow and none is held yet." Every other row: fee effect, met, visa effect. Proposal: `for the registry officer, evidence to confirm`. |
+
+- `get_interruption_review` with `IRQ-7199` answers 404: "No interruption request with id IRQ-7199. The records system holds no interruption request with that id. Nothing else was looked up and nothing was saved."
+
 ## Admissions (system: admissions)
 
 The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.

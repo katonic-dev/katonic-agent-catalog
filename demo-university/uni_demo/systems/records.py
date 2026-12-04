@@ -20,8 +20,9 @@ from . import (records_attendance, records_evaluations, records_extensions, reco
                records_exam_boards, records_integrity, records_registration)
 
 from . import records_sponsorship  # noqa: E402
+from . import records_interruptions  # noqa: E402
 PARTS: list = [records_attendance, records_extensions, records_integrity, records_evaluations, records_graduation,
-               records_registration, records_exam_boards, records_sponsorship]
+               records_registration, records_exam_boards, records_sponsorship, records_interruptions]
 
 
 def build(ctx: Ctx):
