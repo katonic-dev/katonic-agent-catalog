@@ -1,0 +1,42 @@
+id: methane-leak-repair-follow-up
+name: Methane Leak Repair Follow-Up
+pack: energy
+area: Health, safety and environment
+summary: >
+  For one leak detection survey, sets out each leak against the leak repair rules MLR-1 to MLR-4 as the HSE system
+  measured them: the first repair attempt, the repair and the re-survey against their deadlines. It lists each leak
+  late or overdue for the environmental adviser and reports nothing.
+
+type: workflow
+form: by hand
+started_by: The environmental adviser, once a week
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the environmental adviser, send one message with the leak survey's id and read the reply. One read gives the
+# whole case: the leak survey as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hse-system
+    kind: api
+    required: true
+    label: The company's HSE system, to read a leak survey with every rule measured, and to save a draft leak follow-up
+    operations:
+      - get_leak_follow_up_case
+      - save_leak_follow_up
+
+demo_energy_systems: [hse]
+
+stops_for_a_person:
+  - The environmental adviser decides what is chased and what is reported. The agent reports and closes nothing.
+  - A leak whose repair attempt, repair or re-survey is late or overdue is named with its dates.
+  - Where a leak has no emission rate measured, the agent says so and the environmental adviser decides.
+
+# Saving is a draft kept with its author, a time and a version number. Nothing was reported to any authority and no repair record was changed.
+changes:
+  - {tool: save_leak_follow_up, waits_for_approval: false}

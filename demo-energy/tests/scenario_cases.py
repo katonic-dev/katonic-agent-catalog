@@ -150,4 +150,10 @@ CASES: list[str] = [
     "PSR-2204",
     "PSR-2205",
     "PSR-2299",
+    # methane-leak-repair-follow-up
+    "LDS-2301",
+    "LDS-2302",
+    "LDS-2303",
+    "LDS-2304",
+    "LDS-2399",
 ]

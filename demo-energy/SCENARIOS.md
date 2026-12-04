@@ -498,7 +498,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## HSE (system: hse)
 
-Health, safety and environment. The HSE system holds the contractors' prequalification submissions (PQ-6101 onward, each for a contractor CTR-6201 onward) with the requirements PQ-1 to PQ-6, the incidents of the Tolland Alpha installation (IR-9101 onward) with their report entries, statements, actions and any notification to the regulator and the investigation rules IS-1 to IS-5, the safety procedures SP-1 to SP-24, and the release records of losses of containment (PSR-2201 onward) with the process safety event rules PST-1 to PST-5, read with `get_event_rules`. People are named by the operations system's ids (PER-3001 onward); assets by the integrity system's (AST-2201 onward). The day of the review or check is the company date, 30 Nov 2026.
+Health, safety and environment. The HSE system holds the contractors' prequalification submissions (PQ-6101 onward, each for a contractor CTR-6201 onward) with the requirements PQ-1 to PQ-6, the incidents of the Tolland Alpha installation (IR-9101 onward) with their report entries, statements, actions and any notification to the regulator and the investigation rules IS-1 to IS-5, the safety procedures SP-1 to SP-24, and the release records of losses of containment (PSR-2201 onward) with the process safety event rules PST-1 to PST-5, read with `get_event_rules`, and the leak detection surveys (LDS-2301 onward) with the leaks each found (MLK-) and the leak repair rules MLR-1 to MLR-4, read with `get_leak_rules`. People are named by the operations system's ids (PER-3001 onward); assets by the integrity system's (AST-2201 onward). The day of the review or check is the company date, 30 Nov 2026.
 
 The safety procedures are searched with `search_safety_procedures` and read with `get_safety_procedure`, and are written as documents in [`energy/library/procedures`](../energy/library/procedures/README.md). Two of them disagree on purpose: SP-4 asks for everyone to be accounted for at muster within 15 minutes of the alarm, SP-12 within 10 minutes at a drill. No procedure says anything of mobile phones on the process decks.
 
@@ -586,6 +586,27 @@ Release records (PSR-) of losses of containment on the Tolland Alpha installatio
 | `PSR-2299` | Not held | The read answers 404: "No release record with id PSR-2299. The HSE system holds no release record with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/process-safety-event-classification/tests.yaml) give the least a right reply holds.
+
+### Methane Leak Repair Follow-Up
+
+Leak detection surveys (LDS-) of the Tolland Alpha installation, each with the leaks it found (MLK-), their emission rates and the dates of the first repair attempt, the repair and the re-survey. One read, `get_leak_follow_up_case`, gives the leak survey whole with every rule measured; `save_leak_follow_up` saves a draft and `list_leak_follow_ups` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| MLR-1 | the first repair attempt | A first repair attempt within 5 days of the leak being found is in time; later is marked late, and none after 5 days is marked overdue. Exactly 5 days is in time, and the row says so. |
+| MLR-2 | the repair | A repair within 30 days of the leak being found is in time; later is marked late, and none after 30 days is marked overdue. |
+| MLR-3 | the re-survey | A re-survey within 15 days of the repair that finds no leak is in time; later, or one that finds it leaking, is marked late, and none after 15 days is marked overdue. |
+| MLR-4 | the leaks covered | A leak with no emission rate measured has one row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `LDS-2301` | Every leak in time, one attempt at exactly 5 days | MLR-1 to MLR-3 in time; MLR-1 to MLR-3 in time | for the environmental adviser, every leak in time |
+| `LDS-2302` | A late first attempt and an overdue repair | MLR-1 late; MLR-2 overdue | for the environmental adviser, leaks late or overdue |
+| `LDS-2303` | A repaired leak not re-surveyed | MLR-3 overdue | for the environmental adviser, leaks late or overdue |
+| `LDS-2304` | A leak with no emission rate | MLR-4 rules silent; MLR-1 to MLR-3 in time | for the environmental adviser, the leak rules are silent |
+| `LDS-2399` | Not held | The read answers 404: "No leak survey with id LDS-2399. The HSE system holds no leak survey with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/methane-leak-repair-follow-up/tests.yaml) give the least a right reply holds.
 
 ## Retail (system: retail)
 
