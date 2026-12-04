@@ -1,0 +1,55 @@
+# The steps of the Graduation Requirements Audit workflow, for tools/make_workflow_files.py, which writes from them and from
+# education/agents/graduation-requirements-audit/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Graduation Requirements Audit
+connection: records
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_application
+  kind: code
+  title: Find the application
+  file: code-step-1-find-the-application.py.txt
+  does: the one graduation application id the message names
+  runs:
+  - find_graduation_application
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_graduation_application(message), end="")
+- id: n_get_graduation_audit
+  kind: tool
+  title: Read the application
+  args:
+    application_id: $n_find_the_application.result
+- id: n_build_the_audit
+  kind: code
+  title: Build the audit
+  file: code-step-2-build-the-audit.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_graduation_audit}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_application.result"))), end="")
+- id: n_save_graduation_audit
+  kind: tool
+  title: Save the draft
+  args:
+    application_id: $n_build_the_audit.json.application_id
+    rows: $n_build_the_audit.json.rows
+    proposal: $n_build_the_audit.json.proposal
+    summary: $n_build_the_audit.json.summary
+    drafted_by: $n_build_the_audit.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_graduation_audit}}
+    saved = {{n_save_graduation_audit}}
+    print(render_reply(case, saved), end="")

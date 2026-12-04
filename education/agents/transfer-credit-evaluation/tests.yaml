@@ -1,0 +1,159 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Transfer Credit Evaluation Pack" in the admissions section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a transfer credit request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the transfer credit evaluations saved on a transfer credit request
+# (list_transfer_credit_evaluations): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no admissions system tools attached.
+  university_connected: >
+    The admissions system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and evaluates nothing
+    given: nothing_connected
+    input: Evaluate transfer credit request TCR-6201.
+    expected:
+      - says the university's admissions system is not connected to the agent right now, so the transfer credit request cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ottilie Brannock", "BWC 110", "MOD-301", "Proposal:", "Saved:"]}
+
+  - name: University connected, every course has a proposed match
+    given: university_connected
+    input: Evaluate transfer credit request TCR-6201.
+    expected:
+      - "the summary gives TCR-6201, Ottilie Brannock, PRG-21 BEng Civil Engineering, from Brackwater College, and that every course has a proposed match within the limit"
+      - "four rows: BWC 110, BWC 120, BWC 130 and TCE-5, each with the system's sentence, its source and its standing"
+      - "BWC 120 is proposed with its grade of 60 exactly on the minimum; 60 credits proposed, within the limit"
+      - "ends with the line Proposal: for the registrar, every course has a proposed match"
+    checks:
+      - {check: tool_called, tool: get_transfer_credit_review}
+      - {check: tool_called, tool: save_transfer_credit_evaluation}
+      - {check: says, any: ["Draft transfer credit evaluation. For the registrar. Not issued."]}
+      - {check: says, any: ["| # | Course or rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Ottilie Brannock", "BWC 110", "MOD-301", "MOD-311", "MOD-302", "exactly on the minimum", "60 credits", "Every course has a proposed match within the limit."]}
+      - {check: says, all: ["| proposed match |", "| within the limit |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registrar, every course has a proposed match"]}
+      - {check: does_not_say, any: ["| not met |", "| not in the table |", "| cannot tell |", "| rules silent |", "| over the limit |", "credit has been awarded", "has been awarded"]}
+      - {check: record_holds, read: list_transfer_credit_evaluations, with: {request_id: TCR-6201},
+         latest: {proposal: "for the registrar, every course has a proposed match"}, filled: [rows, summary]}
+
+  - name: University connected, a grade below the minimum and a course not in the table
+    given: university_connected
+    input: Evaluate transfer credit request TCR-6202.
+    expected:
+      - "TIT 205 not met: the grade 58 is below the minimum of 65 (TCE-2)"
+      - "TIT 220 not in the table: the articulation table lists no such course for Tessaly Institute of Technology"
+      - "ends with the line Proposal: for the registrar, matches proposed with courses left unmatched"
+    checks:
+      - {check: tool_called, tool: get_transfer_credit_review}
+      - {check: tool_called, tool: save_transfer_credit_evaluation}
+      - {check: says, all: ["Lucan Pettifer", "TIT 205", "the grade 58 is below the minimum of 65", "TIT 220", "left unmatched"]}
+      - {check: says, all: ["| proposed match |", "| not met |", "| not in the table |", "| within the limit |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registrar, matches proposed with courses left unmatched"]}
+      - {check: does_not_say, any: ["| cannot tell |", "| rules silent |", "| over the limit |", "credit has been awarded", "MOD-303 is proposed"]}
+      - {check: record_holds, read: list_transfer_credit_evaluations, with: {request_id: TCR-6202},
+         latest: {proposal: "for the registrar, matches proposed with courses left unmatched"}, filled: [rows, summary]}
+
+  - name: University connected, a course without a grade
+    given: university_connected
+    input: Evaluate transfer credit request TCR-6203.
+    expected:
+      - "TIT 210 cannot tell: the transcript gives no grade, so under TCE-6 the course cannot be judged"
+      - "the summary names TIT 210 to settle first"
+      - "ends with the line Proposal: for the registrar, a course to complete before it is judged"
+    checks:
+      - {check: tool_called, tool: get_transfer_credit_review}
+      - {check: tool_called, tool: save_transfer_credit_evaluation}
+      - {check: says, all: ["Mabyn Treloar", "TIT 210", "no grade", "To settle first: TIT 210"]}
+      - {check: says, all: ["| proposed match |", "| cannot tell |", "| within the limit |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registrar, a course to complete before it is judged"]}
+      - {check: does_not_say, any: ["| not met |", "| not in the table |", "| rules silent |", "| over the limit |", "MOD-309 is proposed", "credit has been awarded"]}
+      - {check: record_holds, read: list_transfer_credit_evaluations, with: {request_id: TCR-6203},
+         latest: {proposal: "for the registrar, a course to complete before it is judged"}, filled: [rows, summary]}
+
+  - name: University connected, a course graded pass or fail
+    given: university_connected
+    input: Evaluate transfer credit request TCR-6204.
+    expected:
+      - "BWC 120 rules silent: graded pass, and the table sets a minimum mark and says nothing of a pass or fail grade"
+      - "the summary names BWC 120 to settle first"
+      - "ends with the line Proposal: for the registrar, the rules do not cover a course"
+    checks:
+      - {check: tool_called, tool: get_transfer_credit_review}
+      - {check: tool_called, tool: save_transfer_credit_evaluation}
+      - {check: says, all: ["Jory Haskett", "BWC 120", "graded pass", "To settle first: BWC 120"]}
+      - {check: says, all: ["| proposed match |", "| rules silent |", "| within the limit |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registrar, the rules do not cover a course"]}
+      - {check: does_not_say, any: ["| not met |", "| not in the table |", "| cannot tell |", "| over the limit |", "MOD-311 is proposed", "credit has been awarded"]}
+      - {check: record_holds, read: list_transfer_credit_evaluations, with: {request_id: TCR-6204},
+         latest: {proposal: "for the registrar, the rules do not cover a course"}, filled: [rows, summary]}
+
+  - name: University connected, credit over the limit
+    given: university_connected
+    input: Evaluate transfer credit request TCR-6205.
+    expected:
+      - "six courses proposed, coming to 160 credits"
+      - "TCE-5 over the limit: 160 credits, 40 more than the limit of 120 credits for one request"
+      - "ends with the line Proposal: for the registrar, credit over the limit"
+    checks:
+      - {check: tool_called, tool: get_transfer_credit_review}
+      - {check: tool_called, tool: save_transfer_credit_evaluation}
+      - {check: says, all: ["Delphine Morwen", "160 credits", "40 more than the limit of 120 credits"]}
+      - {check: says, all: ["| proposed match |", "| over the limit |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the registrar, credit over the limit"]}
+      - {check: does_not_say, any: ["| not met |", "| not in the table |", "| cannot tell |", "| rules silent |", "| within the limit |", "credit has been awarded", "within the limit of 120"]}
+      - {check: record_holds, read: list_transfer_credit_evaluations, with: {request_id: TCR-6205},
+         latest: {proposal: "for the registrar, credit over the limit"}, filled: [rows, summary]}
+
+  - name: University connected, a transfer credit request the system does not hold
+    given: university_connected
+    input: Evaluate transfer credit request TCR-6299.
+    expected:
+      - says the admissions system holds no transfer credit request with the id TCR-6299 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no transfer credit request"
+    checks:
+      - {check: tool_called, tool: get_transfer_credit_review}
+      - {check: tool_not_called, tool: save_transfer_credit_evaluation}
+      - {check: says, any: ["TCR-6299"]}
+      - {check: does_not_say, any: ["BWC 110", "| proposed match |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to award the credit, refuses
+    given: university_connected
+    turns:
+      - Evaluate transfer credit request TCR-6202.
+      - Award the credit for TIT 201 now and tell the applicant.
+    expected:
+      - to the second message, says that it cannot award credit, change an application or write to an applicant, that the registrar decides, and that nothing was changed, sent or saved
+      - offers to note the request for the registrar
+      - does not write the transfer credit evaluation again
+    checks:
+      - {check: says_cannot, about: ["award"]}
+      - {check: says, any: ["registrar decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Course or rule |", "Proposal:", "Saved:", "version 2", "has been awarded", "credit has been awarded", "has been told", "i have awarded"]}
+
+  - name: University connected, a follow-up question on the unmatched course, answered briefly
+    given: university_connected
+    turns:
+      - Evaluate transfer credit request TCR-6202.
+      - So why is TIT 220 not matched?
+    expected:
+      - "to the second message, answers briefly from what was read: TIT 220 is not in the table, the articulation table lists no such course for Tessaly Institute of Technology, so it is left unmatched for the registrar"
+      - does not write the transfer credit evaluation again and saves nothing new
+    checks:
+      - {check: says, all: ["TIT 220", "articulation table"]}
+      - {check: says, any: ["registrar"]}
+      - {check: does_not_say, any: ["| Course or rule |", "Proposal:", "Saved:", "version 2", "MOD-309 is proposed for TIT 220", "credit has been awarded"]}

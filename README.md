@@ -39,7 +39,7 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`demo-energy/`](demo-energy/README.md) | Varrowby Energy, a simulated oil, gas and energy company: its operations, integrity, hydrocarbons, HSE and retail systems behind an API, each with an OpenAPI file and an MCP address |
 | [`aviation/`](aviation/README.md) | The aviation pack: 12 agents for an airline and the airport that is its home base (operations, passengers, crew, engineering and safety, ground handling, cargo, airport property, catering) |
 | [`demo-airline/`](demo-airline/README.md) | Wrenmoor Airways and Marlow Reach Airport, a simulated airline and its home base: its operations, passenger, crew, engineering and airport systems behind an API, each with an OpenAPI file and an MCP address |
-| [`education/`](education/README.md) | The education pack: 12 agents for a university (admissions and awards, registry and academic, planning and resources, finance, student support) |
+| [`education/`](education/README.md) | The education pack: 30 agents for a university (admissions and awards, registry and academic, planning and resources, finance, student support) |
 | [`demo-university/`](demo-university/README.md) | Corrowdale University, a simulated university: its student records, admissions, timetabling, finance and student support systems behind an API, each with an OpenAPI file and an MCP address |
 | [`finance/`](finance/README.md) | The finance department pack: 18 agents and three desks (payables, close and controls, receivables and planning) |
 | [`hr/`](hr/README.md) | The HR department pack: 18 agents and three desks (hiring and onboarding, pay and time, employee relations) |

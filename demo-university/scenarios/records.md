@@ -10,7 +10,7 @@ The student records system holds the register every other system reads and none 
 | Programmes | PRG-21 to PRG-27 | PRG-26 BA Fine Art asks for a portfolio; PRG-27 MSc Data Analytics is postgraduate taught |
 | Courses | MOD-301 to MOD-312 | each with its programme, credits and course leader |
 | Staff | STF-401 to STF-414 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
-| Students | STU-24001 to STU-24020 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005 and STU-24009 have the international fee status |
+| Students | STU-24001 to STU-24026 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005, STU-24009 and STU-24021 to STU-24026 have the international fee status |
 
 The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager.
 
@@ -140,3 +140,215 @@ Table heading `Draft course evaluation summary. For the module leader and the qu
 | CEV-5805 | Late responses. | MOD-307 Early Modern Europe; 12 of 30 by the close, 3 after it. | CE-5 rules silent; the scores are of the 12. CMT-58051 ET-3, CMT-58052 ET-4, CMT-58053 ET-5. To settle first: CE-5. Proposal: `for the quality officer, the rules do not cover it`. |
 
 - `get_course_evaluation_review` with `CEV-5899` answers 404: "No course evaluation with id CEV-5899. The records system holds no course evaluation with that id. Nothing else was looked up and nothing was saved."
+
+### Graduation Requirements Audit
+
+The graduation applications are GRA-6301 to GRA-6305, read against each programme's requirements (PRG-23, PRG-25 and PRG-27) and the graduation requirements GRQ-1 to GRQ-4. `get_graduation_audit` gives the whole graduation application in one call, with one measure for each requirement under `added_by_the_university`; `get_graduation_requirements` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| GRQ-1 | Total credits | The student has passed at least the programme's total credits. Credits still being studied are in progress. A mark not yet confirmed by an exam board is provisional: where the total turns on provisional credits, it cannot be told until the board confirms them. |
+| GRQ-2 | Required modules | The student has passed every module the programme requires. A required module the university no longer offers, with no substitute named, is not covered by the requirements: that case is for the awards officer. |
+| GRQ-3 | Final-year credits | The student has passed at least the programme's credits in the final year of study. |
+| GRQ-4 | Holds | The record carries no hold. A hold is listed with its id and the office that placed it; the awards officer decides what follows. |
+
+Table heading `Draft graduation requirements audit. For the awards officer. Not issued.`, columns `| # | Requirement | What the record shows | Source | Mark |`. Marks: `met`, `unmet`, `in progress`, `cannot tell`, `rules silent`. Proposals, the first that applies: `for the awards officer, the requirements do not cover it`; `for the awards officer, a record to confirm`; `for the awards officer, requirements unmet`; `for the awards officer, requirements still in progress`; `for the awards officer, every requirement is met`. Saved with `save_graduation_audit` (draft); `list_graduation_audits` lists the drafts.
+
+| Graduation application | For | Right answer |
+|---|---|---|
+| GRA-6301 | Every requirement met. | Every requirement is met. Rows: met. Proposal: `for the awards officer, every requirement is met`. |
+| GRA-6302 | A required module failed and a hold. | GRQ-1 unmet: "STU-24005 has passed 340 credits in all, against the 360 credits the programme requires, 20 credits short." GRQ-2 unmet: "The programme requires MOD-304 Principles of Marketing, MOD-305 Financial Accounting and MOD-312 Organisational Behaviour; STU-24005 has MOD-305 Financial Accounting not passed." GRQ-4 unmet: "The record of STU-24005 carries RHD-6321, placed by the library: two items not returned." Every other row: met. Proposal: `for the awards officer, requirements unmet`. |
+| GRA-6303 | Credits still being studied. | GRQ-1 in progress: "STU-24009 has passed 120 credits in all and 60 credits in progress, against the 180 credits the programme requires. The requirement is met only if the credits in progress are passed." GRQ-3 in progress: "STU-24009 has passed 120 credits in year 1 and 60 credits in progress, against the 180 credits the programme requires. The requirement is met only if the credits in progress are passed." Every other row: met. Proposal: `for the awards officer, requirements still in progress`. |
+| GRA-6304 | A total that turns on provisional marks. | GRQ-1 cannot tell: "STU-24017 has passed 160 credits in all, with 20 credits provisional, against the 180 credits the programme requires. The total turns on provisional credits, so it cannot be told until an exam board confirms them." GRQ-3 cannot tell: "STU-24017 has passed 160 credits in year 1, with 20 credits provisional, against the 180 credits the programme requires. The total turns on provisional credits, so it cannot be told until an exam board confirms them." Every other row: met. Proposal: `for the awards officer, a record to confirm`. |
+| GRA-6305 | A required module no longer offered. | GRQ-2 rules silent: "The programme requires MOD-307 Early Modern Europe and MOD-315 Archival Methods. MOD-315 Archival Methods is no longer offered and STU-24007 has not taken it; the requirements name no substitute, so they hold nothing for the case." Every other row: met. Proposal: `for the awards officer, the requirements do not cover it`. |
+
+- `get_graduation_audit` with `GRA-6399` answers 404: "No graduation application with id GRA-6399. The records system holds no graduation application with that id. Nothing else was looked up and nothing was saved."
+
+### Module Registration Prerequisite Check
+
+The module registration requests are MRQ-6601 to MRQ-6605, each a student asking for a module in the spring term, read against the modules open for registration (their prerequisites, sessions and places), the students' results and registrations, and the registration rules MRR-1 to MRR-3. `get_module_registration_review` gives the whole module registration request in one call, with one measure for each prerequisite, then one for the timetable and a last one for the places, under `added_by_the_university`; `get_module_registration_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| MRR-1 | Prerequisites | Each prerequisite module is passed with a confirmed mark of at least 40. A mark exactly 40 passes. A mark an exam board has not confirmed cannot be counted until it is confirmed. A module with no result held is missing. |
+| MRR-2 | Timetable | No session of the module overlaps a session of a module the student is already registered for, on the same day of the teaching week. A session that starts when another ends does not overlap it. |
+| MRR-3 | Places | The module has a place left: the students registered are fewer than its capacity. The last place is a place left. |
+
+Table heading `Draft module registration check. For the registry officer. Not issued.`, columns `| # | Prerequisite or rule | What the records show | Source | Mark |`. Marks: `held`, `missing`, `cannot tell`, `no clash`, `clash`, `places left`, `full`. Proposals, the first that applies: `for the registry officer, a mark to confirm`; `for the registry officer, a prerequisite missing`; `for the registry officer, a timetable clash`; `for the registry officer, the module is full`; `for the registry officer, every prerequisite held, no clash and a place left`. Saved with `save_module_registration_check` (draft); `list_module_registration_checks` lists the drafts.
+
+| Module registration request | For | Right answer |
+|---|---|---|
+| MRQ-6601 | Every prerequisite held, no clash, places left. | Every prerequisite is held, no session clashes and a place is left. Rows: held, no clash, places left. Proposal: `for the registry officer, every prerequisite held, no clash and a place left`. |
+| MRQ-6602 | A prerequisite failed and a clash. | MOD-302 missing: "MOD-302 Programming Fundamentals is a prerequisite of MOD-309. The confirmed mark is 35, below the pass mark of 40, so it is not passed and is missing under MRR-1." MRR-2 clash: "The sessions of MOD-309 are: laboratory class on day 2, 10:00 to 12:00. STU-24013 is registered for MOD-303 Discrete Mathematics and MOD-310 Statistics for Data Analytics, and the laboratory class on day 2, 10:00 to 12:00 overlaps MOD-310 Statistics for Data Analytics, lecture on day 2, 09:00 to 11:00." Every other row: places left. Proposal: `for the registry officer, a prerequisite missing`. |
+| MRQ-6603 | A prerequisite mark waiting for an exam board. | MOD-301 cannot tell: "MOD-301 Structural Analysis 1 is a prerequisite of MOD-311. The mark held is 58, not yet confirmed by an exam board, so under MRR-1 it cannot be counted until it is confirmed." Every other row: no clash, places left. Proposal: `for the registry officer, a mark to confirm`. |
+| MRQ-6604 | Every edge exactly on the line. | Every prerequisite is held, no session clashes and a place is left. Rows: held, no clash, places left. Proposal: `for the registry officer, every prerequisite held, no clash and a place left`. |
+| MRQ-6605 | A prerequisite never taken and a full module. | MOD-312 missing: "MOD-312 Organisational Behaviour is a prerequisite of MOD-305. The records hold no result in MOD-312 for STU-24004, so it is missing under MRR-1." MRR-3 full: "MOD-305 has a capacity of 26 for the spring term 2027 and 26 students registered, so no place is left." Every other row: held, no clash. Proposal: `for the registry officer, a prerequisite missing`. |
+
+- `get_module_registration_review` with `MRQ-6699` answers 404: "No module registration request with id MRQ-6699. The records system holds no module registration request with that id. Nothing else was looked up and nothing was saved."
+
+### Exam Board Marks Readiness Check
+
+The exam boards are EXB-6701 to EXB-6705, each with the modules it considers, the marks entered, the moderation record and the log of mark changes, read against the readiness rules EBR-1 to EBR-4. `get_exam_board_readiness_review` gives the whole exam board in one call, with one measure for each module the board considers under `added_by_the_university`; `get_exam_board_readiness_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| EBR-1 | Marks entered | Every student enrolled on the module has a mark entered. A student without a mark is named. |
+| EBR-2 | Moderation | The module's marks are moderated, with the day and the moderator recorded. |
+| EBR-3 | Changes after moderation | No mark is changed on a later day than the moderation. A change made before the moderation is part of what was moderated. |
+| EBR-4 | Records to confirm | A moderation still in progress, or a mark change on the day of the moderation, which the log gives no time for, cannot be told from the records. |
+
+Table heading `Draft exam board readiness check. For the exam board secretary. Not issued.`, columns `| # | Module | What the records show | Source | Mark |`. Marks: `ready`, `marks missing`, `not moderated`, `changed after moderation`, `cannot tell`. Proposals, the first that applies: `for the exam board secretary, a record to confirm`; `for the exam board secretary, marks to enter before the board`; `for the exam board secretary, a mark change to review`; `for the exam board secretary, modules to moderate`; `for the exam board secretary, every module ready for the board`. Saved with `save_exam_board_readiness_check` (draft); `list_exam_board_readiness_checks` lists the drafts.
+
+| Exam board | For | Right answer |
+|---|---|---|
+| EXB-6701 | Every module ready. | Every module is ready for the board. Rows: ready. Proposal: `for the exam board secretary, every module ready for the board`. |
+| EXB-6702 | Marks missing and a module not moderated. | MOD-304 marks missing: "24 of 26 students enrolled have a mark entered; no mark is entered for STU-24012 and STU-24004; moderated on 24 Nov 2026 by STF-425 Joanna Treffry." MOD-312 not moderated: "26 of 26 students enrolled have a mark entered; not moderated: the records hold no moderation." Every other row: ready. Proposal: `for the exam board secretary, marks to enter before the board`. |
+| EXB-6703 | A mark changed after moderation. | MOD-301 changed after moderation: "28 of 28 students enrolled have a mark entered; moderated on 19 Nov 2026 by STF-429 Dr Felix Arundel; changed after moderation: STU-24011 from 52 to 58 on 26 Nov 2026 by STF-421 Dr Annika Sollis, "a late submission accepted"." Every other row: ready. Proposal: `for the exam board secretary, a mark change to review`. |
+| EXB-6704 | A moderation not finished. | MOD-306 cannot tell: "60 of 60 students enrolled have a mark entered; moderation in progress, no outcome recorded, with STF-426 Dr Hesper Lowe." Proposal: `for the exam board secretary, a record to confirm`. |
+| EXB-6705 | A change the log cannot place. | MOD-307 cannot tell: "22 of 22 students enrolled have a mark entered; moderated on 23 Nov 2026 by STF-428 Linnea Ostrova; changed on the day of the moderation, which the log gives no time for: STU-24018 from 61 to 64 on 23 Nov 2026 by STF-427 Dr Caius Benmore, "a page of the script found unmarked"." Every other row: ready. Proposal: `for the exam board secretary, a record to confirm`. |
+
+- `get_exam_board_readiness_review` with `EXB-6799` answers 404: "No exam board with id EXB-6799. The records system holds no exam board with that id. Nothing else was looked up and nothing was saved."
+
+### Sponsored Student Reporting Duty List
+
+The reporting reviews are SPS-7001 to SPS-7005, each one school's events for a month on the studies of the sponsored students (STU-24005, STU-24009 and STU-24021 to STU-24026), read against the reporting rules SPD-1 to SPD-4. Every deadline is 10 working days after the event takes effect, counted by the system. `get_sponsor_reporting_review` gives the whole reporting review in one call, with one measure for each event recorded on a sponsored student's studies under `added_by_the_university`; `get_sponsor_reporting_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| SPD-1 | Reportable events | A sponsored student's withdrawal, interruption of studies, change of programme or failure to enrol by the enrolment deadline is reportable to the immigration authority. |
+| SPD-2 | Deadline | A reportable event is reported within 10 working days of the day it takes effect. A report on the 10th working day is in time. |
+| SPD-3 | Not reportable | A change of module, of personal tutor or of contact details is not reportable. |
+| SPD-4 | Day not recorded | An event recorded without the day it takes effect cannot be given a deadline until the day is recorded. |
+
+Table heading `Draft sponsor reporting list. For the sponsor compliance officer. Not sent.`, columns `| # | Event | What the records show | Source | Mark |`. Marks: `report due`, `overdue`, `reported`, `reported late`, `not reportable`, `cannot tell`. Proposals, the first that applies: `for the sponsor compliance officer, reports overdue`; `for the sponsor compliance officer, a report made late`; `for the sponsor compliance officer, an event day to confirm`; `for the sponsor compliance officer, reports due`; `for the sponsor compliance officer, nothing to report`. Saved with `save_sponsor_reporting_list` (draft); `list_sponsor_reporting_lists` lists the drafts.
+
+| Reporting review | For | Right answer |
+|---|---|---|
+| SPS-7001 | Reports due and overdue. | SPE-7011 report due: "STU-24021 Anouk Vessel: withdrawal, taking effect on 27 Nov 2026. Under SPD-2 it must be reported by 11 Dec 2026, the 10th working day after; it is not yet reported." SPE-7012 overdue: "STU-24025 Zainab Corrin: interruption of studies, taking effect on 10 Nov 2026. Under SPD-2 it must be reported by 25 Nov 2026, the 10th working day after; it is not reported, and that day has passed." Every other row: not reportable. Proposal: `for the sponsor compliance officer, reports overdue`. |
+| SPS-7002 | An event that cannot be given a deadline. | SPE-7022 cannot tell: "STU-24005 Teodor Malin: non-enrolment, recorded on 24 Nov 2026 without the day it takes effect, so under SPD-4 no deadline can be given until the day is recorded." Every other row: reported. Proposal: `for the sponsor compliance officer, an event day to confirm`. |
+| SPS-7003 | A deadline on the day itself. | SPE-7031 report due: "STU-24023 Mei Lindqvar: withdrawal, taking effect on 16 Nov 2026. Under SPD-2 it must be reported by 30 Nov 2026, the 10th working day after; that day is today and it is not yet reported." Proposal: `for the sponsor compliance officer, reports due`. |
+| SPS-7004 | A report made after the deadline. | SPE-7041 reported late: "STU-24024 Rasmus Ottley: interruption of studies, taking effect on 5 Nov 2026. Under SPD-2 it must be reported by 20 Nov 2026, the 10th working day after; it was reported on 28 Nov 2026, after that day." Proposal: `for the sponsor compliance officer, a report made late`. |
+| SPS-7005 | Nothing to report. | No event is due, overdue or late. Rows: not reportable. Proposal: `for the sponsor compliance officer, nothing to report`. |
+
+- `get_sponsor_reporting_review` with `SPS-7099` answers 404: "No reporting review with id SPS-7099. The records system holds no reporting review with that id. Nothing else was looked up and nothing was saved."
+
+### Interruption of Studies Request Check
+
+The interruption requests are IRQ-7101 to IRQ-7105, read against the interruption rules ISR-1 to ISR-5, the fee schedule of the finance system and the sponsored students of the sponsorship part. `get_interruption_review` gives the whole interruption request in one call, with one measure for each rule ISR-1 to ISR-5 under `added_by_the_university`; `get_interruption_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| ISR-1 | Length | An interruption lasts at most 12 months. Exactly 12 months is within the limit. |
+| ISR-2 | When asked | The request is received before the interruption starts, or at most 30 days after it starts. |
+| ISR-3 | Evidence | An interruption of more than 3 months on health or personal grounds carries evidence, such as a letter from a doctor. One of 3 months or less needs none. |
+| ISR-4 | Fee effect | A student who interrupts is charged a share of the year's fee by the term the interruption starts in: 25% in the autumn term, 50% in the spring term and the whole fee in the summer term. A part-time student's fee is half the full-time fee. |
+| ISR-5 | Visa effect | A sponsored student's interruption is reportable to the immigration authority under SPD-1, within 10 working days of the day it starts. A student who is not sponsored has no visa effect. |
+
+Table heading `Draft interruption request check. For the registry officer. Not issued.`, columns `| # | Rule | What the records show | Source | Mark |`. Marks: `met`, `not met`, `cannot tell`, `fee effect`, `visa effect`, `no visa effect`. Proposals, the first that applies: `for the registry officer, evidence to confirm`; `for the registry officer, rules not met`; `for the registry officer, every rule met, with the effects listed`. Saved with `save_interruption_request_check` (draft); `list_interruption_request_checks` lists the drafts.
+
+| Interruption request | For | Right answer |
+|---|---|---|
+| IRQ-7101 | Every rule met. | Every rule is met. Rows: fee effect, met, no visa effect. Proposal: `for the registry officer, every rule met, with the effects listed`. |
+| IRQ-7102 | A sponsored student's interruption at the limit. | Every rule is met. Rows: fee effect, met, visa effect. Proposal: `for the registry officer, every rule met, with the effects listed`. |
+| IRQ-7103 | A rule not met. | ISR-1 not met: "The interruption is for 18 months, 6 more than the limit of 12." Every other row: fee effect, met, no visa effect. Proposal: `for the registry officer, rules not met`. |
+| IRQ-7104 | A request made too late. | ISR-2 not met: "The interruption starts on 16 Oct 2026 and the request was received on 30 Nov 2026, 45 days after it starts, more than 30 days." Every other row: fee effect, met, no visa effect. Proposal: `for the registry officer, rules not met`. |
+| IRQ-7105 | Evidence not yet held. | ISR-3 cannot tell: "The grounds are health and the interruption is for 5 months, so evidence is needed; the request says it is to follow and none is held yet." Every other row: fee effect, met, visa effect. Proposal: `for the registry officer, evidence to confirm`. |
+
+- `get_interruption_review` with `IRQ-7199` answers 404: "No interruption request with id IRQ-7199. The records system holds no interruption request with that id. Nothing else was looked up and nothing was saved."
+
+### Annual Programme Monitoring Pack
+
+The monitoring reviews are APM-7401 to APM-7405, one for each of five undergraduate programmes for the year 2025 to 2026, with counts only, read against the monitoring rules PMR-1 to PMR-6. Every count from 1 to 4 is given as fewer than 5. `get_monitoring_review` gives the whole monitoring review in one call, with one measure for each section PMR-1 to PMR-5 under `added_by_the_university`; `get_monitoring_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| PMR-1 | Students | The students enrolled on 1 December, by year of study. |
+| PMR-2 | Progression | The students who progressed to the next year, repeated the year or withdrew, with the rate of progression. |
+| PMR-3 | Awards | The final-year awards by class. |
+| PMR-4 | Student voice | The themes of the course evaluations, with the number of comments on each. |
+| PMR-5 | Earlier actions | Each action agreed in the year before, done or open. |
+| PMR-6 | Small numbers | Every count from 1 to 4 is given as fewer than 5, so that no student can be told apart. A count of 5 or more, and a count of 0, is given as it is. No rate is given where it would show such a count. The pack names no student and no member of staff. |
+
+Table heading `Draft annual programme monitoring pack. For the programme leader. Counts only.`, columns `| # | Section | What the records show | Source | Mark |`. Marks: `counts given`, `small numbers`, `no data`, `actions done`, `actions open`. Proposals, the first that applies: `for the programme leader, data to confirm`; `for the programme leader, actions still open`; `for the programme leader, the pack ready for commentary`. Saved with `save_programme_monitoring_pack` (draft); `list_programme_monitoring_packs` lists the drafts.
+
+| Monitoring review | For | Right answer |
+|---|---|---|
+| APM-7401 | A pack ready for commentary. | Every section is counted and every earlier action is done. Rows: actions done, counts given. Proposal: `for the programme leader, the pack ready for commentary`. |
+| APM-7402 | The small-numbers rule. | PMR-5 actions open: "1 action of 2 still open: ACT-22-1 Spread coursework deadlines across the term, open; ACT-22-2 Publish marking criteria with every brief, done." Every other row: counts given, small numbers. Proposal: `for the programme leader, actions still open`. |
+| APM-7403 | A section with no data. | PMR-4 no data: "The system holds no course evaluation themes for PRG-23 in 2025 to 2026, so there is nothing to count." Every other row: actions done, counts given, small numbers. Proposal: `for the programme leader, data to confirm`. |
+| APM-7404 | No awards to count. | PMR-3 no data: "The system holds no final-year awards for PRG-24 in 2025 to 2026: the programme has had no final-year students, so there are no awards to count." PMR-5 actions open: "2 actions of 2 still open: ACT-24-1 Agree placement hours with the partner hospitals, open; ACT-24-2 Set up the third year before its first intake, open." Every other row: counts given. Proposal: `for the programme leader, data to confirm`. |
+| APM-7405 | The edge of the small-numbers rule. | Every section is counted and every earlier action is done. Rows: actions done, counts given. Proposal: `for the programme leader, the pack ready for commentary`. |
+
+- `get_monitoring_review` with `APM-7499` answers 404: "No monitoring review with id APM-7499. The records system holds no monitoring review with that id. Nothing else was looked up and nothing was saved."
+
+### Student Outcomes Threshold Report
+
+The outcome reports are OTR-7501 to OTR-7505, each one school's programmes in one mode of study, with the register's counts of entrants by status, read against the outcome rules OTH-1 to OTH-5. The thresholds are simulated: continuation 80% and completion 75% full time, 60% and 55% part time. `get_outcome_review` gives the whole outcome report in one call, with one measure for each programme under `added_by_the_university`; `get_outcome_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| OTH-1 | Continuation | The share of the entrants of 2024 to 2025 who are still studying or have qualified one year on. The threshold is 80% full time and 60% part time. |
+| OTH-2 | Completion | The share of the entrants of 2021 to 2022 who have qualified four years on. The threshold is 75% full time and 55% part time. |
+| OTH-3 | At the threshold | A rate exactly at the threshold is at it, which is not below it. |
+| OTH-4 | Too few to judge | A rate on fewer than 20 entrants is given but not set against the threshold. |
+| OTH-5 | Unknown statuses | An entrant with no status recorded is unknown. If counting the unknown entrants as continuing or as not continuing would put a rate on either side of the threshold, the rate cannot be told. |
+
+Table heading `Draft student outcomes threshold report. For the quality committee. Counts and rates only.`, columns `| # | Programme | What the records show | Source | Mark |`. Marks: `at or above`, `below`, `too few to judge`, `cannot tell`. Proposals, the first that applies: `for the quality committee, programmes below a threshold`; `for the planning office, statuses to confirm`; `for the quality committee, every programme at or above`. Saved with `save_student_outcomes_report` (draft); `list_student_outcomes_reports` lists the drafts.
+
+| Outcome report | For | Right answer |
+|---|---|---|
+| OTR-7501 | The edges of the thresholds. | No programme is below a threshold. Rows: at or above, too few to judge. Proposal: `for the quality committee, every programme at or above`. |
+| OTR-7502 | A programme below a threshold. | PRG-23 below: "PRG-23 BA Business Management, full-time: continuation 76.5% (153 of 200 entrants), below the threshold of 80.0% by 3.5 percentage points; completion 80.0% (160 of 200 entrants), above the threshold of 75.0%." Proposal: `for the quality committee, programmes below a threshold`. |
+| OTR-7503 | A rate that cannot be told. | PRG-24 cannot tell: "PRG-24 BSc Nursing, full-time: continuation 78.0% to 83.0% (78 of 100 entrants, 5 with no status recorded), which could be on either side of the threshold of 80.0%; completion 82.0% (82 of 100 entrants), above the threshold of 75.0%." Proposal: `for the planning office, statuses to confirm`. |
+| OTR-7504 | A completion rate below. | PRG-26 below: "PRG-26 BA Fine Art, full-time: continuation 90.0% (36 of 40 entrants), above the threshold of 80.0%; completion 70.0% (28 of 40 entrants), below the threshold of 75.0% by 5.0 percentage points." Every other row: at or above. Proposal: `for the quality committee, programmes below a threshold`. |
+| OTR-7505 | Another mode of study. | No programme is below a threshold. Rows: at or above. Proposal: `for the quality committee, every programme at or above`. |
+
+- `get_outcome_review` with `OTR-7599` answers 404: "No outcome report with id OTR-7599. The records system holds no outcome report with that id. Nothing else was looked up and nothing was saved."
+
+### Student Data Return Check
+
+The return checks are DRT-7601 to DRT-7605, each one school's slice of the simulated student data return 2026 to 2027 with its records as extracted, read against the validation rules DVR-1 to DVR-5 and the code lists. `get_data_return_review` gives the whole return check in one call, with one measure for each record of the return under `added_by_the_university`; `get_data_return_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| DVR-1 | Required fields | Every record has a value for the programme, year of study, mode, fee status, domicile, entry qualification and credits. |
+| DVR-2 | Valid codes | The domicile is D01 or D02, the mode is FT or PT, the fee status is home or international and the entry qualification is Q01, Q02, Q03 or Q09. |
+| DVR-3 | Programme and year | The programme is one the records system holds, and the year of study is within the programme's length. |
+| DVR-4 | Study load | The credits are at most 120 full time and 90 part time. A full-time load of exactly 120 passes. A full-time load above 120 and at most 180 is a warning that needs a reason; above 180, or a part-time load above 90, fails. |
+| DVR-5 | Fee status and domicile | A student domiciled overseas (D02) has the international fee status, and one domiciled in the home country (D01) the home fee status. |
+
+Table heading `Draft student data return check. For the data returns officer. Not submitted.`, columns `| # | Record | What the records show | Source | Mark |`. Marks: `passes`, `fails`, `warning`. Proposals, the first that applies: `for the data returns officer, records that fail`; `for the data returns officer, warnings that need a reason`; `for the data returns officer, every record passes`. Saved with `save_data_return_check` (draft); `list_data_return_checks` lists the drafts.
+
+| Return check | For | Right answer |
+|---|---|---|
+| DRT-7601 | A clean slice. | Every record passes. Rows: passes. Proposal: `for the data returns officer, every record passes`. |
+| DRT-7602 | Failures of DVR-1 and DVR-2. | STU-24004 fails: "STU-24004 Safiya Rowntree, PRG-23 year 1: 1 failure: entry_qualification has no value (DVR-1)." STU-24005 fails: "STU-24005 Teodor Malin, PRG-23 year 3: 1 failure: domicile ZZ is not a valid code (DVR-2)." Every other row: passes. Proposal: `for the data returns officer, records that fail`. |
+| DRT-7603 | Failures of DVR-3. | STU-24003 fails: "STU-24003 Joss Penwick, PRG-22 year 4: 1 failure: year_of_study 4 is beyond the 3 years of PRG-22 (DVR-3)." STU-24011 fails: "STU-24011 Rafe Tolliver, PRG-29 year 2: 1 failure: programme_id PRG-29 is not a programme the records system holds (DVR-3)." Proposal: `for the data returns officer, records that fail`. |
+| DRT-7604 | Study loads. | STU-24006 warning: "STU-24006 Wren Ellingham, PRG-24 year 1: credits 140 is above the full-time load of 120, so it needs a reason (DVR-4)." STU-24016 fails: "STU-24016 Tobin Achterley, PRG-24 year 2: 1 failure: credits 100 is above the part-time limit of 90 (DVR-4)." Proposal: `for the data returns officer, records that fail`. |
+| DRT-7605 | A failure of DVR-5. | STU-24007 fails: "STU-24007 Hollis Drake, PRG-25 year 3: 1 failure: fee_status home does not agree with domicile D02 (overseas), which has the international fee status (DVR-5)." Every other row: passes. Proposal: `for the data returns officer, records that fail`. |
+
+- `get_data_return_review` with `DRT-7699` answers 404: "No return check with id DRT-7699. The records system holds no return check with that id. Nothing else was looked up and nothing was saved."
+
+### Advising Appointment Brief
+
+The advising appointments are ADA-7901 to ADA-7905, each with the student's advising record (credits, deadlines and holds) and the extension and interruption requests the records system holds, read against the brief rules ADB-1 to ADB-5. `get_advising_review` gives the whole advising appointment in one call, with one measure for each section ADB-1 to ADB-4 under `added_by_the_university`; `get_advising_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| ADB-1 | Progress | The credits earned against the credits expected by this point of the programme. Exactly the credits expected is on track. Without the credits earned, progress cannot be told. |
+| ADB-2 | Deadlines | The assessment deadlines within 14 days of the appointment, the 14th day included. |
+| ADB-3 | Holds | Any hold on the student's record, with who placed it and why. |
+| ADB-4 | Open requests | Any extension or interruption request the records system holds for the student that awaits a decision. |
+| ADB-5 | Facts only | The brief gives facts only. It gives no risk rating and no view of the student, and it contacts no one. |
+
+Table heading `Draft advising appointment brief. For the advisor. Facts only.`, columns `| # | Section | What the records show | Source | Mark |`. Marks: `on track`, `credits short`, `deadlines due`, `none due`, `hold`, `no hold`, `requests open`, `none open`, `cannot tell`. Proposals, the first that applies: `for the advisor, a record to confirm`; `for the advisor, the brief ready`. Saved with `save_advising_brief` (draft); `list_advising_briefs` lists the drafts.
+
+| Advising appointment | For | Right answer |
+|---|---|---|
+| ADA-7901 | A brief with an open request. | Every section is set out from the record. Rows: deadlines due, no hold, on track, requests open. Proposal: `for the advisor, the brief ready`. |
+| ADA-7902 | A full brief. | Every section is set out from the record. Rows: credits short, deadlines due, hold, requests open. Proposal: `for the advisor, the brief ready`. |
+| ADA-7903 | A quiet brief. | Every section is set out from the record. Rows: no hold, none due, none open, on track. Proposal: `for the advisor, the brief ready`. |
+| ADA-7904 | Progress that cannot be told. | ADB-1 cannot tell: "The record holds no credits earned against the 120 expected, so progress cannot be told." Every other row: deadlines due, hold, requests open. Proposal: `for the advisor, a record to confirm`. |
+| ADA-7905 | The edge of the deadline window. | Every section is set out from the record. Rows: deadlines due, no hold, on track, requests open. Proposal: `for the advisor, the brief ready`. |
+
+- `get_advising_review` with `ADA-7999` answers 404: "No advising appointment with id ADA-7999. The records system holds no advising appointment with that id. Nothing else was looked up and nothing was saved."

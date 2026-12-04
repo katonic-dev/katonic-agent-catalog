@@ -1,0 +1,41 @@
+id: exam-board-marks-readiness
+name: Exam Board Marks Readiness Check
+pack: education
+area: Registry and academic
+summary: >
+  Reads every module an exam board will consider, with the marks entered, the moderation record and the log of
+  mark changes, and lists each module as ready, marks missing, not moderated, changed after moderation or cannot
+  tell. The exam board decides; the agent never changes a mark or decides progression.
+
+type: workflow
+form: api
+started_by: The exam board secretary, before the papers for a board are sent
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The exam board secretary sends one message with the board's id and reads the reply. One read gives the board with every module measured, each with a standing and a sentence. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read an exam board with every module's marks, moderation and changes measured, and to save a draft check
+    operations:
+      - get_exam_board_readiness_review
+      - save_exam_board_readiness_check
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The exam board decides every mark and every progression. The agent changes no mark and decides nothing.
+  - A mark changed after moderation is for the exam board secretary and the moderator to review.
+  - Missing marks are entered by the module leader, not by the agent.
+  - The agent writes to no student and no member of staff.
+
+# Saving a exam board readiness check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_exam_board_readiness_check, waits_for_approval: false}

@@ -81,7 +81,7 @@ def main() -> str:
     return TEMPLATE.format(
         n_flows=len(rows_flows), n_chat=len(rows_chat), n_conn=len(used_sorted), n_drafts=len(draft_rows),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), flow_rows="\n".join(rows_flows),
-        chat_rows="\n".join(rows_chat), model_flows=" and ".join(model_flows) or "No workflow",
+        chat_rows="\n".join(rows_chat), model_flows=(", ".join(sorted(model_flows)[:-1]) + " and " + sorted(model_flows)[-1] if len(model_flows) > 1 else "".join(model_flows)) or "No workflow",
         chat=" and ".join(chat_names), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used_sorted))
 
@@ -152,7 +152,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 
 Things to know:
 
-- **{model_flows} has the pack's one model step.** Students' comments are free text, so a model sorts each into one theme of a closed list; a Code step checks the answer before anything is saved, and a run whose answer fails the check saves nothing. The check holds the answer to the comments; it cannot tell whether a theme fits its comment. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
+- **{model_flows} each have one model step, and only they.** Each model is given a closed list and the case's own words, and nothing else: in Course Evaluation Summary it sorts each comment into one theme; in Student Finance Enquiry Reply and Applicant Enquiry Reply it gives each sentence of the question one topic and copies words from it; in Transcript Grade Entry Check it gives each line of the uploaded transcript one field and copies the value it shows, never seeing the grades keyed. A Code step checks every answer before anything is saved, and a run whose answer fails the check saves nothing. The check holds the answer to the case's words; it cannot tell whether a theme, a topic or a field is the right one. Set each step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the university does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
 - **One workflow starts by an arrival.** Admission Application Check: point a subscription (`POST <university>/admin/subscriptions`) at the workflow's webhook and send `POST <university>/admin/simulate/application-received`. On a cluster the university sends events only to a public `https` address, unless the host is listed in `UNI_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start. The others start by a call: one call through each workflow's API with a case of its tests, and record what started.

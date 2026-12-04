@@ -1,0 +1,77 @@
+# Student Finance Enquiry Reply, Code step 2: check the read and build the question for the model. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = 'Nothing was saved.'
+RECORD = 'finance enquiry'
+MARKS = ('explained', 'records disagree', 'pending a decision', 'cannot tell')
+TOPICS = ('FET-1', 'FET-2', 'FET-3', 'FET-4')
+WORKED_KEYS = ('day_of_the_review', 'facts', 'measures', 'standing_by_item', 'topics', 'sentences_to_read')
+MEASURE_KEYS = ('item', 'title', 'standing', 'sentence', 'source')
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_university"]["measures"]
+
+
+def checked_read(case, asked=""):
+    """The read of the case, held to the enquiry asked for and to the parts the reply is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_university"), dict):
+        raise SystemExit("The read did not come back as one %s with its measures. %s" % (RECORD, NOTHING))
+    if asked and case["id"] != asked:
+        raise SystemExit("The message names %s and the %s that was read is %s. %s" % (asked, RECORD, case["id"], NOTHING))
+    worked = case["added_by_the_university"]
+    missing = [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the reply is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    for m in _measures(case):
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("a measure lacks %s" % ", ".join(lacks))
+        elif m["standing"] not in MARKS:
+            faults.append('%s has the standing "%s", which is not one of: %s' % (m["item"], m["standing"], ", ".join(MARKS)))
+        elif not _plain(m["sentence"]) or not _plain(m["title"]):
+            faults.append("%s has no sentence or no title" % m["item"])
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    items = [m["item"] for m in _measures(case)]
+    if items != list(TOPICS):
+        raise SystemExit("The read of %s does not agree with itself: the measures are %s and the topics are %s, each once, in "
+                         "order. %s" % (case["id"], "; ".join(items) or "none", ", ".join(TOPICS), NOTHING))
+    if worked["standing_by_item"] != {m["item"]: m["standing"] for m in _measures(case)}:
+        raise SystemExit("The read of %s does not agree with itself: the standings by item are not the standings of the "
+                         "measures. %s" % (case["id"], NOTHING))
+    if [t.get("id") for t in worked["topics"]] != list(TOPICS):
+        raise SystemExit("The read of %s does not agree with itself: the topics are not %s, each once, in order. %s"
+                         % (case["id"], ", ".join(TOPICS), NOTHING))
+    if not worked["sentences_to_read"]:
+        raise SystemExit("The read of %s gives no sentence to read. %s" % (case["id"], NOTHING))
+    return case
+
+
+def prepare(case, asked=""):
+    """Check the read, then build what the model is given: the enquiry's id, the topics with their ids, titles and
+    words, and the sentences with their ids and the student's words. It is given nothing else: no amount, no date and
+    no standing."""
+    case = checked_read(case, asked)
+    worked = case["added_by_the_university"]
+    return {"enquiry_id": case["id"],
+            "topics": [{"id": t["id"], "title": t["title"], "words": t.get("words", "")} for t in worked["topics"]],
+            "sentences": [{"id": s["id"], "text": s["text"]} for s in worked["sentences_to_read"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_finance_enquiry_review}}
+print(json.dumps(prepare(case, "$n_find_the_enquiry.result")), end="")

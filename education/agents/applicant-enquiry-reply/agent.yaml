@@ -1,0 +1,42 @@
+id: applicant-enquiry-reply
+name: Applicant Enquiry Reply
+pack: education
+area: Admissions and awards
+summary: >
+  Reads an applicant's question with the application's status, the programme's entry requirements and the intake
+  dates, and drafts a reply that gives, for each topic the applicant asks about, the admissions system's own
+  sentence and the record it comes from. The admissions officer decides what is sent; the agent sends nothing,
+  changes no application and never says whether an offer will be made.
+
+type: workflow
+form: api
+started_by: The applicant portal, when an applicant sends a question to the admissions office, or the admissions office
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The applicant portal, or staff, send one message with the enquiry's id and read the reply. One read gives the enquiry split into sentences and what the records say on each topic. A model reads only which topic each sentence asks about; code checks that and writes every row.
+needs:
+  - id: admissions-system
+    kind: api
+    required: true
+    label: The university's admissions system, to read an applicant enquiry with the records on every topic, and to save a draft reply
+    operations:
+      - get_applicant_enquiry_review
+      - save_applicant_enquiry_reply
+
+demo_university_systems: [admissions]
+
+stops_for_a_person:
+  - The admissions officer decides what is sent to the applicant. The agent sends nothing.
+  - The agent never says whether an offer will be made: the admissions officer decides every application.
+  - A request the records cannot answer, such as an exception to the entry requirements, is left for the admissions officer.
+  - Where no application is held, the admissions officer confirms the record before a reply.
+
+# Saving a applicant enquiry reply is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_applicant_enquiry_reply, waits_for_approval: false}

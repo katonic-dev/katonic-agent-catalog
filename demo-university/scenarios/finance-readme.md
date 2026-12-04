@@ -2,7 +2,7 @@
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| finance | /finance | The fee schedule and the fee rules FE-1 to FE-6; each student's fee account for the year with the charges, credits, awards notified, payments posted, bank lines and balance; the research grants with the grant rules GB-1 to GB-6, their budgets by heading and the transactions charged | 0 |
+| finance | /finance | The fee schedule and the fee rules FE-1 to FE-6; each student's fee account for the year with the charges, credits, awards notified, payments posted, bank lines and balance; the research grants with the grant rules GB-1 to GB-6, their budgets by heading and the transactions charged; the finance enquiries with the topics FET-1 to FET-4; the grant proposals with the staff rates and the costing rules RPR-1 to RPR-4; and the withdrawals with the withdrawal fee rules WFR-1 to WFR-3 | 0 |
 
 Things to know
 

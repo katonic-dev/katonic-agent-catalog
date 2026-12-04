@@ -1,0 +1,41 @@
+id: transfer-credit-evaluation
+name: Transfer Credit Evaluation Pack
+pack: education
+area: Registry and academic
+summary: >
+  Reads an incoming transcript against the articulation table and the credit rules TCE-1 to TCE-6, and prepares
+  one row for each course: the module proposed as its match with the rule behind it, or why it is not proposed,
+  and a last row for the credit limit. The registrar decides every award of credit; the agent awards none.
+
+type: workflow
+form: api
+started_by: The admissions office, when a transfer credit request is received, or the registrar
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The registry sends one message with the request's id and reads the reply. One read gives the request with every incoming course measured against the articulation table and the rules, each with a standing and a sentence. So code writes every row.
+needs:
+  - id: admissions-system
+    kind: api
+    required: true
+    label: The university's admissions system, to read a transfer credit request with every course measured, and to save a draft evaluation
+    operations:
+      - get_transfer_credit_review
+      - save_transfer_credit_evaluation
+
+demo_university_systems: [admissions]
+
+stops_for_a_person:
+  - The registrar decides every award of credit. The agent awards none and changes no application.
+  - A course the articulation table does not list, or one graded in a way the table says nothing of, is for the registrar to judge.
+  - A course without a grade or credits is completed by the registrar before it is judged.
+  - The agent writes to no applicant and promises no credit.
+
+# Saving a transfer credit evaluation is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_transfer_credit_evaluation, waits_for_approval: false}

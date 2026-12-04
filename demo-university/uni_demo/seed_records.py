@@ -124,6 +124,12 @@ def student_records(today: date) -> list[dict]:
         s("STU-24018", "Pim Calloway", 19, 300, "PRG-25", 2, tutor="STF-427"),
         s("STU-24019", "Nadia Quill", 21, 20, "PRG-23", 3, tutor="STF-430"),
         s("STU-24020", "Ewan Strand", 18, 200, "PRG-26", 1, tutor="STF-428"),
+        s("STU-24021", "Anouk Vessel", 26, 120, "PRG-27", 1, fee_status="international", tutor="STF-423"),
+        s("STU-24022", "Kofi Asante-Brook", 20, 45, "PRG-23", 2, fee_status="international", tutor="STF-424"),
+        s("STU-24023", "Mei Lindqvar", 19, 80, "PRG-24", 1, fee_status="international", tutor="STF-426"),
+        s("STU-24024", "Rasmus Ottley", 21, 160, "PRG-25", 2, fee_status="international", tutor="STF-427"),
+        s("STU-24025", "Zainab Corrin", 20, 230, "PRG-21", 2, fee_status="international", tutor="STF-421"),
+        s("STU-24026", "Ilyas Morvane", 19, 15, "PRG-21", 1, fee_status="international", tutor="STF-429"),
     ]
 
 
@@ -185,8 +191,18 @@ from .seed_attendance import build_attendance  # noqa: E402
 from .seed_extensions import build_extensions  # noqa: E402
 from .seed_integrity import build_integrity  # noqa: E402
 from .seed_evaluations import build_evaluations  # noqa: E402
-
-PARTS: list = [build_register, build_attendance, build_extensions, build_integrity, build_evaluations]
+from .seed_graduation import build_graduation  # noqa: E402
+from .seed_registration import build_registration  # noqa: E402
+from .seed_exam_boards import build_exam_boards  # noqa: E402
+from .seed_sponsorship import build_sponsorship  # noqa: E402
+from .seed_interruptions import build_interruptions  # noqa: E402
+from .seed_monitoring import build_monitoring  # noqa: E402
+from .seed_outcomes import build_outcomes  # noqa: E402
+from .seed_data_returns import build_data_returns  # noqa: E402
+from .seed_advising import build_advising  # noqa: E402
+PARTS: list = [build_register, build_attendance, build_extensions, build_integrity, build_evaluations, build_graduation,
+               build_registration, build_exam_boards, build_sponsorship, build_interruptions, build_monitoring,
+               build_outcomes, build_data_returns, build_advising]
 
 
 def build_records(today: date) -> dict:

@@ -1,0 +1,42 @@
+id: interruption-request-check
+name: Interruption of Studies Request Check
+pack: education
+area: Registry and academic
+summary: >
+  Reads a request to interrupt studies against the interruption rules ISR-1 to ISR-5: the length, when the request
+  was made and the evidence, each met, not met or cannot tell, then the fee effect and the visa effect. The
+  registry officer decides; the agent never approves the interruption, changes a fee account or reports to the
+  immigration authority.
+
+type: workflow
+form: api
+started_by: The registry, when a student asks to interrupt studies, or the registry officer
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The registry sends one message with the request's id and reads the reply. One read gives the request with every rule measured, each with a standing and a sentence. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read an interruption request with every rule measured, and to save a draft check
+    operations:
+      - get_interruption_review
+      - save_interruption_request_check
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The registry officer decides whether an interruption is approved. The agent approves nothing.
+  - Evidence said to follow is received before the request is decided.
+  - Any change to a fee account is made by the student finance office, not the agent.
+  - A sponsored student's interruption is reported by the sponsor compliance officer. The agent reports nothing.
+
+# Saving a interruption request check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_interruption_request_check, waits_for_approval: false}

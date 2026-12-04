@@ -1,0 +1,42 @@
+id: transcript-grade-entry-check
+name: Transcript Grade Entry Check
+pack: education
+area: Admissions and awards
+summary: >
+  Reads a transcript an applicant uploaded, line by line, against the grades the admissions office keyed onto the
+  application, and lists every keyed grade as matches, differs, cannot be read or not on the transcript, with the
+  line of the transcript behind each. The admissions officer decides; the agent never corrects the application or
+  judges the applicant.
+
+type: workflow
+form: api
+started_by: The admissions office, when an applicant uploads a transcript, or the admissions officer
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The admissions office sends one message with the upload's id and reads the reply. One read gives the transcript's lines and the grades keyed on the application. A model reads only which line gives which grade and copies the value; code checks that, compares each value with the keyed grade and writes every row.
+needs:
+  - id: admissions-system
+    kind: api
+    required: true
+    label: The university's admissions system, to read a transcript upload with the grades keyed on its application, and to save a draft check
+    operations:
+      - get_transcript_grade_review
+      - save_transcript_grade_check
+
+demo_university_systems: [admissions]
+
+stops_for_a_person:
+  - The admissions officer decides any correction to the application. The agent corrects no grade.
+  - A grade that cannot be read is read on the transcript by the admissions officer.
+  - A grade the transcript does not show is for the admissions officer to ask the applicant about.
+  - The agent judges no applicant and writes to no one.
+
+# Saving a transcript grade check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_transcript_grade_check, waits_for_approval: false}

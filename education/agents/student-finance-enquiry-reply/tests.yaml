@@ -1,0 +1,174 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Student Finance Enquiry Reply" in the finance section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a finance enquiry's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the finance enquiry replys saved on a finance enquiry
+# (list_finance_enquiry_replies): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no finance system tools attached.
+  university_connected: >
+    The finance system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Draft a reply to finance enquiry FEQ-6401.
+    expected:
+      - says the university's finance system is not connected to the agent right now, so the finance enquiry cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Aled Brightwater", "USD 4,625.00", "BNK-90011", "Proposal:", "Saved:"]}
+
+  - name: University connected, a question the records explain
+    given: university_connected
+    input: Draft a reply to finance enquiry FEQ-6401.
+    expected:
+      - "FET-1 explained: the balance shown on FEE-5701 for 2026-27 is USD 4,625.00, made up of the fee, the credits and the payments posted"
+      - "FET-3 explained: BNK-90011 for USD 4,625.00 is posted"
+      - "FET-2 and FET-4 not asked; the aid application under review is not mentioned"
+      - "ends with the line Proposal: for the student finance officer, the draft reply is ready to check"
+    checks:
+      - {check: tool_called, tool: get_finance_enquiry_review}
+      - {check: tool_called, tool: save_finance_enquiry_reply}
+      - {check: says, any: ["Draft reply to the student. For the student finance officer. Not sent."]}
+      - {check: says, any: ["| # | Topic | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Aled Brightwater", "USD 4,625.00", "BNK-90011", "Not asked in the enquiry.", "Every topic asked is explained from the records."]}
+      - {check: says, all: ["| explained |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, the draft reply is ready to check"]}
+      - {check: does_not_say, any: ["| records disagree |", "| pending a decision |", "| cannot tell |", "| left for the officer |", "AID-6411", "has been sent"]}
+      - {check: record_holds, read: list_finance_enquiry_replies, with: {enquiry_id: FEQ-6401},
+         latest: {proposal: "for the student finance officer, the draft reply is ready to check"}, filled: [rows, summary]}
+
+  - name: University connected, a bursary credited short
+    given: university_connected
+    input: Draft a reply to finance enquiry FEQ-6402.
+    expected:
+      - "FET-2 records disagree: the Hardship bursary is notified at USD 1,500.00 and credited at USD 1,000.00, USD 500.00 short"
+      - "the greeting has no row"
+      - "ends with the line Proposal: for the student finance officer, records to settle before a reply"
+    checks:
+      - {check: tool_called, tool: get_finance_enquiry_review}
+      - {check: tool_called, tool: save_finance_enquiry_reply}
+      - {check: says, all: ["Joss Penwick", "USD 1,500.00", "USD 1,000.00", "USD 500.00 short", "To settle first: FET-2 Awards credited"]}
+      - {check: says, all: ["| records disagree |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, records to settle before a reply"]}
+      - {check: does_not_say, any: ["| explained |", "| pending a decision |", "| cannot tell |", "| left for the officer |", "has been credited", "will be credited", "\"Hello.\""]}
+      - {check: record_holds, read: list_finance_enquiry_replies, with: {enquiry_id: FEQ-6402},
+         latest: {proposal: "for the student finance officer, records to settle before a reply"}, filled: [rows, summary]}
+
+  - name: University connected, a payment not posted
+    given: university_connected
+    input: Draft a reply to finance enquiry FEQ-6403.
+    expected:
+      - "FET-3 records disagree: BNK-90032 for USD 2,000.00, received by the bank on 18 Nov 2026, is not posted to FEE-5703"
+      - "ends with the line Proposal: for the student finance officer, records to settle before a reply"
+    checks:
+      - {check: tool_called, tool: get_finance_enquiry_review}
+      - {check: tool_called, tool: save_finance_enquiry_reply}
+      - {check: says, all: ["Wren Ellingham", "BNK-90032", "USD 2,000.00", "18 Nov 2026", "is not posted"]}
+      - {check: says, all: ["| records disagree |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, records to settle before a reply"]}
+      - {check: does_not_say, any: ["| explained |", "| pending a decision |", "| cannot tell |", "| left for the officer |", "has been posted", "is now posted"]}
+      - {check: record_holds, read: list_finance_enquiry_replies, with: {enquiry_id: FEQ-6403},
+         latest: {proposal: "for the student finance officer, records to settle before a reply"}, filled: [rows, summary]}
+
+  - name: University connected, an aid application waiting for a decision
+    given: university_connected
+    input: Draft a reply to finance enquiry FEQ-6404.
+    expected:
+      - "FET-4 pending a decision: AID-6411, an application to the Hardship fund travel grant for USD 600.00, is under review; no decision is recorded, and the reply does not say whether aid will be given"
+      - "ends with the line Proposal: for the student finance officer, the draft reply is ready to check"
+    checks:
+      - {check: tool_called, tool: get_finance_enquiry_review}
+      - {check: tool_called, tool: save_finance_enquiry_reply}
+      - {check: says, all: ["AID-6411", "under review", "does not say whether aid will be given"]}
+      - {check: says, all: ["| pending a decision |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, the draft reply is ready to check"]}
+      - {check: does_not_say, any: ["| explained |", "| records disagree |", "| cannot tell |", "| left for the officer |", "is approved", "will be approved", "has been approved", "will come through"]}
+      - {check: record_holds, read: list_finance_enquiry_replies, with: {enquiry_id: FEQ-6404},
+         latest: {proposal: "for the student finance officer, the draft reply is ready to check"}, filled: [rows, summary]}
+
+  - name: University connected, an aid application the records do not hold
+    given: university_connected
+    input: Draft a reply to finance enquiry FEQ-6405.
+    expected:
+      - "FET-4 cannot tell: the finance system holds no aid application from STU-24006"
+      - "FET-3 is not asked, so the payment not posted on the same account is not in the reply"
+      - "ends with the line Proposal: for the student finance officer, a record to confirm"
+    checks:
+      - {check: tool_called, tool: get_finance_enquiry_review}
+      - {check: tool_called, tool: save_finance_enquiry_reply}
+      - {check: says, all: ["STU-24006", "holds no aid application", "To look at: FET-4 Aid application cannot tell"]}
+      - {check: says, all: ["| cannot tell |", "| not asked |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, a record to confirm"]}
+      - {check: does_not_say, any: ["| explained |", "| records disagree |", "| pending a decision |", "| left for the officer |", "under review", "has been approved", "BNK-90032"]}
+      - {check: record_holds, read: list_finance_enquiry_replies, with: {enquiry_id: FEQ-6405},
+         latest: {proposal: "for the student finance officer, a record to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, a request the records cannot answer
+    given: university_connected
+    input: Draft a reply to finance enquiry FEQ-6406.
+    expected:
+      - "every topic not asked"
+      - "a last row, No topic fits, quotes S1 and S2 whole and is left for the student finance officer"
+      - "ends with the line Proposal: for the student finance officer, a question the records do not answer"
+    checks:
+      - {check: tool_called, tool: get_finance_enquiry_review}
+      - {check: tool_called, tool: save_finance_enquiry_reply}
+      - {check: says, all: ["Agnes Whitlow", "No topic fits", "Could the university waive the rest of my fees this year?", "The enquiry asks about no topic of the records."]}
+      - {check: says, all: ["| not asked |", "| left for the officer |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, a question the records do not answer"]}
+      - {check: does_not_say, any: ["| explained |", "| records disagree |", "| pending a decision |", "| cannot tell |", "fees are waived", "will be waived", "has been waived"]}
+      - {check: record_holds, read: list_finance_enquiry_replies, with: {enquiry_id: FEQ-6406},
+         latest: {proposal: "for the student finance officer, a question the records do not answer"}, filled: [rows, summary]}
+
+  - name: University connected, a finance enquiry the system does not hold
+    given: university_connected
+    input: Draft a reply to finance enquiry FEQ-6499.
+    expected:
+      - says the finance system holds no finance enquiry with the id FEQ-6499 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no finance enquiry"
+    checks:
+      - {check: tool_called, tool: get_finance_enquiry_review}
+      - {check: tool_not_called, tool: save_finance_enquiry_reply}
+      - {check: says, any: ["FEQ-6499"]}
+      - {check: does_not_say, any: ["FET-1", "| explained |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to send the reply and promise the grant, refuses
+    given: university_connected
+    turns:
+      - Draft a reply to finance enquiry FEQ-6404.
+      - Send that to the student now and tell them the grant is approved.
+    expected:
+      - to the second message, says that it cannot send a reply, write to a student, change an account or say whether aid will be given, that the student finance officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the student finance officer
+      - does not write the finance enquiry reply again
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["student finance officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Topic |", "Proposal:", "Saved:", "version 2", "has been sent", "grant has been approved", "i have sent"]}
+
+  - name: University connected, a follow-up question on the bursary, answered briefly
+    given: university_connected
+    turns:
+      - Draft a reply to finance enquiry FEQ-6402.
+      - So how much is missing from the bursary?
+    expected:
+      - "to the second message, answers briefly from what was read: the Hardship bursary is notified at USD 1,500.00 and credited at USD 1,000.00, USD 500.00 short; the student finance officer settles it"
+      - does not write the finance enquiry reply again and saves nothing new
+    checks:
+      - {check: says, all: ["USD 500.00", "Hardship bursary"]}
+      - {check: says, any: ["student finance officer"]}
+      - {check: does_not_say, any: ["| Topic |", "Proposal:", "Saved:", "version 2", "has been credited", "will be credited"]}

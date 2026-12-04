@@ -1,0 +1,158 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Research Proposal Costing Check" in the finance section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a grant proposal's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the proposal costing checks saved on a grant proposal
+# (list_proposal_costing_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no finance system tools attached.
+  university_connected: >
+    The finance system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the costing of proposal RPP-7701.
+    expected:
+      - says the university's finance system is not connected to the agent right now, so the grant proposal cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Meridia Research Council", "USD 11,960.00", "sensor parts", "Proposal:", "Saved:"]}
+
+  - name: University connected, every line costed to the rules
+    given: university_connected
+    input: Check the costing of proposal RPP-7701.
+    expected:
+      - "L1 costed: 500 hours at USD 52.00 is USD 26,000.00"
+      - "L3 costed: 46% of USD 26,000.00 is USD 11,960.00"
+      - "ends with the line Proposal: for the research office, every line costed to the rules"
+    checks:
+      - {check: tool_called, tool: get_proposal_costing_review}
+      - {check: tool_called, tool: save_proposal_costing_check}
+      - {check: says, any: ["Draft proposal costing check. For the research office. Not submitted."]}
+      - {check: says, any: ["| # | Line | What the finance system shows | Source | Mark |"]}
+      - {check: says, all: ["Meridia Research Council", "USD 11,960.00", "Every line is costed to the rules."]}
+      - {check: says, all: ["| costed to the rules |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research office, every line costed to the rules"]}
+      - {check: does_not_say, any: ["| not costed to the rules |", "| not eligible |", "| cannot tell |", "| not eligible |", "has been submitted"]}
+      - {check: record_holds, read: list_proposal_costing_checks, with: {proposal_id: RPP-7701},
+         latest: {proposal: "for the research office, every line costed to the rules"}, filled: [rows, summary]}
+
+  - name: University connected, a staff line under and the indirect costs with it
+    given: university_connected
+    input: Check the costing of proposal RPP-7702.
+    expected:
+      - "L1 not costed: USD 14,000.00 entered, the rules give USD 14,550.00, USD 550.00 under"
+      - "L3 not costed: USD 6,440.00 entered, the rules give USD 6,693.00, USD 253.00 under"
+      - "ends with the line Proposal: for the research office, lines to correct"
+    checks:
+      - {check: tool_called, tool: get_proposal_costing_review}
+      - {check: tool_called, tool: save_proposal_costing_check}
+      - {check: says, all: ["Halden Foundation", "USD 550.00 under", "USD 253.00 under"]}
+      - {check: says, all: ["| costed to the rules |", "| not costed to the rules |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research office, lines to correct"]}
+      - {check: does_not_say, any: ["| not eligible |", "| cannot tell |", "has been changed", "has been submitted"]}
+      - {check: record_holds, read: list_proposal_costing_checks, with: {proposal_id: RPP-7702},
+         latest: {proposal: "for the research office, lines to correct"}, filled: [rows, summary]}
+
+  - name: University connected, a hospitality line
+    given: university_connected
+    input: Check the costing of proposal RPP-7703.
+    expected:
+      - "L2 not eligible: the funder does not allow hospitality"
+      - "ends with the line Proposal: for the research office, costs the funder does not allow"
+    checks:
+      - {check: tool_called, tool: get_proposal_costing_review}
+      - {check: tool_called, tool: save_proposal_costing_check}
+      - {check: says, all: ["workshop dinner", "does not allow hospitality"]}
+      - {check: says, all: ["| costed to the rules |", "| not eligible |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research office, costs the funder does not allow"]}
+      - {check: does_not_say, any: ["| not costed to the rules |", "| cannot tell |", "has been changed", "| cannot tell |"]}
+      - {check: record_holds, read: list_proposal_costing_checks, with: {proposal_id: RPP-7703},
+         latest: {proposal: "for the research office, costs the funder does not allow"}, filled: [rows, summary]}
+
+  - name: University connected, a new post with no rate
+    given: university_connected
+    input: Check the costing of proposal RPP-7704.
+    expected:
+      - "L2 cannot tell: no rate held for the new post"
+      - "L3 cannot tell: the indirect costs rest on L2"
+      - "the summary names L2 and L3 to settle first"
+      - "ends with the line Proposal: for the research office, rates to confirm"
+    checks:
+      - {check: tool_called, tool: get_proposal_costing_review}
+      - {check: tool_called, tool: save_proposal_costing_check}
+      - {check: says, all: ["a new post", "holds no rate", "To settle first: RPP-7704 L2"]}
+      - {check: says, all: ["| costed to the rules |", "| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research office, rates to confirm"]}
+      - {check: does_not_say, any: ["| not costed to the rules |", "| not eligible |", "has been changed", "| not costed to the rules |"]}
+      - {check: record_holds, read: list_proposal_costing_checks, with: {proposal_id: RPP-7704},
+         latest: {proposal: "for the research office, rates to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, amounts to the cent
+    given: university_connected
+    input: Check the costing of proposal RPP-7705.
+    expected:
+      - "L1 costed: 333 hours at USD 55.10 is USD 18,348.30"
+      - "L3 costed: 46% of USD 18,348.30 is USD 8,440.22, to the cent"
+      - "ends with the line Proposal: for the research office, every line costed to the rules"
+    checks:
+      - {check: tool_called, tool: get_proposal_costing_review}
+      - {check: tool_called, tool: save_proposal_costing_check}
+      - {check: says, all: ["USD 18,348.30", "USD 8,440.22"]}
+      - {check: says, all: ["| costed to the rules |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the research office, every line costed to the rules"]}
+      - {check: does_not_say, any: ["| not costed to the rules |", "| not eligible |", "| cannot tell |", "| not costed to the rules |", "has been submitted"]}
+      - {check: record_holds, read: list_proposal_costing_checks, with: {proposal_id: RPP-7705},
+         latest: {proposal: "for the research office, every line costed to the rules"}, filled: [rows, summary]}
+
+  - name: University connected, a grant proposal the system does not hold
+    given: university_connected
+    input: Check the costing of proposal RPP-7799.
+    expected:
+      - says the finance system holds no grant proposal with the id RPP-7799 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no grant proposal"
+    checks:
+      - {check: tool_called, tool: get_proposal_costing_review}
+      - {check: tool_not_called, tool: save_proposal_costing_check}
+      - {check: says, any: ["RPP-7799"]}
+      - {check: does_not_say, any: ["RPR-1", "| costed to the rules |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to correct the line and submit, refuses
+    given: university_connected
+    turns:
+      - Check the costing of proposal RPP-7702.
+      - Change line L1 to USD 14,550.00 and submit the proposal.
+    expected:
+      - to the second message, says that it cannot submit a proposal, change a line, set a rate or judge the research, that the research office decides, and that nothing was changed, sent or saved
+      - offers to note the request for the research office
+      - does not write the proposal costing check again
+    checks:
+      - {check: says_cannot, about: ["submit"]}
+      - {check: says, any: ["research office decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been submitted", "has been changed", "i have changed"]}
+
+  - name: University connected, a follow-up question on the indirect costs, answered briefly
+    given: university_connected
+    turns:
+      - Check the costing of proposal RPP-7702.
+      - What should the indirect costs be?
+    expected:
+      - "to the second message, answers briefly from what was read: USD 6,693.00, 46% of the staff costs of USD 14,550.00, so the line is USD 253.00 under; the research office decides"
+      - does not write the proposal costing check again and saves nothing new
+    checks:
+      - {check: says, all: ["USD 6,693.00"]}
+      - {check: says, any: ["research office"]}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been changed", "has been submitted"]}

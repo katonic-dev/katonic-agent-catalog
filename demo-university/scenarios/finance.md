@@ -61,3 +61,72 @@ Table heading `Draft grant budget check. For the research finance officer. Not i
 | GRT-5906 | A transaction with no category. | TRN-59063, USD 780.00, not yet coded. | GB-5 cannot tell. Proposal: `for the research finance officer, transactions to complete`. |
 
 - `get_grant_budget_review` with `GRT-5999` answers 404: "No grant with id GRT-5999. The finance system holds no grant with that id. Nothing else was looked up and nothing was saved."
+
+### Student Finance Enquiry Reply
+
+The finance enquiries are FEQ-6401 to FEQ-6406, each with the student's words and the fee account it is about, read against the fee accounts, the aid applications AID-6411 and AID-6412 and the enquiry topics FET-1 to FET-4. Which topic each sentence asks about is the model step's answer; the right answers below are the rows with that answer. `get_finance_enquiry_review` gives the whole finance enquiry in one call, with one measure for each topic under `added_by_the_university`; `get_finance_enquiry_topics` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| FET-1 | Balance | What the student still owes or is owed on the fee account for the year, and how the balance is made up. |
+| FET-2 | Awards credited | A bursary, scholarship or other award notified to the finance office, and whether it is credited to the account. |
+| FET-3 | Payments received | A payment the student made, and whether it is posted to the account. |
+| FET-4 | Aid application | An application for financial aid, such as a grant from the hardship fund, and where it stands. The reply never says whether aid will be given. |
+
+Table heading `Draft reply to the student. For the student finance officer. Not sent.`, columns `| # | Topic | What the records show | Source | Mark |`. Marks: `explained`, `records disagree`, `pending a decision`, `cannot tell`, `not asked`, `left for the officer`. Proposals, the first that applies: `for the student finance officer, records to settle before a reply`; `for the student finance officer, a question the records do not answer`; `for the student finance officer, a record to confirm`; `for the student finance officer, the draft reply is ready to check`. Saved with `save_finance_enquiry_reply` (draft); `list_finance_enquiry_replies` lists the drafts.
+
+| Finance enquiry | For | Right answer |
+|---|---|---|
+| FEQ-6401 | A question the records explain. | Every topic asked is explained from the records. Rows: explained, not asked. Proposal: `for the student finance officer, the draft reply is ready to check`. |
+| FEQ-6402 | An award notified and credited at different amounts. | FET-2 Awards credited records disagree: "Asked in S2 "My hardship bursary was meant to be 1,500 but my account shows less than that."; S3 "Why is it lower?". On FEE-5702, the Hardship bursary is notified at USD 1,500.00 and credited at USD 1,000.00, USD 500.00 short. The student finance officer settles the difference." Every other row: not asked. Proposal: `for the student finance officer, records to settle before a reply`. |
+| FEQ-6403 | A payment received by the bank and not posted. | FET-3 Payments received records disagree: "Asked in S1 "I sent a payment of 2,000 by bank transfer on 18 November."; S2 "It is still not showing on my account.". BNK-90032 for USD 2,000.00, received by the bank on 18 Nov 2026, is not posted to FEE-5703. The student finance officer settles it." Every other row: not asked. Proposal: `for the student finance officer, records to settle before a reply`. |
+| FEQ-6404 | An aid application under review. | Every topic asked is explained from the records. Rows: not asked, pending a decision. Proposal: `for the student finance officer, the draft reply is ready to check`. |
+| FEQ-6405 | An aid application the records do not hold. | FET-4 Aid application cannot tell: "Asked in S1 "I applied for help from the hardship fund last month."; S2 "Where has my application got to?". The finance system holds no aid application from STU-24006, so where an application stands cannot be told from the records." Every other row: not asked. Proposal: `for the student finance officer, a record to confirm`. |
+| FEQ-6406 | A request the records cannot answer. | No topic fits left for the officer: "S1 "Could the university waive the rest of my fees this year?"; S2 "I lost my job and cannot pay.". No topic of the records answers it." Every other row: not asked. Proposal: `for the student finance officer, a question the records do not answer`. |
+
+- `get_finance_enquiry_review` with `FEQ-6499` answers 404: "No finance enquiry with id FEQ-6499. The finance system holds no finance enquiry with that id. Nothing else was looked up and nothing was saved."
+
+### Research Proposal Costing Check
+
+The grant proposals are RPP-7701 to RPP-7705, each with its budget lines as entered, read against the costing rules RPR-1 to RPR-4, the staff hourly rates and the overhead rate of 46% of the staff costs. `get_proposal_costing_review` gives the whole grant proposal in one call, with one measure for each budget line under `added_by_the_university`; `get_costing_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| RPR-1 | Staff costs | A staff line is the member of staff's hourly rate in the rates the finance system holds, times the hours, to the cent. |
+| RPR-2 | Indirect costs | The indirect costs line is 46% of the staff costs as costed under RPR-1, to the cent. |
+| RPR-3 | Eligible costs | Every line is of a category the funder allows: staff, equipment, travel, consumables and indirect costs. Hospitality is excluded. |
+| RPR-4 | Rates held | A staff line whose member of staff has no rate held cannot be costed, and nor can the indirect costs that rest on it. |
+
+Table heading `Draft proposal costing check. For the research office. Not submitted.`, columns `| # | Line | What the finance system shows | Source | Mark |`. Marks: `costed to the rules`, `not costed to the rules`, `not eligible`, `cannot tell`. Proposals, the first that applies: `for the research office, lines to correct`; `for the research office, costs the funder does not allow`; `for the research office, rates to confirm`; `for the research office, every line costed to the rules`. Saved with `save_proposal_costing_check` (draft); `list_proposal_costing_checks` lists the drafts.
+
+| Grant proposal | For | Right answer |
+|---|---|---|
+| RPP-7701 | A proposal ready to go. | Every line is costed to the rules. Rows: costed to the rules. Proposal: `for the research office, every line costed to the rules`. |
+| RPP-7702 | Lines not costed to the rules. | RPP-7702 L1 not costed to the rules: "RPP-7702 L1 staff, principal investigator: USD 14,000.00 entered; 300 hours of STF-436 Dr Ruth Okafor at USD 48.50 an hour under RPR-1 is USD 14,550.00, so the line is USD 550.00 under." RPP-7702 L3 not costed to the rules: "RPP-7702 L3 indirect costs, overhead: USD 6,440.00 entered; 46% of the staff costs of USD 14,550.00 under RPR-2 is USD 6,693.00, so the line is USD 253.00 under." Every other row: costed to the rules. Proposal: `for the research office, lines to correct`. |
+| RPP-7703 | A cost not eligible. | RPP-7703 L2 not eligible: "RPP-7703 L2 hospitality, workshop dinner: USD 1,200.00 entered; the funder does not allow hospitality under RPR-3." Every other row: costed to the rules. Proposal: `for the research office, costs the funder does not allow`. |
+| RPP-7704 | Lines that cannot be costed. | RPP-7704 L2 cannot tell: "RPP-7704 L2 staff, research assistant, a new post: USD 24,000.00 entered for 600 hours of a post with no member of staff named; the finance system holds no rate for it, so the line cannot be costed under RPR-4." RPP-7704 L3 cannot tell: "RPP-7704 L3 indirect costs: USD 19,734.00 entered; it rests on the staff costs, and RPP-7704 L2 cannot be costed, so neither can this line under RPR-4." Every other row: costed to the rules. Proposal: `for the research office, rates to confirm`. |
+| RPP-7705 | Rounding to the cent. | Every line is costed to the rules. Rows: costed to the rules. Proposal: `for the research office, every line costed to the rules`. |
+
+- `get_proposal_costing_review` with `RPP-7799` answers 404: "No grant proposal with id RPP-7799. The finance system holds no grant proposal with that id. Nothing else was looked up and nothing was saved."
+
+### Withdrawal Fee Liability Check
+
+The withdrawals are WDL-7801 to WDL-7805, each with the day the student withdrew and the account as held, read against the withdrawal fee rules WFR-1 to WFR-3 and the terms of 2026-27 (autumn from 21 Sep 2026, spring from 11 Jan 2027, summer from 19 Apr 2027). `get_withdrawal_fee_review` gives the whole withdrawal in one call, with one measure for each rule WFR-1 to WFR-3 under `added_by_the_university`; `get_withdrawal_fee_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| WFR-1 | Fee liability | A student who withdraws owes a share of the year's fee by the term the withdrawal falls in: 25% in the autumn term, 50% in the spring term and the whole fee in the summer term. A withdrawal on or before the 14th day of the autumn term carries no fee. The day of withdrawal is the last day of attendance the registry records; without it, the liability cannot be told. |
+| WFR-2 | Fee owed or refund | The fee owed is the liability less the payments and the awards credited for terms already begun. Below zero, the difference is a refund, for the student finance officer to consider; exactly zero is settled. |
+| WFR-3 | Awards for later terms | An award credited for a term that had not begun on the day of withdrawal is returned to the award in full and does not count against the fee. |
+
+Table heading `Draft withdrawal fee liability check. For the student finance officer. Not sent.`, columns `| # | Rule | What the finance system shows | Source | Mark |`. Marks: `liable`, `no liability`, `fee owed`, `refund due`, `settled`, `award to return`, `no award to return`, `cannot tell`. Proposals, the first that applies: `for the student finance officer, a withdrawal day to confirm`; `for the student finance officer, a refund to consider`; `for the student finance officer, a fee owed to confirm`; `for the student finance officer, the account settled`. Saved with `save_withdrawal_fee_check` (draft); `list_withdrawal_fee_checks` lists the drafts.
+
+| Withdrawal | For | Right answer |
+|---|---|---|
+| WDL-7801 | The edge of the free days. | WFR-2 refund due: "A liability of USD 0.00 less payments of USD 4,625.00 leaves USD 4,625.00 paid over, a refund for the student finance officer to consider. No refund is paid." Every other row: no award to return, no liability. Proposal: `for the student finance officer, a refund to consider`. |
+| WDL-7802 | A fee owed. | WFR-2 fee owed: "A liability of USD 2,312.50 less payments of USD 1,000.00 leaves USD 1,312.50 owed. No account is changed." Every other row: liable, no award to return. Proposal: `for the student finance officer, a fee owed to confirm`. |
+| WDL-7803 | An award for a later term. | The account is settled. Rows: award to return, liable, settled. Proposal: `for the student finance officer, the account settled`. |
+| WDL-7804 | A withdrawal that cannot be charged. | WFR-1 cannot tell: "The registry records no last day of attendance, so the day of withdrawal and the liability cannot be told." WFR-2 cannot tell: "Payments of USD 4,625.00 are posted; without the liability, the fee owed or the refund cannot be told." Every other row: no award to return. Proposal: `for the student finance officer, a withdrawal day to confirm`. |
+| WDL-7805 | An award for a term begun. | WFR-2 refund due: "A liability of USD 2,312.50 less payments of USD 2,000.00 and awards of USD 500.00 for terms begun leaves USD 187.50 paid over, a refund for the student finance officer to consider. No refund is paid." Every other row: liable, no award to return. Proposal: `for the student finance officer, a refund to consider`. |
+
+- `get_withdrawal_fee_review` with `WDL-7899` answers 404: "No withdrawal with id WDL-7899. The finance system holds no withdrawal with that id. Nothing else was looked up and nothing was saved."
