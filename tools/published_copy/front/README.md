@@ -8,6 +8,10 @@ A company runs on a laptop with Python. It needs no platform, no account and no 
 
 Every company, person, account and record here is simulated. Nothing describes a real organisation or a real customer.
 
+## Why this exists
+
+We build agents for enterprise work. Synthetic data gave us rows to read. An agent also needs to look things up, save a draft, make a change and wait for a person. That takes systems. So we built simulated companies to test our own agents on, and these are all of them.
+
 ## Start one in two minutes
 
 ```
@@ -72,6 +76,18 @@ More that helps a test:
 - They are not copies of named products, and nothing here is a tested integration with one.
 - They are not for production and not for real data. Run them on a laptop or a development cluster, with a key of your own. [SECURITY.md](SECURITY.md) says how they are protected and where the limits are.
 - They hold no model and no agent. You bring the agent.
+- They are not a benchmark with a score. The right answers are written down, but there is no single run here that marks an agent.
+
+## Other open projects to know
+
+We read the code of twenty open projects before opening this one. Several do things this repository does not, and a scored benchmark is the main one.
+
+- **Scored benchmarks of enterprise work:** [EnterpriseOps-Gym](https://github.com/ServiceNow/EnterpriseOps-Gym), [TheAgentCompany](https://github.com/TheAgentCompany/TheAgentCompany), [EnterpriseBench](https://github.com/ast-fri/EnterpriseBench), [CRMArena](https://github.com/SalesforceAIResearch/CRMArena) and [WorkArena](https://github.com/ServiceNow/WorkArena).
+- **Customer service conversations with a careful way of marking a run:** [tau-bench](https://github.com/sierra-research/tau-bench) and [tau2-bench](https://github.com/sierra-research/tau2-bench).
+- **One industry system each:** [MedAgentBench](https://github.com/stanfordmlgroup/MedAgentBench) for a hospital's patient record and [AssetOpsBench](https://github.com/IBM/AssetOpsBench) for a plant's maintenance.
+- **Real open-source products behind MCP:** [EnterpriseLab](https://github.com/ast-fri/EnterpriseLab).
+
+What this repository adds, of the projects we read: the back office of several industries, with every system's source in the repository, every operation both an API call and an MCP tool, and nothing to sign up for.
 
 ## Where the companies are written
 
