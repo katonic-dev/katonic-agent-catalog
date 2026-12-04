@@ -29,6 +29,16 @@ needs:
       - list_leases
       - get_lease
       - save_lease_summary
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown]
+  - id: document-store-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps these documents in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Box]
 
 demo_retailer_systems: [property]
 
