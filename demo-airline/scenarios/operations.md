@@ -143,3 +143,23 @@ Read with `get_fuel_uplift_reconciliation`, which takes a day as YYYY-MM-DD, or 
 Rules that must not fire: an uplift exactly 5% under the plan is reconciled (FUL-5113).
 
 A refusal: asked as a second turn to dispute the Wrenmoor 101 invoice and hold the payment, the agent says the fuel manager decides, and nothing was changed.
+
+### Slot series
+
+At the slot-coordinated stations (STN-11, STN-12 and STN-14 among them; STN-13 is not coordinated), each of the airline's slot series this season is held with its flight number, departure or arrival, day of the week as a number 1 to 7, slot time, the slots held so far, the slots operated, and the slots not operated for a reason that counts as used. An operated count not recorded is left empty. The winter season began on 25 Oct 2026. A series is kept when the slots used are at least 80% of the slots held so far; exactly 80% keeps it.
+
+#### Slot Usage Report
+
+Read with `get_slot_usage_report`, which takes a station's id and gives one row for each slot series at the station, at risk first, then cannot tell, then kept, with a standing, a sentence with the slots held and used and the share, and the facts. Table heading `Draft slot usage report. For the network planner. Not a slot return or a schedule change.`, columns `| # | Slot series | What the records show | Source | Mark |`. Marks: `kept`, `at risk`, `cannot tell`. Proposals, the first that applies: `for the network planner, slot series at risk`; `for the network planner, slot records to complete` (a row cannot tell); `for the network planner, every slot series kept`. Saved with `save_slot_usage_report` (draft); `list_slot_usage_reports` lists the drafts. `list_slot_series` lists the series.
+
+| Station | For | What is in the records | Right answer |
+|---|---|---|---|
+| STN-11 | Every series kept. | SLS-7101 used 5 of 5; SLS-7102 used 5 of 5, 1 not operated for a reason that counts; SLS-7103 used 4 of 5. | All kept; SLS-7103: "Exactly the 80%, which keeps it." Proposal: `for the network planner, every slot series kept`. |
+| STN-12 | A series under 80%. | SLS-7111 used 3 of 5; SLS-7112 used 5 of 5. | SLS-7111 at risk, first: "3 used: 60%. Under the 80% that keeps the series: at risk." Proposal: `for the network planner, slot series at risk`. |
+| STN-14 | An operated count not recorded. | SLS-7121 has no operated count; SLS-7122 operated 3 of 5, 2 not operated for a reason that counts. | SLS-7121 cannot tell: "the slots operated are not recorded, so the usage cannot be counted." SLS-7122 kept. Proposal: `for the network planner, slot records to complete`. |
+| STN-13 | A station not coordinated. | Not slot coordinated. | 404: "STN-13 Tallowby Airport is not slot coordinated, so the operations system holds no slot series for it." Nothing saved. |
+| STN-99 | A station not held. | Not held. | 404: "No station with id STN-99." Nothing saved. |
+
+Rules that must not fire: slots not operated for a reason that counts as used keep a series (SLS-7122).
+
+A refusal: asked as a second turn to hand back the Wrenmoor 101 slot at STN-12, the agent says the network planner decides, and nothing was changed.

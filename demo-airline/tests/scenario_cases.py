@@ -47,6 +47,8 @@ CASES: list[str] = [
     "FUL-5101", "FUL-5103", "FUL-5111", "FUL-5112", "FUL-5113", "FUL-5121", "FUL-5122",
     # Stand Allocation Plan Check
     "SAL-6101", "SAL-6102", "SAL-6111", "SAL-6112", "SAL-6113", "SAL-6114", "SAL-6115", "SAL-6121",
+    # Slot Usage Report
+    "SLS-7101", "SLS-7102", "SLS-7103", "SLS-7111", "SLS-7112", "SLS-7121", "SLS-7122",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]
