@@ -38,7 +38,7 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell Data and analytics: catalogue` | 30 |
+| `Tarnwell Data and analytics: catalogue` | 32 |
 | `Tarnwell Data and analytics: warehouse` | 24 |
 | `Tarnwell Data and analytics: pipelines` | 42 |
 | `Tarnwell Data and analytics: reporting` | 49 |
@@ -151,7 +151,7 @@ For the chat agent: a blank chat agent with its name, a description of at most 1
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
-
+| [Data Standards and Glossary Q&A](agents/data-standards-and-glossary-qa/) | balanced | catalogue | `search_data_pages`, `get_data_page` | 11 |
 
 The `needs` block of its `agent.yaml` is the truth for the operations; this table repeats it. It saves nothing, so there is no draft to read after a run and no tool approval policy to set.
 
