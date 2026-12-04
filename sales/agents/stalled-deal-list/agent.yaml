@@ -39,6 +39,11 @@ needs:
     operations:
       - get_stalled_deals
       - save_stalled_deal_list
+  - id: crm-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps these records in a CRM, an MCP server from the Catalog that reads it
+    met_by: [HubSpot, Close]
 
 demo_company_systems: [sales]
 
