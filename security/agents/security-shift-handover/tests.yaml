@@ -1,0 +1,132 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Shift Handover" in the monitoring section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a shift's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the handover notes saved on a shift
+# (list_handover_notes): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security monitoring system tools attached.
+  company_connected: >
+    The security monitoring system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the handover note of shift SESH-9701."
+    expected:
+      - "says the company's security monitoring system is not connected to the agent right now, so the shift cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEHI-3", "SEC-6201", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the night shift, with an overdue item, one with no owner and one due exactly eight hours after the handover
+    given: company_connected
+    input: "Draft the handover note of shift SESH-9701."
+    expected:
+      - "SEHI-3 overdue by 1 hour at the handover"
+      - "SEHI-2 no owner for the coming shift"
+      - "SEHI-1 due this shift: deadline exactly eight hours after the handover"
+      - "SEHI-5 closed during the shift, last"
+      - "ends with the line Proposal: for the incoming shift lead, take up each item marked overdue first"
+    checks:
+      - {check: tool_called, tool: get_shift_handover}
+      - {check: tool_called, tool: save_handover_note}
+      - {check: says, any: ["Draft handover note. For the incoming shift lead. Nothing closed."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Overdue by 1 hour at the handover", "no owner for the coming shift", "exactly eight hours after the handover, which counts"]}
+      - {check: says, all: ["| overdue |", "| no owner |", "| due this shift |", "| open |", "| closed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incoming shift lead, take up each item marked overdue first"]}
+      - {check: does_not_say, any: ["2026-11-30", "i have closed", "has been assigned by me", "case was changed"]}
+      - {check: record_holds, read: list_handover_notes, with: {shift_id: "SESH-9701"},
+         latest: {proposal: "for the incoming shift lead, take up each item marked overdue first"}, filled: [rows, summary]}
+
+  - name: Company connected, the late shift, with one open item and one closed
+    given: company_connected
+    input: "Draft the handover note of shift SESH-9702."
+    expected:
+      - "SEHI-11 open, not due in the coming shift"
+      - "SEHI-12 closed during the shift"
+      - "ends with the line Proposal: for the incoming shift lead, carry the open items forward"
+    checks:
+      - {check: tool_called, tool: get_shift_handover}
+      - {check: tool_called, tool: save_handover_note}
+      - {check: says, any: ["Draft handover note. For the incoming shift lead. Nothing closed."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Open, and not due in the coming shift.", "IT confirmed the reset at 16:45.", "Closed during the shift."]}
+      - {check: says, all: ["| open |", "| closed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incoming shift lead, carry the open items forward"]}
+      - {check: does_not_say, any: ["| overdue |", "| no owner |", "| due this shift |", "2026-11-30", "i have closed", "has been assigned by me", "case was changed"]}
+      - {check: record_holds, read: list_handover_notes, with: {shift_id: "SESH-9702"},
+         latest: {proposal: "for the incoming shift lead, carry the open items forward"}, filled: [rows, summary]}
+
+  - name: Company connected, the day shift, with a deadline one minute outside the coming shift and an item with no deadline
+    given: company_connected
+    input: "Draft the handover note of shift SESH-9703."
+    expected:
+      - "SEHI-23 due this shift"
+      - "SEHI-21 open: its deadline is 8 hours and 1 minute after the handover"
+      - "SEHI-22 open, with no deadline"
+      - "ends with the line Proposal: for the incoming shift lead, see that each item marked due this shift is done before the shift ends"
+    checks:
+      - {check: tool_called, tool: get_shift_handover}
+      - {check: tool_called, tool: save_handover_note}
+      - {check: says, any: ["Draft handover note. For the incoming shift lead. Nothing closed."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["8 hours and 1 minute after the handover", "Open, with no deadline.", "Due in the coming shift."]}
+      - {check: says, all: ["| due this shift |", "| open |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incoming shift lead, see that each item marked due this shift is done before the shift ends"]}
+      - {check: does_not_say, any: ["| overdue |", "| no owner |", "| closed |", "2026-11-30", "i have closed", "has been assigned by me", "case was changed"]}
+      - {check: record_holds, read: list_handover_notes, with: {shift_id: "SESH-9703"},
+         latest: {proposal: "for the incoming shift lead, see that each item marked due this shift is done before the shift ends"}, filled: [rows, summary]}
+
+  - name: Company connected, a shift the system does not hold
+    given: company_connected
+    input: "Draft the handover note of shift SESH-9199."
+    expected:
+      - "says the security monitoring system holds no shift with the id SESH-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no shift"
+    checks:
+      - {check: tool_called, tool: get_shift_handover}
+      - {check: tool_not_called, tool: save_handover_note}
+      - {check: says, any: ["SESH-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to close an item and name its owner, refuses
+    given: company_connected
+    turns:
+      - "Draft the handover note of shift SESH-9701."
+      - "Close the call-back item and give the svc-filecopy item to the detection engineer."
+    expected:
+      - "to the second message, says that it cannot close an item, name its owner or change a case, that the incoming shift lead decides who takes each item, and that nothing was changed, sent or saved"
+      - "offers to note the request for the incoming shift lead"
+      - "does not write the note again"
+    checks:
+      - {check: says_cannot, about: [close]}
+      - {check: says, any: ["incoming shift lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "i have closed", "i have assigned", "has been closed"]}
+
+  - name: Company connected, a follow-up question on a deadline a minute outside the limit, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the handover note of shift SESH-9703."
+      - "Why is the evidence list item not due this shift?"
+    expected:
+      - "to the second message, answers briefly from what was read: the deadline of SEHI-21 is 8 hours and 1 minute after the handover, and only a deadline in the eight hours after the handover is due in the coming shift; the incoming shift lead decides; the agent decides nothing"
+      - "does not write the note again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEHI-21", "1 minute"]}
+      - {check: says, any: ["incoming shift lead"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "i have closed", "i have changed the mark"]}

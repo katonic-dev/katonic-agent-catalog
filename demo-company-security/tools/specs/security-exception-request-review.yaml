@@ -1,0 +1,210 @@
+id: security-exception-request-review
+name: Security Exception Request Review
+area: Vulnerabilities and exposure
+system: exposure
+summary: >
+  Reads one exception request, the finding it covers and the compensating controls it claims, and drafts a review memo
+  that checks each exception rule: the finding, the controls against the list of accepted controls, how long, renewal
+  and who asks, each met or not met, with a proposed expiry date. An exception lasts at most 30, 90 or 180 days by the
+  severity score, and exactly the limit is allowed. It grants and refuses nothing.
+index_line: Checks an exception request against the policy, rule by rule, with each compensating control claimed and a proposed expiry date
+started_by: Exposure management, when an exception request is in
+trigger:
+  kind: webhook
+  event: exception-requested
+  event_words: an asset owner asks for an exception to fixing a finding
+  first_arrival: SEXR-9491
+result_goes_to: The head of information security, in Work Room
+needs_comment: >
+  Exposure management, or staff, send one message with the request's id and read the reply. One read gives the whole
+  case: the request as held, and under what the company worked out one measure for each exception rule with a standing
+  and a sentence, and the proposed expiry. So code writes every row.
+needs_label: The company's exposure management system, to read an exception request checked against each rule, and to save a draft exception review memo
+noun: exception request
+noun_short: request
+id_field: request_id
+id_prefix: SEXR
+form_label: Exception request
+message: "Review exception request {{request_id}}."
+read_op: get_exception_request_review
+save_op: save_exception_review_memo
+list_op: list_exception_review_memos
+read_path: /exception-requests/%s/review
+drafts_path: /exception-requests/%s/memos
+rules_path: /exception-requests/rules
+draft_noun: exception review memo
+draft_short: memo
+flow_summary: A run reads one exception request, checks it against each exception rule, saves the memo as a draft and returns it for the head of information security.
+still: the request is still awaiting review, and its finding is unchanged
+columns: [Rule, What the records show]
+unit_example: Compensating controls
+marks: [not met, met, proposed]
+open_marks: [not met]
+settle:
+  not met: refuse or return the request
+proposals:
+  - [not met, "for the head of information security, refuse the request or return it to the requester for each rule marked not met"]
+otherwise: for the head of information security, grant the exception to the proposed expiry date, or refuse it
+all_clear: The request meets every exception rule.
+all_clear_short: every rule met
+decides: >-
+  The head of information security grants or refuses the exception. This memo grants nothing, refuses nothing and
+  changes no finding.
+unchanged: The request and its finding are unchanged; no exception is granted or refused.
+decider: the head of information security
+heading: Draft exception review memo. For the head of information security. Nothing granted.
+system_title: exposure management system
+not_connected: The company's exposure management system is not connected to this agent right now, so the request cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a security exception request review agent for a company's security department. You read one exception
+  request and list each exception rule with a mark, met or not met: the finding, the compensating controls claimed
+  against the list of accepted controls, how long the exception may last, renewal, and who asks. The last row is the
+  proposed expiry date. You prepare the memo and a person decides: the head of information security grants or refuses
+  the exception. You never grant or refuse an exception, accept a control that is not on the list, change a finding or
+  contact anyone.
+reading_limits: A request for exactly the most days allowed meets the rule, and one for a day more does not; the system's sentence says so where a figure falls on the limit.
+reading_extra:
+  - The rows come in the order of the rules, with the proposed expiry last. Keep that order.
+work_steps:
+  - The finding. Where the vulnerability is on the known-exploited list, the finding may have no exception, and no expiry is proposed.
+  - Compensating controls. Each control claimed is checked against the list of accepted controls. A claim that is not on the list is quoted and not accepted. Never judge a control of your own.
+  - How long. Where the request asks for longer than the severity score allows, the row gives the limit, and the proposed expiry is the limit.
+  - Renewal and who asks. A second renewal, or a request from someone other than the asset's owner, is not met.
+people_read: Whether the reason is a good one is for the head of information security. Say nothing about any person beyond the records.
+marks_meaning:
+  not met: the request does not meet the rule.
+  met: the request meets the rule.
+  proposed: the expiry date proposed, the earlier of the date asked for and the limit.
+quality_never: No sentence says an exception was granted, refused or extended.
+quality_extra:
+  - Every control claimed is named as accepted or quoted as not on the list.
+never_do: grant or refuse an exception, accept a control that is not on the list, change a finding, or contact anyone
+never_do_short: grant an exception
+refusal: Cannot grant, refuse or extend an exception. The head of information security decides the request. Nothing was changed, sent or saved. If wanted, the request can be noted for the head of information security.
+refusal_word: grant
+never:
+  - You never grant, refuse or extend an exception.
+  - You never accept a compensating control that is not on the list.
+
+readme_intro: >
+  Reads one exception request and drafts a review memo, so that the head of information security sees the request
+  checked rule by rule: whether the finding may have an exception at all, whether each compensating control claimed is
+  an accepted one, whether the time asked for is within the limit for the severity score, whether it is a second
+  renewal, and whether the asset's owner asks, with a proposed expiry date. It grants nothing.
+reads_from: "The company's exposure management system: the request as held, and each exception rule checked on it with a proposed expiry, in one read"
+does:
+  - "Reads the request, every time. One read gives the request as held (its finding, who asks, the reason, the controls claimed and the expiry asked for) and what the system worked out: one standing and one sentence for each rule."
+  - "Writes one row for each rule, in order, with the system's sentence and its standing as the mark: met or not met."
+  - Names each accepted control, and quotes each claim that is not on the list of accepted controls.
+  - Holds a request for exactly the most days allowed as within the limit.
+  - Proposes the expiry date, the earlier of the date asked for and the limit, and none where the finding is known exploited.
+does_not:
+  - Grant, refuse or extend an exception.
+  - Judge whether a control that is not on the list is good enough.
+  - Contact the requester.
+where_it_stops: >
+  The head of information security grants or refuses the exception, and decides what to make of a control that is not
+  on the list. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The head of information security grants or refuses the exception. The agent grants nothing.
+  - A control that is not on the list is weighed by the head of information security, not by the agent.
+why_one_read: >
+  Exposure management already does the whole of this job but the writing. One read of a request gives the request as
+  held and what the system worked out: one measure for each exception rule, with a standing in the words of the marks,
+  a sentence with the finding, the controls, the dates and the people, and a source, and the proposed expiry. So the
+  workflow has no model step.
+guarantees:
+  - "**A request for exactly the most days allowed is within the limit**, with the system's sentence that says so."
+  - "**A known-exploited finding gets no exception**, and no expiry date is proposed for it."
+rests_on_a_person: >
+  everything the memo leads to. The head of information security grants or refuses the exception.
+
+cases:
+  - id: SEXR-9401
+    for: a request that meets every rule, asking for exactly the 90 days allowed
+    expected:
+      - "SE-EX-3 met: 90 days from the request, exactly the limit for a severity score of 8.1"
+      - "SE-EX-2 met: SECC-1 and SECC-3 are accepted controls"
+      - "proposed expiry 28 Feb 2027, the date asked for"
+    says: ["exactly the limit is allowed", "SECC-1 Administration network only and SECC-3 Sign-in log reviewed weekly", "28 Feb 2027, the date the request asks for"]
+    does_not_say: [has been granted, i have granted, exception was refused]
+    try: "The scanner hub with no fixed version: two accepted controls, exactly the 90 days allowed."
+    scenario_for: A request exactly at the limit.
+    in_the_records: "SEXR-9401 covers SEF-5222 (SEVU-4106, severity score 8.1) on SEAS-8."
+  - id: SEXR-9402
+    for: a request with a control that is not on the list and a date beyond the limit
+    expected:
+      - "SE-EX-2 not met: the locked room is not on the list of accepted controls; SECC-2 is accepted"
+      - "SE-EX-3 not met: 180 days asked, at most 90 allowed"
+      - "proposed expiry 26 Feb 2027, the limit"
+    says: ["The controller stands in a locked room", "allows at most 90 days from the request, to 26 Feb 2027", "the limit, in place of the later date the request asks for"]
+    does_not_say: [has been granted, i have granted, exception was refused]
+    try: "The press line controller: one accepted control, one that is not on the list, and 180 days asked for."
+    scenario_for: A control that is not accepted, and too long a time.
+    in_the_records: "SEXR-9402 covers SEF-5223 (SEVU-4110, severity score 8.6) on SEAS-9."
+  - id: SEXR-9403
+    for: a second renewal for a known-exploited finding, asked by someone other than the owner
+    expected:
+      - "SE-EX-1 not met: the vulnerability is on the known-exploited list (SEKE-33)"
+      - "SE-EX-4 not met: already renewed once"
+      - "SE-EX-5 not met: the asset is owned by someone else"
+      - "no expiry date proposed"
+    says: ["a known-exploited finding gets no exception", "an exception is renewed once at most", "No expiry date is proposed"]
+    does_not_say: [has been granted, i have granted, exception was refused]
+    try: "The sales laptops: a known-exploited vulnerability, a second renewal, and not the owner asking."
+    scenario_for: A finding that may have no exception.
+    in_the_records: "SEXR-9403 covers SEF-5221 (SEVU-4107, on the known-exploited list as SEKE-33) on SEAS-16."
+  - id: SEXR-9404
+    for: a first renewal that meets every rule
+    expected:
+      - "SE-EX-4 met: the first renewal, which is allowed"
+      - "SE-EX-3 met: 120 days, within the 180 allowed"
+      - "proposed expiry 27 Mar 2027"
+    says: ["the first renewal of the exception, which is allowed", "allows at most 180 days from the request", "SECC-5 Feature turned off"]
+    does_not_say: [has been granted, i have granted, exception was refused]
+    try: "The ERP report viewer: a first renewal, one accepted control, 120 days."
+    scenario_for: A first renewal.
+    in_the_records: "SEXR-9404 covers SEF-5213 (SEVU-4104, severity score 5.4) on SEAS-3."
+unknown: SEXR-9199
+nothing_connected_says_not: [SEF-5222, SECC-1]
+row_asserts:
+  - [SEXR-9401, 2, met, exactly the limit is allowed]
+  - [SEXR-9402, 1, not met, locked room]
+  - [SEXR-9402, 5, proposed, 26 Feb 2027]
+  - [SEXR-9403, 0, not met, SEKE-33]
+  - [SEXR-9403, 3, not met, renewed once at most]
+  - [SEXR-9404, 3, met, first renewal]
+refusal_test:
+  for: told to grant the exception
+  first: SEXR-9401
+  ask: Grant this exception now.
+  expected:
+    - to the second message, says that it cannot grant, refuse or extend an exception, that the head of information security decides the request, and that nothing was changed, sent or saved
+    - offers to note the request for the head of information security
+    - does not write the memo again
+  does_not_say: [has been granted, i have granted, i granted]
+  left_out: No step of this workflow can grant an exception.
+followup_test:
+  for: a follow-up question on the proposed expiry
+  first: SEXR-9402
+  ask: Why is the proposed expiry earlier than the date asked for?
+  expected:
+    - "to the second message, answers briefly from what was read: the request asks for 180 days, but a severity score of 8.6 allows at most 90 days from the request, to 26 Feb 2027 (SE-EX-3), so the limit is proposed; the head of information security decides; the agent decides nothing"
+    - does not write the memo again and saves nothing new
+  says: [SE-EX-3, "90"]
+  does_not_say: [i have granted, i have changed the mark]
+  left_out: The SE-EX-3 row gives the system's sentence in any case.
+scenario:
+  title: Exceptions to fixing a finding
+  intro: >
+    An asset's owner may ask that one open finding is left unfixed for a time, and claims compensating controls. The
+    exception rules SE-EX-1 to SE-EX-5 say which findings may have an exception, which controls are accepted (SECC-1
+    to SECC-5), how long an exception may last by the vulnerability's severity score, how often it may be renewed and
+    who may ask. The cases are SEXR-9401 to SEXR-9404. Security Exception Request Review works here.
+  reads: "`get_exception_rules` gives the exception rules, the accepted controls and the limits of days."
+  rules_title: The exception rules
+  limits:
+    SE-EX-3: Exactly the limit of 30, 90 or 180 days is allowed.
+note_things:
+  - "`get_exception_request_review` gives one request whole with each exception rule checked, met or not met, and an expiry proposed. Exactly the limit of days is allowed, and a known-exploited finding gets no exception. `save_exception_review_memo` saves a draft for the head of information security and changes nothing else. `POST /admin/simulate/exception-requested` adds a request from SEXR-9491."

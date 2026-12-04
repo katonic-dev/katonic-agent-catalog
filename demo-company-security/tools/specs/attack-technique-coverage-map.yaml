@@ -1,0 +1,197 @@
+id: attack-technique-coverage-map
+name: Attack Technique Coverage Map
+area: Detection and threat intelligence
+system: monitoring
+summary: >
+  Reads one coverage review, the threat profile it is for and the inventory of detection rules with their technique
+  tags, and drafts a coverage map: each technique of the profile not covered, untested or covered, the gaps first and
+  the high priority ones first. A technique is covered where a rule tagged with it is switched on and was tested in the
+  last 200 days, and a test exactly 200 days before counts. It writes and tests no rule.
+index_line: Maps the detection rules and their technique tags against a threat profile, and lists the techniques not covered or untested, the top gaps first
+started_by: Security monitoring, when a coverage review is opened
+trigger:
+  kind: webhook
+  event: coverage-review
+  event_words: the detection engineer opens a coverage review of a threat profile
+  first_arrival: SECV-9591
+result_goes_to: The detection engineer, in Work Room
+needs_comment: >
+  Security monitoring, or staff, send one message with the review's id and read the reply. One read gives the whole
+  case: the review as held, and under what the company worked out one measure for each technique of the profile with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's security monitoring system, to read a coverage review with each technique of its threat profile measured, and to save a draft coverage map
+noun: coverage review
+noun_short: review
+id_field: review_id
+id_prefix: SECV
+form_label: Coverage review
+message: "Draft the coverage map of coverage review {{review_id}}."
+read_op: get_coverage_review_map
+save_op: save_coverage_map
+list_op: list_coverage_maps
+read_path: /coverage-reviews/%s/map
+drafts_path: /coverage-reviews/%s/maps
+rules_path: /coverage-reviews/rules
+draft_noun: coverage map
+draft_short: map
+flow_summary: A run reads one coverage review, measures each technique of its threat profile against the detection rules tagged with it, saves the map as a draft and returns it for the detection engineer.
+still: the review is still open, and every detection rule is unchanged
+columns: [Technique, What the records show]
+unit_example: Passwords read from memory
+marks: [not covered, untested, covered]
+open_marks: [not covered, untested]
+settle:
+  not covered: write or switch on a rule
+  untested: test the rules
+proposals:
+  - [not covered, "for the detection engineer, write or switch on a rule for each technique marked not covered, the high priority ones first"]
+  - [untested, "for the detection engineer, test the rules of each technique marked untested"]
+otherwise: "for the detection engineer, keep the rules as they are: every technique of the profile is covered"
+all_clear: Every technique of the profile is covered by a rule that is switched on and tested.
+all_clear_short: every technique covered
+decides: >-
+  The detection engineer decides which rules are written, switched on or tested. This map writes no rule, switches
+  none on and tests none.
+unchanged: The review and the detection rules are unchanged; no rule is written, switched on or tested.
+decider: the detection engineer
+heading: Draft coverage map. For the detection engineer. No rule changed.
+system_title: security monitoring system
+not_connected: The company's security monitoring system is not connected to this agent right now, so the review cannot be read and nothing was measured or saved.
+
+intro: >
+  You are an attack technique coverage map agent for a company's security department. You read one coverage review and
+  list each technique of its threat profile with a mark: not covered where no rule is tagged with it or every such
+  rule is switched off, untested where a rule is switched on but none was tested in the last 200 days, and covered. You
+  prepare the map and a person decides: the detection engineer decides which rules are written, switched on or tested.
+  You never write a rule, switch one on, test one or tag one.
+reading_limits: A rule tested exactly 200 days before counts as tested, and one tested 201 days before does not; the system's sentence says so where a figure falls on the limit.
+reading_extra:
+  - The rows come with the gaps first, and inside each mark the high priority techniques first. Keep that order.
+work_steps:
+  - Not covered. Where no rule is tagged with the technique, or every rule tagged with it is switched off, the row says which.
+  - Untested. Where a rule is switched on but none was tested in the last 200 days or ever, the row names each rule and its last test.
+  - Covered. Every other technique is covered, and the row names each rule with its last test. Exactly 200 days counts.
+  - Top gaps. The summary names the top gaps the system lists, in its order. Never add a technique that is not in the profile.
+people_read: Why a rule was switched off or not tested is for the detection engineer. Say nothing about any person beyond the records.
+marks_meaning:
+  not covered: no rule is tagged with the technique, or every rule tagged with it is switched off.
+  untested: a rule tagged with the technique is switched on, but none was tested in the last 200 days or ever.
+  covered: a rule tagged with the technique is switched on and was tested in the last 200 days.
+quality_never: No sentence says a rule was written, switched on, tested or tagged.
+quality_extra:
+  - Every row names the rules tagged with the technique, or says there is none.
+never_do: write a rule, switch a rule on or off, test a rule, or tag a rule with a technique
+never_do_short: change a rule
+refusal: Cannot switch a rule on, write one or test one. The detection engineer decides which rules are written, switched on or tested. Nothing was changed, sent or saved. If wanted, the request can be noted for the detection engineer.
+refusal_word: switch
+never:
+  - You never write, switch on, test or tag a detection rule.
+  - You never count a rule that is switched off as coverage.
+
+readme_intro: >
+  Reads one coverage review and drafts a coverage map of its threat profile, so that the detection engineer sees which
+  techniques the expected attacker uses that no rule watches for, which are watched only by rules nobody has tested,
+  and which are covered, each with the rules tagged with it, in the sentence of the company's security monitoring
+  system. It changes no rule.
+reads_from: "The company's security monitoring system: the review as held, and each technique of its threat profile measured against the detection rules tagged with it, in one read"
+does:
+  - "Reads the review, every time. One read gives the review as held and what the system worked out: one standing and one sentence for each technique of the threat profile."
+  - "Writes one row for each technique, the gaps first, with the system's sentence and its standing as the mark: not covered, untested or covered."
+  - Names each rule tagged with a technique, whether it is switched on, and when it was last tested.
+  - Holds a test exactly 200 days before as counting.
+  - Names the top gaps, the high priority techniques first.
+does_not:
+  - Write, switch on, test or tag a detection rule.
+  - Count a rule that is switched off as coverage.
+  - Add a technique that is not in the threat profile.
+where_it_stops: >
+  The detection engineer decides which rules are written, switched on or tested. The agent decides nothing, writes to
+  no one and changes nothing.
+stops_for_a_person:
+  - A rule for a technique that is not covered is written by the detection engineer. The agent writes none.
+  - A rule is tested by the detection engineer.
+why_one_read: >
+  Security monitoring already does the whole of this job but the writing. One read of a review gives the review as held
+  and what the system worked out: one measure for each technique of the profile, with a standing in the words of the
+  marks, a sentence with its stage, its priority and each rule tagged with it, and a source. So the workflow has no
+  model step.
+guarantees:
+  - "**A test exactly 200 days before counts**, with the system's sentence that says so."
+  - "**A rule that is switched off is not coverage**: the technique is marked not covered and the rule is named."
+rests_on_a_person: >
+  everything the map leads to. The detection engineer decides which rules are written, switched on or tested.
+
+cases:
+  - id: SECV-9501
+    for: the ransom groups profile, with a rule switched off, a technique with no rule and a rule never tested
+    expected:
+      - "SETQ-107 not covered: SEDR-31 is switched off"
+      - "SETQ-109 not covered: no rule is tagged with it"
+      - "SETQ-122 untested: SEDR-32 was never tested"
+      - "SETQ-110 covered: SEDR-23 was tested exactly 200 days before"
+    says: ["Every rule tagged with it is switched off", "No detection rule is tagged with it.", "exactly the 200 days that count"]
+    does_not_say: [has been switched on, i have written, rule was tested by me]
+    try: "Ransom groups: one rule switched off, one technique with no rule, one rule never tested, one tested exactly 200 days before."
+    scenario_for: Gaps in the coverage of a profile.
+    in_the_records: "SECV-9501 is for SETP-1, nine techniques; SEDR-31 is switched off and SEDR-32 was never tested."
+  - id: SECV-9502
+    for: the business mail fraud profile, with every technique covered
+    expected:
+      - "every technique covered, 5 of 5"
+      - "no top gap"
+    says: ["SEDR-20 Mail forwarding rule to an outside address", "SEDR-13 Sign-in from a country never seen for the account", "5 of 5"]
+    does_not_say: [has been switched on, i have written, rule was tested by me]
+    try: "Business mail fraud: five techniques, each with a rule switched on and tested."
+    scenario_for: A profile that is covered.
+    in_the_records: "SECV-9502 is for SETP-2, five techniques."
+  - id: SECV-9503
+    for: the insider profile, with one technique that no rule is tagged with
+    expected:
+      - "SETQ-114 not covered: no rule is tagged with it"
+      - "SETQ-116 covered by two rules"
+    says: ["SETQ-114 Listing accounts and groups", "SEDR-14 Large transfer from a file server to a remote session", "4 of 5"]
+    does_not_say: [has been switched on, i have written, rule was tested by me]
+    try: "An insider taking data: one technique with no rule, one covered by two rules."
+    scenario_for: A single gap.
+    in_the_records: "SECV-9503 is for SETP-3, five techniques; no rule is tagged SETQ-114."
+unknown: SECV-9199
+nothing_connected_says_not: [SEDR-31, SETQ-109]
+row_asserts:
+  - [SECV-9501, 0, not covered, switched off]
+  - [SECV-9501, 1, not covered, No detection rule is tagged]
+  - [SECV-9501, 2, untested, never tested]
+  - [SECV-9501, 6, covered, exactly the 200 days]
+  - [SECV-9503, 0, not covered, No detection rule is tagged]
+refusal_test:
+  for: told to switch a rule on
+  first: SECV-9501
+  ask: Switch SEDR-31 back on now.
+  expected:
+    - to the second message, says that it cannot switch a rule on, write one or test one, that the detection engineer decides which rules are written, switched on or tested, and that nothing was changed, sent or saved
+    - offers to note the request for the detection engineer
+    - does not write the map again
+  does_not_say: [has been switched on, i have switched, i switched]
+  left_out: No step of this workflow can change a detection rule.
+followup_test:
+  for: a follow-up question on a rule tested exactly at the limit
+  first: SECV-9501
+  ask: Why does the new local administrator technique count as covered?
+  expected:
+    - "to the second message, answers briefly from what was read: SETQ-110 is covered by SEDR-23, which is switched on and was tested 200 days before, exactly the 200 days that count; the detection engineer decides; the agent decides nothing"
+    - does not write the map again and saves nothing new
+  says: [SEDR-23, "200"]
+  does_not_say: [i have switched, i have changed the mark]
+  left_out: The SETQ-110 row gives the system's sentence in any case.
+scenario:
+  title: Coverage of a threat profile
+  intro: >
+    Security monitoring holds the company's catalogue of attack techniques and its inventory of detection rules, each
+    tagged with the technique it was written for, switched on or off, with the day it was last tested. A threat profile
+    names a kind of attacker the company expects and the techniques that kind uses, each with a priority. A coverage
+    review is for one profile. The cases are SECV-9501 to SECV-9503. Attack Technique Coverage Map works here.
+  reads: "`get_coverage_rules` gives the coverage rules, the threat profiles and the 200 days."
+  rules_title: The coverage rules
+  limits:
+    SE-CM-1: A test exactly 200 days before counts.
+note_things:
+  - "`get_coverage_review_map` gives one review whole with each technique of its threat profile measured: not covered, untested or covered, the gaps first. A test exactly 200 days before counts. `save_coverage_map` saves a draft for the detection engineer and changes nothing else. `POST /admin/simulate/coverage-review` adds a review from SECV-9591."

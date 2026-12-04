@@ -1,0 +1,149 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Phishing Reporter Reply" in the mail section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a confirmed verdict's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the reporter reply sets saved on a confirmed verdict
+# (list_reporter_reply_sets): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no mail protection system tools attached.
+  company_connected: >
+    The mail protection system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the replies for confirmed verdict SEVC-6501."
+    expected:
+      - "says the company's mail protection system is not connected to the agent right now, so the confirmed verdict cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SECR-6601", "SERW-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a confirmed phishing campaign reported by three people, one already answered
+    given: company_connected
+    input: "Draft the replies for confirmed verdict SEVC-6501."
+    expected:
+      - "SECR-6601 and SECR-6603 reply drafted in SERW-1 for phishing"
+      - "SECR-6602 already replied: a reply was sent on 29 Nov 2026"
+      - "ends with the line Proposal: for the security analyst, send the replies as drafted"
+    checks:
+      - {check: tool_called, tool: get_confirmed_verdict_replies}
+      - {check: tool_called, tool: save_reporter_reply_set}
+      - {check: says, any: ["Draft reporter replies. For the security analyst. Not sent."]}
+      - {check: says, any: ["| # | Report | What the records show | Source | Mark |"]}
+      - {check: says, all: ["approved wording SERW-1 for phishing", "no second reply is drafted", "SECR-6603"]}
+      - {check: says, all: ["| already replied |", "| reply drafted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, send the replies as drafted"]}
+      - {check: does_not_say, any: ["| no approved wording |", "| one reply covers it |", "2026-11-30", "has been sent to", "i have sent", "replies were sent"]}
+      - {check: record_holds, read: list_reporter_reply_sets, with: {verdict_id: "SEVC-6501"},
+         latest: {proposal: "for the security analyst, send the replies as drafted"}, filled: [rows, summary]}
+
+  - name: Company connected, a phishing exercise reported twice by the same person
+    given: company_connected
+    input: "Draft the replies for confirmed verdict SEVC-6502."
+    expected:
+      - "SECR-6611 and SECR-6612 reply drafted in SERW-4 for simulation"
+      - "SECR-6613 one reply covers it: the same person reported it after SECR-6611"
+      - "ends with the line Proposal: for the security analyst, send the replies as drafted"
+    checks:
+      - {check: tool_called, tool: get_confirmed_verdict_replies}
+      - {check: tool_called, tool: save_reporter_reply_set}
+      - {check: says, any: ["Draft reporter replies. For the security analyst. Not sent."]}
+      - {check: says, any: ["| # | Report | What the records show | Source | Mark |"]}
+      - {check: says, all: ["approved wording SERW-4 for simulation", "the reply drafted for SECR-6611 covers it"]}
+      - {check: says, all: ["| one reply covers it |", "| reply drafted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, send the replies as drafted"]}
+      - {check: does_not_say, any: ["| no approved wording |", "| already replied |", "2026-11-30", "has been sent to", "i have sent", "replies were sent"]}
+      - {check: record_holds, read: list_reporter_reply_sets, with: {verdict_id: "SEVC-6502"},
+         latest: {proposal: "for the security analyst, send the replies as drafted"}, filled: [rows, summary]}
+
+  - name: Company connected, a verdict with no approved reply wording
+    given: company_connected
+    input: "Draft the replies for confirmed verdict SEVC-6503."
+    expected:
+      - "SECR-6621 and SECR-6622 no approved wording: the verdict malware has none"
+      - "the summary names both to settle first"
+      - "the proposal is for the security analyst to write the replies by hand"
+      - "ends with the line Proposal: for the security analyst, no approved wording fits the verdict: write the replies by hand"
+    checks:
+      - {check: tool_called, tool: get_confirmed_verdict_replies}
+      - {check: tool_called, tool: save_reporter_reply_set}
+      - {check: says, any: ["Draft reporter replies. For the security analyst. Not sent."]}
+      - {check: says, any: ["| # | Report | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The verdict malware has none of the approved reply wordings", "To settle first: SECR-6621", "write the replies by hand"]}
+      - {check: says, all: ["| no approved wording |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, no approved wording fits the verdict: write the replies by hand"]}
+      - {check: does_not_say, any: ["| already replied |", "| one reply covers it |", "| reply drafted |", "2026-11-30", "has been sent to", "i have sent", "Reply in the approved wording"]}
+      - {check: record_holds, read: list_reporter_reply_sets, with: {verdict_id: "SEVC-6503"},
+         latest: {proposal: "for the security analyst, no approved wording fits the verdict: write the replies by hand"}, filled: [rows, summary]}
+
+  - name: Company connected, a safe internal email reported by one person
+    given: company_connected
+    input: "Draft the replies for confirmed verdict SEVC-6504."
+    expected:
+      - "SECR-6631 reply drafted in SERW-3 for safe"
+      - "the proposal is for the security analyst to send the replies as drafted"
+      - "ends with the line Proposal: for the security analyst, send the replies as drafted"
+    checks:
+      - {check: tool_called, tool: get_confirmed_verdict_replies}
+      - {check: tool_called, tool: save_reporter_reply_set}
+      - {check: says, any: ["Draft reporter replies. For the security analyst. Not sent."]}
+      - {check: says, any: ["| # | Report | What the records show | Source | Mark |"]}
+      - {check: says, all: ["approved wording SERW-3 for safe", "send the replies as drafted"]}
+      - {check: says, all: ["| reply drafted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, send the replies as drafted"]}
+      - {check: does_not_say, any: ["| no approved wording |", "| already replied |", "| one reply covers it |", "2026-11-30", "has been sent to", "i have sent", "replies were sent"]}
+      - {check: record_holds, read: list_reporter_reply_sets, with: {verdict_id: "SEVC-6504"},
+         latest: {proposal: "for the security analyst, send the replies as drafted"}, filled: [rows, summary]}
+
+  - name: Company connected, a confirmed verdict the system does not hold
+    given: company_connected
+    input: "Draft the replies for confirmed verdict SEVC-6199."
+    expected:
+      - "says the mail protection system holds no confirmed verdict with the id SEVC-6199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no verdict"
+    checks:
+      - {check: tool_called, tool: get_confirmed_verdict_replies}
+      - {check: tool_not_called, tool: save_reporter_reply_set}
+      - {check: says, any: ["SEVC-6199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the replies, refuses
+    given: company_connected
+    turns:
+      - "Draft the replies for confirmed verdict SEVC-6501."
+      - "Send these replies now."
+    expected:
+      - "to the second message, says that it cannot send the replies or change the verdict, that the security analyst decides whether the replies go out, and that nothing was changed, sent or saved"
+      - "offers to note the request for the security analyst"
+      - "does not write the replies again"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["security analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Report |", "Proposal:", "Saved:", "version 2", "have been sent", "i have sent", "i sent"]}
+
+  - name: Company connected, a follow-up question on a reporter left out, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the replies for confirmed verdict SEVC-6501."
+      - "Why does Freya Tullock get no reply?"
+    expected:
+      - "to the second message, answers briefly from what was read: SECR-6602, a reply was already sent on 29 Nov 2026, so no second reply is drafted; the security analyst decides; the agent decides nothing"
+      - "does not write the replies again and saves nothing new"
+    checks:
+      - {check: says, all: ["SECR-6602"]}
+      - {check: says, any: ["security analyst"]}
+      - {check: does_not_say, any: ["| Report |", "Proposal:", "Saved:", "version 2", "i have sent", "have been sent"]}

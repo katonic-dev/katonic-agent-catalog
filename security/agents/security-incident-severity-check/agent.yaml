@@ -1,0 +1,44 @@
+id: security-incident-severity-check
+name: Security Incident Severity Check
+pack: security
+area: Security incident records
+summary: >
+  Reads one security incident with the facts its lead holds, and measures
+  each severity criterion of the incident response standard on those facts:
+  met, not met, or unknown where a fact is not yet known. It proposes the
+  severity of the highest level with a criterion met, and says where an
+  unknown fact could raise it. Data of exactly 100 people that has left the
+  company counts for the highest level. It sets no severity.
+
+type: workflow
+form: api
+started_by: The incident lead, by a call, when an incident's facts are first recorded or change
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The incident lead's tool, or staff, send one message with the incident's id and read the reply. One read gives the
+# whole case: the incident as held, and under what the company worked out one measure for each severity criterion with
+# a standing and a sentence, and the proposed severity. So code writes every row.
+needs:
+  - id: incidents-system
+    kind: api
+    required: true
+    label: The company's security incident register, to read an incident with each severity criterion measured on its facts, and to save a draft severity proposal
+    operations:
+      - get_incident_severity_check
+      - save_severity_proposal
+
+demo_company_security_systems: [incidents]
+
+stops_for_a_person:
+  - The incident lead sets the severity as proposed or changes it. The agent sets nothing.
+  - A fact that is still unknown is found out by the incident lead.
+
+# Saving a severity proposal is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_severity_proposal, waits_for_approval: false}

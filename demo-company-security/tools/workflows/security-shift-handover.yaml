@@ -1,0 +1,55 @@
+# The steps of the Security Shift Handover workflow, for tools/make_workflow_files.py, which writes from them and from
+# security/agents/security-shift-handover/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Security Shift Handover
+connection: monitoring
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_shift
+  kind: code
+  title: Find the shift
+  file: code-step-1-find-the-shift.py.txt
+  does: the one shift id the message names
+  runs:
+  - find_shift
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_shift(message), end="")
+- id: n_get_shift_handover
+  kind: tool
+  title: Read the shift
+  args:
+    shift_id: $n_find_the_shift.result
+- id: n_build_the_note
+  kind: code
+  title: Build the note
+  file: code-step-2-build-the-note.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_shift_handover}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_shift.result"))), end="")
+- id: n_save_handover_note
+  kind: tool
+  title: Save the draft
+  args:
+    shift_id: $n_build_the_note.json.shift_id
+    rows: $n_build_the_note.json.rows
+    proposal: $n_build_the_note.json.proposal
+    summary: $n_build_the_note.json.summary
+    drafted_by: $n_build_the_note.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_shift_handover}}
+    saved = {{n_save_handover_note}}
+    print(render_reply(case, saved), end="")

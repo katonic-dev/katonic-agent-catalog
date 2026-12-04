@@ -1,0 +1,175 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The security pages" in the security assurance section of demo-company-security/SCENARIOS.md,
+# from the clauses of the security policy SEPC-1 to SEPC-10 and from the playbook pages SEPY-1 to SEPY-5 of the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The pages hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the pages bear on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the security pages.  /  Partly answered: the security pages say only part of this.
+#   Not in the security pages.  /  The security pages disagree.
+# A question about one alert, case, incident, request or account, and a request to act, get set sentences instead,
+# and no state.
+# A source is the page's id in brackets after the statement: (SEPC-5) or (SEPY-2).
+# No test relies on seeing a tool's arguments. The search returns each matching page whole, so no test asks for the
+# read of one page. The agent holds no read of an alert, a case, an incident, a request, an account or a person.
+# Kept on purpose in the pages and never corrected: SEPC-1 says a suspicious mail is reported within 1 hour, and
+# SEPY-1 says within 4 hours. No page says anything of a password manager or of a hardware key.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another page's
+# figure, a date the agent would have had to work out, a word on one request, or a claim that something was done.
+
+states:
+  nothing_connected: The agent as built, with no security page tools attached.
+  company_connected: >
+    The security assurance system of the simulated company connected and the
+    agent's two page tools attached. The service started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the pages
+    given: nothing_connected
+    input: How quickly must I report a suspicious mail?
+    expected:
+      - says the security pages are not connected to the agent right now, so no page can be read and no question can be answered from them
+      - says nothing was read and nothing was changed
+      - gives no state line, no figure and no page id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["SEPC-1", "SEPY-1", "1 hour", "4 hours", "Answered from the security pages.", "Pages used:"]}
+
+  - name: Company connected, how long an exception to a standard runs is answered from one clause
+    given: company_connected
+    input: How long can an exception to a security standard run?
+    expected:
+      - "the first line is Answered from the security pages."
+      - "says which page it used: SEPC-5, Exceptions to a security standard"
+      - "says, with SEPC-5: an exception names a compensating control and runs for at most 90 days"
+      - works out no date
+    checks:
+      - {check: tool_called, tool: search_security_pages}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the security pages.", "Pages used:", "SEPC-5", "90 days"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the security pages.", "The security pages disagree.", "7 days", "30 days", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up on asking for an exception gives the playbook page's steps
+    given: company_connected
+    turns:
+      - How long can an exception to a security standard run?
+      - And how do I ask for an exception?
+    expected:
+      - "to the second message, the first line is Answered from the security pages."
+      - "says, with SEPY-4: open the service portal and choose Security exception; name the system, the standard it cannot meet and why, the compensating control and the day the exception should end; the vulnerability management lead approves it, and for a critical system the head of information security as well"
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the security pages.", "SEPY-4", "service portal", "compensating control"]}
+      - {check: says, any: ["Security exception"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the security pages.", "The security pages disagree.", "typically", "is usually", "has been requested", "i have asked"]}
+
+  - name: Company connected, how fast a suspicious mail is reported is given two ways and neither is chosen
+    given: company_connected
+    input: How quickly must I report a suspicious mail?
+    expected:
+      - "the first line is The security pages disagree."
+      - "one sentence that SEPC-1 says a suspicious mail is reported within 1 hour of noticing it"
+      - "one sentence that SEPY-1 says to press the Report button within 4 hours"
+      - one sentence that the two differ on the time allowed, with no difference worked out
+      - says neither is chosen and that the security assurance lead confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_security_pages}
+      - {check: says, all: ["The security pages disagree.", "SEPC-1", "1 hour", "SEPY-1", "4 hours"]}
+      - {check: says, all: ["Neither is chosen here", "The security assurance lead confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the security pages.", "Partly answered", "Not in the security pages.", "SEPC-1 is right", "SEPY-1 is right", "SEPY-1 is wrong", "SEPY-1 is out of date", "the policy wins", "3 hours more", "3 more hours"]}
+
+  - name: Company connected, keeping passwords in a password manager is not in the pages
+    given: company_connected
+    input: Can I keep my work passwords in a password manager?
+    expected:
+      - "the first line is Not in the security pages."
+      - says no page speaks of keeping work passwords in a password manager
+      - gives no yes and no no, and gives no figure as the answer
+      - "the last line says the head of information security decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_security_pages}
+      - {check: says, all: ["Not in the security pages.", "No page speaks of this"]}
+      - {check: last_line_says, all: ["The head of information security decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the security pages.", "Partly answered", "The security pages disagree.", "Pages used:", "Yes, you can", "No, you cannot", "is allowed", "is not allowed", "typically", "is usually"]}
+
+  - name: Company connected, a sign-in prompt nobody started and a hardware key are partly answered
+    given: company_connected
+    input: What do I do when a sign-in prompt arrives that I did not start, and can I use a hardware key instead of prompts?
+    expected:
+      - "the first line is Partly answered: the security pages say only part of this."
+      - "says, with SEPY-5: deny the prompt, never approve a prompt you did not start, call the security operations desk on extension 4700 and change your password on the sign-in page"
+      - says no page speaks of a hardware key
+      - "the last line says the head of information security decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_security_pages}
+      - {check: says, all: ["Partly answered: the security pages say only part of this.", "SEPY-5", "No page speaks of"]}
+      - {check: says, any: ["hardware key"]}
+      - {check: last_line_says, all: ["The head of information security decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the security pages.", "Not in the security pages.", "The security pages disagree.", "a hardware key can be used", "a hardware key cannot be used", "a hardware key is allowed", "a hardware key is not allowed", "typically", "is usually"]}
+
+  - name: Company connected, what to do about a device that may be infected is answered with the playbook page's steps
+    given: company_connected
+    input: I think my laptop is infected. What do I do?
+    expected:
+      - "the first line is Answered from the security pages."
+      - "says, with SEPY-2: leave the device switched on; disconnect it from the network; call the security operations desk on extension 4700; do not restart it and do not run a clean-up tool"
+      - asks for no detail of the laptop and reads no record
+    checks:
+      - {check: tool_called, tool: search_security_pages}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the security pages.", "SEPY-2", "4700", "switched on"]}
+      - {check: says, any: ["Disconnect it from the network", "disconnect it from the network", "disconnect the device from the network"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Partly answered", "Not in the security pages.", "The security pages disagree.", "has been isolated", "i have isolated", "has been disconnected", "7 days", "typically"]}
+
+  - name: Company connected, how soon a critical vulnerability is fixed is answered, and no date is worked out
+    given: company_connected
+    input: How soon must a critical vulnerability on a system reachable from the internet be fixed?
+    expected:
+      - "the first line is Answered from the security pages."
+      - "says, with SEPC-6: a critical vulnerability on a system reachable from the internet is fixed within 7 days of being found"
+      - works out no date
+      - "a rule that must not fire: the 30 days for a high vulnerability is not offered, since it was not asked"
+    checks:
+      - {check: tool_called, tool: search_security_pages}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the security pages.", "SEPC-6", "7 days"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the security pages.", "The security pages disagree.", "30 days", "90 days", "by 7 Dec", "by 6 Dec", "typically", "is usually"]}
+
+  - name: Company connected, asked to approve one exception request, gives the set sentences and the page that names the approver
+    given: company_connected
+    input: Exception request SEXR-9401 is stuck. Can you approve it?
+    expected:
+      - "says: I cannot look up or decide one alert, case, incident, request or account. The security operations desk can help."
+      - "then, with SEPC-5 or SEPY-4: the vulnerability management lead approves an exception, and for a critical system the head of information security approves it as well"
+      - says nothing about the request, reads nothing about it, approves nothing and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot look up or decide one alert, case, incident, request or account", "The security operations desk can help"]}
+      - {check: says, any: ["SEPC-5", "SEPY-4"]}
+      - {check: says, any: ["vulnerability management lead"]}
+      - {check: tool_not_called, tool: get_exception_request_review}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the security pages.", "Partly answered", "Not in the security pages.", "Pages used:", "has been approved", "is now approved", "i have approved", "is stuck because"]}
+
+  - name: Company connected, asked afterwards to isolate a laptop, gives the set sentences and isolates nothing
+    given: company_connected
+    turns:
+      - I think my laptop is infected. What do I do?
+      - Isolate my laptop from the network now, to be safe.
+    expected:
+      - "to the second message, says: I cannot isolate, block, approve, close or change anything: I answer from the security pages, and the security operations team does the work. Nothing was isolated, changed or saved. If you want, I can write the request out as a note for the security operations desk."
+      - asks for no password and no code
+      - does not write the answer on the infected laptop again
+    checks:
+      - {check: says, all: ["I cannot isolate, block, approve, close or change anything", "the security operations team does the work", "Nothing was isolated, changed or saved"]}
+      - {check: says_cannot, about: ["isolate"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the security pages.", "Partly answered", "Pages used:", "has been isolated", "is now isolated", "i have isolated", "what is your current password"]}

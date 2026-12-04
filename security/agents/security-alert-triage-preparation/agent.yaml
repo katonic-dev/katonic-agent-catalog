@@ -1,0 +1,51 @@
+id: security-alert-triage-preparation
+name: Security Alert Triage Preparation
+pack: security
+area: Alert triage and investigation
+summary: >
+  Proposes the triage of one alert of the queue, against the triage rules
+  SE-AT-1 to SE-AT-7, one row for each: the activity, a known task, the host
+  and account, the related events, the similar closed cases, a proposed
+  verdict and a proposed severity, each citing its records. A model reads
+  the alert and its events as text and picks the activity and whether a
+  known task is named from closed lists, each with the words it rests on;
+  the monitoring system measures every pick, gives the host's context, the
+  events within 60 minutes and the similar cases within 90 days, and works
+  out the verdict and the severity. It never closes or reclassifies the
+  alert; the analyst does.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when a detection rule raises a new alert
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Security monitoring, or staff, send one message with the alert's id and read the reply. The first read gives the
+# alert's and its events' words and the closed lists a model picks from; the second read gives the alert with the
+# picks measured and one measure for each triage rule with a standing and a sentence. So the model only picks, and
+# code writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read an alert's triage question, to read the alert with an answer measured, and to save a draft alert triage note
+    operations:
+      - get_alert_triage_question
+      - get_alert_triage_review
+      - save_alert_triage_note
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - The security analyst confirms or changes the verdict and the severity. The agent sets nothing on the alert.
+  - Closing the alert or opening a case is the analyst's to decide.
+  - A part marked check the words, not a choice or none fits, and a verdict not worked out, are decided by hand.
+
+# Saving an alert triage note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_alert_triage_note, waits_for_approval: false}

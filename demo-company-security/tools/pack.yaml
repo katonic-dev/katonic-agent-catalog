@@ -1,0 +1,68 @@
+# What tools/pack_generator needs to know of the security pack: the pack's folder, the package and the systems of this
+# service, and how the pack's index page, ../../security/README.md, is laid out. The spec of each agent is in specs/.
+pack: security
+package: company_security
+company: Tarnwell Group
+company_date: "2026-11-30"
+department_systems: security systems  # as in: the company's security systems
+systems: [monitoring, incidents, mail, exposure, access, assurance]
+
+index:
+  # said on the index page when the pack has a workflow with a model step, and when it has a chat agent
+  model_line: Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+  chat_line: "@@chat@@ is a chat agent over the security department's own pages."
+  # the areas of the index table in order, each with its agents in order
+  areas:
+    - area: Alert triage and investigation
+      agents:
+        - security-alert-triage-preparation
+        - security-playbook-evidence-checklist
+        - security-case-escalation-summary
+        - security-shift-handover
+        - containment-request-preparation
+    - area: Security incident records
+      agents:
+        - security-incident-timeline
+        - security-incident-fact-sheet
+        - security-incident-severity-check
+        - security-post-incident-report
+    - area: Reported email
+      agents:
+        - reported-phishing-email-triage
+        - phishing-reporter-reply
+    - area: Vulnerabilities and exposure
+      agents:
+        - vulnerability-fix-shortlist
+        - vulnerability-remediation-request
+        - security-advisory-exposure-check
+        - penetration-test-finding-tracker
+        - cloud-posture-finding-triage
+        - security-exception-request-review
+    - area: Identity security
+      agents:
+        - risky-sign-in-investigation
+        - privileged-access-review-preparation
+        - dormant-and-ownerless-account-check
+        - privileged-group-change-review
+        - non-human-identity-review
+    - area: Detection and threat intelligence
+      agents:
+        - noisy-detection-rule-report
+        - indicator-sighting-check
+        - attack-technique-coverage-map
+        - threat-intelligence-briefing
+        - detection-rule-draft
+    - area: Data loss
+      agents:
+        - data-loss-alert-triage
+        - sensitive-file-exposure-report
+    - area: Security assurance
+      agents:
+        - customer-security-questionnaire-draft
+        - supplier-security-evidence-review
+    - area: Awareness, reporting and policy
+      agents:
+        - security-operations-metrics-report
+        - phishing-simulation-results-summary
+        - security-policy-and-playbook-qa
+        - board-security-report

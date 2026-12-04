@@ -1,0 +1,44 @@
+id: security-shift-handover
+name: Security Shift Handover
+pack: security
+area: Alert triage and investigation
+summary: >
+  Reads one shift of the security operations room with the items on its
+  list, and drafts the handover note for the incoming shift lead: each item
+  with its case, what changed during the shift, its owner and its deadline,
+  marked overdue, no owner, due this shift, open or closed. A deadline
+  exactly eight hours after the handover counts as due in the coming shift.
+  It closes no item and names no owner.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when a shift ends
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Security monitoring, or staff, send one message with the shift's id and read the reply. One read gives the whole
+# case: the shift as held, and under what the company worked out one measure for each item with a standing and a
+# sentence. So code writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read a shift with each of its items measured at the handover, and to save a draft handover note
+    operations:
+      - get_shift_handover
+      - save_handover_note
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - An owner for an item with none is named by the incoming shift lead.
+  - The incoming shift lead accepts the handover. The agent closes nothing.
+
+# Saving a handover note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_handover_note, waits_for_approval: false}

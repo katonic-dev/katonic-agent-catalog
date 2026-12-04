@@ -1,0 +1,46 @@
+id: risky-sign-in-investigation
+name: Risky Sign-In Investigation
+pack: security
+area: Identity security
+summary: >
+  Reads one risky sign-in investigation, one account's sign-in records over
+  a window with their places, devices and multi-factor events, with each of
+  the sign-in risk rules SE-RS-1 to SE-RS-5 measured, and drafts an
+  investigation note on the account: risk found, not enough records or no
+  risk found for each rule, with the sign-ins as evidence. It is about the
+  account, not the person. It draws no conclusion about the person and
+  revokes nothing.
+
+type: workflow
+form: event-triggered
+started_by: Access security, when the directory raises the risk of an account's sign-ins
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Access security, or staff, send one message with the investigation's id and read the reply. One read gives the whole
+# case: the investigation as held, and under what the company worked out one measure for each risk rule with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: access-system
+    kind: api
+    required: true
+    label: The company's access security system, to read a sign-in investigation with every risk rule measured, and to save a draft investigation note
+    operations:
+      - get_sign_in_investigation_risk
+      - save_investigation_note
+
+demo_company_security_systems: [access]
+
+stops_for_a_person:
+  - The identity security engineer confirms the sign-ins with the account holder through a known channel. The agent contacts no one.
+  - The identity security engineer decides whether sessions are ended or the password is reset. The agent revokes nothing.
+  - The agent says nothing about the person.
+
+# Saving an investigation note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_investigation_note, waits_for_approval: false}

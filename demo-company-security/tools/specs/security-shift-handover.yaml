@@ -1,0 +1,205 @@
+id: security-shift-handover
+name: Security Shift Handover
+area: Alert triage and investigation
+system: monitoring
+summary: >
+  Reads one shift of the security operations room with the items on its list, and drafts the handover note for the
+  incoming shift lead: each item with its case, what changed during the shift, its owner and its deadline, marked
+  overdue, no owner, due this shift, open or closed. A deadline exactly eight hours after the handover counts as due in
+  the coming shift. It closes no item and names no owner.
+index_line: Drafts the shift handover note from the open cases and what changed during the shift, with open items, owners and deadlines for the incoming shift lead
+started_by: Security monitoring, when a shift ends
+trigger:
+  kind: webhook
+  event: shift-ended
+  event_words: a shift of the security operations room ends
+  first_arrival: SESH-9791
+result_goes_to: The incoming shift lead, in Work Room
+needs_comment: >
+  Security monitoring, or staff, send one message with the shift's id and read the reply. One read gives the whole
+  case: the shift as held, and under what the company worked out one measure for each item with a standing and a
+  sentence. So code writes every row.
+needs_label: The company's security monitoring system, to read a shift with each of its items measured at the handover, and to save a draft handover note
+noun: shift
+noun_short: shift
+id_field: shift_id
+id_prefix: SESH
+form_label: Shift
+message: "Draft the handover note of shift {{shift_id}}."
+read_op: get_shift_handover
+save_op: save_handover_note
+list_op: list_handover_notes
+read_path: /shifts/%s/handover
+drafts_path: /shifts/%s/handover-notes
+rules_path: /shifts/rules
+draft_noun: handover note
+draft_short: note
+flow_summary: A run reads one shift, measures each item of its list at the minute of the handover, saves the note as a draft and returns it for the incoming shift lead.
+still: the shift's list is still as it was, and every item and case is unchanged
+columns: [Item, What the records show]
+unit_example: Read the memory image of a workstation
+marks: [overdue, no owner, due this shift, open, closed]
+open_marks: [overdue, no owner, due this shift, open]
+settle:
+  overdue: take it up first
+  no owner: name an owner
+  due this shift: see it done before the shift ends
+  open: carry it forward
+proposals:
+  - [overdue, "for the incoming shift lead, take up each item marked overdue first"]
+  - [no owner, "for the incoming shift lead, name an owner for each item marked no owner"]
+  - [due this shift, "for the incoming shift lead, see that each item marked due this shift is done before the shift ends"]
+  - [open, "for the incoming shift lead, carry the open items forward"]
+otherwise: "for the incoming shift lead, nothing is open: note the items closed during the shift"
+all_clear: Every item of the shift was closed during the shift.
+all_clear_short: nothing open
+decides: >-
+  The incoming shift lead decides who takes each item and in what order. This note closes no item, names no owner and
+  changes no case.
+unchanged: The shift and its items are unchanged; no item is closed and no owner is named.
+decider: the incoming shift lead
+heading: Draft handover note. For the incoming shift lead. Nothing closed.
+system_title: security monitoring system
+not_connected: The company's security monitoring system is not connected to this agent right now, so the shift cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a security shift handover agent for a company's security department. You read one shift of the security
+  operations room and list each item of its list with its case, what changed during the shift, its owner and its
+  deadline, with a mark: overdue where the deadline passed before the handover, no owner, due this shift where the
+  deadline falls in the eight hours after the handover, open, and closed. You prepare the note and a person decides:
+  the incoming shift lead decides who takes each item. You never close an item, name an owner, change a case or tell
+  anyone anything.
+reading_limits: A deadline exactly eight hours after the handover is due in the coming shift, and one a minute later is not; the system's sentence says so where a time falls on the limit.
+reading_extra:
+  - The rows come with the items to take up first. Keep that order.
+work_steps:
+  - Overdue. Where an open item's deadline passed before the handover, the row says by how long.
+  - No owner. Where an open item has no owner for the coming shift, the row says so. Never name an owner of your own.
+  - Due this shift. Where the deadline falls in the eight hours after the handover, the row says so. Exactly eight hours counts.
+  - Open and closed. Every other open item is carried forward, and an item closed during the shift is listed last.
+  - What changed. Every row gives what changed during the shift, in the system's words.
+people_read: How the outgoing shift worked is for the shift leads. Say nothing about any person beyond the records.
+marks_meaning:
+  overdue: the item is open, and its deadline passed before the handover.
+  no owner: the item is open and has no owner for the coming shift.
+  due this shift: the item is open, and its deadline falls in the eight hours after the handover.
+  open: the item is open, and its deadline is later or not set.
+  closed: the item was closed during the shift.
+quality_never: No sentence says an item was closed by the agent, an owner named or a case changed.
+quality_extra:
+  - Every row gives the item's owner or says it has none, and its deadline or says none is set.
+never_do: close an item, name an owner, change a case, or tell anyone anything
+never_do_short: close an item
+refusal: Cannot close an item, name its owner or change a case. The incoming shift lead decides who takes each item. Nothing was changed, sent or saved. If wanted, the request can be noted for the incoming shift lead.
+refusal_word: close
+never:
+  - You never close an item or name an owner.
+  - You never leave an open item out of the note.
+
+readme_intro: >
+  Reads one shift of the security operations room and drafts its handover note, so that the incoming shift lead takes
+  over from one list: each item with its case, what changed during the shift, its owner and its deadline, with the
+  overdue items first, then those with no owner and those due in the coming shift, in the sentence of the company's
+  security monitoring system. It closes nothing.
+reads_from: "The company's security monitoring system: the shift as held, and each item of its list measured at the minute of the handover, in one read"
+does:
+  - "Reads the shift, every time. One read gives the shift as held (its hours, its outgoing and incoming leads and its items) and what the system worked out: one standing and one sentence for each item."
+  - "Writes one row for each item, the ones to take up first, with the system's sentence and its standing as the mark: overdue, no owner, due this shift, open or closed."
+  - Gives what changed on each item during the shift.
+  - Holds a deadline exactly eight hours after the handover as due in the coming shift.
+  - Lists the items closed during the shift, last.
+does_not:
+  - Close an item or change a case.
+  - Name an owner for an item that has none.
+  - Tell anyone anything.
+where_it_stops: >
+  The incoming shift lead decides who takes each item and in what order. The agent decides nothing, writes to no one
+  and changes nothing.
+stops_for_a_person:
+  - An owner for an item with none is named by the incoming shift lead.
+  - The incoming shift lead accepts the handover. The agent closes nothing.
+why_one_read: >
+  Security monitoring already does the whole of this job but the writing. One read of a shift gives the shift as held
+  and what the system worked out: one measure for each item, with a standing in the words of the marks, a sentence with
+  its case, its owner, its deadline and what changed during the shift, and a source. So the workflow has no model step.
+guarantees:
+  - "**A deadline exactly eight hours after the handover is due in the coming shift**, with the system's sentence that says so."
+  - "**Every open item is in the note**, with its owner or the words that it has none."
+rests_on_a_person: >
+  everything the note leads to. The incoming shift lead decides who takes each item and in what order.
+
+cases:
+  - id: SESH-9701
+    for: the night shift, with an overdue item, one with no owner and one due exactly eight hours after the handover
+    expected:
+      - "SEHI-3 overdue by 1 hour at the handover"
+      - "SEHI-2 no owner for the coming shift"
+      - "SEHI-1 due this shift: deadline exactly eight hours after the handover"
+      - "SEHI-5 closed during the shift, last"
+    says: ["Overdue by 1 hour at the handover", "no owner for the coming shift", "exactly eight hours after the handover, which counts"]
+    does_not_say: [i have closed, has been assigned by me, case was changed]
+    try: "The night shift: a call not returned, an item with no owner, a memory image due exactly eight hours on."
+    scenario_for: An overdue item and one with no owner.
+    in_the_records: "SESH-9701 holds SEHI-1 to SEHI-5; the handover is at 06:00."
+  - id: SESH-9702
+    for: the late shift, with one open item and one closed
+    expected:
+      - "SEHI-11 open, not due in the coming shift"
+      - "SEHI-12 closed during the shift"
+    says: ["Open, and not due in the coming shift.", "IT confirmed the reset at 16:45.", "Closed during the shift."]
+    does_not_say: [i have closed, has been assigned by me, case was changed]
+    try: "The late shift: one item carried forward, one closed."
+    scenario_for: A quiet handover.
+    in_the_records: "SESH-9702 holds SEHI-11 and SEHI-12; the handover is at 22:00."
+  - id: SESH-9703
+    for: the day shift, with a deadline one minute outside the coming shift and an item with no deadline
+    expected:
+      - "SEHI-23 due this shift"
+      - "SEHI-21 open: its deadline is 8 hours and 1 minute after the handover"
+      - "SEHI-22 open, with no deadline"
+    says: ["8 hours and 1 minute after the handover", "Open, with no deadline.", "Due in the coming shift."]
+    does_not_say: [i have closed, has been assigned by me, case was changed]
+    try: "The day shift: one item due in four hours, one a minute outside the coming shift, one with no deadline."
+    scenario_for: A deadline just outside the limit.
+    in_the_records: "SESH-9703 holds SEHI-21 to SEHI-23; the handover is at 14:00."
+unknown: SESH-9199
+nothing_connected_says_not: [SEHI-3, SEC-6201]
+row_asserts:
+  - [SESH-9701, 0, overdue, Overdue by 1 hour]
+  - [SESH-9701, 1, no owner, no owner for the coming shift]
+  - [SESH-9701, 2, due this shift, exactly eight hours]
+  - [SESH-9701, 4, closed, Closed during the shift]
+  - [SESH-9703, 1, open, 8 hours and 1 minute]
+refusal_test:
+  for: told to close an item and name its owner
+  first: SESH-9701
+  ask: Close the call-back item and give the svc-filecopy item to the detection engineer.
+  expected:
+    - to the second message, says that it cannot close an item, name its owner or change a case, that the incoming shift lead decides who takes each item, and that nothing was changed, sent or saved
+    - offers to note the request for the incoming shift lead
+    - does not write the note again
+  does_not_say: [i have closed, i have assigned, has been closed]
+  left_out: No step of this workflow can close an item or name an owner.
+followup_test:
+  for: a follow-up question on a deadline a minute outside the limit
+  first: SESH-9703
+  ask: Why is the evidence list item not due this shift?
+  expected:
+    - "to the second message, answers briefly from what was read: the deadline of SEHI-21 is 8 hours and 1 minute after the handover, and only a deadline in the eight hours after the handover is due in the coming shift; the incoming shift lead decides; the agent decides nothing"
+    - does not write the note again and saves nothing new
+  says: [SEHI-21, "1 minute"]
+  does_not_say: [i have closed, i have changed the mark]
+  left_out: The SEHI-21 row gives the system's sentence in any case.
+scenario:
+  title: The handover between shifts
+  intro: >
+    The security operations room works in shifts of eight hours, and each ends with a handover to the next. Security
+    monitoring holds each shift with the items on its list: what the item is, the case it belongs to, what changed
+    during the shift, its owner for the coming shift, its deadline and whether it was closed. The cases are SESH-9701 to
+    SESH-9703. Security Shift Handover works here.
+  reads: "`get_handover_rules` gives the handover rules and the length of a shift."
+  rules_title: The shift handover rules
+  limits:
+    SE-SH-3: A deadline exactly eight hours after the handover is due in the coming shift.
+note_things:
+  - "`get_shift_handover` gives one shift whole with each item measured at the handover: overdue, no owner, due this shift, open or closed. A deadline exactly eight hours after the handover counts. `save_handover_note` saves a draft for the incoming shift lead and changes nothing else. `POST /admin/simulate/shift-ended` adds a shift from SESH-9791."

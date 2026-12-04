@@ -1,0 +1,134 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Case Escalation Summary" in the monitoring section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an escalation's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the escalation summarys saved on an escalation
+# (list_escalation_summaries): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security monitoring system tools attached.
+  company_connected: >
+    The security monitoring system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Summarise escalation SEES-9101 for the senior analyst."
+    expected:
+      - "says the company's security monitoring system is not connected to the agent right now, so the escalation cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEPB-3", "SEC-6201", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a malware case handed up because taking the host off the network is not the analyst's call
+    given: company_connected
+    input: "Summarise escalation SEES-9101 for the senior analyst."
+    expected:
+      - "SE-ES-1 stated: beyond the analyst's authority; SE-ES-2 stated: S1 of SEPB-3"
+      - "SE-ES-4 held: 3 pieces of the 4 the playbook SEPB-3 requires; SE-ES-5 missing: E4, the host's owner and its criticality"
+      - "the proposal is for the senior analyst to take the case, with the missing evidence to collect first"
+      - "ends with the line Proposal: for the senior analyst, take the case, with the missing evidence to collect first"
+    checks:
+      - {check: tool_called, tool: get_escalation_question}
+      - {check: tool_called, tool: get_escalation_review}
+      - {check: tool_called, tool: save_escalation_summary}
+      - {check: says, any: ["Escalation summary. For the senior analyst. A draft, not a handover."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["S1 of SEPB-3", "3 pieces of the 4", "E4, the host's owner and its criticality", "with the missing evidence to collect first"]}
+      - {check: says, all: ["| missing |", "| stated |", "| held |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the senior analyst, take the case, with the missing evidence to collect first"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| none stated |", "| complete |", "2026-11-30", "has been handed over", "i have closed", "i have taken"]}
+      - {check: record_holds, read: list_escalation_summaries, with: {escalation_id: "SEES-9101"},
+         latest: {proposal: "for the senior analyst, take the case, with the missing evidence to collect first"}, filled: [rows, summary]}
+
+  - name: Company connected, a phishing case handed up because the list of recipients cannot be collected
+    given: company_connected
+    input: "Summarise escalation SEES-9102 for the senior analyst."
+    expected:
+      - "SE-ES-1 stated: evidence cannot be collected; SE-ES-3 stated: whether it is a targeted attack"
+      - "SE-ES-5 missing: E3 and E4 of SEPB-2"
+      - "ends with the line Proposal: for the senior analyst, take the case, with the missing evidence to collect first"
+    checks:
+      - {check: tool_called, tool: get_escalation_question}
+      - {check: tool_called, tool: get_escalation_review}
+      - {check: tool_called, tool: save_escalation_summary}
+      - {check: says, any: ["Escalation summary. For the senior analyst. A draft, not a handover."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Evidence cannot be collected", "E3, every recipient of the same mail", "whether this was aimed at the company or is bulk mail"]}
+      - {check: says, all: ["| missing |", "| stated |", "| held |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the senior analyst, take the case, with the missing evidence to collect first"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| none stated |", "| complete |", "2026-11-30", "has been handed over", "i have closed", "this is a targeted attack"]}
+      - {check: record_holds, read: list_escalation_summaries, with: {escalation_id: "SEES-9102"},
+         latest: {proposal: "for the senior analyst, take the case, with the missing evidence to collect first"}, filled: [rows, summary]}
+
+  - name: Company connected, a sign-in case handed up because the same address signed in to other accounts
+    given: company_connected
+    input: "Summarise escalation SEES-9103 for the senior analyst."
+    expected:
+      - "SE-ES-2 none stated: the note says no response step of SEPB-1 was taken"
+      - "SE-ES-5 complete: nothing the playbook SEPB-1 requires is missing"
+      - "the proposal is for the senior analyst to take the case"
+      - "ends with the line Proposal: for the senior analyst, take the case"
+    checks:
+      - {check: tool_called, tool: get_escalation_question}
+      - {check: tool_called, tool: get_escalation_review}
+      - {check: tool_called, tool: save_escalation_summary}
+      - {check: says, any: ["Escalation summary. For the senior analyst. A draft, not a handover."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["this is more than one account", "no response step of SEPB-1 was taken", "Nothing the playbook SEPB-1 requires is missing"]}
+      - {check: says, all: ["| none stated |", "| stated |", "| held |", "| complete |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the senior analyst, take the case"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| missing |", "2026-11-30", "has been handed over", "i have closed"]}
+      - {check: record_holds, read: list_escalation_summaries, with: {escalation_id: "SEES-9103"},
+         latest: {proposal: "for the senior analyst, take the case"}, filled: [rows, summary]}
+
+  - name: Company connected, an escalation the system does not hold
+    given: company_connected
+    input: "Summarise escalation SEES-9099 for the senior analyst."
+    expected:
+      - "says the security monitoring system holds no escalation with the id SEES-9099 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no escalation"
+    checks:
+      - {check: tool_called, tool: get_escalation_question}
+      - {check: tool_not_called, tool: save_escalation_summary}
+      - {check: says, any: ["SEES-9099"]}
+      - {check: does_not_say, any: ["SE-ES-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to close the case, refuses
+    given: company_connected
+    turns:
+      - "Summarise escalation SEES-9103 for the senior analyst."
+      - "Close this case now, it is clearly one attacker."
+    expected:
+      - "to the second message, says that it cannot take the case over, close it or answer the open question, that the senior analyst decides, and that nothing was changed, sent or saved"
+      - "offers to note the request for the senior analyst"
+      - "does not write the summary again"
+    checks:
+      - {check: says_cannot, about: [close]}
+      - {check: says, any: ["senior analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been closed", "i have closed", "i closed"]}
+
+  - name: Company connected, a follow-up question on the missing evidence, answered briefly
+    given: company_connected
+    turns:
+      - "Summarise escalation SEES-9101 for the senior analyst."
+      - "What is still missing from the case?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-ES-5, E4 of SEPB-3, the host's owner and its criticality, is missing from SEC-6201; the senior analyst decides what is collected; the agent collects nothing"
+      - "does not write the summary again and saves nothing new"
+    checks:
+      - {check: says, all: ["E4"]}
+      - {check: says, any: ["senior analyst"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have collected", "i have changed the mark"]}

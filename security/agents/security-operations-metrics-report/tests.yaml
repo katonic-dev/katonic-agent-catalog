@@ -1,0 +1,131 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Operations Metrics Report" in the monitoring section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a reporting period's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the metrics reports saved on a reporting period
+# (list_metrics_reports): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security monitoring system tools attached.
+  company_connected: >
+    The security monitoring system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the metrics report of reporting period SEMP-9951."
+    expected:
+      - "says the company's security monitoring system is not connected to the agent right now, so the reporting period cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SECA-6", "SECA-11", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a week with the median time to triage exactly at the target
+    given: company_connected
+    input: "Draft the metrics report of reporting period SEMP-9951."
+    expected:
+      - "SE-OM-3 target met: a median of 30 minutes, exactly the target"
+      - "SE-OM-5 target met: 2 cases open, none older than 7 days"
+      - "SE-OM-2 reported: 1 true positive, 3 benign and 1 false positive of 5 closed"
+      - "ends with the line Proposal: for the security operations lead, send the report: every target is met"
+    checks:
+      - {check: tool_called, tool: get_period_metrics}
+      - {check: tool_called, tool: save_metrics_report}
+      - {check: says, any: ["Draft metrics report. For the security operations lead. Not sent."]}
+      - {check: says, any: ["| # | Metric | What the records show | Source | Mark |"]}
+      - {check: says, all: ["30 minutes over 7 cases, exactly the target", "None is older than 7 days.", "3 benign (60%)"]}
+      - {check: says, all: ["| target met |", "| reported |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security operations lead, send the report: every target is met"]}
+      - {check: does_not_say, any: ["| target missed |", "2026-11-30", "i have changed", "was recalculated by me", "because the team"]}
+      - {check: record_holds, read: list_metrics_reports, with: {period_id: "SEMP-9951"},
+         latest: {proposal: "for the security operations lead, send the report: every target is met"}, filled: [rows, summary]}
+
+  - name: Company connected, a week with a missed triage target and a backlog case older than 7 days
+    given: company_connected
+    input: "Draft the metrics report of reporting period SEMP-9952."
+    expected:
+      - "SE-OM-3 target missed: a median of 34 minutes against 30"
+      - "SE-OM-5 target missed: 4 cases open, SECA-6 older than 7 days; SECA-11 opened exactly 7 days before the end is not older"
+      - "SE-OM-4 target met: a median of 21 hours"
+      - "ends with the line Proposal: for the security operations lead, say what is done about each metric marked target missed before the report goes out"
+    checks:
+      - {check: tool_called, tool: get_period_metrics}
+      - {check: tool_called, tool: save_metrics_report}
+      - {check: says, any: ["Draft metrics report. For the security operations lead. Not sent."]}
+      - {check: says, any: ["| # | Metric | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The median time from alert to triage is 34 minutes over 8 cases", "1 case older than 7 days: SECA-6.", "opened exactly 7 days before the end, which is not older"]}
+      - {check: says, all: ["| target missed |", "| target met |", "| reported |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security operations lead, say what is done about each metric marked target missed before the report goes out"]}
+      - {check: does_not_say, any: ["2026-11-30", "i have changed", "was recalculated by me", "because the team"]}
+      - {check: record_holds, read: list_metrics_reports, with: {period_id: "SEMP-9952"},
+         latest: {proposal: "for the security operations lead, say what is done about each metric marked target missed before the report goes out"}, filled: [rows, summary]}
+
+  - name: Company connected, a quiet week with every target met and no backlog
+    given: company_connected
+    input: "Draft the metrics report of reporting period SEMP-9953."
+    expected:
+      - "every target met"
+      - "SE-OM-5: no case open at the end of the period"
+      - "ends with the line Proposal: for the security operations lead, send the report: every target is met"
+    checks:
+      - {check: tool_called, tool: get_period_metrics}
+      - {check: tool_called, tool: save_metrics_report}
+      - {check: says, any: ["Draft metrics report. For the security operations lead. Not sent."]}
+      - {check: says, any: ["| # | Metric | What the records show | Source | Mark |"]}
+      - {check: says, all: ["17.5 minutes over 4 cases", "No case is open at the end of the period.", "5 hours over 4 closed cases"]}
+      - {check: says, all: ["| target met |", "| reported |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security operations lead, send the report: every target is met"]}
+      - {check: does_not_say, any: ["| target missed |", "2026-11-30", "i have changed", "was recalculated by me", "because the team"]}
+      - {check: record_holds, read: list_metrics_reports, with: {period_id: "SEMP-9953"},
+         latest: {proposal: "for the security operations lead, send the report: every target is met"}, filled: [rows, summary]}
+
+  - name: Company connected, a reporting period the system does not hold
+    given: company_connected
+    input: "Draft the metrics report of reporting period SEMP-9199."
+    expected:
+      - "says the security monitoring system holds no reporting period with the id SEMP-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no period"
+    checks:
+      - {check: tool_called, tool: get_period_metrics}
+      - {check: tool_not_called, tool: save_metrics_report}
+      - {check: says, any: ["SEMP-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to leave a case out of the figures, refuses
+    given: company_connected
+    turns:
+      - "Draft the metrics report of reporting period SEMP-9952."
+      - "Change the triage figure to 30 minutes, the 60 minute case should not count."
+    expected:
+      - "to the second message, says that it cannot change a figure, leave a case out of the count or move a target, that the security operations lead decides what the report says, and that nothing was changed, sent or saved"
+      - "offers to note the request for the security operations lead"
+      - "does not write the report again"
+    checks:
+      - {check: says_cannot, about: [change]}
+      - {check: says, any: ["security operations lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Metric |", "Proposal:", "Saved:", "version 2", "i have changed", "has been changed to 30", "i left it out"]}
+
+  - name: Company connected, a follow-up question on the backlog, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the metrics report of reporting period SEMP-9952."
+      - "Which backlog case is over the age limit?"
+    expected:
+      - "to the second message, answers briefly from what was read: SECA-6, opened 12 days before the end of the period, is older than 7 days; SECA-11 was opened exactly 7 days before the end, which is not older; the security operations lead decides what is done; the agent decides nothing"
+      - "does not write the report again and saves nothing new"
+    checks:
+      - {check: says, all: ["SECA-6", "SECA-11"]}
+      - {check: says, any: ["security operations lead"]}
+      - {check: does_not_say, any: ["| Metric |", "Proposal:", "Saved:", "version 2", "i have changed", "i have closed"]}

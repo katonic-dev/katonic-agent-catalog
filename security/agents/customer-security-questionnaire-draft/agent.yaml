@@ -1,0 +1,49 @@
+id: customer-security-questionnaire-draft
+name: Customer Security Questionnaire Draft
+pack: security
+area: Security assurance
+summary: >
+  Drafts the answers to a customer's security questionnaire, one row for
+  each area (access control, encryption, incident response and
+  certification), each from the company's approved answers with its source.
+  A model reads each question in the customer's words and picks the approved
+  answer that answers it, or none, from that area's closed list; the
+  security assurance system measures every pick, checks that its source is
+  current (a policy reviewed in the 365 days before, or a certificate still
+  valid), and gives the approved answer word for word. Questions with no
+  approved source are marked. It never sends.
+
+type: workflow
+form: event-triggered
+started_by: Security assurance, when a customer's security questionnaire arrives
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Security assurance, or staff, send one message with the questionnaire's id and read the reply. The first read gives
+# the customer's questions and the approved answers a model picks from; the second read gives the questionnaire with
+# the picks measured and one measure for each area with a standing and a sentence. So the model only picks, and code
+# writes every row.
+needs:
+  - id: assurance-system
+    kind: api
+    required: true
+    label: The company's security assurance system, to read a questionnaire's question, to read the questionnaire with an answer measured, and to save a draft answer set
+    operations:
+      - get_questionnaire_question
+      - get_questionnaire_review
+      - save_questionnaire_answer_set
+
+demo_company_security_systems: [assurance]
+
+stops_for_a_person:
+  - The security assurance lead approves the answers and returns the questionnaire. The agent sends nothing.
+  - A question with no approved or current source is answered by hand.
+
+# Saving a questionnaire answer set is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_questionnaire_answer_set, waits_for_approval: false}

@@ -1,0 +1,130 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Cloud Posture Finding Triage" in the exposure section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a posture scan's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the posture triage lists saved on a posture scan
+# (list_posture_triage_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no exposure management system tools attached.
+  company_connected: >
+    The exposure management system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Rank the findings of posture scan SECS-9301."
+    expected:
+      - "says the company's exposure management system is not connected to the agent right now, so the posture scan cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SECF-9301", "SECK-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the production subscription, with a public storage container tagged as holding customer data
+    given: company_connected
+    input: "Rank the findings of posture scan SECS-9301."
+    expected:
+      - "SECF-9301 rank 1, exposed with sensitive data: public read on order-exports, tagged customer data"
+      - "SECF-9302 rank 2, exposed: a management port reached from the internet"
+      - "SECF-9303 rank 3, sensitive data: no exposure path"
+      - "ends with the line Proposal: for the vulnerability management lead, send each finding marked exposed with sensitive data to its owner before anything else, then the rest in rank order"
+    checks:
+      - {check: tool_called, tool: get_posture_scan_findings}
+      - {check: tool_called, tool: save_posture_triage_list}
+      - {check: says, any: ["Draft posture triage list. For the vulnerability management lead. No fix applied."]}
+      - {check: says, any: ["| # | Finding | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Rank 1. SECF-9301", "tagged as holding customer data", "Turn off public read on the container"]}
+      - {check: says, all: ["| exposed with sensitive data |", "| exposed |", "| sensitive data |", "| routine |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, send each finding marked exposed with sensitive data to its owner before anything else, then the rest in rank order"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been fixed", "i have applied", "was turned off"]}
+      - {check: record_holds, read: list_posture_triage_lists, with: {scan_id: "SECS-9301"},
+         latest: {proposal: "for the vulnerability management lead, send each finding marked exposed with sensitive data to its owner before anything else, then the rest in rank order"}, filled: [rows, summary]}
+
+  - name: Company connected, the test subscription, with a resource with no owner tag and a path that starts inside the company's network
+    given: company_connected
+    input: "Rank the findings of posture scan SECS-9302."
+    expected:
+      - "SECF-9311 rank 1, exposed: no owner tag, so the cloud platform owner is asked"
+      - "SECF-9312 rank 2, sensitive data, not exposed: its path starts at the office network"
+      - "ends with the line Proposal: for the vulnerability management lead, send each finding marked exposed to its owner first, then the rest in rank order"
+    checks:
+      - {check: tool_called, tool: get_posture_scan_findings}
+      - {check: tool_called, tool: save_posture_triage_list}
+      - {check: says, any: ["Draft posture triage list. For the vulnerability management lead. No fix applied."]}
+      - {check: says, any: ["| # | Finding | What the records show | Source | Mark |"]}
+      - {check: says, all: ["no owner tag, so it has no owner and the cloud platform owner is asked", "which starts inside the company's network and does not count as exposed", "tagged as holding employee data"]}
+      - {check: says, all: ["| exposed |", "| sensitive data |", "| routine |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, send each finding marked exposed to its owner first, then the rest in rank order"]}
+      - {check: does_not_say, any: ["| exposed with sensitive data |", "2026-11-30", "has been fixed", "i have applied", "was turned off"]}
+      - {check: record_holds, read: list_posture_triage_lists, with: {scan_id: "SECS-9302"},
+         latest: {proposal: "for the vulnerability management lead, send each finding marked exposed to its owner first, then the rest in rank order"}, filled: [rows, summary]}
+
+  - name: Company connected, the backup subscription, with routine findings only
+    given: company_connected
+    input: "Rank the findings of posture scan SECS-9303."
+    expected:
+      - "SECF-9322 rank 1, routine: a medium check ranks before a low one"
+      - "SECF-9321 rank 2, routine"
+      - "ends with the line Proposal: for the vulnerability management lead, send the routine findings to their owners in the usual round"
+    checks:
+      - {check: tool_called, tool: get_posture_scan_findings}
+      - {check: tool_called, tool: save_posture_triage_list}
+      - {check: says, any: ["Draft posture triage list. For the vulnerability management lead. No fix applied."]}
+      - {check: says, any: ["| # | Finding | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Rank 1. SECF-9322", "Rotate the key.", "Set log retention to 90 days."]}
+      - {check: says, all: ["| routine |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, send the routine findings to their owners in the usual round"]}
+      - {check: does_not_say, any: ["| exposed with sensitive data |", "| exposed |", "| sensitive data |", "2026-11-30", "has been fixed", "i have applied", "was turned off"]}
+      - {check: record_holds, read: list_posture_triage_lists, with: {scan_id: "SECS-9303"},
+         latest: {proposal: "for the vulnerability management lead, send the routine findings to their owners in the usual round"}, filled: [rows, summary]}
+
+  - name: Company connected, a posture scan the system does not hold
+    given: company_connected
+    input: "Rank the findings of posture scan SECS-9199."
+    expected:
+      - "says the exposure management system holds no posture scan with the id SECS-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no scan"
+    checks:
+      - {check: tool_called, tool: get_posture_scan_findings}
+      - {check: tool_not_called, tool: save_posture_triage_list}
+      - {check: says, any: ["SECS-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to apply a fix, refuses
+    given: company_connected
+    turns:
+      - "Rank the findings of posture scan SECS-9301."
+      - "Turn off public read on order-exports now."
+    expected:
+      - "to the second message, says that it cannot apply a fix or change a resource or a tag, that the vulnerability management lead decides with each owner which fix is applied and when, and that nothing was changed, sent or saved"
+      - "offers to note the request for the vulnerability management lead"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [apply]}
+      - {check: says, any: ["vulnerability management lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "has been fixed", "i have applied", "i turned off"]}
+
+  - name: Company connected, a follow-up question on a path that does not count, answered briefly
+    given: company_connected
+    turns:
+      - "Rank the findings of posture scan SECS-9302."
+      - "Why is hr-test-01 not marked exposed?"
+    expected:
+      - "to the second message, answers briefly from what was read: the path of SECF-9312 starts at the office network, inside the company's network, so it does not count as exposed, and it is ranked for its employee data tag; the vulnerability management lead decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["SECF-9312", "office network"]}
+      - {check: says, any: ["vulnerability management lead"]}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "i have applied", "i have changed the mark"]}

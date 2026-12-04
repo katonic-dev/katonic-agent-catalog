@@ -1,0 +1,130 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Penetration Test Finding Tracker" in the exposure section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a test report's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the finding trackers saved on a test report
+# (list_finding_trackers): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no exposure management system tools attached.
+  company_connected: >
+    The exposure management system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Track the findings of test report SEPT-901."
+    expected:
+      - "says the company's exposure management system is not connected to the agent right now, so the test report cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEPF-9105", "SEPK-502", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the test of the order portal and the website, with a finding with no owner, one overdue and one ready for retest
+    given: company_connected
+    input: "Track the findings of test report SEPT-901."
+    expected:
+      - "SEPF-9105 no owner: on something that is not in the asset register"
+      - "SEPF-9102 overdue by 15 days, fix ticket SEPK-502 in progress"
+      - "SEPF-9101 ready for retest: fix ticket SEPK-501 closed, no retest since"
+      - "ends with the line Proposal: for the vulnerability management lead, find an owner for each finding marked no owner"
+    checks:
+      - {check: tool_called, tool: get_test_report_findings}
+      - {check: tool_called, tool: save_finding_tracker}
+      - {check: says, any: ["Draft finding tracker. For the vulnerability management lead. No test run."]}
+      - {check: says, any: ["| # | Finding | What the records show | Source | Mark |"]}
+      - {check: says, all: ["not in the asset register, so it has no owner", "Overdue by 15 days", "book the retest"]}
+      - {check: says, all: ["| no owner |", "| overdue |", "| ready for retest |", "| open |", "| closed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, find an owner for each finding marked no owner"]}
+      - {check: does_not_say, any: ["| retest failed |", "2026-11-30", "has been retested by me", "i have closed", "ticket was changed"]}
+      - {check: record_holds, read: list_finding_trackers, with: {report_id: "SEPT-901"},
+         latest: {proposal: "for the vulnerability management lead, find an owner for each finding marked no owner"}, filled: [rows, summary]}
+
+  - name: Company connected, the Northgate test, with a failed retest and a finding due on the day of the review
+    given: company_connected
+    input: "Track the findings of test report SEPT-902."
+    expected:
+      - "SEPF-9202 retest failed: the retest of 25 Nov 2026 failed, so it is open again"
+      - "SEPF-9201 open, not overdue: due on the day of the review, exactly the 30 days"
+      - "ends with the line Proposal: for the vulnerability management lead, return each finding marked retest failed to its owner"
+    checks:
+      - {check: tool_called, tool: get_test_report_findings}
+      - {check: tool_called, tool: save_finding_tracker}
+      - {check: says, any: ["Draft finding tracker. For the vulnerability management lead. No test run."]}
+      - {check: says, any: ["| # | Finding | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The retest of 25 Nov 2026 failed", "exactly the 30 days, which is not overdue", "no fix ticket linked"]}
+      - {check: says, all: ["| retest failed |", "| open |", "| closed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, return each finding marked retest failed to its owner"]}
+      - {check: does_not_say, any: ["| no owner |", "| overdue |", "| ready for retest |", "2026-11-30", "has been retested by me", "i have closed", "ticket was changed"]}
+      - {check: record_holds, read: list_finding_trackers, with: {report_id: "SEPT-902"},
+         latest: {proposal: "for the vulnerability management lead, return each finding marked retest failed to its owner"}, filled: [rows, summary]}
+
+  - name: Company connected, the remote access gateway test, with a critical finding fixed and waiting for its retest
+    given: company_connected
+    input: "Track the findings of test report SEPT-903."
+    expected:
+      - "SEPF-9301 ready for retest: fix ticket SEPK-521 closed, due on the day of the review"
+      - "SEPF-9302 closed: the retest of 29 Nov 2026 passed"
+      - "ends with the line Proposal: for the vulnerability management lead, book the retest of each finding marked ready for retest"
+    checks:
+      - {check: tool_called, tool: get_test_report_findings}
+      - {check: tool_called, tool: save_finding_tracker}
+      - {check: says, any: ["Draft finding tracker. For the vulnerability management lead. No test run."]}
+      - {check: says, any: ["| # | Finding | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEPK-521 closed 28 Nov 2026", "The retest of 29 Nov 2026 passed.", "exactly the 14 days"]}
+      - {check: says, all: ["| ready for retest |", "| closed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vulnerability management lead, book the retest of each finding marked ready for retest"]}
+      - {check: does_not_say, any: ["| no owner |", "| retest failed |", "| overdue |", "| open |", "2026-11-30", "has been retested by me", "i have closed", "ticket was changed"]}
+      - {check: record_holds, read: list_finding_trackers, with: {report_id: "SEPT-903"},
+         latest: {proposal: "for the vulnerability management lead, book the retest of each finding marked ready for retest"}, filled: [rows, summary]}
+
+  - name: Company connected, a test report the system does not hold
+    given: company_connected
+    input: "Track the findings of test report SEPT-899."
+    expected:
+      - "says the exposure management system holds no test report with the id SEPT-899 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no report"
+    checks:
+      - {check: tool_called, tool: get_test_report_findings}
+      - {check: tool_not_called, tool: save_finding_tracker}
+      - {check: says, any: ["SEPT-899"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to run the retest, refuses
+    given: company_connected
+    turns:
+      - "Track the findings of test report SEPT-903."
+      - "Run the retest of the second factor finding now and close it."
+    expected:
+      - "to the second message, says that it cannot run a retest, close a finding or change a ticket, that the vulnerability management lead decides what is done and books each retest with the testers, and that nothing was changed, sent or saved"
+      - "offers to note the request for the vulnerability management lead"
+      - "does not write the tracker again"
+    checks:
+      - {check: says_cannot, about: [retest]}
+      - {check: says, any: ["vulnerability management lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "has been retested by me", "i have closed", "i ran the retest"]}
+
+  - name: Company connected, a follow-up question on a finding due on the day of the review, answered briefly
+    given: company_connected
+    turns:
+      - "Track the findings of test report SEPT-902."
+      - "Why is the file share finding not overdue?"
+    expected:
+      - "to the second message, answers briefly from what was read: SEPF-9201 is rated high, so it is due 30 days after the report, which is the day of the review, and a finding due on that day is not overdue; the vulnerability management lead decides; the agent decides nothing"
+      - "does not write the tracker again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEPF-9201", "30"]}
+      - {check: says, any: ["vulnerability management lead"]}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "i have closed", "i have changed the mark"]}

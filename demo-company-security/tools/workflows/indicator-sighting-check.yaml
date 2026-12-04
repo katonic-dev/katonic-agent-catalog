@@ -1,0 +1,55 @@
+# The steps of the Indicator Sighting Check workflow, for tools/make_workflow_files.py, which writes from them and from
+# security/agents/indicator-sighting-check/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Indicator Sighting Check
+connection: monitoring
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_indicator_list
+  kind: code
+  title: Find the indicator list
+  file: code-step-1-find-the-indicator-list.py.txt
+  does: the one indicator list id the message names
+  runs:
+  - find_list
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_list(message), end="")
+- id: n_get_indicator_list_sightings
+  kind: tool
+  title: Read the indicator list
+  args:
+    list_id: $n_find_the_indicator_list.result
+- id: n_build_the_table
+  kind: code
+  title: Build the table
+  file: code-step-2-build-the-table.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_indicator_list_sightings}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_indicator_list.result"))), end="")
+- id: n_save_enrichment_table
+  kind: tool
+  title: Save the draft
+  args:
+    list_id: $n_build_the_table.json.list_id
+    rows: $n_build_the_table.json.rows
+    proposal: $n_build_the_table.json.proposal
+    summary: $n_build_the_table.json.summary
+    drafted_by: $n_build_the_table.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_indicator_list_sightings}}
+    saved = {{n_save_enrichment_table}}
+    print(render_reply(case, saved), end="")

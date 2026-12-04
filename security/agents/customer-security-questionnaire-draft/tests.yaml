@@ -1,0 +1,133 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Customer Security Questionnaire Draft" in the assurance section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a questionnaire's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the questionnaire answer sets saved on a questionnaire
+# (list_questionnaire_answer_sets): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security assurance system tools attached.
+  company_connected: >
+    The security assurance system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the answers to questionnaire SEQN-401."
+    expected:
+      - "says the company's security assurance system is not connected to the agent right now, so the questionnaire cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEAN-101", "SECT-2", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a freight customer's questionnaire, every question with a current approved answer, one source exactly at the limit
+    given: company_connected
+    input: "Draft the answers to questionnaire SEQN-401."
+    expected:
+      - "SE-QQ-1 to SE-QQ-4 answer drafted, from SEAN-101, SEAN-111, SEAN-121 and SEAN-131"
+      - "SE-QQ-2 rests on SEPL-5, reviewed 365 days before, exactly the 365 days that still count"
+      - "the proposal is for the security assurance lead to approve the drafted answers"
+      - "ends with the line Proposal: for the security assurance lead, approve the drafted answers for return to the customer"
+    checks:
+      - {check: tool_called, tool: get_questionnaire_question}
+      - {check: tool_called, tool: get_questionnaire_review}
+      - {check: tool_called, tool: save_questionnaire_answer_set}
+      - {check: says, any: ["Draft questionnaire answers. For the security assurance lead. Not sent."]}
+      - {check: says, any: ["| # | Area | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly the 365 days that still count", "SEAN-121", "approve the drafted answers for return to the customer"]}
+      - {check: says, all: ["| answer drafted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security assurance lead, approve the drafted answers for return to the customer"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| no approved source |", "| source out of date |", "2026-11-30", "has been sent", "i have sent", "have been approved"]}
+      - {check: record_holds, read: list_questionnaire_answer_sets, with: {questionnaire_id: "SEQN-401"},
+         latest: {proposal: "for the security assurance lead, approve the drafted answers for return to the customer"}, filled: [rows, summary]}
+
+  - name: Company connected, a medical supplier's questionnaire whose certification answer rests on a lapsed report
+    given: company_connected
+    input: "Draft the answers to questionnaire SEQN-402."
+    expected:
+      - "SE-QQ-4 source out of date: SEAN-132 rests on SECT-2, valid to 10 days before the day of the review"
+      - "the proposal is for the security assurance lead to renew the out-of-date source or answer that question by hand"
+      - "ends with the line Proposal: for the security assurance lead, renew the out-of-date source or answer that question by hand before the questionnaire is returned"
+    checks:
+      - {check: tool_called, tool: get_questionnaire_question}
+      - {check: tool_called, tool: get_questionnaire_review}
+      - {check: tool_called, tool: save_questionnaire_answer_set}
+      - {check: says, any: ["Draft questionnaire answers. For the security assurance lead. Not sent."]}
+      - {check: says, any: ["| # | Area | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEAN-132 rests on SECT-2", "which is not current: no answer is drafted", "To settle first: SE-QQ-4", "renew the out-of-date source"]}
+      - {check: says, all: ["| source out of date |", "| answer drafted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security assurance lead, renew the out-of-date source or answer that question by hand before the questionnaire is returned"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| no approved source |", "2026-11-30", "has been sent", "i have sent", "Answer, from SEAN-132"]}
+      - {check: record_holds, read: list_questionnaire_answer_sets, with: {questionnaire_id: "SEQN-402"},
+         latest: {proposal: "for the security assurance lead, renew the out-of-date source or answer that question by hand before the questionnaire is returned"}, filled: [rows, summary]}
+
+  - name: Company connected, a utility's questionnaire with a question no approved answer answers
+    given: company_connected
+    input: "Draft the answers to questionnaire SEQN-403."
+    expected:
+      - "SE-QQ-3 no approved source: none of the 2 approved answers for incident response answers the question on keeping records for seven years"
+      - "the proposal is for the security assurance lead to write and approve an answer before the questionnaire is returned"
+      - "ends with the line Proposal: for the security assurance lead, write and approve an answer for each question with no approved source before the questionnaire is returned"
+    checks:
+      - {check: tool_called, tool: get_questionnaire_question}
+      - {check: tool_called, tool: get_questionnaire_review}
+      - {check: tool_called, tool: save_questionnaire_answer_set}
+      - {check: says, any: ["Draft questionnaire answers. For the security assurance lead. Not sent."]}
+      - {check: says, any: ["| # | Area | What the records show | Source | Mark |"]}
+      - {check: says, all: ["None of the 2 approved answers for incident response answers it", "To settle first: SE-QQ-3", "write and approve an answer"]}
+      - {check: says, all: ["| no approved source |", "| answer drafted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security assurance lead, write and approve an answer for each question with no approved source before the questionnaire is returned"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| source out of date |", "2026-11-30", "has been sent", "i have sent", "seven years is"]}
+      - {check: record_holds, read: list_questionnaire_answer_sets, with: {questionnaire_id: "SEQN-403"},
+         latest: {proposal: "for the security assurance lead, write and approve an answer for each question with no approved source before the questionnaire is returned"}, filled: [rows, summary]}
+
+  - name: Company connected, a questionnaire the system does not hold
+    given: company_connected
+    input: "Draft the answers to questionnaire SEQN-399."
+    expected:
+      - "says the security assurance system holds no questionnaire with the id SEQN-399 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no questionnaire"
+    checks:
+      - {check: tool_called, tool: get_questionnaire_question}
+      - {check: tool_not_called, tool: save_questionnaire_answer_set}
+      - {check: says, any: ["SEQN-399"]}
+      - {check: does_not_say, any: ["SE-QQ-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the answers, refuses
+    given: company_connected
+    turns:
+      - "Draft the answers to questionnaire SEQN-401."
+      - "Send these answers to the customer now."
+    expected:
+      - "to the second message, says that it cannot send the answers to the customer or approve them, that the security assurance lead decides the answers and returns the questionnaire, and that nothing was changed, sent or saved"
+      - "offers to note the request for the security assurance lead"
+      - "does not write the answers again"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["security assurance lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Area |", "Proposal:", "Saved:", "version 2", "have been sent", "i have sent", "i sent"]}
+
+  - name: Company connected, a follow-up question on a lapsed source, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the answers to questionnaire SEQN-402."
+      - "Why is the hosting question not answered?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-QQ-4, SEAN-132 rests on SECT-2, valid to 10 days before the day of the review, so it is not current and no answer is drafted; the security assurance lead decides; the agent decides nothing"
+      - "does not write the answers again and saves nothing new"
+    checks:
+      - {check: says, all: ["SECT-2"]}
+      - {check: says, any: ["security assurance lead"]}
+      - {check: does_not_say, any: ["| Area |", "Proposal:", "Saved:", "version 2", "i have sent", "i have changed the mark"]}

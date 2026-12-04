@@ -1,0 +1,44 @@
+id: penetration-test-finding-tracker
+name: Penetration Test Finding Tracker
+pack: security
+area: Vulnerabilities and exposure
+summary: >
+  Reads one penetration test report, its findings and their fix tickets, and
+  lists each finding with its owner, its ticket, its due date and its
+  retest: no owner, retest failed, overdue, ready for retest, open or
+  closed. A finding is due 14, 30, 90 or 180 days after the report by its
+  rating, and one due on the day of the review is not overdue. It runs no
+  test and closes no finding.
+
+type: workflow
+form: event-triggered
+started_by: Exposure management, when a penetration test report is received
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Exposure management, or staff, send one message with the report's id and read the reply. One read gives the whole
+# case: the report as held, and under what the company worked out one measure for each finding with a standing and a
+# sentence. So code writes every row.
+needs:
+  - id: exposure-system
+    kind: api
+    required: true
+    label: The company's exposure management system, to read a penetration test report with each finding measured, and to save a draft finding tracker
+    operations:
+      - get_test_report_findings
+      - save_finding_tracker
+
+demo_company_security_systems: [exposure]
+
+stops_for_a_person:
+  - Each retest is booked by the vulnerability management lead. The agent runs no test.
+  - An owner for a finding with none is found by the vulnerability management lead.
+
+# Saving a finding tracker is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_finding_tracker, waits_for_approval: false}

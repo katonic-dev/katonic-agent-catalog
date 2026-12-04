@@ -1,0 +1,44 @@
+id: dormant-and-ownerless-account-check
+name: Dormant and Ownerless Account Check
+pack: security
+area: Identity security
+summary: >
+  Reads one account check, a list of the directory's accounts with their
+  last sign-in, holder or owner, against the leaver list, and lists each
+  account with a mark and the proposed action: holder has left, no owner,
+  dormant, already disabled or active. A person's account is dormant at 60
+  days without a sign-in, a service account at 90. It disables nothing and
+  changes no owner.
+
+type: workflow
+form: event-triggered
+started_by: Access security, when an account check of a department or of the service accounts is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Access security, or staff, send one message with the check's id and read the reply. One read gives the whole case:
+# the check as held, and under what the company worked out one measure for each account with a standing and a
+# sentence. So code writes every row.
+needs:
+  - id: access-system
+    kind: api
+    required: true
+    label: The company's access security system, to read an account check with every account measured, and to save a draft account check list
+    operations:
+      - get_account_check_accounts
+      - save_account_check_list
+
+demo_company_security_systems: [access]
+
+stops_for_a_person:
+  - The identity security engineer raises any disabling with the service desk. The agent disables nothing.
+  - An owner for a service account with none is found by the identity security engineer.
+
+# Saving an account check list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_account_check_list, waits_for_approval: false}

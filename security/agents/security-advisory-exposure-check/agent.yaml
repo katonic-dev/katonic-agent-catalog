@@ -1,0 +1,48 @@
+id: security-advisory-exposure-check
+name: Security Advisory Exposure Check
+pack: security
+area: Vulnerabilities and exposure
+summary: >
+  Checks one published advisory against the asset inventory: whether the
+  company runs the affected product in an affected version, with the
+  matching assets listed. A model reads the advisory's text and picks the
+  product from the products of the inventory, the version that fixes the
+  weakness from the versions the text names, and whether the text says
+  attacks have been seen; the exposure register measures each pick and lists
+  every asset that runs the product below the fixed version, with its owner.
+  It never raises a fix or changes an asset.
+
+type: workflow
+form: event-triggered
+started_by: The exposure register, when an advisory is published
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The exposure register, or staff, send one message with the advisory's id and read the reply. The first read gives
+# the advisory's text and the three closed lists a model picks from; the second read gives the advisory with the picks
+# measured and one measure for each rule with a standing and a sentence. So the model only picks, and code writes
+# every row.
+needs:
+  - id: exposure-system
+    kind: api
+    required: true
+    label: The company's exposure register, to read an advisory's question, to read the advisory with an answer measured, and to save an exposure note
+    operations:
+      - get_advisory_question
+      - get_advisory_review
+      - save_advisory_exposure_note
+
+demo_company_security_systems: [exposure]
+
+stops_for_a_person:
+  - The vulnerability management lead raises the fix. The agent raises nothing.
+  - An advisory with no fixed version is checked by hand.
+
+# Saving an advisory exposure note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_advisory_exposure_note, waits_for_approval: false}

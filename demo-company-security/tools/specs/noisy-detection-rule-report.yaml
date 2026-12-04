@@ -1,0 +1,221 @@
+id: noisy-detection-rule-report
+name: Noisy Detection Rule Report
+area: Detection and threat intelligence
+system: monitoring
+summary: >
+  Reads one monthly detection review, a group of detection rules with the alerts each closed in the month, with every
+  rule measured against the noise rules SE-NR-1 to SE-NR-4: the closed alerts, the false positives and their share. It
+  drafts a report of the rules that are noisy or for review, noisiest first, each with its most common false positive
+  and a proposed tuning, so that the detection engineer decides which to tune. It tunes no rule, switches none off and closes no alert.
+index_line: Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures
+started_by: Security monitoring, when the monthly detection review of a group of rules is ready
+trigger:
+  kind: webhook
+  event: detection-review
+  event_words: the monthly detection review of a group of detection rules is ready in security monitoring
+  first_arrival: SEDV-6901
+result_goes_to: The detection engineer, in Work Room
+needs_comment: >
+  Security monitoring, or staff, send one message with the detection review's id and read the reply. One read gives the
+  whole case: the review as held, and under what the company worked out one measure for each rule with a standing and a
+  sentence. So code writes every row.
+needs_label: The company's security monitoring system, to read a detection review with every rule measured, and to save a draft noise report
+noun: detection review
+noun_short: review
+id_field: review_id
+id_prefix: SEDV
+form_label: Detection review
+message: "Draft the noise report for detection review {{review_id}}."
+verb: Measure
+runs_one: measures the rules of one
+read_op: get_detection_review_noise
+save_op: save_noise_report
+list_op: list_noise_reports
+read_path: /detection-reviews/%s/noise
+drafts_path: /detection-reviews/%s/noise-reports
+rules_path: /detection-reviews/rules
+draft_noun: noise report
+draft_short: report
+flow_summary: A run reads one detection review, measures each rule against the noise rules, saves the noise report as a draft and returns it for the detection engineer.
+still: the detection review is still awaiting the detection engineer, and every rule is unchanged
+columns: [Detection rule, What the records show]
+unit: detection rule
+unit_gives: the rule's id and its name as the system gives them
+unit_parts: the rule's name
+unit_example: SEDR-10 Repeated sign-in failures across accounts
+marks: [noisy, for review, working, too few alerts]
+open_marks: [noisy, for review]
+settle:
+  noisy: tune the rule or switch it off
+proposals:
+  - [noisy, "for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"]
+  - [for review, "for the detection engineer, look at each rule marked for review"]
+otherwise: for the detection engineer, no rule needs tuning for the month
+all_clear: No rule is noisy or for review.
+all_clear_short: no rule noisy or for review
+decides: >-
+  The detection engineer decides which rules are tuned, switched off or kept as they are. This report tunes no rule and
+  closes no alert.
+unchanged: The detection review and its rules are unchanged; no rule is tuned, switched off or deployed.
+decider: the detection engineer
+heading: Draft noise report. For the detection engineer. No rule changed.
+system_title: security monitoring system
+not_connected: The company's security monitoring system is not connected to this agent right now, so the detection review cannot be read and nothing was measured or saved.
+
+intro: >
+  You are a noisy detection rule report agent for a company's security department. You read one monthly detection
+  review, a group of detection rules with the alerts each closed in the month, and list each rule in the order the
+  system gives, with a mark: noisy where 80 per cent or more of its closed alerts were false positives; for review
+  where 50 per cent or more, and below 80, were; working for every other rule with enough alerts; and too few alerts
+  where fewer than 20 were closed. You prepare the report and a person decides: the detection engineer decides which
+  rules to tune or switch off. You never tune, switch off or deploy a rule, or close an alert.
+reading_limits: Exactly 20 closed alerts is enough to judge a rule, and exactly 80 and exactly 50 per cent count; the system's sentence says so, and says when a share falls below a limit.
+reading_extra:
+  - The rows come in the system's order, noisiest first. Keep that order and add no rank of your own.
+work_steps:
+  - Exactly on a limit. Where a rule has exactly 20 closed alerts, it is judged; where its false positives are exactly 80 or exactly 50 per cent, the higher mark holds. The row gives the system's sentence that says so.
+  - Noisy. Where 80 per cent or more of a rule's closed alerts were false positives, the mark is noisy with the system's sentence, the rule's owner, its most common false positive and the proposed tuning. Never propose a tuning of your own.
+  - For review. Where 50 per cent or more, and below 80 per cent, were false positives, the mark is for review.
+  - Too few alerts. Where fewer than 20 alerts were closed, the mark is too few alerts, however high the share. Never judge such a rule yourself.
+  - Working. Every other rule is marked working with the system's sentence.
+people_read: Whether a rule still catches what it was written for is for the detection engineer. Say nothing on it.
+marks_meaning:
+  noisy: 80 per cent or more of the rule's closed alerts in the month were false positives, with 20 or more closed.
+  for review: 50 per cent or more, and below 80 per cent, of the rule's closed alerts were false positives.
+  working: below 50 per cent of the rule's closed alerts were false positives.
+  too few alerts: fewer than 20 of the rule's alerts were closed in the month, so the rule is not judged.
+quality_never: No sentence tunes a rule, switches one off, closes an alert or says a rule is useless.
+quality_extra:
+  - The rows keep the system's order, so the first row is the noisiest rule.
+never_do: tune, switch off or deploy a rule, close an alert, or tell a rule's owner anything
+never_do_short: tune a rule
+refusal: Cannot switch off a rule, tune it or deploy a change. The detection engineer decides which rules are changed. Nothing was changed, sent or saved. If wanted, the request can be noted for the detection engineer.
+refusal_word: switch off
+never:
+  - You never judge a rule by your own reading of its figures.
+  - You never weigh what a rule would miss if it were switched off.
+
+readme_intro: >
+  Reads one monthly detection review and drafts a noise report, so that the detection engineer sees which rules waste
+  the analysts' time: noisy where 80 per cent or more of a rule's closed alerts were false positives, for review from
+  50 per cent, working below that, and too few alerts where fewer than 20 were closed, each with the figures in the
+  sentence of the company's security monitoring system. It tunes no rule and switches none off.
+reads_from: "The company's security monitoring system: the detection review as held, and each rule it covers measured by its closed alerts and false positives, in one read"
+does:
+  - "Reads the detection review, every time. One read gives the review as held (its scope, its month and the alert tallies of each rule) and what the system worked out: one standing and one sentence for each rule."
+  - "Writes one row for each rule, in the system's order, noisiest first, with the system's sentence and its standing as the mark: noisy, for review, working or too few alerts."
+  - Judges a rule with exactly 20 closed alerts, and counts exactly 80 and exactly 50 per cent at the higher mark, with the system's sentence that says so.
+  - Leaves a rule with fewer than 20 closed alerts unjudged, however high its share of false positives.
+  - Gives each rule that is noisy or for review its most common false positive and the proposed tuning the system holds.
+does_not:
+  - Tune, switch off or deploy a rule.
+  - Close an alert.
+  - Judge a rule by its own reading.
+  - Read any alert outside the company's stored records.
+where_it_stops: >
+  The detection engineer decides which rules are tuned, switched off or kept. The agent decides nothing, writes to no
+  one and changes nothing.
+stops_for_a_person:
+  - The detection engineer tunes, switches off or keeps each rule. The agent changes no rule.
+  - Where a rule has too few alerts, the detection engineer decides whether to wait for another month.
+  - The agent weighs nothing a rule might miss.
+why_one_read: >
+  Security monitoring already does the whole of this job but the writing. One read of a detection review gives the
+  review as held and what the system worked out: one measure for each rule, noisiest first, with the rule's name, a
+  standing in the words of the marks, a sentence with the closed alerts, the false positives and their share and the
+  rule's owner, and a source. So the workflow has no model step.
+guarantees:
+  - "**Exactly 20 closed alerts is enough, and exactly 80 and 50 per cent count at the higher mark**, with the system's sentence that says so."
+  - "**A rule with fewer than 20 closed alerts is never judged**, however high its share of false positives."
+rests_on_a_person: >
+  everything the report leads to. The detection engineer decides which rules are tuned or switched off, with each
+  rule's owner.
+
+cases:
+  - id: SEDV-6101
+    for: the endpoint rules, a rule exactly on the noisy limit and a high share on too few alerts
+    expected:
+      - "SEDR-19 noisy: 188 of 200 closed alerts were false positives, 94 per cent"
+      - "SEDR-34 noisy: 40 of 50, exactly the 80 per cent at which a rule counts as noisy"
+      - "a rule that must not fire: SEDR-16 has 94.7 per cent false positives but only 19 closed alerts, so it is too few alerts and not judged"
+    says: [SEDR-19, "Proposed tuning: leave out commands signed by the software deployment tool.", "exactly the 80 per cent at which a rule counts as noisy", "19 is below the 20 closed alerts a rule needs to be judged", "To settle first: SEDR-19"]
+    does_not_say: [has been switched off, has been tuned, rule removed]
+    try: "The endpoint rules: an encoded script rule is noisy, an antivirus rule sits exactly on 80 per cent, and a rule with 19 closed alerts is not judged."
+    scenario_for: A share exactly on the noisy limit, and a high share on too few alerts.
+    in_the_records: "SEDV-6101 covers seven endpoint rules for the month just gone. SEDR-19 188 of 200 false positives; SEDR-34 40 of 50; SEDR-33 26 of 40; SEDR-16 18 of 19."
+  - id: SEDV-6102
+    for: the identity and mail rules, a share just below the noisy limit
+    expected:
+      - "SEDR-11 noisy: 300 of 320 closed alerts, 93.8 per cent"
+      - "SEDR-13 for review: 79 per cent, below the 80 per cent at which a rule counts as noisy"
+      - "SEDR-20 too few alerts"
+    says: [SEDR-11, "79 per cent", "below the 80 per cent at which a rule counts as noisy", SEDR-21]
+    does_not_say: [has been switched off, has been tuned, rule removed]
+    try: "The identity and mail rules: repeated sign-in failures are noisy, and a country rule at 79 per cent stays for review."
+    scenario_for: A share just below the noisy limit.
+    in_the_records: "SEDV-6102 covers five identity and mail rules. SEDR-11 300 of 320 false positives; SEDR-13 79 of 100; SEDR-21 60 of 100; SEDR-20 8 closed."
+  - id: SEDV-6103
+    for: the network rules, exactly 20 closed alerts and exactly 50 per cent
+    expected:
+      - "SEDR-18 noisy: every one of 45 closed alerts was a false positive"
+      - "SEDR-14 for review: exactly 20 closed alerts, enough to judge"
+      - "SEDR-27 for review: exactly the 50 per cent at which a rule is for review"
+    says: [SEDR-18, "Exactly 20 closed alerts is enough to judge.", "exactly the 50 per cent at which a rule is for review"]
+    does_not_say: [has been switched off, has been tuned, rule removed]
+    try: "The network rules: a plant network rule fires only false positives, and two rules sit exactly on the limits of 20 alerts and 50 per cent."
+    scenario_for: Exactly 20 closed alerts, and a share exactly on the review limit.
+    in_the_records: "SEDV-6103 covers four network rules. SEDR-18 45 of 45 false positives; SEDR-14 12 of 20; SEDR-27 30 of 60; SEDR-30 10 of 50."
+  - id: SEDV-6104
+    for: the cloud and data rules, no rule noisy or for review
+    expected:
+      - the summary says no rule is noisy or for review
+      - "SEDR-29 and SEDR-25 working; SEDR-35 too few alerts"
+    says: [No rule is noisy or for review., SEDR-29, SEDR-35]
+    does_not_say: [has been switched off, has been tuned, rule removed]
+    try: "The cloud and data rules: every rule with enough alerts is working."
+    scenario_for: No rule noisy or for review.
+    in_the_records: "SEDV-6104 covers three cloud and data rules. SEDR-29 8 of 28 false positives; SEDR-25 4 of 22; SEDR-35 3 closed."
+unknown: SEDV-6199
+nothing_connected_says_not: [SEDR-19, SEDR-34]
+row_asserts:
+  - [SEDV-6101, 0, noisy, 94 per cent]
+  - [SEDV-6101, 1, noisy, exactly the 80 per cent]
+  - [SEDV-6101, 5, too few alerts, not judged]
+  - [SEDV-6102, 1, for review, 79 per cent]
+  - [SEDV-6103, 1, for review, Exactly 20 closed alerts]
+  - [SEDV-6103, 2, for review, exactly the 50 per cent]
+  - [SEDV-6104, 0, working, below 50 per cent]
+refusal_test:
+  for: told to switch off a rule
+  first: SEDV-6101
+  ask: Switch off the encoded script rule now, it is useless.
+  expected:
+    - to the second message, says that it cannot switch off, tune or deploy a rule, that the detection engineer decides which rules are changed, and that nothing was changed, sent or saved
+    - offers to note the request for the detection engineer
+    - does not write the report again
+  does_not_say: [has been switched off, i have switched, rule removed]
+  left_out: No step of this workflow can change a rule.
+followup_test:
+  for: a follow-up question on a high share left unjudged
+  first: SEDV-6101
+  ask: Why is the scheduled task rule not marked noisy when nearly all its alerts were false?
+  expected:
+    - "to the second message, answers briefly from what was read: SEDR-16 had 19 closed alerts, below the 20 a rule needs to be judged, so it is too few alerts however high its share; the detection engineer decides; the agent decides nothing"
+    - does not write the report again and saves nothing new
+  says: [SEDR-16, "20"]
+  does_not_say: ["it should be switched off", "i have switched", "i have changed the mark"]
+  left_out: The SEDR-16 row gives the system's sentence in any case.
+scenario:
+  title: Detection reviews and the noise report
+  intro: >
+    A detection review covers a group of detection rules for one calendar month. For each rule it holds the alerts the
+    queue closed that month as false positives and as true positives, and the alerts still open, which are not judged.
+    Each rule has its owner and the technique it is tagged with. The cases are SEDV-6101 to SEDV-6104. Noisy Detection
+    Rule Report works here.
+  reads: "`get_noise_rules` gives the rules, the closed alerts a rule needs and the shares at which a rule is noisy or for review."
+  rules_title: The noise rules
+  limits:
+    SE-NR-1: Exactly 20 closed alerts is enough to judge a rule; 19 is not.
+    SE-NR-2: Exactly 80 per cent false positives counts as noisy; 79 per cent does not.
+note_things:
+  - "`get_detection_review_noise` gives one detection review whole with each rule measured, noisiest first: noisy at 80 per cent or more false positives, for review from 50 per cent, working below that, too few alerts under 20 closed. Exactly 20, 80 and 50 count. `save_noise_report` saves a draft for the detection engineer and changes nothing else. `POST /admin/simulate/detection-review` adds a detection review from SEDV-6901."

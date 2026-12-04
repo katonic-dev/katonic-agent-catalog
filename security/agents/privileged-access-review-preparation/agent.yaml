@@ -1,0 +1,44 @@
+id: privileged-access-review-preparation
+name: Privileged Access Review Preparation
+pack: security
+area: Identity security
+summary: >
+  Reads one quarterly privileged access review, one privileged role with
+  every account assigned to it, and drafts the review pack for the role's
+  owner: a keep or remove proposal for each assignment, from the day it was
+  last used, the day it was assigned and the holder's department, with
+  service accounts left for their owner to confirm. It removes nothing and
+  certifies nothing.
+
+type: workflow
+form: event-triggered
+started_by: Access security, when the quarter's privileged access review of a role is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Access security, or staff, send one message with the review's id and read the reply. One read gives the whole case:
+# the review as held, and under what the company worked out one measure for each assignment of the role with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: access-system
+    kind: api
+    required: true
+    label: The company's access security system, to read a privileged access review with a proposal for each assignment, and to save a draft review pack
+    operations:
+      - get_privileged_review_proposals
+      - save_privileged_review_pack
+
+demo_company_security_systems: [access]
+
+stops_for_a_person:
+  - The role's owner confirms each service account's assignment. The agent confirms nothing.
+  - The role's owner certifies the review. The agent removes nothing.
+
+# Saving a review pack is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_privileged_review_pack, waits_for_approval: false}
