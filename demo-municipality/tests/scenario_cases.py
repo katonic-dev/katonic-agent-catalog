@@ -75,5 +75,8 @@ CASES += ["ENF-5601", "ENF-5602", "ENF-5603", "ENF-5604", "ENF-5605", "ENF-5699"
 # Premises Pre-Inspection Brief
 CASES += ["INB-5701", "INB-5702", "INB-5703", "INB-5704", "INB-5705", "INB-5799"]
 
+# Permit Drawing Figures Extraction
+CASES += ["BPA-5301", "BPA-5302", "BPA-5303", "BPA-5304", "BPA-5305", "BPA-5399"]
+
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]

@@ -23,9 +23,10 @@ ALL_OPS = {
     "get_renewal_rules", "get_licence", "list_licences_for_renewal", "get_licence_renewal", "list_renewal_lists",
     "save_renewal_list",
     "get_enforcement_case_file", "list_enforcement_case_files", "save_enforcement_case_file",
-    "get_pre_inspection_brief", "list_pre_inspection_briefs", "save_pre_inspection_brief"}
+    "get_pre_inspection_brief", "list_pre_inspection_briefs", "save_pre_inspection_brief",
+    "get_permit_drawings", "list_drawing_figure_drafts", "save_drawing_figures"}
 DRAFTS = {"save_licence_application_check", "save_building_permit_review", "save_inspection_follow_up", "save_renewal_list",
-          "save_enforcement_case_file", "save_pre_inspection_brief"}
+          "save_enforcement_case_file", "save_pre_inspection_brief", "save_drawing_figures"}
 
 
 def get(client, path, status=200):

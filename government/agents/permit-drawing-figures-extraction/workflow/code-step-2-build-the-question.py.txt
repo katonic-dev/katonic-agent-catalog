@@ -1,0 +1,47 @@
+# Permit Drawing Figures Extraction, Code step 2: hold the read to the application asked for and build the question for the model. The same text as checked_read and question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+READ_KEYS = ("id", "sheets", "form_figures", "figures_to_find", "added_by_the_authority")
+WORKED_KEYS = ("case_line", "for_whom", "sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(case, asked_for=""):
+    """The read of the application's drawings, held to the application asked for and to the parts the draft is written
+    from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the drawings did not come back as one building permit application. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    worked = case.get("added_by_the_authority") or {}
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the draft is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    if not case["sheets"] or not case["figures_to_find"]:
+        raise SystemExit("The read of %s gives no drawing sheet or no figure to find. %s" % (case["id"], NOTHING))
+    return case
+
+
+def question(case):
+    """What the model is given: the application's id, the figures to find and the words on each sheet."""
+    case = _loaded(case)
+    return {"application_id": case["id"],
+            "figures": [{"id": f["id"], "figure": f["figure"], "unit": f["unit"]} for f in case["figures_to_find"]],
+            "sheets": [{"sheet": s["sheet"], "title": s["title"], "text": _plain(s["text"])} for s in case["sheets"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_permit_drawings}}
+print(json.dumps(question(checked_read(case, "$n_find_the_application.result"))), end="")
