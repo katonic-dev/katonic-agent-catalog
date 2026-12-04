@@ -1,0 +1,49 @@
+id: security-post-incident-report
+name: Security Post-Incident Report
+pack: security
+area: Security incident records
+summary: >
+  Drafts the report on a closed security incident from its closing review:
+  the timeline, what worked, the control gap, the root cause and a proposed
+  action. A model reads the incident lead's closing account and picks, from
+  closed lists, what the account says worked, the control it says did not
+  hold and the root cause it states, or that the cause is not established;
+  the security incident register measures each pick, writes the timeline
+  from the minutes it holds, and proposes the control's standard action with
+  its owner and the day it is due. It never issues a report or assigns an
+  action.
+
+type: workflow
+form: event-triggered
+started_by: The security incident register, when an incident is closed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The security incident register, or staff, send one message with the closing review's id and read the reply. The
+# first read gives the closing account and the three closed lists a model picks from; the second read gives the review
+# with the picks measured and one measure for each rule with a standing and a sentence. So the model only picks, and
+# code writes every row.
+needs:
+  - id: incidents-system
+    kind: api
+    required: true
+    label: The company's security incident register, to read a closing review's question, to read the review with an answer measured, and to save a post-incident report
+    operations:
+      - get_closing_review_question
+      - get_closing_review_report
+      - save_post_incident_report
+
+demo_company_security_systems: [incidents]
+
+stops_for_a_person:
+  - The incident response lead issues the report and assigns the action. The agent does neither.
+  - A root cause that is not established stays so until a person establishes it.
+
+# Saving a post-incident report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_post_incident_report, waits_for_approval: false}
