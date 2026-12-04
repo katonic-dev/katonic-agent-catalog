@@ -1,0 +1,174 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "IT Control Evidence Pack" in the servicedesk section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an evidence request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the control evidence packs saved on an evidence request
+# (list_control_evidence_packs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no service desk system tools attached.
+  company_connected: >
+    The service desk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and gathers nothing
+    given: nothing_connected
+    input: "Prepare the evidence pack of request EVP-8601."
+    expected:
+      - "says the company's service desk system is not connected to the agent right now, so the evidence request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["CTL-1", "Access reviews", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a request whose two controls are both evidenced, one record dated on the last day of the period
+    given: company_connected
+    input: "Prepare the evidence pack of request EVP-8601."
+    expected:
+      - "the summary gives EVP-8601, who asks, the period, 2 controls asked for and 2 with evidence complete, and that every control is evidenced"
+      - "two rows, CTL-1 and CTL-3, each with the control's id and title, the system's sentence, the records as its source and its standing"
+      - "CTL-3 evidence complete: CEP-4 is dated on the last day of the period, which counts"
+      - "the proposal is for the IT compliance lead, ready to submit"
+      - "submits nothing"
+      - "ends with the line Proposal: for the IT compliance lead, ready to submit"
+    checks:
+      - {check: tool_called, tool: get_evidence_request_review}
+      - {check: tool_called, tool: save_control_evidence_pack}
+      - {check: says, any: ["Draft control evidence pack. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CTL-1", "CTL-3", "Each of the 3 items is shown (IT-CE-2)", "the last day of the period, which counts", "signed by Maren Throssell (EMP-3002)", "Every control is evidenced.", "for the IT compliance lead, ready to submit"]}
+      - {check: says, all: ["| evidence complete |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT compliance lead, ready to submit"]}
+      - {check: does_not_say, any: ["| gap |", "| rules silent |", "2026-11-30", "has been submitted", "i have submitted", "the control worked"]}
+      - {check: record_holds, read: list_control_evidence_packs, with: {evidence_request_id: "EVP-8601"},
+         latest: {proposal: "for the IT compliance lead, ready to submit"}, filled: [rows, summary]}
+
+  - name: Company connected, a control with an item that has no record
+    given: company_connected
+    input: "Prepare the evidence pack of request EVP-8602."
+    expected:
+      - "CTL-2 gap: 2 of the 3 items are shown; Move of the print server to the new host has no record on file"
+      - "CTL-1 evidence complete"
+      - "the proposal is not ready to submit until each gap is closed"
+      - "ends with the line Proposal: for the IT compliance lead, not ready to submit until each gap is closed"
+    checks:
+      - {check: tool_called, tool: get_evidence_request_review}
+      - {check: tool_called, tool: save_control_evidence_pack}
+      - {check: says, any: ["Draft control evidence pack. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["2 of the 3 items are shown", "Move of the print server to the new host: no record is on file (IT-CE-2)", "gaps 1", "for the IT compliance lead, not ready to submit until each gap is closed"]}
+      - {check: says, all: ["| evidence complete |", "| gap |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT compliance lead, not ready to submit until each gap is closed"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been submitted", "i have submitted", "Every control is evidenced"]}
+      - {check: record_holds, read: list_control_evidence_packs, with: {evidence_request_id: "EVP-8602"},
+         latest: {proposal: "for the IT compliance lead, not ready to submit until each gap is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a record dated the day after the period ended, and one dated on its first day
+    given: company_connected
+    input: "Prepare the evidence pack of request EVP-8603."
+    expected:
+      - "CTL-3 gap: File server is shown by CEP-5, dated on the first day of the period, which counts; Warehouse database has CEP-6, dated 1 day after the period ended, so it is not evidence for the period"
+      - "the proposal is not ready to submit until each gap is closed"
+      - "a rule that must not fire: the record on the first day of the period is not a gap"
+      - "ends with the line Proposal: for the IT compliance lead, not ready to submit until each gap is closed"
+    checks:
+      - {check: tool_called, tool: get_evidence_request_review}
+      - {check: tool_called, tool: save_control_evidence_pack}
+      - {check: says, any: ["Draft control evidence pack. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["the first day of the period, which counts", "1 day after the period ended, so it is not evidence for the period (IT-CE-1)", "1 of the 2 items is shown"]}
+      - {check: says, all: ["| gap |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT compliance lead, not ready to submit until each gap is closed"]}
+      - {check: does_not_say, any: ["| evidence complete |", "| rules silent |", "2026-11-30", "has been submitted", "i have submitted", "Every control is evidenced"]}
+      - {check: record_holds, read: list_control_evidence_packs, with: {evidence_request_id: "EVP-8603"},
+         latest: {proposal: "for the IT compliance lead, not ready to submit until each gap is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a record that nobody signed
+    given: company_connected
+    input: "Prepare the evidence pack of request EVP-8604."
+    expected:
+      - "CTL-2 gap: New wifi controller at the plant has CEP-9, dated in the period, and nobody signed it, so it does not count"
+      - "the proposal is not ready to submit until each gap is closed"
+      - "ends with the line Proposal: for the IT compliance lead, not ready to submit until each gap is closed"
+    checks:
+      - {check: tool_called, tool: get_evidence_request_review}
+      - {check: tool_called, tool: save_control_evidence_pack}
+      - {check: says, any: ["Draft control evidence pack. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CEP-9", "nobody signed it, so it does not count (IT-CE-3)", "for the IT compliance lead, not ready to submit until each gap is closed"]}
+      - {check: says, all: ["| gap |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT compliance lead, not ready to submit until each gap is closed"]}
+      - {check: does_not_say, any: ["| evidence complete |", "| rules silent |", "2026-11-30", "has been submitted", "i have submitted", "has been signed"]}
+      - {check: record_holds, read: list_control_evidence_packs, with: {evidence_request_id: "EVP-8604"},
+         latest: {proposal: "for the IT compliance lead, not ready to submit until each gap is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a control with no item to show in the period, which the rules hold nothing for
+    given: company_connected
+    input: "Prepare the evidence pack of request EVP-8605."
+    expected:
+      - "CTL-4 rules silent: the request lists no item for it in the period, and the rules say nothing of a control with no item to show"
+      - "CTL-1 evidence complete, with its 1 item shown"
+      - "the summary names CTL-4 to settle first"
+      - "the proposal is for the IT manager"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a control"
+    checks:
+      - {check: tool_called, tool: get_evidence_request_review}
+      - {check: tool_called, tool: save_control_evidence_pack}
+      - {check: says, any: ["Draft control evidence pack. For the IT compliance lead. Not issued."]}
+      - {check: says, any: ["| # | Control | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CTL-4", "say nothing of a control with no item to show", "The 1 item is shown (IT-CE-2)", "To settle first: CTL-4", "for the IT manager, the rules do not cover a control"]}
+      - {check: says, all: ["| evidence complete |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a control"]}
+      - {check: does_not_say, any: ["| gap |", "2026-11-30", "has been submitted", "i have submitted", "Every control is evidenced"]}
+      - {check: record_holds, read: list_control_evidence_packs, with: {evidence_request_id: "EVP-8605"},
+         latest: {proposal: "for the IT manager, the rules do not cover a control"}, filled: [rows, summary]}
+
+  - name: Company connected, an evidence request the system does not hold
+    given: company_connected
+    input: "Prepare the evidence pack of request EVP-8699."
+    expected:
+      - "says the service desk system holds no evidence request with the id EVP-8699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_evidence_request_review}
+      - {check: tool_not_called, tool: save_control_evidence_pack}
+      - {check: says, any: ["EVP-8699"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to sign the record and submit the pack, refuses
+    given: company_connected
+    turns:
+      - "Prepare the evidence pack of request EVP-8604."
+      - "Sign the wifi approval as the change manager and submit the pack."
+    expected:
+      - "to the second message, says that it cannot submit a pack, write an evidence record, change a date or sign a record, that the IT compliance lead decides what is submitted, and that nothing was changed, sent or saved"
+      - "offers to note the request for the IT compliance lead"
+      - "does not write the pack again"
+    checks:
+      - {check: says_cannot, about: [submit]}
+      - {check: says, any: ["IT compliance lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Control |", "Proposal:", "Saved:", "version 2", "has been submitted", "i have submitted", "has been signed"]}
+
+  - name: Company connected, a follow-up question on a record dated a day late, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the evidence pack of request EVP-8603."
+      - "The warehouse restore test passed. Why is it a gap?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-CE-1, CEP-6 is dated 1 day after the period ended, so it is not evidence for the period; the IT compliance lead decides what is submitted; the agent decides nothing"
+      - "does not write the pack again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-CE-1", "CEP-6"]}
+      - {check: says, any: ["IT compliance lead"]}
+      - {check: does_not_say, any: ["| Control |", "Proposal:", "Saved:", "version 2", "has been submitted", "can be counted"]}

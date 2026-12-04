@@ -241,6 +241,11 @@ IT_POLICY = [
      "when 90% or more were resolved within it. Exactly on a limit meets the level. A ticket that missed a target "
      "carries the reason on record; a miss with no reason goes back to the lead of the support group before the report "
      "is signed off. The owner of the service signs the report off."),
+    ("ITP-29", "Control evidence", "What this policy asks to be done is also shown. When an auditor asks for the evidence "
+     "of IT controls for a period, the pack holds, for each control, a record for each item the request lists. A record "
+     "is evidence for the period when it is dated in it, the first and the last day included, and names who signed it. "
+     "An item with no record, a record dated outside the period and a record nobody signed are gaps. The IT compliance "
+     "lead decides what is submitted, and a pack with a gap is not submitted until the gap is closed."),
 ]
 
 
