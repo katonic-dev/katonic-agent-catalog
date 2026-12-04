@@ -13,6 +13,9 @@ index:
   chat_line: "@@chat@@ is a chat agent over the data and analytics department's own pages."
   # the areas of the index table in order, each with its agents in order
   areas:
+    - area: Questions and self-service analytics
+      agents:
+        - trusted-data-asset-finder
     - area: Data quality and observability
       agents:
         - data-quality-incident-brief

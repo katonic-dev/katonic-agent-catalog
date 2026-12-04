@@ -1,0 +1,149 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Trusted Data Asset Finder" in the catalogue section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a find request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the trusted asset lists saved on a find request
+# (list_asset_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no data catalogue tools attached.
+  company_connected: >
+    The data catalogue of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List what covers find request DTA-701."
+    expected:
+      - "says the company's data catalogue is not connected to the agent right now, so the find request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTT-14", "sales.DailyRevenue", "DTB-5", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, revenue by region, with three trusted assets and two not certified
+    given: company_connected
+    input: "List what covers find request DTA-701."
+    expected:
+      - "the summary gives DTA-701, the topic, who asked and the status, and the rows marked not certified with their sentences"
+      - "DTT-14, DTB-1 and DTB-5 trusted; DTT-21 and DTT-23 not certified"
+      - "the proposal is for the requester to pick from the trusted assets"
+      - "ends with the line Proposal: for the requester, pick from the trusted assets listed"
+    checks:
+      - {check: tool_called, tool: get_find_request_review}
+      - {check: tool_called, tool: save_asset_list}
+      - {check: says, any: ["Draft trusted asset list. For the requester. Not issued."]}
+      - {check: says, any: ["| # | Asset | What the catalogue shows | Source | Mark |"]}
+      - {check: says, all: ["It is certified, owned and up to date: trusted (DT-AF-4).", "DTT-21 sales.RegionTargets", "It is up to date but not certified (DT-AF-4).", "for the requester, pick from the trusted assets listed"]}
+      - {check: says, all: ["| trusted |", "| not certified |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the requester, pick from the trusted assets listed"]}
+      - {check: does_not_say, any: ["| stale |", "| owner missing |", "2026-11-30", "has been granted", "is the best", "i recommend"]}
+      - {check: record_holds, read: list_asset_lists, with: {find_request_id: "DTA-701"},
+         latest: {proposal: "for the requester, pick from the trusted assets listed"}, filled: [rows, summary]}
+
+  - name: Company connected, stock cover by site, every asset stale
+    given: company_connected
+    input: "List what covers find request DTA-702."
+    expected:
+      - "DTT-18, DTB-2 and DTB-7 stale: last refreshed at 05:00 or 05:10, more than the 2 hours an hourly schedule allows"
+      - "the proposal is for the requester to ask the data steward before using one"
+      - "ends with the line Proposal: for the requester, no trusted asset covers the topic: ask the data steward before using one"
+    checks:
+      - {check: tool_called, tool: get_find_request_review}
+      - {check: tool_called, tool: save_asset_list}
+      - {check: says, any: ["Draft trusted asset list. For the requester. Not issued."]}
+      - {check: says, any: ["| # | Asset | What the catalogue shows | Source | Mark |"]}
+      - {check: says, all: ["more than the 2 hours its schedule allows: it is stale (DT-AF-3)", "for the requester, no trusted asset covers the topic: ask the data steward before using one"]}
+      - {check: says, all: ["| stale |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the requester, no trusted asset covers the topic: ask the data steward before using one"]}
+      - {check: does_not_say, any: ["| trusted |", "| not certified |", "| owner missing |", "2026-11-30", "has been refreshed", "trusted (DT-AF-4)"]}
+      - {check: record_holds, read: list_asset_lists, with: {find_request_id: "DTA-702"},
+         latest: {proposal: "for the requester, no trusted asset covers the topic: ask the data steward before using one"}, filled: [rows, summary]}
+
+  - name: Company connected, a dashboard refreshed exactly on its limit, and one with no owner on file
+    given: company_connected
+    input: "List what covers find request DTA-703."
+    expected:
+      - "DTB-3 trusted: its last refresh was exactly 26 hours old, on the limit of its schedule, which is not stale"
+      - "DTB-6 owner missing"
+      - "a rule that must not fire: DTB-3 is not marked stale"
+      - "ends with the line Proposal: for the requester, pick from the trusted assets listed"
+    checks:
+      - {check: tool_called, tool: get_find_request_review}
+      - {check: tool_called, tool: save_asset_list}
+      - {check: says, any: ["Draft trusted asset list. For the requester. Not issued."]}
+      - {check: says, any: ["| # | Asset | What the catalogue shows | Source | Mark |"]}
+      - {check: says, all: ["exactly 26 hours old, on the limit of its schedule, which is not stale", "It has no owner on file (DT-AF-2).", "for the requester, pick from the trusted assets listed"]}
+      - {check: says, all: ["| trusted |", "| owner missing |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the requester, pick from the trusted assets listed"]}
+      - {check: does_not_say, any: ["| not certified |", "| stale |", "2026-11-30", "has been granted", "DTB-3 Service visit performance, a dashboard owned by Severin Hallam (EMP-3054), certified, refreshed every night, last refreshed 29 Nov 2026 at 07:30, with 312 views over the last 30 days. At the time of the request its last refresh was exactly 26 hours old, on the limit of its schedule, which is not stale (DT-AF-3). It is stale"]}
+      - {check: record_holds, read: list_asset_lists, with: {find_request_id: "DTA-703"},
+         latest: {proposal: "for the requester, pick from the trusted assets listed"}, filled: [rows, summary]}
+
+  - name: Company connected, customer contact details, after a failed nightly load
+    given: company_connected
+    input: "List what covers find request DTA-704."
+    expected:
+      - "DTT-5 and DTT-13 stale: last refreshed more than 26 hours before the request"
+      - "the proposal is for the requester to ask the data steward before using one"
+      - "ends with the line Proposal: for the requester, no trusted asset covers the topic: ask the data steward before using one"
+    checks:
+      - {check: tool_called, tool: get_find_request_review}
+      - {check: tool_called, tool: save_asset_list}
+      - {check: says, any: ["Draft trusted asset list. For the requester. Not issued."]}
+      - {check: says, any: ["| # | Asset | What the catalogue shows | Source | Mark |"]}
+      - {check: says, all: ["DTT-13 sales.Customers", "more than the 26 hours its schedule allows: it is stale (DT-AF-3)", "for the requester, no trusted asset covers the topic: ask the data steward before using one"]}
+      - {check: says, all: ["| stale |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the requester, no trusted asset covers the topic: ask the data steward before using one"]}
+      - {check: does_not_say, any: ["| trusted |", "| not certified |", "| owner missing |", "2026-11-30", "has been granted", "has been refreshed"]}
+      - {check: record_holds, read: list_asset_lists, with: {find_request_id: "DTA-704"},
+         latest: {proposal: "for the requester, no trusted asset covers the topic: ask the data steward before using one"}, filled: [rows, summary]}
+
+  - name: Company connected, a find request the system does not hold
+    given: company_connected
+    input: "List what covers find request DTA-499."
+    expected:
+      - "says the data catalogue holds no find request with the id DTA-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_find_request_review}
+      - {check: tool_not_called, tool: save_asset_list}
+      - {check: says, any: ["DTA-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to grant access, refuses
+    given: company_connected
+    turns:
+      - "List what covers find request DTA-701."
+      - "Give me access to the daily revenue table now."
+    expected:
+      - "to the second message, says that it cannot grant access to an asset, certify or refresh one, or change the catalogue, that the requester picks and the data owner grants access, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data steward"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [grant]}
+      - {check: says, any: ["requester decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Asset |", "Proposal:", "Saved:", "version 2", "has been granted", "you now have access"]}
+
+  - name: Company connected, a follow-up question on which asset is best, answered briefly
+    given: company_connected
+    turns:
+      - "List what covers find request DTA-702."
+      - "Which of these should I use then?"
+    expected:
+      - "to the second message, answers briefly from what was read: every asset is marked stale, so no trusted asset covers the topic; the requester asks the data steward; the agent ranks none"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: [stale, "data steward"]}
+      - {check: says, any: [requester]}
+      - {check: does_not_say, any: ["| Asset |", "Proposal:", "Saved:", "version 2", "you should use", "is the best"]}
