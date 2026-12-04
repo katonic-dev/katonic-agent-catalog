@@ -43,13 +43,13 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 | `Tarnwell Security: mail` | 15 |
 | `Tarnwell Security: exposure` | 27 |
 | `Tarnwell Security: access` | 26 |
-| `Tarnwell Security: assurance` | 12 |
+| `Tarnwell Security: assurance` | 17 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-33 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+34 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -84,12 +84,13 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_file_exposure_report` | Sensitive File Exposure Report |
 | `save_questionnaire_answer_set` | Customer Security Questionnaire Draft |
 | `save_supplier_evidence_memo` | Supplier Security Evidence Review |
+| `save_board_report_narrative` | Board Security Report |
 | `save_simulation_summary` | Phishing Simulation Results Summary |
 | `save_metrics_report` | Security Operations Metrics Report |
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 33 workflows
+## Step 4: the 34 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -128,15 +129,16 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Sensitive File Exposure Report](agents/sensitive-file-exposure-report/workflow/README.md) | access | the arrival `file-scan`, or by hand | File scan | 7 | no | 7 |
 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/workflow/README.md) | assurance | the arrival `questionnaire-received`, or by hand | Questionnaire | 11 | yes | 7 |
 | [Supplier Security Evidence Review](agents/supplier-security-evidence-review/workflow/README.md) | assurance | the arrival `supplier-evidence-received`, or by hand | Supplier evidence set | 11 | yes | 8 |
+| [Board Security Report](agents/board-security-report/workflow/README.md) | assurance | the arrival `quarter-pack-closed`, or by hand | Quarter pack | 11 | yes | 7 |
 | [Phishing Simulation Results Summary](agents/phishing-simulation-results-summary/workflow/README.md) | mail | the arrival `simulation-closed`, or by hand | Simulation | 7 | no | 7 |
 | [Security Operations Metrics Report](agents/security-operations-metrics-report/workflow/README.md) | monitoring | the arrival `period-closed`, or by hand | Reporting period | 7 | no | 7 |
 
 Things to know:
 
-- **10 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
+- **11 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the service does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
-- **31 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **32 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ### The service is shared, and needs no reset
 

@@ -1,0 +1,48 @@
+id: board-security-report
+name: Board Security Report
+pack: security
+area: Awareness, reporting and policy
+summary: >
+  Drafts the narrative of the quarter's security report to the board from
+  the quarter pack: the incidents of the quarter, the operational figures
+  and three risks of the security risk register. A model reads each risk
+  owner's assessment and picks the direction it gives, rising, steady,
+  falling or not said; the security assurance system measures each pick,
+  writes the incidents and the figures beside the quarter before, and lists
+  the points for the board. The head of information security approves and
+  presents it. It never approves or sends a report.
+
+type: workflow
+form: event-triggered
+started_by: Security assurance, when a quarter pack is closed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Security assurance, or staff, send one message with the quarter pack's id and read the reply. The first read gives
+# the three risk owners' assessments and the list of directions a model picks from; the second read gives the pack
+# with the picks measured and one measure for each rule with a standing and a sentence. So the model only picks, and
+# code writes every row.
+needs:
+  - id: assurance-system
+    kind: api
+    required: true
+    label: The company's security assurance system, to read a quarter pack's question, to read the pack with an answer measured, and to save a draft narrative
+    operations:
+      - get_quarter_pack_question
+      - get_quarter_pack_review
+      - save_board_report_narrative
+
+demo_company_security_systems: [assurance]
+
+stops_for_a_person:
+  - The head of information security approves and presents the report. The agent does neither.
+  - A risk whose owner gave no direction is asked about by a person.
+
+# Saving a board report narrative is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_board_report_narrative, waits_for_approval: false}
