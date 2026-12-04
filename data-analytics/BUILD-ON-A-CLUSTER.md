@@ -40,7 +40,7 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 |---|---|
 | `Tarnwell Data and analytics: catalogue` | 15 |
 | `Tarnwell Data and analytics: warehouse` | 14 |
-| `Tarnwell Data and analytics: pipelines` | 34 |
+| `Tarnwell Data and analytics: pipelines` | 38 |
 | `Tarnwell Data and analytics: reporting` | 34 |
 | `Tarnwell Data and analytics: models` | 6 |
 

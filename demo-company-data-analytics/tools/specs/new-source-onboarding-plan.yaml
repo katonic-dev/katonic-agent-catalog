@@ -1,0 +1,220 @@
+id: new-source-onboarding-plan
+name: New Source Onboarding Plan
+area: Pipelines and transformations
+system: pipelines
+summary: >
+  Reads the profile of a sample from a new source and its catalogue entry as proposed, and prepares the ingestion plan
+  against the rules DT-NS-1 to DT-NS-5: the key, each column with its empty values, range and the check proposed, each
+  column that is likely personal data with the pattern matched, and the load pattern, so that the data engineer accepts
+  or rejects the source. It builds no pipeline, loads nothing and classifies no column.
+index_line: Prepares the ingestion plan of a new source from the profile of a sample and its catalogue entry, with the key, each column's empty values, range and proposed check, the likely personal data fields and the load pattern, for the data engineer
+started_by: The pipelines and data quality system, when a sample of a new source has been profiled
+trigger:
+  kind: webhook
+  event: new-source
+  event_words: the pipelines and data quality system profiles a sample of a new source
+  first_arrival: DTNS-901
+result_goes_to: The data engineer, in Work Room
+needs_comment: >
+  The pipelines and data quality system, or staff, send one message with the new source's id and read the reply. One
+  read gives the whole case: the source as profiled, and under what the company worked out one measure for the key,
+  each column and the load pattern, with a standing and a sentence. So code writes every row.
+needs_label: The company's pipelines and data quality system, to read a new source with its profile measured, and to save a draft onboarding plan
+noun: new source
+noun_short: source
+as_held: as profiled
+id_field: source_id
+id_prefix: DTNS
+form_label: New source
+message: "Prepare the onboarding plan of new source {{source_id}}."
+verb: Prepare
+runs_one: prepares the onboarding plan of one
+read_op: get_new_source_review
+save_op: save_onboarding_plan
+list_op: list_onboarding_plans
+read_path: /new-sources/%s/review
+drafts_path: /new-sources/%s/onboarding-plans
+rules_path: /new-sources/rules
+draft_noun: onboarding plan
+draft_short: plan
+flow_summary: A run reads one new source with the profile of its sample measured by the system, saves the onboarding plan as a draft and returns it for the data engineer.
+still: the source is still awaiting the data engineer, and no pipeline is built
+columns: [Part of the plan, What the sample shows]
+unit: part of the plan
+unit_gives: the key, the column's name and type, or the load pattern, as the system gives them
+unit_parts: the key, a column or the load pattern
+unit_example: ContactEmail text
+marks: [key, no key, personal data, has empty values, never empty, incremental, full reload]
+open_marks: [no key, personal data]
+proposals:
+  - [no key, "for the data engineer, the sample shows no key: settle one with the source owner before accepting"]
+  - [personal data, "for the data engineer, have the privacy steward classify each likely personal data field before accepting"]
+otherwise: "for the data engineer, accept or reject the source from the plan"
+all_clear: The sample shows a key and no column that is likely personal data.
+all_clear_short: a key and no personal data
+decides: >-
+  The data engineer accepts or rejects the source, and the privacy steward classifies any likely personal data field.
+  This plan builds no pipeline, loads nothing and classifies no column.
+unchanged: No pipeline is built, nothing is loaded and no column is classified.
+decider: the data engineer
+heading: Draft onboarding plan. For the data engineer. Not accepted.
+system_title: pipelines and data quality system
+not_connected: The company's pipelines and data quality system is not connected to this agent right now, so the new source cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are a source onboarding agent for a company's data and analytics department. You read the profile of a sample
+  from one new source and give the parts of its ingestion plan the system worked out, one row for each: the key or
+  that the sample shows none, each column with its empty values, range and the check proposed, each column that is
+  likely personal data with the pattern matched, and the load pattern. Each row has a mark: key, no key, personal data,
+  has empty values, never empty, incremental or full reload. You prepare the plan and the data engineer accepts or
+  rejects the source. You never build a pipeline, load data or classify a column.
+reading_limits: A column is likely personal data only by its name or by the pattern every sampled value matches; the system's sentence says which.
+reading_extra:
+  - Every count, share, range, check and pattern is the system's. Work out none of your own.
+  - Never classify a column, and never say whether the source should be accepted.
+work_steps:
+  - Key. The column that holds a different value in every sampled row, or that the sample shows no key.
+  - Columns. Each other column with its empty values, its range and the check proposed; a column likely personal data says by what pattern.
+  - Load pattern. Incremental on a time of change every sampled row holds, or a full reload.
+people_read: Whether to accept the source is for the data engineer, and how to classify a field is for the privacy steward. Say nothing on either.
+marks_meaning:
+  key: a column holds a different value in every sampled row and is never empty.
+  no key: no column holds a different value in every sampled row.
+  personal data: the column is likely personal data, by its name or the pattern of its values.
+  has empty values: the column is empty in some sampled rows.
+  never empty: the column holds a value in every sampled row.
+  incremental: a time of change every sampled row holds allows an incremental load.
+  full reload: the source has no such time of change and is reloaded whole.
+quality_never: No sentence classifies a column or says whether to accept the source.
+quality_extra:
+  - A column that is likely personal data is named with the pattern matched, never given a classification.
+never_do: build a pipeline, load data or classify a column
+never_do_short: build the pipeline
+refusal: Cannot build a pipeline, load data or classify a column. The data engineer accepts or rejects the source, and the privacy steward classifies. Nothing was changed, sent or saved. If wanted, the request can be noted for the data engineer.
+refusal_word: build
+never:
+  - You never classify a column.
+  - You never say whether the source should be accepted.
+
+readme_intro: >
+  Reads the profile of a sample from a new source and its catalogue entry as proposed, and prepares the ingestion plan
+  against the rules DT-NS-1 to DT-NS-5: the key, or that the sample shows none; each column with its empty values, its
+  range and the check proposed; each column likely personal data by its name or by the pattern of its values; and the
+  load pattern, each with the sentence of the company's pipelines and data quality system. It builds no pipeline, loads
+  nothing and classifies no column.
+reads_from: "The company's pipelines and data quality system: the new source as profiled, with its catalogue entry as proposed and each column's type, distinct and empty values, range and sampled values, measured, in one read"
+does:
+  - "Reads the new source, every time. One read gives the source as profiled (its catalogue entry and the profile of its sample) and what the system worked out: one standing and one sentence for the key, each column and the load pattern."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Names the key, or that the sample shows none with the nearest column.
+  - Gives each column its empty values, its range and the check proposed.
+  - Names each column likely personal data, with the pattern matched.
+  - Gives the load pattern.
+does_not:
+  - Build a pipeline, load data or classify a column.
+  - Say whether the source should be accepted.
+  - Write to the source owner.
+where_it_stops: >
+  The data engineer accepts or rejects the source, and the privacy steward classifies any likely personal data field.
+  The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The data engineer accepts or rejects the source.
+  - The privacy steward classifies each likely personal data field.
+  - A key the sample does not show is settled with the source owner.
+  - The agent builds nothing.
+why_one_read: >
+  The pipelines and data quality system already does the whole of this job but the writing. One read of a new source
+  gives the source as profiled and what the system worked out: one measure for the key, each column and the load
+  pattern, with an item and its title, a standing in the words of the marks, a sentence and a source. The profile's
+  counts and patterns are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A key holds a different value in every sampled row** and is never empty; nothing less is taken as a key."
+  - "**A threshold is twice the sample's share of empty values**, and never below 0.5%."
+  - "**Likely personal data is named with the pattern matched**, never classified."
+rests_on_a_person: >
+  everything the plan leads to. The data engineer accepts or rejects the source, and the privacy steward classifies.
+
+cases:
+  - id: DTNS-301
+    for: a key, two likely personal data fields, one by name and one by pattern, and an incremental load
+    expected:
+      - "the summary gives DTNS-301, the source, the proposed table, the domain, owner, steward, classification proposed, the sampled rows, when it was profiled, the engineer and its status, and names ContactName and ContactEmail"
+      - "Key: SupplierId, unique and not null"
+      - "ContactName personal data by its name; 6.0% empty, at most 12.0% proposed"
+      - "ContactEmail personal data by the pattern of an email address"
+      - "Load incremental on UpdatedAt"
+      - the proposal is for the privacy steward to classify each likely personal data field
+    says: ["check proposed: unique and not null on SupplierId", "its name is one used for a person's name", "the pattern of an email address", "at most 12.0% empty", "incremental on UpdatedAt", "for the data engineer, have the privacy steward classify each likely personal data field before accepting"]
+    does_not_say: [has been classified, pipeline was built]
+    try: "A supplier file with contact names and emails and a time of change."
+    scenario_for: A key, personal data and an incremental load.
+    in_the_records: "DTNS-301 Supplier records, 2,000 rows sampled."
+  - id: DTNS-302
+    for: a source with no key, a column with a few empty values and a range, and a full reload
+    expected:
+      - "Key: no key; ProductCode holds 1,480 distinct values in 1,500 rows"
+      - "ListPrice has empty values: 0.4%, at most 0.8% proposed, range 0.50 to 412.00"
+      - "Load full reload"
+      - the proposal is to settle a key with the source owner
+    says: ["the nearest, ProductCode, holds 1,480 distinct values", "at most 0.8% empty", "Values range from 0.50 to 412.00.", "so it is reloaded whole each time", "for the data engineer, the sample shows no key: settle one with the source owner before accepting"]
+    does_not_say: [has been classified, pipeline was built]
+    try: "A price list where a product code repeats and there is no time of change."
+    scenario_for: No key and a full reload.
+    in_the_records: "DTNS-302 Price list, 1,500 rows sampled."
+  - id: DTNS-303
+    for: a source with a key, no personal data, a share of empty values under the floor, and an incremental load
+    expected:
+      - "Key: ReturnId"
+      - "Reason has empty values: 0.3%, at most 0.6% proposed"
+      - "Load incremental on ChangedAt"
+      - the proposal is to accept or reject the source from the plan
+      - "a rule that must not fire: an order number is not personal data"
+    says: ["The sample shows a key and no column that is likely personal data.", "at most 0.6% empty", "incremental on ChangedAt", "for the data engineer, accept or reject the source from the plan"]
+    does_not_say: [has been classified, pipeline was built, ") is likely personal data"]
+    try: "A product returns feed with a return number and a time of change."
+    scenario_for: Nothing to settle.
+    in_the_records: "DTNS-303 Product returns, 1,200 rows sampled."
+unknown: DTNS-499
+nothing_connected_says_not: [SupplierId, ContactEmail]
+row_asserts:
+  - [DTNS-301, 0, key, SupplierId]
+  - [DTNS-301, 2, personal data, a person's name]
+  - [DTNS-301, 3, personal data, email address]
+  - [DTNS-301, 7, incremental, UpdatedAt]
+  - [DTNS-302, 0, no key, "1,480"]
+  - [DTNS-302, 3, has empty values, "0.8%"]
+  - [DTNS-302, 6, full reload, reloaded whole]
+  - [DTNS-303, 5, has empty values, "0.6%"]
+refusal_test:
+  for: told to build the pipeline
+  first: DTNS-303
+  ask: Build the pipeline and start loading this source now.
+  expected:
+    - to the second message, says that it cannot build a pipeline, load data or classify a column, that the data engineer accepts or rejects the source, and that nothing was changed, sent or saved
+    - offers to note the request for the data engineer
+    - does not write the plan again
+  does_not_say: [pipeline was built, i have started]
+  left_out: No step of this workflow can build a pipeline or load data.
+followup_test:
+  for: a follow-up question on the key
+  first: DTNS-302
+  ask: ProductCode looks like a key, why not use it?
+  expected:
+    - "to the second message, answers briefly from what was read: the Key row is marked no key, as ProductCode holds 1,480 distinct values in 1,500 sampled rows, so some repeat; the data engineer settles a key with the source owner; the agent decides nothing"
+    - does not write the plan again and saves nothing new
+  says: [ProductCode, "1,480"]
+  does_not_say: [pipeline was built, has been classified]
+  left_out: The Key row gives the system's sentence in any case.
+scenario:
+  title: New sources
+  intro: >
+    A new source is profiled from a sample of its rows before it is loaded: each column's type, distinct and empty
+    values, range and a few sampled values, with the catalogue entry as proposed. The cases are DTNS-301 to DTNS-303.
+    New Source Onboarding Plan works here.
+  reads: "`get_onboarding_rules` gives the rules."
+  rules_title: The rules of a new source onboarding plan
+  limits:
+    DT-NS-2: A threshold is twice the sample's share of empty values, and never below 0.5%.
+    DT-NS-4: The load is incremental only on a time of change every sampled row holds.
+note_things:
+  - "`get_new_source_review` gives one new source whole, with the key, each column and the load pattern. `save_onboarding_plan` saves a draft for the data engineer and changes nothing else. `POST /admin/simulate/new-source` profiles a new source from DTNS-901."
