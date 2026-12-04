@@ -16,9 +16,11 @@ LINE = ("The student records system: the register of schools, programmes, course
         "extension requests; academic integrity cases; course evaluations.")
 
 # The parts of the records system, each a module with install(app, ctx). A part is added here as it is built.
-from . import records_attendance, records_evaluations, records_extensions, records_graduation, records_integrity  # noqa: E402
+from . import (records_attendance, records_evaluations, records_extensions, records_graduation,  # noqa: E402
+               records_integrity, records_registration)
 
-PARTS: list = [records_attendance, records_extensions, records_integrity, records_evaluations, records_graduation]
+PARTS: list = [records_attendance, records_extensions, records_integrity, records_evaluations, records_graduation,
+               records_registration]
 
 
 def build(ctx: Ctx):
