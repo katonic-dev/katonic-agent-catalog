@@ -19,7 +19,7 @@ The agents of [the security pack](../security/README.md) are built against these
 | mail | `/mail` | Mail protection: the approved reply wording for each verdict, and beside it the reported emails with their headers and stored scan verdicts, and the phishing simulations the agents read | 15 |
 | exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 27 |
 | access | `/access` | Access security: the privileged roles, and beside them the accounts, sign-ins, role assignments, the group audit log, the leaver list and the non-human identities the agents read | 26 |
-| assurance | `/assurance` | Security assurance: the security policy library, and beside it the customer questionnaires, the past approved answers, the certificates, the supplier assurance files and the security risk register the agents read | 12 |
+| assurance | `/assurance` | Security assurance: the security policy library, and beside it the customer questionnaires, the past approved answers, the certificates, the supplier assurance files and the security risk register the agents read | 17 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -92,6 +92,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Security assurance
 
 - A policy's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_quarter_pack_question` gives a quarter pack's question. `get_quarter_pack_review` takes an answer of picks, one for each risk with the owner's words it rests on, and gives one measure for each rule SE-BD-1 to SE-BD-6: the incidents, the operational figures, each risk's direction and the points for the board. `POST /admin/simulate/quarter-pack-closed` adds a quarter pack from SEBQ-9491.
 - `get_questionnaire_question` gives a questionnaire's four questions and each area's approved answers. `get_questionnaire_review` takes an answer of picks, each with the words of the question it answers, and measures each: answer drafted when on its list, its words in the question and its source current; source out of date when the policy was reviewed more than 365 days before or the certificate has lapsed; no approved source when the answer says none; check the words and not a choice otherwise. `POST /admin/simulate/questionnaire-received` adds a questionnaire from SEQN-901.
 - `get_supplier_evidence_question` gives a supplier evidence set's question. `get_supplier_evidence_review` takes an answer of picks, each with the words of the report it rests on, and gives one measure for each rule SE-SE-1 to SE-SE-6: the report's period, the certificate, the penetration test, the scope exclusion, the exception noted and the follow-up questions. `POST /admin/simulate/supplier-evidence-received` adds an evidence set from SESE-9791.
 
@@ -160,6 +161,7 @@ These routes need the key.
 - `POST /admin/simulate/period-closed` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "period-closed", "item_id": "...", "system": "monitoring", "demo_data": true}`.
 - `POST /admin/simulate/posture-scan` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "posture-scan", "item_id": "...", "system": "exposure", "demo_data": true}`.
 - `POST /admin/simulate/privileged-review` makes one new item arrive in the access system and tells every subscriber: `{"message": "...", "event_type": "privileged-review", "item_id": "...", "system": "access", "demo_data": true}`.
+- `POST /admin/simulate/quarter-pack-closed` makes one new item arrive in the assurance system and tells every subscriber: `{"message": "...", "event_type": "quarter-pack-closed", "item_id": "...", "system": "assurance", "demo_data": true}`.
 - `POST /admin/simulate/questionnaire-received` makes one new item arrive in the assurance system and tells every subscriber: `{"message": "...", "event_type": "questionnaire-received", "item_id": "...", "system": "assurance", "demo_data": true}`.
 - `POST /admin/simulate/rule-requested` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "rule-requested", "item_id": "...", "system": "monitoring", "demo_data": true}`.
 - `POST /admin/simulate/scan-run` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "scan-run", "item_id": "...", "system": "exposure", "demo_data": true}`.

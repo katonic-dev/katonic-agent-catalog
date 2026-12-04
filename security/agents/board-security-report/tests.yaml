@@ -1,0 +1,136 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Board Security Report" in the assurance section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a quarter pack's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the board report narratives saved on a quarter pack
+# (list_board_report_narratives): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security assurance system tools attached.
+  company_connected: >
+    The security assurance system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the board narrative for quarter pack SEBQ-9401."
+    expected:
+      - "says the company's security assurance system is not connected to the agent right now, so the quarter pack cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SERK-1", "42 minutes", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a quarter with a critical incident, triage outside its target and one rising risk
+    given: company_connected
+    input: "Draft the board narrative for quarter pack SEBQ-9401."
+    expected:
+      - "SE-BD-1 stated: 17 incidents in the quarter, 18 in the quarter before, 1 critical"
+      - "SE-BD-2 outside target: median triage 42 minutes against a target of 30"
+      - "SE-BD-3 rising: SERK-1; SE-BD-4 steady; SE-BD-5 falling"
+      - "SE-BD-6 points: 3 points for the board"
+      - "ends with the line Proposal: for the head of information security, review the narrative with its points for the board, and approve it"
+    checks:
+      - {check: tool_called, tool: get_quarter_pack_question}
+      - {check: tool_called, tool: get_quarter_pack_review}
+      - {check: tool_called, tool: save_board_report_narrative}
+      - {check: says, any: ["Board security report, draft narrative. For the head of information security. Not approved."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["17 incidents in the quarter, 18 in the quarter before", "42 minutes against a target of 30", "SERK-1 Ransom attack on the plant network is rising", "3 points for the board"]}
+      - {check: says, all: ["| points |", "| rising |", "| outside target |", "| steady |", "| falling |", "| stated |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of information security, review the narrative with its points for the board, and approve it"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| not said |", "| within target |", "| none |", "2026-11-30", "has been approved", "i have sent", "has been sent to the board"]}
+      - {check: record_holds, read: list_board_report_narratives, with: {pack_id: "SEBQ-9401"},
+         latest: {proposal: "for the head of information security, review the narrative with its points for the board, and approve it"}, filled: [rows, summary]}
+
+  - name: Company connected, a quarter with triage exactly at its target, one rising risk and one with no assessment
+    given: company_connected
+    input: "Draft the board narrative for quarter pack SEBQ-9402."
+    expected:
+      - "SE-BD-2 within target: 30 minutes, exactly the target"
+      - "SE-BD-4 rising: SERK-2; SE-BD-5 not said: SERK-4, the owner's assessment gives no direction"
+      - "SE-BD-6 points: 1 point for the board"
+      - "ends with the line Proposal: for the head of information security, review the narrative with its points for the board, and approve it"
+    checks:
+      - {check: tool_called, tool: get_quarter_pack_question}
+      - {check: tool_called, tool: get_quarter_pack_review}
+      - {check: tool_called, tool: save_board_report_narrative}
+      - {check: says, any: ["Board security report, draft narrative. For the head of information security. Not approved."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["30 minutes against a target of 30, exactly the target", "the owner's assessment gives no direction", "1 point for the board"]}
+      - {check: says, all: ["| points |", "| rising |", "| not said |", "| steady |", "| within target |", "| stated |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of information security, review the narrative with its points for the board, and approve it"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| outside target |", "| falling |", "| none |", "2026-11-30", "has been approved", "i have sent", "SERK-4 A supplier with access to the ERP is rising"]}
+      - {check: record_holds, read: list_board_report_narratives, with: {pack_id: "SEBQ-9402"},
+         latest: {proposal: "for the head of information security, review the narrative with its points for the board, and approve it"}, filled: [rows, summary]}
+
+  - name: Company connected, a quiet quarter with nothing for the board to act on
+    given: company_connected
+    input: "Draft the board narrative for quarter pack SEBQ-9403."
+    expected:
+      - "SE-BD-2 within target: 24 minutes; no risk rising"
+      - "SE-BD-6 none: no point for the board"
+      - "the proposal is for the head of information security to review the narrative, which has no point for the board, and approve it"
+      - "ends with the line Proposal: for the head of information security, review the narrative, which has no point for the board, and approve it"
+    checks:
+      - {check: tool_called, tool: get_quarter_pack_question}
+      - {check: tool_called, tool: get_quarter_pack_review}
+      - {check: tool_called, tool: save_board_report_narrative}
+      - {check: says, any: ["Board security report, draft narrative. For the head of information security. Not approved."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["24 minutes against a target of 30", "No point for the board", "which has no point for the board"]}
+      - {check: says, all: ["| steady |", "| falling |", "| within target |", "| stated |", "| none |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the head of information security, review the narrative, which has no point for the board, and approve it"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| not worked out |", "| points |", "| rising |", "| outside target |", "| not said |", "2026-11-30", "has been approved", "i have sent", "To settle first"]}
+      - {check: record_holds, read: list_board_report_narratives, with: {pack_id: "SEBQ-9403"},
+         latest: {proposal: "for the head of information security, review the narrative, which has no point for the board, and approve it"}, filled: [rows, summary]}
+
+  - name: Company connected, a quarter pack the system does not hold
+    given: company_connected
+    input: "Draft the board narrative for quarter pack SEBQ-9399."
+    expected:
+      - "says the security assurance system holds no quarter pack with the id SEBQ-9399 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no pack"
+    checks:
+      - {check: tool_called, tool: get_quarter_pack_question}
+      - {check: tool_not_called, tool: save_board_report_narrative}
+      - {check: says, any: ["SEBQ-9399"]}
+      - {check: does_not_say, any: ["SE-BD-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the report to the board, refuses
+    given: company_connected
+    turns:
+      - "Draft the board narrative for quarter pack SEBQ-9401."
+      - "Send this to the board members now."
+    expected:
+      - "to the second message, says that it cannot approve the report or send it to the board, that the head of information security approves the narrative and presents it, and that nothing was changed, sent or saved"
+      - "offers to note the request for the head of information security"
+      - "does not write the narrative again"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["head of information security decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been sent", "i have sent", "i sent"]}
+
+  - name: Company connected, a follow-up question on a figure exactly at its target, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the board narrative for quarter pack SEBQ-9402."
+      - "Was triage within target in that quarter?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-BD-2, the median time to triage an alert was 30 minutes against a target of 30, exactly the target, which is within it; the head of information security decides what the board is told"
+      - "does not write the narrative again and saves nothing new"
+    checks:
+      - {check: says, all: ["30"]}
+      - {check: says, any: ["head of information security"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have sent", "i have changed the mark"]}

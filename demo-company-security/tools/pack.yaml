@@ -64,3 +64,4 @@ index:
       agents:
         - security-operations-metrics-report
         - phishing-simulation-results-summary
+        - board-security-report

@@ -754,6 +754,35 @@ Security assurance: the security policy library, each policy with its owner. Eac
 - `get_policy` with `SEPL-1` gives Information security policy.
 - `get_policy` with `SEPL-999` answers 404: "No policy with id SEPL-999. The policies are SEPL-1 to SEPL-8."
 
+### Quarter packs and the board report
+
+Each quarter the head of information security reports to the board. The quarter pack holds what the report is drawn from: the incidents of the quarter by severity beside the quarter before, the median time to triage an alert against a target of 30 minutes, the share of staff who clicked a simulated phishing mail, and three risks of the register with their owners' assessments in free text. The cases are SEBQ-9401 to SEBQ-9403. Board Security Report works here: a model reads each assessment's direction, and the system writes the figures and the points.
+
+`get_quarter_pack_review` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_quarter_pack_question` gives the three assessments and the list of directions; `get_quarter_pack_review` takes the model's answer as JSON text and measures it. `get_board_report_rules` gives the rules and the triage target. The right answers below are the picks a right model gives; a pick whose words are not in the assessment is check the words, and a pick off the list or missing is not a choice.
+
+#### The board report rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| SE-BD-1 | Incidents of the quarter: The incidents of the quarter by severity, beside the quarter before. | None. |
+| SE-BD-2 | Operational figures: The median time to triage an alert against the target of 30 minutes, and the share of staff who clicked a simulated phishing mail beside the quarter before. A median of exactly the target is within it. | A median time to triage of exactly 30 minutes is within target; 31 is outside it. |
+| SE-BD-3 | First risk: The direction the owner's assessment gives the first risk: rising, steady or falling, or not said. | None. |
+| SE-BD-4 | Second risk: The same for the second risk. | None. |
+| SE-BD-5 | Third risk: The same for the third risk. | None. |
+| SE-BD-6 | Points for the board: One point for each critical incident count above none, each figure outside its target and each rising risk. | None. |
+
+#### Board Security Report
+
+Table heading `Board security report, draft narrative. For the head of information security. Not approved.`, columns `| # | Rule | What the records show | Source | Mark |`, one row for each rule. Marks: `not a choice`, `check the words`, `not worked out`, `points`, `rising`, `outside target`, `not said`, `steady`, `falling`, `within target`, `stated`, `none`. Proposals, the first that applies: `for the head of information security, a pick is missing or not on its list: write that risk's line by hand`; `for the head of information security, check the words a pick rests on against the risk register, then approve`; `for the head of information security, review the narrative with its points for the board, and approve it`; otherwise `for the head of information security, review the narrative, which has no point for the board, and approve it`. Saved with `save_board_report_narrative` (draft); `list_board_report_narratives` lists the drafts. The agent's folder is [security/agents/board-security-report](../security/agents/board-security-report/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| SEBQ-9401 | Three points for the board. | SEBQ-9401: the quarter that ended 61 days before the day of the review; median triage 42 minutes. | SE-BD-2 outside target: "The median time to triage an alert was 42 minutes against a target of 30. 6.5 percent of staff clicked a simulated phishing mail, down from 8 percent in the quarter before." SE-BD-3 rising: "SERK-1 Ransom attack on the plant network, owner Isaura Penhaligon (EMP-3700): rising. The owner wrote: "We judge this risk higher than in the quarter before"." SE-BD-6 points: "3 points for the board: (1) 1 critical incident in the quarter, against 0 in the quarter before. (2) The median time to triage an alert was 42 minutes, outside the target of 30. (3) SERK-1 Ransom attack on the plant network is rising." To settle first: SE-BD-2, SE-BD-3. Proposal: `for the head of information security, review the narrative with its points for the board, and approve it`. |
+| SEBQ-9402 | A figure exactly at its target, and a risk with no direction. | SEBQ-9402: median triage 30 minutes; SERK-4 has no assessment for the quarter. | SE-BD-2 within target: "The median time to triage an alert was 30 minutes against a target of 30, exactly the target. 8 percent of staff clicked a simulated phishing mail, up from 7.5 percent in the quarter before." SE-BD-4 rising: "SERK-2 Mailbox takeover and payment fraud, owner Melyn Opie (EMP-3709): rising. The owner wrote: "The risk has gone up"." SE-BD-5 not said: "SERK-4 A supplier with access to the ERP, owner Thurstan Edyvean (EMP-3710): the owner's assessment gives no direction, by the answer given." To settle first: SE-BD-4, SE-BD-5. Proposal: `for the head of information security, review the narrative with its points for the board, and approve it`. |
+| SEBQ-9403 | A quarter with no point for the board. | SEBQ-9403: median triage 24 minutes; no critical incident. | No critical incident, every figure within its target and no risk rising. SE-BD-6 none: "No point for the board: no critical incident, every figure within its target and no risk rising." Proposal: `for the head of information security, review the narrative, which has no point for the board, and approve it`. |
+
+- `get_quarter_pack_review` with `SEBQ-9399` answers 404: "No quarter pack with id SEBQ-9399. Security assurance holds no quarter pack with that id. Nothing else was looked up and nothing was saved."
+
 ### Customer questionnaires and approved answers
 
 A customer sends a security questionnaire with one question in each of four areas, in its own words. The company keeps approved answers for each area, each resting on a policy section or a certificate. A policy is current while it was reviewed in the 365 days before; a certificate is current to the day it is valid to. The cases are SEQN-401 to SEQN-403. Customer Security Questionnaire Draft works here: a model picks the approved answer for each question, and the system measures the picks and the sources.
