@@ -43,13 +43,13 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 | `Tarnwell Risk and compliance: controls` | 25 |
 | `Tarnwell Risk and compliance: thirdparty` | 24 |
 | `Tarnwell Risk and compliance: audit` | 27 |
-| `Tarnwell Risk and compliance: privacy` | 8 |
+| `Tarnwell Risk and compliance: privacy` | 14 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-24 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+25 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -76,11 +76,12 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_sample_selection_proposal` | Audit Sample Selection Proposal |
 | `save_closure_evidence_pack` | Finding Closure Evidence Pack |
 | `save_internal_audit_plan` | Internal Audit Plan Preparation |
+| `save_ai_classification_preparation` | AI System Risk Classification Preparation |
 | `save_processing_records_check` | Processing Records Update Check |
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 24 workflows
+## Step 4: the 25 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -111,6 +112,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Audit Sample Selection Proposal](agents/audit-sample-selection-proposal/workflow/README.md) | audit | the arrival `sampling-request`, or by hand | Sampling request | 7 | no | 9 |
 | [Finding Closure Evidence Pack](agents/finding-closure-evidence-pack/workflow/README.md) | audit | the arrival `closure-request`, or by hand | Closure request | 7 | no | 9 |
 | [Internal Audit Plan Preparation](agents/internal-audit-plan-preparation/workflow/README.md) | audit | the arrival `plan-draft`, or by hand | Plan draft | 7 | no | 9 |
+| [AI System Risk Classification Preparation](agents/ai-system-risk-classification-preparation/workflow/README.md) | privacy | the arrival `classification-request`, or by hand | Classification request | 7 | no | 9 |
 | [Processing Records Update Check](agents/processing-records-update-check/workflow/README.md) | privacy | the arrival `records-check`, or by hand | Update check | 7 | no | 9 |
 
 Things to know:
@@ -118,7 +120,7 @@ Things to know:
 - **5 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the service does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
-- **24 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **25 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ### The service is shared, and needs no reset
 

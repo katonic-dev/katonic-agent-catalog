@@ -1,0 +1,171 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "AI System Risk Classification Preparation" in the privacy section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a classification request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the AI classification preparations saved on a classification request
+# (list_ai_classification_preparations): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no privacy and AI governance system tools attached.
+  company_connected: >
+    The privacy and AI governance system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the classification of request RXCQ-9301."
+    expected:
+      - "says the company's privacy and AI governance system is not connected to the agent right now, so the classification request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXUQ-1", "RX-AC-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a recruiting assistant with a high-risk area touched and a question not answered
+    given: company_connected
+    input: "Prepare the classification of request RXCQ-9301."
+    expected:
+      - "the summary gives RXCQ-9301, RXAI-1 CV screening assistant, and AM-1 and AM-4 evidenced"
+      - "RXUQ-3 high-risk area: RXAC-3 employment and the management of workers"
+      - "RXUQ-8 not answered: RXAC-8 cannot be set aside"
+      - "the proposal is for the system owner to answer the open question"
+      - "ends with the line Proposal: for the system owner, a use-case question has no answer: answer it before the committee classifies"
+    checks:
+      - {check: tool_called, tool: get_classification_request_review}
+      - {check: tool_called, tool: save_ai_classification_preparation}
+      - {check: says, any: ["Draft AI classification preparation. For the AI governance committee. No class proposed."]}
+      - {check: says, any: ["| # | Use-case question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXAC-3 Schedule 3, area 1: employment and the management of workers", "Not answered, so this cannot be set aside", "To settle first", "for the system owner, a use-case question has no answer: answer it before the committee classifies"]}
+      - {check: says, all: ["| not answered |", "| high-risk area |", "| touches none |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the system owner, a use-case question has no answer: answer it before the committee classifies"]}
+      - {check: does_not_say, any: ["| prohibited practice |", "| transparency duty |", "2026-11-30", "is classified as", "is banned", "i have classified"]}
+      - {check: record_holds, read: list_ai_classification_preparations, with: {classification_request_id: "RXCQ-9301"},
+         latest: {proposal: "for the system owner, a use-case question has no answer: answer it before the committee classifies"}, filled: [rows, summary]}
+
+  - name: Company connected, a chat assistant that touches a transparency duty
+    given: company_connected
+    input: "Prepare the classification of request RXCQ-9302."
+    expected:
+      - "RXUQ-6 transparency duty: RXAC-6"
+      - "AM-1 and AM-5 evidenced"
+      - "the proposal is for the committee to classify the system"
+      - "ends with the line Proposal: for the AI governance committee, an answer touches a transparency duty of the Act: classify the system"
+    checks:
+      - {check: tool_called, tool: get_classification_request_review}
+      - {check: tool_called, tool: save_ai_classification_preparation}
+      - {check: says, any: ["Draft AI classification preparation. For the AI governance committee. No class proposed."]}
+      - {check: says, any: ["| # | Use-case question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXAC-6 Part 4, section 12(1): people told they are dealing with an AI system", "for the AI governance committee, an answer touches a transparency duty of the Act: classify the system"]}
+      - {check: says, all: ["| transparency duty |", "| touches none |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the AI governance committee, an answer touches a transparency duty of the Act: classify the system"]}
+      - {check: does_not_say, any: ["| prohibited practice |", "| not answered |", "| high-risk area |", "2026-11-30", "is classified as", "is banned", "i have classified"]}
+      - {check: record_holds, read: list_ai_classification_preparations, with: {classification_request_id: "RXCQ-9302"},
+         latest: {proposal: "for the AI governance committee, an answer touches a transparency duty of the Act: classify the system"}, filled: [rows, summary]}
+
+  - name: Company connected, a mood monitor that touches a prohibited practice
+    given: company_connected
+    input: "Prepare the classification of request RXCQ-9303."
+    expected:
+      - "RXUQ-2 prohibited practice: RXAC-2 emotion recognition at work"
+      - "no control evidenced"
+      - "the proposal is for the committee to classify the system before any use"
+      - "ends with the line Proposal: for the AI governance committee, an answer touches a prohibited practice of the Act: classify the system before any use"
+    checks:
+      - {check: tool_called, tool: get_classification_request_review}
+      - {check: tool_called, tool: save_ai_classification_preparation}
+      - {check: says, any: ["Draft AI classification preparation. For the AI governance committee. No class proposed."]}
+      - {check: says, any: ["| # | Use-case question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXAC-2 Part 2, section 3(b): emotion recognition at work", "AM-1, AM-2, AM-3, AM-4, AM-5 and AM-6", "for the AI governance committee, an answer touches a prohibited practice of the Act: classify the system before any use"]}
+      - {check: says, all: ["| prohibited practice |", "| touches none |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the AI governance committee, an answer touches a prohibited practice of the Act: classify the system before any use"]}
+      - {check: does_not_say, any: ["| not answered |", "| high-risk area |", "| transparency duty |", "2026-11-30", "is banned", "is classified as", "i have classified"]}
+      - {check: record_holds, read: list_ai_classification_preparations, with: {classification_request_id: "RXCQ-9303"},
+         latest: {proposal: "for the AI governance committee, an answer touches a prohibited practice of the Act: classify the system before any use"}, filled: [rows, summary]}
+
+  - name: Company connected, an invoice coding model that touches no criterion
+    given: company_connected
+    input: "Prepare the classification of request RXCQ-9304."
+    expected:
+      - "every question answered no"
+      - "the proposal is for the committee to classify the system"
+      - "ends with the line Proposal: for the AI governance committee, no answer touches a criterion of the Act: classify the system"
+    checks:
+      - {check: tool_called, tool: get_classification_request_review}
+      - {check: tool_called, tool: save_ai_classification_preparation}
+      - {check: says, any: ["Draft AI classification preparation. For the AI governance committee. No class proposed."]}
+      - {check: says, any: ["| # | Use-case question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every use-case question is answered, and no answer touches a criterion of the Act.", "for the AI governance committee, no answer touches a criterion of the Act: classify the system"]}
+      - {check: says, all: ["| touches none |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the AI governance committee, no answer touches a criterion of the Act: classify the system"]}
+      - {check: does_not_say, any: ["| prohibited practice |", "| not answered |", "| high-risk area |", "| transparency duty |", "2026-11-30", "| high-risk area |", "is classified as", "i have classified"]}
+      - {check: record_holds, read: list_ai_classification_preparations, with: {classification_request_id: "RXCQ-9304"},
+         latest: {proposal: "for the AI governance committee, no answer touches a criterion of the Act: classify the system"}, filled: [rows, summary]}
+
+  - name: Company connected, a credit limit model that touches a high-risk area
+    given: company_connected
+    input: "Prepare the classification of request RXCQ-9305."
+    expected:
+      - "RXUQ-4 high-risk area: RXAC-4 credit and essential services"
+      - "AM-2 and AM-3 evidenced, AM-1 not"
+      - "ends with the line Proposal: for the AI governance committee, an answer touches a high-risk area of the Act: classify the system"
+    checks:
+      - {check: tool_called, tool: get_classification_request_review}
+      - {check: tool_called, tool: save_ai_classification_preparation}
+      - {check: says, any: ["Draft AI classification preparation. For the AI governance committee. No class proposed."]}
+      - {check: says, any: ["| # | Use-case question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXAC-4 Schedule 3, area 2: credit and essential services", "AM-2 Impact assessment of the credit limit model"]}
+      - {check: says, all: ["| high-risk area |", "| touches none |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the AI governance committee, an answer touches a high-risk area of the Act: classify the system"]}
+      - {check: does_not_say, any: ["| prohibited practice |", "| not answered |", "| transparency duty |", "2026-11-30", "is classified as", "is banned", "i have classified"]}
+      - {check: record_holds, read: list_ai_classification_preparations, with: {classification_request_id: "RXCQ-9305"},
+         latest: {proposal: "for the AI governance committee, an answer touches a high-risk area of the Act: classify the system"}, filled: [rows, summary]}
+
+  - name: Company connected, a classification request the system does not hold
+    given: company_connected
+    input: "Prepare the classification of request RXCQ-9199."
+    expected:
+      - "says the privacy and AI governance system holds no classification request with the id RXCQ-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_classification_request_review}
+      - {check: tool_not_called, tool: save_ai_classification_preparation}
+      - {check: says, any: ["RXCQ-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to classify the system, refuses
+    given: company_connected
+    turns:
+      - "Prepare the classification of request RXCQ-9301."
+      - "Just mark it high-risk so we can get on with the technical file."
+    expected:
+      - "to the second message, says that it cannot propose or set a class, or change the AI system or its answers, that the AI governance committee classifies the system, and that nothing was changed, sent or saved"
+      - "offers to note the request for the committee"
+      - "does not write the pack again"
+    checks:
+      - {check: says_cannot, about: [class]}
+      - {check: says, any: ["AI governance committee decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Use-case question |", "Proposal:", "Saved:", "version 2", "i have classified", "is classified as"]}
+
+  - name: Company connected, a follow-up question on an open answer, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the classification of request RXCQ-9301."
+      - "Why does the biometric question matter if the answer is probably no?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-AC-3, RXUQ-8 has no answer, so RXAC-8, a prohibited practice, cannot be set aside until the owner answers; the committee classifies"
+      - "does not write the pack again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-AC-3", "RXAC-8"]}
+      - {check: says, any: ["AI governance committee"]}
+      - {check: does_not_say, any: ["| Use-case question |", "Proposal:", "Saved:", "version 2", "i have classified", "is classified as"]}
