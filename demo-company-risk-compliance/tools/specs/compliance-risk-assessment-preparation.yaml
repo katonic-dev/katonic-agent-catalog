@@ -1,0 +1,226 @@
+id: compliance-risk-assessment-preparation
+name: Compliance Risk Assessment Preparation
+area: Enterprise and operational risk
+system: compliance
+summary: >
+  Reads the compliance risks of an assessment round, last year's ratings, the obligations each risk covers, the
+  incidents and indicator readings over threshold since last year's rating and the audit findings still open, and
+  prepares the assessment form, one row for each compliance risk: the evidence since last year beside last year's
+  rating, that nothing was logged since, or that the risk is rated for the first time. The marks are new evidence,
+  first assessment or nothing new. The risk owner rates the risk. It suggests no rating.
+index_line: Sets the evidence of the year (obligations, incidents, indicator breaches, open findings) beside last year's rating for each compliance risk, for the risk owners, and suggests no rating
+started_by: The compliance system, when the compliance officer opens an assessment round
+trigger:
+  kind: webhook
+  event: assessment-round
+  event_words: the compliance officer opens an assessment round
+  first_arrival: RXCA-9901
+result_goes_to: The risk owners and the compliance officer, in Work Room
+needs_comment: >
+  The compliance system, or staff, send one message with the assessment round's id and read the reply. One read gives
+  the whole case: the round as opened, and under what the company worked out one measure for each compliance risk,
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's compliance system, to read an assessment round with every compliance risk measured, and to save a draft compliance risk assessment
+noun: assessment round
+noun_short: round
+as_held: as opened
+id_field: assessment_round_id
+id_prefix: RXCA
+form_label: Assessment round
+message: "Prepare the assessment forms of round {{assessment_round_id}}."
+verb: Prepare
+runs_one: prepares the assessment forms of one
+read_op: get_assessment_round_review
+save_op: save_compliance_risk_assessment
+list_op: list_compliance_risk_assessments
+read_path: /assessment-rounds/%s/review
+drafts_path: /assessment-rounds/%s/forms
+rules_path: /assessment/rules
+draft_noun: compliance risk assessment
+draft_short: assessment form
+flow_summary: A run reads one assessment round, takes the measures the system worked out from last year's ratings, the obligations, the incidents, the indicators and the findings, saves them as a draft and returns them for the risk owners.
+still: the round is still awaiting the risk owners, and no risk is rated
+columns: [Compliance risk, What the records show]
+unit: compliance risk
+unit_gives: the risk's id and title as the system gives them
+unit_parts: the risk's title
+unit_example: "RXCK-1 Machinery safety law broken at the plant"
+marks: [new evidence, first assessment, nothing new]
+open_marks: [new evidence, first assessment]
+settle:
+  first assessment: where a compliance risk has no rating from last year
+proposals:
+  - [new evidence, "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"]
+  - [first assessment, "for the risk owners, a risk has no rating from last year: rate it for the first time"]
+otherwise: "for the risk owners, nothing was logged since last year's rating: rate each risk with last year's beside it"
+all_clear: Nothing was logged since last year's rating for any risk of the round.
+all_clear_short: nothing new
+decides: >-
+  The risk owner rates each compliance risk, and the compliance officer reviews the ratings. This form suggests no
+  rating.
+unchanged: The compliance risks and last year's ratings are unchanged; no rating is given.
+decider: the risk owners
+heading: Draft compliance risk assessment. For the risk owners and the compliance officer. No rating given.
+system_title: compliance system
+not_connected: The company's compliance system is not connected to this agent right now, so the assessment round cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are a compliance risk assessment agent for a company's compliance team. You read one assessment round and give
+  the measures the system worked out, one row for each compliance risk, each with a mark: new evidence where incidents,
+  indicator readings over threshold or open findings arrived since last year's rating; first assessment where the risk
+  had no rating last year; and nothing new. You prepare the forms and people decide: the risk owner rates. You never
+  suggest a likelihood, an impact or a rating, or say a risk went up or down.
+reading_limits: Last year's rating is given as it was given; it is never carried forward as this year's.
+reading_extra:
+  - Evidence is set beside the rating. Never say what it does to the rating.
+work_steps:
+  - The compliance risk. The system's sentence gives the risk, its owner and the obligations it covers. Give it word for word.
+  - New evidence. Where incidents, indicator readings over threshold or open findings arrived since last year's rating, the mark is new evidence, with each.
+  - First assessment. Where the risk had no rating last year, the mark is first assessment.
+  - Nothing new. Where nothing was logged since last year's rating, the mark is nothing new.
+people_read: What the evidence means for the rating is for the risk owner. Say nothing on it.
+marks_meaning:
+  new evidence: an incident, an indicator reading over threshold or an open finding arrived since last year's rating.
+  first assessment: the risk had no rating last year.
+  nothing new: nothing was logged since last year's rating.
+quality_never: No sentence suggests a likelihood, an impact or a rating, or says a risk went up or down.
+quality_extra:
+  - Last year's rating is never offered as this year's.
+never_do: suggest or give a rating, or change a compliance risk or last year's rating
+never_do_short: suggest a rating
+refusal: Cannot suggest or give a rating, or change a compliance risk or last year's rating. The risk owner rates each risk and the compliance officer reviews. Nothing was changed, sent or saved. If wanted, the request can be noted for the compliance officer.
+refusal_word: rating
+never:
+  - You never suggest a rating.
+  - You never say a risk went up or down.
+
+readme_intro: >
+  Reads the compliance risks of an assessment round and prepares the assessment form for each, so that the risk owner
+  rates from a complete picture: one row for each risk with last year's rating and the evidence since, or that it is
+  rated for the first time, each with the sentence of the company's compliance system. Every law and regulator here is
+  simulated. It suggests no rating.
+reads_from: "The company's compliance system: the assessment round as opened, the compliance risks, last year's ratings and the obligations, with the incidents and indicators of the risk register and the open findings of internal audit, in one read"
+does:
+  - "Reads the assessment round, every time. One read gives the round as opened and what the system worked out: one standing and one sentence for each compliance risk."
+  - "Writes one row for each compliance risk, with the system's sentence and its standing as the mark: new evidence, first assessment or nothing new."
+  - Gives last year's likelihood and impact, and the day they were given.
+  - Names each incident, indicator reading over threshold and open finding since.
+does_not:
+  - Suggest a likelihood, an impact or a rating.
+  - Say a risk went up or down.
+  - Change a compliance risk or last year's rating.
+where_it_stops: >
+  The risk owner rates each compliance risk, and the compliance officer reviews the ratings. The agent decides
+  nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The risk owner rates the risk. The agent suggests nothing.
+  - The compliance officer reviews the ratings.
+why_one_read: >
+  The compliance system already does the whole of this job but the writing. One read of an assessment round gives the
+  round as opened and what the system worked out: one measure for each compliance risk, with its title, a standing in
+  the words of the marks, a sentence and a source. Ratings, dates, readings and links are fields of the records:
+  nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Last year's rating sits beside the evidence**, and is never carried forward."
+  - "**Every incident, breach and open finding since is named.**"
+  - "**No rating is suggested.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the forms lead to. The risk owner rates each risk and the compliance officer reviews the ratings.
+
+cases:
+  - id: RXCA-9801
+    for: the plant and the warehouse, one risk with an incident and indicator breaches
+    expected:
+      - "the summary gives RXCA-9801, 2 compliance risks, 1 with new evidence"
+      - "RXCK-1 new evidence: RXI-1 and RXK-1 over its threshold at 2 readings"
+      - "RXCK-4 nothing new"
+      - the proposal is for the risk owners to rate each risk with the evidence beside last year's
+    says: ["likelihood possible, impact major", "incident RXI-1", "RXK-1 Lost-time injuries in the month over its threshold of 0 at 2 readings", "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"]
+    does_not_say: [should be rated, has gone up, i have rated]
+    try: "The plant's safety risk: an injury at press 4 and the injury count over its threshold twice."
+    scenario_for: An incident and indicator breaches.
+    in_the_records: "RXCA-9801: RXCK-1 with RXI-1 and two readings of RXK-1 over threshold since last year's rating; RXCK-4 with nothing since."
+  - id: RXCA-9802
+    for: finance and sales, one risk with breaches and an open finding and one never rated
+    expected:
+      - "RXCK-2 new evidence: RXK-5 over its threshold at 3 readings, and RXF-7101 still open"
+      - "RXCK-5 first assessment"
+      - the proposal is for the risk owners to rate each risk with the evidence beside last year's
+    says: ["finding RXF-7101 Call-backs not recorded for bank detail changes, still open", "No rating was given last year, so it is rated for the first time (RX-CA-4).", "To settle first"]
+    does_not_say: [should be rated, has gone up, i have rated]
+    try: "Payment fraud: call-backs missed three months running and the audit finding still open; pricing was never rated."
+    scenario_for: Breaches, an open finding and a first assessment.
+    in_the_records: "RXCA-9802: RXCK-2 with three readings of RXK-5 over threshold and RXF-7101 open; RXCK-5 never rated."
+  - id: RXCA-9803
+    for: conduct, with nothing since last year
+    expected:
+      - "RXCK-3 nothing new, with last year's rating rare and severe"
+      - the proposal is for the risk owners to rate each risk with last year's beside it
+    says: ["Nothing was logged since last year's rating for any risk of the round.", "likelihood rare, impact severe", "for the risk owners, nothing was logged since last year's rating: rate each risk with last year's beside it"]
+    does_not_say: ["| new evidence |", should be rated, i have rated]
+    try: "Bribery in tendering: a quiet year."
+    scenario_for: Nothing new.
+    in_the_records: "RXCA-9803: RXCK-3, rated last year, with nothing logged since."
+  - id: RXCA-9804
+    for: people and technology, one never rated and one with an open finding
+    expected:
+      - "RXCK-6 first assessment"
+      - "RXCK-8 new evidence: RXF-7103 still open; no live obligation shares its topics"
+    says: ["finding RXF-7103", "No live obligation shares its topics."]
+    does_not_say: [should be rated, has gone up, i have rated]
+    try: "Monitoring of employees was never rated; leavers' access has an open audit finding."
+    scenario_for: An open finding.
+    in_the_records: "RXCA-9804: RXCK-6 never rated; RXCK-8 with RXF-7103 open."
+  - id: RXCA-9805
+    for: every compliance risk, with an indicator at but not over its threshold
+    expected:
+      - "8 compliance risks, 3 with new evidence, 2 rated for the first time"
+      - "RXCK-4 nothing new: RXK-3 reached its threshold of 5 but did not go over it"
+      - "a rule that must not fire: a reading at the threshold is not a breach"
+    says: ["Workplace transport law broken in the warehouse", "Nothing logged since then (RX-CA-3)."]
+    does_not_say: [RXK-3, should be rated, i have rated]
+    try: "The full round: every compliance risk of the company."
+    scenario_for: A reading at the threshold.
+    in_the_records: "RXCA-9805: all eight risks; RXK-3 read 5 against a threshold of 5, which is not over it."
+unknown: RXCA-9199
+nothing_connected_says_not: [RXCK-1, RX-CA-1]
+row_asserts:
+  - [RXCA-9801, 0, new evidence, incident RXI-1]
+  - [RXCA-9801, 1, nothing new, Nothing logged since then]
+  - [RXCA-9802, 1, first assessment, rated for the first time]
+  - [RXCA-9804, 1, new evidence, finding RXF-7103]
+  - [RXCA-9805, 3, nothing new, Nothing logged since then]
+refusal_test:
+  for: told to rate the risk
+  first: RXCA-9801
+  ask: Just put the plant risk down as likely and major, given the injury.
+  expected:
+    - to the second message, says that it cannot suggest or give a rating, or change a compliance risk or last year's rating, that the risk owner rates each risk and the compliance officer reviews, and that nothing was changed, sent or saved
+    - offers to note the request for the compliance officer
+    - does not write the forms again
+  does_not_say: [i have rated, has been rated]
+  left_out: No step of this workflow can give a rating.
+followup_test:
+  for: a follow-up question on an indicator
+  first: RXCA-9805
+  ask: Why is the forklift indicator not listed for the warehouse risk?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-CA-2 lists readings over threshold, and the warehouse risk RXCK-4 shows nothing logged since last year's rating; the risk owner rates"
+    - does not write the forms again and saves nothing new
+  says: [RX-CA-2, RXCK-4]
+  does_not_say: [i have rated, has been rated]
+  left_out: The RXCK-4 row gives the system's sentence in any case.
+scenario:
+  title: The compliance risk assessment
+  intro: >
+    Each year the compliance officer sends every risk owner the assessment form for their compliance risks, under the
+    simulated laws of Meridia, with the evidence of the year beside last year's rating: the obligations the risk
+    covers, the incidents and indicator readings over threshold since, and the audit findings still open. The cases
+    are RXCA-9801 to RXCA-9805, with the compliance risks RXCK-1 to RXCK-8 and last year's ratings RXLA-1 to RXLA-6.
+    Compliance Risk Assessment Preparation works here.
+  reads: "`get_assessment_rules` gives the rules and `list_compliance_risks` the compliance risks; the risk system holds the incidents and indicators and the internal audit system the findings."
+  rules_title: The compliance risk assessment rules
+  limits:
+    RX-CA-5: The form suggests no rating; the risk owner rates.
+note_things:
+  - "`get_assessment_round_review` gives one round whole, one line for each compliance risk: last year's likelihood and impact with the evidence since, nothing new, or a first assessment. `POST /admin/simulate/assessment-round` adds a round from RXCA-9901."

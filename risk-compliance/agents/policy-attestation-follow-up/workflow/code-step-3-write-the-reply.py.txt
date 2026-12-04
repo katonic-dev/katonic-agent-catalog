@@ -1,0 +1,91 @@
+# Policy Attestation Follow-Up, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = 'Policy Attestation Follow-Up (workflow form)'
+OPEN_MARKS = ('not attested', 'exception')
+SETTLE = {'exception': 'where the person was on long leave on the due date'}
+PROPOSALS = (('not attested', 'for the compliance officer, check the reminder drafts and decide whether to send them'), ('exception', 'for the compliance officer, check each exception and decide when the person attests'))
+OTHERWISE = 'for the compliance officer, every member of the team has attested or is not yet due: nothing to send'
+ALL_CLEAR = 'Every member of the team has attested or is not yet due.'
+DECIDES = 'The compliance officer decides whether each reminder is sent and when a person on leave attests. The manager follows up with the team. This follow-up sends nothing and proposes no discipline.'
+UNCHANGED = 'The campaign and the attestations are unchanged; no reminder is sent.'
+HEADING = 'Draft attestation follow-up. For the compliance officer. No reminder sent.'
+COLUMNS = ('Person', 'What the records show')
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_company"]["measures"]
+
+
+def proposal(case):
+    """The proposal: the first of the instructions' list whose mark a row holds, else the last."""
+    standings = [m["standing"] for m in _measures(case)]
+    for mark, words in PROPOSALS:
+        if mark in standings:
+            return words
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each measure of the system, in its order. The item is its id and title, what the records show is the
+    system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain("%s %s" % (m["item"], m["title"])), "what_the_records_show": _plain(m["sentence"]),
+             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is written once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    lines = ["%s: %s." % (case["id"], "; ".join("%s %s" % (f["label"], f["value"]) for f in worked["facts"]))]
+    said = ["%s %s: %s" % (m["item"], m["standing"], _plain(m["sentence"])) for m in _measures(case)
+            if m["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else ALL_CLEAR)
+    settle = ["%s, %s" % (m["item"], SETTLE[m["standing"]]) for m in _measures(case) if m["standing"] in SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_attestation_follow_up, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"follow_up_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The compliance system did not say that the attestation follow-up of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved attestation follow-up of %s, version %s, does not hold the attestation follow-up that was built. No reply "
+                         "was written. Read the drafts saved on the attestation follow-up before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the attestation follow-up is saved as a draft. %s" % (draft["version"], UNCHANGED),
+        "", HEADING, "",
+        "| # | %s | %s | Source | Mark |" % COLUMNS,
+        "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_attestation_follow_up_review}}
+saved = {{n_save_attestation_follow_up}}
+print(render_reply(case, saved), end="")

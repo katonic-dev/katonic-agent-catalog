@@ -1,0 +1,49 @@
+id: control-evidence-sufficiency-check
+name: Control Evidence Sufficiency Check
+pack: risk-compliance
+area: Control testing and monitoring
+summary: >
+  Places the evidence files a control owner sent beside the test steps they
+  support, against the sufficiency rules RX-ES-1 to RX-ES-4, one row for
+  each step: the procedure, the performance of the control in the test
+  period, the review of it, and the follow-up of what it found. A model
+  picks the file that supports each step, or none, with the words it rests
+  on; the control testing system measures every pick, and checks each file's
+  date against the test period and its system against the one the control
+  runs in. Steps with no evidence are listed. The tester decides. It gives
+  no pass or fail label.
+
+type: workflow
+form: event-triggered
+started_by: The control testing system, when a control owner sends the evidence for a test
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The control testing system, or staff, send one message with the submission's id and read the reply. The first read
+# gives the submission's evidence files by label, as the list a model picks from for each of the four test steps; the
+# second read gives the submission with the picks measured and one measure for each rule with a standing and a
+# sentence. So the model only picks, and code writes every row.
+needs:
+  - id: controls-system
+    kind: api
+    required: true
+    label: The company's control testing system, to read an evidence submission's question, to read the submission with an answer measured, and to save a draft evidence sufficiency check
+    operations:
+      - get_sufficiency_question
+      - get_sufficiency_review
+      - save_evidence_sufficiency_check
+
+demo_company_risk_compliance_systems: [controls]
+
+stops_for_a_person:
+  - The tester tests the control. The agent gives no pass or fail.
+  - Where a step has no evidence, or a file is out of the period or from the wrong system, the tester asks the owner.
+
+# Saving an evidence sufficiency check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_evidence_sufficiency_check, waits_for_approval: false}

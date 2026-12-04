@@ -1,0 +1,51 @@
+id: third-party-due-diligence-summary
+name: Third-Party Due Diligence Summary
+pack: risk-compliance
+area: Third-party risk
+summary: >
+  Summarises one third party's non-security due diligence file against the
+  due diligence rules RX-DD-1 to RX-DD-6, one row for each: the ownership
+  and legal entity record, the financial statements, the continuity plan,
+  the subcontractor list, and the audit and exit clauses of the contract. A
+  model picks the passage that says each point, or none for a gap, with the
+  words it rests on; the third-party risk system measures every pick, checks
+  the company number against the vendor master and the dates of the
+  statements and the plan. Security documents are left for the security
+  team. The third-party risk analyst rates the third party. It gives no
+  rating and no recommendation.
+
+type: workflow
+form: event-triggered
+started_by: The third-party risk system, when a due diligence file is completed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The third-party risk system, or staff, send one message with the file's id and read the reply. The first read gives
+# the file's non-security documents by label, as the list a model picks from for each of the six points; the second
+# read gives the file with the picks measured and one measure for each rule with a standing and a sentence. So the
+# model only picks, and code writes every row.
+needs:
+  - id: thirdparty-system
+    kind: api
+    required: true
+    label: The company's third-party risk system, to read a due diligence file's question, to read the file with an answer measured, and to save a draft due diligence summary
+    operations:
+      - get_diligence_question
+      - get_diligence_review
+      - save_diligence_summary
+
+demo_company_risk_compliance_systems: [thirdparty]
+
+stops_for_a_person:
+  - The third-party risk analyst rates the third party. The agent gives no rating.
+  - Where a point is a gap or out of date, the analyst asks the third party for it.
+  - Where the entity differs from the vendor master, the analyst checks it first.
+
+# Saving a due diligence summary is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_diligence_summary, waits_for_approval: false}

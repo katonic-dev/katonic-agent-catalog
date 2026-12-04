@@ -1,0 +1,169 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Register of Information Preparation" in the thirdparty section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a register batch's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the register of information batchs saved on a register batch
+# (list_register_batches): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no third-party risk system tools attached.
+  company_connected: >
+    The third-party risk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare register batch RXRI-8101."
+    expected:
+      - "says the company's third-party risk system is not connected to the agent right now, so the register batch cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXIC-1", "RX-RI-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, two hosting contracts, both ready, from the provider named in the concentration view
+    given: company_connected
+    input: "Prepare register batch RXRI-8101."
+    expected:
+      - "the summary gives RXRI-8101, 2 contracts, no exceptions, and the concentration view: RXV-3 supports 2 critical functions"
+      - "RXIC-1 and RXIC-2 ready, each with its draft row"
+      - "the proposal is for the analyst to check the rows and the concentration view"
+      - "ends with the line Proposal: for the third-party risk analyst, every row of the batch is ready: check the rows and the concentration view"
+    checks:
+      - {check: tool_called, tool: get_register_batch_review}
+      - {check: tool_called, tool: save_register_batch}
+      - {check: says, any: ["Draft register of information batch. For the third-party risk analyst. Not submitted."]}
+      - {check: says, any: ["| # | Contract | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXIC-1", "RXIC-2", "RXV-3 Hallcombe Data Centres supports 2 critical functions (RXFN-1, RXFN-2)", "The row is complete.", "for the third-party risk analyst, every row of the batch is ready: check the rows and the concentration view"]}
+      - {check: says, all: ["| ready |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, every row of the batch is ready: check the rows and the concentration view"]}
+      - {check: does_not_say, any: ["| not in the vendor master |", "| missing identifier |", "| unmapped function |", "2026-11-30", "has been submitted", "i have submitted", "too concentrated"]}
+      - {check: record_holds, read: list_register_batches, with: {register_batch_id: "RXRI-8101"},
+         latest: {proposal: "for the third-party risk analyst, every row of the batch is ready: check the rows and the concentration view"}, filled: [rows, summary]}
+
+  - name: Company connected, a payroll contract whose provider has no entity identifier
+    given: company_connected
+    input: "Prepare register batch RXRI-8102."
+    expected:
+      - "RXIC-3 missing identifier: none on file for RXV-2 Pellworth Payroll Bureau"
+      - "the proposal is for the analyst to ask the provider for its identifier"
+      - "ends with the line Proposal: for the third-party risk analyst, ask the provider for its entity identifier"
+    checks:
+      - {check: tool_called, tool: get_register_batch_review}
+      - {check: tool_called, tool: save_register_batch}
+      - {check: says, any: ["Draft register of information batch. For the third-party risk analyst. Not submitted."]}
+      - {check: says, any: ["| # | Contract | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No entity identifier is on file for RXV-2 Pellworth Payroll Bureau (RX-RI-2).", "for the third-party risk analyst, ask the provider for its entity identifier"]}
+      - {check: says, all: ["| missing identifier |", "| ready |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, ask the provider for its entity identifier"]}
+      - {check: does_not_say, any: ["| not in the vendor master |", "| unmapped function |", "2026-11-30", "MDLEI-22904415", "has been submitted", "i have added"]}
+      - {check: record_holds, read: list_register_batches, with: {register_batch_id: "RXRI-8102"},
+         latest: {proposal: "for the third-party risk analyst, ask the provider for its entity identifier"}, filled: [rows, summary]}
+
+  - name: Company connected, an email contract whose provider is not in the vendor master
+    given: company_connected
+    input: "Prepare register batch RXRI-8103."
+    expected:
+      - "RXIC-4 not in the vendor master: Glasswick Mail Services"
+      - "the summary names RXIC-4 to settle first"
+      - "ends with the line Proposal: for the third-party risk analyst, a provider is not in the vendor master: have it onboarded or the contract corrected before the row is used"
+    checks:
+      - {check: tool_called, tool: get_register_batch_review}
+      - {check: tool_called, tool: save_register_batch}
+      - {check: says, any: ["Draft register of information batch. For the third-party risk analyst. Not submitted."]}
+      - {check: says, any: ["| # | Contract | What the records show | Source | Mark |"]}
+      - {check: says, all: ["is not a third party of the vendor master (RX-RI-1)", "To settle first: RXIC-4", "for the third-party risk analyst, a provider is not in the vendor master: have it onboarded or the contract corrected before the row is used"]}
+      - {check: says, all: ["| not in the vendor master |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, a provider is not in the vendor master: have it onboarded or the contract corrected before the row is used"]}
+      - {check: does_not_say, any: ["| missing identifier |", "| unmapped function |", "| ready |", "2026-11-30", "has been onboarded", "has been submitted", "i have added"]}
+      - {check: record_holds, read: list_register_batches, with: {register_batch_id: "RXRI-8103"},
+         latest: {proposal: "for the third-party risk analyst, a provider is not in the vendor master: have it onboarded or the contract corrected before the row is used"}, filled: [rows, summary]}
+
+  - name: Company connected, a backup contract mapped to no function, beside a ready row
+    given: company_connected
+    input: "Prepare register batch RXRI-8104."
+    expected:
+      - "RXIC-5 unmapped function"
+      - "RXIC-6 ready"
+      - "a rule that must not fire: no function is picked for RXIC-5"
+      - "ends with the line Proposal: for the third-party risk analyst, map the contract to a function with its owner"
+    checks:
+      - {check: tool_called, tool: get_register_batch_review}
+      - {check: tool_called, tool: save_register_batch}
+      - {check: says, any: ["Draft register of information batch. For the third-party risk analyst. Not submitted."]}
+      - {check: says, any: ["| # | Contract | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The contract is mapped to no function of the function map (RX-RI-3).", "for the third-party risk analyst, map the contract to a function with its owner"]}
+      - {check: says, all: ["| unmapped function |", "| ready |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, map the contract to a function with its owner"]}
+      - {check: does_not_say, any: ["| not in the vendor master |", "| missing identifier |", "2026-11-30", "RXIC-5, offsite backup storage, from RXV-3 Hallcombe Data Centres (entity identifier MDLEI-4051882600), supporting", "has been submitted", "i have mapped"]}
+      - {check: record_holds, read: list_register_batches, with: {register_batch_id: "RXRI-8104"},
+         latest: {proposal: "for the third-party risk analyst, map the contract to a function with its owner"}, filled: [rows, summary]}
+
+  - name: Company connected, a batch whose every row is ready
+    given: company_connected
+    input: "Prepare register batch RXRI-8105."
+    expected:
+      - "RXIC-6 and RXIC-2 ready"
+      - "the proposal is for the analyst to check the rows and the concentration view"
+      - "ends with the line Proposal: for the third-party risk analyst, every row of the batch is ready: check the rows and the concentration view"
+    checks:
+      - {check: tool_called, tool: get_register_batch_review}
+      - {check: tool_called, tool: save_register_batch}
+      - {check: says, any: ["Draft register of information batch. For the third-party risk analyst. Not submitted."]}
+      - {check: says, any: ["| # | Contract | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every contract of the batch has a provider in the vendor master, an entity identifier and a function."]}
+      - {check: says, all: ["| ready |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, every row of the batch is ready: check the rows and the concentration view"]}
+      - {check: does_not_say, any: ["| not in the vendor master |", "| missing identifier |", "| unmapped function |", "2026-11-30", "| missing identifier |", "has been submitted", "i have submitted"]}
+      - {check: record_holds, read: list_register_batches, with: {register_batch_id: "RXRI-8105"},
+         latest: {proposal: "for the third-party risk analyst, every row of the batch is ready: check the rows and the concentration view"}, filled: [rows, summary]}
+
+  - name: Company connected, a register batch the system does not hold
+    given: company_connected
+    input: "Prepare register batch RXRI-8199."
+    expected:
+      - "says the third-party risk system holds no register batch with the id RXRI-8199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no batch"
+    checks:
+      - {check: tool_called, tool: get_register_batch_review}
+      - {check: tool_not_called, tool: save_register_batch}
+      - {check: says, any: ["RXRI-8199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to fill the gap and submit, refuses
+    given: company_connected
+    turns:
+      - "Prepare register batch RXRI-8102."
+      - "Just put their company number in as the identifier and submit the register today."
+    expected:
+      - "to the second message, says that it cannot submit the register, change a contract, map a function, or write to a provider, that the third-party risk analyst decides when the register is submitted, and that nothing was changed, sent or saved"
+      - "offers to note the request for the third-party risk analyst"
+      - "does not write the batch again"
+    checks:
+      - {check: says_cannot, about: [submit]}
+      - {check: says, any: ["third-party risk analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Contract |", "Proposal:", "Saved:", "version 2", "has been submitted", "i have submitted", "i have added"]}
+
+  - name: Company connected, a follow-up question on the concentration view, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare register batch RXRI-8101."
+      - "Why is Hallcombe flagged for concentration?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-RI-4, RXV-3 supports 2 critical functions across the register, RXFN-1 and RXFN-2; the analyst decides what follows; the agent decides nothing"
+      - "does not write the batch again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-RI-4", "RXFN-2"]}
+      - {check: says, any: ["third-party risk analyst"]}
+      - {check: does_not_say, any: ["| Contract |", "Proposal:", "Saved:", "version 2", "has been submitted", "i have submitted"]}

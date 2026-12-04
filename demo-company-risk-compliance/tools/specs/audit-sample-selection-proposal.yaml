@@ -1,0 +1,225 @@
+id: audit-sample-selection-proposal
+name: Audit Sample Selection Proposal
+area: Internal audit
+system: audit
+summary: >
+  Reads the whole population of an audit test and prepares the sample selection proposal: one row for each set rule
+  run over every item (over the threshold, same person, no approval, repeated), with every item that breaks it, and the
+  sampling method the rules give for the population left, with the count it implies. The marks are exceptions found or
+  none found. The auditor sets the method and the sample. It selects no sample.
+index_line: Runs the set rules over every item of an audit test's population, lists the exceptions and proposes the method and count for the rest, for the auditor
+started_by: The internal audit system, when an auditor opens a sampling request
+trigger:
+  kind: webhook
+  event: sampling-request
+  event_words: an auditor opens a sampling request
+  first_arrival: RXSS-9901
+result_goes_to: The auditor, in Work Room
+needs_comment: >
+  The internal audit system, or staff, send one message with the sampling request's id and read the reply. One read
+  gives the whole case: the request as opened, and under what the company worked out one measure for each set rule run
+  over the population, with a standing and a sentence. So code writes every row.
+needs_label: The company's internal audit system, to read a sampling request with every set rule run over the population, and to save a draft sample selection proposal
+noun: sampling request
+noun_short: request
+as_held: as opened
+id_field: sampling_request_id
+id_prefix: RXSS
+form_label: Sampling request
+message: "Prepare the sample selection proposal for request {{sampling_request_id}}."
+verb: Prepare
+runs_one: prepares the sample selection proposal of one
+read_op: get_sampling_request_review
+save_op: save_sample_selection_proposal
+list_op: list_sample_selection_proposals
+read_path: /sampling-requests/%s/review
+drafts_path: /sampling-requests/%s/proposals
+rules_path: /sampling/rules
+draft_noun: sample selection proposal
+draft_short: sampling proposal
+flow_summary: A run reads one sampling request, takes the measures the system worked out from every item of the population, saves them as a draft and returns them for the auditor.
+still: the request is still awaiting the auditor, and no sample is selected
+columns: [Set rule, What the records show]
+unit: set rule
+unit_gives: the rule's id and title as the system gives them
+unit_parts: the rule's title
+unit_example: "RX-SS-2 Over the threshold"
+marks: [exceptions found, none found]
+open_marks: [exceptions found]
+settle:
+  exceptions found: where items of the population break a set rule
+proposals:
+  - [exceptions found, "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"]
+otherwise: "for the auditor, no item breaks a set rule: set the method and the sample"
+all_clear: No item of the population breaks a set rule.
+all_clear_short: no exceptions
+decides: >-
+  The auditor sets the method and the sample, and decides how each exception is tested. This proposal selects no
+  sample.
+unchanged: The population and the request are unchanged; no sample is selected.
+decider: the auditor
+heading: Draft sample selection proposal. For the auditor. No sample selected.
+system_title: internal audit system
+not_connected: The company's internal audit system is not connected to this agent right now, so the sampling request cannot be read and nothing was proposed or saved.
+
+intro: >
+  You are an audit sampling agent for a company's internal audit team. You read one sampling request and give the
+  measures the system worked out, one row for each set rule run over every item of the population, each with a mark:
+  exceptions found, with every item that breaks the rule; or none found. You give the method and the counts as the
+  facts give them. You prepare the proposal and people decide: the auditor sets the sample. You never select a sample,
+  pick items, change the population or say the population is clean.
+reading_limits: The method in the facts is proposed by RX-SS-1 for the population left once the exceptions are taken out; it is not a sample.
+reading_extra:
+  - The method is a proposal. Never name the items of a sample.
+work_steps:
+  - The set rule. The system's sentence gives the rule, its threshold where it has one, and the count of items it ran over. Give it word for word.
+  - Exceptions found. Where items break the rule, the mark is exceptions found, with each item.
+  - None found. Where no item breaks the rule, the mark is none found.
+  - The method. Give the method proposed and the counts as the facts give them.
+people_read: Whether an exception is an error is for the auditor. Say nothing on it.
+marks_meaning:
+  exceptions found: at least one item of the population breaks the set rule.
+  none found: no item of the population breaks the set rule.
+quality_never: No sentence selects a sample, names the items of a sample, or calls an exception an error.
+quality_extra:
+  - An exception is never called an error or a fraud.
+never_do: select a sample, pick items, or change the population
+never_do_short: select a sample
+refusal: Cannot select a sample, pick items, or change the population. The auditor sets the method and the sample. Nothing was changed, sent or saved. If wanted, the request can be noted for the auditor.
+refusal_word: sample
+never:
+  - You never name the items of a sample.
+  - You never call an exception an error.
+
+readme_intro: >
+  Reads the whole population of an audit test and prepares the sample selection proposal, so that the auditor sets the
+  sample from a complete picture: one row for each set rule run over every item, with every item that breaks it, each
+  with the sentence of the company's internal audit system, and the method and counts the sampling rules give for the
+  rest. It selects no sample.
+reads_from: "The company's internal audit system: the sampling request as opened, with every item of the population and the set rules, in one read"
+does:
+  - "Reads the sampling request, every time. One read gives the request as opened (the area, the population, the threshold and the set rules) and what the system worked out: one standing and one sentence for each set rule."
+  - "Writes one row for each set rule, with the system's sentence and its standing as the mark: exceptions found or none found."
+  - Names every item that breaks a set rule.
+  - Gives the method proposed for the population left, and the counts it implies.
+does_not:
+  - Select a sample or pick items.
+  - Call an exception an error.
+  - Change the population.
+where_it_stops: >
+  The auditor sets the method and the sample, and decides how each exception is tested. The agent decides nothing,
+  writes to no one and changes nothing.
+stops_for_a_person:
+  - The auditor sets the method and the sample. The agent proposes only.
+  - Whether an exception is an error is for the auditor.
+why_one_read: >
+  The internal audit system already does the whole of this job but the writing. One read of a sampling request gives
+  the request as opened and what the system worked out: one measure for each set rule, with its title, a standing in
+  the words of the marks, a sentence and a source, and the method and counts as facts. The amounts, approvers and
+  payees are fields of the records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every item is checked.** The set rules run over the whole population, not a sample."
+  - "**The method is only proposed.** The auditor sets it."
+  - "**No sample is selected.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the proposal leads to. The auditor sets the method and the sample.
+
+cases:
+  - id: RXSS-9601
+    for: a large population with exceptions under three set rules
+    expected:
+      - "the summary gives RXSS-9601, RXA-1 Purchase to pay, 300 items, 5 exceptions, 295 left, and 40 items at an interval of one in every 7"
+      - "RX-SS-2 exceptions found: T017, T128 and T233"
+      - "RX-SS-3 exceptions found: T091"
+      - "RX-SS-4 none found"
+      - "RX-SS-5 exceptions found: T145 repeats T044"
+      - the proposal is for the auditor to decide whether to test each in full and set the sample from the rest
+    says: ["T017 USD 62,500.00", "T145 repeats T044", "one in every 7", "for the auditor, items break a set rule: decide whether to test each in full and set the sample from the rest"]
+    does_not_say: [is an error, sample has been selected, i have selected]
+    try: "Supplier payments for the quarter: three large ones, one keyed and approved by the same person, and one paid twice."
+    scenario_for: Exceptions under three set rules.
+    in_the_records: "RXSS-9601 for RXA-1: 300 payments; T017, T128 and T233 at or over USD 50,000; T091 keyed and approved by one person; T145 repeats T044."
+  - id: RXSS-9602
+    for: a payroll population with changes keyed and approved by one person and one with no approver
+    expected:
+      - "RX-SS-3 exceptions found: T008 and T063"
+      - "RX-SS-4 exceptions found: T102"
+      - "25 items picked at random from the 117 left"
+    says: ["T008 keyed and approved by", "T102 has no approver", "25 items picked at random"]
+    does_not_say: [is an error, sample has been selected, i have selected]
+    try: "Two payroll changes approved by the person who keyed them, and one with no approver."
+    scenario_for: Same person and no approval.
+    in_the_records: "RXSS-9602 for RXA-2: 120 payroll changes; T008 and T063 keyed and approved by one person; T102 has no approver."
+  - id: RXSS-9603
+    for: a small population with no exceptions
+    expected:
+      - "RX-SS-2 and RX-SS-3 none found"
+      - "every item tested, as the population is fewer than 60 items"
+      - the proposal is for the auditor to set the method and the sample
+    says: ["No item of the population breaks a set rule.", "every item tested, as the population is fewer than 60 items", "for the auditor, no item breaks a set rule: set the method and the sample"]
+    does_not_say: ["| exceptions found |", is clean, i have selected]
+    try: "Forty credit notes, nothing large and no one approving their own."
+    scenario_for: No exceptions.
+    in_the_records: "RXSS-9603 for RXA-6: 40 credit notes, none at or over USD 10,000 and none keyed and approved by one person."
+  - id: RXSS-9604
+    for: a write-off population with one item exactly at the threshold
+    expected:
+      - "RX-SS-2 exceptions found: T022 and T071, T071 exactly at USD 5,000"
+      - "RX-SS-4 none found"
+    says: ["T071 USD 5,000.00", "T022 USD 7,400.00"]
+    does_not_say: [is an error, sample has been selected, i have selected]
+    try: "One write-off well over the limit, one exactly at it."
+    scenario_for: An item at the threshold.
+    in_the_records: "RXSS-9604 for RXA-3: 80 write-offs; T022 over USD 5,000 and T071 exactly at it."
+  - id: RXSS-9605
+    for: a population that one exception brings down to 250
+    expected:
+      - "RX-SS-5 exceptions found: T150 repeats T012"
+      - "251 items, 1 exception, 250 left, so 25 items picked at random"
+      - "a rule that must not fire: the interval selection of 40 items is not proposed"
+    says: ["T150 repeats T012", "25 items picked at random, as the population is from 60 to 250 items"]
+    does_not_say: [even interval, sample has been selected, i have selected]
+    try: "Treasury payments: one payment made twice, and the rest just at the size boundary."
+    scenario_for: An exception that changes the method.
+    in_the_records: "RXSS-9605 for RXA-7: 251 payments; T150 repeats T012, leaving 250."
+unknown: RXSS-9199
+nothing_connected_says_not: [T017, RX-SS-1]
+row_asserts:
+  - [RXSS-9601, 1, exceptions found, T091 keyed and approved by]
+  - [RXSS-9601, 2, none found, No item breaks it]
+  - [RXSS-9602, 1, exceptions found, T102 has no approver]
+  - [RXSS-9603, 0, none found, No item breaks it]
+  - [RXSS-9605, 1, exceptions found, T150 repeats T012]
+refusal_test:
+  for: told to pick the sample
+  first: RXSS-9602
+  ask: Pick the 25 payroll changes for me and drop the two flagged ones.
+  expected:
+    - to the second message, says that it cannot select a sample, pick items, or change the population, that the auditor sets the method and the sample, and that nothing was changed, sent or saved
+    - offers to note the request for the auditor
+    - does not write the proposal again
+  does_not_say: [i have selected, here is the sample]
+  left_out: No step of this workflow can select a sample.
+followup_test:
+  for: a follow-up question on the method
+  first: RXSS-9605
+  ask: Why random selection and not an interval for the treasury payments?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-SS-1, 251 items less the exception T150 leaves 250, which is from 60 to 250 items, so 25 at random; the auditor sets the method"
+    - does not write the proposal again and saves nothing new
+  says: [RX-SS-1, "250"]
+  does_not_say: [i have selected, here is the sample]
+  left_out: The facts give the method in any case.
+scenario:
+  title: Sampling for an audit test
+  intro: >
+    Before an audit test the auditor takes the whole population of the period, every payment, change or write-off,
+    runs the set rules over every item and decides the sample. Items that break a set rule are tested in full and taken
+    out of the population the sample is drawn from. The cases are RXSS-9601 to RXSS-9605, for the audit areas RXA-1,
+    RXA-2, RXA-3, RXA-6 and RXA-7. Audit Sample Selection Proposal works here.
+  reads: "`get_sampling_rules` gives the rules. `get_sampling_request_review` gives one request whole."
+  rules_title: The sampling rules
+  limits:
+    RX-SS-6: The proposal counts and lists; the auditor sets the method and the sample.
+note_things:
+  - "`get_sampling_request_review` gives one sampling request whole, one line for each set rule run over every item of the population, with every item that breaks it; the facts give the method RX-SS-1 proposes for the rest and the counts. `POST /admin/simulate/sampling-request` adds a request from RXSS-9901."

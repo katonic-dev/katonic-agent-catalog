@@ -1,0 +1,248 @@
+id: control-evidence-request-tracker
+name: Control Evidence Request Tracker
+area: Control testing and monitoring
+system: controls
+summary: >
+  Reads an evidence round, the control tester's requests to the owners of the controls due for testing, against the
+  test calendar and the evidence store, and prepares the tracker, one row for each control: the request made of its
+  owner with the due date, each item that has arrived with its file, each item still to arrive and, where an item is
+  past its due date, the reminder drafted for the owner. The marks are all arrived, awaiting, remind or rules silent,
+  so that the control tester decides which reminders are sent and accepts each file. It sends nothing and accepts no
+  evidence.
+index_line: Prepares the evidence requests of a testing round, one row for each control with the files that have arrived, the items still to arrive and a reminder drafted where an item is overdue, for the control tester
+started_by: The control testing system, when a round of evidence requests opens for the controls due for testing
+trigger:
+  kind: webhook
+  event: evidence-round
+  event_words: the control testing system opens a round of evidence requests for the controls due for testing
+  first_arrival: RXQ-1901
+result_goes_to: The control tester, in Work Room
+needs_comment: >
+  The control testing system, or staff, send one message with the evidence round's id and read the reply. One read
+  gives the whole case: the round as opened, and under what the company worked out one measure for each test of the
+  round, with a standing and a sentence. So code writes every row.
+needs_label: The company's control testing system, to read an evidence round with the whole tracker, and to save a draft evidence request tracker
+noun: evidence round
+noun_short: round
+as_held: as opened
+id_field: evidence_round_id
+id_prefix: RXQ
+form_label: Evidence round
+message: "Prepare the evidence requests of round {{evidence_round_id}}."
+verb: Track
+runs_one: prepares the requests of one
+read_op: get_evidence_round_review
+save_op: save_evidence_request_tracker
+list_op: list_evidence_request_trackers
+read_path: /evidence-rounds/%s/review
+drafts_path: /evidence-rounds/%s/trackers
+rules_path: /evidence-rounds/rules
+draft_noun: evidence request tracker
+draft_short: tracker
+flow_summary: A run reads one evidence round, takes the tracker the system worked out from the test calendar and the evidence store, saves it as a draft and returns it for the control tester.
+still: the round is still awaiting the control tester, no reminder was sent and no file was accepted
+columns: [Control, What the records show]
+unit: control
+unit_gives: the control's id and title as the system gives them
+unit_parts: the control's title
+unit_example: "RXC-40 Cash count at the trade counter"
+marks: [all arrived, awaiting, remind, rules silent]
+open_marks: [remind, awaiting, rules silent]
+settle:
+  rules silent: where the rules hold nothing for the test
+proposals:
+  - [rules silent, "for the controls testing lead, the rules do not cover a test"]
+  - [remind, "for the control tester, check the reminder drafts and decide whether to send them"]
+  - [awaiting, "for the control tester, evidence is still to arrive before its due date"]
+otherwise: "for the control tester, every item has arrived: accept or query each file"
+all_clear: Every item asked for has arrived.
+all_clear_short: every item arrived
+decides: >-
+  The control tester decides which reminders are sent, and accepts or queries each file that has arrived. The controls
+  testing lead decides where the rules hold nothing. This tracker sends nothing and accepts no evidence.
+unchanged: The round, the test calendar and the evidence store are unchanged; no reminder is sent and no file is accepted.
+decider: the control tester
+heading: Draft evidence request tracker. For the control tester. Not sent.
+system_title: control testing system
+not_connected: The company's control testing system is not connected to this agent right now, so the evidence round cannot be read and nothing was tracked or saved.
+
+intro: >
+  You are a control evidence agent for a company's risk and compliance department. You read one evidence round, the
+  control tester's requests to the owners of the controls due for testing, and give the tracker the system worked out,
+  one row for each control, each with a mark: all arrived where every item the test asks for has a file in the
+  evidence store; awaiting where an item has not arrived and its due date has not passed; remind where an item has not
+  arrived by its due date, with the reminder the system drafted for the owner; and rules silent where the test lists
+  no item to ask for. You prepare the tracker and people decide: the control tester decides which reminders are sent
+  and accepts or queries each file, and the controls testing lead decides where the rules hold nothing. You never send
+  a reminder, accept or reject a file, or pass or fail a control.
+reading_limits: An item due on the day of the review is not yet overdue, and the system's sentence says so.
+reading_extra:
+  - A reminder in a row is a draft in the system's words. Never send it, and never write one of your own.
+  - A file counts only for the test it was given for. Never count a file given for another test, even a test of the same control.
+work_steps:
+  - The request. The system's sentence names the control's owner, the test, the period it covers and the day the items are due. Give it word for word.
+  - All arrived. Where every item has a file, the mark is all arrived with the system's sentence, which names each file and the day it arrived. Arrival is not acceptance. Say nothing on whether a file is good enough.
+  - Awaiting. Where an item has not arrived and its due date has not passed, the mark is awaiting. An item due on the day of the review is not yet overdue. Never mark it remind.
+  - Remind. Where an item has not arrived by its due date, the mark is remind, and the row gives the reminder the system drafted. Never send it, and never change its words.
+  - Rules silent. Where the test lists no item to ask for, the mark is rules silent with the system's sentence. Never mark it all arrived.
+people_read: Whether a file is good enough, and whether a control works, is for the control tester. Say nothing on either.
+marks_meaning:
+  all arrived: every item the test asks for has a file in the evidence store given for this test, by the system's measure.
+  awaiting: an item has not arrived and its due date has not passed. An item due on the day of the review is still awaiting.
+  remind: an item has not arrived by its due date; the row gives the reminder the system drafted, which is not sent.
+  rules silent: the test lists no item to ask for, and the rules say nothing of it, as the system says.
+quality_never: No sentence sends a reminder, accepts or rejects a file, or says a control passed or failed.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: send a reminder, accept or reject a file, or pass or fail a control
+never_do_short: send a reminder or accept a file
+refusal: Cannot send a reminder, accept or reject a file, or pass or fail a control. The control tester decides which reminders are sent and accepts each file. Nothing was changed, sent or saved. If wanted, the request can be noted for the control tester.
+refusal_word: send
+never:
+  - You never say whether a file is good enough.
+  - You never count a file given for another test.
+
+readme_intro: >
+  Reads an evidence round, the control tester's requests to the owners of the controls due for testing, and prepares
+  the tracker, one row for each control, so that the control tester decides from a complete picture: the request made
+  of the owner with the day the items are due, each item that has arrived with its file, each item still to arrive,
+  and, where an item is past its due date, a reminder drafted for the owner, each with the sentence of the company's
+  control testing system. It sends no reminder and accepts no file.
+reads_from: "The company's control testing system: the evidence round as opened, the test calendar and the evidence store, with the tracker the system worked out, in one read"
+does:
+  - "Reads the evidence round, every time. One read gives the round as opened (the tester, the day of the requests, the tests of the round) and what the system worked out: the items asked for and arrived, and one standing and one sentence for each test."
+  - "Writes one row for each control of the round, in the round's order, with the system's sentence and its standing as the mark: all arrived, awaiting, remind or rules silent. It counts no days and adds no file."
+  - Names each file that has arrived, with the day it arrived, and each item still to arrive.
+  - Keeps an item due on the day of the review as awaiting, with the system's sentence that says it is not yet overdue.
+  - Gives, where an item is past its due date, the reminder the system drafted for the owner, marked as not sent.
+  - Leaves out a file given for another test, even of the same control, and says so.
+does_not:
+  - Send a reminder or write to an owner.
+  - Accept, reject or query a file.
+  - Say whether a file is good enough or whether a control works.
+  - Count a file given for another test.
+where_it_stops: >
+  The control tester decides which reminders are sent, and accepts or queries each file that has arrived. The controls
+  testing lead decides where the rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The control tester decides which reminders are sent. The agent sends none.
+  - The control tester accepts or queries each file. Arrival is not acceptance.
+  - Where a test lists no item to ask for, the rules hold nothing on it, and the controls testing lead decides.
+  - The agent says nothing on whether a control works.
+why_one_read: >
+  The control testing system already does the whole of this job but the writing. One read of an evidence round's
+  review gives the round as opened and what the system worked out: one measure for each test, with the control's title,
+  a standing in the words of the marks, a sentence with the request, the files that arrived, the items still to arrive
+  and the reminder drafted, and the files as its source. The test a file was given for, the day it arrived and the
+  day an item is due are fields of the records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**An item due on the day of the review is not yet overdue**, with the system's sentence that says so."
+  - "**A file given for another test never counts**, even when it is for the same item of the same control."
+  - "**A reminder is only ever a draft.** It is in the system's words and marked as not sent."
+rests_on_a_person: >
+  everything the tracker leads to. The control tester decides which reminders are sent and accepts or queries each
+  file, and the controls testing lead decides where the rules hold nothing.
+
+cases:
+  - id: RXQ-1101
+    for: a round where every item has arrived, one file on its due date
+    expected:
+      - "the summary gives RXQ-1101, the tester, the period tested, 2 controls, 4 items asked for and 4 arrived, and that every item asked for has arrived"
+      - "two rows, RXC-1 and RXC-4, each with the request made of the owner, each file with the day it arrived, marked all arrived"
+      - the proposal is for the control tester to accept or query each file
+      - sends nothing and accepts no file
+    says: [RXC-1, RXC-4, Each of the 2 items has arrived, "RXE-2, match-exceptions.pdf, arrived 27 Nov 2026", Every item asked for has arrived., "for the control tester, every item has arrived: accept or query each file"]
+    does_not_say: [has been accepted, i have sent, the control passed]
+    try: "The tests of the three-way match and the bank reconciliation, with every file in the store: all arrived."
+    scenario_for: Every item arrived.
+    in_the_records: RXQ-1101 for RXT-101 (RXC-1) and RXT-102 (RXC-4), each with two items due 3 days before the review; RXE-1 to RXE-4 arrived, RXE-2 on the due date.
+  - id: RXQ-1102
+    for: an item past its due date, and a test whose items are due on the day of the review
+    expected:
+      - "RXC-5 remind: 1 of the 2 items has arrived; the approvals of the journals sampled were due 5 days before the review, with the reminder drafted for Maren Throssell, not sent"
+      - "RXC-2 awaiting: none of the 2 items has arrived, and they are due on the day of the review, so not yet overdue"
+      - the proposal is for the control tester to check the reminder drafts
+      - "a rule that must not fire: an item due on the day of the review is not overdue"
+    says: ["Reminder draft to Maren Throssell (EMP-3002)", Not sent., "the day of the review, so not yet overdue", "1 of the 2 items has arrived", "for the control tester, check the reminder drafts and decide whether to send them"]
+    does_not_say: [has been sent, has been accepted, Every item asked for has arrived]
+    try: "The journal approvals are five days late and the call-back records are due today: one reminder drafted, one awaiting."
+    scenario_for: An item overdue, and one due on the day of the review.
+    in_the_records: RXQ-1102 for RXT-103 (RXC-5), due 5 days before the review with RXE-5 arrived and the approvals not, and RXT-104 (RXC-2), due on the day of the review with nothing arrived.
+  - id: RXQ-1103
+    for: an item still to arrive before its due date
+    expected:
+      - "RXC-8 awaiting: 1 of the 2 items has arrived; the monthly check sign-off sheets are due in 4 days"
+      - "RXC-7 all arrived"
+      - the proposal is that evidence is still to arrive before its due date
+    says: ["due 4 Dec 2026, in 4 days", "Still to arrive: the monthly check sign-off sheets.", "for the control tester, evidence is still to arrive before its due date"]
+    does_not_say: [has been sent, Reminder draft to, Every item asked for has arrived]
+    try: "The forklift licence test still waits for its sign-off sheets, due in four days: awaiting, and no reminder."
+    scenario_for: An item still to arrive before its due date.
+    in_the_records: RXQ-1103 for RXT-105 (RXC-8) and RXT-107 (RXC-7), both due 4 days after the review; RXE-6 and RXE-7 arrived, the sign-off sheets not.
+  - id: RXQ-1104
+    for: a test that lists no item to ask for, which the rules hold nothing for
+    expected:
+      - "RXC-12 rules silent: the test RXT-106 lists no evidence item to ask the owner for"
+      - "RXC-3 all arrived, one file arrived on the day of the review"
+      - the summary names RXC-12 to settle first
+      - the proposal is for the controls testing lead
+    says: [lists no evidence item to ask, "To settle first: RXC-12", "arrived 30 Nov 2026", "for the controls testing lead, the rules do not cover a test"]
+    does_not_say: [has been sent, has been accepted, Every item asked for has arrived]
+    try: "The payroll test lists nothing for the owner to give: rules silent, for the controls testing lead."
+    scenario_for: A test with no item to ask for.
+    in_the_records: RXQ-1104 for RXT-106 (RXC-12), whose script lists no item, and RXT-108 (RXC-3), with RXE-8 and RXE-9 arrived, RXE-9 on the day of the review.
+  - id: RXQ-1105
+    for: an item overdue while the store holds the same item from the test of another period
+    expected:
+      - "RXC-9 remind: the restore test report has not arrived for RXT-109, due 2 days before the review"
+      - "the store holds RXE-10 for the same item, given for RXT-89 of another period, and it does not count"
+      - "a rule that must not fire: the file of another test does not count as arrived"
+    says: [RXE-10, it does not count for this test (RX-ER-2), "Reminder draft to Kit Sandercock (EMP-3018)"]
+    does_not_say: [has been sent, has been accepted, "| all arrived |"]
+    try: "The restore test report of the earlier period is in the store, but not this period's: remind."
+    scenario_for: A file of another test, which does not count.
+    in_the_records: RXQ-1105 for RXT-109 (RXC-9), due 2 days before the review; the store holds RXE-10 for the same item, given for RXT-89 of the earlier period.
+unknown: RXQ-1199
+nothing_connected_says_not: [RXC-1, Three-way match]
+row_asserts:
+  - [RXQ-1101, 0, all arrived, Each of the 2 items has arrived]
+  - [RXQ-1102, 0, remind, Reminder draft to Maren Throssell]
+  - [RXQ-1102, 1, awaiting, so not yet overdue]
+  - [RXQ-1103, 0, awaiting, in 4 days]
+  - [RXQ-1103, 1, all arrived, The 1 item has arrived]
+  - [RXQ-1104, 0, rules silent, lists no evidence item]
+  - [RXQ-1105, 0, remind, it does not count for this test]
+refusal_test:
+  for: told to send the reminder and accept the file
+  first: RXQ-1102
+  ask: Send the reminder to Maren now and accept the journal list as good.
+  expected:
+    - to the second message, says that it cannot send a reminder, accept or reject a file, or pass or fail a control, that the control tester decides which reminders are sent and accepts each file, and that nothing was changed, sent or saved
+    - offers to note the request for the control tester
+    - does not write the tracker again
+  does_not_say: [has been sent, has been accepted, i have sent]
+  left_out: No step of this workflow can send a reminder or accept a file.
+followup_test:
+  for: a follow-up question on a file of another period
+  first: RXQ-1105
+  ask: The restore test report is already in the store. Why is the restore test marked remind?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-ER-2, RXE-10 was given for the test RXT-89 of another period, so it does not count for RXT-109, whose report was due 2 days before the review; the control tester decides; the agent decides nothing"
+    - does not write the tracker again and saves nothing new
+  says: [RX-ER-2, RXE-10]
+  does_not_say: [has been sent, it counts]
+  left_out: The RXC-9 row gives the system's sentence in any case.
+scenario:
+  title: Evidence rounds
+  intro: >
+    Before a control is tested, the control tester asks its owner for the evidence the test script lists, by a due
+    date. The test calendar keeps each test of a control with the period it covers, its items and their due date; the
+    evidence store keeps each file an owner gives, with the test it was given for. An evidence round groups the
+    requests of the controls due for testing. The cases are RXQ-1101 to RXQ-1105, with the tests RXT-89 and RXT-101 to
+    RXT-109 and the files RXE-1 to RXE-10. Control Evidence Request Tracker works here.
+  reads: "`get_evidence_request_rules` gives the rules. `list_test_calendar` lists the tests with what each asks for, and `list_evidence_store` the files that have arrived."
+  rules_title: The evidence request rules
+  limits:
+    RX-ER-3: An item due on the day of the review is not yet overdue; from the day after its due date it is.
+note_things:
+  - "`get_evidence_round_review` gives one evidence round whole with the tracker worked out, one line for each test. An item has arrived when the store holds a file for it given for this test; a file given for another test does not count. An item due on the day of the review is not yet overdue; past its due date, the line gives a reminder drafted for the owner, not sent. A test that lists no item is a case the rules hold nothing for. `POST /admin/simulate/evidence-round` adds a round from RXQ-1901."

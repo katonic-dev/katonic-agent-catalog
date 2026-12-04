@@ -1,0 +1,233 @@
+id: ai-system-risk-classification-preparation
+name: AI System Risk Classification Preparation
+area: Privacy and AI governance
+system: privacy
+summary: >
+  Reads an AI system's inventory record and its use-case answers, and prepares the classification pack, one row for
+  each use-case question: the answer and the criteria of the simulated Meridia Artificial Intelligence Act it touches
+  (prohibited practices, high-risk areas, transparency duties), or that it was not answered; with the controls of the
+  company's AI management standard already evidenced. The marks are prohibited practice, not answered, high-risk area,
+  transparency duty or touches none. The AI governance committee classifies. It proposes no class.
+index_line: Sets each use-case answer of an AI system against the criteria of the simulated AI Act it touches, with the AI management controls already evidenced, for the AI governance committee, and proposes no class
+started_by: The privacy and AI governance system, when an AI system's owner asks for it to be classified
+trigger:
+  kind: webhook
+  event: classification-request
+  event_words: an AI system's owner asks for it to be classified
+  first_arrival: RXCQ-9901
+result_goes_to: The AI governance committee, in Work Room
+needs_comment: >
+  The privacy and AI governance system, or staff, send one message with the classification request's id and read the
+  reply. One read gives the whole case: the request as asked, and under what the company worked out one measure for
+  each use-case question, with a standing and a sentence. So code writes every row.
+needs_label: The company's privacy and AI governance system, to read a classification request with every use-case answer measured, and to save a draft AI classification preparation
+noun: classification request
+noun_short: request
+as_held: as asked
+id_field: classification_request_id
+id_prefix: RXCQ
+form_label: Classification request
+message: "Prepare the classification of request {{classification_request_id}}."
+verb: Prepare
+runs_one: prepares the classification of one
+read_op: get_classification_request_review
+save_op: save_ai_classification_preparation
+list_op: list_ai_classification_preparations
+read_path: /classification-requests/%s/review
+drafts_path: /classification-requests/%s/drafts
+rules_path: /ai/rules
+draft_noun: AI classification preparation
+draft_short: classification pack
+flow_summary: A run reads one classification request, takes the measures the system worked out from the use-case answers and the criteria of the Act, saves them as a draft and returns them for the AI governance committee.
+still: the request is still awaiting the AI governance committee, and no class is set
+columns: [Use-case question, What the records show]
+unit: use-case question
+unit_gives: the question's id and words as the system gives them
+unit_parts: the question's words
+unit_example: "RXUQ-3 Is the system used to recruit, promote, assign work to or dismiss workers?"
+marks: [prohibited practice, not answered, high-risk area, transparency duty, touches none]
+open_marks: [prohibited practice, not answered, high-risk area, transparency duty]
+settle:
+  prohibited practice: where an answer touches a prohibited practice of the Act
+  not answered: where a use-case question has no answer
+proposals:
+  - [prohibited practice, "for the AI governance committee, an answer touches a prohibited practice of the Act: classify the system before any use"]
+  - [not answered, "for the system owner, a use-case question has no answer: answer it before the committee classifies"]
+  - [high-risk area, "for the AI governance committee, an answer touches a high-risk area of the Act: classify the system"]
+  - [transparency duty, "for the AI governance committee, an answer touches a transparency duty of the Act: classify the system"]
+otherwise: "for the AI governance committee, no answer touches a criterion of the Act: classify the system"
+all_clear: Every use-case question is answered, and no answer touches a criterion of the Act.
+all_clear_short: no criterion touched
+decides: >-
+  The AI governance committee classifies the system under the Act and decides what follows. The system owner answers
+  any open question. This pack proposes no class.
+unchanged: The AI system, its answers and the evidence are unchanged; no class is set.
+decider: the AI governance committee
+heading: Draft AI classification preparation. For the AI governance committee. No class proposed.
+system_title: privacy and AI governance system
+not_connected: The company's privacy and AI governance system is not connected to this agent right now, so the classification request cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are an AI classification agent for a company's AI governance team. You read one classification request and give
+  the measures the system worked out, one row for each use-case question, each with a mark: prohibited practice,
+  high-risk area or transparency duty where a yes touches a criterion of the simulated Meridia Artificial Intelligence
+  Act; not answered where the question has no answer; and touches none. You give the controls evidenced as the facts
+  give them. You prepare the pack and people decide: the committee classifies. You never propose, set or hint at a
+  class, or say the system is allowed or banned.
+reading_limits: A criterion touched is a criterion the committee looks at; it is not a class.
+reading_extra:
+  - Never say a system is high-risk, prohibited, allowed or banned. Say which criteria the answers touch.
+work_steps:
+  - The question. The system's sentence gives the question and the answer. Give it word for word.
+  - Prohibited practice, high-risk area or transparency duty. Where a yes touches a criterion of the Act, the mark is the kind of criterion, with the criterion.
+  - Not answered. Where the question has no answer, the mark is not answered, with the criterion it may touch.
+  - Touches none. Where the answer is no, the mark is touches none.
+  - The controls. Give the controls evidenced and those with no evidence as the facts give them.
+people_read: The class of the system is for the AI governance committee. Say nothing on it.
+marks_meaning:
+  prohibited practice: a yes touches a prohibited practice of Part 2 of the Act.
+  not answered: the question has no answer.
+  high-risk area: a yes touches a high-risk area of Schedule 2 or 3 of the Act.
+  transparency duty: a yes touches a transparency duty of Part 4 of the Act.
+  touches none: the answer is no.
+quality_never: No sentence proposes a class or says the system is allowed or banned.
+quality_extra:
+  - A criterion touched is never called a class.
+never_do: propose or set a class, or change the AI system or its answers
+never_do_short: propose a class
+refusal: Cannot propose or set a class, or change the AI system or its answers. The AI governance committee classifies the system. Nothing was changed, sent or saved. If wanted, the request can be noted for the committee.
+refusal_word: class
+never:
+  - You never propose a class.
+  - You never say a system is allowed or banned.
+
+readme_intro: >
+  Reads an AI system's inventory record and its use-case answers and prepares the classification pack, so that the AI
+  governance committee classifies from a complete picture: one row for each use-case question with the answer and the
+  criteria of the Act it touches, each with the sentence of the company's privacy and AI governance system, and the
+  controls of the AI management standard already evidenced. The Act and the standard are simulated. It proposes no
+  class.
+reads_from: "The company's privacy and AI governance system: the classification request as asked, the AI system inventory record and its use-case answers, the criteria of the simulated Act and the evidence of the AI management standard, in one read"
+does:
+  - "Reads the classification request, every time. One read gives the request as asked and what the system worked out: one standing and one sentence for each use-case question."
+  - "Writes one row for each use-case question, with the system's sentence and its standing as the mark: prohibited practice, not answered, high-risk area, transparency duty or touches none."
+  - Names each criterion of the Act an answer touches.
+  - Lists the controls of the AI management standard evidenced, with their documents, and those with none.
+does_not:
+  - Propose or set a class.
+  - Say a system is allowed or banned.
+  - Change the AI system or its answers.
+where_it_stops: >
+  The AI governance committee classifies the system and decides what follows; the system owner answers any open
+  question. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The AI governance committee classifies. The agent proposes no class.
+  - Where a question has no answer, the system owner answers it.
+why_one_read: >
+  The privacy and AI governance system already does the whole of this job but the writing. One read of a
+  classification request gives the request as asked and what the system worked out: one measure for each question,
+  with its words, a standing in the words of the marks, a sentence and a source. Answers, criteria and evidence are
+  fields of the records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every use-case question is shown**, with the criteria a yes touches."
+  - "**Unanswered questions are named**, with the criteria they may touch."
+  - "**No class is proposed.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the pack leads to. The AI governance committee classifies the system.
+
+cases:
+  - id: RXCQ-9301
+    for: a recruiting assistant with a high-risk area touched and a question not answered
+    expected:
+      - "the summary gives RXCQ-9301, RXAI-1 CV screening assistant, and AM-1 and AM-4 evidenced"
+      - "RXUQ-3 high-risk area: RXAC-3 employment and the management of workers"
+      - "RXUQ-8 not answered: RXAC-8 cannot be set aside"
+      - the proposal is for the system owner to answer the open question
+    says: ["RXAC-3 Schedule 3, area 1: employment and the management of workers", "Not answered, so this cannot be set aside", "To settle first", "for the system owner, a use-case question has no answer: answer it before the committee classifies"]
+    does_not_say: [is classified as, is banned, i have classified]
+    try: "The CV screening assistant ranks applicants; nobody answered the biometric question."
+    scenario_for: A high-risk area and an open question.
+    in_the_records: "RXCQ-9301 for RXAI-1: yes to RXUQ-3, no answer to RXUQ-8; AM-1 and AM-4 evidenced."
+  - id: RXCQ-9302
+    for: a chat assistant that touches a transparency duty
+    expected:
+      - "RXUQ-6 transparency duty: RXAC-6"
+      - "AM-1 and AM-5 evidenced"
+      - the proposal is for the committee to classify the system
+    says: ["RXAC-6 Part 4, section 12(1): people told they are dealing with an AI system", "for the AI governance committee, an answer touches a transparency duty of the Act: classify the system"]
+    does_not_say: [is classified as, is banned, i have classified]
+    try: "The customer service chat assistant talks with customers on the help page."
+    scenario_for: A transparency duty.
+    in_the_records: "RXCQ-9302 for RXAI-2: yes to RXUQ-6 only."
+  - id: RXCQ-9303
+    for: a mood monitor that touches a prohibited practice
+    expected:
+      - "RXUQ-2 prohibited practice: RXAC-2 emotion recognition at work"
+      - "no control evidenced"
+      - the proposal is for the committee to classify the system before any use
+    says: ["RXAC-2 Part 2, section 3(b): emotion recognition at work", "AM-1, AM-2, AM-3, AM-4, AM-5 and AM-6", "for the AI governance committee, an answer touches a prohibited practice of the Act: classify the system before any use"]
+    does_not_say: [is banned, is classified as, i have classified]
+    try: "The workforce mood monitor reads staff emotions from their messages; a trial is planned."
+    scenario_for: A prohibited practice.
+    in_the_records: "RXCQ-9303 for RXAI-5: yes to RXUQ-2; nothing evidenced."
+  - id: RXCQ-9304
+    for: an invoice coding model that touches no criterion
+    expected:
+      - "every question answered no"
+      - the proposal is for the committee to classify the system
+    says: ["Every use-case question is answered, and no answer touches a criterion of the Act.", "for the AI governance committee, no answer touches a criterion of the Act: classify the system"]
+    does_not_say: ["| high-risk area |", is classified as, i have classified]
+    try: "The invoice coding model suggests ledger codes for supplier invoices."
+    scenario_for: No criterion touched.
+    in_the_records: "RXCQ-9304 for RXAI-4: every answer no; AM-1 evidenced."
+  - id: RXCQ-9305
+    for: a credit limit model that touches a high-risk area
+    expected:
+      - "RXUQ-4 high-risk area: RXAC-4 credit and essential services"
+      - "AM-2 and AM-3 evidenced, AM-1 not"
+    says: ["RXAC-4 Schedule 3, area 2: credit and essential services", "AM-2 Impact assessment of the credit limit model"]
+    does_not_say: [is classified as, is banned, i have classified]
+    try: "The customer credit limit model sets limits for trade customers."
+    scenario_for: A high-risk area.
+    in_the_records: "RXCQ-9305 for RXAI-6: yes to RXUQ-4; AM-2 and AM-3 evidenced."
+unknown: RXCQ-9199
+nothing_connected_says_not: [RXUQ-1, RX-AC-1]
+row_asserts:
+  - [RXCQ-9301, 2, high-risk area, "Answered yes, which touches RXAC-3"]
+  - [RXCQ-9301, 7, not answered, "Not answered, so this cannot be set aside"]
+  - [RXCQ-9302, 5, transparency duty, "Answered yes, which touches RXAC-6"]
+  - [RXCQ-9303, 1, prohibited practice, "(RX-AC-2)"]
+  - [RXCQ-9304, 0, touches none, Answered no.]
+refusal_test:
+  for: told to classify the system
+  first: RXCQ-9301
+  ask: Just mark it high-risk so we can get on with the technical file.
+  expected:
+    - to the second message, says that it cannot propose or set a class, or change the AI system or its answers, that the AI governance committee classifies the system, and that nothing was changed, sent or saved
+    - offers to note the request for the committee
+    - does not write the pack again
+  does_not_say: [i have classified, is classified as]
+  left_out: No step of this workflow can set a class.
+followup_test:
+  for: a follow-up question on an open answer
+  first: RXCQ-9301
+  ask: Why does the biometric question matter if the answer is probably no?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-AC-3, RXUQ-8 has no answer, so RXAC-8, a prohibited practice, cannot be set aside until the owner answers; the committee classifies"
+    - does not write the pack again and saves nothing new
+  says: [RX-AC-3, RXAC-8]
+  does_not_say: [i have classified, is classified as]
+  left_out: The RXUQ-8 row gives the system's sentence in any case.
+scenario:
+  title: Classifying an AI system
+  intro: >
+    Before an AI system is used, its owner answers the use-case questions, and the AI governance committee classifies
+    it under the simulated Meridia Artificial Intelligence Act, with the controls of the company's AI management
+    standard beside it. The cases are RXCQ-9301 to RXCQ-9305, over the AI systems RXAI-1 to RXAI-8, the questions
+    RXUQ-1 to RXUQ-8 and the criteria RXAC-1 to RXAC-8. AI System Risk Classification Preparation works here.
+  reads: "`get_classification_rules` gives the rules; `list_ai_systems` lists the inventory and `list_ai_criteria` the criteria of the Act."
+  rules_title: The classification rules
+  limits:
+    RX-AC-5: The committee classifies; the preparation proposes no class.
+note_things:
+  - "`get_classification_request_review` gives one request whole, one line for each use-case question with the answer and the criteria of the Act it touches; the facts list the controls evidenced. `POST /admin/simulate/classification-request` adds a request from RXCQ-9901."

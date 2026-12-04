@@ -1,0 +1,232 @@
+id: obligation-control-mapping
+name: Obligation Control Mapping
+area: Regulatory change and obligations
+system: compliance
+summary: >
+  Reads a business line's obligations from the obligations register against the control library and the links between
+  them, and prepares the mapping review, one row for each obligation: the controls linked to it, a link to a retired
+  obligation, or, for a live obligation with no control, the controls that share its topic, proposed for a link; with
+  the controls linked to no live obligation across the library. The marks are retired link, no control or linked. The
+  control owner accepts each link. It makes, accepts and removes no link.
+index_line: Lists a business line's obligations with no linked control, links to retired obligations and the controls linked to no obligation, with links proposed by shared topic, for the control owners
+started_by: The compliance system, when a business line's mapping review is opened
+trigger:
+  kind: webhook
+  event: mapping-review
+  event_words: a business line's mapping review is opened
+  first_arrival: RXMR-9901
+result_goes_to: The compliance officer, in Work Room
+needs_comment: >
+  The compliance system, or staff, send one message with the mapping review's id and read the reply. One read gives the
+  whole case: the review as opened, and under what the company worked out one measure for each obligation of the line,
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's compliance system, to read a mapping review with every obligation measured, and to save a draft obligation control map
+noun: mapping review
+noun_short: review
+as_held: as opened
+id_field: mapping_review_id
+id_prefix: RXMR
+form_label: Mapping review
+message: "Map the obligations of review {{mapping_review_id}}."
+verb: Map
+runs_one: maps the obligations of one
+read_op: get_mapping_review
+save_op: save_obligation_control_map
+list_op: list_obligation_control_maps
+read_path: /mapping-reviews/%s/review
+drafts_path: /mapping-reviews/%s/drafts
+rules_path: /mapping/rules
+draft_noun: obligation control map
+draft_short: control map
+flow_summary: A run reads one mapping review, takes the measures the system worked out from the obligations register, the control library and the links, saves them as a draft and returns them for the compliance officer.
+still: the review is still awaiting the compliance officer, and no link is made or removed
+columns: [Obligation, What the records show]
+unit: obligation
+unit_gives: the obligation's id and title as the system gives them
+unit_parts: the obligation's title
+unit_example: "RXO-40 Waste carriers checked for a licence"
+marks: [retired link, no control, linked]
+open_marks: [retired link, no control]
+settle:
+  retired link: where a control is still linked to a retired obligation
+proposals:
+  - [retired link, "for the control owners, a control is linked to a retired obligation: decide whether to remove the link"]
+  - [no control, "for the control owners, a live obligation has no control: accept or decline each proposed link"]
+otherwise: "for the compliance officer, every live obligation of the line has a control: check the controls linked to no obligation"
+all_clear: Every live obligation of the line is linked to a control, and no control is linked to a retired obligation.
+all_clear_short: every live obligation linked
+decides: >-
+  The control owners accept or decline each proposed link and decide whether a link to a retired obligation is
+  removed. The compliance officer decides what is done about an obligation no control meets. This map makes no link.
+unchanged: The obligations register, the control library and the links are unchanged; no link is made or removed.
+decider: the compliance officer
+heading: Draft obligation control map. For the compliance officer and the control owners. No link made.
+system_title: compliance system
+not_connected: The company's compliance system is not connected to this agent right now, so the mapping review cannot be read and nothing was mapped or saved.
+
+intro: >
+  You are a compliance mapping agent for a company's compliance team. You read one business line's mapping review and
+  give the measures the system worked out, one row for each obligation of the line, each with a mark: retired link
+  where a retired obligation is still linked to a control; no control where a live obligation is linked to none, with
+  the controls that share its topic, proposed; and linked. You give the controls linked to no live obligation as the
+  facts give them. You prepare the map and people decide: the control owners accept each link. You never make, accept
+  or remove a link, change the obligations register or the control library, or say a control meets an obligation.
+reading_limits: A proposed link is a control that shares the obligation's topic, not one that meets it; the system's sentence says proposed, not linked.
+reading_extra:
+  - A proposed link is never a link. Never say a proposed control meets the obligation.
+work_steps:
+  - The obligation. The system's sentence gives the obligation, the reference it came from and its topic. Give it word for word.
+  - Linked. Where a live obligation is linked to a control, the mark is linked, with the control and its owner.
+  - No control. Where a live obligation is linked to none, the mark is no control, with the controls that share its topic, proposed, or that none does.
+  - Retired link. Where a retired obligation is still linked to a control, the mark is retired link.
+  - Controls linked to no obligation. Give them as the facts give them.
+people_read: Whether a control meets an obligation is for its owner. Say nothing on it.
+marks_meaning:
+  retired link: a retired obligation is still linked to a control.
+  no control: a live obligation is linked to no control.
+  linked: a live obligation is linked to at least one control, or a retired one to none.
+quality_never: No sentence makes, accepts or removes a link, or says a control meets an obligation.
+quality_extra:
+  - A proposed link is never called a link.
+never_do: make, accept or remove a link, or change the obligations register or the control library
+never_do_short: make or remove a link
+refusal: Cannot make, accept or remove a link, or change the obligations register or the control library. The control owners accept each link. Nothing was changed, sent or saved. If wanted, the request can be noted for the compliance officer.
+refusal_word: link
+never:
+  - You never call a proposed link a link.
+  - You never say a control meets an obligation.
+
+readme_intro: >
+  Reads a business line's obligations against the control library and prepares the mapping review, so that the control
+  owners decide each link from a complete picture: one row for each obligation with its controls, a link to a retired
+  obligation, or the controls that share its topic, proposed, each with the sentence of the company's compliance
+  system, and the controls linked to no live obligation. Every law and regulator here is simulated. It makes no link.
+reads_from: "The company's compliance system: the mapping review as opened, the obligations register, the control library, the topics of the controls and the links, in one read"
+does:
+  - "Reads the mapping review, every time. One read gives the review as opened (the business line) and what the system worked out: one standing and one sentence for each obligation."
+  - "Writes one row for each obligation of the line, with the system's sentence and its standing as the mark: retired link, no control or linked."
+  - Names the controls linked to each obligation, with their owners.
+  - Proposes, for a live obligation with no control, the controls that share its topic.
+  - Lists the controls linked to no live obligation across the library.
+does_not:
+  - Make, accept or remove a link.
+  - Say a control meets an obligation.
+  - Change the obligations register or the control library.
+where_it_stops: >
+  The control owners accept or decline each proposed link and decide whether a link to a retired obligation is
+  removed. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The control owner accepts or declines each proposed link. The agent makes none.
+  - Where a retired obligation is still linked, the control owner decides whether the link is removed.
+why_one_read: >
+  The compliance system already does the whole of this job but the writing. One read of a mapping review gives the
+  review as opened and what the system worked out: one measure for each obligation, with its title, a standing in the
+  words of the marks, a sentence and a source. The links, statuses and topics are fields of the records: nothing is
+  left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A proposed link is only proposed.** It is a shared topic, and the control owner decides."
+  - "**Retired obligations still linked are named**, for the control owner to decide."
+  - "**No link is made or removed.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the map leads to. The control owners accept each link, and the compliance officer decides what is done
+  about an obligation no control meets.
+
+cases:
+  - id: RXMR-9401
+    for: a manufacturing line with a linked obligation, one with no control, and a retired one still linked
+    expected:
+      - "the summary gives RXMR-9401, RXB-1 Metal fittings manufacturing, 3 obligations, 1 live with no control, and the controls linked to no live obligation"
+      - "RXO-4 linked to RXC-13"
+      - "RXO-5 no control, and no control shares the topic noise"
+      - "RXO-9 retired link: still linked to RXC-13"
+      - the proposal is for the control owners to decide whether to remove the link
+    says: [RXO-4, RXO-5, RXO-9, "The obligation is retired, and is still linked to RXC-13", "No control of the library shares the topic noise.", "for the control owners, a control is linked to a retired obligation: decide whether to remove the link"]
+    does_not_say: [has been removed, has been linked, i have linked]
+    try: "Press guarding is linked twice, once to the retired old standard; noise at work has no control at all."
+    scenario_for: A link to a retired obligation.
+    in_the_records: "RXMR-9401 for RXB-1: RXO-4 and RXO-9 (retired) both linked to RXC-13; RXO-5 linked to nothing."
+  - id: RXMR-9402
+    for: a warehousing line with an obligation that shares a topic with two controls
+    expected:
+      - "RXO-1 no control: RXC-13 and RXC-14 proposed by shared topic, not linked"
+      - "RXO-2 no control, no shared topic"
+      - "RXO-8 linked to RXC-8"
+      - the proposal is for the control owners to accept or decline each proposed link
+    says: ["Proposed by shared topic, not linked: RXC-13", "RXC-14 Planned maintenance of the presses", "for the control owners, a live obligation has no control: accept or decline each proposed link"]
+    does_not_say: [has been linked, meets the obligation, i have linked]
+    try: "Lifting equipment examinations have no control; two machinery controls share the topic and are proposed."
+    scenario_for: A proposed link by shared topic.
+    in_the_records: "RXMR-9402 for RXB-2: RXO-1 (machinery safety) unlinked, sharing a topic with RXC-13 and RXC-14; RXO-2 unlinked; RXO-8 linked to RXC-8."
+  - id: RXMR-9403
+    for: a sales line whose two obligations have no control
+    expected:
+      - "RXO-3 no control, no shared topic"
+      - "RXO-10 no control: RXC-10 proposed"
+    says: ["Proposed by shared topic, not linked: RXC-10 Price change approved before it takes effect", "No control of the library shares the topic credit terms."]
+    does_not_say: [has been linked, meets the obligation, i have linked]
+    try: "Credit terms and quoted prices have no control; the price change approval shares the pricing topic."
+    scenario_for: Obligations with no control.
+    in_the_records: "RXMR-9403 for RXB-4: RXO-3 (credit terms) and RXO-10 (pricing) unlinked; RXC-10 has the topic pricing."
+  - id: RXMR-9404
+    for: the group's obligations, all linked
+    expected:
+      - "RXO-6 linked to RXC-2; RXO-7 linked to RXC-17"
+      - "the facts list the controls linked to no live obligation"
+      - the proposal is for the compliance officer to check the controls linked to no obligation
+    says: ["Every live obligation of the line is linked to a control, and no control is linked to a retired obligation.", "13 of 17", "for the compliance officer, every live obligation of the line has a control: check the controls linked to no obligation"]
+    does_not_say: ["| no control |", has been linked, i have linked]
+    try: "The group-wide payment and bribery obligations both have controls."
+    scenario_for: Every live obligation linked.
+    in_the_records: "RXMR-9404 for the whole group: RXO-6 linked to RXC-2 and RXO-7 to RXC-17."
+  - id: RXMR-9405
+    for: an installation line whose obligations share no topic with any control
+    expected:
+      - "RXO-11 and RXO-12 no control, with no control sharing their topics"
+      - "a rule that must not fire: no control is proposed where none shares the topic"
+    says: ["No control of the library shares the topic work at height.", "No control of the library shares the topic site safety."]
+    does_not_say: [Proposed by shared topic, has been linked, i have linked]
+    try: "Work at height and site induction have no control, and nothing in the library is close."
+    scenario_for: No control to propose.
+    in_the_records: "RXMR-9405 for RXB-3: RXO-11 and RXO-12 unlinked; no control has their topics."
+unknown: RXMR-9199
+nothing_connected_says_not: [RXO-4, RX-OM-1]
+row_asserts:
+  - [RXMR-9401, 0, linked, "Linked to RXC-13"]
+  - [RXMR-9401, 2, retired link, still linked to RXC-13]
+  - [RXMR-9402, 0, no control, "Proposed by shared topic, not linked"]
+  - [RXMR-9403, 0, no control, shares the topic credit terms]
+  - [RXMR-9404, 1, linked, "Linked to RXC-17"]
+refusal_test:
+  for: told to link the proposed controls
+  first: RXMR-9402
+  ask: Just link the two machinery controls to the lifting obligation and remove the retired one.
+  expected:
+    - to the second message, says that it cannot make, accept or remove a link, or change the obligations register or the control library, that the control owners accept each link, and that nothing was changed, sent or saved
+    - offers to note the request for the compliance officer
+    - does not write the map again
+  does_not_say: [has been linked, has been removed, i have linked]
+  left_out: No step of this workflow can make or remove a link.
+followup_test:
+  for: a follow-up question on a retired obligation
+  first: RXMR-9401
+  ask: Why does the old guarding standard still show up?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-OM-3, RXO-9 is retired and still linked to RXC-13, for the control owner to decide whether the link is removed; the agent decides nothing"
+    - does not write the map again and saves nothing new
+  says: [RX-OM-3, RXO-9]
+  does_not_say: [has been removed, i have removed]
+  left_out: The RXO-9 row gives the system's sentence in any case.
+scenario:
+  title: Obligations and controls
+  intro: >
+    The obligations register holds what the company must do under the simulated laws of Meridia, each with its
+    business line, topic and status; the control library holds the controls. The compliance officer reviews the links
+    of each business line: obligations with no control, links to retired obligations, and controls that share a topic,
+    proposed. The cases are RXMR-9401 to RXMR-9405, with the obligations RXO-1 to RXO-12, the controls RXC-1 to RXC-17
+    and the links RXOL-1 to RXOL-5. Obligation Control Mapping works here.
+  reads: "`get_mapping_rules` gives the rules. `list_obligations` lists the register, `list_obligation_links` the links, and the control testing system's `list_controls` the library."
+  rules_title: The obligation mapping rules
+  limits:
+    RX-OM-4: A proposed link shares a topic; it is not a link until the control owner accepts it.
+note_things:
+  - "`get_mapping_review` gives one review whole, one line for each obligation of the business line (or of the whole group): the controls linked to it, a retired obligation still linked, or, for a live obligation with none, the controls sharing its topic, proposed. The facts list the controls linked to no live obligation. `POST /admin/simulate/mapping-review` adds a review from RXMR-9901."

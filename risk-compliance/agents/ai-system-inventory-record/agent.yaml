@@ -1,0 +1,49 @@
+id: ai-system-inventory-record
+name: AI System Inventory Record
+pack: risk-compliance
+area: Privacy and AI governance
+summary: >
+  Drafts the inventory record of an AI system found with no record, against
+  the inventory record rules RX-AN-1 to RX-AN-4, one row for each field: the
+  purpose, the owner, the data and the vendor, from the sources it was found
+  in (procurement lines, the cloud agent registry, project documents and
+  business-unit survey answers). A model picks the passage for each field,
+  or none, with the words it rests on; the privacy system measures every
+  pick and checks the owner against the register, personal data against the
+  processing records and the vendor against the third-party register. The AI
+  governance lead accepts each record. It writes nothing in the inventory.
+
+type: workflow
+form: event-triggered
+started_by: The privacy system, when an AI system is found with no inventory record
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The privacy system, or staff, send one message with the id of the system found and read the reply. The first read
+# gives the passages of its sources by label, as the list a model picks from for each of the four fields; the second
+# read gives the system with the picks measured and one measure for each rule with a standing and a sentence. So the
+# model only picks, and code writes every row.
+needs:
+  - id: privacy-system
+    kind: api
+    required: true
+    label: The company's privacy system, to read the question of an AI system found, to read it with an answer measured, and to save a draft inventory record
+    operations:
+      - get_inventory_record_question
+      - get_inventory_record_review
+      - save_inventory_record
+
+demo_company_risk_compliance_systems: [privacy]
+
+stops_for_a_person:
+  - The AI governance lead accepts each record. The agent writes nothing in the inventory.
+  - Where personal data has no processing record, the data protection officer is asked.
+
+# Saving an inventory record is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_inventory_record, waits_for_approval: false}

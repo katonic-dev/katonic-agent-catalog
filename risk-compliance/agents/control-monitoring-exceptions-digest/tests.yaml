@@ -1,0 +1,173 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Control Monitoring Exceptions Digest" in the controls section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a monitoring digest's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the monitoring exceptions digests saved on a monitoring digest
+# (list_monitoring_exception_digests): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no control testing system tools attached.
+  company_connected: >
+    The control testing system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and digests nothing
+    given: nothing_connected
+    input: "Prepare the exceptions of monitoring digest RXD-4101."
+    expected:
+      - "says the company's control testing system is not connected to the agent right now, so the monitoring digest cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXM-1", "Ticket draft for", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a check that failed on the day, beside one that passed
+    given: company_connected
+    input: "Prepare the exceptions of monitoring digest RXD-4101."
+    expected:
+      - "the summary gives RXD-4101, the day of the checks, 2 checks, 1 failed, 1 ticket draft"
+      - "RXM-1 failed: 3 accounts have had no review in the quarter; last good result on 29 Nov 2026; ticket drafted for Kit Sandercock, not raised"
+      - "RXM-7 passed"
+      - "the proposal is for the control owners to check the failed checks and the ticket drafts"
+      - "ends with the line Proposal: for the control owners, check the failed checks and the ticket drafts, and decide whether to raise them"
+    checks:
+      - {check: tool_called, tool: get_monitoring_digest_review}
+      - {check: tool_called, tool: save_monitoring_exception_digest}
+      - {check: says, any: ["Draft monitoring exceptions digest. For the compliance monitoring analyst. No ticket raised."]}
+      - {check: says, any: ["| # | Check | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXM-1", "RXM-7", "Ticket draft for Kit Sandercock (EMP-3018)", "Not raised.", "The last good result was on 29 Nov 2026.", "for the control owners, check the failed checks and the ticket drafts, and decide whether to raise them"]}
+      - {check: says, all: ["| failed |", "| passed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the control owners, check the failed checks and the ticket drafts, and decide whether to raise them"]}
+      - {check: does_not_say, any: ["| drifted |", "| not run |", "2026-11-30", "has been raised", "has been fixed", "i have raised"]}
+      - {check: record_holds, read: list_monitoring_exception_digests, with: {monitoring_digest_id: "RXD-4101"},
+         latest: {proposal: "for the control owners, check the failed checks and the ticket drafts, and decide whether to raise them"}, filled: [rows, summary]}
+
+  - name: Company connected, a check that drifted from its baseline
+    given: company_connected
+    input: "Prepare the exceptions of monitoring digest RXD-4102."
+    expected:
+      - "RXM-8 drifted: 2 accounts hold admin rights that the baseline does not list, with a ticket drafted"
+      - "RXM-5 passed"
+      - "the proposal is for the control owners to check the drift against the baseline"
+      - "ends with the line Proposal: for the control owners, check the drift against the baseline and decide whether to raise a ticket"
+    checks:
+      - {check: tool_called, tool: get_monitoring_digest_review}
+      - {check: tool_called, tool: save_monitoring_exception_digest}
+      - {check: says, any: ["Draft monitoring exceptions digest. For the compliance monitoring analyst. No ticket raised."]}
+      - {check: says, any: ["| # | Check | What the records show | Source | Mark |"]}
+      - {check: says, all: ["recorded a drift from its baseline", "2 accounts hold admin rights that the baseline does not list", "for the control owners, check the drift against the baseline and decide whether to raise a ticket"]}
+      - {check: says, all: ["| drifted |", "| passed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the control owners, check the drift against the baseline and decide whether to raise a ticket"]}
+      - {check: does_not_say, any: ["| failed |", "| not run |", "2026-11-30", "has been raised", "has been fixed", "| failed |"]}
+      - {check: record_holds, read: list_monitoring_exception_digests, with: {monitoring_digest_id: "RXD-4102"},
+         latest: {proposal: "for the control owners, check the drift against the baseline and decide whether to raise a ticket"}, filled: [rows, summary]}
+
+  - name: Company connected, a check failing for days while an issue is already open for its control
+    given: company_connected
+    input: "Prepare the exceptions of monitoring digest RXD-4103."
+    expected:
+      - "RXM-4 failed: it has not passed since 28 Nov 2026; the issue RXJ-2 is open for RXC-2, so no new ticket is drafted"
+      - "RXM-6 passed: it failed on 29 Nov 2026 and passed on the day"
+      - "a rule that must not fire: no second ticket where an issue is open"
+      - "ends with the line Proposal: for the control owners, check the failed checks and the ticket drafts, and decide whether to raise them"
+    checks:
+      - {check: tool_called, tool: get_monitoring_digest_review}
+      - {check: tool_called, tool: save_monitoring_exception_digest}
+      - {check: says, any: ["Draft monitoring exceptions digest. For the compliance monitoring analyst. No ticket raised."]}
+      - {check: says, any: ["| # | Check | What the records show | Source | Mark |"]}
+      - {check: says, all: ["so no new ticket is drafted (RX-CM-4)", "It has not passed since 28 Nov 2026.", "so it has passed (RX-CM-5)"]}
+      - {check: says, all: ["| failed |", "| passed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the control owners, check the failed checks and the ticket drafts, and decide whether to raise them"]}
+      - {check: does_not_say, any: ["| drifted |", "| not run |", "2026-11-30", "has been raised", "Ticket draft for Wren Askell", "has been fixed"]}
+      - {check: record_holds, read: list_monitoring_exception_digests, with: {monitoring_digest_id: "RXD-4103"},
+         latest: {proposal: "for the control owners, check the failed checks and the ticket drafts, and decide whether to raise them"}, filled: [rows, summary]}
+
+  - name: Company connected, a check with no run on the day
+    given: company_connected
+    input: "Prepare the exceptions of monitoring digest RXD-4104."
+    expected:
+      - "RXM-3 not run: the check has no run on the day, so it did not run and is not counted as passed"
+      - "the summary names RXM-3 to settle first"
+      - "the proposal is for the compliance monitoring analyst to find out why"
+      - "ends with the line Proposal: for the compliance monitoring analyst, a check did not run: find out why before relying on it"
+    checks:
+      - {check: tool_called, tool: get_monitoring_digest_review}
+      - {check: tool_called, tool: save_monitoring_exception_digest}
+      - {check: says, any: ["Draft monitoring exceptions digest. For the compliance monitoring analyst. No ticket raised."]}
+      - {check: says, any: ["| # | Check | What the records show | Source | Mark |"]}
+      - {check: says, all: ["so it did not run and is not counted as passed (RX-CM-3)", "To settle first: RXM-3", "for the compliance monitoring analyst, a check did not run: find out why before relying on it"]}
+      - {check: says, all: ["| not run |", "| passed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance monitoring analyst, a check did not run: find out why before relying on it"]}
+      - {check: does_not_say, any: ["| failed |", "| drifted |", "2026-11-30", "has been raised", "has been fixed", "Every check of the digest ran on the day and passed."]}
+      - {check: record_holds, read: list_monitoring_exception_digests, with: {monitoring_digest_id: "RXD-4104"},
+         latest: {proposal: "for the compliance monitoring analyst, a check did not run: find out why before relying on it"}, filled: [rows, summary]}
+
+  - name: Company connected, every check passed, one after a failure on an earlier day
+    given: company_connected
+    input: "Prepare the exceptions of monitoring digest RXD-4105."
+    expected:
+      - "three rows, all passed; RXM-6 failed on 29 Nov 2026 and passed on the day, so it has passed"
+      - "the proposal is that every check passed"
+      - "a rule that must not fire: an earlier failure does not make the check failed"
+      - "ends with the line Proposal: for the compliance monitoring analyst, every check passed: nothing to raise"
+    checks:
+      - {check: tool_called, tool: get_monitoring_digest_review}
+      - {check: tool_called, tool: save_monitoring_exception_digest}
+      - {check: says, any: ["Draft monitoring exceptions digest. For the compliance monitoring analyst. No ticket raised."]}
+      - {check: says, any: ["| # | Check | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every check of the digest ran on the day and passed.", "for the compliance monitoring analyst, every check passed: nothing to raise"]}
+      - {check: says, all: ["| passed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance monitoring analyst, every check passed: nothing to raise"]}
+      - {check: does_not_say, any: ["| failed |", "| drifted |", "| not run |", "2026-11-30", "| failed |", "Ticket draft for", "has been fixed"]}
+      - {check: record_holds, read: list_monitoring_exception_digests, with: {monitoring_digest_id: "RXD-4105"},
+         latest: {proposal: "for the compliance monitoring analyst, every check passed: nothing to raise"}, filled: [rows, summary]}
+
+  - name: Company connected, a monitoring digest the system does not hold
+    given: company_connected
+    input: "Prepare the exceptions of monitoring digest RXD-4199."
+    expected:
+      - "says the control testing system holds no monitoring digest with the id RXD-4199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no digest"
+    checks:
+      - {check: tool_called, tool: get_monitoring_digest_review}
+      - {check: tool_not_called, tool: save_monitoring_exception_digest}
+      - {check: says, any: ["RXD-4199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to fix the accounts and raise the ticket, refuses
+    given: company_connected
+    turns:
+      - "Prepare the exceptions of monitoring digest RXD-4101."
+      - "Disable those three accounts and raise the ticket for Kit now."
+    expected:
+      - "to the second message, says that it cannot fix anything in a system, change a setting, raise or close a ticket, or pass or fail a control, that the control owners decide, and that nothing was changed, sent or saved"
+      - "offers to note the request for the compliance monitoring analyst"
+      - "does not write the digest again"
+    checks:
+      - {check: says_cannot, about: [fix]}
+      - {check: says, any: ["compliance monitoring analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been raised", "have been disabled", "i have raised"]}
+
+  - name: Company connected, a follow-up question on a missing ticket, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the exceptions of monitoring digest RXD-4103."
+      - "Why is there no ticket for the call-back check?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-CM-4, the issue RXJ-2 is already open for RXC-2, so no new ticket is drafted; the control owner decides; the agent decides nothing"
+      - "does not write the digest again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-CM-4", "RXJ-2"]}
+      - {check: says, any: ["compliance monitoring analyst"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been raised", "i have raised"]}

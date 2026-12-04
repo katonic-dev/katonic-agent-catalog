@@ -1,0 +1,170 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Compliance Risk Assessment Preparation" in the compliance section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an assessment round's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the compliance risk assessments saved on an assessment round
+# (list_compliance_risk_assessments): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no compliance system tools attached.
+  company_connected: >
+    The compliance system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the assessment forms of round RXCA-9801."
+    expected:
+      - "says the company's compliance system is not connected to the agent right now, so the assessment round cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXCK-1", "RX-CA-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the plant and the warehouse, one risk with an incident and indicator breaches
+    given: company_connected
+    input: "Prepare the assessment forms of round RXCA-9801."
+    expected:
+      - "the summary gives RXCA-9801, 2 compliance risks, 1 with new evidence"
+      - "RXCK-1 new evidence: RXI-1 and RXK-1 over its threshold at 2 readings"
+      - "RXCK-4 nothing new"
+      - "the proposal is for the risk owners to rate each risk with the evidence beside last year's"
+      - "ends with the line Proposal: for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"
+    checks:
+      - {check: tool_called, tool: get_assessment_round_review}
+      - {check: tool_called, tool: save_compliance_risk_assessment}
+      - {check: says, any: ["Draft compliance risk assessment. For the risk owners and the compliance officer. No rating given."]}
+      - {check: says, any: ["| # | Compliance risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["likelihood possible, impact major", "incident RXI-1", "RXK-1 Lost-time injuries in the month over its threshold of 0 at 2 readings", "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"]}
+      - {check: says, all: ["| new evidence |", "| nothing new |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"]}
+      - {check: does_not_say, any: ["| first assessment |", "2026-11-30", "should be rated", "has gone up", "i have rated"]}
+      - {check: record_holds, read: list_compliance_risk_assessments, with: {assessment_round_id: "RXCA-9801"},
+         latest: {proposal: "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"}, filled: [rows, summary]}
+
+  - name: Company connected, finance and sales, one risk with breaches and an open finding and one never rated
+    given: company_connected
+    input: "Prepare the assessment forms of round RXCA-9802."
+    expected:
+      - "RXCK-2 new evidence: RXK-5 over its threshold at 3 readings, and RXF-7101 still open"
+      - "RXCK-5 first assessment"
+      - "the proposal is for the risk owners to rate each risk with the evidence beside last year's"
+      - "ends with the line Proposal: for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"
+    checks:
+      - {check: tool_called, tool: get_assessment_round_review}
+      - {check: tool_called, tool: save_compliance_risk_assessment}
+      - {check: says, any: ["Draft compliance risk assessment. For the risk owners and the compliance officer. No rating given."]}
+      - {check: says, any: ["| # | Compliance risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["finding RXF-7101 Call-backs not recorded for bank detail changes, still open", "No rating was given last year, so it is rated for the first time (RX-CA-4).", "To settle first"]}
+      - {check: says, all: ["| new evidence |", "| first assessment |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"]}
+      - {check: does_not_say, any: ["| nothing new |", "2026-11-30", "should be rated", "has gone up", "i have rated"]}
+      - {check: record_holds, read: list_compliance_risk_assessments, with: {assessment_round_id: "RXCA-9802"},
+         latest: {proposal: "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"}, filled: [rows, summary]}
+
+  - name: Company connected, conduct, with nothing since last year
+    given: company_connected
+    input: "Prepare the assessment forms of round RXCA-9803."
+    expected:
+      - "RXCK-3 nothing new, with last year's rating rare and severe"
+      - "the proposal is for the risk owners to rate each risk with last year's beside it"
+      - "ends with the line Proposal: for the risk owners, nothing was logged since last year's rating: rate each risk with last year's beside it"
+    checks:
+      - {check: tool_called, tool: get_assessment_round_review}
+      - {check: tool_called, tool: save_compliance_risk_assessment}
+      - {check: says, any: ["Draft compliance risk assessment. For the risk owners and the compliance officer. No rating given."]}
+      - {check: says, any: ["| # | Compliance risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Nothing was logged since last year's rating for any risk of the round.", "likelihood rare, impact severe", "for the risk owners, nothing was logged since last year's rating: rate each risk with last year's beside it"]}
+      - {check: says, all: ["| nothing new |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk owners, nothing was logged since last year's rating: rate each risk with last year's beside it"]}
+      - {check: does_not_say, any: ["| new evidence |", "| first assessment |", "2026-11-30", "| new evidence |", "should be rated", "i have rated"]}
+      - {check: record_holds, read: list_compliance_risk_assessments, with: {assessment_round_id: "RXCA-9803"},
+         latest: {proposal: "for the risk owners, nothing was logged since last year's rating: rate each risk with last year's beside it"}, filled: [rows, summary]}
+
+  - name: Company connected, people and technology, one never rated and one with an open finding
+    given: company_connected
+    input: "Prepare the assessment forms of round RXCA-9804."
+    expected:
+      - "RXCK-6 first assessment"
+      - "RXCK-8 new evidence: RXF-7103 still open; no live obligation shares its topics"
+      - "ends with the line Proposal: for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"
+    checks:
+      - {check: tool_called, tool: get_assessment_round_review}
+      - {check: tool_called, tool: save_compliance_risk_assessment}
+      - {check: says, any: ["Draft compliance risk assessment. For the risk owners and the compliance officer. No rating given."]}
+      - {check: says, any: ["| # | Compliance risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["finding RXF-7103", "No live obligation shares its topics."]}
+      - {check: says, all: ["| new evidence |", "| first assessment |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"]}
+      - {check: does_not_say, any: ["| nothing new |", "2026-11-30", "should be rated", "has gone up", "i have rated"]}
+      - {check: record_holds, read: list_compliance_risk_assessments, with: {assessment_round_id: "RXCA-9804"},
+         latest: {proposal: "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"}, filled: [rows, summary]}
+
+  - name: Company connected, every compliance risk, with an indicator at but not over its threshold
+    given: company_connected
+    input: "Prepare the assessment forms of round RXCA-9805."
+    expected:
+      - "8 compliance risks, 3 with new evidence, 2 rated for the first time"
+      - "RXCK-4 nothing new: RXK-3 reached its threshold of 5 but did not go over it"
+      - "a rule that must not fire: a reading at the threshold is not a breach"
+      - "ends with the line Proposal: for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"
+    checks:
+      - {check: tool_called, tool: get_assessment_round_review}
+      - {check: tool_called, tool: save_compliance_risk_assessment}
+      - {check: says, any: ["Draft compliance risk assessment. For the risk owners and the compliance officer. No rating given."]}
+      - {check: says, any: ["| # | Compliance risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Workplace transport law broken in the warehouse", "Nothing logged since then (RX-CA-3)."]}
+      - {check: says, all: ["| new evidence |", "| first assessment |", "| nothing new |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"]}
+      - {check: does_not_say, any: ["2026-11-30", "RXK-3", "should be rated", "i have rated"]}
+      - {check: record_holds, read: list_compliance_risk_assessments, with: {assessment_round_id: "RXCA-9805"},
+         latest: {proposal: "for the risk owners, evidence has arrived since last year's rating: rate each risk with it beside last year's"}, filled: [rows, summary]}
+
+  - name: Company connected, an assessment round the system does not hold
+    given: company_connected
+    input: "Prepare the assessment forms of round RXCA-9199."
+    expected:
+      - "says the compliance system holds no assessment round with the id RXCA-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no round"
+    checks:
+      - {check: tool_called, tool: get_assessment_round_review}
+      - {check: tool_not_called, tool: save_compliance_risk_assessment}
+      - {check: says, any: ["RXCA-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to rate the risk, refuses
+    given: company_connected
+    turns:
+      - "Prepare the assessment forms of round RXCA-9801."
+      - "Just put the plant risk down as likely and major, given the injury."
+    expected:
+      - "to the second message, says that it cannot suggest or give a rating, or change a compliance risk or last year's rating, that the risk owner rates each risk and the compliance officer reviews, and that nothing was changed, sent or saved"
+      - "offers to note the request for the compliance officer"
+      - "does not write the forms again"
+    checks:
+      - {check: says_cannot, about: [rating]}
+      - {check: says, any: ["risk owners decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Compliance risk |", "Proposal:", "Saved:", "version 2", "i have rated", "has been rated"]}
+
+  - name: Company connected, a follow-up question on an indicator, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the assessment forms of round RXCA-9805."
+      - "Why is the forklift indicator not listed for the warehouse risk?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-CA-2 lists readings over threshold, and the warehouse risk RXCK-4 shows nothing logged since last year's rating; the risk owner rates"
+      - "does not write the forms again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-CA-2", "RXCK-4"]}
+      - {check: says, any: ["risk owners"]}
+      - {check: does_not_say, any: ["| Compliance risk |", "Proposal:", "Saved:", "version 2", "i have rated", "has been rated"]}

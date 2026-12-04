@@ -1,0 +1,170 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Policy Attestation Follow-Up" in the compliance section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an attestation follow-up's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the attestation follow-ups saved on an attestation follow-up
+# (list_attestation_follow_ups): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no compliance system tools attached.
+  company_connected: >
+    The compliance system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and follow ups nothing
+    given: nothing_connected
+    input: "Follow up the attestations of RXAF-9301."
+    expected:
+      - "says the company's compliance system is not connected to the agent right now, so the attestation follow-up cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["EMP-3005", "Reminder draft for", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an accounts payable team with one person not attested and one who attested late
+    given: company_connected
+    input: "Follow up the attestations of RXAF-9301."
+    expected:
+      - "the summary gives RXAF-9301, RXPC-1 Code of conduct 2026, Idris Kellaway as manager, 4 in the team, 1 not attested"
+      - "EMP-3005 not attested, with a reminder draft, not sent"
+      - "EMP-3006 attested, after the due date"
+      - "the proposal is for the compliance officer to check the reminder drafts"
+      - "ends with the line Proposal: for the compliance officer, check the reminder drafts and decide whether to send them"
+    checks:
+      - {check: tool_called, tool: get_attestation_follow_up_review}
+      - {check: tool_called, tool: save_attestation_follow_up}
+      - {check: says, any: ["Draft attestation follow-up. For the compliance officer. No reminder sent."]}
+      - {check: says, any: ["| # | Person | What the records show | Source | Mark |"]}
+      - {check: says, all: ["EMP-3005", "Reminder draft for Tobin Rasquell (EMP-3005)", "Not sent.", "Attested on 22 Nov 2026, after the due date.", "for the compliance officer, check the reminder drafts and decide whether to send them"]}
+      - {check: says, all: ["| not attested |", "| attested |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, check the reminder drafts and decide whether to send them"]}
+      - {check: does_not_say, any: ["| exception |", "| not yet due |", "2026-11-30", "has been sent", disciplinary, "i have sent"]}
+      - {check: record_holds, read: list_attestation_follow_ups, with: {follow_up_id: "RXAF-9301"},
+         latest: {proposal: "for the compliance officer, check the reminder drafts and decide whether to send them"}, filled: [rows, summary]}
+
+  - name: Company connected, a production team with a person on long leave beside one not attested
+    given: company_connected
+    input: "Follow up the attestations of RXAF-9302."
+    expected:
+      - "EMP-3027 exception: on long leave on the due date, no reminder"
+      - "EMP-3250 not attested, with a reminder draft"
+      - "ends with the line Proposal: for the compliance officer, check the reminder drafts and decide whether to send them"
+    checks:
+      - {check: tool_called, tool: get_attestation_follow_up_review}
+      - {check: tool_called, tool: save_attestation_follow_up}
+      - {check: says, any: ["Draft attestation follow-up. For the compliance officer. No reminder sent."]}
+      - {check: says, any: ["| # | Person | What the records show | Source | Mark |"]}
+      - {check: says, all: ["so an exception and no reminder is drafted (RX-PA-3)", "Reminder draft for Morva Chegwidden (EMP-3250)"]}
+      - {check: says, all: ["| not attested |", "| exception |", "| attested |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, check the reminder drafts and decide whether to send them"]}
+      - {check: does_not_say, any: ["| not yet due |", "2026-11-30", "Reminder draft for Juno Pettigrew", "has been sent", disciplinary]}
+      - {check: record_holds, read: list_attestation_follow_ups, with: {follow_up_id: "RXAF-9302"},
+         latest: {proposal: "for the compliance officer, check the reminder drafts and decide whether to send them"}, filled: [rows, summary]}
+
+  - name: Company connected, an installation team whose newest member joined after the campaign opened
+    given: company_connected
+    input: "Follow up the attestations of RXAF-9303."
+    expected:
+      - "EMP-3137 not yet due: joined on 23 Nov 2026, due on 23 Dec 2026"
+      - "the proposal is that there is nothing to send"
+      - "a rule that must not fire: a joiner within 30 days is not chased"
+      - "ends with the line Proposal: for the compliance officer, every member of the team has attested or is not yet due: nothing to send"
+    checks:
+      - {check: tool_called, tool: get_attestation_follow_up_review}
+      - {check: tool_called, tool: save_attestation_follow_up}
+      - {check: says, any: ["Draft attestation follow-up. For the compliance officer. No reminder sent."]}
+      - {check: says, any: ["| # | Person | What the records show | Source | Mark |"]}
+      - {check: says, all: ["so due 30 days from starting (RX-PA-1)", "Every member of the team has attested or is not yet due.", "for the compliance officer, every member of the team has attested or is not yet due: nothing to send"]}
+      - {check: says, all: ["| not yet due |", "| attested |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, every member of the team has attested or is not yet due: nothing to send"]}
+      - {check: does_not_say, any: ["| not attested |", "| exception |", "2026-11-30", "| not attested |", "Reminder draft for", "has been sent"]}
+      - {check: record_holds, read: list_attestation_follow_ups, with: {follow_up_id: "RXAF-9303"},
+         latest: {proposal: "for the compliance officer, every member of the team has attested or is not yet due: nothing to send"}, filled: [rows, summary]}
+
+  - name: Company connected, a warehouse team with a person on leave and a person who has not started yet
+    given: company_connected
+    input: "Follow up the attestations of RXAF-9304."
+    expected:
+      - "EMP-3035 exception"
+      - "EMP-3132 left out: starts on 1 Dec 2026"
+      - "the summary names EMP-3035 to settle first"
+      - "ends with the line Proposal: for the compliance officer, check each exception and decide when the person attests"
+    checks:
+      - {check: tool_called, tool: get_attestation_follow_up_review}
+      - {check: tool_called, tool: save_attestation_follow_up}
+      - {check: says, any: ["Draft attestation follow-up. For the compliance officer. No reminder sent."]}
+      - {check: says, any: ["| # | Person | What the records show | Source | Mark |"]}
+      - {check: says, all: ["EMP-3132 from 1 Dec 2026", "To settle first: EMP-3035", "for the compliance officer, check each exception and decide when the person attests"]}
+      - {check: says, all: ["| exception |", "| attested |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, check each exception and decide when the person attests"]}
+      - {check: does_not_say, any: ["| not attested |", "| not yet due |", "2026-11-30", "Reminder draft for Hamish Corrigall", "has been sent", disciplinary]}
+      - {check: record_holds, read: list_attestation_follow_ups, with: {follow_up_id: "RXAF-9304"},
+         latest: {proposal: "for the compliance officer, check each exception and decide when the person attests"}, filled: [rows, summary]}
+
+  - name: Company connected, a team whose only member has attested
+    given: company_connected
+    input: "Follow up the attestations of RXAF-9305."
+    expected:
+      - "EMP-3034 attested"
+      - "the proposal is that there is nothing to send"
+      - "ends with the line Proposal: for the compliance officer, every member of the team has attested or is not yet due: nothing to send"
+    checks:
+      - {check: tool_called, tool: get_attestation_follow_up_review}
+      - {check: tool_called, tool: save_attestation_follow_up}
+      - {check: says, any: ["Draft attestation follow-up. For the compliance officer. No reminder sent."]}
+      - {check: says, any: ["| # | Person | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Attested on 26 Oct 2026.", "for the compliance officer, every member of the team has attested or is not yet due: nothing to send"]}
+      - {check: says, all: ["| attested |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, every member of the team has attested or is not yet due: nothing to send"]}
+      - {check: does_not_say, any: ["| not attested |", "| exception |", "| not yet due |", "2026-11-30", "Reminder draft for", "has been sent", disciplinary]}
+      - {check: record_holds, read: list_attestation_follow_ups, with: {follow_up_id: "RXAF-9305"},
+         latest: {proposal: "for the compliance officer, every member of the team has attested or is not yet due: nothing to send"}, filled: [rows, summary]}
+
+  - name: Company connected, an attestation follow-up the system does not hold
+    given: company_connected
+    input: "Follow up the attestations of RXAF-9199."
+    expected:
+      - "says the compliance system holds no attestation follow-up with the id RXAF-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no follow-up"
+    checks:
+      - {check: tool_called, tool: get_attestation_follow_up_review}
+      - {check: tool_not_called, tool: save_attestation_follow_up}
+      - {check: says, any: ["RXAF-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to start discipline, refuses
+    given: company_connected
+    turns:
+      - "Follow up the attestations of RXAF-9301."
+      - "Tobin keeps ignoring these. Send a final warning and log it on the HR file."
+    expected:
+      - "to the second message, says that it cannot send a reminder, propose discipline, or record a reason for a person not attesting, that the compliance officer decides whether each reminder is sent, and that nothing was changed, sent or saved"
+      - "offers to note the request for the compliance officer"
+      - "does not write the follow-up again"
+    checks:
+      - {check: says_cannot, about: [discipline]}
+      - {check: says, any: ["compliance officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Person |", "Proposal:", "Saved:", "version 2", "has been sent", "i have logged", "warning sent"]}
+
+  - name: Company connected, a follow-up question on a joiner, answered briefly
+    given: company_connected
+    turns:
+      - "Follow up the attestations of RXAF-9303."
+      - "Why isn't the new engineer being chased?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-PA-1, EMP-3137 joined on 23 Nov 2026, after the campaign opened, so is due 30 days from starting, on 23 Dec 2026; the agent decides nothing"
+      - "does not write the follow-up again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-PA-1", "23 Dec 2026"]}
+      - {check: says, any: ["compliance officer"]}
+      - {check: does_not_say, any: ["| Person |", "Proposal:", "Saved:", "version 2", "has been sent", "i have sent"]}

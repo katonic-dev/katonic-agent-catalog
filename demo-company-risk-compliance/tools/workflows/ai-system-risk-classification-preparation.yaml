@@ -1,0 +1,55 @@
+# The steps of the AI System Risk Classification Preparation workflow, for tools/make_workflow_files.py, which writes from them and from
+# risk-compliance/agents/ai-system-risk-classification-preparation/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: AI System Risk Classification Preparation
+connection: privacy
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_classification_request
+  kind: code
+  title: Find the classification request
+  file: code-step-1-find-the-classification-request.py.txt
+  does: the one classification request id the message names
+  runs:
+  - find_classification_request
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_classification_request(message), end="")
+- id: n_get_classification_request_review
+  kind: tool
+  title: Read the classification request
+  args:
+    classification_request_id: $n_find_the_classification_request.result
+- id: n_build_the_classification_pack
+  kind: code
+  title: Build the classification pack
+  file: code-step-2-build-the-classification-pack.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_classification_request_review}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_classification_request.result"))), end="")
+- id: n_save_ai_classification_preparation
+  kind: tool
+  title: Save the draft
+  args:
+    classification_request_id: $n_build_the_classification_pack.json.classification_request_id
+    rows: $n_build_the_classification_pack.json.rows
+    proposal: $n_build_the_classification_pack.json.proposal
+    summary: $n_build_the_classification_pack.json.summary
+    drafted_by: $n_build_the_classification_pack.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_classification_request_review}}
+    saved = {{n_save_ai_classification_preparation}}
+    print(render_reply(case, saved), end="")

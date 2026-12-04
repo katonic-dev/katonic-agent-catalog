@@ -1,0 +1,46 @@
+id: obligation-control-mapping
+name: Obligation Control Mapping
+pack: risk-compliance
+area: Regulatory change and obligations
+summary: >
+  Reads a business line's obligations from the obligations register against
+  the control library and the links between them, and prepares the mapping
+  review, one row for each obligation: the controls linked to it, a link to
+  a retired obligation, or, for a live obligation with no control, the
+  controls that share its topic, proposed for a link; with the controls
+  linked to no live obligation across the library. The marks are retired
+  link, no control or linked. The control owner accepts each link. It makes,
+  accepts and removes no link.
+
+type: workflow
+form: event-triggered
+started_by: The compliance system, when a business line's mapping review is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The compliance system, or staff, send one message with the mapping review's id and read the reply. One read gives
+# the whole case: the review as opened, and under what the company worked out one measure for each obligation of the
+# line, with a standing and a sentence. So code writes every row.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The company's compliance system, to read a mapping review with every obligation measured, and to save a draft obligation control map
+    operations:
+      - get_mapping_review
+      - save_obligation_control_map
+
+demo_company_risk_compliance_systems: [compliance]
+
+stops_for_a_person:
+  - The control owner accepts or declines each proposed link. The agent makes none.
+  - Where a retired obligation is still linked, the control owner decides whether the link is removed.
+
+# Saving an obligation control map is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_obligation_control_map, waits_for_approval: false}

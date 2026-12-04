@@ -1,0 +1,49 @@
+id: compliance-policy-update-draft
+name: Compliance Policy Update Draft
+pack: risk-compliance
+area: Policies and attestations
+summary: >
+  Drafts the mark-up of a compliance policy after a rule change, against the
+  policy update rules RX-PU-1 to RX-PU-3, one row for each step: the change,
+  from the impact note legal wrote; the clause of the policy it touches, or
+  a new clause where none does; and the section of the rule text that sets
+  it. A model picks the passage for each step, or none, with the words it
+  rests on; the compliance system measures every pick, checks that each is
+  the kind of passage the step needs, and names a clause of another policy.
+  The policy owner and the compliance committee approve and publish. It
+  approves and publishes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The compliance system, when an update of a policy is asked for after a rule change
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The compliance system, or staff, send one message with the policy update request's id and read the reply. The first
+# read gives the impact note's lines, the policy's clauses and the rule text's sections by label, as the list a model
+# picks from for each of the three steps; the second read gives the request with the picks measured and one measure
+# for each rule with a standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The company's compliance system, to read a policy update request's question, to read the request with an answer measured, and to save a draft policy update
+    operations:
+      - get_policy_update_question
+      - get_policy_update_review
+      - save_policy_update_draft
+
+demo_company_risk_compliance_systems: [compliance]
+
+stops_for_a_person:
+  - The policy owner and the compliance committee approve and publish. The agent approves nothing.
+  - Where no clause covers the change, the policy owner writes a new one.
+
+# Saving a policy update draft is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_policy_update_draft, waits_for_approval: false}

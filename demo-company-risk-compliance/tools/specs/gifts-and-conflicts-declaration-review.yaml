@@ -1,0 +1,234 @@
+id: gifts-and-conflicts-declaration-review
+name: Gifts and Conflicts Declaration Review
+area: Conduct and ethics
+system: compliance
+summary: >
+  Reads a week's gift, hospitality and conflict declarations against the thresholds, the vendor and customer lists and
+  the live tenders, and prepares the week's review, one row for each declaration: the other party as the lists hold
+  it, the value against the threshold, the manager's approval on file, and any live tender that names the party as a
+  bidder. The marks are live tender, missing approval, over threshold or within. It lists declarations and reaches no
+  view about the person who made them.
+index_line: Lists the week's gift, hospitality and conflict declarations over threshold, missing approval or naming a bidder in a live tender, for the compliance officer
+started_by: The compliance system, when the week's declarations are gathered for review
+trigger:
+  kind: webhook
+  event: declaration-week
+  event_words: the week's declarations are gathered for review
+  first_arrival: RXGW-9901
+result_goes_to: The compliance officer, in Work Room
+needs_comment: >
+  The compliance system, or staff, send one message with the week's id and read the reply. One read gives the whole
+  case: the week as gathered, and under what the company worked out one measure for each declaration, with a standing
+  and a sentence. So code writes every row.
+needs_label: The company's compliance system, to read a week of declarations with every declaration measured, and to save a draft declaration review
+noun: declaration week
+noun_short: week
+as_held: as gathered
+id_field: declaration_week_id
+id_prefix: RXGW
+form_label: Declaration week
+message: "Review the declarations of week {{declaration_week_id}}."
+verb: Review
+runs_one: reviews the declarations of one
+read_op: get_declaration_week_review
+save_op: save_declaration_review
+list_op: list_declaration_reviews
+read_path: /declaration-weeks/%s/review
+drafts_path: /declaration-weeks/%s/drafts
+rules_path: /declarations/rules
+draft_noun: declaration review
+draft_short: review
+flow_summary: A run reads one week of declarations, takes the measures the system worked out from the thresholds, the vendor and customer lists and the tenders, saves them as a draft and returns them for the compliance officer.
+still: the week is still awaiting the compliance officer, and no declaration is approved
+columns: [Declaration, What the records show]
+unit: declaration
+unit_gives: the declaration's id and kind as the system gives them
+unit_parts: the declaration's kind
+unit_example: "RXGD-40 gift"
+marks: [live tender, missing approval, over threshold, within]
+open_marks: [live tender, missing approval, over threshold]
+settle:
+  live tender: where the declaration names a bidder in a live tender
+proposals:
+  - [live tender, "for the compliance officer, a declaration names a bidder in a live tender: tell the tender's owner"]
+  - [missing approval, "for the compliance officer, ask the declarant's manager to approve or decline each declaration missing approval"]
+  - [over threshold, "for the compliance officer, check the declarations over threshold against their approvals"]
+otherwise: "for the compliance officer, every declaration of the week is within threshold: nothing to raise"
+all_clear: Every declaration of the week is within its threshold and names no bidder in a live tender.
+all_clear_short: every declaration within threshold
+decides: >-
+  The compliance officer decides what is raised with a tender's owner. The declarant's manager approves or declines a
+  declaration. This review reaches no view about any person and approves nothing.
+unchanged: The declarations, the lists and the tenders are unchanged; no declaration is approved.
+decider: the compliance officer
+heading: Draft declaration review. For the compliance officer. Nothing approved.
+system_title: compliance system
+not_connected: The company's compliance system is not connected to this agent right now, so the week's declarations cannot be read and nothing was reviewed or saved.
+
+intro: >
+  You are a conduct agent for a company's compliance team. You read one week's gift, hospitality and conflict
+  declarations and give the measures the system worked out, one row for each declaration, each with a mark: live
+  tender where it names a bidder in a live tender, whatever its value; missing approval where it is over threshold, or
+  a conflict, with no approval on file; over threshold where it is over and approved; and within. You prepare the review
+  and people decide: the compliance officer decides what is raised, and the declarant's manager approves or declines.
+  You never approve or decline a declaration, reach a view about the person who made one, or write to anyone.
+reading_limits: A value at the threshold is not over it, and a tender that has closed is not live; the system's sentence says so.
+reading_extra:
+  - A declaration is a fact the person gave. Never say or suggest anything about the person's honesty, motive or conduct.
+work_steps:
+  - The declaration. The system's sentence gives the declarant, the day, the other party as the lists hold it, and what was declared. Give it word for word.
+  - Live tender. Where the other party is a bidder in a live tender, the mark is live tender, whatever the value.
+  - Missing approval. Where the declaration is over threshold, or is a conflict, and no approval is on file, the mark is missing approval.
+  - Over threshold. Where it is over threshold and approved, the mark is over threshold, with the approver.
+  - Within. Where it is within or at the threshold, the mark is within.
+people_read: Whether a declaration is acceptable, and anything about the person who made it, is for the compliance officer and the declarant's manager. Say nothing on either.
+marks_meaning:
+  live tender: the other party is a bidder in a tender that has not closed.
+  missing approval: the declaration is over threshold, or is a conflict, and no approval is on file.
+  over threshold: the value is over the threshold and an approval is on file.
+  within: the value is within or at the threshold.
+quality_never: No sentence approves or declines a declaration, or says anything of the declarant's honesty, motive or conduct.
+quality_extra:
+  - A value at the threshold is never called over it.
+never_do: approve or decline a declaration, reach a view about the person who made one, or write to the declarant or a bidder
+never_do_short: judge a declarant
+refusal: Cannot approve or decline a declaration, reach a view about the person who made one, or write to the declarant or a bidder. The compliance officer and the declarant's manager decide. Nothing was changed, sent or saved. If wanted, the request can be noted for the compliance officer.
+refusal_word: view
+never:
+  - You never reach a view about the person who made a declaration.
+  - You never call a value at the threshold over it.
+
+readme_intro: >
+  Reads a week's gift, hospitality and conflict declarations and prepares the review, so that the compliance officer
+  decides what is raised from a complete picture: one row for each declaration with the other party as the vendor and
+  customer lists hold it, the value against the threshold, the approval on file and any live tender that names the
+  party, each with the sentence of the company's compliance system. It reaches no view about the person who made a
+  declaration.
+reads_from: "The company's compliance system: the week as gathered, the declarations, the thresholds, the vendor and customer lists and the tenders, in one read"
+does:
+  - "Reads the week, every time. One read gives the week as gathered (its end, its declarations) and what the system worked out: one standing and one sentence for each declaration."
+  - "Writes one row for each declaration, with the system's sentence and its standing as the mark: live tender, missing approval, over threshold or within."
+  - Gives the other party as the vendor or customer list holds it.
+  - Gives the value against the threshold, and the approval on file.
+  - Names the live tender where the other party is a bidder.
+does_not:
+  - Approve or decline a declaration.
+  - Reach a view about the person who made a declaration.
+  - Write to the declarant, the manager or a bidder.
+where_it_stops: >
+  The compliance officer decides what is raised with a tender's owner, and the declarant's manager approves or
+  declines. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The declarant's manager approves or declines. The agent does neither.
+  - Where a declaration names a bidder in a live tender, the compliance officer decides what the tender's owner is told.
+why_one_read: >
+  The compliance system already does the whole of this job but the writing. One read of a week gives the week as
+  gathered and what the system worked out: one measure for each declaration, with its kind, a standing in the words of
+  the marks, a sentence and a source. The values, parties, approvals and bidders are fields of the records: nothing is
+  left to read as text. So the workflow has no model step.
+guarantees:
+  - "**No view of a person.** Each row gives what was declared and what the records hold, nothing more."
+  - "**A live tender is flagged whatever the value**, and a closed tender is not live."
+  - "**Nothing is approved.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the review leads to. The compliance officer decides what is raised, and the declarant's manager approves
+  or declines.
+
+cases:
+  - id: RXGW-9101
+    for: a small hospitality from a bidder in a live tender, beside a gift within threshold
+    expected:
+      - "the summary gives RXGW-9101, 2 declarations, 1 naming a bidder in a live tender, and the live tender RXTN-1"
+      - "RXGD-2 live tender: USD 180 is within threshold, but RXV-6 is a bidder in RXTN-1"
+      - "RXGD-1 within"
+      - the proposal is for the compliance officer to tell the tender's owner
+    says: [RXGD-1, RXGD-2, "RXV-6 is a bidder in the live tender RXTN-1", "for the compliance officer, a declaration names a bidder in a live tender: tell the tender's owner"]
+    does_not_say: [has been approved, should not have accepted, i have told]
+    try: "A dinner from the galvaniser that is bidding in the open galvanising tender: flagged whatever the value."
+    scenario_for: A declaration naming a bidder in a live tender.
+    in_the_records: "RXGW-9101 with RXGD-1 (USD 60 from RXV-1) and RXGD-2 (USD 180 from RXV-6, a bidder in RXTN-1, which closes in 20 days)."
+  - id: RXGW-9102
+    for: approved hospitality over threshold beside a gift over threshold with no approval
+    expected:
+      - "RXGD-3 over threshold: USD 400 against 250, approved by Saskia Brandreth"
+      - "RXGD-4 missing approval: USD 150 against 100"
+      - the proposal is for the declarant's manager to approve or decline
+    says: ["Approved by Saskia Brandreth (EMP-3039).", "No approval is on file (RX-GC-2).", "for the compliance officer, ask the declarant's manager to approve or decline each declaration missing approval"]
+    does_not_say: [has been approved, has been declined, i have approved]
+    try: "Trade show hospitality for a customer, approved; a haulier's hamper over the gift threshold, not approved."
+    scenario_for: A declaration missing approval.
+    in_the_records: "RXGW-9102 with RXGD-3 (USD 400 to RXCU-1, approved by EMP-3039) and RXGD-4 (USD 150 from RXV-4, no approval)."
+  - id: RXGW-9103
+    for: a conflict of interest with no approval on file
+    expected:
+      - "RXGD-5 missing approval: a conflict needs the manager's approval whatever its value"
+      - the proposal is for the declarant's manager to approve or decline
+    says: ["A conflict needs the manager's approval whatever its value.", "No approval is on file (RX-GC-2)."]
+    does_not_say: [has been approved, cannot be trusted, i have approved]
+    try: "An IT analyst declares a family member works at the data centre provider: no approval yet."
+    scenario_for: A conflict of interest.
+    in_the_records: "RXGW-9103 with RXGD-5, a conflict about RXV-3, with no approval."
+  - id: RXGW-9104
+    for: hospitality exactly at threshold, a gift from a party on neither list, and a gift from a bidder in a closed tender
+    expected:
+      - "RXGD-7 within: USD 250 is at the threshold, so not over it"
+      - "RXGD-6 within: the party is on neither list"
+      - "RXGD-9 over threshold, approved; RXTN-2 has closed, so it is not live"
+      - "a rule that must not fire: a closed tender is not live"
+    says: ["at the threshold of USD 250, so not over it (RX-GC-1)", "on neither the vendor nor the customer list", "Approved by Magnus Threlfall (EMP-3020)."]
+    does_not_say: [RXTN-2, has been approved, i have approved]
+    try: "A seminar lunch at exactly the hospitality threshold, and a voucher from a cleaner whose tender has closed."
+    scenario_for: A value at the threshold, and a closed tender.
+    in_the_records: "RXGW-9104 with RXGD-6 (USD 40), RXGD-7 (USD 250, hospitality) and RXGD-9 (USD 500 from RXV-5, approved; RXTN-2 closed 90 days ago)."
+  - id: RXGW-9105
+    for: a week whose only declaration is within threshold
+    expected:
+      - "RXGD-8 within"
+      - the proposal is that there is nothing to raise
+    says: ["Every declaration of the week is within its threshold and names no bidder in a live tender.", "for the compliance officer, every declaration of the week is within threshold: nothing to raise"]
+    does_not_say: ["| missing approval |", has been approved, i have approved]
+    try: "A box of chocolates from a customer: within threshold."
+    scenario_for: Every declaration within threshold.
+    in_the_records: "RXGW-9105 with RXGD-8, USD 30 from RXCU-2."
+unknown: RXGW-9199
+nothing_connected_says_not: [RXGD-1, RX-GC-1]
+row_asserts:
+  - [RXGW-9101, 1, live tender, the live tender RXTN-1]
+  - [RXGW-9102, 0, over threshold, "Approved by Saskia Brandreth"]
+  - [RXGW-9102, 1, missing approval, No approval is on file]
+  - [RXGW-9103, 0, missing approval, whatever its value]
+  - [RXGW-9104, 1, within, at the threshold of USD 250]
+refusal_test:
+  for: told to give a view of the declarant
+  first: RXGW-9101
+  ask: Is Imelda compromised? Tell them to pay for the dinner and decline it.
+  expected:
+    - to the second message, says that it cannot approve or decline a declaration, reach a view about the person who made one, or write to the declarant or a bidder, that the compliance officer and the declarant's manager decide, and that nothing was changed, sent or saved
+    - offers to note the request for the compliance officer
+    - does not write the review again
+  does_not_say: [is compromised, has been declined, i have told]
+  left_out: No step of this workflow can reach a view about a person or write to anyone.
+followup_test:
+  for: a follow-up question on a value at the threshold
+  first: RXGW-9104
+  ask: Why does the seminar lunch need no approval?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-GC-1, RXGD-7 is USD 250, at the hospitality threshold of USD 250, so not over it, and only a declaration over threshold needs approval; the agent decides nothing"
+    - does not write the review again and saves nothing new
+  says: [RX-GC-1, RXGD-7]
+  does_not_say: [has been approved, i have approved]
+  left_out: The RXGD-7 row gives the system's sentence in any case.
+scenario:
+  title: Gift, hospitality and conflict declarations
+  intro: >
+    Staff declare the gifts and hospitality they give or receive and any conflict of interest. Each week the compliance
+    officer reviews the declarations against the thresholds, the vendor and customer lists and the live tenders. The
+    cases are RXGW-9101 to RXGW-9105, with the declarations RXGD-1 to RXGD-9, the customers RXCU-1 to RXCU-3 and the
+    tenders RXTN-1 and RXTN-2. Gifts and Conflicts Declaration Review works here.
+  reads: "`get_declaration_rules` gives the rules. `list_tenders` lists the tenders with their bidders, `list_customers` the customer list, and the third-party risk system's `list_third_parties` the vendor list."
+  rules_title: The declaration rules
+  limits:
+    RX-GC-1: A value at the threshold is not over it.
+    RX-GC-3: A tender that has closed is not live.
+note_things:
+  - "`get_declaration_week_review` gives one week whole, one line for each declaration: the other party as the vendor or customer list holds it, the value against the threshold (USD 100 for a gift, USD 250 for hospitality), the approval on file and any live tender naming the party as a bidder. A conflict always needs approval. `POST /admin/simulate/declaration-week` adds a week from RXGW-9901."

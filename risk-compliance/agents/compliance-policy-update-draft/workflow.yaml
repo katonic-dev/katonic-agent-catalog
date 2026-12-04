@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code
+# step finds the policy update request, a Tool step reads its question, a model step picks from the question's closed
+# lists with the words each pick rests on, a second Tool step reads the policy update request with that answer measured by
+# the compliance system, Code steps write every row and the reply from the system's fields and sentences,
+# and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Compliance Policy Update Draft
+agent: compliance-policy-update-draft
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one policy update request's question, has a model pick the line of the impact note, the clause of the policy and the section of the rule text, or none, reads the request with the picks measured against the policy update rules RX-PU-1 to RX-PU-3, saves the mark-up as a draft and returns it for the policy owner.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: policy-update
+  schedule: null
+form:
+  - {id: policy_request_id, label: Policy update request, kind: text, required: true, example: RXPD-0000}
+message: "Draft the policy update for request {{policy_request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The policy owner, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RXPD-9301 to RXPD-9305). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the policy update drafts saved on a policy update request, and the request is still awaiting the policy owner, and the policy is unchanged."
+  - "Started once with RXPD-9199. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with no policy update request id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no policy update request and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/policy-update on the company starts one run for the policy update request that arrived (RXPD-9901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

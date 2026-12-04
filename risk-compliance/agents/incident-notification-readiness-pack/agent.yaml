@@ -1,0 +1,46 @@
+id: incident-notification-readiness-pack
+name: Incident Notification Readiness Pack
+pack: risk-compliance
+area: Issues, incidents and notifications
+summary: >
+  Reads an incident reported from any department against the notification
+  rule matrix, and prepares the readiness pack, one row for each regime that
+  may apply: each criterion against the facts held (with the major ICT
+  incident worksheet), the clock and when it runs out, the facts still
+  missing, and the regulator's form filled in from the facts. The marks are
+  criteria met, facts missing or not met. Every regime and regulator is
+  simulated. The compliance officer decides whether to notify. It never
+  decides and never sends.
+
+type: workflow
+form: event-triggered
+started_by: The risk system, when a department reports an incident
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The risk system, or staff, send one message with the case's id and read the reply. One read gives the whole case:
+# the incident as reported, and under what the company worked out one measure for each regime that may apply, with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: risk-system
+    kind: api
+    required: true
+    label: The company's risk system, to read an incident notification case with every regime that may apply measured, and to save a draft notification readiness pack
+    operations:
+      - get_notification_case_review
+      - save_notification_readiness_pack
+
+demo_company_risk_compliance_systems: [risk]
+
+stops_for_a_person:
+  - The compliance officer decides whether to notify. The agent sends nothing.
+  - Where facts are missing, the incident owner finds them.
+
+# Saving a notification readiness pack is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_notification_readiness_pack, waits_for_approval: false}

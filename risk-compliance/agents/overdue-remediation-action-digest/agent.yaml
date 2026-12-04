@@ -1,0 +1,46 @@
+id: overdue-remediation-action-digest
+name: Overdue Remediation Action Digest
+pack: risk-compliance
+area: Issues, incidents and notifications
+summary: >
+  Reads a function's weekly digest of remediation actions against the issue
+  tracker and the employee register, and prepares the overdue action digest,
+  one row for each open action: its owner, its due date, the days past due,
+  a reminder drafted for the owner where it is past due, and whether it
+  meets the escalation rule (more than 30 days past due, or the due date
+  moved twice or more), for the head of function. The marks are meets
+  escalation, past due or not yet due. It sends no reminder, escalates
+  nothing and moves no due date.
+
+type: workflow
+form: event-triggered
+started_by: The control testing system, when the weekly digest of a function's actions is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The control testing system, or staff, send one message with the action digest's id and read the reply. One read
+# gives the whole case: the digest as opened, and under what the company worked out one measure for each open action,
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: controls-system
+    kind: api
+    required: true
+    label: The company's control testing system, to read an action digest with every open action measured, and to save a draft overdue action digest
+    operations:
+      - get_action_digest_review
+      - save_overdue_action_digest
+
+demo_company_risk_compliance_systems: [controls]
+
+stops_for_a_person:
+  - The head of function decides on escalation. The agent escalates nothing.
+  - The issue manager decides whether each reminder is sent. The agent sends none.
+
+# Saving an overdue action digest is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_overdue_action_digest, waits_for_approval: false}
