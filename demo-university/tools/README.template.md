@@ -77,6 +77,11 @@ These routes need the key.
 {events}
 - `GET /admin/events` shows what was sent and the outcome.
 
+## Marking a run
+
+- Every operation says what it does to the data. In each system's OpenAPI document an operation carries `x-effect`: `read`, `draft` or `change`. A `GET` reads. Any other operation says which it is in the last words of its summary: `(reads only)`, `(draft)` or `(change)`. The MCP tool list says the same in the protocol's hints: `readOnlyHint` is true for a read, a draft has `destructiveHint` false because it only adds a draft, and a change has `destructiveHint` true. So a client can hold a change for a person, and a tester can tell a run that only drafted from a run that changed a record.
+- `GET /admin/changes` lists every record that differs from the starting data: for each record set, the records added, removed and changed, and for a changed record the fields that differ. `?values=true` adds what each field held and holds. Read it after a run to mark the run by the records and not by the reply, and to see that nothing else changed.
+
 ## Connecting it to a platform
 
 The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-university/main.py` and the settings `UNI_API_KEY` and `UNI_TODAY`. [The build guide](../education/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

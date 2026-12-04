@@ -25,9 +25,9 @@ CHECK_PROPOSALS = ("for the admissions officer, the rules do not cover it", "for
                    "for the admissions tutor, every requirement met")
 
 # The parts of the admissions system after applications, each a module with install(app, ctx).
-from . import admissions_awards  # noqa: E402
+from . import admissions_awards, admissions_transfer  # noqa: E402
 
-PARTS: list = [admissions_awards]
+PARTS: list = [admissions_awards, admissions_transfer]
 
 
 def build(ctx: Ctx):
