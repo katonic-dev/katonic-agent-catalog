@@ -65,3 +65,28 @@ Table heading `Draft scholarship assessment. For the scholarships panel. Not iss
 | SCA-5205 | An average mark below the minimum. | STU-24018 Pim Calloway, PRG-25; AWD-62; average 78. | SC-4 not met: 78 against 80, 2 marks short. SC-3 and SC-5 do not apply. Proposal: `for the scholarships panel, a criterion not met`. |
 
 - `get_scholarship_assessment` with `SCA-5299` answers 404: "No scholarship application with id SCA-5299. The admissions system holds no scholarship application with that id. Nothing else was looked up and nothing was saved."
+
+### Transfer Credit Evaluation Pack
+
+The transfer credit requests are TCR-6201 to TCR-6205, each with the courses of its incoming transcript, read against the articulation table (ATB-711 to ATB-722, for the institutions XIN-71 to XIN-73) and the credit rules TCE-1 to TCE-6. `get_transfer_credit_review` gives the whole transfer credit request in one call, with one measure for each incoming course, and a last one for the credit limit, under `added_by_the_university`; `get_transfer_credit_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| TCE-1 | Articulation | An incoming course that the articulation table lists for its institution is proposed as a match for the module the table names. A course the table does not list is left unmatched, for the registrar. |
+| TCE-2 | Grade | The incoming grade, out of 100, is at or above the table's minimum for the course. A grade exactly on the minimum meets it. The table sets a minimum mark and says nothing of a course graded pass or fail: that case is for the registrar. |
+| TCE-3 | Credits | The incoming course carries at least the credits of the module it is matched with. |
+| TCE-4 | Recency | The course was completed in the last 7 years before the request was received. |
+| TCE-5 | Credit limit | The credit proposed for one request is at most 120 credits. Exactly 120 is within the limit. |
+| TCE-6 | Transcript | A course without a grade or without credits on the transcript cannot be judged until the registrar has them. |
+
+Table heading `Draft transfer credit evaluation. For the registrar. Not issued.`, columns `| # | Course or rule | What the records show | Source | Mark |`. Marks: `proposed match`, `not met`, `not in the table`, `cannot tell`, `rules silent`, `within the limit`, `over the limit`. Proposals, the first that applies: `for the registrar, the rules do not cover a course`; `for the registrar, a course to complete before it is judged`; `for the registrar, credit over the limit`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, every course has a proposed match`. Saved with `save_transfer_credit_evaluation` (draft); `list_transfer_credit_evaluations` lists the drafts.
+
+| Transfer credit request | For | Right answer |
+|---|---|---|
+| TCR-6201 | Every course matched. | Every course has a proposed match within the limit. Rows: proposed match, within the limit. Proposal: `for the registrar, every course has a proposed match`. |
+| TCR-6202 | A grade below the minimum and a course the table does not list. | TIT 205 not met: "TIT 205 Discrete Structures from Tessaly Institute of Technology, 20 credits, grade 58, completed on 20 Nov 2025; the articulation table (ATB-715) pairs it with MOD-303 Discrete Mathematics, 20 credits, minimum grade 65. Not proposed: the grade 58 is below the minimum of 65 (TCE-2)." TIT 220 not in the table: "TIT 220 Web Design Studio from Tessaly Institute of Technology, 20 credits, grade 77, completed on 20 Nov 2025. The articulation table lists no course TIT 220 for Tessaly Institute of Technology, so it is left unmatched under TCE-1." Every other row: proposed match, within the limit. Proposal: `for the registrar, matches proposed with courses left unmatched`. |
+| TCR-6203 | A course without a grade. | TIT 210 cannot tell: "TIT 210 Data Management from Tessaly Institute of Technology, 20 credits, no grade, completed on 22 Nov 2024; the articulation table (ATB-716) pairs it with MOD-309 Databases, 20 credits, minimum grade 65. The transcript gives no grade, so under TCE-6 the course cannot be judged." Every other row: proposed match, within the limit. Proposal: `for the registrar, a course to complete before it is judged`. |
+| TCR-6204 | A pass or fail grade the rules say nothing of. | BWC 120 rules silent: "BWC 120 Introduction to Fluids from Brackwater College, 20 credits, grade pass, completed on 15 Nov 2023; the articulation table (ATB-712) pairs it with MOD-311 Fluid Mechanics, 20 credits, minimum grade 60. The course is graded pass and not out of 100. The table sets a minimum mark and says nothing of a pass or fail grade, so TCE-2 holds nothing for the case." Every other row: proposed match, within the limit. Proposal: `for the registrar, the rules do not cover a course`. |
+| TCR-6205 | Credit over the limit. | TCE-5 over the limit: "The courses proposed for TCR-6205 come to 160 credits from 6 courses, 40 more than the limit of 120 credits for one request." Every other row: proposed match. Proposal: `for the registrar, credit over the limit`. |
+
+- `get_transfer_credit_review` with `TCR-6299` answers 404: "No transfer credit request with id TCR-6299. The admissions system holds no transfer credit request with that id. Nothing else was looked up and nothing was saved."
