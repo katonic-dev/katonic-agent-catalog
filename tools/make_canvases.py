@@ -202,8 +202,12 @@ def form_fields(flow):
 
 
 def code_source(pack, text, fields):
-    """The text of a Code step as the canvas holds it: the code file, and for telecom the form's field beside the message."""
-    if settings(pack)["field_beside_message"] and "r'''$trigger.message'''" in text:
+    """The text of a Code step as the canvas holds it: the code file, and for telecom the form's field beside the message.
+
+    A field the form marks not required is not put beside the message: a run that leaves it empty has no such field,
+    and a step that names it cannot start. A filled field is in the message itself, which the step reads."""
+    if (settings(pack)["field_beside_message"] and fields[0].get("required", True)
+            and "r'''$trigger.message'''" in text):
         return text.replace("r'''$trigger.message'''", "r'''$trigger.message $trigger.%s'''" % fields[0]["id"])
     return text
 
