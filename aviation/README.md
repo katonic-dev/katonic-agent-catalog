@@ -1,6 +1,6 @@
 # Aviation pack
 
-Twelve agents an airline and the airport that is its home base can build on the Katonic platform. They are specified against one simulated company, Wrenmoor Airways, and its simulated home base, Marlow Reach Airport, in the simulated country Meridia. It flies to five stations, keeps a fleet of six aircraft, carries passengers, bags and cargo, rosters its crews, defers and rectifies defects, takes safety reports, buys ground handling and catering, and lets space in its terminal to tenants.
+Thirty agents an airline and the airport that is its home base can build on the Katonic platform. They are specified against one simulated company, Wrenmoor Airways, and its simulated home base, Marlow Reach Airport, in the simulated country Meridia. It flies to five stations, keeps a fleet of six aircraft, carries passengers, bags and cargo, rosters its crews, defers and rectifies defects, takes safety reports, buys ground handling and catering, and lets space in its terminal to tenants.
 
 The simulated company's systems run with their tests in [demo-airline](../demo-airline/README.md), and the passenger policy is in [library/passenger-policy](library/passenger-policy/README.md) as documents for a knowledge source. To build the pack, read [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md).
 
@@ -8,8 +8,8 @@ Every agent follows one rule: it prepares the work, and a named person decides. 
 
 ## Three things to know before you read the table
 
-- **A workflow of fixed steps.** Eleven agents are workflows built once as seven fixed steps: a Code step finds the record in the message, a Tool step reads it, a Code step checks the read, a Tool step saves a draft, a Code step writes the reply. No step is a model step, so the same case gives the same reply every time. Each folder's `workflow/README.md` gives the steps and its `workflow/` folder holds their code.
-- **The system does the sums.** Minutes late, hours of duty and rest, days to a limit, loads against capacity, percentages against a target, amounts against a lease: these come from the company's systems as figures, each with a sentence. A value exactly on a limit meets it, and the system's sentence says so.
+- **A workflow of fixed steps.** Twenty-nine agents are workflows. Twenty-seven are built once as seven fixed steps: a Code step finds the record in the message, a Tool step reads it, a Code step checks the read, a Tool step saves a draft, a Code step writes the reply. No step of these is a model step, so the same case gives the same reply every time. Two, Airworthiness Directive Applicability Pack and Air Cargo Quote Draft, read text people wrote, and are built as nine steps with one model step: the model copies values from the text, each with its whole sentence, and code holds the copy to the text and writes every figure, mark and line of the reply. Each folder's `workflow/README.md` gives the steps and its `workflow/` folder holds their code.
+- **The system does the sums.** Minutes late, hours of duty and rest, days to a limit, loads against capacity, percentages against a target, amounts against a lease: these come from the company's systems as figures, each with a sentence. In the two workflows with a model step, the sums are the Code step's, from the systems' fields and the figures the text holds. A value exactly on a limit meets it, and the system's sentence says so.
 - **Every save is a draft.** A save keeps the draft with its author, a time and a version number, and changes nothing else.
 
 ## The agents

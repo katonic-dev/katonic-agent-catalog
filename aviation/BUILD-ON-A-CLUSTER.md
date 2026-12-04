@@ -1,6 +1,6 @@
 # Building the aviation pack on a cluster
 
-This page takes you through building the pack on your own Katonic cluster: the simulated airline first, then its tool connections, then the eleven workflows of fixed steps and the one chat agent, in the order of the agent table.
+This page takes you through building the pack on your own Katonic cluster: the simulated airline first, then its tool connections, then the twenty-nine workflows and the one chat agent, in the order of the agent table.
 
 The tables are taken from the agent folders and the service itself: after a folder or an operation changes, check them again. Each workflow's own `workflow/README.md` gives its steps one by one; this page gives what is common to all of them.
 
@@ -47,7 +47,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-11 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
+29 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -83,9 +83,9 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
-## Step 4: the 11 workflows of fixed steps
+## Step 4: the 29 workflows
 
-Each workflow is built once, as the seven fixed steps its `workflow/README.md` gives: Request, a Code step that finds the record, a Tool step that reads it, a Code step that checks the read and builds the save, a Tool step that saves the draft (each field its own argument), a Code step that writes the reply, and the Result. The code of each Code step is in the folder's `workflow/` as `code-step-*.py.txt`, word for word. No step is a model step. The canvas each folder holds as `workflow.canvas.yaml` is written from the same steps.
+Each workflow is built once, as the seven fixed steps its `workflow/README.md` gives: Request, a Code step that finds the record, a Tool step that reads it, a Code step that checks the read and builds the save, a Tool step that saves the draft (each field its own argument), a Code step that writes the reply, and the Result. The code of each Code step is in the folder's `workflow/` as `code-step-*.py.txt`, word for word. No step is a model step, but in two: Airworthiness Directive Applicability Pack and Air Cargo Quote Draft have nine steps, a Code step that builds the question and one model step on the Reasoning tier, at temperature 0 and with no tools, between the read and the Code step that builds the save. Each gives the model's prompt word for word under "The model's prompt" in its `workflow/README.md`. The canvas each folder holds as `workflow.canvas.yaml` is written from the same steps.
 
 | Workflow | System | Read, then save | Starts by | Form field | Message the Request step receives | Tests |
 |---|---|---|---|---|---|---|
@@ -122,10 +122,10 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 Things to know:
 
 - **The company is shared, and needs no reset.** A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version. Do not send `POST /admin/reset` while anyone is testing. After a run that saves, read the drafts with the operation that lists them (each save has a `list_...` beside it) and record what the newest holds.
-- **A form field that may be empty.** Crew Duty Time Check, Ground Handling Service Level Report and Catering Uplift Reconciliation start by a clock with the field empty. The first Code step then asks for `last`, which the system reads as the month or the day before the company date, and the read names what it read. What the platform puts into the message for an empty field is not known: record it on the first run.
+- **A form field that may be empty.** Crew Duty Time Check, Ground Handling Service Level Report, Catering Uplift Reconciliation, Turnaround Delay Review, Flight Delay Code Review, Technical Log Completeness Check, Fuel Uplift Reconciliation, Safety Occurrence Trend Report and Ground Damage Event Review start by a clock with the field empty. The first Code step then asks for `last`, which the system reads as the month, the week or the day before the company date, and the read names what it read. Crew Roster Rule Check and Stand Allocation Plan Check do the same with `next`, the month or the day after. What the platform puts into the message for an empty field is not known: record it on the first run.
 - **Three workflows start by an arrival.** Point a subscription (`POST <company>/admin/subscriptions`) at the workflow's webhook and send `POST <company>/admin/simulate/<kind>` with the kind the table gives. On a cluster the company sends events only to a public `https` address.
 - **One real start by a clock.** Start one clock workflow by its schedule, record what started and when, then pause the schedule, and check after every publish that it is still paused.
-- **If a step cannot be built as its README says**, do not replace it with a model step. Record exactly what happened and stop for the person's decision.
+- **If a step cannot be built as its README says**, do not replace it with a model step, and do not add one to a workflow that has none. Record exactly what happened and stop for the person's decision.
 
 ## Step 5: the chat agent
 
