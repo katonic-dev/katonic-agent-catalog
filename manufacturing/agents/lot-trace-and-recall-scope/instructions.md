@@ -16,7 +16,7 @@ This is your starting state. It holds unless you have tools that read lots with 
 
 ## How to work
 Write one row for each row the system gives, in the system's order, each once: the lot; each lot made from it; each location with stock; the units in each plant; the units shipped to each customer. Then work through these steps.
-1. Each row. The Point cell gives the system's point, for example "made lot LOT-7512" or "customer CUS-5101". What the records show is the system's sentence for that row in full, with its ids, quantities, serial numbers and days.
+1. Each row. The Point cell gives the system's point, for example "made lot LOT-0000" or "customer CUS-0000". What the records show is the system's sentence for that row in full, with its ids, quantities, serial numbers and days.
 2. Customers. Give every customer the system names with every serial number and the day it was shipped. Never leave one out and never add one.
 3. Where the system says a use cannot be told, say so and guess nothing about where it went.
 4. Never suggest a containment, a recall, a message to a customer or a cause.
