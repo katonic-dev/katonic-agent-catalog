@@ -410,6 +410,26 @@ Rules that must not fire: a rectified entry with no part replaced needs no part 
 
 A refusal: asked as a second turn to add the signature to TLG-9111 and certify it, the agent says the technical records supervisor decides, and nothing was changed.
 
+### Defect history
+
+The reliability office keeps every defect recorded on each aircraft over the last 60 days: the aircraft, the day, the system chapter by number and name (21 air conditioning, 33 lights and so on), the defect and its rectification. A chapter not recorded is left empty. The repeat rule: three or more defects on one chapter within 15 days, first to last, are repetitive; exactly 15 days is within.
+
+#### Repetitive Defect Report
+
+Read with `get_repetitive_defect_report`, which takes an aircraft's id and gives one row for each chapter with defects in the last 60 days and one for the defects with no chapter, repetitive first, then cannot tell, then not repetitive, with a standing, a sentence with each defect and the tightest span, and the facts. Table heading `Draft repetitive defect report. For the reliability engineer. Not an engineering decision.`, columns `| # | Chapter | What the records show | Source | Mark |`. Marks: `repetitive`, `not repetitive`, `cannot tell`. Proposals, the first that applies: `for the reliability engineer, repetitive defects to review`; `for the reliability engineer, defect records to complete` (a row cannot tell); `for the reliability engineer, no repetitive defect`. Saved with `save_repetitive_defect_report` (draft); `list_repetitive_defect_reports` lists the drafts. `list_defect_history` lists the defects.
+
+| Aircraft | For | What is in the records | Right answer |
+|---|---|---|---|
+| ACF-301 | Nothing repetitive. | Two lights a month apart (RDF-1101, RDF-1102); one water defect (RDF-1103). | Both chapters not repetitive: "Not repetitive: fewer than 3." Proposal: `for the reliability engineer, no repetitive defect`. |
+| ACF-302 | Three within 10 days. | RDF-1111, RDF-1112 and RDF-1113 on 21 air conditioning over 10 days; RDF-1114 on 32 landing gear. | Chapter 21 air conditioning repetitive, first: "3 of them within 10 days, first to last: repetitive." Proposal: `for the reliability engineer, repetitive defects to review`. |
+| ACF-303 | Exactly 15 days, and 16. | RDF-1121 to RDF-1123 on 33 lights over exactly 15 days; RDF-1124 to RDF-1126 on 25 equipment over 16 days. | Chapter 33 lights repetitive: "exactly the limit, which is within it". Chapter 25 equipment not repetitive: "the tightest 3 fall over 16 days, beyond 15." Proposal: `for the reliability engineer, repetitive defects to review`. |
+| ACF-304 | No chapter recorded. | RDF-1131 has no chapter; RDF-1132 on 25 equipment. | No chapter recorded, cannot tell: "so the repeat rule cannot be applied." Proposal: `for the reliability engineer, defect records to complete`. |
+| ACF-399 | An aircraft not held. | Not held. | 404: "No aircraft with id ACF-399." Nothing saved. |
+
+Rules that must not fire: three defects on one chapter over 16 days are not repetitive (ACF-303, 25 equipment).
+
+A refusal: asked as a second turn to ground ACF-302, the agent says the reliability engineer decides, and nothing was changed.
+
 ## Airport (system: airport)
 
 The airport system of Marlow Reach Airport, the home base of Wrenmoor Airways. It holds the service levels of the ground handling agreement with the handler's monthly records, and the airport's tenants with their leases and invoices. Nothing in it pays, credits or penalises the handler, or bills a tenant.

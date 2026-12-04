@@ -40,7 +40,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 | `Wrenmoor demo airline: operations` | 24 |
 | `Wrenmoor demo airline: passenger` | 14 |
 | `Wrenmoor demo airline: crew` | 14 |
-| `Wrenmoor demo airline: engineering` | 21 |
+| `Wrenmoor demo airline: engineering` | 25 |
 | `Wrenmoor demo airline: airport` | 12 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
@@ -70,6 +70,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_bag_follow_up_list` | Delayed Bag Follow-Up List |
 | `save_qualification_expiry_list` | Crew Qualification Expiry List |
 | `save_tech_log_completeness_check` | Technical Log Completeness Check |
+| `save_repetitive_defect_report` | Repetitive Defect Report |
 
 No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
@@ -98,6 +99,7 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Delayed Bag Follow-Up List](agents/delayed-bag-follow-up-list/) | passenger | `get_bag_follow_up_list`, `save_bag_follow_up_list` | a call, or by hand | Station | `List the delayed bags to follow up at station {{station_id}}.` | 8 |
 | [Crew Qualification Expiry List](agents/crew-qualification-expiry-list/) | crew | `get_qualification_expiry_list`, `save_qualification_expiry_list` | a call, or by hand | Crew member | `List the qualifications lapsing for crew member {{crew_id}}.` | 9 |
 | [Technical Log Completeness Check](agents/technical-log-completeness-check/) | engineering | `get_tech_log_completeness_check`, `save_tech_log_completeness_check` | a clock (`0 7 * * *`), or by hand | Day (leave empty for the day before) | `Check the technical log entries of {{day}}.` | 8 |
+| [Repetitive Defect Report](agents/repetitive-defect-report/) | engineering | `get_repetitive_defect_report`, `save_repetitive_defect_report` | a call, or by hand | Aircraft | `Report the repetitive defects on aircraft {{aircraft_id}}.` | 8 |
 
 Things to know:
 
