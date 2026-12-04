@@ -129,4 +129,10 @@ CHECKS = {
         "SDR-1804": "for the technical authority, the deferral procedure is silent",
         "SDR-1805": "for the technical authority, a repeat or long deferral to weigh",
     }, "SDR-1899"),
+    "annulus_review": ("/integrity/annulus-surveys/%s/review", {
+        "APS-1901": "for the well integrity engineer, every annulus within its limit",
+        "APS-1902": "for the well integrity engineer, annuli to act on",
+        "APS-1903": "for the well integrity engineer, annuli to act on",
+        "APS-1904": "for the well integrity engineer, the annulus rules are silent",
+    }, "APS-1999"),
 }
