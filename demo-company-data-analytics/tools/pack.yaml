@@ -42,6 +42,7 @@ index:
     - area: Catalogue, documentation and lineage
       agents:
         - table-documentation-draft
+        - lineage-gap-check
     - area: Access, privacy and sharing
       agents:
         - data-set-access-request-check
