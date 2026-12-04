@@ -28,7 +28,17 @@ platform:
 # questionnaire and no read of its standards, so the agent needs no system:
 # the requirements of MTB-STD-041 are constants of workflow/step.py, held to
 # the standard by the test of the steps. It saves nothing.
-needs: []
+needs:
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown]
+  - id: document-store-server
+    kind: server
+    required: false
+    label: Optional. Where the bank keeps these documents in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Box]
 
 demo_bank_systems: []
 
