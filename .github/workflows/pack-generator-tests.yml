@@ -1,0 +1,55 @@
+name: pack generator tests
+
+# The example pack is started from nothing, its one agent is written by the generator, and the tests of the new
+# service are run. So a change to the generator, or to the frame in demo-company-it that a new pack copies, is proved
+# on a pack that is not the IT pack.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/pack_generator/**"
+      - "tools/make_canvases.py"
+      - "demo-company-it/**"
+      - ".github/workflows/pack-generator-tests.yml"
+  pull_request:
+    paths:
+      - "tools/pack_generator/**"
+      - "tools/make_canvases.py"
+      - "demo-company-it/**"
+
+permissions:
+  contents: read
+
+jobs:
+  example-pack:
+    name: a pack started from the example passes its tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install -r demo-company-it/requirements-dev.txt
+      - name: Start the example pack
+        run: python tools/pack_generator/new_pack.py tools/pack_generator/example/start.yaml
+      - name: The service passes its tests before its first agent
+        working-directory: demo-company-example
+        run: pytest -q
+      - name: Add the example agent's seed part, system part and spec
+        run: |
+          cp tools/pack_generator/example/seed_library_loans.py demo-company-example/company_example/
+          cp tools/pack_generator/example/library_loans.py demo-company-example/company_example/systems/
+          cp tools/pack_generator/example/overdue-document-loan-list.yaml demo-company-example/tools/specs/
+      - name: Write the agent and the pages
+        run: python tools/pack_generator/regen_all.py demo-company-example
+      - name: The service passes its tests with the agent
+        working-directory: demo-company-example
+        run: pytest -q
+      - name: The canvas is what the canvas tool writes
+        run: python tools/make_canvases.py example --check

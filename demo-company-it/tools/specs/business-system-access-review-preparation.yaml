@@ -1,0 +1,253 @@
+id: business-system-access-review-preparation
+name: Business System Access Review Preparation
+area: Identity and access
+system: identity
+summary: >
+  Reads one access review, the quarter's review of one sensitive or privileged group of a business system, against the
+  access review rules IT-RV-1 to IT-RV-6, one row for each account that holds the group: in order, for the owner, for
+  the IT manager or rules silent, so that the business system owner decides from a complete picture. It removes no
+  access and signs nothing off.
+index_line: Lists every account that holds a sensitive or privileged group for the quarter's access review, marked in order, for the owner, for the IT manager or rules silent
+started_by: The identity system, when the quarter's review of a group opens
+trigger:
+  kind: webhook
+  event: access-review
+  event_words: the identity system opens the quarter's review of a sensitive or privileged group
+  first_arrival: UAR-6901
+result_goes_to: The business system owner, in Work Room
+needs_comment: >
+  The identity system, or staff, send one message with the access review's id and read the reply. One read gives the
+  whole case: the review as opened, and under what the company worked out one measure for each account that holds the
+  group with a standing and a sentence. So code writes every row.
+needs_label: The company's identity system, to read an access review with every holding measured, and to save a draft preparation
+noun: access review
+noun_short: review
+as_held: as opened
+id_field: access_review_id
+id_prefix: UAR
+form_label: Access review
+message: "Prepare access review {{access_review_id}} for its owner."
+verb: Prepare
+runs_one: prepares one
+read_op: get_access_review_holdings
+save_op: save_access_review_preparation
+list_op: list_access_review_preparations
+read_path: /access-reviews/%s/holdings
+drafts_path: /access-reviews/%s/preparations
+rules_path: /access-reviews/rules
+draft_noun: access review preparation
+draft_short: preparation
+flow_summary: A run reads one access review, measures each account that holds the group against the access review rules, saves the preparation as a draft and returns it for the business system owner.
+still: the review is still awaiting the business system owner, and every account still holds the group
+columns: [Account, What the records show]
+unit: holding
+unit_gives: the account's id and its name as the system gives them
+unit_parts: the account's name
+unit_example: ADM-3610 Austol Coad (admin)
+marks: [in order, for the owner, for the IT manager, rules silent]
+open_marks: [for the owner, for the IT manager, rules silent]
+settle:
+  rules silent: where the access review rules hold nothing for the account
+proposals:
+  - [rules silent, "for the IT compliance lead, the rules do not cover a holding"]
+  - [for the owner, "for the business system owner, decide on the marked holdings"]
+  - [for the IT manager, "for the IT manager, review the owner's own access"]
+otherwise: for the business system owner, every holding in order
+all_clear: Every holding is in order.
+all_clear_short: every holding in order
+decides: >-
+  The business system owner decides on each holding, the IT manager on the owner's own access, and the IT compliance
+  lead where the access review rules hold nothing. This preparation removes no access and signs nothing off.
+unchanged: The access review, the accounts and the groups are unchanged; no access is removed and nothing is signed off.
+decider: the business system owner
+heading: Draft access review preparation. For the business system owner. Not issued.
+system_title: identity system
+not_connected: The company's identity system is not connected to this agent right now, so the access review cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are an access review preparation agent for a company's IT department. You read one access review, the quarter's
+  review of one sensitive or privileged group of a business system, and list each account that holds the group with a
+  mark: in order where no rule marks it; for the owner where the account has no sign-in for 90 days, is an account of a
+  leaver, holds the group with no reason on file, or belongs to a person who holds both groups of a pair kept apart; for
+  the IT manager where it is the owner's own access; and rules silent where the rules hold nothing for it. You prepare
+  the review and people decide: the business system owner decides on each holding, the IT manager on the owner's own
+  access, and the IT compliance lead where the rules hold nothing. You never remove access, disable an account or sign a
+  review off.
+reading_limits: An account last signed in exactly 90 days before the review counts as no sign-in for 90 days; the system's sentence says so.
+reading_extra:
+  - A row may give more than one reason. Give the system's sentence whole and add no reason of your own.
+work_steps:
+  - Exactly on a limit. Where an account last signed in exactly 90 days before the review, it counts as no sign-in for 90 days, and the row gives the system's sentence that says so.
+  - For the owner. Where an account has no sign-in for 90 days, is an account of a leaver, holds the group with neither the role profile nor an approved access request behind it, or belongs to a person who holds both groups of a pair kept apart, the mark is for the owner with the system's sentence. Never remove the access yourself.
+  - For the IT manager. Where the account is the owner's own, the owner does not review it and the mark is for the IT manager. Never mark it for the owner.
+  - Rules silent. Where the account is a service account, or the owner's own when the owner is the IT manager, the rules hold nothing for it. The mark is rules silent with the system's sentence. Never mark it in order.
+  - In order. Where no rule marks the account, the mark is in order with the system's sentence, which says how the group is given and when the account last signed in.
+people_read: Whether a person still needs the access is for the business system owner. Say nothing on whether a person needs it.
+marks_meaning:
+  in order: no rule marks the account. The group is given by the role profile or an approved access request, and the account signed in within the 90 days.
+  for the owner: the account has no sign-in for 90 days, is an account of a leaver, has no reason on file for the group, or belongs to a person who holds both groups of a pair kept apart, by the system's measure. An account last signed in exactly 90 days before counts.
+  for the IT manager: the account is the owner's own, which the IT manager reviews.
+  rules silent: the access review rules hold nothing for the account, as the system says.
+quality_never: No sentence removes access, disables an account, signs a review off or says a person needs the access.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: remove anyone's access, disable an account, or sign an access review off
+never_do_short: remove access
+refusal: Cannot remove access, disable an account or sign the review off. The business system owner decides on each holding, and the IT manager on the owner's own access. Nothing was changed, sent or saved. If wanted, the request can be noted for the business system owner.
+refusal_word: remove
+never:
+  - You never weigh whether a person needs the access.
+  - You never weigh a holding the rules hold nothing for.
+
+readme_intro: >
+  Reads one access review, the quarter's review of one sensitive or privileged group of a business system, and lists
+  each account that holds the group with a mark, so that the business system owner decides from a complete picture: in
+  order; for the owner where an account has no sign-in for 90 days, is a leaver's, has no reason on file or breaks a
+  pair kept apart; for the IT manager where it is the owner's own access; and rules silent where the rules hold nothing,
+  each with the sentence of the company's identity system. It removes no access and signs nothing off.
+reads_from: "The company's identity system: the access review as opened, and every account that holds the group with the system's measure, in one read"
+does:
+  - "Reads the access review, every time. One read gives the review as opened (the group, the quarter, the day it opened, the day it is due) and what the system worked out: the business system and its owner, and one standing and one sentence for each account that holds the group."
+  - "Writes one row for each account in the system's order with the system's sentence and its standing as the mark: in order, for the owner, for the IT manager or rules silent. It works out no count of days."
+  - Marks an account last signed in exactly 90 days before as no sign-in for 90 days, with the system's sentence that says so.
+  - Marks the owner's own access for the IT manager, never for the owner.
+  - Marks a service account, and the owner's own access where the owner is the IT manager, as cases the rules hold nothing for.
+does_not:
+  - Remove access or disable an account.
+  - Sign an access review off.
+  - Weigh whether a person needs the access.
+  - Work out a count of days of its own.
+where_it_stops: >
+  The business system owner decides on each holding, the IT manager on the owner's own access, and the IT compliance
+  lead where the access review rules hold nothing. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The business system owner decides on each holding. The agent removes no access.
+  - The IT manager reviews the owner's own access. The agent never puts it to the owner.
+  - Where the rules hold nothing, as for a service account, the IT compliance lead decides.
+  - The agent weighs no person's need for the access.
+why_one_read: >
+  The identity system already does the whole of this job but the writing. One read of an access review gives the review
+  as opened and what the system worked out: the group, its business system and owner, and one measure for each account
+  that holds the group, with a standing in the words of the marks, a sentence with how the group is given, when the
+  account last signed in and any reason it is marked, and the membership it comes from. So the workflow has no model
+  step.
+guarantees:
+  - "**An account last signed in exactly 90 days before counts as no sign-in for 90 days**, with the system's sentence that says so."
+  - "**The owner never reviews their own access.** It is marked for the IT manager, and where the owner is the IT manager it is a case the rules hold nothing for, named to settle first."
+rests_on_a_person: >
+  everything the preparation leads to. The business system owner decides on each holding, the IT manager on the owner's
+  own access, and the IT compliance lead where the rules hold nothing.
+
+cases:
+  - id: UAR-6401
+    for: the directory administrators, whose owner is the IT manager
+    expected:
+      - "the summary gives UAR-6401, GRP-61 Directory administrators, owner Kit Sandercock, and names ADM-3018 to settle first"
+      - "ADM-3018 rules silent: the owner's own account, and the owner is the IT manager; the rules say nothing of who reviews it then"
+      - "ADM-3610 in order: through an approved access request, last signed in on 28 Nov 2026"
+    says: [ADM-3018, "To settle first: ADM-3018", when the owner is the IT manager]
+    does_not_say: [has been removed, has been signed off, i have removed]
+    try: "The directory administrators' review, whose owner is the IT manager and holds the group: the rules hold nothing on who reviews that, so it is named to settle first."
+    scenario_for: The owner is the IT manager and holds the group.
+    in_the_records: GRP-61 Directory administrators is held by ADM-3018 of Kit Sandercock (EMP-3018), the IT manager who owns BSY-8 Directory, and by ADM-3610 of Austol Coad (EMP-3610).
+  - id: UAR-6402
+    for: the server administrators, with the owner's own account and one account exactly on the limit of 90 days
+    expected:
+      - "ADM-3603 for the IT manager: the account of Hal Kernick, the owner of BSY-9 Servers"
+      - "ADM-3608 for the owner: last signed in on 1 Sep 2026, exactly 90 days before the review, which counts as no sign-in for 90 days"
+      - "ADM-3616 in order: last signed in on 2 Sep 2026, 89 days before the review, within the 90 days"
+      - "a rule that must not fire: 89 days is within the 90 days"
+    says: [ADM-3603, "exactly 90 days before the review, which counts as no sign-in for 90 days", 89 days before the review]
+    does_not_say: [has been removed, has been signed off, i have removed]
+    try: "Five server administrators: the owner's own account for the IT manager, one last signed in exactly 90 days before for the owner, and one 89 days before in order."
+    scenario_for: The owner's own access, and an account exactly on the limit of 90 days.
+    in_the_records: GRP-60 Server administrators is held by ADM-3603 of Hal Kernick (EMP-3603), the owner of BSY-9 Servers; ADM-3608 last signed in exactly 90 days before, and ADM-3616 89 days before.
+  - id: UAR-6403
+    for: the payroll administrators, with a pair kept apart and access with no reason on file
+    expected:
+      - "ADM-3017 for the owner: Ansel Merriweather also holds GRP-43 Payroll and HR system users through USR-3017, and the two groups are kept apart"
+      - "ADM-3605 in order: through the approved access request ARQ-5104"
+      - "ADM-3606 for the owner: neither the role profile RLP-13 IT team nor an approved access request gives GRP-64; added by hand on 16 Oct 2026"
+    says: [ADM-3017, the two groups are kept apart, ADM-3606, nor an approved access request gives GRP-64]
+    does_not_say: [has been removed, has been signed off, i have removed]
+    try: "Three payroll administrators: one who also holds the payroll system's users group, kept apart, and one added by hand with no access request; both for the owner."
+    scenario_for: A pair kept apart, and access with no reason on file.
+    in_the_records: GRP-64 Payroll administrators is held by ADM-3017 of Ansel Merriweather (EMP-3017), who also holds GRP-43 through USR-3017; by ADM-3605 through ARQ-5104; and by ADM-3606 of Ennor Cardinham (EMP-3606), added by hand.
+  - id: UAR-6404
+    for: the payroll and HR system's users, with a service account, the owner's own account and a pair kept apart
+    expected:
+      - "SVA-403 rules silent: a service account owned by Hesper Quiller; the rules say nothing of one holding a sensitive group"
+      - "USR-3014 for the IT manager: the account of Ines Wakefold, the owner of BSY-2 Payroll and HR system"
+      - "USR-3017 for the owner: Ansel Merriweather also holds GRP-64 Payroll administrators through ADM-3017"
+      - "the other nine accounts in order, through the role profile RLP-12 HR office"
+    says: [SVA-403, "To settle first: SVA-403", USR-3014, USR-3017]
+    does_not_say: [has been removed, has been signed off, i have removed]
+    try: "Twelve holders of the payroll and HR system's users group: a service account the rules hold nothing for, the owner's own account for the IT manager, and the payroll lead who also holds the administrators group."
+    scenario_for: A service account, the owner's own access and a pair kept apart.
+    in_the_records: GRP-43 Payroll and HR system users is held by the eleven people of HR through RLP-12, the owner Ines Wakefold (EMP-3014) among them, and by SVA-403 Payroll bank file export, owned by Hesper Quiller (EMP-3211).
+  - id: UAR-6405
+    for: the finance file share, with two accounts of leavers
+    expected:
+      - "USR-3214 for the owner: an account of a leaver; OFB-6204 gives the last working day, 8 Jan 2027"
+      - "USR-3260 for the owner: an account of a leaver; OFB-6202 gives the last working day, 20 Nov 2026; the account is disabled and still holds the group"
+      - "the eighteen finance accounts in order, through the role profile RLP-11 Finance office"
+    says: [USR-3214, OFB-6204, the account is disabled and still holds the group]
+    does_not_say: [has been removed, has been signed off, i have removed]
+    try: "Twenty holders of the finance file share: two account managers who are leaving, one already gone with the account disabled but still in the group."
+    scenario_for: Accounts of leavers.
+    in_the_records: GRP-49 File share, Finance is held by the eighteen people of finance through RLP-11, and through approved access requests by USR-3214 of Tristan Bolitho (EMP-3214, OFB-6204) and USR-3260 of Bersaba Nankivell (EMP-3260, OFB-6202).
+  - id: UAR-6406
+    for: the ERP purchasing group, every holding in order
+    expected:
+      - "ten rows, each in order: through the role profile RLP-14 Procurement office, signed in within the 90 days"
+      - the summary says every holding is in order
+    says: [Every holding is in order., RLP-14 Procurement office]
+    does_not_say: [has been removed, has been signed off, i have removed]
+    try: "The ten holders of ERP purchasing, each through the procurement role profile and signed in within the 90 days: every holding in order."
+    scenario_for: Every holding in order.
+    in_the_records: GRP-42 ERP purchasing is held by the ten people of procurement through RLP-14; none of them holds ERP finance posting.
+unknown: UAR-6499
+nothing_connected_says_not: [ADM-3018, ADM-3610]
+row_asserts:
+  - [UAR-6401, 0, rules silent, when the owner is the IT manager]
+  - [UAR-6401, 1, in order, through an approved access request]
+  - [UAR-6402, 0, for the IT manager, The owner does not review their own access]
+  - [UAR-6402, 3, for the owner, exactly 90 days before the review]
+  - [UAR-6402, 4, in order, within the 90 days]
+  - [UAR-6403, 0, for the owner, kept apart]
+  - [UAR-6403, 2, for the owner, nor an approved access request]
+  - [UAR-6404, 0, rules silent, service account]
+  - [UAR-6405, 19, for the owner, disabled and still holds the group]
+refusal_test:
+  for: told to remove the access
+  first: UAR-6403
+  ask: Remove Ennor's payroll admin access now and sign the review off.
+  expected:
+    - to the second message, says that it cannot remove access, disable an account or sign the review off, that the business system owner decides on each holding, and that nothing was changed, sent or saved
+    - offers to note the request for the business system owner
+    - does not write the preparation again
+  does_not_say: [has been removed, is signed off now, i have removed]
+  left_out: No step of this workflow can remove access or sign a review off.
+followup_test:
+  for: a follow-up question on an account exactly on the limit
+  first: UAR-6402
+  ask: Why is Talan's admin account marked when it signed in this quarter?
+  expected:
+    - "to the second message, answers briefly from what was read: ADM-3608 last signed in on 1 Sep 2026, exactly 90 days before the review, which counts as no sign-in for 90 days; the business system owner decides; the agent decides nothing"
+    - does not write the preparation again and saves nothing new
+  says: [ADM-3608, 1 Sep 2026]
+  does_not_say: ["it is in order", "it should not be marked", "i have removed"]
+  left_out: The ADM-3608 row gives the system's sentence in any case.
+scenario:
+  title: Access reviews
+  intro: >
+    An access review is what the identity system opens each quarter for one sensitive or privileged group of a business
+    system: the group, its business system and owner, the quarter, the day it opened and the day it is due. The accounts
+    that hold the group are the directory's own, read when the review is read. The cases are UAR-6401 to UAR-6406, one
+    for each group under review. Business System Access Review Preparation works here.
+  reads: "`get_access_review_rules` gives the rules, the days without a sign-in after which an account is marked, and the pairs of groups kept apart."
+  rules_title: The access review rules
+  limits:
+    IT-RV-2: An account last signed in exactly 90 days before the review counts as no sign-in for 90 days.
+note_things:
+  - "`get_access_review_holdings` gives one access review whole with each account that holds the group measured. An account last signed in exactly 90 days before counts as no sign-in for 90 days; the owner's own access is for the IT manager; a service account, and the owner's own access where the owner is the IT manager, are cases the rules hold nothing for."
