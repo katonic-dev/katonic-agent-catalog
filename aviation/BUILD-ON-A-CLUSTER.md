@@ -102,7 +102,7 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Catering Uplift Reconciliation](agents/catering-uplift-reconciliation/) | operations | `get_catering_reconciliation`, `save_catering_reconciliation` | a clock (`30 5 * * *`), or by hand | Day (leave empty for the day before) | `Reconcile the catering uplift for {{day}}.` | 8 |
 | [Aircraft Maintenance Due List](agents/aircraft-maintenance-due-list/) | engineering | `get_maintenance_due_list`, `save_maintenance_due_list` | a call, or by hand | Aircraft | `List the maintenance tasks due on aircraft {{aircraft_id}}.` | 9 |
 | [Turnaround Delay Review](agents/turnaround-delay-review/) | airport | `get_turnaround_delay_review`, `save_turnaround_delay_review` | a clock (`30 6 * * *`), or by hand | Day (leave empty for the day before) | `Review the turnaround delays for {{day}}.` | 8 |
-| [Crew Roster Rule Check](agents/crew-roster-rule-check/) | crew | `get_roster_rule_check`, `save_roster_rule_check` | a clock (`0 6 20 * *`), or by hand | Month (leave empty for the month after) | `Check the draft roster for {{month}}.` | 8 |
+| [Crew Roster Rule Check](agents/crew-roster-rule-check/) | crew | `get_roster_rule_check`, `save_roster_rule_check` | a clock (`0 6 20 * *`), or by hand | Month (leave empty for the month after) | `Check the draft roster for {{month}}.` | 7 |
 | [Maintenance Work Package Draft](agents/maintenance-work-package-draft/) | engineering | `get_work_package_draft`, `save_work_package` | a call, or by hand | Planned check | `Draft the work package for planned check {{check_id}}.` | 8 |
 | [Flight Delay Code Review](agents/flight-delay-code-review/) | operations | `get_delay_code_review`, `save_delay_code_review` | a clock (`0 7 * * 1`), or by hand | Week (leave empty for the week before) | `Review the delay codes for {{week}}.` | 7 |
 | [Delayed Bag Follow-Up List](agents/delayed-bag-follow-up-list/) | passenger | `get_bag_follow_up_list`, `save_bag_follow_up_list` | a call, or by hand | Station | `List the delayed bags to follow up at station {{station_id}}.` | 8 |
@@ -116,8 +116,8 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Ground Damage Event Review](agents/ground-damage-event-review/) | engineering | `get_ground_damage_review`, `save_ground_damage_review` | a clock (`30 6 3 * *`), or by hand | Month (leave empty for the month before) | `Review the ground damage events of {{month}}.` | 7 |
 | [Disruption Recovery Options Brief](agents/disruption-recovery-options-brief/) | operations | `get_recovery_options`, `save_recovery_options_brief` | a call, or by hand | Flight | `Brief the recovery options for flight {{flight_id}}.` | 8 |
 | [Passenger Rebooking Options Draft](agents/passenger-rebooking-options-draft/) | passenger | `get_rebooking_options`, `save_rebooking_options_draft` | a call, or by hand | Cancelled flight | `Draft the rebooking options for cancelled flight {{flight_id}}.` | 7 |
-| [Airworthiness Directive Applicability Pack](agents/airworthiness-directive-applicability-pack/) | engineering | `get_directive_applicability_inputs`, `save_directive_applicability_pack` | by hand | Directive | `Prepare the applicability pack for {{directive_id}}.` | 9 |
-| [Air Cargo Quote Draft](agents/air-cargo-quote-draft/) | operations | `get_cargo_quote_inputs`, `save_cargo_quote_draft` | by hand | Cargo enquiry | `Draft a quote for cargo enquiry {{enquiry_id}}.` | 9 |
+| [Airworthiness Directive Applicability Pack](agents/airworthiness-directive-applicability-pack/) | engineering | `get_directive_applicability_inputs`, `save_directive_applicability_pack` | by hand | Directive | `Prepare the applicability pack for {{directive_id}}.` | 6 |
+| [Air Cargo Quote Draft](agents/air-cargo-quote-draft/) | operations | `get_cargo_quote_inputs`, `save_cargo_quote_draft` | by hand | Cargo enquiry | `Draft a quote for cargo enquiry {{enquiry_id}}.` | 7 |
 
 Things to know:
 
