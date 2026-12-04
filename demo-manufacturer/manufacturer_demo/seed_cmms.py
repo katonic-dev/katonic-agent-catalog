@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_cmms_requests import build_requests, request_raised
 from .seed_common import d_ago, d_ahead, long_date
 
 MW_RULES = [
@@ -98,7 +99,19 @@ def permits(today: date) -> list[dict]:
     ]
 
 
+# Each other agent's seed adds its own record sets to the CMMS here: a function of the company date that gives a dict of sets.
+PARTS: list = [build_requests]
+
+
 def build_cmms(today: date) -> dict:
+    data = _job_pack_records(today)
+    for part in PARTS:
+        for name, records in part(today).items():  # a later part may add records to a set an earlier part made
+            data.setdefault(name, {}).update(records)
+    return data
+
+
+def _job_pack_records(today: date) -> dict:
     return {
         "cmms_mw_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in MW_RULES},
         "cmms_assets": {a: {"id": a, "name": n, "work_centre_id": wc, "criticality": c, "safety_critical": sc,
@@ -128,4 +141,4 @@ def work_order_raised(store, n: int):
     return wid, f"Maintenance work order {wid} is raised on {asset}: {title}, planned for {long_date(d_ahead(today, ahead))}."
 
 
-EVENTS = {"maintenance-work-order-raised": work_order_raised}
+EVENTS = {"maintenance-work-order-raised": work_order_raised, "maintenance-request-raised": request_raised}

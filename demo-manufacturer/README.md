@@ -16,7 +16,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 |---|---|---|---|
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 24 |
 | qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 21 |
-| cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 7 |
+| cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 13 |
 | mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 29 |
 | ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
 
@@ -51,6 +51,8 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - One read gives each whole job pack, `get_job_pack`; `get_maintenance_work_order` (the MCP read) gives the work order as held.
 - Exactly the quantity needed of a spare part is in stock; a permit must be issued and valid on the planned day; the day 90 days before a work order counts in its history.
 - Arrival: `maintenance-work-order-raised` (MWO-5170 onwards), from two rotating templates.
+- Maintenance requests MNR-5401 to MNR-5406 are reviewed by `get_request_review`: the asset, the details, open work orders and requests on the same asset as possible duplicates, a year of history and the proposed priority (MX-1 to MX-6).
+- Arrival: `maintenance-request-raised` (MNR-5470 onwards), from two rotating templates.
 
 ### MES
 
@@ -113,6 +115,7 @@ These routes need the key.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/batch-record-closed` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "batch-record-closed", "item_id": "...", "system": "mes", "demo_data": true}`.
 - `POST /admin/simulate/engineering-change-raised` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "engineering-change-raised", "item_id": "...", "system": "erp", "demo_data": true}`.
+- `POST /admin/simulate/maintenance-request-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-request-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/maintenance-work-order-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-work-order-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/order-planned` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "order-planned", "item_id": "...", "system": "erp", "demo_data": true}`.

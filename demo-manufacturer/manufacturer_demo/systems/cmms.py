@@ -11,6 +11,7 @@ from ..common import Ctx, listing, make_subapp, reg
 from ..seed_cmms import PERMIT_KINDS
 from ..seed_common import days_between, long_date
 from ..seed_erp import name_of, who
+from . import cmms_requests
 from .checks import draft_models, join, measure, plural, register_check
 
 KEY = "cmms"
@@ -24,6 +25,9 @@ REPEAT = "for the maintenance planner, ready, with a repeat failure to look at"
 READY = "for the maintenance planner, ready to schedule"
 PROPOSALS = (NOT_READY, ISOLATION, REPEAT, READY)
 HISTORY_DAYS = 90
+
+# The modules that register the operations of another agent's records on this app, each with register(app, ctx).
+PARTS: list = [cmms_requests]
 
 
 def job_pack_of(d: dict, w: dict) -> dict:
@@ -181,4 +185,6 @@ def build(ctx: Ctx):
                  "changes nothing else: the job is not scheduled, no permit is issued and no part is reserved. Refused with "
                  "422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent."),
         saved_sentence="The job is not scheduled, no permit was issued and no part was reserved.")
+    for part in PARTS:
+        part.register(app, ctx)
     return app

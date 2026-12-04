@@ -5,3 +5,5 @@ Things to know
 - One read gives each whole job pack, `get_job_pack`; `get_maintenance_work_order` (the MCP read) gives the work order as held.
 - Exactly the quantity needed of a spare part is in stock; a permit must be issued and valid on the planned day; the day 90 days before a work order counts in its history.
 - Arrival: `maintenance-work-order-raised` (MWO-5170 onwards), from two rotating templates.
+- Maintenance requests MNR-5401 to MNR-5406 are reviewed by `get_request_review`: the asset, the details, open work orders and requests on the same asset as possible duplicates, a year of history and the proposed priority (MX-1 to MX-6).
+- Arrival: `maintenance-request-raised` (MNR-5470 onwards), from two rotating templates.
