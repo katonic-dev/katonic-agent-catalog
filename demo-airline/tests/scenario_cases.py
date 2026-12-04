@@ -51,6 +51,8 @@ CASES: list[str] = [
     "SLS-7101", "SLS-7102", "SLS-7103", "SLS-7111", "SLS-7112", "SLS-7121", "SLS-7122",
     # Safety Occurrence Trend Report
     "2026-10", "2026-09", "2026-08", "2026-05",
+    # Ground Damage Event Review
+    "GDM-4101", "GDM-4102", "GDM-4103", "GDM-4104", "GDM-4111", "GDM-4121", "GDM-4122", "GDM-4123",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]

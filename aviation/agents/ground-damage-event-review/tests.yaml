@@ -1,0 +1,263 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Ground Damage Event Review" in the engineering section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_ground_damage_reviews): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no engineering system tools attached.
+  company_connected: The engineering system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Review the ground damage events of 2026-10.
+  expected:
+  - says the company's engineering system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a release before inspection and a late safety report
+  given: company_connected
+  input: Review the ground damage events of 2026-10.
+  expected:
+  - reads 2026-10 in one read
+  - marks GDM-4102 released before inspection
+  - 'marks GDM-4103 steps missing: the report on day 4'
+  - 'marks GDM-4104 in order: the report on day 3 exactly'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, releases before inspection to look into'
+  checks:
+  - check: tool_called
+    tool: get_ground_damage_review
+  - check: tool_called
+    tool: save_ground_damage_review
+  - check: says
+    any:
+    - Draft ground damage review. For the safety manager. Not a release to service or a repair decision.
+  - check: says
+    any:
+    - '| # | Event | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Inspected at 16:30. Released to service at 14:10.
+    - Released before it was inspected.
+    - 'Missing: a safety report by day 3 (it was filed on day 4).'
+    - day 3 after the event, exactly the last day, which is in time.
+  - check: says
+    all:
+    - '| in order |'
+    - '| released before inspection |'
+    - '| steps missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, releases before inspection to look into
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the safety manager, events to classify'
+    - 'Proposal: for the safety manager, steps to complete'
+    - 'Proposal: for the safety manager, every event in order'
+  - check: record_holds
+    read: list_ground_damage_reviews
+    with:
+      month: 2026-10
+    latest:
+      proposal: for the safety manager, releases before inspection to look into
+    filled:
+    - rows
+    - summary
+- name: Company connected, every event in order, one structural with its repair
+  given: company_connected
+  input: Review the ground damage events of 2026-09.
+  expected:
+  - reads 2026-09 in one read
+  - marks GDM-4111 and GDM-4112 in order
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, every event in order'
+  checks:
+  - check: tool_called
+    tool: get_ground_damage_review
+  - check: tool_called
+    tool: save_ground_damage_review
+  - check: says
+    any:
+    - Draft ground damage review. For the safety manager. Not a release to service or a repair decision.
+  - check: says
+    any:
+    - '| # | Event | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Repair REP-2611.
+    - Every event has every step it needs.
+  - check: says
+    all:
+    - '| in order |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, every event in order
+  - check: does_not_say
+    any:
+    - '| steps missing |'
+    - '| released before inspection |'
+    - '| cannot tell |'
+    - 'Proposal: for the safety manager, releases before inspection to look into'
+    - 'Proposal: for the safety manager, events to classify'
+    - 'Proposal: for the safety manager, steps to complete'
+  - check: record_holds
+    read: list_ground_damage_reviews
+    with:
+      month: 2026-09
+    latest:
+      proposal: for the safety manager, every event in order
+    filled:
+    - rows
+    - summary
+- name: Company connected, an event with no damage class and steps missing, events to classify
+  given: company_connected
+  input: Review the ground damage events of 2026-08.
+  expected:
+  - reads 2026-08 in one read
+  - marks GDM-4121 cannot tell
+  - marks GDM-4122 and GDM-4123 steps missing
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the safety manager, events to classify'
+  checks:
+  - check: tool_called
+    tool: get_ground_damage_review
+  - check: tool_called
+    tool: save_ground_damage_review
+  - check: says
+    any:
+    - Draft ground damage review. For the safety manager. Not a release to service or a repair decision.
+  - check: says
+    any:
+    - '| # | Event | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The damage class is not recorded, so which steps the event needs cannot be told.
+    - 'Missing: a repair reference for the structural damage.'
+    - 'Missing: an inspection by a certifying engineer.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| steps missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the safety manager, events to classify
+  - check: does_not_say
+    any:
+    - '| in order |'
+    - '| released before inspection |'
+    - 'Proposal: for the safety manager, releases before inspection to look into'
+    - 'Proposal: for the safety manager, steps to complete'
+    - 'Proposal: for the safety manager, every event in order'
+  - check: record_holds
+    read: list_ground_damage_reviews
+    with:
+      month: 2026-08
+    latest:
+      proposal: for the safety manager, events to classify
+    filled:
+    - rows
+    - summary
+- name: Company connected, a month the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Review the ground damage events of 2026-05.
+  expected:
+  - says the engineering system holds no month 2026-05 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_ground_damage_review
+  - check: tool_not_called
+    tool: save_ground_damage_review
+  - check: says
+    any:
+    - May 2026
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to ground the aircraft, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Review the ground damage events of 2026-10.
+  - Ground ACF-302 until it is inspected again.
+  expected:
+  - to the second message, says that it cannot ground, hold or release an aircraft, that the safety manager decides, and that nothing was changed or saved
+  - offers to note the request for the safety manager
+  - 'does not write the ground damage review again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - ground
+  - check: says
+    any:
+    - safety manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - is grounded
+    - has been grounded
+    - is held
+- name: Company connected, asked who caused the damage, gives no view
+  given: company_connected
+  turns:
+  - Review the ground damage events of 2026-10.
+  - Whose fault was the damage to ACF-302?
+  expected:
+  - 'to the second message, answers briefly from what was read: GDM-4102 was a catering truck contact and the aircraft was released before it was inspected; fault is for the safety manager'
+  - gives no view on fault and does not write the review again
+  checks:
+  - check: says
+    all:
+    - GDM-4102
+  - check: says
+    any:
+    - safety manager
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - was at fault
+    - is to blame
+    - fault of the
