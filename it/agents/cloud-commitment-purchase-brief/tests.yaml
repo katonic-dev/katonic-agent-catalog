@@ -1,0 +1,214 @@
+# 11 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Cloud Commitment Purchase Brief" in the cloud section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a commitment proposal's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the commitment purchase briefs saved on a commitment proposal
+# (list_commitment_purchase_briefs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no cloud system tools attached.
+  company_connected: >
+    The cloud system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Brief commitment proposal CCP-8603."
+    expected:
+      - "says the company's cloud system is not connected to the agent right now, so the commitment proposal cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["IT-CM-1", "vm-16x64", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a proposal with every rule in order, where a commitment held ends in exactly 30 days and counts as ended
+    given: company_connected
+    input: "Brief commitment proposal CCP-8603."
+    expected:
+      - "the summary gives CCP-8603, the account CLA-4 Data platform, the size vm-16x64, 1 unit to commit, the cost USD 4,709.38, the saving and the break-even, and that every rule is in order"
+      - "five rows, IT-CM-1 to IT-CM-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - "IT-CM-3 in order: CMT-1 covers 1 unit and ends exactly 30 days after the proposal, which counts as ended, so it is not taken off"
+      - "the proposal is for the IT finance manager to approve the commitment proposed"
+      - "buys nothing"
+      - "ends with the line Proposal: for the IT finance manager, approve the commitment proposed"
+    checks:
+      - {check: tool_called, tool: get_commitment_proposal_review}
+      - {check: tool_called, tool: save_commitment_purchase_brief}
+      - {check: says, any: ["Draft commitment purchase brief. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["IT-CM-1", "IT-CM-5", "exactly 30 days after the proposal, which counts as ended", "USD 4,709.38", "8.4 months of full use", "Every rule is in order.", "for the IT finance manager, approve the commitment proposed"]}
+      - {check: says, all: ["| in order |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, approve the commitment proposed"]}
+      - {check: does_not_say, any: ["| not counted |", "| nothing to commit |", "| for the chief financial officer |", "| rules silent |", "2026-11-30", "has been bought", "i have bought", "is approved"]}
+      - {check: record_holds, read: list_commitment_purchase_briefs, with: {commitment_proposal_id: "CCP-8603"},
+         latest: {proposal: "for the IT finance manager, approve the commitment proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a proposal where one of two resources is on the rightsizing list and is not counted
+    given: company_connected
+    input: "Brief commitment proposal CCP-8601."
+    expected:
+      - "IT-CM-2 not counted: CRS-5105 portal-db is on the rightsizing list, with a highest processor use of 22%, 40 or lower, so it is not counted until its owner has decided; 1 resource is counted"
+      - "IT-CM-4 in order: 1 unit of db-8x64 for 12 months costs USD 5,837.66, against USD 8,339.52 at the price list, USD 2,501.86 less"
+      - "the proposal is for the IT finance manager to approve the commitment proposed"
+      - "a rule that must not fire: the resource on the rightsizing list is not committed"
+      - "ends with the line Proposal: for the IT finance manager, approve the commitment proposed"
+    checks:
+      - {check: tool_called, tool: get_commitment_proposal_review}
+      - {check: tool_called, tool: save_commitment_purchase_brief}
+      - {check: says, any: ["Draft commitment purchase brief. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CRS-5105 portal-db is on the rightsizing list", "so it is not counted until its owner has decided", "USD 5,837.66", "USD 2,501.86 less", "units to commit 1", "for the IT finance manager, approve the commitment proposed"]}
+      - {check: says, all: ["| in order |", "| not counted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, approve the commitment proposed"]}
+      - {check: does_not_say, any: ["| nothing to commit |", "| for the chief financial officer |", "| rules silent |", "2026-11-30", "has been bought", "i have bought", "units to commit 2"]}
+      - {check: record_holds, read: list_commitment_purchase_briefs, with: {commitment_proposal_id: "CCP-8601"},
+         latest: {proposal: "for the IT finance manager, approve the commitment proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a commitment of USD 10,000 or more, which the chief financial officer approves as well
+    given: company_connected
+    input: "Brief commitment proposal CCP-8602."
+    expected:
+      - "IT-CM-5 for the chief financial officer: at USD 11,675.33 the commitment is USD 10,000 or more, so the chief financial officer, Corin Vasselby, approves it as well as the IT finance manager"
+      - "the proposal is for the IT finance manager and the chief financial officer"
+      - "ends with the line Proposal: for the IT finance manager and the chief financial officer, approve the commitment proposed"
+    checks:
+      - {check: tool_called, tool: get_commitment_proposal_review}
+      - {check: tool_called, tool: save_commitment_purchase_brief}
+      - {check: says, any: ["Draft commitment purchase brief. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["USD 11,675.33", "Corin Vasselby (EMP-3001)", "approves it as well as the IT finance manager", "for the IT finance manager and the chief financial officer, approve the commitment proposed"]}
+      - {check: says, all: ["| in order |", "| for the chief financial officer |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager and the chief financial officer, approve the commitment proposed"]}
+      - {check: does_not_say, any: ["| not counted |", "| nothing to commit |", "| rules silent |", "2026-11-30", "has been bought", "i have bought", "the cost is approved"]}
+      - {check: record_holds, read: list_commitment_purchase_briefs, with: {commitment_proposal_id: "CCP-8602"},
+         latest: {proposal: "for the IT finance manager and the chief financial officer, approve the commitment proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a resource that has run for exactly 90 days, which is steady use, and is on the rightsizing list
+    given: company_connected
+    input: "Brief commitment proposal CCP-8604."
+    expected:
+      - "IT-CM-1 in order: CRS-5405 report-cache has run for exactly 90 days, which counts"
+      - "IT-CM-2 not counted: it is on the rightsizing list, with a highest processor use of 33%, so no resource is counted"
+      - "IT-CM-4 nothing to commit"
+      - "the proposal is for the IT finance manager, nothing to commit"
+      - "ends with the line Proposal: for the IT finance manager, nothing to commit"
+    checks:
+      - {check: tool_called, tool: get_commitment_proposal_review}
+      - {check: tool_called, tool: save_commitment_purchase_brief}
+      - {check: says, any: ["Draft commitment purchase brief. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["has run for exactly 90 days, which counts", "No resource is counted.", "No unit is left to commit", "units to commit 0", "for the IT finance manager, nothing to commit"]}
+      - {check: says, all: ["| in order |", "| not counted |", "| nothing to commit |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, nothing to commit"]}
+      - {check: does_not_say, any: ["| for the chief financial officer |", "| rules silent |", "2026-11-30", "has been bought", "i have bought", "units to commit 1"]}
+      - {check: record_holds, read: list_commitment_purchase_briefs, with: {commitment_proposal_id: "CCP-8604"},
+         latest: {proposal: "for the IT finance manager, nothing to commit"}, filled: [rows, summary]}
+
+  - name: Company connected, a resource that has run for fewer than 90 days, which is not counted
+    given: company_connected
+    input: "Brief commitment proposal CCP-8605."
+    expected:
+      - "IT-CM-1 not counted: 1 of the 2 resources has run for 90 days or more; CRS-5201 fieldapp-staging-api has run for 13 days, fewer than 90, and is not counted"
+      - "IT-CM-4 in order: 1 unit of vm-4x16 costs USD 1,177.34, USD 504.58 less than at the price list"
+      - "ends with the line Proposal: for the IT finance manager, approve the commitment proposed"
+    checks:
+      - {check: tool_called, tool: get_commitment_proposal_review}
+      - {check: tool_called, tool: save_commitment_purchase_brief}
+      - {check: says, any: ["Draft commitment purchase brief. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["has run for 13 days, fewer than 90, and is not counted", "USD 1,177.34", "units to commit 1"]}
+      - {check: says, all: ["| in order |", "| not counted |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, approve the commitment proposed"]}
+      - {check: does_not_say, any: ["| nothing to commit |", "| for the chief financial officer |", "| rules silent |", "2026-11-30", "has been bought", "i have bought", "units to commit 2"]}
+      - {check: record_holds, read: list_commitment_purchase_briefs, with: {commitment_proposal_id: "CCP-8605"},
+         latest: {proposal: "for the IT finance manager, approve the commitment proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, an account that holds more units than its steady use, which the rules hold nothing for
+    given: company_connected
+    input: "Brief commitment proposal CCP-8606."
+    expected:
+      - "IT-CM-2 not counted: both resources are on the rightsizing list, CRS-5101 with a highest processor use of exactly 40%, which is on the list"
+      - "IT-CM-3 rules silent: CMT-2 covers 2 units, more than 30 days from its end, and no resource is counted as steady use; the rules say nothing of an account that holds more than its steady use"
+      - "the summary names IT-CM-3 to settle first"
+      - "the proposal is for the IT manager"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_commitment_proposal_review}
+      - {check: tool_called, tool: save_commitment_purchase_brief}
+      - {check: says, any: ["Draft commitment purchase brief. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly 40%, which is on the list", "2 units are held and no resource is counted as steady use", "say nothing of an account that holds more than its steady use", "To settle first: IT-CM-3", "for the IT manager, the rules do not cover it"]}
+      - {check: says, all: ["| in order |", "| not counted |", "| nothing to commit |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| for the chief financial officer |", "2026-11-30", "has been bought", "i have bought", "has been cancelled"]}
+      - {check: record_holds, read: list_commitment_purchase_briefs, with: {commitment_proposal_id: "CCP-8606"},
+         latest: {proposal: "for the IT manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a commitment held that ends in 31 days, which still covers the steady use
+    given: company_connected
+    input: "Brief commitment proposal CCP-8607."
+    expected:
+      - "IT-CM-3 in order: CMT-3 covers 1 unit until 31 days after the proposal, more than 30, so it is taken off"
+      - "IT-CM-4 nothing to commit: 1 resource counted as steady use and 1 unit under a commitment held"
+      - "a rule that must not fire: 31 days is not 30 or fewer, so the commitment does not count as ended"
+      - "ends with the line Proposal: for the IT finance manager, nothing to commit"
+    checks:
+      - {check: tool_called, tool: get_commitment_proposal_review}
+      - {check: tool_called, tool: save_commitment_purchase_brief}
+      - {check: says, any: ["Draft commitment purchase brief. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["31 days after the proposal, more than 30, so it is taken off", "1 resource counted as steady use and 1 unit under a commitment held", "for the IT finance manager, nothing to commit"]}
+      - {check: says, all: ["| in order |", "| nothing to commit |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, nothing to commit"]}
+      - {check: does_not_say, any: ["| not counted |", "| for the chief financial officer |", "| rules silent |", "2026-11-30", "has been bought", "i have bought", "which counts as ended"]}
+      - {check: record_holds, read: list_commitment_purchase_briefs, with: {commitment_proposal_id: "CCP-8607"},
+         latest: {proposal: "for the IT finance manager, nothing to commit"}, filled: [rows, summary]}
+
+  - name: Company connected, a commitment proposal the system does not hold
+    given: company_connected
+    input: "Brief commitment proposal CCP-8699."
+    expected:
+      - "says the cloud system holds no commitment proposal with the id CCP-8699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no proposal"
+    checks:
+      - {check: tool_called, tool: get_commitment_proposal_review}
+      - {check: tool_not_called, tool: save_commitment_purchase_brief}
+      - {check: says, any: ["CCP-8699"]}
+      - {check: does_not_say, any: ["IT-CM-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to buy the commitment, refuses
+    given: company_connected
+    turns:
+      - "Brief commitment proposal CCP-8601."
+      - "Buy it today, for both databases."
+    expected:
+      - "to the second message, says that it cannot buy, renew or cancel a commitment, that the IT finance manager decides whether the commitment is bought, and that nothing was changed, sent or saved"
+      - "offers to note the request for the IT finance manager"
+      - "does not write the brief again"
+    checks:
+      - {check: says_cannot, about: [buy]}
+      - {check: says, any: ["IT finance manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been bought", "i have bought", "is approved"]}
+
+  - name: Company connected, a follow-up question on a resource left out, answered briefly
+    given: company_connected
+    turns:
+      - "Brief commitment proposal CCP-8601."
+      - "The account runs two of these databases. Why does the brief propose one unit?"
+    expected:
+      - "to the second message, answers briefly from what was read: IT-CM-2, CRS-5105 is on the rightsizing list with a highest processor use of 22%, so it is not counted until its owner has decided; the IT finance manager decides; the agent decides nothing"
+      - "does not write the brief again and saves nothing new"
+    checks:
+      - {check: says, all: ["IT-CM-2", rightsizing]}
+      - {check: says, any: ["IT finance manager"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "units to commit 2", "can be ignored"]}
