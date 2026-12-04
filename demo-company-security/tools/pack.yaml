@@ -19,3 +19,6 @@ index:
     - area: Vulnerabilities and exposure
       agents:
         - vulnerability-fix-shortlist
+    - area: Detection and threat intelligence
+      agents:
+        - noisy-detection-rule-report

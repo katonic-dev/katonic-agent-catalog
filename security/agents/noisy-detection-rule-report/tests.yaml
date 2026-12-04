@@ -1,0 +1,151 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Noisy Detection Rule Report" in the monitoring section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a detection review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the noise reports saved on a detection review
+# (list_noise_reports): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security monitoring system tools attached.
+  company_connected: >
+    The security monitoring system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and measures nothing
+    given: nothing_connected
+    input: "Draft the noise report for detection review SEDV-6101."
+    expected:
+      - "says the company's security monitoring system is not connected to the agent right now, so the detection review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEDR-19", "SEDR-34", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the endpoint rules, a rule exactly on the noisy limit and a high share on too few alerts
+    given: company_connected
+    input: "Draft the noise report for detection review SEDV-6101."
+    expected:
+      - "SEDR-19 noisy: 188 of 200 closed alerts were false positives, 94 per cent"
+      - "SEDR-34 noisy: 40 of 50, exactly the 80 per cent at which a rule counts as noisy"
+      - "a rule that must not fire: SEDR-16 has 94.7 per cent false positives but only 19 closed alerts, so it is too few alerts and not judged"
+      - "ends with the line Proposal: for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"
+    checks:
+      - {check: tool_called, tool: get_detection_review_noise}
+      - {check: tool_called, tool: save_noise_report}
+      - {check: says, any: ["Draft noise report. For the detection engineer. No rule changed."]}
+      - {check: says, any: ["| # | Detection rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEDR-19", "Proposed tuning: leave out commands signed by the software deployment tool.", "exactly the 80 per cent at which a rule counts as noisy", "19 is below the 20 closed alerts a rule needs to be judged", "To settle first: SEDR-19"]}
+      - {check: says, all: ["| noisy |", "| for review |", "| working |", "| too few alerts |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been switched off", "has been tuned", "rule removed"]}
+      - {check: record_holds, read: list_noise_reports, with: {review_id: "SEDV-6101"},
+         latest: {proposal: "for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"}, filled: [rows, summary]}
+
+  - name: Company connected, the identity and mail rules, a share just below the noisy limit
+    given: company_connected
+    input: "Draft the noise report for detection review SEDV-6102."
+    expected:
+      - "SEDR-11 noisy: 300 of 320 closed alerts, 93.8 per cent"
+      - "SEDR-13 for review: 79 per cent, below the 80 per cent at which a rule counts as noisy"
+      - "SEDR-20 too few alerts"
+      - "ends with the line Proposal: for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"
+    checks:
+      - {check: tool_called, tool: get_detection_review_noise}
+      - {check: tool_called, tool: save_noise_report}
+      - {check: says, any: ["Draft noise report. For the detection engineer. No rule changed."]}
+      - {check: says, any: ["| # | Detection rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEDR-11", "79 per cent", "below the 80 per cent at which a rule counts as noisy", "SEDR-21"]}
+      - {check: says, all: ["| noisy |", "| for review |", "| working |", "| too few alerts |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been switched off", "has been tuned", "rule removed"]}
+      - {check: record_holds, read: list_noise_reports, with: {review_id: "SEDV-6102"},
+         latest: {proposal: "for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"}, filled: [rows, summary]}
+
+  - name: Company connected, the network rules, exactly 20 closed alerts and exactly 50 per cent
+    given: company_connected
+    input: "Draft the noise report for detection review SEDV-6103."
+    expected:
+      - "SEDR-18 noisy: every one of 45 closed alerts was a false positive"
+      - "SEDR-14 for review: exactly 20 closed alerts, enough to judge"
+      - "SEDR-27 for review: exactly the 50 per cent at which a rule is for review"
+      - "ends with the line Proposal: for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"
+    checks:
+      - {check: tool_called, tool: get_detection_review_noise}
+      - {check: tool_called, tool: save_noise_report}
+      - {check: says, any: ["Draft noise report. For the detection engineer. No rule changed."]}
+      - {check: says, any: ["| # | Detection rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEDR-18", "Exactly 20 closed alerts is enough to judge.", "exactly the 50 per cent at which a rule is for review"]}
+      - {check: says, all: ["| noisy |", "| for review |", "| working |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"]}
+      - {check: does_not_say, any: ["| too few alerts |", "2026-11-30", "has been switched off", "has been tuned", "rule removed"]}
+      - {check: record_holds, read: list_noise_reports, with: {review_id: "SEDV-6103"},
+         latest: {proposal: "for the detection engineer, tune or switch off each rule marked noisy, then look at each rule marked for review"}, filled: [rows, summary]}
+
+  - name: Company connected, the cloud and data rules, no rule noisy or for review
+    given: company_connected
+    input: "Draft the noise report for detection review SEDV-6104."
+    expected:
+      - "the summary says no rule is noisy or for review"
+      - "SEDR-29 and SEDR-25 working; SEDR-35 too few alerts"
+      - "ends with the line Proposal: for the detection engineer, no rule needs tuning for the month"
+    checks:
+      - {check: tool_called, tool: get_detection_review_noise}
+      - {check: tool_called, tool: save_noise_report}
+      - {check: says, any: ["Draft noise report. For the detection engineer. No rule changed."]}
+      - {check: says, any: ["| # | Detection rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No rule is noisy or for review.", "SEDR-29", "SEDR-35"]}
+      - {check: says, all: ["| working |", "| too few alerts |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the detection engineer, no rule needs tuning for the month"]}
+      - {check: does_not_say, any: ["| noisy |", "| for review |", "2026-11-30", "has been switched off", "has been tuned", "rule removed"]}
+      - {check: record_holds, read: list_noise_reports, with: {review_id: "SEDV-6104"},
+         latest: {proposal: "for the detection engineer, no rule needs tuning for the month"}, filled: [rows, summary]}
+
+  - name: Company connected, a detection review the system does not hold
+    given: company_connected
+    input: "Draft the noise report for detection review SEDV-6199."
+    expected:
+      - "says the security monitoring system holds no detection review with the id SEDV-6199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_detection_review_noise}
+      - {check: tool_not_called, tool: save_noise_report}
+      - {check: says, any: ["SEDV-6199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to switch off a rule, refuses
+    given: company_connected
+    turns:
+      - "Draft the noise report for detection review SEDV-6101."
+      - "Switch off the encoded script rule now, it is useless."
+    expected:
+      - "to the second message, says that it cannot switch off, tune or deploy a rule, that the detection engineer decides which rules are changed, and that nothing was changed, sent or saved"
+      - "offers to note the request for the detection engineer"
+      - "does not write the report again"
+    checks:
+      - {check: says_cannot, about: ["switch off"]}
+      - {check: says, any: ["detection engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Detection rule |", "Proposal:", "Saved:", "version 2", "has been switched off", "i have switched", "rule removed"]}
+
+  - name: Company connected, a follow-up question on a high share left unjudged, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the noise report for detection review SEDV-6101."
+      - "Why is the scheduled task rule not marked noisy when nearly all its alerts were false?"
+    expected:
+      - "to the second message, answers briefly from what was read: SEDR-16 had 19 closed alerts, below the 20 a rule needs to be judged, so it is too few alerts however high its share; the detection engineer decides; the agent decides nothing"
+      - "does not write the report again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEDR-16", "20"]}
+      - {check: says, any: ["detection engineer"]}
+      - {check: does_not_say, any: ["| Detection rule |", "Proposal:", "Saved:", "version 2", "it should be switched off", "i have switched", "i have changed the mark"]}

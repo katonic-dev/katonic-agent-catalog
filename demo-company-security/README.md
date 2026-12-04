@@ -14,7 +14,7 @@ The agents of [the security pack](../security/README.md) are built against these
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| monitoring | `/monitoring` | Security monitoring: the log sources the security team collects, and beside them the alerts with their linked events, the cases with their notes, the playbooks, the shifts, the detection rules and the stored threat intelligence the agents read | 2 |
+| monitoring | `/monitoring` | Security monitoring: the log sources the security team collects, and beside them the alerts with their linked events, the cases with their notes, the playbooks, the shifts, the detection rules and the stored threat intelligence the agents read | 6 |
 | incidents | `/incidents` | The security incident register: the severity levels an incident is given, and beside them the incidents with their timelines, facts and actions the agents read | 6 |
 | mail | `/mail` | Mail protection: the approved reply wording for each verdict, and beside it the reported emails with their headers and stored scan verdicts, and the phishing simulations the agents read | 2 |
 | exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 6 |
@@ -41,6 +41,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Security monitoring
 
 - A log source's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_detection_review_noise` gives one detection review whole with each rule measured, noisiest first: noisy at 80 per cent or more false positives, for review from 50 per cent, working below that, too few alerts under 20 closed. Exactly 20, 80 and 50 count. `save_noise_report` saves a draft for the detection engineer and changes nothing else. `POST /admin/simulate/detection-review` adds a detection review from SEDV-6901.
 
 ### Security incident register
 
@@ -108,6 +109,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/detection-review` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "detection-review", "item_id": "...", "system": "monitoring", "demo_data": true}`.
 - `POST /admin/simulate/incident-opened` makes one new item arrive in the incidents system and tells every subscriber: `{"message": "...", "event_type": "incident-opened", "item_id": "...", "system": "incidents", "demo_data": true}`.
 - `POST /admin/simulate/scan-run` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "scan-run", "item_id": "...", "system": "exposure", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
