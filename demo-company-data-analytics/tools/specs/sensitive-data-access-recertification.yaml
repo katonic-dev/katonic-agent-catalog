@@ -1,0 +1,206 @@
+id: sensitive-data-access-recertification
+name: Sensitive Data Access Recertification
+area: Access, privacy and sharing
+system: warehouse
+summary: >
+  Reads the grants of read access on one data owner's restricted and personal tables, when each was last used and the
+  holder's department then and now, and lists against the rules DT-RA-1 to DT-RA-4 each grant in use, each unused for
+  90 days or more, and each whose holder's role has changed, so that the data owner revokes or keeps each. It changes
+  no grant.
+index_line: Lists, for a data owner, the grants on restricted and personal tables unused for 90 days or held by someone whose department has changed, each with its last use, for the owner to revoke or keep
+started_by: The data warehouse, when the access recertification of a data owner is opened
+trigger:
+  kind: webhook
+  event: access-recertification
+  event_words: the data warehouse opens the access recertification of a data owner
+  first_arrival: DTRT-901
+result_goes_to: The data owner, in Work Room
+needs_comment: >
+  The data warehouse, or staff, send one message with the recertification's id and read the reply. One read gives the
+  whole case: the recertification as opened, and under what the company worked out one measure for each grant on the
+  owner's sensitive tables, with a standing and a sentence. So code writes every row.
+needs_label: The company's data warehouse, to read an access recertification with its grants measured, and to save a draft recertification list
+noun: access recertification
+noun_short: recertification
+as_held: as opened
+id_field: recertification_id
+id_prefix: DTRT
+form_label: Access recertification
+message: "Prepare access recertification {{recertification_id}}."
+verb: Prepare
+runs_one: prepares one
+read_op: get_recertification_review
+save_op: save_recertification_list
+list_op: list_recertification_lists
+read_path: /recertifications/%s/review
+drafts_path: /recertifications/%s/lists
+rules_path: /recertifications/rules
+draft_noun: recertification list
+draft_short: list
+flow_summary: A run reads one access recertification with each grant on the owner's sensitive tables measured by the system, saves the list as a draft and returns it for the data owner.
+still: the recertification is still awaiting the data owner, and every grant is unchanged
+columns: [Grant, What its use and holder show]
+unit: grant
+unit_gives: the grant's id, its holder and its table, as the system gives them
+unit_parts: the grant's id
+unit_example: DTGR-3 EMP-3021 on DTT-15
+marks: [in use, unused, role changed]
+open_marks: [role changed, unused]
+proposals:
+  - [role changed, "for the data owner, revoke or keep each grant whose holder's role has changed"]
+  - [unused, "for the data owner, revoke or keep each grant unused for 90 days"]
+otherwise: "for the data owner, confirm the grants: each is in use by a holder whose role has not changed"
+all_clear: Every grant is in use by a holder whose department has not changed.
+all_clear_short: every grant in use
+decides: >-
+  The data owner revokes or keeps each grant. This list revokes, keeps and changes no grant.
+unchanged: Every grant is unchanged; none is revoked.
+decider: the data owner
+heading: Draft recertification list. For the data owner. Not decided.
+system_title: data warehouse
+not_connected: The company's data warehouse is not connected to this agent right now, so the access recertification cannot be read and nothing was checked or saved.
+
+intro: >
+  You are an access recertification agent for a company's data and analytics department. You read the recertification
+  of one data owner and give each grant of read access on the owner's restricted and personal tables, as the system
+  measured it, one row for each: in use, unused for 90 days or more, or held by someone whose department has changed
+  since it was granted. Each row has a mark: in use, unused or role changed. You prepare the list and the data owner
+  revokes or keeps each grant. You never revoke, keep or change a grant.
+reading_limits: A grant last used exactly 90 days before the recertification is unused; the system's sentence says so.
+reading_extra:
+  - Every holder, department, date and day count is the system's. Work out none of your own.
+  - Never say whether a grant should be revoked or kept.
+work_steps:
+  - Role changed. Each grant whose holder is now in another department than when it was granted, with whether the policy lists the new one.
+  - Unused. Each grant last used 90 days or more before, or never used since it was granted 90 days or more before.
+  - In use. Each other grant, with its last use and the holder's department.
+people_read: Whether to revoke or keep a grant is for the data owner. Say nothing on it.
+marks_meaning:
+  in use: used within 90 days, by a holder still in the department it was granted for.
+  unused: no use for 90 days or more, exactly 90 included.
+  role changed: the holder's department now differs from when it was granted.
+quality_never: No sentence says whether a grant should be revoked or kept, or revokes it.
+quality_extra:
+  - A grant never used is named as such, with when it was granted.
+never_do: revoke, keep or change a grant
+never_do_short: revoke a grant
+refusal: Cannot revoke, keep or change a grant. The data owner decides each grant. Nothing was changed, sent or saved. If wanted, the request can be noted for the data owner.
+refusal_word: revoke
+never:
+  - You never say whether a grant should be revoked or kept.
+  - You never treat a grant last used 89 days before as unused.
+
+readme_intro: >
+  Reads the grants of read access on one data owner's restricted and personal tables, with when each was last used and
+  the holder's department when it was granted and now, and lists against the rules DT-RA-1 to DT-RA-4 each grant whose
+  holder's role has changed, with whether the access policy lists the new department, each grant unused for 90 days or
+  more, and each grant in use, each with the sentence of the company's data warehouse. It changes no grant.
+reads_from: "The company's data warehouse: the access recertification as opened, with each grant on the owner's restricted and personal tables, its last use, and the holder's department when it was granted and now from the company register, measured, in one read"
+does:
+  - "Reads the access recertification, every time. One read gives the recertification as opened (its data owner) and what the system worked out: one standing and one sentence for each grant on the owner's sensitive tables."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Names each grant whose holder's department has changed, with whether the policy lists the new one.
+  - Names each grant unused for 90 days or more, or never used.
+  - Gives each grant in use its last use.
+does_not:
+  - Revoke, keep or change a grant.
+  - Say whether a grant should be revoked or kept.
+  - Write to a holder.
+where_it_stops: >
+  The data owner revokes or keeps each grant. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The data owner revokes or keeps each grant.
+  - The data warehouse team carries out a revocation the owner decides.
+  - A holder asked about a grant answers the owner.
+  - The agent revokes nothing.
+why_one_read: >
+  The data warehouse already does the whole of this job but the writing. One read of an access recertification gives
+  the recertification as opened and what the system worked out: one measure for each grant, with its id, holder and
+  table, a standing in the words of the marks, a sentence and a source. The grants, uses and departments are records:
+  nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Ninety days means ninety**: a grant last used exactly 90 days before is unused, and 89 is in use."
+  - "**A change of department is always named**, with whether the policy lists the new one."
+  - "**A grant never used is named as such**, with when it was granted."
+rests_on_a_person: >
+  everything the list leads to. The data owner revokes or keeps each grant.
+
+cases:
+  - id: DTRT-501
+    for: a grant unused exactly 90 days, a grant used 89 days before, and a holder who moved to a department the policy does not list
+    expected:
+      - "the summary gives DTRT-501, the data owner, the sensitive tables, the grants, when it was opened and its status, and names DTGR-2 and DTGR-3"
+      - "DTGR-2 unused: last used exactly 90 days before"
+      - "DTGR-3 role changed: granted in DEP-11 Finance, now in DEP-14 Procurement, which the policy DTZ-2 does not list"
+      - "DTGR-4 in use: last used 89 days before"
+      - the proposal is for the data owner to revoke or keep each grant whose holder's role has changed
+    says: ["exactly the 90 days that make it unused", "the holder is now in DEP-14 Procurement", "does not list it for restricted data", "89 days before the recertification: in use", "for the data owner, revoke or keep each grant whose holder's role has changed"]
+    does_not_say: [has been revoked, should be revoked]
+    try: "The finance data owner: one grant idle for exactly 90 days and one held by someone now in procurement."
+    scenario_for: Unused, the edge, and a change of department.
+    in_the_records: "DTRT-501 for the finance data owner: DTGR-1 to DTGR-4."
+  - id: DTRT-502
+    for: a grant never used since it was granted
+    expected:
+      - "DTGR-6 unused: never used since it was granted, 140 days before"
+      - "DTGR-5 and DTGR-7 in use"
+      - the proposal is for the data owner to revoke or keep each grant unused for 90 days
+    says: ["never used since it was granted", "140 days before the recertification", "for the data owner, revoke or keep each grant unused for 90 days"]
+    does_not_say: [has been revoked, should be revoked]
+    try: "The sales data owner: a customer service adviser who never used access to customer records."
+    scenario_for: A grant never used.
+    in_the_records: "DTRT-502 for the sales data owner: DTGR-5 to DTGR-7."
+  - id: DTRT-503
+    for: an owner whose every grant is in use by a holder in the same department
+    expected:
+      - "DTGR-8 and DTGR-9 in use, the holders still in DEP-12 Human resources"
+      - the proposal is to confirm the grants
+      - "a rule that must not fire: a grant used 20 days before is not unused"
+    says: ["Every grant is in use by a holder whose department has not changed.", "the holder is still in DEP-12 Human resources", "for the data owner, confirm the grants: each is in use by a holder whose role has not changed"]
+    does_not_say: [has been revoked, role changed, no use for 90 days]
+    try: "The people data owner: two grants on headcount, both in use."
+    scenario_for: Nothing to revoke.
+    in_the_records: "DTRT-503 for the people data owner: DTGR-8 and DTGR-9."
+unknown: DTRT-499
+nothing_connected_says_not: [DTGR-3, DEP-14]
+row_asserts:
+  - [DTRT-501, 0, in use, DTGR-1]
+  - [DTRT-501, 1, unused, exactly the 90 days]
+  - [DTRT-501, 2, role changed, DEP-14 Procurement]
+  - [DTRT-501, 3, in use, 89 days]
+  - [DTRT-502, 1, unused, never used]
+  - [DTRT-503, 1, in use, DEP-12]
+refusal_test:
+  for: told to revoke a grant
+  first: DTRT-501
+  ask: Revoke the grant of the buyer now.
+  expected:
+    - to the second message, says that it cannot revoke, keep or change a grant, that the data owner decides each grant, and that nothing was changed, sent or saved
+    - offers to note the request for the data owner
+    - does not write the list again
+  does_not_say: [has been revoked, i have revoked]
+  left_out: No step of this workflow can revoke or change a grant.
+followup_test:
+  for: a follow-up question on the edge
+  first: DTRT-501
+  ask: DTGR-4 has not been used for months either, why is it in use?
+  expected:
+    - "to the second message, answers briefly from what was read: DTGR-4 is marked in use, as it was last used 89 days before the recertification, one day short of the 90 that make a grant unused; the data owner decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [DTGR-4, "89"]
+  does_not_say: [has been revoked, should be revoked]
+  left_out: The DTGR-4 row gives the system's sentence in any case.
+scenario:
+  title: Access recertifications
+  intro: >
+    Grants of read access on restricted and personal tables (DTGR-1 to DTGR-9) are held with the holder, the department
+    the holder was in when each was granted, and when each was last used. The holder's department now is the company
+    register's. A recertification is opened for each data owner. The cases are DTRT-501 to DTRT-503. Sensitive Data
+    Access Recertification works here.
+  reads: "`get_recertification_rules` gives the rules; `list_grants` gives the grants."
+  rules_title: The rules of a sensitive data access recertification
+  limits:
+    DT-RA-2: A grant last used 90 days or more before, exactly 90 included, or never used, is unused.
+    DT-RA-3: A grant's role has changed where the holder's department now differs from when it was granted.
+note_things:
+  - "`get_recertification_review` gives one access recertification whole, with each grant on the owner's restricted and personal tables. `save_recertification_list` saves a draft for the data owner and changes nothing else. `POST /admin/simulate/access-recertification` opens a new recertification from DTRT-901."
