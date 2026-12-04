@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code
+# step finds the evidence submission, a Tool step reads its question, a model step picks from the question's closed
+# lists with the words each pick rests on, a second Tool step reads the evidence submission with that answer measured by
+# the control testing system, Code steps write every row and the reply from the system's fields and sentences,
+# and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Control Evidence Sufficiency Check
+agent: control-evidence-sufficiency-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one evidence submission's question, has a model pick the file that supports each of the four test steps or none, reads the submission with the picks measured against the sufficiency rules RX-ES-1 to RX-ES-4, saves the check as a draft and returns it for the tester.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: evidence-submitted
+  schedule: null
+form:
+  - {id: submission_id, label: Evidence submission, kind: text, required: true, example: RXES-0000}
+message: "Check the evidence of submission {{submission_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The tester, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RXES-9401 to RXES-9405). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the evidence sufficiency checks saved on an evidence submission, and the submission is still awaiting the tester, and no pass or fail is given."
+  - "Started once with RXES-9199. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with no evidence submission id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no evidence submission and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/evidence-submitted on the company starts one run for the evidence submission that arrived (RXES-9901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

@@ -31,6 +31,7 @@ index:
         - control-evidence-request-tracker
         - control-monitoring-exceptions-digest
         - control-test-workpaper-preparation
+        - control-evidence-sufficiency-check
     - area: Issues, incidents and notifications
       agents:
         - overdue-remediation-action-digest
