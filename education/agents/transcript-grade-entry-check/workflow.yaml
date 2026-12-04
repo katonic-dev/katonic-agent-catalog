@@ -1,0 +1,29 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the transcript upload, a Tool step reads it with every measure the admissions system works out, a model gives
+# each line of the transcript one field, Code steps check that answer, compare each value with the keyed grade and
+# write every row and the reply, and a Tool step saves the draft. There is one model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Transcript Grade Entry Check
+agent: transcript-grade-entry-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one transcript upload, has a model give each line of the transcript a field and copy its value, compares each value with the grade keyed on the application, saves the check as a draft and returns it for the admissions officer.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: upload_id, label: Transcript upload, kind: text, required: true, example: TGE-0000}
+message: "Check the keyed grades of transcript upload {{upload_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+result_goes_to: The admissions office, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (TGE-6901, TGE-6902, TGE-6903, TGE-6904, TGE-6905). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the university holds the draft the result says was saved, read with the operation that lists the transcript grade checks saved on a transcript upload, and the transcript upload is unchanged."
+  - "Started once with TGE-6999. The run ends at the step that reads the transcript upload, with the system's own words, and nothing is saved."
+  - "Started once with no transcript upload id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no transcript upload and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One call through the workflow's API with TGE-6901 in the form's field. Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The model step runs at temperature 0 with its prompt word for word. A run whose answer fails the check of step 6 ends there and saves nothing."
+  - "The workflow's result is the last Code step's text, word for word."

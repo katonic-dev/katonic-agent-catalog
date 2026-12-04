@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_applicant_enquiries, seed_awards, seed_offers, seed_transfer
+from . import seed_applicant_enquiries, seed_awards, seed_offers, seed_transcripts, seed_transfer
 from .seed_common import at, born, d_ago, long_date
 
 DOCUMENTS = ("an academic transcript", "a personal statement", "a reference")
@@ -101,6 +101,7 @@ def build_admissions(today: date) -> dict:
         **seed_transfer.build_transfer(today),
         **seed_offers.build_offers(today),
         **seed_applicant_enquiries.build_applicant_enquiries(today),
+        **seed_transcripts.build_transcripts(today),
     }
 
 
