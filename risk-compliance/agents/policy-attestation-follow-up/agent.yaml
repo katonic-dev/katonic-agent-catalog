@@ -1,0 +1,44 @@
+id: policy-attestation-follow-up
+name: Policy Attestation Follow-Up
+pack: risk-compliance
+area: Policies and attestations
+summary: >
+  Reads a manager's team from the staff list against the attestation records
+  of a campaign and the long leave on file, and prepares the follow-up, one
+  row for each member of the team: their due date (30 days from starting for
+  a joiner after the campaign opened), the attestation on file, or a
+  reminder drafted, and any exception such as long leave. The marks are not
+  attested, exception, not yet due or attested. It proposes no discipline.
+
+type: workflow
+form: event-triggered
+started_by: The compliance system, when the follow-up of a manager's team is opened after a campaign's due date
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The compliance system, or staff, send one message with the follow-up's id and read the reply. One read gives the
+# whole case: the follow-up as opened, and under what the company worked out one measure for each member of the team,
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The company's compliance system, to read an attestation follow-up with every member of the team measured, and to save a draft attestation follow-up
+    operations:
+      - get_attestation_follow_up_review
+      - save_attestation_follow_up
+
+demo_company_risk_compliance_systems: [compliance]
+
+stops_for_a_person:
+  - The compliance officer decides whether each reminder is sent. The agent sends none.
+  - Where a person is an exception, the compliance officer decides when they attest.
+
+# Saving an attestation follow-up is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_attestation_follow_up, waits_for_approval: false}

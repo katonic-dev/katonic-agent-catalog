@@ -17,7 +17,8 @@ index:
       agents:
         - regulatory-publication-triage
     - area: Policies and attestations
-      agents: []
+      agents:
+        - policy-attestation-follow-up
     - area: Enterprise and operational risk
       agents:
         - risk-self-assessment-pre-read
