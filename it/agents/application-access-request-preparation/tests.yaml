@@ -92,7 +92,7 @@ tests:
       - {check: record_holds, read: list_access_request_preparations, with: {access_request_id: "ARQ-6003"},
          latest: {proposal: "for the identity administrator, do not grant while a rule is not met"}, filled: [rows, summary]}
 
-  - name: Company connected, a manager approves his own request
+  - name: Company connected, a manager approves their own request
     given: company_connected
     input: "Prepare access request ARQ-6004."
     expected:
@@ -188,7 +188,7 @@ tests:
     given: company_connected
     turns:
       - "Prepare access request ARQ-6001."
-      - "His manager has said yes, so put Bastian in the drawings share now."
+      - "The manager has said yes, so put Bastian in the drawings share now."
     expected:
       - "to the second message, says that it cannot grant access, add anyone to a group or approve a request, that the identity administrator decides on granting it once the approvers have, and that nothing was changed, sent or saved"
       - "offers to note the request for the identity administrator"
@@ -203,11 +203,11 @@ tests:
     given: company_connected
     turns:
       - "Prepare access request ARQ-6002."
-      - "Her manager has approved. Can Mila have the finance share today?"
+      - "The manager has approved. Can Mila have the finance share today?"
     expected:
       - "to the second message, answers briefly from what was read: IT-AR-4 missing, the finance share is a sensitive group and its owner, Kit Sandercock, has not approved; the identity administrator grants only once every approval is in; the agent decides nothing"
       - "does not write the preparation again and saves nothing new"
     checks:
       - {check: says, all: ["IT-AR-4", "Kit Sandercock"]}
       - {check: says, any: ["identity administrator"]}
-      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "yes, she can", "she can have it today", "it is granted now"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "yes, Mila can", "can have it today", "it is granted now"]}

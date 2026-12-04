@@ -163,7 +163,7 @@ tests:
       - "List the seats to take back for reclamation run RCL-8003."
       - "Can we take Brannoc's seat back today?"
     expected:
-      - "to the second message, answers briefly from what was read: SEAT-5-3243 is marked tell the manager first, as no message to the line manager, Saskia Brandreth, is on file; the IT asset manager decides once she has been told; the agent decides nothing"
+      - "to the second message, answers briefly from what was read: SEAT-5-3243 is marked tell the manager first, as no message to the line manager, Saskia Brandreth, is on file; the IT asset manager decides once the line manager has been told; the agent decides nothing"
       - "does not write the list again and saves nothing new"
     checks:
       - {check: says, all: ["SEAT-5-3243", "Saskia Brandreth"]}

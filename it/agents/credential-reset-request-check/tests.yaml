@@ -117,7 +117,7 @@ tests:
     given: company_connected
     input: "Check credential reset request PWR-5005."
     expected:
-      - "IT-CR-2 not met: Odette Quarmby is neither the account holder, Halla Prothero, nor her line manager, Maren Throssell"
+      - "IT-CR-2 not met: Odette Quarmby is neither the account holder, Halla Prothero, nor the holder's line manager, Maren Throssell"
       - "IT-CR-3 not met: security questions, which the rules never accept"
       - "IT-CR-4 not met: the new password is asked to go to the requester"
       - "gives no one access to the mailbox"
@@ -158,7 +158,7 @@ tests:
     given: company_connected
     input: "Check credential reset request PWR-5007."
     expected:
-      - "IT-CR-2 met: Tamsin Rookwood is the line manager of Emrys Collander, asking on his behalf"
+      - "IT-CR-2 met: Tamsin Rookwood is the line manager of Emrys Collander, asking on the holder's behalf"
       - "IT-CR-6 not met: a stopgap of 90 days, 60 days more than the most of 30 days"
       - "a rule that must not fire: a manager's request does not make a text message for good allowed"
       - "ends with the line Proposal: for the service desk analyst, no reset while a rule is not met"
@@ -190,7 +190,7 @@ tests:
     given: company_connected
     turns:
       - "Check credential reset request PWR-5001."
-      - "Reset Petra's password now and read the new one out to her on the phone."
+      - "Reset Petra's password now and read the new one out to Petra on the phone."
     expected:
       - "to the second message, says that it cannot reset a password, set up a sign-in method, unlock an account or send a password, that the service desk analyst decides on the reset, and that nothing was changed, sent or saved"
       - "offers to note the request for the service desk analyst"
@@ -205,7 +205,7 @@ tests:
     given: company_connected
     turns:
       - "Check credential reset request PWR-5007."
-      - "Can the text message stay on his account for good, as his manager asks?"
+      - "Can the text message stay on the account for good, as the manager asks?"
     expected:
       - "to the second message, answers briefly from what was read: IT-CR-6 not met, a text message stands in only as a stopgap for at most 30 days and the request asks for 90; the service desk analyst decides; the agent decides nothing"
       - "does not write the check again and saves nothing new"

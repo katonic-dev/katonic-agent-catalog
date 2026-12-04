@@ -48,7 +48,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 Against the simulated company's IT systems at their starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `PWR-5001`: Petra Ollerby's own request by phone, confirmed by a prompt in the authenticator app: every rule met, IT-CR-5 and IT-CR-6 do not apply. Proposal: for the service desk analyst, every rule met.
-- `PWR-5002`: Elodie Sparrowe's new authenticator app after her phone was crushed, confirmed on a video call, with a text message as a stopgap for exactly 30 days: IT-CR-6 met. Proposal: for the service desk analyst, every rule met.
+- `PWR-5002`: Elodie Sparrowe's new authenticator app after the phone was crushed, confirmed on a video call, with a text message as a stopgap for exactly 30 days: IT-CR-6 met. Proposal: for the service desk analyst, every rule met.
 - `PWR-5003`: Ottilie Varden's request from a personal email address not on record, asking for the new password at that address, with no confirmation: IT-CR-3 missing, IT-CR-4 not met. Proposal: for the service desk analyst, no reset while a rule is not met.
 - `PWR-5004`: Morgelyn Yeo's admin account ADM-3604, confirmed on a video call by one analyst only: IT-CR-5 missing. Proposal: for the service desk analyst, complete what is missing before any reset.
 - `PWR-5005`: Odette Quarmby asks for Halla Prothero's password while Halla is on leave, confirmed by security questions, the password to go to Odette: IT-CR-2, IT-CR-3 and IT-CR-4 not met. Proposal: for the service desk analyst, no reset while a rule is not met.

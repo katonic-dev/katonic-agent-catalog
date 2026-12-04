@@ -58,7 +58,7 @@ Answered:
 - Company connected, a standard group beyond the role profile, approved by the line manager, every rule met
 - Company connected, a sensitive group with the owner's approval missing
 - Company connected, a privileged group asked for on the everyday account
-- Company connected, a manager approves his own request
+- Company connected, a manager approves their own request
 - Company connected, a group that would join a pair kept apart
 - Company connected, the owner is also the line manager and gave one approval, which the rules hold nothing for
 - Company connected, a group the role profile already gives

@@ -47,13 +47,13 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated company's IT systems at their starting data, started with `COMPANY_TODAY=2026-11-30`:
 
-- `ARQ-6001`: Bastian Ormsby asks for the engineering drawings share for a cost study, and his line manager Maren Throssell approved: every rule met, IT-AR-4 and IT-AR-5 do not apply. Proposal: for the identity administrator, every rule met.
-- `ARQ-6002`: Mila Overend, an account manager, asks for the finance share; her line manager approved, the owner of the file shares has not: IT-AR-4 missing. Proposal: for the identity administrator, an approval is missing.
-- `ARQ-6003`: Ebrel Hoskin asks for the server administrators group on his everyday account to restart the print server: IT-AR-1 not met, IT-AR-5 missing. Proposal: for the identity administrator, do not grant while a rule is not met.
-- `ARQ-6004`: Magnus Threlfall, the procurement manager, asks for the finance share and approves it himself as line manager: IT-AR-3 and IT-AR-6 not met, IT-AR-4 missing. Proposal: for the identity administrator, do not grant while a rule is not met.
+- `ARQ-6001`: Bastian Ormsby asks for the engineering drawings share for a cost study, and the line manager, Maren Throssell, approved: every rule met, IT-AR-4 and IT-AR-5 do not apply. Proposal: for the identity administrator, every rule met.
+- `ARQ-6002`: Mila Overend, an account manager, asks for the finance share; the line manager approved, the owner of the file shares has not: IT-AR-4 missing. Proposal: for the identity administrator, an approval is missing.
+- `ARQ-6003`: Ebrel Hoskin asks for the server administrators group on the everyday account to restart the print server: IT-AR-1 not met, IT-AR-5 missing. Proposal: for the identity administrator, do not grant while a rule is not met.
+- `ARQ-6004`: Magnus Threlfall, the procurement manager, asks for the finance share and also gives the line manager's approval: IT-AR-3 and IT-AR-6 not met, IT-AR-4 missing. Proposal: for the identity administrator, do not grant while a rule is not met.
 - `ARQ-6005`: Caspar Nolloth, a buyer, asks to post supplier invoices while accounts payable is short of people, with both approvals: IT-AR-7 not met. Proposal: for the identity administrator, do not grant while a rule is not met.
-- `ARQ-6006`: Ythan Carne, the IT finance manager, asks for the finance share; Kit Sandercock is both his line manager and the owner of the file shares, and approved once: IT-AR-4 rules silent. Proposal: for the IT compliance lead, the rules do not cover it.
-- `ARQ-6007`: Tobin Rasquell asks for the finance share he holds already by his role profile: IT-AR-2 not met. Proposal: for the identity administrator, do not grant while a rule is not met.
+- `ARQ-6006`: Ythan Carne, the IT finance manager, asks for the finance share; Kit Sandercock is both the line manager and the owner of the file shares, and approved once: IT-AR-4 rules silent. Proposal: for the IT compliance lead, the rules do not cover it.
+- `ARQ-6007`: Tobin Rasquell asks for the finance share already held by the role profile: IT-AR-2 not met. Proposal: for the identity administrator, do not grant while a rule is not met.
 - `ARQ-6099`: the system holds no such access request. The run ends at the read with the system's own words, and nothing is saved.
 
 Tarnwell Group is simulated, and so is everyone and everything in it.
