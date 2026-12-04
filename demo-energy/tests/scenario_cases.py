@@ -167,4 +167,10 @@ CASES: list[str] = [
     "PCK-2502",
     "PCK-2503",
     "PCK-2599",
+    # equipment-failure-cause-draft
+    "EFR-2501",
+    "EFR-2502",
+    "EFR-2503",
+    "EFR-2504",
+    "EFR-2599",
 ]

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_integrity_annulus, seed_integrity_backlog, seed_integrity_pipelines
+from . import seed_integrity_annulus, seed_integrity_backlog, seed_integrity_failures, seed_integrity_pipelines
 from .seed_common import d_ago, d_ahead
 
 PROGRAMME_RULES = [
@@ -136,6 +136,7 @@ def build_integrity(today: date) -> dict:
         **seed_integrity_backlog.build(today),
         **seed_integrity_annulus.build(today),
         **seed_integrity_pipelines.build(today),
+        **seed_integrity_failures.build(today),
     }
 
 
