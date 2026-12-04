@@ -41,9 +41,10 @@ UTILISATION = {
 }
 
 
-def utilisation(today: date) -> dict:
-    return {aid: {"aircraft_id": aid, "flight_hours": h, "cycles": c, "as_of": today.isoformat()}
-            for aid, (h, c) in UTILISATION.items()}
+def utilisation(today: date) -> list[dict]:
+    """A list, so that the aircraft ids stay the operations system's record set alone."""
+    return [{"aircraft_id": aid, "flight_hours": h, "cycles": c, "as_of": today.isoformat()}
+            for aid, (h, c) in UTILISATION.items()]
 
 
 def _done(today: date, aid: str, tid: str, days_ago: int, hours: int, cycles: int) -> dict:
