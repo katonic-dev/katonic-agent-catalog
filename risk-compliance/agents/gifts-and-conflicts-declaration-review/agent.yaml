@@ -1,0 +1,45 @@
+id: gifts-and-conflicts-declaration-review
+name: Gifts and Conflicts Declaration Review
+pack: risk-compliance
+area: Conduct and ethics
+summary: >
+  Reads a week's gift, hospitality and conflict declarations against the
+  thresholds, the vendor and customer lists and the live tenders, and
+  prepares the week's review, one row for each declaration: the other party
+  as the lists hold it, the value against the threshold, the manager's
+  approval on file, and any live tender that names the party as a bidder.
+  The marks are live tender, missing approval, over threshold or within. It
+  lists declarations and reaches no view about the person who made them.
+
+type: workflow
+form: event-triggered
+started_by: The compliance system, when the week's declarations are gathered for review
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The compliance system, or staff, send one message with the week's id and read the reply. One read gives the whole
+# case: the week as gathered, and under what the company worked out one measure for each declaration, with a standing
+# and a sentence. So code writes every row.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The company's compliance system, to read a week of declarations with every declaration measured, and to save a draft declaration review
+    operations:
+      - get_declaration_week_review
+      - save_declaration_review
+
+demo_company_risk_compliance_systems: [compliance]
+
+stops_for_a_person:
+  - The declarant's manager approves or declines. The agent does neither.
+  - Where a declaration names a bidder in a live tender, the compliance officer decides what the tender's owner is told.
+
+# Saving a declaration review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_declaration_review, waits_for_approval: false}

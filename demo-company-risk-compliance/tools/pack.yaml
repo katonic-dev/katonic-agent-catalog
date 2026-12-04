@@ -38,7 +38,8 @@ index:
         - third-party-reassessment-due-list
         - register-of-information-preparation
     - area: Conduct and ethics
-      agents: []
+      agents:
+        - gifts-and-conflicts-declaration-review
     - area: Internal audit
       agents:
         - audit-request-list-tracker

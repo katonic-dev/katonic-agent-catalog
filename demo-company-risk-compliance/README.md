@@ -14,7 +14,7 @@ The agents of [the risk and compliance pack](../risk-compliance/README.md) are b
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| compliance | `/compliance` | The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read | 8 |
+| compliance | `/compliance` | The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read | 14 |
 | risk | `/risk` | The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read | 19 |
 | controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 25 |
 | thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 24 |
@@ -41,6 +41,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Compliance system
 
 - A business line's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_declaration_week_review` gives one week whole, one line for each declaration: the other party as the vendor or customer list holds it, the value against the threshold (USD 100 for a gift, USD 250 for hospitality), the approval on file and any live tender naming the party as a bidder. A conflict always needs approval. `POST /admin/simulate/declaration-week` adds a week from RXGW-9901.
 - `get_publication_question` gives a publication's title, scope and paragraphs P1 onwards, and the business lines RXB-1 to RXB-4. `get_publication_review` takes an answer with a pick for the business line (or none) and one for the requirement, and measures each: likely to bear or set aside, cited, check the words, not a choice or none fits. RX-PT-3 reads the day in force, and RX-PT-4 checks the obligations register for the same reference. `POST /admin/simulate/regulator-publication` adds a publication from RXH-8901.
 
 ### Risk system
@@ -123,6 +124,7 @@ These routes need the key.
 - `POST /admin/simulate/action-digest` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "action-digest", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `POST /admin/simulate/audit-finding` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "audit-finding", "item_id": "...", "system": "audit", "demo_data": true}`.
 - `POST /admin/simulate/committee-lines` makes one new item arrive in the risk system and tells every subscriber: `{"message": "...", "event_type": "committee-lines", "item_id": "...", "system": "risk", "demo_data": true}`.
+- `POST /admin/simulate/declaration-week` makes one new item arrive in the compliance system and tells every subscriber: `{"message": "...", "event_type": "declaration-week", "item_id": "...", "system": "compliance", "demo_data": true}`.
 - `POST /admin/simulate/diligence-file` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "diligence-file", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
 - `POST /admin/simulate/evidence-round` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "evidence-round", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `POST /admin/simulate/indicator-readings` makes one new item arrive in the risk system and tells every subscriber: `{"message": "...", "event_type": "indicator-readings", "item_id": "...", "system": "risk", "demo_data": true}`.
