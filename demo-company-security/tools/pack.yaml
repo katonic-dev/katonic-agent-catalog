@@ -51,6 +51,7 @@ index:
         - attack-technique-coverage-map
         - indicator-sighting-check
         - threat-intelligence-briefing
+        - detection-rule-draft
     - area: Data loss
       agents:
         - sensitive-file-exposure-report

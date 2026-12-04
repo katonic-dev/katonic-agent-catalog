@@ -1,0 +1,47 @@
+id: detection-rule-draft
+name: Detection Rule Draft
+pack: security
+area: Detection and threat intelligence
+summary: >
+  Drafts a detection rule with test cases from a passage of a threat report,
+  for the detection engineer to review. A model reads the passage and picks
+  the technique of the company's list it describes, and the field of the log
+  schema in which the behaviour would be seen, with the value the passage
+  names; the security monitoring system measures each pick, drafts a rule on
+  that field's log source with one test case that must match and one that
+  must not, and names the rules already tagged with the technique. It
+  deploys nothing.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when a detection rule is asked for
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Security monitoring, or staff, send one message with the rule request's id and read the reply. The first read gives
+# the passage and the two closed lists a model picks from; the second read gives the request with the picks measured
+# and one measure for each rule with a standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read a rule request's question, to read the request with an answer measured, and to save a rule draft
+    operations:
+      - get_rule_request_question
+      - get_rule_request_review
+      - save_detection_rule_draft
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - The detection engineer deploys a rule. The agent deploys nothing.
+  - Where a rule is already tagged with the technique, a person compares the two.
+
+# Saving a detection rule draft is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_detection_rule_draft, waits_for_approval: false}
