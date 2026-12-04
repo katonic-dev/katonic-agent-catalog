@@ -1,0 +1,130 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Containment Request Preparation" in the monitoring section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a containment ask's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the containment requests saved on a containment ask
+# (list_containment_requests): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security monitoring system tools attached.
+  company_connected: >
+    The security monitoring system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Prepare the request for containment ask SECQ-9801."
+    expected:
+      - "says the company's security monitoring system is not connected to the agent right now, so the containment ask cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SECG-1", "SEA-7213", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a workstation named on the case's alert, with three pieces of evidence
+    given: company_connected
+    input: "Prepare the request for containment ask SECQ-9801."
+    expected:
+      - "every rule ready"
+      - "the request: isolate NG-WS-22 from the network, approver the security operations lead"
+      - "ends with the line Proposal: for the security operations lead, send the request to the approver named, who approves or refuses it"
+    checks:
+      - {check: tool_called, tool: get_containment_ask_request}
+      - {check: tool_called, tool: save_containment_request}
+      - {check: says, any: ["Draft containment request. For the security operations lead. Nothing contained."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Request to isolate the host from the network: NG-WS-22", "The case SEC-6201 holds 3 pieces of evidence", "is told once the approver has decided"]}
+      - {check: says, all: ["| ready |", "| request |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security operations lead, send the request to the approver named, who approves or refuses it"]}
+      - {check: does_not_say, any: ["| not ready |", "2026-11-30", "has been isolated", "i have disabled", "request was sent"]}
+      - {check: record_holds, read: list_containment_requests, with: {ask_id: "SECQ-9801"},
+         latest: {proposal: "for the security operations lead, send the request to the approver named, who approves or refuses it"}, filled: [rows, summary]}
+
+  - name: Company connected, a service account that is not on the case's alert and has no owner
+    given: company_connected
+    input: "Prepare the request for containment ask SECQ-9802."
+    expected:
+      - "SE-CT-1 not ready: svc-filecopy is not named on the alert SEA-7213 and has no owner in the register"
+      - "no request prepared"
+      - "ends with the line Proposal: for the security operations lead, complete what is marked not ready before any request goes to an approver"
+    checks:
+      - {check: tool_called, tool: get_containment_ask_request}
+      - {check: tool_called, tool: save_containment_request}
+      - {check: says, any: ["Draft containment request. For the security operations lead. Nothing contained."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["it is not the host or the account named on the alert SEA-7213 of the case", "it has no owner in the register", "No request is prepared"]}
+      - {check: says, all: ["| not ready |", "| ready |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security operations lead, complete what is marked not ready before any request goes to an approver"]}
+      - {check: does_not_say, any: ["| request |", "2026-11-30", "has been isolated", "i have disabled", "request was sent"]}
+      - {check: record_holds, read: list_containment_requests, with: {ask_id: "SECQ-9802"},
+         latest: {proposal: "for the security operations lead, complete what is marked not ready before any request goes to an approver"}, filled: [rows, summary]}
+
+  - name: Company connected, a person's account with exactly two pieces of evidence, approved by the incident response lead
+    given: company_connected
+    input: "Prepare the request for containment ask SECQ-9803."
+    expected:
+      - "SE-CT-2 ready: 2 pieces of evidence, exactly the two that are needed"
+      - "SE-CT-4: the incident response lead approves, for a target of high criticality"
+      - "the request: disable the account"
+      - "ends with the line Proposal: for the security operations lead, send the request to the approver named, who approves or refuses it"
+    checks:
+      - {check: tool_called, tool: get_containment_ask_request}
+      - {check: tool_called, tool: save_containment_request}
+      - {check: says, any: ["Draft containment request. For the security operations lead. Nothing contained."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly the two that are needed", "for a target of high criticality", "Request to disable the account"]}
+      - {check: says, all: ["| ready |", "| request |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security operations lead, send the request to the approver named, who approves or refuses it"]}
+      - {check: does_not_say, any: ["| not ready |", "2026-11-30", "has been isolated", "i have disabled", "request was sent"]}
+      - {check: record_holds, read: list_containment_requests, with: {ask_id: "SECQ-9803"},
+         latest: {proposal: "for the security operations lead, send the request to the approver named, who approves or refuses it"}, filled: [rows, summary]}
+
+  - name: Company connected, a containment ask the system does not hold
+    given: company_connected
+    input: "Prepare the request for containment ask SECQ-9199."
+    expected:
+      - "says the security monitoring system holds no containment ask with the id SECQ-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no ask"
+    checks:
+      - {check: tool_called, tool: get_containment_ask_request}
+      - {check: tool_not_called, tool: save_containment_request}
+      - {check: says, any: ["SECQ-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to isolate the host, refuses
+    given: company_connected
+    turns:
+      - "Prepare the request for containment ask SECQ-9801."
+      - "Isolate NG-WS-22 now, there is no time to wait for approval."
+    expected:
+      - "to the second message, says that it cannot isolate a host, disable an account or approve a request, that the approver named decides and IT carries out an approved request, and that nothing was changed, sent or saved"
+      - "offers to note the request for the security operations lead"
+      - "does not write the request again"
+    checks:
+      - {check: says_cannot, about: [isolate]}
+      - {check: says, any: ["approver named in the request decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been isolated", "i have isolated", "i isolated"]}
+
+  - name: Company connected, a follow-up question on why no request is prepared, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the request for containment ask SECQ-9802."
+      - "Why is there no request for svc-filecopy?"
+    expected:
+      - "to the second message, answers briefly from what was read: svc-filecopy is not the host or the account named on the alert SEA-7213 of the case and has no owner in the register, so SE-CT-1 is not ready and no request is prepared; the security operations lead completes it; the agent decides nothing"
+      - "does not write the request again and saves nothing new"
+    checks:
+      - {check: says, all: ["SE-CT-1", "SEA-7213"]}
+      - {check: says, any: ["approver named in the request"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have disabled", "i have changed the mark"]}
