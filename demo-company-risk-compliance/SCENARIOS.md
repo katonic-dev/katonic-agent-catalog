@@ -496,6 +496,26 @@ Table heading `Draft request list tracker. For the auditor. Not sent.`, columns 
 
 - `get_request_list_review` with `RXL-5199` answers 404: "No request list with id RXL-5199. The internal audit system holds no open request list with that id. Nothing else was looked up and nothing was saved."
 
+### Closing audit findings
+
+When an action owner says an agreed action is done, they submit evidence and ask for the finding to be closed. The auditor checks the evidence against each part of the agreed action, and evidence from before the action was agreed does not show it done. The cases are RXFC-9501 to RXFC-9505, for findings RXF-7101 to RXF-7105. Finding Closure Evidence Pack works here.
+
+`get_closure_request_review` gives the whole case in one call, with one measure for each part of the agreed action under `added_by_the_company`. `get_closure_rules` gives the rules. `get_closure_request_review` gives one request whole.
+
+#### Finding Closure Evidence Pack
+
+Table heading `Draft closure evidence pack. For the auditor. No finding closed.`, columns `| # | Part of the action | What the records show | Source | Mark |`, one row for each part of the agreed action. Marks: `no evidence`, `dated before agreement`, `evidenced`. Proposals, the first that applies: `for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed`; `for the auditor, evidence is dated before the action was agreed: decide whether it shows the action done`; otherwise `for the auditor, every part has evidence set against it: confirm implementation and decide on closure`. Saved with `save_closure_evidence_pack` (draft); `list_closure_evidence_packs` lists the drafts. The agent's folder is [risk-compliance/agents/finding-closure-evidence-pack](../risk-compliance/agents/finding-closure-evidence-pack/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| RXFC-9501 | Every part evidenced. | RXFC-9501 for RXF-7101: P1 has E1 and P2 has E2, both dated after the agreement. | Every part of the agreed action has evidence dated after the action was agreed. P1 evidenced: "P1, Add the call-back step to the cover checklist. Evidence: E1, Cover checklist, version 3, with the call-back step, dated 10 Nov 2026 (RX-FC-1)." Proposal: `for the auditor, every part has evidence set against it: confirm implementation and decide on closure`. |
+| RXFC-9502 | A part with no evidence. | RXFC-9502 for RXF-7102: P1 has E1; P2 has nothing set against it. | P2 no evidence: "P2, Report each month on any person holding both roles. No evidence is set against it (RX-FC-3)." To settle first: P2. Proposal: `for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed`. |
+| RXFC-9503 | Evidence from before the agreement. | RXFC-9503 for RXF-7104: P1's only evidence, E1, is dated before the agreement; P2 has E2. | P1 dated before agreement: "P1, Hold write-offs pending until approved. Evidence: E1, Screen print of the pending state in the stock system, dated 6 Oct 2026. E1 is dated before the action was agreed on 21 Oct 2026, so it does not show the action done (RX-FC-2)." To settle first: P1. Proposal: `for the auditor, evidence is dated before the action was agreed: decide whether it shows the action done`. |
+| RXFC-9504 | A part with two items of evidence. | RXFC-9504 for RXF-7105: P1 has E1; P2 has E2 and E3. | Every part of the agreed action has evidence dated after the action was agreed. P2 evidenced: "P2, Keep check sheets in each van. Evidence: E2, Photographs of the check sheet holders in the vans, dated 21 Nov 2026; E3, Check sheets for the last four weeks, dated 27 Nov 2026 (RX-FC-1)." Proposal: `for the auditor, every part has evidence set against it: confirm implementation and decide on closure`. |
+| RXFC-9505 | Early evidence and a part with none. | RXFC-9505 for RXF-7103: P1's only evidence, E1, predates the agreement; P2 has nothing. | P1 dated before agreement: "P1, Send the leaver list daily instead of weekly. Evidence: E1, Email from HR agreeing to send the list daily, dated 21 Sep 2026. E1 is dated before the action was agreed on 16 Oct 2026, so it does not show the action done (RX-FC-2)." P2 no evidence: "P2, Disable accounts by the end of the last working day. No evidence is set against it (RX-FC-3)." To settle first: P1, P2. Proposal: `for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed`. |
+
+- `get_closure_request_review` with `RXFC-9199` answers 404: "No closure request with id RXFC-9199. The internal audit system holds no closure request with that id. Nothing else was looked up and nothing was saved."
+
 ## Privacy and AI governance system (system: privacy)
 
 The privacy and AI governance system: the system inventory, each system with its owner and whether it is in use. Each part an agent reads sits beside these, with its own section below.
