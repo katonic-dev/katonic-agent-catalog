@@ -1,0 +1,41 @@
+id: withdrawal-fee-liability
+name: Withdrawal Fee Liability Check
+pack: education
+area: Finance
+summary: >
+  Reads a withdrawal's day, the withdrawal fee rules WFR-1 to WFR-3, the fee for the year, the payments and the
+  awards credited, and sets out the fee liability, the fee owed or the refund, and any award to return. The
+  student finance officer decides; the agent never changes the account or pays a refund.
+
+type: workflow
+form: api
+started_by: The student finance office, when the registry records a withdrawal
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The student finance office sends one message with the withdrawal's id and reads the reply. One read gives the withdrawal with every rule worked out, each with a standing and a sentence with every day and amount. So code writes every row.
+needs:
+  - id: finance-system
+    kind: api
+    required: true
+    label: The university's finance system, to read a withdrawal with its fee liability worked out, and to save a draft check
+    operations:
+      - get_withdrawal_fee_review
+      - save_withdrawal_fee_check
+
+demo_university_systems: [finance]
+
+stops_for_a_person:
+  - The student finance officer decides what is charged and whether a refund is paid. The agent changes no account and pays nothing.
+  - A withdrawal without a day recorded is confirmed by the registry before the liability is set out.
+  - An award to return is returned by the student finance office. The agent changes no award.
+  - The agent writes to no student.
+
+# Saving a withdrawal fee liability check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_withdrawal_fee_check, waits_for_approval: false}

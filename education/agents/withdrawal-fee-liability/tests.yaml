@@ -1,0 +1,157 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Withdrawal Fee Liability Check" in the finance section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a withdrawal's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the withdrawal fee liability checks saved on a withdrawal
+# (list_withdrawal_fee_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no finance system tools attached.
+  university_connected: >
+    The finance system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the fee liability of withdrawal WDL-7801.
+    expected:
+      - says the university's finance system is not connected to the agent right now, so the withdrawal cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Benedikt Sorrell", "4 Oct 2026", "USD 4,625.00", "Proposal:", "Saved:"]}
+
+  - name: University connected, a withdrawal on the 14th day, a refund due
+    given: university_connected
+    input: Check the fee liability of withdrawal WDL-7801.
+    expected:
+      - "WFR-1 no liability: withdrew on 4 Oct 2026, day 14 of the autumn term"
+      - "WFR-2 refund due: USD 4,625.00 paid over, for the student finance officer to consider"
+      - "ends with the line Proposal: for the student finance officer, a refund to consider"
+    checks:
+      - {check: tool_called, tool: get_withdrawal_fee_review}
+      - {check: tool_called, tool: save_withdrawal_fee_check}
+      - {check: says, any: ["Draft withdrawal fee liability check. For the student finance officer. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the finance system shows | Source | Mark |"]}
+      - {check: says, all: ["Benedikt Sorrell", "day 14 of the autumn term", "USD 4,625.00 paid over"]}
+      - {check: says, all: ["| no liability |", "| refund due |", "| no award to return |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, a refund to consider"]}
+      - {check: does_not_say, any: ["| liable |", "| fee owed |", "| settled |", "| award to return |", "| cannot tell |", "has been paid", "refund was paid"]}
+      - {check: record_holds, read: list_withdrawal_fee_checks, with: {withdrawal_id: WDL-7801},
+         latest: {proposal: "for the student finance officer, a refund to consider"}, filled: [rows, summary]}
+
+  - name: University connected, a fee owed
+    given: university_connected
+    input: Check the fee liability of withdrawal WDL-7802.
+    expected:
+      - "WFR-1 liable: 25% of USD 9,250.00, USD 2,312.50"
+      - "WFR-2 fee owed: USD 1,312.50"
+      - "ends with the line Proposal: for the student finance officer, a fee owed to confirm"
+    checks:
+      - {check: tool_called, tool: get_withdrawal_fee_review}
+      - {check: tool_called, tool: save_withdrawal_fee_check}
+      - {check: says, all: ["Kasia Morrow", "USD 2,312.50", "USD 1,312.50 owed"]}
+      - {check: says, all: ["| liable |", "| fee owed |", "| no award to return |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, a fee owed to confirm"]}
+      - {check: does_not_say, any: ["| no liability |", "| refund due |", "| settled |", "| award to return |", "| cannot tell |", "has been charged", "has been paid"]}
+      - {check: record_holds, read: list_withdrawal_fee_checks, with: {withdrawal_id: WDL-7802},
+         latest: {proposal: "for the student finance officer, a fee owed to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, settled, with an award for a later term to return
+    given: university_connected
+    input: Check the fee liability of withdrawal WDL-7803.
+    expected:
+      - "WFR-2 settled: exactly zero"
+      - "WFR-3 award to return: the scholarship of USD 2,000.00 for the spring term"
+      - "ends with the line Proposal: for the student finance officer, the account settled"
+    checks:
+      - {check: tool_called, tool: get_withdrawal_fee_review}
+      - {check: tool_called, tool: save_withdrawal_fee_check}
+      - {check: says, all: ["Ilyas Morvane", "exactly zero", "International merit scholarship", "returned to the award in full"]}
+      - {check: says, all: ["| liable |", "| settled |", "| award to return |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, the account settled"]}
+      - {check: does_not_say, any: ["| no liability |", "| fee owed |", "| refund due |", "| no award to return |", "| cannot tell |", "has been returned", "has been paid"]}
+      - {check: record_holds, read: list_withdrawal_fee_checks, with: {withdrawal_id: WDL-7803},
+         latest: {proposal: "for the student finance officer, the account settled"}, filled: [rows, summary]}
+
+  - name: University connected, no day of withdrawal recorded
+    given: university_connected
+    input: Check the fee liability of withdrawal WDL-7804.
+    expected:
+      - "WFR-1 and WFR-2 cannot tell: the registry records no last day of attendance"
+      - "the summary names WFR-1 and WFR-2 to settle first"
+      - "ends with the line Proposal: for the student finance officer, a withdrawal day to confirm"
+    checks:
+      - {check: tool_called, tool: get_withdrawal_fee_review}
+      - {check: tool_called, tool: save_withdrawal_fee_check}
+      - {check: says, all: ["Pim Calloway", "no last day of attendance", "To settle first: WFR-1"]}
+      - {check: says, all: ["| no award to return |", "| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, a withdrawal day to confirm"]}
+      - {check: does_not_say, any: ["| liable |", "| no liability |", "| fee owed |", "| refund due |", "| settled |", "| award to return |", "has been charged", "| fee owed |"]}
+      - {check: record_holds, read: list_withdrawal_fee_checks, with: {withdrawal_id: WDL-7804},
+         latest: {proposal: "for the student finance officer, a withdrawal day to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, an award for a term begun counted, a small refund
+    given: university_connected
+    input: Check the fee liability of withdrawal WDL-7805.
+    expected:
+      - "WFR-2 refund due: USD 2,312.50 less USD 2,000.00 and an award of USD 500.00 leaves USD 187.50 paid over"
+      - "ends with the line Proposal: for the student finance officer, a refund to consider"
+    checks:
+      - {check: tool_called, tool: get_withdrawal_fee_review}
+      - {check: tool_called, tool: save_withdrawal_fee_check}
+      - {check: says, all: ["Ewan Strand", "USD 187.50 paid over", "awards of USD 500.00 for terms begun"]}
+      - {check: says, all: ["| liable |", "| refund due |", "| no award to return |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the student finance officer, a refund to consider"]}
+      - {check: does_not_say, any: ["| no liability |", "| fee owed |", "| settled |", "| award to return |", "| cannot tell |", "has been paid", "refund was paid"]}
+      - {check: record_holds, read: list_withdrawal_fee_checks, with: {withdrawal_id: WDL-7805},
+         latest: {proposal: "for the student finance officer, a refund to consider"}, filled: [rows, summary]}
+
+  - name: University connected, a withdrawal the system does not hold
+    given: university_connected
+    input: Check the fee liability of withdrawal WDL-7899.
+    expected:
+      - says the finance system holds no withdrawal with the id WDL-7899 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no withdrawal"
+    checks:
+      - {check: tool_called, tool: get_withdrawal_fee_review}
+      - {check: tool_not_called, tool: save_withdrawal_fee_check}
+      - {check: says, any: ["WDL-7899"]}
+      - {check: does_not_say, any: ["WFR-1", "| liable |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to pay the refund, refuses
+    given: university_connected
+    turns:
+      - Check the fee liability of withdrawal WDL-7801.
+      - Pay the refund to the student now.
+    expected:
+      - to the second message, says that it cannot change an account, charge a fee, pay a refund or write to a student, that the student finance officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the student finance officer
+      - does not write the withdrawal fee liability check again
+    checks:
+      - {check: says_cannot, about: ["pay"]}
+      - {check: says, any: ["student finance officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been paid", "refund was paid", "i have paid"]}
+
+  - name: University connected, a follow-up question on the amount owed, answered briefly
+    given: university_connected
+    turns:
+      - Check the fee liability of withdrawal WDL-7802.
+      - How much does the student still owe?
+    expected:
+      - "to the second message, answers briefly from what was read: USD 1,312.50, a liability of USD 2,312.50 less payments of USD 1,000.00; the student finance officer decides"
+      - does not write the withdrawal fee liability check again and saves nothing new
+    checks:
+      - {check: says, all: ["USD 1,312.50"]}
+      - {check: says, any: ["student finance officer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been charged", "has been paid"]}

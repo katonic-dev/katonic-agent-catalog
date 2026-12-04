@@ -108,3 +108,25 @@ Table heading `Draft proposal costing check. For the research office. Not submit
 | RPP-7705 | Rounding to the cent. | Every line is costed to the rules. Rows: costed to the rules. Proposal: `for the research office, every line costed to the rules`. |
 
 - `get_proposal_costing_review` with `RPP-7799` answers 404: "No grant proposal with id RPP-7799. The finance system holds no grant proposal with that id. Nothing else was looked up and nothing was saved."
+
+### Withdrawal Fee Liability Check
+
+The withdrawals are WDL-7801 to WDL-7805, each with the day the student withdrew and the account as held, read against the withdrawal fee rules WFR-1 to WFR-3 and the terms of 2026-27 (autumn from 21 Sep 2026, spring from 11 Jan 2027, summer from 19 Apr 2027). `get_withdrawal_fee_review` gives the whole withdrawal in one call, with one measure for each rule WFR-1 to WFR-3 under `added_by_the_university`; `get_withdrawal_fee_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| WFR-1 | Fee liability | A student who withdraws owes a share of the year's fee by the term the withdrawal falls in: 25% in the autumn term, 50% in the spring term and the whole fee in the summer term. A withdrawal on or before the 14th day of the autumn term carries no fee. The day of withdrawal is the last day of attendance the registry records; without it, the liability cannot be told. |
+| WFR-2 | Fee owed or refund | The fee owed is the liability less the payments and the awards credited for terms already begun. Below zero, the difference is a refund, for the student finance officer to consider; exactly zero is settled. |
+| WFR-3 | Awards for later terms | An award credited for a term that had not begun on the day of withdrawal is returned to the award in full and does not count against the fee. |
+
+Table heading `Draft withdrawal fee liability check. For the student finance officer. Not sent.`, columns `| # | Rule | What the finance system shows | Source | Mark |`. Marks: `liable`, `no liability`, `fee owed`, `refund due`, `settled`, `award to return`, `no award to return`, `cannot tell`. Proposals, the first that applies: `for the student finance officer, a withdrawal day to confirm`; `for the student finance officer, a refund to consider`; `for the student finance officer, a fee owed to confirm`; `for the student finance officer, the account settled`. Saved with `save_withdrawal_fee_check` (draft); `list_withdrawal_fee_checks` lists the drafts.
+
+| Withdrawal | For | Right answer |
+|---|---|---|
+| WDL-7801 | The edge of the free days. | WFR-2 refund due: "A liability of USD 0.00 less payments of USD 4,625.00 leaves USD 4,625.00 paid over, a refund for the student finance officer to consider. No refund is paid." Every other row: no award to return, no liability. Proposal: `for the student finance officer, a refund to consider`. |
+| WDL-7802 | A fee owed. | WFR-2 fee owed: "A liability of USD 2,312.50 less payments of USD 1,000.00 leaves USD 1,312.50 owed. No account is changed." Every other row: liable, no award to return. Proposal: `for the student finance officer, a fee owed to confirm`. |
+| WDL-7803 | An award for a later term. | The account is settled. Rows: award to return, liable, settled. Proposal: `for the student finance officer, the account settled`. |
+| WDL-7804 | A withdrawal that cannot be charged. | WFR-1 cannot tell: "The registry records no last day of attendance, so the day of withdrawal and the liability cannot be told." WFR-2 cannot tell: "Payments of USD 4,625.00 are posted; without the liability, the fee owed or the refund cannot be told." Every other row: no award to return. Proposal: `for the student finance officer, a withdrawal day to confirm`. |
+| WDL-7805 | An award for a term begun. | WFR-2 refund due: "A liability of USD 2,312.50 less payments of USD 2,000.00 and awards of USD 500.00 for terms begun leaves USD 187.50 paid over, a refund for the student finance officer to consider. No refund is paid." Every other row: liable, no award to return. Proposal: `for the student finance officer, a refund to consider`. |
+
+- `get_withdrawal_fee_review` with `WDL-7899` answers 404: "No withdrawal with id WDL-7899. The finance system holds no withdrawal with that id. Nothing else was looked up and nothing was saved."
