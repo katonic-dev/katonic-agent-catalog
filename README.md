@@ -2,7 +2,7 @@
 
 Agents and applications you can build on the Katonic platform. Each one has its own folder: the instructions, what the agent needs connected, its tests and a build guide.
 
-There are twelve industry packs (banking, retail and restaurants, insurance, telecom, utilities, government and public sector, healthcare, logistics and ports, manufacturing, oil, gas and energy, airlines and airports, and education) and six department packs (finance, HR, procurement, sales, customer service and legal) that suit a company in any industry. Each comes with an invented company to build against, so an agent can be built and tested before any real system is connected.
+There are twelve industry packs (banking, retail and restaurants, insurance, telecom, utilities, government and public sector, healthcare, logistics and ports, manufacturing, oil, gas and energy, airlines and airports, and education) and seven department packs (finance, HR, procurement, sales, customer service, legal and IT) that suit a company in any industry. Each comes with an invented company to build against, so an agent can be built and tested before any real system is connected.
 
 One rule holds for every agent here: it prepares the work, and a person makes the decision.
 
@@ -47,6 +47,8 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`sales/`](sales/README.md) | The sales department pack: 18 agents and three desks (leads and accounts, deals and quotes, pipeline with forecast and renewals) |
 | [`customer-service/`](customer-service/README.md) | The customer service department pack: 18 agents and three desks (contacts, resolutions, quality and knowledge) |
 | [`legal/`](legal/README.md) | The legal department pack: 18 agents and three desks (contracts, matters, the legal front door) |
+| [`it/`](it/README.md) | The IT department pack: 37 agents for a company's IT department (service desk, identity and access, incidents and problems, changes, assets and licences, devices, infrastructure, cloud, knowledge) |
+| [`demo-company-it/`](demo-company-it/README.md) | The IT systems of Tarnwell Group, simulated: service desk, identity, assets, operations and cloud behind an API, each with an OpenAPI file and an MCP address |
 | [`demo-company/`](demo-company/README.md) | Tarnwell Group, an invented company: its register, payables, ledger, receivables, people, payroll, procurement and department systems behind an API, each with an OpenAPI file and an MCP address, shared by the finance, HR, procurement and sales packs |
 | [`docs/`](docs/agent-folder-format.md) | The format every agent folder follows |
 

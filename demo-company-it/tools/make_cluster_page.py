@@ -1,4 +1,4 @@
-"""Write education/BUILD-ON-A-CLUSTER.md from the agent folders and the service itself.
+"""Write it/BUILD-ON-A-CLUSTER.md from the agent folders and the service itself.
 
 The tables (connections and their tool counts, the tools to auto-approve, the workflows with their steps, triggers and
 test counts, the chat agent with its operations) are read from the files, so they cannot drift from them.
@@ -13,15 +13,15 @@ import yaml
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parent.parent
-PACK = ROOT.parent / "education"
+PACK = ROOT.parent / "it"
 sys.path.insert(0, str(ROOT))
 
 from company_it.app import SYSTEMS, create_app  # noqa: E402
 
 TRIGGER_WORDS = {"webhook": "the arrival `{event}`, or by hand", "clock": "a clock ({schedule}), or by hand",
                  "call": "a call, or by hand", "by_hand": "by hand"}
-AREAS = ["Admissions and awards", "Registry and academic", "Quality", "Planning and resources", "People", "Finance",
-         "Research", "Student support"]
+AREAS = ["Service desk", "Identity and access", "Incidents and problems", "Changes", "Assets and licences",
+         "Devices", "Infrastructure", "Cloud", "Knowledge", "Running IT"]
 
 
 def load(path: Path):
@@ -46,7 +46,7 @@ def main() -> str:
     agents.sort(key=lambda fa: (AREAS.index(fa[1]["area"]) if fa[1].get("area") in AREAS else 99, fa[1]["name"]))
 
     drafts, changes = [], sorted(o for o, v in ops.items() if v["summary"].endswith("(change)"))
-    rows_flows, rows_chat, model_flows, chat_names, used = [], [], [], [], set()
+    rows_flows, rows_chat, model_flows, chat_names, used, arrivals = [], [], [], [], set(), []
     for folder, a in agents:
         held = [op for need in a.get("needs") or [] for op in need.get("operations") or []]
         used.update(ops[op]["system"] for op in held)
@@ -69,6 +69,8 @@ def main() -> str:
             if ops[op]["summary"].endswith("(draft)"):
                 drafts.append((op, w["name"]))
         t = w["trigger"]
+        if t["kind"] == "webhook":
+            arrivals.append(t.get("event"))
         starts = TRIGGER_WORDS[t["kind"]].format(event=t.get("event"), schedule=str(t.get("schedule")).rstrip("."))
         fields = "; ".join(f"{f['label']}{'' if f.get('required') else ' (may be empty)'}" for f in w.get("form") or [])
         conn = ", ".join(sorted({ops[op]["system"] for op in held}))
@@ -76,33 +78,33 @@ def main() -> str:
                           f"{len(nodes)} | {'yes' if has_model else 'no'} | {len(tests)} |")
 
     used_sorted = sorted(used, key=systems.index)
-    conn_rows = [f"| `Corrowdale demo university: {s}` | {counts[s]} |" for s in used_sorted]
+    conn_rows = [f"| `Tarnwell IT: {s}` | {counts[s]} |" for s in used_sorted]
     draft_rows = [f"| `{op}` | {name} |" for op, name in drafts]
     return TEMPLATE.format(
         n_flows=len(rows_flows), n_chat=len(rows_chat), n_conn=len(used_sorted), n_drafts=len(draft_rows),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), flow_rows="\n".join(rows_flows),
-        chat_rows="\n".join(rows_chat), model_flows=" and ".join(model_flows) or "No workflow",
-        chat=" and ".join(chat_names), changes=", ".join(f"`{c}`" for c in changes) or "none",
+        chat_rows="\n".join(rows_chat), n_model=len(model_flows), n_arrivals=len(arrivals),
+        changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used_sorted))
 
 
-TEMPLATE = """# Building the education pack on a cluster
+TEMPLATE = """# Building the IT pack on a cluster
 
-This page takes you through building the pack on your own Katonic cluster: the simulated university first, then its tool connections, then the workflows and the chat agent, in the order of the tables.
+This page takes you through building the pack on your own Katonic cluster: the simulated company's IT systems first, then their tool connections, then the workflows and the chat agent, in the order of the tables.
 
 This page is written by `demo-company-it/tools/make_cluster_page.py` from the agent folders and the service itself. Its tables cannot drift from them: after a folder or an operation changes, run the script again.
 
-Nothing here is secret. The address of your cluster, your sign-in and the university's key are yours: they are not in this repository and must never be put into it.
+Nothing here is secret. The address of your cluster, your sign-in and the service's key are yours: they are not in this repository and must never be put into it.
 
 ## What you need before you start
 
-1. **A clone of this repository** and a Python with the packages of `demo-company-it/requirements-dev.txt`. Run the university's tests once, from `demo-company-it`: `pytest -q`. They prove every right answer of [SCENARIOS.md](../demo-company-it/SCENARIOS.md) and hold each workflow's code to the university.
+1. **A clone of this repository** and a Python with the packages of `demo-company-it/requirements-dev.txt`. Run the service's tests once, from `demo-company-it`: `pytest -q`. They prove every right answer of [SCENARIOS.md](../demo-company-it/SCENARIOS.md) and hold each workflow's code to the service.
 2. **A Katonic cluster and a sign-in on it** that may deploy an app, create agents and workflows, import tools and set tool approval policies. The person you work for signs in. An assistant never types a password, a token or a key into a sign-in page or a form of the site, and stops if one is asked for: the person pastes it.
-3. **A key for the university.** Make a long random value and keep it in a file outside this repository. Never print it, and never write it into a report, a note, a message or a commit.
+3. **A key for the service.** Make a long random value and keep it in a file outside this repository. Never print it, and never write it into a report, a note, a message or a commit.
 
-## Step 1: the university on the cluster
+## Step 1: the IT systems on the cluster
 
-Deploy the university as the [install guide](../demo-bank/docs/install-on-katonic.md) says for the bank, with these values:
+Deploy the service as the [install guide](../demo-bank/docs/install-on-katonic.md) says for the bank, with these values:
 
 | Setting | Value |
 |---|---|
@@ -112,17 +114,17 @@ Deploy the university as the [install guide](../demo-bank/docs/install-on-katoni
 | `COMPANY_TODAY` | `2026-11-30` |
 | Health check | `/healthz` |
 
-On a cluster the service does not start without the key, and it refuses `COMPANY_AUTH=off`. Only the person who owns the app can deploy it again. A new deploy puts all the university's data back to the start, saved drafts included: deploy only when no test is running.
+On a cluster the service does not start without the key, and it refuses `COMPANY_AUTH=off`. Only the person who owns the app can deploy it again. A new deploy puts all the data back to the start, saved drafts included: deploy only when no test is running.
 
 Check before going on:
 
-- `GET <university>/health` gives `"company_date": "2026-11-30"` and `"key_check": "on"`.
-- `GET <university>/<system>/openapi.json` answers for {systems}.
-- `GET <university>/admissions/applications/APP-5101` with the key gives the application, and without the key gives 401.
+- `GET <service>/health` gives `"company_date": "2026-11-30"` and `"key_check": "on"`.
+- `GET <service>/<system>/openapi.json` answers for {systems}.
+- `GET <service>/servicedesk/incidents/investigation-rules` with the key gives the five investigation rules, and without the key gives 401.
 
 ## Step 2: {n_conn} tool connections
 
-In Control Room, Tools, import `<university>/<system>/openapi.json` once for each system the agents use ({used}): authentication "API key (header)", header name `X-API-Key`, the key as its value (the person pastes it), and the access group of the team that will own the agents.
+In Control Room, Tools, import `<service>/<system>/openapi.json` once for each system the agents use ({used}): authentication "API key (header)", header name `X-API-Key`, the key as its value (the person pastes it), and the access group of the team that will own the agents.
 
 | Connection | Tools |
 |---|---|
@@ -140,7 +142,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: {changes}. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the {n_flows} workflows of fixed steps
+## Step 4: the {n_flows} workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -152,16 +154,16 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 
 Things to know:
 
-- **{model_flows} has the pack's one model step.** Students' comments are free text, so a model sorts each into one theme of a closed list; a Code step checks the answer before anything is saved, and a run whose answer fails the check saves nothing. The check holds the answer to the comments; it cannot tell whether a theme fits its comment. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
+- **{n_model} workflows have one model step each.** Where a record holds free text (a ticket's words, work notes, reports, a timeline, meeting notes, a call log), a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
-- **A case the university does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
-- **One workflow starts by an arrival.** Admission Application Check: point a subscription (`POST <university>/admin/subscriptions`) at the workflow's webhook and send `POST <university>/admin/simulate/application-received`. On a cluster the university sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start. The others start by a call: one call through each workflow's API with a case of its tests, and record what started.
+- **A case the service does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
+- **{n_arrivals} workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
-### The university is shared, and needs no reset
+### The service is shared, and needs no reset
 
 A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version. Do not send `POST /admin/reset` while anyone is testing.
 
-- After a run that should save, read the drafts from the university with the operation that lists them (each system has one beside each save, named `list_...`) and record what the newest holds. Judge "saved, with the version the system gave" against what the university holds after the run, not against "version 1".
+- After a run that should save, read the drafts from the service with the operation that lists them (each system has one beside each save, named `list_...`) and record what the newest holds. Judge "saved, with the version the system gave" against what the service holds after the run, not against "version 1".
 - After a run that must not save, prove that the count of drafts is unchanged.
 
 ## Step 5: the chat agent
@@ -174,16 +176,12 @@ For the chat agent: a blank chat agent with its name, a description of at most 1
 
 The `needs` block of its `agent.yaml` is the truth for the operations; this table repeats it. It saves nothing, so there is no draft to read after a run and no tool approval policy to set.
 
-### The agent that is also tried with documents
-
-After {chat} passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/handbook](library/handbook/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
-
 ## What only a person does
 
-- Signs in to the cluster, deploys or redeploys the university, and pastes the key wherever a form asks for it.
+- Signs in to the cluster, deploys or redeploys the service, and pastes the key wherever a form asks for it.
 - Decides anything this page says to stop for.
 """
 
 if __name__ == "__main__":
     (PACK / "BUILD-ON-A-CLUSTER.md").write_text(main(), encoding="utf-8", newline="\n")
-    print("wrote education/BUILD-ON-A-CLUSTER.md")
+    print("wrote it/BUILD-ON-A-CLUSTER.md")
