@@ -146,6 +146,6 @@ def register(app, ctx: Ctx) -> None:
                     list_op="list_rebooking_options_drafts", save_op="save_rebooking_options_draft",
                     id_name="flight", id_param="flight_id", id_desc="The cancelled flight's id, for example LEG-4151.",
                     marks=MARKS, proposals=PROPOSALS,
-                    row_desc="The booking and its party, for example: BKG-5151, party of 4.",
+                    row_desc="The booking and its party, for example: BKG-5181, party of 4.",
                     who="the rebooking supervisor",
                     unchanged="The bookings stay as they were, and no passenger is rebooked and no seat is held.")

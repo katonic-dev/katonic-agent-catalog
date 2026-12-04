@@ -75,7 +75,7 @@ Left out, and why:
 5. Click the step "Save the draft", pick `save_rebooking_options_draft` on the same connection, and put in the arguments of step 5 of the table above, one field per argument. Picking the tool leaves only `flight_id`, and a run with that alone is refused by the company for want of the rows and the proposal. This tool writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it, as `changes` in [`../agent.yaml`](../agent.yaml) says.
 6. On the Test tab, type `LEG-4151` in the form's field and press Run. A run saves a draft, and a second run saves the next version: no reset is needed. Then publish, and start it from Work Room, Automations.
 
-What a run should give, from [`../../../../demo-airline/SCENARIOS.md`](../../../../demo-airline/SCENARIOS.md) with the company started at `AIRLINE_TODAY=2026-11-30`: LEG-4151, BKG-5154 no seat in 24 hours, bookings with no seat to resolve; LEG-4152, every booking cannot tell, seat counts to complete; LEG-4153, every booking with a seat.
+What a run should give, from [`../../../../demo-airline/SCENARIOS.md`](../../../../demo-airline/SCENARIOS.md) with the company started at `AIRLINE_TODAY=2026-11-30`: LEG-4151, BKG-5184 no seat in 24 hours, bookings with no seat to resolve; LEG-4152, every booking cannot tell, seat counts to complete; LEG-4153, every booking with a seat.
 
 ## Limits
 

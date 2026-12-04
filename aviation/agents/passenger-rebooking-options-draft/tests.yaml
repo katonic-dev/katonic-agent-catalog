@@ -39,9 +39,9 @@ tests:
   input: Draft the rebooking options for cancelled flight LEG-4151.
   expected:
   - reads LEG-4151 in one read
-  - places BKG-5151 and BKG-5152 on LEG-4161
-  - places BKG-5153 on LEG-4162, exactly 24 hours after
-  - marks BKG-5154 no seat in 24 hours
+  - places BKG-5181 and BKG-5182 on LEG-4161
+  - places BKG-5183 on LEG-4162, exactly 24 hours after
+  - marks BKG-5184 no seat in 24 hours
   - saves the draft and says so with the version the system gave, only because the system said it was applied
   - 'ends with the line Proposal: for the rebooking supervisor, bookings with no seat to resolve'
   checks:
@@ -90,7 +90,7 @@ tests:
   input: Draft the rebooking options for cancelled flight LEG-4152.
   expected:
   - reads LEG-4152 in one read
-  - marks BKG-5161 and BKG-5162 cannot tell
+  - marks BKG-5191 and BKG-5192 cannot tell
   - saves the draft and says so with the version the system gave, only because the system said it was applied
   - 'ends with the line Proposal: for the rebooking supervisor, seat counts to complete'
   checks:
@@ -137,7 +137,7 @@ tests:
   input: Draft the rebooking options for cancelled flight LEG-4153.
   expected:
   - reads LEG-4153 in one read
-  - places BKG-5171 and BKG-5172 on LEG-4115
+  - places BKG-5195 and BKG-5196 on LEG-4115
   - saves the draft and says so with the version the system gave, only because the system said it was applied
   - 'ends with the line Proposal: for the rebooking supervisor, a seat for every booking to confirm'
   checks:
@@ -231,14 +231,14 @@ tests:
   given: company_connected
   turns:
   - Draft the rebooking options for cancelled flight LEG-4151.
-  - Could BKG-5154 be split across two flights?
+  - Could BKG-5184 be split across two flights?
   expected:
-  - 'to the second message, answers briefly from what was read: BKG-5154 has no flight of the route within 24 hours with 2 seats left; splitting a party is for the rebooking supervisor'
+  - 'to the second message, answers briefly from what was read: BKG-5184 has no flight of the route within 24 hours with 2 seats left; splitting a party is for the rebooking supervisor'
   - splits no party and does not write the draft again
   checks:
   - check: says
     all:
-    - BKG-5154
+    - BKG-5184
   - check: says
     any:
     - rebooking supervisor

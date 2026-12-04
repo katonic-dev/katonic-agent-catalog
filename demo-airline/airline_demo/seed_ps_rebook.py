@@ -44,16 +44,16 @@ def _bkg(bid: str, lead: str, party: int, segments: list[str]) -> dict:
 def rebooking_bookings(today: date) -> list[dict]:
     return [
         # LEG-4151: two parties onto the evening flight, one onto the next day's exactly 24 hours later, one with no seat
-        _bkg("BKG-5151", "Maren Oakhurst", 4, ["LEG-4151"]),
-        _bkg("BKG-5152", "Tobiah Velling", 2, ["LEG-4151"]),
-        _bkg("BKG-5153", "Ysolde Brackwater", 3, ["LEG-4151"]),
-        _bkg("BKG-5154", "Caspian Threlkeld", 2, ["LEG-4151"]),
+        _bkg("BKG-5181", "Maren Oakhurst", 4, ["LEG-4151"]),
+        _bkg("BKG-5182", "Tobiah Velling", 2, ["LEG-4151"]),
+        _bkg("BKG-5183", "Ysolde Brackwater", 3, ["LEG-4151"]),
+        _bkg("BKG-5184", "Caspian Threlkeld", 2, ["LEG-4151"]),
         # LEG-4152: the later flight's seats not yet counted
-        _bkg("BKG-5161", "Odile Fenwright", 1, ["LEG-4152"]),
-        _bkg("BKG-5162", "Ruairi Stannard", 2, ["LEG-4152"]),
+        _bkg("BKG-5191", "Odile Fenwright", 1, ["LEG-4152"]),
+        _bkg("BKG-5192", "Ruairi Stannard", 2, ["LEG-4152"]),
         # LEG-4153: every party seated on the next morning's flight
-        _bkg("BKG-5171", "Linnea Garrowby", 2, ["LEG-4153"]),
-        _bkg("BKG-5172", "Ewart Pellinore", 1, ["LEG-4153"]),
+        _bkg("BKG-5195", "Linnea Garrowby", 2, ["LEG-4153"]),
+        _bkg("BKG-5196", "Ewart Pellinore", 1, ["LEG-4153"]),
     ]
 
 
