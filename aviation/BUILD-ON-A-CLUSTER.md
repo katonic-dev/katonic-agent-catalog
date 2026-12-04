@@ -40,7 +40,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 | `Wrenmoor demo airline: operations` | 20 |
 | `Wrenmoor demo airline: passenger` | 10 |
 | `Wrenmoor demo airline: crew` | 6 |
-| `Wrenmoor demo airline: engineering` | 8 |
+| `Wrenmoor demo airline: engineering` | 12 |
 | `Wrenmoor demo airline: airport` | 8 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
@@ -62,6 +62,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_tenant_billing_check` | Airport Tenant Billing Check |
 | `save_safety_report_triage` | Safety Report Triage |
 | `save_catering_reconciliation` | Catering Uplift Reconciliation |
+| `save_maintenance_due_list` | Aircraft Maintenance Due List |
 
 No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
@@ -82,6 +83,7 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Airport Tenant Billing Check](agents/airport-tenant-billing-check/) | airport | `get_tenant_billing_check`, `save_tenant_billing_check` | a call, or by hand | Tenant invoice | `Check tenant invoice {{invoice_id}} against the lease.` | 9 |
 | [Safety Report Triage](agents/safety-report-triage/) | engineering | `get_safety_report_triage`, `save_safety_report_triage` | the arrival `safety-report`, or by hand | Safety report | `Triage safety report {{report_id}}.` | 10 |
 | [Catering Uplift Reconciliation](agents/catering-uplift-reconciliation/) | operations | `get_catering_reconciliation`, `save_catering_reconciliation` | a clock (`30 5 * * *`), or by hand | Day (leave empty for the day before) | `Reconcile the catering uplift for {{day}}.` | 8 |
+| [Aircraft Maintenance Due List](agents/aircraft-maintenance-due-list/) | engineering | `get_maintenance_due_list`, `save_maintenance_due_list` | a call, or by hand | Aircraft | `List the maintenance tasks due on aircraft {{aircraft_id}}.` | 9 |
 
 Things to know:
 

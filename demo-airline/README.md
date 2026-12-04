@@ -17,7 +17,7 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 | operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, the flights with their times, status, cause and events, the schedule change requests with their slots, curfews, connections and rotation measured, the cargo bookings with their weight, load, dangerous goods and documents checked, and each day's catering uplift measured against the meals ordered | 20 |
 | passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, the bags' tracing records, and the passenger policy PSP-1 to PSP-30, searched by any word | 10 |
 | crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits | 6 |
-| engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days, and the safety reports with the triage criteria measured from their fixed fields | 8 |
+| engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days, the maintenance programme with each aircraft's hours, cycles and task history measured against the due window, and the safety reports with the triage criteria measured from their fixed fields | 12 |
 | airport | `/airport` | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 8 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description. [SCENARIOS.md](SCENARIOS.md) gives every case the service holds and its right answer.
@@ -47,6 +47,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Engineering
 
 - A deferral on its last day is due and not yet overdue; a deferral with no category cannot be told; a closed deferral is not counted. The maintenance controller's extension moves the last day.
+- A maintenance task is due when it falls due within 100 flight hours, 100 cycles or 30 days, and overdue once that point has passed; a task with two measures falls due at whichever comes first, and a task with no accomplishment recorded cannot be told.
 
 ### Airport
 
