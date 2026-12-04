@@ -59,6 +59,8 @@ CASES: list[str] = [
     "LEG-4151", "LEG-4152", "LEG-4153", "LEG-4161", "LEG-4162", "LEG-4163", "LEG-4164", "BKG-5181", "BKG-5183", "BKG-5184", "BKG-5191", "BKG-5195",
     # Airworthiness Directive Applicability Pack
     "DIR-0603", "DIR-0604",
+    # Air Cargo Quote Draft
+    "CQE-5301", "CQE-5302", "CQE-5303", "CGB-4221",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]
