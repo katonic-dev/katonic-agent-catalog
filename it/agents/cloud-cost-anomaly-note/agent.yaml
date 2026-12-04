@@ -1,0 +1,47 @@
+id: cloud-cost-anomaly-note
+name: Cloud Cost Anomaly Note
+pack: it
+area: Cloud
+summary: >
+  Reads the daily cost report of a cloud account against the cost anomaly
+  rules IT-CA-1 to IT-CA-4, one row for each cost line the report lists,
+  with the cost, the average of the 14 days before, the deployment or tag
+  change that matches and who the note goes to: matched, no match, within
+  range or rules silent, so that the cloud cost lead knows each cost that
+  broke its range and why. It changes no resource and no tag, and sends no
+  note.
+
+type: workflow
+form: event-triggered
+started_by: The cloud system, when the provider's daily cost report of a cloud account arrives
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The cloud system, or staff, send one message with the daily cost report's id and read the reply. One read gives the
+# whole case: the report as written, and under what the company worked out one measure for each cost line the report
+# lists, with a standing and a sentence. So code writes every row.
+needs:
+  - id: cloud-system
+    kind: api
+    required: true
+    label: The company's cloud system, to read a daily cost report with every cost line measured, and to save a draft cost anomaly note
+    operations:
+      - get_cost_report_review
+      - save_anomaly_note
+
+demo_company_it_systems: [cloud]
+
+stops_for_a_person:
+  - The cloud cost lead decides what is sent about a cost that broke its range, and to whom. The agent sends nothing.
+  - The manager of the cost centre, or the owner of the account, decides what is done about the cost. The agent changes no resource and no tag.
+  - Where a line has a cost on fewer than 14 of the days before, the rules hold nothing on it, and the IT manager decides.
+  - The agent does not say what caused a cost.
+
+# Saving a cost anomaly note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_anomaly_note, waits_for_approval: false}

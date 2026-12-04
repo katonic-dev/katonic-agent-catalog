@@ -1,0 +1,55 @@
+# The steps of the Cloud Cost Anomaly Note workflow, for tools/make_workflow_files.py, which writes from them and from
+# it/agents/cloud-cost-anomaly-note/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Cloud Cost Anomaly Note
+connection: cloud
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_daily_cost_report
+  kind: code
+  title: Find the daily cost report
+  file: code-step-1-find-the-daily-cost-report.py.txt
+  does: the one daily cost report id the message names
+  runs:
+  - find_cost_report
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_cost_report(message), end="")
+- id: n_get_cost_report_review
+  kind: tool
+  title: Read the daily cost report
+  args:
+    cost_report_id: $n_find_the_daily_cost_report.result
+- id: n_build_the_note
+  kind: code
+  title: Build the note
+  file: code-step-2-build-the-note.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_cost_report_review}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_daily_cost_report.result"))), end="")
+- id: n_save_anomaly_note
+  kind: tool
+  title: Save the draft
+  args:
+    cost_report_id: $n_build_the_note.json.cost_report_id
+    rows: $n_build_the_note.json.rows
+    proposal: $n_build_the_note.json.proposal
+    summary: $n_build_the_note.json.summary
+    drafted_by: $n_build_the_note.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_cost_report_review}}
+    saved = {{n_save_anomaly_note}}
+    print(render_reply(case, saved), end="")

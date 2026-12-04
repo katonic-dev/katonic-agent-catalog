@@ -212,6 +212,13 @@ IT_POLICY = [
      "list. The owner of a resource decides whether it is resized or shut down, and the cloud engineer makes the change; "
      "a resource with no owner tag goes to the owner of its account. The cloud cost lead puts each month's list to the "
      "owners."),
+    ("ITP-25", "Cloud cost anomalies", "Each day the cost of each cloud account is read, cost centre by cost centre, "
+     "against the average of its cost on the 14 days before. A cost that is more than 25% above that average, and USD 20 "
+     "or more above it, has broken its range. A deployment to the account that touched resources of the cost centre, "
+     "made on the day or on one of the 2 days before, matches the cost; so does a change of a resource's cost centre tag "
+     "to the cost centre, made on the day or the day before. The note on a cost that broke its range goes to the manager "
+     "of the cost centre; a cost with no cost centre tag, or with a tag that names no cost centre, goes to the owner of "
+     "its account. The cloud cost lead decides what is sent."),
 ]
 
 

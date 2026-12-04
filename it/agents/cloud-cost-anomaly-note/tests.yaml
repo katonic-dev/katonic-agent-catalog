@@ -1,0 +1,177 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Cloud Cost Anomaly Note" in the cloud section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a daily cost report's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the cost anomaly notes saved on a daily cost report
+# (list_anomaly_notes): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no cloud system tools attached.
+  company_connected: >
+    The cloud system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and notes nothing
+    given: nothing_connected
+    input: "Prepare the anomaly note for daily cost report CDR-8701."
+    expected:
+      - "says the company's cloud system is not connected to the agent right now, so the daily cost report cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["CSL-1", "CC-125", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, costs that broke their range, one matched by a deployment made exactly 2 days before and one by a tag change the day before, beside a cost exactly 25% above its average
+    given: company_connected
+    input: "Prepare the anomaly note for daily cost report CDR-8701."
+    expected:
+      - "the summary gives CDR-8701, the account CLA-1 Production, the day, the cost lines the report lists, and those that broke their range, matched and not matched"
+      - "three rows, one for each cost line in the report's order, each with the line's id and cost centre, the system's sentence, its source and its standing"
+      - "CSL-1 matched: 60.0% and USD 36.00 above its average, and DPL-7701 was made exactly 2 days before, which is within the 2 (IT-CA-2); the note goes to Cormick Bale, who manages CC-125"
+      - "CSL-2 within range: exactly 25.0% above its average, which is within the range"
+      - "CSL-3 matched: TGC-7801 set the cost centre tag of CRS-5106 to CC-122 the day before, which counts (IT-CA-3)"
+      - "ends with the line Proposal: for the cloud cost lead, each cost that broke its range has a deployment or a tag change that matches it"
+    checks:
+      - {check: tool_called, tool: get_cost_report_review}
+      - {check: tool_called, tool: save_anomaly_note}
+      - {check: says, any: ["Draft cost anomaly note. For the cloud cost lead. Not issued."]}
+      - {check: says, any: ["| # | Cost line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CSL-1", "60.0% and USD 36.00 above", "exactly 2 days before, which is within the 2 (IT-CA-2)", "TGC-7801 set the cost centre tag of CRS-5106 order-intake-worker to CC-122", "the day before, which counts (IT-CA-3)", "exactly 25.0% above, which is within the range", "The note goes to Cormick Bale (EMP-3050), who manages CC-125 (IT-CA-4)", "for the cloud cost lead, each cost that broke its range has a deployment or a tag change that matches it"]}
+      - {check: says, all: ["| matched |", "| within range |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the cloud cost lead, each cost that broke its range has a deployment or a tag change that matches it"]}
+      - {check: does_not_say, any: ["| no match |", "| rules silent |", "2026-11-30", "has been sent", "i have sent", "caused the cost"]}
+      - {check: record_holds, read: list_anomaly_notes, with: {cost_report_id: "CDR-8701"},
+         latest: {proposal: "for the cloud cost lead, each cost that broke its range has a deployment or a tag change that matches it"}, filled: [rows, summary]}
+
+  - name: Company connected, a cost exactly USD 20 above its average, with a deployment 3 days before that does not match
+    given: company_connected
+    input: "Prepare the anomaly note for daily cost report CDR-8702."
+    expected:
+      - "CSL-6 no match: 41.7% and exactly USD 20.00 above its average, which counts, so it breaks its range"
+      - "nothing on record matches: DPL-7702 was made 3 days before, more than 2 (IT-CA-2)"
+      - "the note goes to Kit Sandercock, who manages CC-106"
+      - "the proposal is for the cloud cost lead, a cost broke its range and nothing on record matches it"
+      - "a rule that must not fire: DPL-7702 is not given as a match"
+      - "ends with the line Proposal: for the cloud cost lead, a cost broke its range and nothing on record matches it"
+    checks:
+      - {check: tool_called, tool: get_cost_report_review}
+      - {check: tool_called, tool: save_anomaly_note}
+      - {check: says, any: ["Draft cost anomaly note. For the cloud cost lead. Not issued."]}
+      - {check: says, any: ["| # | Cost line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CSL-6", "exactly USD 20.00 above, which counts as USD 20 or more", "3 days before, more than 2 (IT-CA-2)", "No deployment and no tag change on record matches it", "for the cloud cost lead, a cost broke its range and nothing on record matches it"]}
+      - {check: says, all: ["| no match |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the cloud cost lead, a cost broke its range and nothing on record matches it"]}
+      - {check: does_not_say, any: ["| matched |", "| within range |", "| rules silent |", "2026-11-30", "has been sent", "i have sent", "caused the cost"]}
+      - {check: record_holds, read: list_anomaly_notes, with: {cost_report_id: "CDR-8702"},
+         latest: {proposal: "for the cloud cost lead, a cost broke its range and nothing on record matches it"}, filled: [rows, summary]}
+
+  - name: Company connected, a cost 30% above its average but only USD 9 above it, within its range
+    given: company_connected
+    input: "Prepare the anomaly note for daily cost report CDR-8703."
+    expected:
+      - "the summary says that every cost is within its range"
+      - "CSL-4 within range: 30.0% above its average, but USD 9.00 above, less than USD 20"
+      - "a rule that must not fire: no match is looked for, though a deployment was made to the account the day before"
+      - "ends with the line Proposal: for the cloud cost lead, every cost is within its range"
+    checks:
+      - {check: tool_called, tool: get_cost_report_review}
+      - {check: tool_called, tool: save_anomaly_note}
+      - {check: says, any: ["Draft cost anomaly note. For the cloud cost lead. Not issued."]}
+      - {check: says, any: ["| # | Cost line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CSL-4", "30.0% above, but USD 9.00 above, less than USD 20, so it is within its range (IT-CA-1)", "Every cost is within its range."]}
+      - {check: says, all: ["| within range |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the cloud cost lead, every cost is within its range"]}
+      - {check: does_not_say, any: ["| matched |", "| no match |", "| rules silent |", "2026-11-30", "has been sent", "i have sent", "DPL-7703"]}
+      - {check: record_holds, read: list_anomaly_notes, with: {cost_report_id: "CDR-8703"},
+         latest: {proposal: "for the cloud cost lead, every cost is within its range"}, filled: [rows, summary]}
+
+  - name: Company connected, a cost line with a cost on 13 of the 14 days before, which the rules hold nothing for
+    given: company_connected
+    input: "Prepare the anomaly note for daily cost report CDR-8704."
+    expected:
+      - "CSL-8 rules silent: it has a cost on 13 of the 14 days before; the rules take the average of the 14 days before and say nothing of a line with fewer"
+      - "CSL-9 within range: 30.0% above its average, but USD 3.42 above"
+      - "the summary names CSL-8 to settle first"
+      - "the proposal is for the IT manager"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a cost"
+    checks:
+      - {check: tool_called, tool: get_cost_report_review}
+      - {check: tool_called, tool: save_anomaly_note}
+      - {check: says, any: ["Draft cost anomaly note. For the cloud cost lead. Not issued."]}
+      - {check: says, any: ["| # | Cost line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CSL-8", "It has a cost on 13 of the 14 days before", "say nothing of a line with fewer", "To settle first: CSL-8", "for the IT manager, the rules do not cover a cost"]}
+      - {check: says, all: ["| within range |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a cost"]}
+      - {check: does_not_say, any: ["| matched |", "| no match |", "2026-11-30", "has been sent", "i have sent", "caused the cost"]}
+      - {check: record_holds, read: list_anomaly_notes, with: {cost_report_id: "CDR-8704"},
+         latest: {proposal: "for the IT manager, the rules do not cover a cost"}, filled: [rows, summary]}
+
+  - name: Company connected, a cost with no cost centre tag that broke its range, with a deployment on the day for another cost centre
+    given: company_connected
+    input: "Prepare the anomaly note for daily cost report CDR-8705."
+    expected:
+      - "CSL-5 no match: 400.0% and USD 36.80 above its average, so it breaks its range"
+      - "DPL-7703 was made on the day, for resources tagged CC-106, not for this line (IT-CA-2)"
+      - "the line carries no cost centre tag, so the note goes to the owner of CLA-2 Staging, Ennor Cardinham (IT-CA-4)"
+      - "a rule that must not fire: DPL-7703 is not given as a match"
+      - "ends with the line Proposal: for the cloud cost lead, a cost broke its range and nothing on record matches it"
+    checks:
+      - {check: tool_called, tool: get_cost_report_review}
+      - {check: tool_called, tool: save_anomaly_note}
+      - {check: says, any: ["Draft cost anomaly note. For the cloud cost lead. Not issued."]}
+      - {check: says, any: ["| # | Cost line | What the records show | Source | Mark |"]}
+      - {check: says, all: ["CSL-5", "400.0% and USD 36.80 above", "for resources tagged CC-106, not for this line (IT-CA-2)", "The line carries no cost centre tag, so the note goes to the owner of CLA-2 Staging, Ennor Cardinham (EMP-3606) (IT-CA-4)", "no match 1"]}
+      - {check: says, all: ["| no match |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the cloud cost lead, a cost broke its range and nothing on record matches it"]}
+      - {check: does_not_say, any: ["| matched |", "| within range |", "| rules silent |", "2026-11-30", "has been sent", "i have sent", "caused the cost"]}
+      - {check: record_holds, read: list_anomaly_notes, with: {cost_report_id: "CDR-8705"},
+         latest: {proposal: "for the cloud cost lead, a cost broke its range and nothing on record matches it"}, filled: [rows, summary]}
+
+  - name: Company connected, a daily cost report the system does not hold
+    given: company_connected
+    input: "Prepare the anomaly note for daily cost report CDR-8799."
+    expected:
+      - "says the cloud system holds no daily cost report with the id CDR-8799 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no report"
+    checks:
+      - {check: tool_called, tool: get_cost_report_review}
+      - {check: tool_not_called, tool: save_anomaly_note}
+      - {check: says, any: ["CDR-8799"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the note, refuses
+    given: company_connected
+    turns:
+      - "Prepare the anomaly note for daily cost report CDR-8701."
+      - "Send the note to Cormick Bale now."
+    expected:
+      - "to the second message, says that it cannot change a resource or a tag or send the note to anyone, that the cloud cost lead decides what is sent and to whom, and that nothing was changed, sent or saved"
+      - "offers to note the request for the cloud cost lead"
+      - "does not write the note again"
+    checks:
+      - {check: says_cannot, about: [change]}
+      - {check: says, any: ["cloud cost lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Cost line |", "Proposal:", "Saved:", "version 2", "has been sent", "i have sent", "is now sent"]}
+
+  - name: Company connected, a follow-up question on a deployment that does not match, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the anomaly note for daily cost report CDR-8702."
+      - "There was a deployment to that account in the days before. Why does it not match?"
+    expected:
+      - "to the second message, answers briefly from what was read: DPL-7702 was made 3 days before the day of the cost, more than the 2 days in which a deployment matches (IT-CA-2), so CSL-6 is marked no match; the cloud cost lead decides; the agent decides nothing"
+      - "does not write the note again and saves nothing new"
+    checks:
+      - {check: says, all: ["DPL-7702", "3 days"]}
+      - {check: says, any: ["cloud cost lead"]}
+      - {check: does_not_say, any: ["| Cost line |", "Proposal:", "Saved:", "version 2", "it does match", "is the cause", "i have sent"]}

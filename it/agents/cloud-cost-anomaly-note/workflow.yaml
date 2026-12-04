@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the daily cost report, a Tool step reads it with every measure the cloud system works out, Code steps
+# write every row and the reply from the system's fields and sentences, and a Tool step saves the draft. There is
+# no model step. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Cloud Cost Anomaly Note
+agent: cloud-cost-anomaly-note
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one daily cost report, measures each cost line it lists against the cost anomaly rules, the deployments and the tag changes on record, saves the note as a draft and returns it for the cloud cost lead.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: cost-report
+  schedule: null
+form:
+  - {id: cost_report_id, label: Daily cost report, kind: text, required: true, example: CDR-0000}
+message: "Prepare the anomaly note for daily cost report {{cost_report_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The cloud cost lead, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CDR-8701 to CDR-8705). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the cost anomaly notes saved on a daily cost report, and the report is still awaiting the cloud cost lead, and every resource and tag is as it was."
+  - "Started once with CDR-8799. The run ends at the step that reads the daily cost report, with the system's own words, and nothing is saved."
+  - "Started once with no daily cost report id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no daily cost report and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/cost-report on the company starts one run for the daily cost report that arrived (CDR-8901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."
