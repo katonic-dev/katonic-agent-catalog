@@ -29,7 +29,8 @@ index:
         - control-monitoring-exceptions-digest
         - control-test-workpaper-preparation
     - area: Issues, incidents and notifications
-      agents: []
+      agents:
+        - overdue-remediation-action-digest
     - area: Third-party risk
       agents:
         - third-party-intake-pre-screen
