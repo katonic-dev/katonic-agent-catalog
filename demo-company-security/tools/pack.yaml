@@ -35,3 +35,6 @@ index:
     - area: Detection and threat intelligence
       agents:
         - noisy-detection-rule-report
+    - area: Security assurance
+      agents:
+        - customer-security-questionnaire-draft
