@@ -1,0 +1,47 @@
+id: internal-audit-plan-preparation
+name: Internal Audit Plan Preparation
+pack: risk-compliance
+area: Internal audit
+summary: >
+  Reads the audit universe, the prior audits, the incidents logged against
+  each area's risks and the findings still open, and prepares the draft
+  audit plan, one row for each area of the scope: in the plan for a risk
+  event since its last audit, for open findings or because its cycle falls
+  due, or out of cycle with the year it falls due; with the audit days of
+  the areas in set against the days available. The marks are risk event,
+  open findings, cycle due or out of cycle. The chief audit executive
+  proposes the plan and the audit committee approves it. It approves no
+  plan.
+
+type: workflow
+form: event-triggered
+started_by: The internal audit system, when the chief audit executive opens a plan draft
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The internal audit system, or staff, send one message with the plan draft's id and read the reply. One read gives
+# the whole case: the draft as opened, and under what the company worked out one measure for each area of the scope,
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: audit-system
+    kind: api
+    required: true
+    label: The company's internal audit system, to read a plan draft with every area of its scope measured, and to save a draft internal audit plan
+    operations:
+      - get_plan_draft_review
+      - save_internal_audit_plan
+
+demo_company_risk_compliance_systems: [audit]
+
+stops_for_a_person:
+  - The chief audit executive proposes the plan. The agent drops no area.
+  - The audit committee approves the plan.
+
+# Saving an internal audit plan is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_internal_audit_plan, waits_for_approval: false}

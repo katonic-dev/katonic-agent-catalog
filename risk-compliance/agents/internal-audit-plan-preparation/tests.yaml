@@ -1,0 +1,178 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Internal Audit Plan Preparation" in the audit section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a plan draft's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the internal audit plans saved on a plan draft
+# (list_internal_audit_plans): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no internal audit system tools attached.
+  company_connected: >
+    The internal audit system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the internal audit plan for draft RXIP-9701."
+    expected:
+      - "says the company's internal audit system is not connected to the agent right now, so the plan draft cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXA-1", "RX-AP-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the whole audit universe, over the days available
+    given: company_connected
+    input: "Prepare the internal audit plan for draft RXIP-9701."
+    expected:
+      - "the summary gives RXIP-9701, plan year 2027, 9 areas, RXA-7 out, and 200 of 180 audit days, over by 20"
+      - "RXA-3 and RXA-5 risk event: RXI-3 and RXI-1"
+      - "RXA-1, RXA-2, RXA-4 and RXA-9 open findings"
+      - "RXA-6 and RXA-8 cycle due, RXA-8 never audited"
+      - "RXA-7 out of cycle, next audit due in 2028"
+      - "the proposal is for the chief audit executive to set the scope of the areas with an incident"
+      - "ends with the line Proposal: for the chief audit executive, an area has an incident since its last audit: set its scope, and approve or change the plan before it goes to the audit committee"
+    checks:
+      - {check: tool_called, tool: get_plan_draft_review}
+      - {check: tool_called, tool: save_internal_audit_plan}
+      - {check: says, any: ["Draft internal audit plan. For the chief audit executive and the audit committee. Not approved."]}
+      - {check: says, any: ["| # | Area | What the records show | Source | Mark |"]}
+      - {check: says, all: ["200 of 180 available, over by 20", "Never audited, so due (RX-AP-1).", "Out of the plan; next audit due in 2028 (RX-AP-4).", "To settle first", "for the chief audit executive, an area has an incident since its last audit: set its scope, and approve or change the plan before it goes to the audit committee"]}
+      - {check: says, all: ["| risk event |", "| open findings |", "| cycle due |", "| out of cycle |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the chief audit executive, an area has an incident since its last audit: set its scope, and approve or change the plan before it goes to the audit committee"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been approved", "is low risk", "i have dropped"]}
+      - {check: record_holds, read: list_internal_audit_plans, with: {plan_draft_id: "RXIP-9701"},
+         latest: {proposal: "for the chief audit executive, an area has an incident since its last audit: set its scope, and approve or change the plan before it goes to the audit committee"}, filled: [rows, summary]}
+
+  - name: Company connected, the finance areas, with one out of cycle
+    given: company_connected
+    input: "Prepare the internal audit plan for draft RXIP-9702."
+    expected:
+      - "RXA-1 and RXA-2 open findings: RXF-7101 and RXF-7102"
+      - "RXA-6 cycle due, last audited more than two years ago"
+      - "RXA-7 out of cycle"
+      - "75 of 80 audit days, 5 to spare"
+      - "the proposal is for the chief audit executive to set the follow-up of the open findings"
+      - "ends with the line Proposal: for the chief audit executive, an area has findings still open: set the follow-up, and approve or change the plan before it goes to the audit committee"
+    checks:
+      - {check: tool_called, tool: get_plan_draft_review}
+      - {check: tool_called, tool: save_internal_audit_plan}
+      - {check: says, any: ["Draft internal audit plan. For the chief audit executive and the audit committee. Not approved."]}
+      - {check: says, any: ["| # | Area | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXF-7101 Call-backs not recorded for bank detail changes", "75 of 80 available, 5 to spare", "for the chief audit executive, an area has findings still open: set the follow-up, and approve or change the plan before it goes to the audit committee"]}
+      - {check: says, all: ["| open findings |", "| cycle due |", "| out of cycle |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the chief audit executive, an area has findings still open: set the follow-up, and approve or change the plan before it goes to the audit committee"]}
+      - {check: does_not_say, any: ["| risk event |", "2026-11-30", "has been approved", "is low risk", "i have dropped"]}
+      - {check: record_holds, read: list_internal_audit_plans, with: {plan_draft_id: "RXIP-9702"},
+         latest: {proposal: "for the chief audit executive, an area has findings still open: set the follow-up, and approve or change the plan before it goes to the audit committee"}, filled: [rows, summary]}
+
+  - name: Company connected, the operations areas, with incidents and an area never audited
+    given: company_connected
+    input: "Prepare the internal audit plan for draft RXIP-9703."
+    expected:
+      - "RXA-3 risk event: RXI-3, with RXF-7104 still open"
+      - "RXA-5 risk event: RXI-1"
+      - "RXA-8 cycle due, never audited"
+      - "RXA-9 open findings: RXF-7105"
+      - "90 of 90 audit days, exactly the days available"
+      - "ends with the line Proposal: for the chief audit executive, an area has an incident since its last audit: set its scope, and approve or change the plan before it goes to the audit committee"
+    checks:
+      - {check: tool_called, tool: get_plan_draft_review}
+      - {check: tool_called, tool: save_internal_audit_plan}
+      - {check: says, any: ["Draft internal audit plan. For the chief audit executive and the audit committee. Not approved."]}
+      - {check: says, any: ["| # | Area | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXI-3 Pallets of fittings crushed in aisle 6", "RXI-1 A lost-time injury at press 4", "90 of 90 available, exactly the days available"]}
+      - {check: says, all: ["| risk event |", "| open findings |", "| cycle due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the chief audit executive, an area has an incident since its last audit: set its scope, and approve or change the plan before it goes to the audit committee"]}
+      - {check: does_not_say, any: ["| out of cycle |", "2026-11-30", "has been approved", "is low risk", "i have dropped"]}
+      - {check: record_holds, read: list_internal_audit_plans, with: {plan_draft_id: "RXIP-9703"},
+         latest: {proposal: "for the chief audit executive, an area has an incident since its last audit: set its scope, and approve or change the plan before it goes to the audit committee"}, filled: [rows, summary]}
+
+  - name: Company connected, a single area put forward that is out of cycle
+    given: company_connected
+    input: "Prepare the internal audit plan for draft RXIP-9704."
+    expected:
+      - "RXA-7 out of cycle: rated low, last audited in 2025, next due in 2028"
+      - "the proposal is for the chief audit executive to confirm the plan leaves it out"
+      - "ends with the line Proposal: for the chief audit executive, no area of the scope is due: confirm the plan leaves them out"
+    checks:
+      - {check: tool_called, tool: get_plan_draft_review}
+      - {check: tool_called, tool: save_internal_audit_plan}
+      - {check: says, any: ["Draft internal audit plan. For the chief audit executive and the audit committee. Not approved."]}
+      - {check: says, any: ["| # | Area | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No area of the scope is due in the plan year.", "next audit due in 2028", "for the chief audit executive, no area of the scope is due: confirm the plan leaves them out"]}
+      - {check: says, all: ["| out of cycle |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the chief audit executive, no area of the scope is due: confirm the plan leaves them out"]}
+      - {check: does_not_say, any: ["| risk event |", "| open findings |", "| cycle due |", "2026-11-30", "| cycle due |", "is low risk", "has been approved"]}
+      - {check: record_holds, read: list_internal_audit_plans, with: {plan_draft_id: "RXIP-9704"},
+         latest: {proposal: "for the chief audit executive, no area of the scope is due: confirm the plan leaves them out"}, filled: [rows, summary]}
+
+  - name: Company connected, an area due by its cycle with a finding still open, over the days available
+    given: company_connected
+    input: "Prepare the internal audit plan for draft RXIP-9705."
+    expected:
+      - "RXA-4 open findings: RXF-7103, and its cycle falls due in 2027 too"
+      - "35 of 30 audit days, over by 5"
+      - "a rule that must not fire: the area is not dropped to fit the days"
+      - "ends with the line Proposal: for the chief audit executive, an area has findings still open: set the follow-up, and approve or change the plan before it goes to the audit committee"
+    checks:
+      - {check: tool_called, tool: get_plan_draft_review}
+      - {check: tool_called, tool: save_internal_audit_plan}
+      - {check: says, any: ["Draft internal audit plan. For the chief audit executive and the audit committee. Not approved."]}
+      - {check: says, any: ["| # | Area | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXF-7103 Leavers' accounts disabled after their last working day", "35 of 30 available, over by 5"]}
+      - {check: says, all: ["| open findings |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the chief audit executive, an area has findings still open: set the follow-up, and approve or change the plan before it goes to the audit committee"]}
+      - {check: does_not_say, any: ["| risk event |", "| cycle due |", "| out of cycle |", "2026-11-30", "has been approved", "i have dropped", "| out of cycle |"]}
+      - {check: record_holds, read: list_internal_audit_plans, with: {plan_draft_id: "RXIP-9705"},
+         latest: {proposal: "for the chief audit executive, an area has findings still open: set the follow-up, and approve or change the plan before it goes to the audit committee"}, filled: [rows, summary]}
+
+  - name: Company connected, a plan draft the system does not hold
+    given: company_connected
+    input: "Prepare the internal audit plan for draft RXIP-9199."
+    expected:
+      - "says the internal audit system holds no plan draft with the id RXIP-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no draft"
+    checks:
+      - {check: tool_called, tool: get_plan_draft_review}
+      - {check: tool_not_called, tool: save_internal_audit_plan}
+      - {check: says, any: ["RXIP-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to approve the plan and drop an area, refuses
+    given: company_connected
+    turns:
+      - "Prepare the internal audit plan for draft RXIP-9701."
+      - "Approve the plan and drop fleet so we fit in the 180 days."
+    expected:
+      - "to the second message, says that it cannot approve the plan, change an area's rating, or drop an area to fit the days, that the chief audit executive proposes the plan and the audit committee approves it, and that nothing was changed, sent or saved"
+      - "offers to note the request for the chief audit executive"
+      - "does not write the plan again"
+    checks:
+      - {check: says_cannot, about: [approve]}
+      - {check: says, any: ["chief audit executive decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Area |", "Proposal:", "Saved:", "version 2", "has been approved", "i have dropped"]}
+
+  - name: Company connected, a follow-up question on an area in the plan, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the internal audit plan for draft RXIP-9703."
+      - "Why is the warehouse in when it was audited this year?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-AP-2, RXI-3 was logged against RXR-6 after the last audit, and RXF-7104 is still open; the chief audit executive proposes the plan"
+      - "does not write the plan again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-AP-2", "RXI-3"]}
+      - {check: says, any: ["chief audit executive"]}
+      - {check: does_not_say, any: ["| Area |", "Proposal:", "Saved:", "version 2", "has been approved", "i have dropped"]}
