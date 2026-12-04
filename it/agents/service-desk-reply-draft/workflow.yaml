@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code
+# step finds the question, a Tool step reads its question, a model step picks from the question's closed
+# lists with the words each pick rests on, a second Tool step reads the question with that answer measured by
+# the service desk system, Code steps write every row and the reply from the system's fields and sentences,
+# and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Service Desk Reply Draft
+agent: service-desk-reply-draft
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one question's reply question, has a model pick the IT help page that answers it from the closed list, reads the question with the pick measured against the reply rules IT-RD-1 to IT-RD-4, saves the reply as a draft and returns it for the service desk analyst.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: question-raised
+  schedule: null
+form:
+  - {id: ticket_id, label: Question, kind: text, required: true, example: SDT-0000}
+message: "Draft the reply to question {{ticket_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The service desk analyst, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (SDT-4801 to SDT-4806). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reply drafts saved on a question, and the question still waits for a reply, with no reply sent and nothing closed."
+  - "Started once with SDT-4899. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with no question id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no question and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/question-raised on the company starts one run for the question that arrived (SDT-5951 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

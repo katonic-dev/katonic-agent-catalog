@@ -1,0 +1,51 @@
+id: service-desk-reply-draft
+name: Service Desk Reply Draft
+pack: it
+area: Service desk
+summary: >
+  Drafts the reply to a question a member of staff raised on the service
+  portal, against the reply rules IT-RD-1 to IT-RD-4, one row for each: the
+  IT help page that answers it, the reply in the page's own words, whether
+  the page is one the service desk holds as disagreeing with another, and
+  whether the question names one person's own record. A model picks the page
+  from the closed list of IT help pages, with the words of the ticket the
+  pick rests on; the service desk system measures the pick and gives the
+  page's words. The service desk analyst checks the reply and sends it. It
+  sends nothing and closes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The service desk system, when a member of staff raises a question on the service portal
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The service desk system, or staff, send one message with the ticket's id and read the reply. The first read gives
+# the question's own words and the closed list of IT help pages a model picks from; the second read gives the question
+# with the pick measured, the page's words and one measure for each reply rule with a standing and a sentence. So the
+# model only picks, and code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a question's reply question, to read the question with an answer measured, and to save a draft reply
+    operations:
+      - get_reply_question
+      - get_reply_review
+      - save_reply_draft
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The service desk analyst checks the reply and sends it. The agent sends nothing.
+  - Where the page disagrees with another, the IT compliance lead settles which applies.
+  - Where the question names one person's own record, the service desk analyst looks it up. The agent reads no such record.
+  - Where no page is proposed, the service desk analyst replies by hand.
+
+# Saving a reply draft is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_reply_draft, waits_for_approval: false}
