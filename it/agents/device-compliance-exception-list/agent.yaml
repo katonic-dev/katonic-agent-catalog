@@ -1,0 +1,46 @@
+id: device-compliance-exception-list
+name: Device Compliance Exception List
+pack: it
+area: Devices
+summary: >
+  Reads a compliance scan of the plant's shared devices against the
+  compliance rules IT-DC-1 to IT-DC-4, one row for each device the scan
+  found, with who keeps it and the rule it fails: in order, bring into
+  compliance, exception ended, exception not valid or rules silent, so that
+  the IT compliance lead decides from a complete picture. It approves,
+  renews and ends no exception and changes no device.
+
+type: workflow
+form: event-triggered
+started_by: The assets system, when device management's weekly scan of a place's shared devices finishes
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The assets system, or staff, send one message with the compliance scan's id and read the reply. One read gives the
+# whole case: the scan as run, and under what the company worked out one measure for each device the scan found, with
+# a standing and a sentence. So code writes every row.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The company's assets system, to read a compliance scan with every device measured, and to save a draft compliance exception list
+    operations:
+      - get_compliance_scan_review
+      - save_compliance_exception_list
+
+demo_company_it_systems: [assets]
+
+stops_for_a_person:
+  - The IT compliance lead decides each exception. The agent approves, renews and ends none.
+  - The end-user computing engineer brings a device into compliance. The agent changes no device.
+  - Where one exception follows another for the same device, the rules hold nothing on it, and the IT manager decides.
+  - The agent weighs no reason for an exception.
+
+# Saving a compliance exception list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_compliance_exception_list, waits_for_approval: false}
