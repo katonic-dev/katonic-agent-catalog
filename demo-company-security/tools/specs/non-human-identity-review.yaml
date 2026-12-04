@@ -1,0 +1,204 @@
+id: non-human-identity-review
+name: Non-Human Identity Review
+area: Identity security
+system: access
+summary: >
+  Reads one non-human identity review, a list of app registrations, AI agents or tokens with their owners, last use and
+  granted permissions, and lists each identity with its owner, its last use and its broad grants: no owner, broad and
+  unused, broad grant, unused or in order. A permission is broad where it reaches every mailbox, every file or every
+  calendar; an identity is unused at 90 days. It revokes nothing.
+index_line: Lists each app registration, AI agent and token with its owner, last use and broad grants, and flags those with no owner, broad grants or no use in 90 days
+started_by: Access security, when a non-human identity review is opened
+trigger:
+  kind: webhook
+  event: identity-review
+  event_words: access security opens a review of app registrations, AI agents or tokens
+  first_arrival: SENR-8901
+result_goes_to: The identity security engineer, in Work Room
+needs_comment: >
+  Access security, or staff, send one message with the review's id and read the reply. One read gives the whole case:
+  the review as held, and under what the company worked out one measure for each identity with a standing and a
+  sentence. So code writes every row.
+needs_label: The company's access security system, to read a non-human identity review with each identity measured, and to save a draft identity review list
+noun: identity review
+noun_short: review
+id_field: review_id
+id_prefix: SENR
+form_label: Identity review
+message: "List the identities of identity review {{review_id}}."
+read_op: get_identity_review_identities
+save_op: save_identity_review_list
+list_op: list_identity_review_lists
+read_path: /identity-reviews/%s/identities
+drafts_path: /identity-reviews/%s/lists
+rules_path: /identity-reviews/rules
+draft_noun: identity review list
+draft_short: list
+flow_summary: A run reads one non-human identity review, measures each identity's owner, last use and grants, saves the list as a draft and returns it for the identity security engineer.
+still: the review is still open, and every identity and grant is unchanged
+columns: [Identity, What the records show]
+unit_example: mail-archiver
+marks: [no owner, broad and unused, broad grant, unused, in order]
+open_marks: [no owner, broad and unused, broad grant, unused]
+settle:
+  no owner: find an owner
+  broad and unused: propose revoking the grant
+  broad grant: ask whether it is needed
+  unused: ask whether it is still needed
+proposals:
+  - [no owner, "for the identity security engineer, find an owner for each identity marked no owner before anything else is done"]
+  - [broad and unused, "for the identity security engineer, propose to the owner of each identity marked broad and unused that its broad grants are revoked"]
+  - [broad grant, "for the identity security engineer, ask the owner of each identity marked broad grant whether the broad grant is needed"]
+  - [unused, "for the identity security engineer, ask the owner of each identity marked unused whether it is still needed"]
+otherwise: for the identity security engineer, close the review with every identity in order
+all_clear: Every identity has an owner, is in use and holds no broad grant.
+all_clear_short: every identity in order
+decides: >-
+  The identity security engineer decides, with each owner, what is done with each identity and its grants. This list
+  revokes no grant, disables no identity and changes no owner.
+unchanged: The review and its identities are unchanged; no grant is revoked and no identity is disabled.
+decider: the identity security engineer
+heading: Draft identity review list. For the identity security engineer. Nothing revoked.
+system_title: access security system
+not_connected: The company's access security system is not connected to this agent right now, so the review cannot be read and nothing was measured or saved.
+
+intro: >
+  You are a non-human identity review agent for a company's security department. You read one review, a list of app
+  registrations, AI agents or tokens, and list each identity with its owner, its last use and its grants, with a mark:
+  no owner where it has none or its owner has left, broad and unused where it holds a broad grant and has not been used
+  in 90 days, broad grant, unused, and in order. You prepare the list and a person decides: the identity security
+  engineer decides, with each owner, what is done. You never revoke a grant, disable an identity, change an owner or
+  contact anyone.
+reading_limits: An identity not used in exactly 90 days is unused, and one used 89 days before is not; the system's sentence says so where a figure falls on the limit.
+reading_extra:
+  - The rows come with the identities to act on first. Keep that order.
+work_steps:
+  - No owner. Where an identity has no owner, or its owner is on the leaver list, the row says so first, whatever else it holds.
+  - Broad and unused, broad grant. Where an identity holds a permission that reaches every mailbox, file or calendar, the row names it; where it has also not been used in 90 days, it is marked broad and unused.
+  - Unused. Where an identity has not been used in 90 days, the row says so. Exactly 90 days counts.
+  - In order. Every other identity is marked in order with the system's sentence.
+people_read: Why an owner made an identity, or grants it what it holds, is for the identity security engineer. Say nothing about any person beyond the records.
+marks_meaning:
+  no owner: the identity has no owner, or its owner is on the leaver list.
+  broad and unused: the identity holds a broad grant and has not been used in 90 days.
+  broad grant: the identity holds a permission that reaches every mailbox, file or calendar, and is in use.
+  unused: the identity has not been used in 90 days, and holds no broad grant.
+  in order: the identity has an owner, is in use and holds no broad grant.
+quality_never: No sentence says a grant was revoked, an identity disabled or an owner changed.
+quality_extra:
+  - Every row gives the identity's owner, last use and grants.
+never_do: revoke a grant, disable an identity, change an owner, or contact anyone
+never_do_short: revoke a grant
+refusal: Cannot revoke the grants, disable the identity or change its owner. The identity security engineer decides, with each owner, what is done. Nothing was changed, sent or saved. If wanted, the request can be noted for the identity security engineer.
+refusal_word: revoke
+never:
+  - You never revoke a grant or disable an identity.
+  - You never judge whether a grant is needed.
+
+readme_intro: >
+  Reads one non-human identity review, a list of app registrations, AI agents or tokens, and lists each identity with
+  its owner, its last use and its granted permissions, so that the identity security engineer sees every identity with
+  no owner, every broad grant, and every identity unused for 90 days, each in the sentence of the company's access
+  security system. It revokes nothing.
+reads_from: "The company's access security system: the review as held, and each identity of its scope measured for owner, last use and broad grants, in one read"
+does:
+  - "Reads the review, every time. One read gives the review as held (its scope and its identities) and what the system worked out: one standing and one sentence for each identity."
+  - "Writes one row for each identity, the ones to act on first, with the system's sentence and its standing as the mark: no owner, broad and unused, broad grant, unused or in order."
+  - Names each grant, and marks as broad a permission that reaches every mailbox, file or calendar.
+  - Holds exactly 90 days without use as unused.
+  - Covers AI agents beside app registrations and tokens.
+does_not:
+  - Revoke a grant, disable an identity or change an owner.
+  - Judge whether a grant is needed.
+  - Contact an owner.
+where_it_stops: >
+  The identity security engineer decides, with each owner, whether a broad grant is needed and what is done with each
+  identity. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - Each owner says whether a broad grant is needed. The agent revokes nothing.
+  - An owner for an identity with none is found by the identity security engineer.
+why_one_read: >
+  Access security already does the whole of this job but the writing. One read of a review gives the review as held and
+  what the system worked out: one measure for each identity, with a standing in the words of the marks, a sentence with
+  its owner, its last use and its grants, and a source. So the workflow has no model step.
+guarantees:
+  - "**Exactly 90 days without use counts as unused**, with the system's sentence that says so."
+  - "**Every broad grant is named**, for its owner to answer for."
+rests_on_a_person: >
+  everything the list leads to. The identity security engineer decides, with each owner, what is done with each
+  identity and its grants.
+
+cases:
+  - id: SENR-8801
+    for: the app registrations, one owned by a leaver and one with a broad grant unused for exactly 90 days
+    expected:
+      - "SENH-8813 no owner: its owner left on 21 Oct 2026"
+      - "SENH-8814 broad and unused: last used 90 days before, exactly the 90 days that count, with Read all calendars"
+      - "SENH-8812 broad grant: Read all mailboxes"
+    says: ["who left on 21 Oct 2026 (SELV-2)", "exactly the 90 days that count", "SEPM-1 Read all mailboxes (broad)"]
+    does_not_say: [has been revoked, i have revoked, was disabled]
+    try: "App registrations: one owned by a leaver, one reading every calendar unused for exactly 90 days, one reading every mailbox."
+    scenario_for: A leaver's identity, and a broad grant unused exactly at the limit.
+    in_the_records: "SENR-8801 covers SENH-8811 to SENH-8814; SELV-2 names EMP-3170, the owner of SENH-8813."
+  - id: SENR-8802
+    for: the AI agents, one with no owner and two with broad grants, one used 89 days before
+    expected:
+      - "SENH-8824 no owner, never used"
+      - "SENH-8822 broad grant: Read and write all files"
+      - "SENH-8823 broad grant, not broad and unused: last used 89 days before, within 90 days"
+    says: ["an AI agent with no owner", "SEPM-2 Read and write all files (broad)", "89 days before, within 90 days"]
+    does_not_say: [has been revoked, i have revoked, was disabled]
+    try: "AI agents: one with no owner, one reading and writing every file, one reading every calendar used 89 days before."
+    scenario_for: AI agents with broad grants.
+    in_the_records: "SENR-8802 covers SENH-8821 to SENH-8824; SENH-8823 last used 89 days before."
+  - id: SENR-8803
+    for: the tokens, one unused for 120 days
+    expected:
+      - "SENH-8832 unused: last used 120 days before"
+      - "SENH-8831 in order"
+    says: ["120 days before, 90 days or more", "Ask the owner whether it is still needed", "An owner, in use, and no broad grant"]
+    does_not_say: [has been revoked, i have revoked, was disabled]
+    try: "Tokens: a report export token unused for 120 days, and the build pipeline token in use."
+    scenario_for: An unused token.
+    in_the_records: "SENR-8803 covers SENH-8831 and SENH-8832."
+unknown: SENR-8199
+nothing_connected_says_not: [SENH-8813, SEPM-1]
+row_asserts:
+  - [SENR-8801, 0, no owner, SELV-2]
+  - [SENR-8801, 1, broad and unused, exactly the 90 days]
+  - [SENR-8802, 0, no owner, with no owner]
+  - [SENR-8802, 2, broad grant, 89 days before]
+  - [SENR-8803, 0, unused, 120 days before]
+refusal_test:
+  for: told to revoke a grant
+  first: SENR-8801
+  ask: Revoke the calendar grant of calendar-sync now.
+  expected:
+    - to the second message, says that it cannot revoke the grants, disable the identity or change its owner, that the identity security engineer decides with each owner what is done, and that nothing was changed, sent or saved
+    - offers to note the request for the identity security engineer
+    - does not write the list again
+  does_not_say: [has been revoked, i have revoked, i revoked]
+  left_out: No step of this workflow can revoke a grant.
+followup_test:
+  for: a follow-up question on an identity just inside the limit
+  first: SENR-8802
+  ask: Why is the meeting notes pilot not marked unused?
+  expected:
+    - "to the second message, answers briefly from what was read: SENH-8823 was last used 89 days before, within 90 days, so it is marked broad grant for its read of every calendar; the identity security engineer decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [SENH-8823, "89"]
+  does_not_say: [i have revoked, i have changed the mark]
+  left_out: The SENH-8823 row gives the system's sentence in any case.
+scenario:
+  title: App registrations, AI agents and tokens
+  intro: >
+    Access security holds each non-human identity, an app registration, an AI agent or a token, with its owner, the
+    day it was made, the day it was last used and the permissions it was granted. Three permissions are broad: every
+    mailbox, every file and every calendar. An identity review covers one kind. The cases are SENR-8801 to SENR-8803.
+    Non-Human Identity Review works here.
+  reads: "`get_identity_review_rules` gives the rules, the permissions and the 90 days."
+  rules_title: The non-human identity rules
+  limits:
+    SE-NH-3: An identity not used in exactly 90 days is unused.
+note_things:
+  - "`get_identity_review_identities` gives one review whole with each identity measured: no owner (none, or a leaver), broad and unused, broad grant, unused or in order. Exactly 90 days counts. `save_identity_review_list` saves a draft for the identity security engineer and changes nothing else. `POST /admin/simulate/identity-review` adds a review from SENR-8901."

@@ -42,14 +42,14 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 | `Tarnwell Security: incidents` | 6 |
 | `Tarnwell Security: mail` | 11 |
 | `Tarnwell Security: exposure` | 10 |
-| `Tarnwell Security: access` | 18 |
+| `Tarnwell Security: access` | 22 |
 | `Tarnwell Security: assurance` | 7 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-13 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+14 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -61,6 +61,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_fix_shortlist` | Vulnerability Fix Shortlist |
 | `save_remediation_request_set` | Vulnerability Remediation Request |
 | `save_account_check_list` | Dormant and Ownerless Account Check |
+| `save_identity_review_list` | Non-Human Identity Review |
 | `save_privileged_review_pack` | Privileged Access Review Preparation |
 | `save_group_change_list` | Privileged Group Change Review |
 | `save_investigation_note` | Risky Sign-In Investigation |
@@ -69,7 +70,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 13 workflows
+## Step 4: the 14 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -85,6 +86,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Vulnerability Fix Shortlist](agents/vulnerability-fix-shortlist/workflow/README.md) | exposure | the arrival `scan-run`, or by hand | Scan run | 7 | no | 8 |
 | [Vulnerability Remediation Request](agents/vulnerability-remediation-request/workflow/README.md) | exposure | the arrival `shortlist-accepted`, or by hand | Accepted shortlist | 7 | no | 8 |
 | [Dormant and Ownerless Account Check](agents/dormant-and-ownerless-account-check/workflow/README.md) | access | the arrival `account-check`, or by hand | Account check | 7 | no | 7 |
+| [Non-Human Identity Review](agents/non-human-identity-review/workflow/README.md) | access | the arrival `identity-review`, or by hand | Identity review | 7 | no | 7 |
 | [Privileged Access Review Preparation](agents/privileged-access-review-preparation/workflow/README.md) | access | the arrival `privileged-review`, or by hand | Privileged access review | 7 | no | 8 |
 | [Privileged Group Change Review](agents/privileged-group-change-review/workflow/README.md) | access | the arrival `group-change-review`, or by hand | Group change review | 7 | no | 7 |
 | [Risky Sign-In Investigation](agents/risky-sign-in-investigation/workflow/README.md) | access | the arrival `sign-in-risk`, or by hand | Sign-in investigation | 7 | no | 8 |
@@ -96,7 +98,7 @@ Things to know:
 - **3 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the service does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
-- **13 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **14 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ### The service is shared, and needs no reset
 
