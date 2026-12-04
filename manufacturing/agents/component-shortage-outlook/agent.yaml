@@ -1,0 +1,41 @@
+id: component-shortage-outlook
+name: Component Shortage Outlook
+pack: manufacturing
+area: Planning and materials
+summary: 'For one planning group, sets out from the ERP each component that the group''s open production orders starting in
+  the next ten working days need, against the stock available and the open purchase orders with their due dates:
+  covered, covered by a purchase order, short with the orders it holds up and the earliest supply, or cannot tell,
+  against the rules KS-1 to KS-5. It lists the shortages for the production planner. It reschedules no order and
+  expedites no purchase.'
+type: workflow
+form: scheduled
+started_by: The daily clock, once for each planning group, or a production planner starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the daily clock, sends one message with the planning group and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: erp-system
+  kind: api
+  required: true
+  label: The company's ERP, to read a planning group with its component shortage outlook worked out, and to save a draft
+    shortage outlook
+  operations:
+  - get_shortage_outlook
+  - save_shortage_outlook
+demo_manufacturer_systems:
+- erp
+stops_for_a_person:
+- The production planner decides what to reschedule and what to ask the buyer to expedite. The agent does neither.
+- Where a record is missing, such as a stock record for a component, the agent says it cannot be told and guesses
+  nothing. The production planner decides.
+- The agent changes no order, no purchase order and no stock record.
+# Saving a outlook is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_shortage_outlook
+  waits_for_approval: false
