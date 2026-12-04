@@ -254,3 +254,7 @@ scenario:
     IT-PC-5: An incident that began exactly 3 days after the work ended is within the 3 days.
 note_things:
   - "`get_post_change_review` gives one made change whole with each rule IT-PC-1 to IT-PC-5 measured. Work that ends exactly at the planned end keeps to it; an incident counts when it is on one of the change's configuration items and began in the 3 days after the work ended, exactly 3 days included; an emergency change raised after its work began has a planned time the rules hold nothing for; a change not yet made, or whose 3 days have not ended, answers 409."
+servers:
+  - id: service-desk-server
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]

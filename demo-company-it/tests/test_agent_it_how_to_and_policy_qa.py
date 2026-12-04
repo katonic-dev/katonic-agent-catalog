@@ -103,7 +103,7 @@ def test_the_read_a_test_forbids_is_the_companys_and_not_the_agents(client):
     for system in ("servicedesk", "identity"):
         for item in client.get("/%s/openapi.json" % system).json()["paths"].values():
             ops |= {op["operationId"] for op in item.values()}
-    held = {op for need in AGENT["needs"] for op in need["operations"]}
+    held = {op for need in AGENT["needs"] for op in need.get("operations", [])}
     assert held == {"search_it_help", "get_it_help_page"} and held <= ops
     forbidden = {c["tool"] for t in TESTS for c in t["checks"] if c.get("check") == "tool_not_called"}
     assert forbidden and forbidden <= ops and not forbidden & held

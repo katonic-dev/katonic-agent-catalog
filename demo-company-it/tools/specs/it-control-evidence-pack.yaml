@@ -240,3 +240,7 @@ scenario:
     IT-CE-1: A record dated on the first day or on the last day of the period counts; one dated the day after does not.
 note_things:
   - "`get_evidence_request_review` gives one evidence request whole with the pack worked out, one line for each control. A control is evidenced when each item the request lists has a signed record dated in the period, the first and the last day included. An item with no record, a record dated outside the period and a record nobody signed are gaps; a control with no item to show is a case the rules hold nothing for."
+servers:
+  - id: service-desk-server
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]

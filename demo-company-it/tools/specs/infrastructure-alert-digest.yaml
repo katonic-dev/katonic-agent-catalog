@@ -272,3 +272,7 @@ scenario:
     IT-AL-4: A warning that lasted exactly 30 minutes calls for a ticket; one of 29 minutes does not.
 note_things:
   - "`get_alert_report_review` gives one alert report whole with its alerts grouped and each group measured. Alerts on one configuration item are one group where each began within 30 minutes of the one before; a group that began inside a maintenance window of its item's service and cleared before the window ended is set aside; a group on an item with an open incident is added to that incident; a critical alert, a warning of 30 minutes or longer and an alert still on when the period ended call for a ticket, and the read gives the suggested ticket; an alert on an item the configuration records do not hold is a case the rules hold nothing for."
+servers:
+  - id: metrics-server
+    label: Optional. Where the company keeps these readings in a monitoring system, an MCP server from the Catalog that reads it
+    met_by: [Grafana, Prometheus, Dynatrace, CloudWatch]

@@ -33,6 +33,11 @@ needs:
     operations:
       - get_problem_candidate_review
       - save_problem_record_proposal
+  - id: service-desk-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]
 
 demo_company_it_systems: [servicedesk]
 
