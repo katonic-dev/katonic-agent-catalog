@@ -1,5 +1,5 @@
 """Seed of the documentation part of the data catalogue: the documentation rules DT-TD-1 to DT-TD-4, the business
-glossary DTG-1 to DTG-8, the column dictionary, and the tables queued for documentation, each with its transformation
+glossary DTG-1 to DTG-8, the column dictionary, and the documentation requests DTDR-401 to DTDR-404, each for one table, with its transformation
 code, the queries of its query log, a sample of its rows, the grains it could have and the description the catalogue
 holds now (None where it holds none).
 
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, d_ago
+from .seed_common import at, d_ago, period_of
 
 RULES = [
     ("DT-TD-1", "Business term", "The table is described by one term of the business glossary, picked from the words "
@@ -59,83 +59,94 @@ DICTIONARY = {
 }
 
 STATUS = "queued for documentation"
-# table, queued days ago, transformation code, queries, grains, sample rows, current description, its date
+# request, table, queued days ago, transformation code, queries, grains, sample rows, current description, its date
 DOCS = [
-    ("DTT-14", 2,
+    ("DTDR-401", "DTT-14", 2,
      "-- Daily net revenue by region and channel, built every hour from sales.Orders.\n"
      "SELECT OrderDate AS Day, Region, Channel, SUM(NetAmount) AS Revenue, COUNT(OrderId) AS Orders\n"
      "FROM sales.Orders WHERE Status <> 'cancelled'\nGROUP BY OrderDate, Region, Channel",
-     ["SELECT Region, SUM(Revenue) FROM sales.DailyRevenue WHERE Day >= '2026-11-01' GROUP BY Region",
+     ["SELECT Region, SUM(Revenue) FROM sales.DailyRevenue WHERE Day >= '{m0}-01' GROUP BY Region",
       "SELECT Day, SUM(Orders) FROM sales.DailyRevenue GROUP BY Day ORDER BY Day"],
      ["one row per Day", "one row per Day and Region", "one row per Day, Region and Channel"],
-     [{"Day": "2026-11-27", "Region": "North", "Channel": "online", "Revenue": 11406.0, "Orders": 71},
-      {"Day": "2026-11-27", "Region": "North", "Channel": "trade", "Revenue": 7604.0, "Orders": 12},
-      {"Day": "2026-11-27", "Region": "South", "Channel": "online", "Revenue": 9887.0, "Orders": 62},
-      {"Day": "2026-11-28", "Region": "North", "Channel": "online", "Revenue": 9695.0, "Orders": 61}],
+     [{"Day": "{d3}", "Region": "North", "Channel": "online", "Revenue": 11406.0, "Orders": 71},
+      {"Day": "{d3}", "Region": "North", "Channel": "trade", "Revenue": 7604.0, "Orders": 12},
+      {"Day": "{d3}", "Region": "South", "Channel": "online", "Revenue": 9887.0, "Orders": 62},
+      {"Day": "{d2}", "Region": "North", "Channel": "online", "Revenue": 9695.0, "Orders": 61}],
      None, None),
-    ("DTT-21", 3,
+    ("DTDR-402", "DTT-21", 3,
      "-- Sales target of each region for the month, loaded by hand from the planning workbook.\n"
      "INSERT INTO sales.RegionTargets (Month, Region, Target)\nSELECT Month, Region, Target FROM upload.TargetSheet",
-     ["SELECT Region, Target FROM sales.RegionTargets WHERE Month = '2026-11'"],
+     ["SELECT Region, Target FROM sales.RegionTargets WHERE Month = '{m0}'"],
      ["one row per Month", "one row per Month and Region", "one row per Region"],
-     [{"Month": "2026-11", "Region": "North", "Target": 1300000.0},
-      {"Month": "2026-11", "Region": "South", "Target": 1150000.0},
-      {"Month": "2026-10", "Region": "North", "Target": 1250000.0}],
+     [{"Month": "{m0}", "Region": "North", "Target": 1300000.0},
+      {"Month": "{m0}", "Region": "South", "Target": 1150000.0},
+      {"Month": "{m1}", "Region": "North", "Target": 1250000.0}],
      None, None),
-    ("DTT-23", 1,
+    ("DTDR-403", "DTT-23", 1,
      "-- Copy of the orders for the pricing test, one row per order, copied by hand.\n"
      "INSERT INTO sandbox.OrdersCopy SELECT OrderId, OrderDate, Region, NetAmount FROM sales.Orders",
      ["SELECT Region, SUM(NetAmount) FROM sandbox.OrdersCopy GROUP BY Region"],
      ["one row per OrderId", "one row per OrderDate", "one row per OrderDate and Region"],
-     [{"OrderId": 880412, "OrderDate": "2026-11-20", "Region": "East", "NetAmount": 412.5},
-      {"OrderId": 880413, "OrderDate": "2026-11-20", "Region": "West", "NetAmount": 96.0},
-      {"OrderId": 880412, "OrderDate": "2026-11-20", "Region": "East", "NetAmount": 412.5},
-      {"OrderId": 880414, "OrderDate": "2026-11-21", "Region": "North", "NetAmount": 1880.0}],
+     [{"OrderId": 880412, "OrderDate": "{d10}", "Region": "East", "NetAmount": 412.5},
+      {"OrderId": 880413, "OrderDate": "{d10}", "Region": "West", "NetAmount": 96.0},
+      {"OrderId": 880412, "OrderDate": "{d10}", "Region": "East", "NetAmount": 412.5},
+      {"OrderId": 880414, "OrderDate": "{d9}", "Region": "North", "NetAmount": 1880.0}],
      None, None),
-    ("DTT-19", 4,
+    ("DTDR-404", "DTT-19", 4,
      "-- Service visits as the field service system closed them, built every night from raw.ServiceVisits.\n"
      "SELECT VisitId, ContractId, TechnicianId, ArrivedAt, FinishedAt, Outcome\nFROM raw.ServiceVisits "
      "WHERE FinishedAt IS NOT NULL",
      ["SELECT Outcome, COUNT(*) FROM service.Visits GROUP BY Outcome",
-      "SELECT TechnicianId, COUNT(VisitId) FROM service.Visits WHERE ArrivedAt >= '2026-11-01' GROUP BY TechnicianId"],
+      "SELECT TechnicianId, COUNT(VisitId) FROM service.Visits WHERE ArrivedAt >= '{m0}-01' GROUP BY TechnicianId"],
      ["one row per VisitId", "one row per ContractId", "one row per TechnicianId"],
-     [{"VisitId": 51201, "ContractId": "SC-114", "TechnicianId": "EMP-3101", "ArrivedAt": "2026-11-26T09:10",
-       "FinishedAt": "2026-11-26T10:05", "Outcome": "fixed"},
-      {"VisitId": 51202, "ContractId": "SC-114", "TechnicianId": "EMP-3205", "ArrivedAt": "2026-11-26T11:30",
-       "FinishedAt": "2026-11-26T12:40", "Outcome": "part ordered"},
-      {"VisitId": 51203, "ContractId": "SC-127", "TechnicianId": "EMP-3101", "ArrivedAt": "2026-11-27T08:45",
-       "FinishedAt": "2026-11-27T09:20", "Outcome": "fixed"}],
+     [{"VisitId": 51201, "ContractId": "SC-114", "TechnicianId": "EMP-3101", "ArrivedAt": "{d4}T09:10",
+       "FinishedAt": "{d4}T10:05", "Outcome": "fixed"},
+      {"VisitId": 51202, "ContractId": "SC-114", "TechnicianId": "EMP-3205", "ArrivedAt": "{d4}T11:30",
+       "FinishedAt": "{d4}T12:40", "Outcome": "part ordered"},
+      {"VisitId": 51203, "ContractId": "SC-127", "TechnicianId": "EMP-3101", "ArrivedAt": "{d3}T08:45",
+       "FinishedAt": "{d3}T09:20", "Outcome": "fixed"}],
      "Visits.", 400),
 ]
 
 
+def fill(value, marks: dict):
+    """The sample and the queries with their dates built from the company date."""
+    if isinstance(value, str):
+        return value.format(**marks)
+    if isinstance(value, list):
+        return [fill(v, marks) for v in value]
+    if isinstance(value, dict):
+        return {k: fill(v, marks) for k, v in value.items()}
+    return value
+
+
 def build(today: date) -> dict:
+    marks = {f"d{n}": d_ago(today, n) for n in range(1, 15)}
+    marks.update(m0=period_of(today, 0), m1=period_of(today, 1))
     return {
         "ca_doc_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
         "ca_glossary": {g: {"id": g, "name": n, "means": m} for g, n, m in GLOSSARY},
         "ca_column_dictionary": {c: {"column": c, "holds": h} for c, h in DICTIONARY.items()},
-        "ca_doc_requests": {t: {"id": t, "queued_at": at(today, back, "07:30"), "code": code, "queries": list(queries),
-                                "grains": list(grains), "sample": [dict(r) for r in sample], "description": desc,
+        "ca_doc_requests": {r: {"id": r, "table_id": t, "queued_at": at(today, back, "07:30"), "code": code,
+                                "queries": fill(list(queries), marks), "grains": list(grains),
+                                "sample": fill([dict(x) for x in sample], marks), "description": desc,
                                 "described_on": d_ago(today, desc_back) if desc_back else None, "status": STATUS}
-                            for t, back, code, queries, grains, sample, desc, desc_back in DOCS},
+                            for r, t, back, code, queries, grains, sample, desc, desc_back in DOCS},
     }
 
 
 def counts(d: dict) -> dict:
     return {"glossary terms": len(d.get("ca_glossary", {})),
-            "tables queued for documentation": len(d.get("ca_doc_requests", {}))}
+            "documentation requests": len(d.get("ca_doc_requests", {}))}
 
 
 def _arrive(store, n: int):
-    """A new table queued for documentation: a copy of DTT-14 under a new id and name."""
-    tid = f"DTT-{901 + n}"
-    table = store.data["ca_tables"]["DTT-14"]
-    store.data["ca_tables"][tid] = {**table, "id": tid, "name": f"sales.DailyRevenueRestated{n + 1}",
-                                    "certified": False}
-    source = store.data["ca_doc_requests"]["DTT-14"]
-    store.data["ca_doc_requests"][tid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")}, "id": tid,
+    """A new documentation request for DTT-14, a copy of DTDR-401."""
+    rid = f"DTDR-{901 + n}"
+    source = store.data["ca_doc_requests"]["DTDR-401"]
+    store.data["ca_doc_requests"][rid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")}, "id": rid,
                                           "queued_at": at(store.settings.company_today, 0, "08:00")}
-    return tid, f"A table, {tid}, was queued for documentation. It awaits its steward."
+    return rid, f"A documentation request, {rid}, was queued for DTT-14 sales.DailyRevenue. It awaits its steward."
 
 
 EVENTS = {"table-to-document": _arrive}

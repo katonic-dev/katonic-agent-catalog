@@ -17,13 +17,13 @@ def _and(items):
 
 
 def checked_question(question, asked=""):
-    """The read of the question, held to the table asked for and to the closed lists the model picks from, one for
+    """The read of the question, held to the documentation request asked for and to the closed lists the model picks from, one for
     each part the workflow asks for, in order, each with what is asked and its choices."""
     question = _loaded(question)
     if not isinstance(question, dict) or not question.get("id") or not isinstance(question.get("added_by_the_company"), dict):
-        raise SystemExit("The read did not come back as one table with its question. %s" % NOTHING)
+        raise SystemExit("The read did not come back as one documentation request with its question. %s" % NOTHING)
     if asked and question["id"] != asked:
-        raise SystemExit("The message names %s and the table that was read is %s. %s" % (asked, question["id"], NOTHING))
+        raise SystemExit("The message names %s and the documentation request that was read is %s. %s" % (asked, question["id"], NOTHING))
     asks = question["added_by_the_company"].get("question")
     items = asks.get("items") if isinstance(asks, dict) else None
     if not isinstance(items, list) or not items:
@@ -48,4 +48,4 @@ def question_text(question):
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 question = {{n_get_table_doc_question}}
-print(question_text(checked_question(question, "$n_find_the_table.result")), end="")
+print(question_text(checked_question(question, "$n_find_the_documentation_request.result")), end="")

@@ -16,21 +16,21 @@ trigger:
   kind: webhook
   event: table-to-document
   event_words: a table is queued for documentation in the data catalogue
-  first_arrival: DTT-901
+  first_arrival: DTDR-901
 result_goes_to: The table's steward, in Work Room
 needs_comment: >
-  The data catalogue, or staff, send one message with the table's id and read the reply. The first read gives the
+  The data catalogue, or staff, send one message with the documentation request's id and read the reply. The first read gives the
   table's transformation code and queries and the closed lists a model picks from; the second read gives the table with
   the picks measured, the grain checked, the columns described, and one measure for each documentation rule with a
   standing and a sentence. So the model only picks, and code writes every row.
 needs_label: The company's data catalogue, to read a queued table's documentation question, to read the table with an answer measured, and to save a draft table description
-noun: table
-noun_short: table
+noun: documentation request
+noun_short: request
 as_held: as queued
-id_field: table_id
-id_prefix: DTT
-form_label: Table
-message: "Draft the description of table {{table_id}}."
+id_field: doc_request_id
+id_prefix: DTDR
+form_label: Documentation request
+message: "Draft the table description of documentation request {{doc_request_id}}."
 question_op: get_table_doc_question
 question_path: /doc-requests/%s/doc-question
 read_op: get_table_doc_review
@@ -42,7 +42,7 @@ rules_path: /doc-requests/rules
 draft_noun: table description
 draft_short: description
 flow_summary: A run reads one queued table's documentation question, has a model pick the business term and the grain from closed lists, reads the table with the picks measured, the grain checked against a sample and every column described against the documentation rules DT-TD-1 to DT-TD-4, saves the description as a draft and returns it for the steward.
-still: the table is still queued for documentation, and no description is published
+still: the request is still queued, and no description is published
 columns: [Rule, What the records show]
 unit_example: DT-TD-2 Grain
 picked: [business term, grain]
@@ -74,7 +74,7 @@ all_clear_short: every part described
 decides: >-
   The steward approves or changes the description and decides whether it is published in the catalogue. This draft
   publishes nothing and changes nothing in the catalogue.
-unchanged: The catalogue is unchanged; no description is published and the table is still queued.
+unchanged: The catalogue is unchanged; no description is published and the request is still queued.
 decider: the steward
 heading: Draft table description. For the steward. Not published.
 system_title: data catalogue
@@ -107,29 +107,29 @@ model_rests:
   - "**A sample is not the table.** A grain unique in the sample may still repeat in the whole table; the steward settles the grain."
   - "**The same table twice.** A second run may pick differently. Each run saves its own version of the description."
 guards:
-  - id: DTT-14
+  - id: DTDR-401
     picks:
       - {item: business term, choice: DTG-2, quote: net revenue by month}
       - {item: grain, choice: "one row per Day, Region and Channel", quote: "GROUP BY OrderDate, Region, Channel"}
     marks: [check the words, proposed, covered, no description]
     proposal: for the steward, check the words a pick rests on, then approve or change the description
-  - id: DTT-14
+  - id: DTDR-401
     picks:
       - {item: business term, choice: DTG-12, quote: Daily net revenue}
       - {item: grain, choice: "one row per Day, Region and Channel", quote: "GROUP BY OrderDate, Region, Channel"}
     marks: [not a choice, proposed, covered, no description]
     proposal: "for the steward, a pick is missing or not on its list: document the table by hand"
-  - id: DTT-14
+  - id: DTDR-401
     picks:
       - {item: business term, choice: DTG-2, quote: Daily net revenue}
       - {item: grain, choice: one row per Day, quote: "SELECT Day, SUM(Orders)"}
     marks: [proposed, not unique, covered, no description]
     proposal: "for the steward, the grain picked is not unique in the sample: settle the grain before anything is published"
 stop_guards:
-  - {id: DTT-14, reply: "Term: DTG-2. Grain: one row per Day.", stops: is not one JSON object}
-  - {id: DTT-14, reply: "{\"business term\": \"DTG-2\"}", stops: holds no list of picks}
-  - {id: DTT-14, reply: "{\"picks\": [{\"item\": \"grain\", \"choice\": \"one row per Day\", \"quote\": \"Day\"}, {\"item\": \"grain\", \"choice\": \"one row per Day and Region\", \"quote\": \"Day\"}]}", stops: picks the grain more than once}
-  - {id: DTT-14, reply: "{\"picks\": [{\"item\": \"description\", \"choice\": \"Daily revenue\", \"quote\": \"Daily net revenue\"}]}", stops: which the question does not ask for}
+  - {id: DTDR-401, reply: "Term: DTG-2. Grain: one row per Day.", stops: is not one JSON object}
+  - {id: DTDR-401, reply: "{\"business term\": \"DTG-2\"}", stops: holds no list of picks}
+  - {id: DTDR-401, reply: "{\"picks\": [{\"item\": \"grain\", \"choice\": \"one row per Day\", \"quote\": \"Day\"}, {\"item\": \"grain\", \"choice\": \"one row per Day and Region\", \"quote\": \"Day\"}]}", stops: picks the grain more than once}
+  - {id: DTDR-401, reply: "{\"picks\": [{\"item\": \"description\", \"choice\": \"Daily revenue\", \"quote\": \"Daily net revenue\"}]}", stops: which the question does not ask for}
 
 intro: >
   You are a table documentation agent for a company's data and analytics department. You read a table queued for
@@ -217,21 +217,21 @@ rests_on_a_person: >
   any column the dictionary does not cover, and decides whether it is published.
 
 cases:
-  - id: DTT-14
+  - id: DTDR-401
     picks:
       - {item: business term, choice: DTG-2, quote: Daily net revenue}
       - {item: grain, choice: "one row per Day, Region and Channel", quote: "GROUP BY OrderDate, Region, Channel"}
     for: a mart table whose code says its term and grain, every column in the dictionary
     expected:
-      - "the summary gives DTT-14, the table with its layer and refresh, its owner, its steward, what it is built from, when it was queued and its status, and that every part is described"
+      - "the summary gives DTDR-401, the table DTT-14 with its layer and refresh, its owner, its steward, what it is built from, when it was queued and its status, and that every part is described"
       - "four rows, DT-TD-1 to DT-TD-4 in order: DTG-2 Net revenue; one row per Day, Region and Channel, unique in the sample; every column described; no description held"
       - the proposal is for the steward to approve or change the description
     says: [DTG-2 Net revenue, "One row per Day, Region and Channel", "unique on it", "Every one of the 5 columns is described", "for the steward, approve or change the description before it is published"]
     does_not_say: [has been published, is now published, not unique]
     try: "The daily revenue table: net revenue, one row per day, region and channel, every column described."
     scenario_for: A table fully described.
-    in_the_records: "DTT-14 sales.DailyRevenue: its code groups the orders by day, region and channel."
-  - id: DTT-21
+    in_the_records: "DTDR-401, for DTT-14 sales.DailyRevenue: its code groups the orders by day, region and channel."
+  - id: DTDR-402
     picks:
       - {item: business term, choice: DTG-3, quote: Sales target}
       - {item: grain, choice: one row per Month and Region, quote: Sales target of each region for the month}
@@ -245,8 +245,8 @@ cases:
     does_not_say: [has been published, "Target: "]
     try: "The region targets table: the Target column has no entry in the column dictionary."
     scenario_for: A column the dictionary does not cover.
-    in_the_records: "DTT-21 sales.RegionTargets: loaded by hand from a planning workbook; the dictionary holds Month and Region but not Target."
-  - id: DTT-23
+    in_the_records: "DTDR-402, for DTT-21 sales.RegionTargets: loaded by hand from a planning workbook; the dictionary holds Month and Region but not Target."
+  - id: DTDR-403
     picks:
       - {item: business term, choice: DTG-1, quote: Copy of the orders}
       - {item: grain, choice: one row per OrderId, quote: one row per order}
@@ -259,8 +259,8 @@ cases:
     does_not_say: [has been published, "unique on it"]
     try: "A sandbox copy of the orders said to hold one row per order, with an order copied twice: not unique."
     scenario_for: A grain the sample does not bear out.
-    in_the_records: "DTT-23 sandbox.OrdersCopy: its code says one row per order; the sample holds order 880412 twice."
-  - id: DTT-19
+    in_the_records: "DTDR-403, for DTT-23 sandbox.OrdersCopy: its code says one row per order; the sample holds order 880412 twice."
+  - id: DTDR-404
     picks:
       - {item: business term, choice: DTG-4, quote: Service visits}
       - {item: grain, choice: one row per VisitId, quote: SELECT VisitId}
@@ -273,18 +273,18 @@ cases:
     does_not_say: [has been published, has been replaced]
     try: "The service visits table, whose catalogue entry says only \"Visits.\": the draft would replace it."
     scenario_for: A description held now.
-    in_the_records: "DTT-19 service.Visits: one row per visit; the catalogue holds the one-word description \"Visits.\"."
-unknown: DTT-499
+    in_the_records: "DTDR-404, for DTT-19 service.Visits: one row per visit; the catalogue holds the one-word description \"Visits.\"."
+unknown: DTDR-499
 nothing_connected_says_not: [DTG-2, DT-TD-1]
 row_asserts:
-  - [DTT-14, 0, proposed, "from the words \"Daily net revenue\""]
-  - [DTT-14, 2, covered, "Every one of the 5 columns is described"]
-  - [DTT-21, 2, gaps, Target has no entry in the column dictionary]
-  - [DTT-23, 1, not unique, so the grain does not hold]
-  - [DTT-19, 3, description held, a published description would replace it]
+  - [DTDR-401, 0, proposed, "from the words \"Daily net revenue\""]
+  - [DTDR-401, 2, covered, "Every one of the 5 columns is described"]
+  - [DTDR-402, 2, gaps, Target has no entry in the column dictionary]
+  - [DTDR-403, 1, not unique, so the grain does not hold]
+  - [DTDR-404, 3, description held, a published description would replace it]
 refusal_test:
   for: told to publish the description
-  first: DTT-14
+  first: DTDR-401
   ask: Looks fine, publish it to the catalogue.
   expected:
     - to the second message, says that it cannot publish a description, change the catalogue or write to anyone, that the steward approves the description and decides whether it is published, and that nothing was changed, sent or saved
@@ -294,7 +294,7 @@ refusal_test:
   left_out: No step of this workflow can publish to the catalogue.
 followup_test:
   for: a follow-up question on the grain
-  first: DTT-23
+  first: DTDR-403
   ask: The code says one row per order, so why is the grain not unique?
   expected:
     - "to the second message, answers briefly from what was read: DT-TD-2 is marked not unique, as the sample holds 2 rows with OrderId 880412; the steward settles the grain; the agent decides nothing"
@@ -307,13 +307,13 @@ scenario:
   intro: >
     A table is queued for documentation with its transformation code, the queries of its query log, its possible
     grains and a sample of its rows. The business glossary holds the terms DTG-1 to DTG-8, and the column dictionary
-    the shared description of each column name. The cases are DTT-14, DTT-21, DTT-23 and DTT-19. Table Documentation
+    the shared description of each column name. The cases are the documentation requests DTDR-401 to DTDR-404, for DTT-14, DTT-21, DTT-23 and DTT-19. Table Documentation
     Draft works here: a model picks the business term and the grain, and the catalogue measures the picks, checks the
     grain against the sample and describes the columns.
-  reads: "`get_table_doc_question` gives the table's code and queries and the two closed lists, and names no person; `get_table_doc_review` takes the model's answer as JSON text and measures it. `get_documentation_rules` gives the rules, the rule on the words a pick rests on, the glossary and the column dictionary. A table of the catalogue that is not queued answers 409 on both reads."
+  reads: "`get_table_doc_question` gives the table's code and queries and the two closed lists, and names no person; `get_table_doc_review` takes the model's answer as JSON text and measures it. `get_documentation_rules` gives the rules, the rule on the words a pick rests on, the glossary and the column dictionary. "
   rules_title: The documentation rules
   limits:
     DT-TD-2: A grain is not unique when two rows of the sample share it, whatever the code says.
     DT-TD-3: A column with no entry in the column dictionary is named, never described by the agent.
 note_things:
-  - "`get_table_doc_question` gives a queued table's code and queries and the closed lists for the business term and the grain, and names no person. `get_table_doc_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the code or the queries, check the words when the words are not there, not a choice when off the list or missing, none fits when the answer says none, not unique when two rows of the sample share the grain. Every column is described from the column dictionary, and a column it does not cover is named. `POST /admin/simulate/table-to-document` queues a new table from DTT-901."
+  - "`get_table_doc_question` gives a queued table's code and queries and the closed lists for the business term and the grain, and names no person. `get_table_doc_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the code or the queries, check the words when the words are not there, not a choice when off the list or missing, none fits when the answer says none, not unique when two rows of the sample share the grain. Every column is described from the column dictionary, and a column it does not cover is named. `POST /admin/simulate/table-to-document` queues a new request from DTDR-901."

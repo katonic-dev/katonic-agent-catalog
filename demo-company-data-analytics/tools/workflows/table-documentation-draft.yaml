@@ -6,22 +6,22 @@ name: Table Documentation Draft
 connection: catalogue
 result: $n_write_the_reply.result
 nodes:
-- id: n_find_the_table
+- id: n_find_the_documentation_request
   kind: code
-  title: Find the table
-  file: code-step-1-find-the-table.py.txt
-  does: the one table id the message names
+  title: Find the documentation request
+  file: code-step-1-find-the-documentation-request.py.txt
+  does: the one documentation request id the message names
   runs:
-  - find_table
+  - find_doc_request
   tail: |
     # The message reaches the step as $trigger.message, with the form's field after it.
     message = r'''$trigger.message'''
-    print(find_table(message), end="")
+    print(find_doc_request(message), end="")
 - id: n_get_table_doc_question
   kind: tool
   title: Read the question
   args:
-    table_id: $n_find_the_table.result
+    doc_request_id: $n_find_the_documentation_request.result
 - id: n_write_the_question
   kind: code
   title: Write the question
@@ -32,7 +32,7 @@ nodes:
   - question_text
   tail: |
     question = {{n_get_table_doc_question}}
-    print(question_text(checked_question(question, "$n_find_the_table.result")), end="")
+    print(question_text(checked_question(question, "$n_find_the_documentation_request.result")), end="")
 - id: n_pick_the_term_and_grain
   kind: llm
   title: Pick the term and grain
@@ -49,7 +49,7 @@ nodes:
 
     Answer with one JSON object and nothing else: no word before it, no word after it and no code fence. This is its shape:
 
-    {"picks": [{"item": "business term", "choice": "<one choice of its list, or none>", "quote": "<the words of the table it rests on, copied>"}, {"item": "grain", "choice": "<one choice of its list, or none>", "quote": "<the words of the table it rests on, copied>"}]}
+    {"picks": [{"item": "business term", "choice": "<one choice of its list, or none>", "quote": "<the words of the documentation request it rests on, copied>"}, {"item": "grain", "choice": "<one choice of its list, or none>", "quote": "<the words of the documentation request it rests on, copied>"}]}
 
     The question:
     $n_write_the_question.result
@@ -65,9 +65,9 @@ nodes:
     print(answer_of(reply), end="")
 - id: n_get_table_doc_review
   kind: tool
-  title: Read the table with the answer measured
+  title: Read the documentation request with the answer measured
   args:
-    table_id: $n_find_the_table.result
+    doc_request_id: $n_find_the_documentation_request.result
     answer: $n_read_the_answer.result
 - id: n_build_the_description
   kind: code
@@ -79,12 +79,12 @@ nodes:
   - save_body
   tail: |
     case = {{n_get_table_doc_review}}
-    print(json.dumps(save_body(checked_read(case, "$n_find_the_table.result"))), end="")
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_documentation_request.result"))), end="")
 - id: n_save_table_description
   kind: tool
   title: Save the draft
   args:
-    table_id: $n_build_the_description.json.table_id
+    doc_request_id: $n_build_the_description.json.doc_request_id
     rows: $n_build_the_description.json.rows
     proposal: $n_build_the_description.json.proposal
     summary: $n_build_the_description.json.summary

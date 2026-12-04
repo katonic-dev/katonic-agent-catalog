@@ -24,10 +24,10 @@ platform:
   kind: workflow
   tier: balanced
 
-# The data catalogue, or staff, send one message with the table's id and read the reply. The first read gives the
-# table's transformation code and queries and the closed lists a model picks from; the second read gives the table
-# with the picks measured, the grain checked, the columns described, and one measure for each documentation rule with
-# a standing and a sentence. So the model only picks, and code writes every row.
+# The data catalogue, or staff, send one message with the documentation request's id and read the reply. The first
+# read gives the table's transformation code and queries and the closed lists a model picks from; the second read
+# gives the table with the picks measured, the grain checked, the columns described, and one measure for each
+# documentation rule with a standing and a sentence. So the model only picks, and code writes every row.
 needs:
   - id: catalogue-system
     kind: api

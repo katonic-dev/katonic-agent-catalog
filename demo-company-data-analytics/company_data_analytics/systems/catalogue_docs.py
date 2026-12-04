@@ -14,7 +14,7 @@ import re
 
 from fastapi import HTTPException, Path, Query
 
-from ..common import Ctx, conflict, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_catalogue_docs import WORDS_RULE
 from ..seed_catalogue_tables import table_words
 from ..seed_common import long_date, long_time
@@ -59,14 +59,11 @@ def install(app, ctx: Ctx):
         return st.data
 
     def queued_or_404(ident: str) -> dict:
-        tid = ident.strip().upper()
-        r = d().get("ca_doc_requests", {}).get(tid)
+        rid = ident.strip().upper()
+        r = d().get("ca_doc_requests", {}).get(rid)
         if r is None:
-            if tid in d().get("ca_tables", {}):
-                raise conflict(f"{tid} is not queued for documentation. Only a queued table is read here. Nothing was "
-                               "saved.")
-            raise not_found("table", tid, "The data catalogue holds no table with that id. Nothing else was looked up "
-                                          "and nothing was saved.")
+            raise not_found("documentation request", rid, "The data catalogue holds no documentation request with that "
+                                                          "id. Nothing else was looked up and nothing was saved.")
         return r
 
     def choices(r: dict) -> dict:
@@ -77,7 +74,7 @@ def install(app, ctx: Ctx):
         }
 
     def question_of(r: dict) -> dict:
-        t = d()["ca_tables"][r["id"]]
+        t = d()["ca_tables"][r["table_id"]]
         asks = {
             "business term": "Which term of the business glossary does the table hold? Pick the one term the code or "
                              "the queries name. Where no term fits, answer none.",
@@ -85,7 +82,7 @@ def install(app, ctx: Ctx):
                      "answer none.",
         }
         lists = choices(r)
-        return {"table": r["id"], "name": t["name"], "columns": [c["name"] for c in t["columns"]], "code": r["code"],
+        return {"request": r["id"], "table": t["id"], "name": t["name"], "columns": [c["name"] for c in t["columns"]], "code": r["code"],
                 "queries": r["queries"], "items": [{"item": i, "ask": asks[i], "choices": lists[i]} for i in ITEMS]}
 
     def parsed(answer: str) -> list:
@@ -151,7 +148,7 @@ def install(app, ctx: Ctx):
                        quote=quote), choice
 
     def columns_row(r: dict) -> dict:
-        t = d()["ca_tables"][r["id"]]
+        t = d()["ca_tables"][r["table_id"]]
         held = {c["name"] for c in t["columns"]}
         for src in t["built_from"]:
             held |= {c["name"] for c in d()["ca_tables"].get(src, {}).get("columns", [])}
@@ -192,7 +189,7 @@ def install(app, ctx: Ctx):
         else:
             rows.append(measure("DT-TD-4", "Current description", "no description",
                                 "The catalogue holds no description of the table.", r["id"]))
-        t = d()["ca_tables"][r["id"]]
+        t = d()["ca_tables"][r["table_id"]]
         built = join(table_words(d(), x) for x in t["built_from"]) if t["built_from"] else "no other table"
         facts = [("table", f"{table_words(d(), t['id'])}, a {t['layer']} table, refreshed {t['refresh']}"),
                  ("owner", named(d(), t["owner_id"])), ("steward", named(d(), t["steward_id"])),
@@ -211,25 +208,25 @@ def install(app, ctx: Ctx):
                        column_dictionary=list(d().get("ca_column_dictionary", {}).values()),
                        sentence="The documentation rules are DT-TD-1 to DT-TD-4.")
 
-    tid_p = Path(..., description="The table's id, for example DTT-14.")
+    rid_p = Path(..., description="The documentation request's id, for example DTDR-401.")
 
-    @reg(app, "get", "/doc-requests/{table_id}/doc-question", "get_table_doc_question",
+    @reg(app, "get", "/doc-requests/{doc_request_id}/doc-question", "get_table_doc_question",
          "Get the documentation question of one queued table",
-         "Read one table queued for documentation, in one call, with the question a model picks from. First the request "
-         "as queued: the table's transformation code, the queries of its query log, its possible grains, a sample of "
+         "Read one documentation request, in one call, with the question a model picks from. First the request "
+         "as queued: the table it is for, its transformation code, the queries of its query log, its possible grains, a sample of "
          "its rows, the description the catalogue holds now (null where none), when it was queued and its status. Then, "
-         "under added_by_the_company: the day of the review and the question: the table's id, name and columns, its "
+         "under added_by_the_company: the day of the review and the question: the request's id, the table's id, name and columns, its "
          "code and queries, and two items (business term, grain), each with what is asked and its closed list of "
-         "choices. The question names no person. The read changes nothing. A table not queued answers 409; an id the "
-         "catalogue does not hold answers 404 with the id written out.")
-    def get_table_doc_question(table_id: str = tid_p):
-        r = queued_or_404(table_id)
+         "choices. The question names no person. The read changes nothing. An id the catalogue does not hold answers "
+         "404 with the id written out.")
+    def get_table_doc_question(doc_request_id: str = rid_p):
+        r = queued_or_404(doc_request_id)
         return {**received_only(r, DRAFTS), "added_by_the_company": {
             "day_of_the_review": long_date(st.settings.company_today.isoformat()), "question": question_of(r)}}
 
-    @reg(app, "get", "/doc-requests/{table_id}/doc-review", "get_table_doc_review",
+    @reg(app, "get", "/doc-requests/{doc_request_id}/doc-review", "get_table_doc_review",
          "Get one queued table with an answer measured and its columns described",
-         "Read one queued table whole, in one call, with an answer to its documentation question measured. The answer is "
+         "Read one documentation request whole, in one call, with an answer to its documentation question measured. The answer is "
          'one JSON object, {"picks": [{"item": "business term", "choice": "DTG-2", "quote": "words of the code"}, ...]}, '
          'one pick for each of business term and grain; "none" as the choice says no choice fits. First the request as '
          "queued. Then, under added_by_the_company: the day of the review; the facts the reply opens with (table, "
@@ -238,17 +235,18 @@ def install(app, ctx: Ctx):
          "covered, gaps, no description, description held), a sentence and a source. A pick is proposed only when its "
          "choice is on the list and its words stand in the code or the queries; a grain is not unique when two rows of "
          "the sample share it. Every column is described from the column dictionary. The read publishes nothing. An "
-         "answer that is not one JSON object with a list of picks answers 422. A table not queued answers 409; an id the "
-         "catalogue does not hold answers 404 with the id written out.")
-    def get_table_doc_review(table_id: str = tid_p,
+         "answer that is not one JSON object with a list of picks answers 422. An id the catalogue does not hold answers "
+         "404 with the id written out.")
+    def get_table_doc_review(doc_request_id: str = rid_p,
                              answer: str = Query(..., description='The answer as JSON text, for example {"picks": '
                                                                   '[{"item": "grain", "choice": "one row per Day", '
                                                                   '"quote": "GROUP BY OrderDate"}]}.')):
-        return whole(queued_or_404(table_id), answer)
+        return whole(queued_or_404(doc_request_id), answer)
 
-    draft_operations(app, st, path="/doc-requests/{table_id}/descriptions", id_name="table_id", id_example="DTT-14",
+    draft_operations(app, st, path="/doc-requests/{doc_request_id}/descriptions", id_name="doc_request_id",
+                     id_example="DTDR-401",
                      record_or_404=queued_or_404, field="doc_drafts", label="table_descriptions",
                      what="table description", list_op="list_table_descriptions", save_op="save_table_description",
                      for_whom="steward", marks=MARKS, proposals=PROPOSALS, item_words="a documentation rule",
                      model_name="TableDescription",
-                     unchanged="The catalogue is unchanged: no description is published and the table is still queued.")
+                     unchanged="The catalogue is unchanged: no description is published and the request is still queued.")

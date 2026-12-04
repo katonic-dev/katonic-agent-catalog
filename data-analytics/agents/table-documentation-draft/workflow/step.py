@@ -5,13 +5,13 @@ and the two closed lists; a model picks; the second read measures each pick, che
 describes every column from the column dictionary, and gives one measure for each rule DT-TD-1 to DT-TD-4 with its
 title, a standing in the words of the marks, a sentence and a source. So code writes every row.
 
-find_table(message)             the one table id the message names, such as DTT-14
-checked_question(question, asked)  holds the read of the question to the table asked for and to its closed lists
+find_doc_request(message)       the one documentation request id the message names, such as DTDR-401
+checked_question(question, asked)  holds the read of the question to the documentation request asked for and to its closed lists
 question_text(question)         the question as the model step is given it: JSON text, and nothing else
 answer_of(reply)                the model's answer as JSON text for the second read, or a stop
-checked_read(case, asked)       holds the read to the table asked for and to the parts the reply is written from, or stops
+checked_read(case, asked)       holds the read to the documentation request asked for and to the parts the reply is written from, or stops
 table_rows(case)                the rows of the table, one for each measure of the system, in its order
-save_body(case)                 the body of save_table_description: the table id, rows, proposal, summary, author
+save_body(case)                 the body of save_table_description: the documentation request id, rows, proposal, summary, author
 render_reply(case, saved)       the reply, in the shape the agent's instructions set
 
 case is what get_table_doc_review returns and saved what save_table_description returns. A function that cannot go on stops
@@ -21,7 +21,7 @@ import json
 import re
 import sys
 
-ID_PATTERN = '(?i)\\bDTT-\\d+\\b'
+ID_PATTERN = '(?i)\\bDTDR-\\d+\\b'
 AUTHOR = 'Table Documentation Draft (workflow form)'
 NOTHING = 'Nothing was saved.'
 MARKS = ('proposed', 'check the words', 'not a choice', 'none fits', 'not unique', 'covered', 'gaps', 'no description', 'description held')
@@ -35,7 +35,7 @@ WORKED_KEYS = ('day_of_the_review', 'facts', 'measures', 'standing_by_item')
 MEASURE_KEYS = ('item', 'title', 'standing', 'sentence', 'source')
 ALL_CLEAR = "The business term and the grain are proposed from the table's own code, the grain holds in the sample, and every column is described."
 DECIDES = 'The steward approves or changes the description and decides whether it is published in the catalogue. This draft publishes nothing and changes nothing in the catalogue.'
-UNCHANGED = 'The catalogue is unchanged; no description is published and the table is still queued.'
+UNCHANGED = 'The catalogue is unchanged; no description is published and the request is still queued.'
 HEADING = 'Draft table description. For the steward. Not published.'
 PICKED = ('business term', 'grain')
 COLUMNS = ('Rule', 'What the records show')
@@ -56,9 +56,9 @@ def _and(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def find_table(message):
-    """The one table id the message names, wherever it stands: alone, in a sentence, after the form's field id
-    (table_id: DTT-14 or table_id DTT-14), in the form as JSON ({"table_id": "DTT-14"}), with
+def find_doc_request(message):
+    """The one documentation request id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (doc_request_id: DTDR-401 or doc_request_id DTDR-401), in the form as JSON ({"doc_request_id": "DTDR-401"}), with
     the field again after it, or in the message of an arrival. An id given twice counts once. No id, or two different
     ones, stop the run before any read."""
     found = []
@@ -67,20 +67,20 @@ def find_table(message):
         if ident not in found:
             found.append(ident)
     if not found:
-        raise SystemExit("The message names no table. Give the table's id, for example DTT-14. %s" % NOTHING)
+        raise SystemExit("The message names no documentation request. Give the documentation request's id, for example DTDR-401. %s" % NOTHING)
     if len(found) > 1:
-        raise SystemExit("The message must name one table, and it names %s. %s" % (_and(found), NOTHING))
+        raise SystemExit("The message must name one documentation request, and it names %s. %s" % (_and(found), NOTHING))
     return found[0]
 
 
 def checked_question(question, asked=""):
-    """The read of the question, held to the table asked for and to the closed lists the model picks from, one for
+    """The read of the question, held to the documentation request asked for and to the closed lists the model picks from, one for
     each part the workflow asks for, in order, each with what is asked and its choices."""
     question = _loaded(question)
     if not isinstance(question, dict) or not question.get("id") or not isinstance(question.get("added_by_the_company"), dict):
-        raise SystemExit("The read did not come back as one table with its question. %s" % NOTHING)
+        raise SystemExit("The read did not come back as one documentation request with its question. %s" % NOTHING)
     if asked and question["id"] != asked:
-        raise SystemExit("The message names %s and the table that was read is %s. %s" % (asked, question["id"], NOTHING))
+        raise SystemExit("The message names %s and the documentation request that was read is %s. %s" % (asked, question["id"], NOTHING))
     asks = question["added_by_the_company"].get("question")
     items = asks.get("items") if isinstance(asks, dict) else None
     if not isinstance(items, list) or not items:
@@ -139,12 +139,12 @@ def _measures(case):
 
 
 def checked_read(case, asked=""):
-    """The read of the case, held to the table asked for and to the parts the reply is written from."""
+    """The read of the case, held to the documentation request asked for and to the parts the reply is written from."""
     case = _loaded(case)
     if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
-        raise SystemExit("The read did not come back as one table with its measures. %s" % NOTHING)
+        raise SystemExit("The read did not come back as one documentation request with its measures. %s" % NOTHING)
     if asked and case["id"] != asked:
-        raise SystemExit("The message names %s and the table that was read is %s. %s" % (asked, case["id"], NOTHING))
+        raise SystemExit("The message names %s and the documentation request that was read is %s. %s" % (asked, case["id"], NOTHING))
     worked = case["added_by_the_company"]
     missing = [k for k in WORKED_KEYS if k not in worked]
     if missing:
@@ -205,7 +205,7 @@ def summary_lines(case):
 def save_body(case):
     """The fields of save_table_description, each given to the Tool step as its own argument."""
     case = _loaded(case)
-    return {"table_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
+    return {"doc_request_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
             "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
 
 
@@ -220,7 +220,7 @@ def render_reply(case, saved):
     kept = {k: v for k, v in body.items() if k != "drafted_by"}
     if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
         raise SystemExit("The saved table description of %s, version %s, does not hold the table description that was built. No reply "
-                         "was written. Read the drafts saved on the table before relying on any of them." % (case["id"], draft["version"]))
+                         "was written. Read the drafts saved on the documentation request before relying on any of them." % (case["id"], draft["version"]))
     out = ["Summary"] + summary_lines(case) + [
         "Saved: version %s of the table description is saved as a draft. %s" % (draft["version"], UNCHANGED),
         "", HEADING, "",
@@ -233,8 +233,8 @@ def render_reply(case, saved):
 
 if __name__ == "__main__":
     # python step.py case.json                   prints the body of the save
-    # python step.py "Draft the description of table DTT-14."   prints the table id
+    # python step.py "Draft the table description of documentation request DTDR-401."   prints the documentation request id
     if len(sys.argv) == 2 and sys.argv[1].endswith(".json"):
         print(json.dumps(save_body(checked_read(json.load(open(sys.argv[1], encoding="utf-8")))), indent=1))
     else:
-        print(find_table(" ".join(sys.argv[1:])))
+        print(find_doc_request(" ".join(sys.argv[1:])))

@@ -8,7 +8,7 @@ Drafts the description of a table queued for documentation, against the document
 | What starts it | The data catalogue, when a table is queued for documentation |
 | How people meet it | Work Room, Automations, with the form; the steward reads the result |
 | Reads from | The company's data catalogue: a queued table's documentation question (its code, its queries and the two closed lists), then the table with the model's picks measured, the grain checked and the columns described, in two reads |
-| Changes | Saves a draft table description. The catalogue is unchanged; no description is published and the table is still queued. |
+| Changes | Saves a draft table description. The catalogue is unchanged; no description is published and the request is still queued. |
 
 ## What it does
 
@@ -39,19 +39,19 @@ This agent is a workflow of fixed steps with one model step. [`workflow/README.m
 [`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies. The reply has a "Summary" heading whose last line starts "Saved:", the heading "Draft table description. For the steward. Not published.", a five-column table (#, Rule, What the records show, Source, Mark) and a last line that starts "Proposal:" and names the person who decides. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
 - **Where staff start it.** In Work Room, Automations, as "Table Documentation Draft".
-- **The form.** One field, "Table": the table's id.
-- **What else starts it.** A webhook. When a table is queued for documentation in the data catalogue, the arrival `table-to-document` calls the workflow's webhook with the table's id. On the simulated company, `POST /admin/simulate/table-to-document` makes one arrive, numbered from `DTT-901`, received on the company date.
+- **The form.** One field, "Documentation request": the documentation request's id.
+- **What else starts it.** A webhook. When a table is queued for documentation in the data catalogue, the arrival `table-to-document` calls the workflow's webhook with the documentation request's id. On the simulated company, `POST /admin/simulate/table-to-document` makes one arrive, numbered from `DTDR-901`, received on the company date.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
 Against the simulated company's data and analytics systems at their starting data, started with `COMPANY_TODAY=2026-11-30`:
 
-- `DTT-14`: The daily revenue table: net revenue, one row per day, region and channel, every column described. Proposal: for the steward, approve or change the description before it is published.
-- `DTT-21`: The region targets table: the Target column has no entry in the column dictionary. Proposal: for the steward, describe the columns the column dictionary does not cover, then approve or change the description.
-- `DTT-23`: A sandbox copy of the orders said to hold one row per order, with an order copied twice: not unique. Proposal: for the steward, the grain picked is not unique in the sample: settle the grain before anything is published.
-- `DTT-19`: The service visits table, whose catalogue entry says only "Visits.": the draft would replace it. Proposal: for the steward, approve or change the description before it is published.
-- `DTT-499`: the system holds no such table. The run ends at the read with the system's own words, and nothing is saved.
+- `DTDR-401`: The daily revenue table: net revenue, one row per day, region and channel, every column described. Proposal: for the steward, approve or change the description before it is published.
+- `DTDR-402`: The region targets table: the Target column has no entry in the column dictionary. Proposal: for the steward, describe the columns the column dictionary does not cover, then approve or change the description.
+- `DTDR-403`: A sandbox copy of the orders said to hold one row per order, with an order copied twice: not unique. Proposal: for the steward, the grain picked is not unique in the sample: settle the grain before anything is published.
+- `DTDR-404`: The service visits table, whose catalogue entry says only "Visits.": the draft would replace it. Proposal: for the steward, approve or change the description before it is published.
+- `DTDR-499`: the system holds no such documentation request. The run ends at the read with the system's own words, and nothing is saved.
 
 Tarnwell Group is simulated, and so is everyone and everything in it.
 

@@ -81,7 +81,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Data Quality Rule Proposal](agents/data-quality-rule-proposal/workflow/README.md) | pipelines | the arrival `column-profile`, or by hand | Column profile | 7 | no | 8 |
 | [Failed Pipeline Run Brief](agents/failed-pipeline-run-brief/workflow/README.md) | pipelines | the arrival `failed-run`, or by hand | Failed run | 7 | no | 8 |
 | [Schema Change Impact Report](agents/schema-change-impact-report/workflow/README.md) | pipelines | the arrival `schema-change`, or by hand | Schema change | 7 | no | 8 |
-| [Table Documentation Draft](agents/table-documentation-draft/workflow/README.md) | catalogue | the arrival `table-to-document`, or by hand | Table | 11 | yes | 8 |
+| [Table Documentation Draft](agents/table-documentation-draft/workflow/README.md) | catalogue | the arrival `table-to-document`, or by hand | Documentation request | 11 | yes | 8 |
 | [Data Set Access Request Check](agents/data-set-access-request-check/workflow/README.md) | warehouse | the arrival `access-request`, or by hand | Access request | 7 | no | 8 |
 | [Model Drift Brief](agents/model-drift-brief/workflow/README.md) | models | the arrival `monitoring-week`, or by hand | Monitoring week | 7 | no | 8 |
 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/workflow/README.md) | warehouse | the arrival `cost-review`, or by hand | Billing month | 7 | no | 8 |
