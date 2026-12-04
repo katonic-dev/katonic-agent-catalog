@@ -82,7 +82,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## Integrity (system: integrity)
 
-Asset integrity and maintenance on the Tolland Alpha installation: seven assets, AST-2201 to AST-2207, each with the tasks of its integrity programme and their intervals in months, its inspection and test records (INS-) and any approved deferral (DEF-); and the planned shutdowns (TAR-) with their work lists. The integrity programme rules IP-1 to IP-4 and the shutdown scope rules SS-1 to SS-4 are read with `get_programme_rules` and `get_scope_rules`.
+Asset integrity and maintenance on the Tolland Alpha installation: nine assets, AST-2201 to AST-2209, each with the tasks of its integrity programme and their intervals in months, its inspection and test records (INS-) and any approved deferral (DEF-); and the planned shutdowns (TAR-) with their work lists. The integrity programme rules IP-1 to IP-4 and the shutdown scope rules SS-1 to SS-4 are read with `get_programme_rules` and `get_scope_rules`.
 
 | Asset | Name | Kind |
 |---|---|---|
@@ -93,6 +93,8 @@ Asset integrity and maintenance on the Tolland Alpha installation: seven assets,
 | AST-2205 | export pump P-201 | pump |
 | AST-2206 | subsea manifold SM-1 | subsea structure |
 | AST-2207 | first-stage separator V-110 | pressure vessel |
+| AST-2208 | well TA-05 | production well |
+| AST-2209 | well TA-09 | production well |
 
 The operations system's permits and changes name these assets by the same ids.
 
@@ -142,7 +144,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## Hydrocarbons (system: hydrocarbons)
 
-Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5) and lifting (LN-1 to LN-5).
+Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5) and variance (DPV-1 to DPV-4). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with the production engineer's decision, are listed with `list_well_tests`.
 
 A month is written `YYYY-MM`. On 30 Nov 2026 the last closed month is October 2026 (`2026-10`); November 2026 (`2026-11`) is not closed and is held by none of the monthly records.
 
@@ -232,6 +234,27 @@ Cargo nominations of Tolland Blend at the Brackwater terminal by the partners of
 | `NOM-5599` | Not held | The read answers 404: "No cargo nomination with id NOM-5599. The hydrocarbons system holds no cargo nomination with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/lifting-and-nomination-check/tests.yaml) give the least a right reply holds.
+
+### Daily Production Variance Report
+
+Daily production reports (DPR-) of the Tolland Alpha installation, each with every well's oil for the day and the downtime and cause the operators recorded, read against the well tests (WTR-) and their decisions. One read, `get_variance_report_case`, gives the daily production report whole with every rule measured; `save_variance_report` saves a draft and `list_variance_reports` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| DPV-1 | the expected rate | A well's expected rate is the oil rate of its latest accepted well test taken in the 90 days up to the report's day. Each row's sentence names that well test and its date. |
+| DPV-2 | the tolerance | A well whose oil for the day is within 10% of its expected rate is on target. Exactly 10% is within the tolerance, and the row says so. |
+| DPV-3 | the recorded cause | A well more than 10% away from its expected rate is off target, with the downtime and cause the operators recorded for the day. One with no downtime and no cause recorded is marked no cause recorded. |
+| DPV-4 | no expected rate | A well with no accepted well test in the 90 days has no expected rate: the row is marked rules silent and names the well tests held. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `DPR-1101` | Every well on target | DPV-2 on target; DPV-2 on target; DPV-2 on target | for the production engineer, every well on target |
+| `DPR-1102` | A well off target with its downtime recorded, and a well exactly 10% under its expected rate | DPV-3 off target; DPV-2 on target; DPV-2 on target | for the production engineer, wells off target to look into |
+| `DPR-1103` | A well off target with no cause recorded | DPV-2 on target; DPV-3 no cause recorded; DPV-2 on target | for the production engineer, wells off target to look into |
+| `DPR-1104` | A well with no accepted well test in the 90 days | DPV-2 on target; DPV-2 on target; DPV-2 on target; DPV-4 rules silent | for the production engineer, the variance rules are silent |
+| `DPR-1199` | Not held | The read answers 404: "No daily production report with id DPR-1199. The hydrocarbons system holds no daily production report with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/daily-production-variance-report/tests.yaml) give the least a right reply holds.
 
 ## HSE (system: hse)
 

@@ -17,6 +17,8 @@ Every agent follows one rule: it prepares the work, and a named role decides. No
 
 | # | Agent | What it does | Type and form | Who decides |
 |---|---|---|---|---|
+| | **Production and wells** | | | |
+| 13 | [Daily Production Variance Report](agents/daily-production-variance-report/) | Reads each well's oil for the day against its latest accepted well test, lists the wells off target with the downtime and cause recorded | Workflow, by hand | Production engineer |
 | | **Operations** | | | |
 | 1 | [Permit to Work Review](agents/permit-to-work-review/) | Reads a permit request against isolations, gas tests, competencies and conflicting work, lists what is missing | Workflow, event-triggered | Area authority |
 | 3 | [Management of Change Review](agents/management-of-change-review/) | Reads a change request against the management-of-change procedure, lists the missing reviews and approvals | Workflow, event-triggered | Change authority |
