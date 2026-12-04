@@ -1,0 +1,42 @@
+id: sponsored-student-reporting
+name: Sponsored Student Reporting Duty List
+pack: education
+area: Registry and academic
+summary: >
+  Reads the events recorded on sponsored international students' studies in a school for a month (withdrawals,
+  interruptions, programme changes and non-enrolment) and lists each event as report due, overdue, reported,
+  reported late, not reportable or cannot tell, with the day it must be reported by. The sponsor compliance
+  officer decides; the agent never reports to the immigration authority and never judges a student.
+
+type: workflow
+form: api
+started_by: The sponsor compliance officer, for a school and a month
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The sponsor compliance officer sends one message with the review's id and reads the reply. One read gives the review with every event measured, each with a standing and a sentence with the day it must be reported by. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read a reporting review with every event measured, and to save a draft list
+    operations:
+      - get_sponsor_reporting_review
+      - save_sponsor_reporting_list
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The sponsor compliance officer makes every report to the immigration authority. The agent reports nothing.
+  - An event recorded without the day it takes effect is confirmed by the registry before a deadline is given.
+  - A report overdue or made late is for the sponsor compliance officer to act on.
+  - The agent judges no student and writes to no one.
+
+# Saving a sponsor reporting list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_sponsor_reporting_list, waits_for_approval: false}
