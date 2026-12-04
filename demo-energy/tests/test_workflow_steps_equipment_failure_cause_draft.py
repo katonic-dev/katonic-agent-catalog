@@ -103,8 +103,11 @@ def test_the_question_names_no_person_and_lists_every_record(client, ident):
     question = read(client, question_path(ident))
     text = step(AGENT).question_text(question)
     assert "PER-" not in text
-    for record in question["records"]:
-        assert record["record"] in text
+    if question["added_by_the_company"]["question"]["items"]:
+        for record in question["records"]:
+            assert record["record"] in text
+    else:
+        assert question["added_by_the_company"]["question"]["note"] in text
 
 
 def test_a_failure_the_system_does_not_hold_ends_at_the_question(client):
