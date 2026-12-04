@@ -4,8 +4,8 @@ pack: data-analytics
 area: Access, privacy and sharing
 summary: >
   Reads the column names and sampled values of a new or changed table and
-  the classification register, and lists against the rules DT-PF-1 to DT-
-  PF-4 each column that matches a personal data pattern but is not
+  the classification register, and lists against the rules DT-PD-1 to DT-
+  PD-4 each column that matches a personal data pattern but is not
   classified, with the pattern matched, each that is classified, and each
   that matches no pattern, so that the privacy steward confirms. It
   classifies no column and changes no register.

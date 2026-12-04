@@ -4,7 +4,7 @@ area: Access, privacy and sharing
 system: warehouse
 summary: >
   Reads the column names and sampled values of a new or changed table and the classification register, and lists
-  against the rules DT-PF-1 to DT-PF-4 each column that matches a personal data pattern but is not classified, with the
+  against the rules DT-PD-1 to DT-PD-4 each column that matches a personal data pattern but is not classified, with the
   pattern matched, each that is classified, and each that matches no pattern, so that the privacy steward confirms. It
   classifies no column and changes no register.
 index_line: Lists the columns of a new or changed table that match a personal data pattern but are not classified as personal, with the pattern matched, for the privacy steward to confirm
@@ -92,7 +92,7 @@ never:
 
 readme_intro: >
   Reads the column names and a few sampled values of each column of a new or changed table, and the classification
-  register of the data catalogue, and lists against the rules DT-PF-1 to DT-PF-4 each column that matches a personal
+  register of the data catalogue, and lists against the rules DT-PD-1 to DT-PD-4 each column that matches a personal
   data pattern (a person's name or a date of birth by its name; an email address, a phone number or a staff number by
   every sampled value) but is not classified as personal, each that is, and each that matches no pattern, each with the
   sentence of the company's data warehouse. It classifies no column and changes no register.
@@ -201,7 +201,7 @@ scenario:
   reads: "`get_field_rules` gives the rules; `list_field_patterns` gives the patterns."
   rules_title: The rules of a personal data field check
   limits:
-    DT-PF-1: A pattern by values matches only where every sampled value has its form.
-    DT-PF-3: A column that matches a pattern and is not held as personal, or not held at all, is not classified.
+    DT-PD-1: A pattern by values matches only where every sampled value has its form.
+    DT-PD-3: A column that matches a pattern and is not held as personal, or not held at all, is not classified.
 note_things:
   - "`get_field_scan_review` gives one field scan whole, with each column measured against the personal data patterns and the classification register. `save_field_check_list` saves a draft for the privacy steward and changes nothing else. `POST /admin/simulate/field-scan` makes a new scan from DTPF-901."

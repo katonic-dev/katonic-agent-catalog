@@ -1,4 +1,4 @@
-"""Seed of the scans part of the data warehouse: the personal data rules DT-PF-1 to DT-PF-4, the personal data
+"""Seed of the scans part of the data warehouse: the personal data rules DT-PD-1 to DT-PD-4, the personal data
 patterns, and the field scans DTPF-401 to DTPF-403, each of a new or changed table with a few sampled values of each of
 its columns as it now stands.
 
@@ -13,13 +13,13 @@ from datetime import date, timedelta
 from .seed_common import at
 
 RULES = [
-    ("DT-PF-1", "Patterns", "A column matches a personal data pattern by its name (a person's name or a date of birth) "
+    ("DT-PD-1", "Patterns", "A column matches a personal data pattern by its name (a person's name or a date of birth) "
      "or where every sampled value matches the pattern of an email address, a phone number or a staff number."),
-    ("DT-PF-2", "Classified", "A column that matches a pattern and that the classification register holds as personal "
+    ("DT-PD-2", "Classified", "A column that matches a pattern and that the classification register holds as personal "
      "is classified."),
-    ("DT-PF-3", "Not classified", "A column that matches a pattern and that the register does not hold as personal, or "
+    ("DT-PD-3", "Not classified", "A column that matches a pattern and that the register does not hold as personal, or "
      "does not hold at all, is not classified. The privacy steward confirms whether it is personal data."),
-    ("DT-PF-4", "No pattern", "A column that matches no pattern is listed as such; the scan says nothing more of it."),
+    ("DT-PD-4", "No pattern", "A column that matches no pattern is listed as such; the scan says nothing more of it."),
 ]
 # pattern, how it is matched, what it matches: a column name, or a regular expression every sampled value matches
 PATTERNS = [

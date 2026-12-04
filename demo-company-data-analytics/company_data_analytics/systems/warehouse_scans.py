@@ -1,4 +1,4 @@
-"""Data warehouse, the scans part: the personal data rules DT-PF-1 to DT-PF-4, the patterns and the field scans. One
+"""Data warehouse, the scans part: the personal data rules DT-PD-1 to DT-PD-4, the patterns and the field scans. One
 read gives each column of a new or changed table measured against the personal data patterns and the classification
 register: classified, not classified, or matching no pattern. Nothing here classifies a column or changes the register.
 """
@@ -76,11 +76,11 @@ def install(app, ctx: Ctx):
             decision_note="The system classifies no column and changes no register: the privacy steward confirms.")}
 
     @reg(app, "get", "/field-scans/rules", "get_field_rules", "Get the rules of a personal data field check",
-         "Read the rules of a personal data field check, DT-PF-1 to DT-PF-4, each with its id, title and words: "
+         "Read the rules of a personal data field check, DT-PD-1 to DT-PD-4, each with its id, title and words: "
          "patterns, classified, not classified and no pattern. It judges no scan.")
     def get_field_rules():
         return listing(list(d().get("wh_field_rules", {}).values()),
-                       sentence="The rules of a personal data field check are DT-PF-1 to DT-PF-4.")
+                       sentence="The rules of a personal data field check are DT-PD-1 to DT-PD-4.")
 
     @reg(app, "get", "/field-patterns", "list_field_patterns", "List the personal data patterns",
          "List the personal data patterns: id (the pattern's name), matched_by (name or values) and match (the column "
