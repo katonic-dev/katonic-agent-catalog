@@ -156,7 +156,7 @@ def build(ctx: Ctx):
             raise not_found("case", case_id, "Case ids look like CASE-4001.")
         return c
 
-    @reg(app, "post", "/cases", "open_case", "Open a case",
+    @reg(app, "post", "/cases", "open_case", "Open a case (change)",
          "Open a case for a customer from one or more open alerts. The alerts move to status case_opened. Refused with 409 if an "
          "alert already belongs to a case. If an investigation was saved on one of the alerts (save_alert_investigation), the latest "
          "one becomes the first narrative version of the case. Returns the new case id.")
