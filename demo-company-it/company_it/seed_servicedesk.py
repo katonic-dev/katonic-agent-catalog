@@ -188,6 +188,11 @@ IT_POLICY = [
      "sign in to the device in the 30 days, or another person signed in to it on 14 or more of them, the holder is "
      "confirmed with the holder's line manager before the record is changed. A device in stock is signed in to by no "
      "one; where a person signed in to one, the IT asset manager finds who holds it."),
+    ("ITP-21", "Refresh", "A device is replaced when its warranty ends, and before the support of its model ends. A "
+     "replacement is ordered when 90 days or fewer of the warranty are left, and a device whose model's support ends "
+     "within 180 days is replaced before that day. A device is replaced by the approved replacement of its model, which "
+     "the IT asset manager orders, and the old device is collected when the new one is handed over. A device in stock "
+     "whose model's support ends within 180 days is not issued again and is retired."),
 ]
 
 
