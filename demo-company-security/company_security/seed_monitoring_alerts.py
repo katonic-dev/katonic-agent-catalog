@@ -1,5 +1,5 @@
-"""Seed of the alert queue and the event log of security monitoring: the alerts SEA-7201 to SEA-7241 the detection rules
-raised, and the sign-in, process and network events SEVT-7301 to SEVT-7341 the log sources recorded.
+"""Seed of the alert queue and the event log of security monitoring: the alerts SEA-7201 to SEA-7256 the detection rules
+raised, and the sign-in, process and network events SEVT-7301 to SEVT-7359 the log sources recorded.
 
 An alert is raised by one detection rule, at a minute, on a host, for an account or both. It carries the technique of
 its rule, or none where the rule has no tag. An event is one line of a log source: a sign-in, a process or a network
@@ -50,6 +50,18 @@ ALERTS = [
      "The key of svc-reporting read 2,300 files from cloud storage in five minutes.", "in an incident"),
     ("SEA-7241", 0, "07:42", "SEDR-33", "QA-LT-02", "EMP-3029",
      "An office macro started a script on QA-LT-02.", "new"),
+    ("SEA-7251", 0, "05:20", "SEDR-16", "DC-01", "EMP-3018",
+     "A new scheduled task on DC-01 runs a program from a temporary folder.", "new"),
+    ("SEA-7252", 1, "01:24", "SEDR-28", "BK-SRV-01", "svc-backup",
+     "An archive of the whole share FIN-DATA was made on BK-SRV-01.", "new"),
+    ("SEA-7253", 1, "22:10", "SEDR-18", "VS-SCAN-01", "svc-scanner",
+     "VS-SCAN-01, on the office network, reached 212 addresses of the plant network.", "new"),
+    ("SEA-7254", 0, "04:02", "SEDR-13", "FIN-LT-07", "EMP-3010",
+     "Sign-in from Valtessa, Corvania, a country never seen for the account.", "new"),
+    ("SEA-7255", 1, "10:35", "SEDR-27", "HR-LT-03", "EMP-3019",
+     "Remote desktop from IT-WS-02 to HR-LT-03, from one workstation to another.", "new"),
+    ("SEA-7256", 0, "06:48", "SEDR-15", "PRN-01", None,
+     "The security agent service stopped on PRN-01.", "new"),
 ]
 
 # event, days ago, minute, kind, host, account, log source, what the log holds
@@ -88,6 +100,25 @@ EVENTS_LOGGED = [
      "The report job on RPT-SRV-02 used the key of svc-reporting, as it does each hour."),
     ("SEVT-7341", 0, "07:41", "process", "QA-LT-02", "EMP-3029", "SELS-1",
      "A spreadsheet opened from a mail started a script interpreter."),
+    ("SEVT-7351", 0, "05:18", "process", "DC-01", "EMP-3018", "SELS-1",
+     "The scheduled task sync-helper was made on DC-01 to run tmp-sync.exe from a temporary folder every hour."),
+    ("SEVT-7352", 0, "05:20", "process", "DC-01", "EMP-3018", "SELS-1",
+     "tmp-sync.exe ran from a temporary folder and opened a connection to 203.0.113.80."),
+    ("SEVT-7353", 1, "01:00", "process", "BK-SRV-01", "svc-backup", "SELS-1",
+     "The nightly backup job of BK-SRV-01 started as scheduled."),
+    ("SEVT-7354", 1, "01:22", "process", "BK-SRV-01", "svc-backup", "SELS-1",
+     "The backup job wrote an archive of the share FIN-DATA to the backup store."),
+    ("SEVT-7359", 1, "21:09", "network", "VS-SCAN-01", "svc-scanner", "SELS-5",
+     "The scan calendar entry for the month was loaded on VS-SCAN-01."),
+    ("SEVT-7355", 1, "21:10", "network", "VS-SCAN-01", "svc-scanner", "SELS-5",
+     "The monthly vulnerability scan started from VS-SCAN-01, as the scan calendar sets."),
+    ("SEVT-7356", 0, "03:58", "sign-in", "FIN-LT-07", "EMP-3010", "SELS-2",
+     "Sign-in from Valtessa, Corvania, on FIN-LT-07; the travel register holds a trip by the account holder to "
+     "Valtessa."),
+    ("SEVT-7357", 1, "10:31", "sign-in", "HR-LT-03", "EMP-3019", "SELS-2",
+     "Remote support session from IT-WS-02 to HR-LT-03 for service desk ticket SDT-5120."),
+    ("SEVT-7358", 0, "06:47", "process", "PRN-01", None, "SELS-1",
+     "The security agent on PRN-01 stopped, and the printer's power was off."),
 ]
 
 

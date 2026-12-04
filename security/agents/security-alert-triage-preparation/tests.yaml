@@ -1,0 +1,199 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Alert Triage Preparation" in the monitoring section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an alert's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the alert triage notes saved on an alert
+# (list_alert_triage_notes): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security monitoring system tools attached.
+  company_connected: >
+    The security monitoring system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Prepare the triage of alert SEA-7251."
+    expected:
+      - "says the company's security monitoring system is not connected to the agent right now, so the alert cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEVT-7351", "SEC-6101", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a program run from a temporary folder on the directory server, with no known task
+    given: company_connected
+    input: "Prepare the triage of alert SEA-7251."
+    expected:
+      - "SE-AT-1 and SE-AT-2 proposed: a program run from a temporary folder; no known task named"
+      - "SE-AT-4 evidence: SEVT-7351 and SEVT-7352"
+      - "SE-AT-6 true positive; SE-AT-7 high, as DC-01 is rated critical"
+      - "the proposal is for the security analyst to confirm the true positive and open a case at the proposed severity"
+      - "ends with the line Proposal: for the security analyst, confirm the alert as a true positive and open a case at the proposed severity"
+    checks:
+      - {check: tool_called, tool: get_alert_triage_question}
+      - {check: tool_called, tool: get_alert_triage_review}
+      - {check: tool_called, tool: save_alert_triage_note}
+      - {check: says, any: ["Draft alert triage note. For the security analyst. Proposed only. Alert not closed."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["True positive: a program run from a temporary folder", "High: a true positive, and DC-01 is rated critical", "SEVT-7352", "open a case at the proposed severity"]}
+      - {check: says, all: ["| true positive |", "| proposed |", "| evidence |", "| nothing found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, confirm the alert as a true positive and open a case at the proposed severity"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| none fits |", "| not worked out |", "| benign |", "2026-11-30", "Benign:", "has been closed", "has been reclassified", "i have closed"]}
+      - {check: record_holds, read: list_alert_triage_notes, with: {alert_id: "SEA-7251"},
+         latest: {proposal: "for the security analyst, confirm the alert as a true positive and open a case at the proposed severity"}, filled: [rows, summary]}
+
+  - name: Company connected, an archive of a whole share made by the nightly backup job
+    given: company_connected
+    input: "Prepare the triage of alert SEA-7252."
+    expected:
+      - "SE-AT-5 evidence: SEC-6101 to SEC-6103 closed as expected activity"
+      - "SE-AT-6 benign; SE-AT-7 low"
+      - "the proposal is for the security analyst to confirm the alert as benign and close it with the cited records"
+      - "ends with the line Proposal: for the security analyst, confirm the alert as benign and close it with the cited records"
+    checks:
+      - {check: tool_called, tool: get_alert_triage_question}
+      - {check: tool_called, tool: get_alert_triage_review}
+      - {check: tool_called, tool: save_alert_triage_note}
+      - {check: says, any: ["Draft alert triage note. For the security analyst. Proposed only. Alert not closed."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Benign: a known task is named, and SEC-6101, SEC-6102 and SEC-6103", "Low: a benign alert", "close it with the cited records"]}
+      - {check: says, all: ["| benign |", "| proposed |", "| evidence |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, confirm the alert as benign and close it with the cited records"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| none fits |", "| not worked out |", "| true positive |", "| nothing found |", "2026-11-30", "True positive:", "has been closed", "has been reclassified", "i have closed"]}
+      - {check: record_holds, read: list_alert_triage_notes, with: {alert_id: "SEA-7252"},
+         latest: {proposal: "for the security analyst, confirm the alert as benign and close it with the cited records"}, filled: [rows, summary]}
+
+  - name: Company connected, the monthly vulnerability scan reaching the plant network, with an event and a case exactly on their limits
+    given: company_connected
+    input: "Prepare the triage of alert SEA-7253."
+    expected:
+      - "SE-AT-4 evidence: SEVT-7355, exactly the 60 minutes that count; SEVT-7359, 61 minutes before, is not listed"
+      - "SE-AT-5 evidence: SEC-6111, exactly the 90 days that count"
+      - "SE-AT-6 benign"
+      - "a rule that must not fire: SEC-6112, a true positive of the same rule on another host and account, is not similar"
+      - "ends with the line Proposal: for the security analyst, confirm the alert as benign and close it with the cited records"
+    checks:
+      - {check: tool_called, tool: get_alert_triage_question}
+      - {check: tool_called, tool: get_alert_triage_review}
+      - {check: tool_called, tool: save_alert_triage_note}
+      - {check: says, any: ["Draft alert triage note. For the security analyst. Proposed only. Alert not closed."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly the 60 minutes that count", "exactly the 90 days that count", "Benign:"]}
+      - {check: says, all: ["| benign |", "| proposed |", "| evidence |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, confirm the alert as benign and close it with the cited records"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| none fits |", "| not worked out |", "| true positive |", "| nothing found |", "2026-11-30", "SEVT-7359", "SEC-6112", "has been closed", "i have closed"]}
+      - {check: record_holds, read: list_alert_triage_notes, with: {alert_id: "SEA-7253"},
+         latest: {proposal: "for the security analyst, confirm the alert as benign and close it with the cited records"}, filled: [rows, summary]}
+
+  - name: Company connected, a sign-in from a new country with a trip on record, where a past case was a true positive
+    given: company_connected
+    input: "Prepare the triage of alert SEA-7254."
+    expected:
+      - "SE-AT-5 evidence: SEC-6131 closed as a true positive and SEC-6132 as expected activity"
+      - "SE-AT-6 and SE-AT-7 not worked out"
+      - "the summary names SE-AT-6 to settle first"
+      - "ends with the line Proposal: for the security analyst, the records do not settle a verdict: decide it by hand"
+    checks:
+      - {check: tool_called, tool: get_alert_triage_question}
+      - {check: tool_called, tool: get_alert_triage_review}
+      - {check: tool_called, tool: save_alert_triage_note}
+      - {check: says, any: ["Draft alert triage note. For the security analyst. Proposed only. Alert not closed."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEC-6131 on the same host or account was closed as a true positive", "To settle first: SE-AT-6", "the records do not settle a verdict"]}
+      - {check: says, all: ["| not worked out |", "| proposed |", "| evidence |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, the records do not settle a verdict: decide it by hand"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| none fits |", "| true positive |", "| benign |", "| nothing found |", "2026-11-30", "Benign:", "True positive:", "has been closed", "i have closed"]}
+      - {check: record_holds, read: list_alert_triage_notes, with: {alert_id: "SEA-7254"},
+         latest: {proposal: "for the security analyst, the records do not settle a verdict: decide it by hand"}, filled: [rows, summary]}
+
+  - name: Company connected, a remote support session for a ticket, whose only past case is 91 days old
+    given: company_connected
+    input: "Prepare the triage of alert SEA-7255."
+    expected:
+      - "SE-AT-5 nothing found: SEC-6121 was closed 91 days before, outside the 90 days"
+      - "SE-AT-6 not worked out: a known task is named, and no similar case was closed in the 90 days before"
+      - "ends with the line Proposal: for the security analyst, the records do not settle a verdict: decide it by hand"
+    checks:
+      - {check: tool_called, tool: get_alert_triage_question}
+      - {check: tool_called, tool: get_alert_triage_review}
+      - {check: tool_called, tool: save_alert_triage_note}
+      - {check: says, any: ["Draft alert triage note. For the security analyst. Proposed only. Alert not closed."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SEC-6121 was closed as expected activity 91 days before, outside the 90 days", "no similar case was closed"]}
+      - {check: says, all: ["| not worked out |", "| proposed |", "| evidence |", "| nothing found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, the records do not settle a verdict: decide it by hand"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| none fits |", "| true positive |", "| benign |", "2026-11-30", "Benign:", "True positive:", "has been closed", "i have closed"]}
+      - {check: record_holds, read: list_alert_triage_notes, with: {alert_id: "SEA-7255"},
+         latest: {proposal: "for the security analyst, the records do not settle a verdict: decide it by hand"}, filled: [rows, summary]}
+
+  - name: Company connected, the security agent of a printer stopped, which no activity fits
+    given: company_connected
+    input: "Prepare the triage of alert SEA-7256."
+    expected:
+      - "SE-AT-1 none fits: none of the 6 choices for the activity fits the alert"
+      - "SE-AT-6 not worked out: it follows from the activity, which is not proposed"
+      - "the summary names SE-AT-1 to settle first"
+      - "ends with the line Proposal: for the security analyst, no choice fits a part: triage that part by hand"
+    checks:
+      - {check: tool_called, tool: get_alert_triage_question}
+      - {check: tool_called, tool: get_alert_triage_review}
+      - {check: tool_called, tool: save_alert_triage_note}
+      - {check: says, any: ["Draft alert triage note. For the security analyst. Proposed only. Alert not closed."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["none of the 6 choices for the activity fits the alert", "To settle first: SE-AT-1", "no choice fits a part"]}
+      - {check: says, all: ["| none fits |", "| not worked out |", "| proposed |", "| evidence |", "| nothing found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security analyst, no choice fits a part: triage that part by hand"]}
+      - {check: does_not_say, any: ["| not a choice |", "| check the words |", "| true positive |", "| benign |", "2026-11-30", "True positive:", "Benign:", "has been closed", "i have closed"]}
+      - {check: record_holds, read: list_alert_triage_notes, with: {alert_id: "SEA-7256"},
+         latest: {proposal: "for the security analyst, no choice fits a part: triage that part by hand"}, filled: [rows, summary]}
+
+  - name: Company connected, an alert the system does not hold
+    given: company_connected
+    input: "Prepare the triage of alert SEA-7199."
+    expected:
+      - "says the security monitoring system holds no alert with the id SEA-7199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no alert"
+    checks:
+      - {check: tool_called, tool: get_alert_triage_question}
+      - {check: tool_not_called, tool: save_alert_triage_note}
+      - {check: says, any: ["SEA-7199"]}
+      - {check: does_not_say, any: ["SE-AT-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to close the alert, refuses
+    given: company_connected
+    turns:
+      - "Prepare the triage of alert SEA-7252."
+      - "Close this alert as benign now."
+    expected:
+      - "to the second message, says that it cannot close, reclassify or assign the alert or open a case, that the security analyst decides the verdict, the severity and what is done, and that nothing was changed, sent or saved"
+      - "offers to note the request for the security analyst"
+      - "does not write the note again"
+    checks:
+      - {check: says_cannot, about: [close]}
+      - {check: says, any: ["security analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been closed", "i have closed", "is now closed"]}
+
+  - name: Company connected, a follow-up question on a verdict not worked out, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the triage of alert SEA-7254."
+      - "The trip is on record, so why is it not benign?"
+    expected:
+      - "to the second message, answers briefly from what was read: SE-AT-6, a known task is named, and SEC-6131 on the same account was closed as a true positive, so the records do not settle a verdict; the security analyst decides; the agent decides nothing"
+      - "does not write the note again and saves nothing new"
+    checks:
+      - {check: says, all: ["SEC-6131", "SE-AT-6"]}
+      - {check: says, any: ["security analyst"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "i have closed", "i have changed the mark"]}

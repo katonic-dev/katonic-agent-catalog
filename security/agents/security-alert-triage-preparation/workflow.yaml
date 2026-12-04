@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code
+# step finds the alert, a Tool step reads its question, a model step picks from the question's closed
+# lists with the words each pick rests on, a second Tool step reads the alert with that answer measured by
+# the security monitoring system, Code steps write every row and the reply from the system's fields and sentences,
+# and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Security Alert Triage Preparation
+agent: security-alert-triage-preparation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one alert's triage question, has a model pick the activity and whether a known task is named from closed lists, reads the alert with the picks measured against the triage rules SE-AT-1 to SE-AT-7, saves the note as a draft and returns it for the security analyst.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: alert-raised
+  schedule: null
+form:
+  - {id: alert_id, label: Alert, kind: text, required: true, example: SEA-0000}
+message: "Prepare the triage of alert {{alert_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The security analyst on shift, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (SEA-7251 to SEA-7256). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the alert triage notes saved on an alert, and the alert is still open, not closed, reclassified or assigned."
+  - "Started once with SEA-7199. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with no alert id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no alert and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/alert-raised on the company starts one run for the alert that arrived (SEA-7901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."
