@@ -15,16 +15,16 @@ index:
   areas:
     - area: Alert triage and investigation
       agents:
-        - security-playbook-evidence-checklist
         - security-alert-triage-preparation
+        - security-playbook-evidence-checklist
+        - security-case-escalation-summary
         - security-shift-handover
         - containment-request-preparation
-        - security-case-escalation-summary
     - area: Security incident records
       agents:
         - security-incident-timeline
-        - security-incident-severity-check
         - security-incident-fact-sheet
+        - security-incident-severity-check
         - security-post-incident-report
     - area: Reported email
       agents:
@@ -34,10 +34,10 @@ index:
       agents:
         - vulnerability-fix-shortlist
         - vulnerability-remediation-request
+        - security-advisory-exposure-check
         - penetration-test-finding-tracker
         - cloud-posture-finding-triage
         - security-exception-request-review
-        - security-advisory-exposure-check
     - area: Identity security
       agents:
         - risky-sign-in-investigation
@@ -48,14 +48,14 @@ index:
     - area: Detection and threat intelligence
       agents:
         - noisy-detection-rule-report
-        - attack-technique-coverage-map
         - indicator-sighting-check
+        - attack-technique-coverage-map
         - threat-intelligence-briefing
         - detection-rule-draft
     - area: Data loss
       agents:
-        - sensitive-file-exposure-report
         - data-loss-alert-triage
+        - sensitive-file-exposure-report
     - area: Security assurance
       agents:
         - customer-security-questionnaire-draft
@@ -64,5 +64,5 @@ index:
       agents:
         - security-operations-metrics-report
         - phishing-simulation-results-summary
-        - board-security-report
         - security-policy-and-playbook-qa
+        - board-security-report
