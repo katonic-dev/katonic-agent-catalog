@@ -24,7 +24,9 @@ REAL_NAMES = ("microsoft", "azure", "aws", "amazon", "google", "okta", "intune",
               "jira", "zendesk", "servicenow", "salesforce", "oracle", "vmware", "dell", "lenovo", "apple", "macbook", "iphone",
               "adobe", "autocad", "slack", "zoom", "active directory", "entra", "office 365", "m365", "sharepoint", "outlook",
               "github", "atlassian", "freshservice", "moveworks", "flexera", "cloudhealth", "kubecost", "pagerduty", "splunk",
-              "cisco", "juniper", "fortinet", "palo alto", "sap", "workday")
+              "cisco", "juniper", "fortinet", "palo alto", "sap", "workday",
+              "archer", "metricstream", "onetrust", "auditboard", "workiva", "navex", "logicgate", "hyperproof", "vanta",
+              "drata", "gdpr", "dora", "financial conduct authority")
 
 
 def all_text(value) -> str:

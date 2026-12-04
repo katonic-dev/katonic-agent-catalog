@@ -46,7 +46,7 @@ This agent is a workflow of fixed steps with one model step. [`workflow/README.m
 
 Against the simulated company's risk and compliance systems at their starting data, started with `COMPANY_TODAY=2026-11-30`:
 
-- `RXSR-9401`: Pallets of copper fittings written off as damaged on Friday nights, and loaded onto a van that is not the company's. Proposal: for the ethics and investigations lead, the summary is complete: read it and decide how the report is handled.
+- `RXSR-9401`: Pallets of copper fittings written off as damaged on night shifts, and loaded onto a van that is not the company's. Proposal: for the ethics and investigations lead, the summary is complete: read it and decide how the report is handled.
 - `RXSR-9402`: A finance manager shouts at junior staff; the report does not say when. Proposal: for the ethics and investigations lead, a fact is missing: ask the reporter through the speak-up line.
 - `RXSR-9403`: After reporting the press guards, a setter was moved to nights only. Proposal: for the ethics and investigations lead, the summary is complete: read it and decide how the report is handled.
 - `RXSR-9404`: The canteen raised every price on 1 November with no notice. Proposal: for the ethics and investigations lead, no category fits: set the category.

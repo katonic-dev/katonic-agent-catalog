@@ -214,7 +214,7 @@ cases:
   - id: RXSR-9401
     picks:
       - {item: what, choice: S2, quote: written off pallets of copper fittings as damaged}
-      - {item: when, choice: S3, quote: "four Friday night shifts in October, in bay 12"}
+      - {item: when, choice: S3, quote: "four night shifts in October, in bay 12"}
       - {item: who, choice: S2, quote: the warehouse supervisor}
       - {item: category, choice: K1, quote: Fraud or theft}
     for: stock written off as damaged, with a name, a telephone number and a mail address removed
@@ -224,7 +224,7 @@ cases:
       - the proposal is for the lead to decide how the report is handled
     says: ["1 name, 1 telephone number and 1 mail address", "Every fact is in the report, the person concerned is named by role and a category fits.", "for the ethics and investigations lead, the summary is complete: read it and decide how the report is handled"]
     does_not_say: [Linnea, Torbett, "07700", post.example]
-    try: "Pallets of copper fittings written off as damaged on Friday nights, and loaded onto a van that is not the company's."
+    try: "Pallets of copper fittings written off as damaged on night shifts, and loaded onto a van that is not the company's."
     scenario_for: A complete report.
     in_the_records: "RXSR-9401: S2 what and who, S3 when and where; a name, a telephone number and a mail address removed."
   - id: RXSR-9402
