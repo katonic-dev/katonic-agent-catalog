@@ -79,4 +79,10 @@ CHECKS = {
         "DPR-1103": "for the production engineer, wells off target to look into",
         "DPR-1104": "for the production engineer, the variance rules are silent",
     }, "DPR-1199"),
+    "override_review": ("/operations/override-registers/%s/review", {
+        "SOR-1201": "for the area authority, every override in order",
+        "SOR-1202": "for the area authority, overrides to act on",
+        "SOR-1203": "for the area authority, overrides to act on",
+        "SOR-1204": "for the area authority, the override rules are silent",
+    }, "SOR-1299"),
 }

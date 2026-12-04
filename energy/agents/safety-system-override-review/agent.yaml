@@ -1,0 +1,43 @@
+id: safety-system-override-review
+name: Safety System Override Review
+pack: energy
+area: Operations
+summary: >
+  For the override and inhibit register of one area of the Tolland Alpha installation, sets out each override, inhibit
+  and bypass of a safety system against the override rules SBR-1 to SBR-5 as the operations system measured them:
+  authorisation, risk assessment, compensating measures, expiry and the systems the rules cover. It lists each one
+  overdue, unauthorised or without a measure for the area authority and removes nothing.
+
+type: workflow
+form: by hand
+started_by: The area authority, at the start of each shift and before the weekly safety meeting
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the area authority, send one message with the override register's id and read the reply. One read gives the
+# whole case: the override register as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The company's operations system, to read an override register with every rule measured, and to save a draft override review
+    operations:
+      - get_override_review_case
+      - save_override_review
+
+demo_energy_systems: [operations]
+
+stops_for_a_person:
+  - The area authority decides whether each override is removed, extended or authorised again. The agent removes, extends and authorises nothing.
+  - An override overdue, unauthorised, without a risk assessment or without a compensating measure is named for the area authority.
+  - Where an override is on a system the rules do not cover, the agent says so and the area authority decides.
+
+# Saving is a draft kept with its author, a time and a version number. The register is unchanged: no override was removed, extended or authorised.
+changes:
+  - {tool: save_override_review, waits_for_approval: false}
