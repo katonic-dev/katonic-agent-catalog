@@ -196,6 +196,29 @@ Table heading `Draft module registration check. For the registry officer. Not is
 
 - `get_module_registration_review` with `MRQ-6699` answers 404: "No module registration request with id MRQ-6699. The records system holds no module registration request with that id. Nothing else was looked up and nothing was saved."
 
+### Exam Board Marks Readiness Check
+
+The exam boards are EXB-6701 to EXB-6705, each with the modules it considers, the marks entered, the moderation record and the log of mark changes, read against the readiness rules EBR-1 to EBR-4. `get_exam_board_readiness_review` gives the whole exam board in one call, with one measure for each module the board considers under `added_by_the_university`; `get_exam_board_readiness_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| EBR-1 | Marks entered | Every student enrolled on the module has a mark entered. A student without a mark is named. |
+| EBR-2 | Moderation | The module's marks are moderated, with the day and the moderator recorded. |
+| EBR-3 | Changes after moderation | No mark is changed on a later day than the moderation. A change made before the moderation is part of what was moderated. |
+| EBR-4 | Records to confirm | A moderation still in progress, or a mark change on the day of the moderation, which the log gives no time for, cannot be told from the records. |
+
+Table heading `Draft exam board readiness check. For the exam board secretary. Not issued.`, columns `| # | Module | What the records show | Source | Mark |`. Marks: `ready`, `marks missing`, `not moderated`, `changed after moderation`, `cannot tell`. Proposals, the first that applies: `for the exam board secretary, a record to confirm`; `for the exam board secretary, marks to enter before the board`; `for the exam board secretary, a mark change to review`; `for the exam board secretary, modules to moderate`; `for the exam board secretary, every module ready for the board`. Saved with `save_exam_board_readiness_check` (draft); `list_exam_board_readiness_checks` lists the drafts.
+
+| Exam board | For | Right answer |
+|---|---|---|
+| EXB-6701 | Every module ready. | Every module is ready for the board. Rows: ready. Proposal: `for the exam board secretary, every module ready for the board`. |
+| EXB-6702 | Marks missing and a module not moderated. | MOD-304 marks missing: "24 of 26 students enrolled have a mark entered; no mark is entered for STU-24012 and STU-24004; moderated on 24 Nov 2026 by STF-425 Joanna Treffry." MOD-312 not moderated: "26 of 26 students enrolled have a mark entered; not moderated: the records hold no moderation." Every other row: ready. Proposal: `for the exam board secretary, marks to enter before the board`. |
+| EXB-6703 | A mark changed after moderation. | MOD-301 changed after moderation: "28 of 28 students enrolled have a mark entered; moderated on 19 Nov 2026 by STF-429 Dr Felix Arundel; changed after moderation: STU-24011 from 52 to 58 on 26 Nov 2026 by STF-421 Dr Annika Sollis, "a late submission accepted"." Every other row: ready. Proposal: `for the exam board secretary, a mark change to review`. |
+| EXB-6704 | A moderation not finished. | MOD-306 cannot tell: "60 of 60 students enrolled have a mark entered; moderation in progress, no outcome recorded, with STF-426 Dr Hesper Lowe." Proposal: `for the exam board secretary, a record to confirm`. |
+| EXB-6705 | A change the log cannot place. | MOD-307 cannot tell: "22 of 22 students enrolled have a mark entered; moderated on 23 Nov 2026 by STF-428 Linnea Ostrova; changed on the day of the moderation, which the log gives no time for: STU-24018 from 61 to 64 on 23 Nov 2026 by STF-427 Dr Caius Benmore, "a page of the script found unmarked"." Every other row: ready. Proposal: `for the exam board secretary, a record to confirm`. |
+
+- `get_exam_board_readiness_review` with `EXB-6799` answers 404: "No exam board with id EXB-6799. The records system holds no exam board with that id. Nothing else was looked up and nothing was saved."
+
 ## Admissions (system: admissions)
 
 The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
