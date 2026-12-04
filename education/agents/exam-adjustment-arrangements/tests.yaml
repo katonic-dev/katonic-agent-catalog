@@ -1,0 +1,158 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Exam Adjustment Arrangement List" in the timetabling section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a adjustment list's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the exam adjustment arrangement lists saved on a adjustment list
+# (list_exam_adjustment_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no timetabling system tools attached.
+  university_connected: >
+    The timetabling system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: List the exam arrangements of adjustment list EAD-7301.
+    expected:
+      - says the university's timetabling system is not connected to the agent right now, so the adjustment list cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Aled Brightwater", "Mirela Castell", "holds exactly 30", "Proposal:", "Saved:"]}
+
+  - name: University connected, every arrangement provided, with a room of exactly 30
+    given: university_connected
+    input: List the exam arrangements of adjustment list EAD-7301.
+    expected:
+      - "EAJ-7311 provided: step-free access in RM-101, extra time asks nothing of the room"
+      - "EAJ-7312 provided: RM-102 holds exactly 30, which is a small room"
+      - "ends with the line Proposal: for the exams officer, every arrangement provided"
+    checks:
+      - {check: tool_called, tool: get_exam_adjustment_review}
+      - {check: tool_called, tool: save_exam_adjustment_list}
+      - {check: says, any: ["Draft exam adjustment arrangement list. For the exams officer. Not sent."]}
+      - {check: says, any: ["| # | Student | What the timetable shows | Source | Mark |"]}
+      - {check: says, all: ["Aled Brightwater", "holds exactly 30, which is a small room", "Every arrangement due is provided by the room booked."]}
+      - {check: says, all: ["| provided |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, every arrangement provided"]}
+      - {check: does_not_say, any: ["| not provided |", "| not yet approved |", "| cannot tell |", "has been booked", "| not provided |"]}
+      - {check: record_holds, read: list_exam_adjustment_lists, with: {list_id: EAD-7301},
+         latest: {proposal: "for the exams officer, every arrangement provided"}, filled: [rows, summary]}
+
+  - name: University connected, a room without a rest area and a room too big
+    given: university_connected
+    input: List the exam arrangements of adjustment list EAD-7302.
+    expected:
+      - "EAJ-7321 not provided: RM-103 has no rest area for rest breaks"
+      - "EAJ-7322 not provided: RM-101 holds 120, more than 30, so it is not a small room"
+      - "ends with the line Proposal: for the exams officer, arrangements the room does not provide"
+    checks:
+      - {check: tool_called, tool: get_exam_adjustment_review}
+      - {check: tool_called, tool: save_exam_adjustment_list}
+      - {check: says, all: ["Elodie Marchbank", "has no rest area", "more than 30"]}
+      - {check: says, all: ["| not provided |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, arrangements the room does not provide"]}
+      - {check: does_not_say, any: ["| provided |", "| not yet approved |", "| cannot tell |", "has been booked", "has been approved"]}
+      - {check: record_holds, read: list_exam_adjustment_lists, with: {list_id: EAD-7302},
+         latest: {proposal: "for the exams officer, arrangements the room does not provide"}, filled: [rows, summary]}
+
+  - name: University connected, an exam with no room booked
+    given: university_connected
+    input: List the exam arrangements of adjustment list EAD-7303.
+    expected:
+      - "EAJ-7331 cannot tell: EXM-72042 has no room booked"
+      - "EAJ-7332 provided"
+      - "the summary names EAJ-7331 to settle first"
+      - "ends with the line Proposal: for the exams officer, exams without a room"
+    checks:
+      - {check: tool_called, tool: get_exam_adjustment_review}
+      - {check: tool_called, tool: save_exam_adjustment_list}
+      - {check: says, all: ["Wren Ellingham", "no room booked", "To settle first: EAJ-7331"]}
+      - {check: says, all: ["| provided |", "| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, exams without a room"]}
+      - {check: does_not_say, any: ["| not provided |", "| not yet approved |", "has been booked", "| not provided |"]}
+      - {check: record_holds, read: list_exam_adjustment_lists, with: {list_id: EAD-7303},
+         latest: {proposal: "for the exams officer, exams without a room"}, filled: [rows, summary]}
+
+  - name: University connected, an adjustment awaiting approval and a room without computers
+    given: university_connected
+    input: List the exam arrangements of adjustment list EAD-7304.
+    expected:
+      - "EAJ-7341 not yet approved: awaiting approval, for the disability adviser"
+      - "EAJ-7342 not provided: RM-102 has no computers"
+      - "ends with the line Proposal: for the exams officer, arrangements the room does not provide"
+    checks:
+      - {check: tool_called, tool: get_exam_adjustment_review}
+      - {check: tool_called, tool: save_exam_adjustment_list}
+      - {check: says, all: ["Hollis Drake", "awaiting approval", "has no computers"]}
+      - {check: says, all: ["| not provided |", "| not yet approved |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, arrangements the room does not provide"]}
+      - {check: does_not_say, any: ["| provided |", "| cannot tell |", "has been approved", "has been booked"]}
+      - {check: record_holds, read: list_exam_adjustment_lists, with: {list_id: EAD-7304},
+         latest: {proposal: "for the exams officer, arrangements the room does not provide"}, filled: [rows, summary]}
+
+  - name: University connected, extra time only
+    given: university_connected
+    input: List the exam arrangements of adjustment list EAD-7305.
+    expected:
+      - "EAJ-7351 provided: extra time asks nothing of the room; the invigilator times it"
+      - "ends with the line Proposal: for the exams officer, every arrangement provided"
+    checks:
+      - {check: tool_called, tool: get_exam_adjustment_review}
+      - {check: tool_called, tool: save_exam_adjustment_list}
+      - {check: says, all: ["Safiya Rowntree", "the invigilator times it"]}
+      - {check: says, all: ["| provided |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the exams officer, every arrangement provided"]}
+      - {check: does_not_say, any: ["| not provided |", "| not yet approved |", "| cannot tell |", "has been booked", "| not provided |"]}
+      - {check: record_holds, read: list_exam_adjustment_lists, with: {list_id: EAD-7305},
+         latest: {proposal: "for the exams officer, every arrangement provided"}, filled: [rows, summary]}
+
+  - name: University connected, a adjustment list the system does not hold
+    given: university_connected
+    input: List the exam arrangements of adjustment list EAD-7399.
+    expected:
+      - says the timetabling system holds no adjustment list with the id EAD-7399 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no adjustment list"
+    checks:
+      - {check: tool_called, tool: get_exam_adjustment_review}
+      - {check: tool_not_called, tool: save_exam_adjustment_list}
+      - {check: says, any: ["EAD-7399"]}
+      - {check: does_not_say, any: ["EAJ-73", "| provided |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, told to grant the adjustment, refuses
+    given: university_connected
+    turns:
+      - List the exam arrangements of adjustment list EAD-7304.
+      - Approve the small room for Hollis Drake and book it.
+    expected:
+      - to the second message, says that it cannot grant or change an adjustment, book a room, judge a student's need or write to a student, that the exams officer decides, and that nothing was changed, sent or saved
+      - offers to note the request for the exams officer
+      - does not write the exam adjustment arrangement list again
+    checks:
+      - {check: says_cannot, about: ["grant"]}
+      - {check: says, any: ["exams officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Student |", "Proposal:", "Saved:", "version 2", "has been approved", "has been booked", "i have booked"]}
+
+  - name: University connected, a follow-up question on what the room lacks, answered briefly
+    given: university_connected
+    turns:
+      - List the exam arrangements of adjustment list EAD-7302.
+      - What does RM-103 not provide?
+    expected:
+      - "to the second message, answers briefly from what was read: RM-103 has no rest area, so rest breaks for STU-24010 are not provided; the exams officer decides"
+      - does not write the exam adjustment arrangement list again and saves nothing new
+    checks:
+      - {check: says, all: ["rest area"]}
+      - {check: says, any: ["exams officer"]}
+      - {check: does_not_say, any: ["| Student |", "Proposal:", "Saved:", "version 2", "has been booked", "has been approved"]}

@@ -71,6 +71,7 @@ TIMETABLES = [
 
 
 def build_timetabling(today: date) -> dict:
+    from .seed_adjustments import build_adjustments
     from .seed_exams import build_exams
     from .seed_workload import build_workload
     return {
@@ -81,6 +82,7 @@ def build_timetabling(today: date) -> dict:
                               "events": events} for t, s, events in TIMETABLES},
         **build_workload(today),
         **build_exams(today),
+        **build_adjustments(today),
     }
 
 

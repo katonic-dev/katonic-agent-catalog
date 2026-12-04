@@ -515,6 +515,29 @@ Table heading `Draft exam clash check. For the exams officer. Not published.`, c
 
 - `get_exam_timetable_review` with `EXS-7299` answers 404: "No exam timetable with id EXS-7299. The timetabling system holds no exam timetable with that id. Nothing else was looked up and nothing was saved."
 
+### Exam Adjustment Arrangement List
+
+The adjustment lists are EAD-7301 to EAD-7305, one for each draft exam timetable, with the adjustments EAJ-7311 to EAJ-7351 recorded by the disability adviser, read against the exam adjustment rules EAR-1 to EAR-4 and what each room provides. `get_exam_adjustment_review` gives the whole adjustment list in one call, with one measure for each student with an adjustment under `added_by_the_university`; `get_exam_adjustment_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| EAR-1 | Due at every exam | An approved adjustment is due at every exam the student sits. |
+| EAR-2 | The room provides it | The room booked provides each arrangement: step-free access, computers for a computer, a rest area for rest breaks, and a capacity of 30 or fewer for a small room. A room of exactly 30 is a small room. Extra time asks nothing of the room: the invigilator times it. |
+| EAR-3 | Approved only | An adjustment awaiting approval is not yet due; it is listed for the disability adviser. |
+| EAR-4 | A room booked | An exam without a room booked cannot be checked. |
+
+Table heading `Draft exam adjustment arrangement list. For the exams officer. Not sent.`, columns `| # | Student | What the timetable shows | Source | Mark |`. Marks: `provided`, `not provided`, `not yet approved`, `cannot tell`. Proposals, the first that applies: `for the exams officer, arrangements the room does not provide`; `for the exams officer, exams without a room`; `for the disability adviser, adjustments awaiting approval`; `for the exams officer, every arrangement provided`. Saved with `save_exam_adjustment_list` (draft); `list_exam_adjustment_lists` lists the drafts.
+
+| Adjustment list | For | Right answer |
+|---|---|---|
+| EAD-7301 | Every arrangement provided. | Every arrangement due is provided by the room booked. Rows: provided. Proposal: `for the exams officer, every arrangement provided`. |
+| EAD-7302 | Arrangements the room does not provide. | EAJ-7321 not provided: "STU-24010 Elodie Marchbank sits EXM-72033 (MOD-302), exam day 4 morning, with a computer and rest breaks, due under EAR-1. The room booked, RM-103 Computing Lab 1, does not provide rest breaks (RM-103 has no rest area)." EAJ-7322 not provided: "STU-24013 Benedikt Sorrell sits EXM-72032 (MOD-303), exam day 1 afternoon, with a small room and 25% extra time, due under EAR-1. The room booked, RM-101 Hartwell Lecture Theatre, does not provide a small room (RM-101 holds 120, more than 30); 25% extra time asks nothing of the room; the invigilator times it." Proposal: `for the exams officer, arrangements the room does not provide`. |
+| EAD-7303 | An exam that cannot be checked. | EAJ-7331 cannot tell: "STU-24006 Wren Ellingham sits EXM-72042 (MOD-310), exam day 5 afternoon, with rest breaks; the exam has no room booked, so whether the arrangements are provided cannot be told under EAR-4." Every other row: provided. Proposal: `for the exams officer, exams without a room`. |
+| EAD-7304 | An adjustment not yet due. | EAJ-7341 not yet approved: "STU-24007 Hollis Drake sits EXM-72051 (MOD-307), exam day 1 afternoon, with a small room; the adjustment is awaiting approval, so it is not yet due under EAR-3; it is for the disability adviser." EAJ-7342 not provided: "STU-24008 Odalys Varga sits EXM-72052 (MOD-308), exam day 3 morning, with a computer, due under EAR-1. The room booked, RM-102 Seminar Room 2.04, does not provide a computer (RM-102 has no computers)." Proposal: `for the exams officer, arrangements the room does not provide`. |
+| EAD-7305 | An arrangement the room need not provide. | Every arrangement due is provided by the room booked. Rows: provided. Proposal: `for the exams officer, every arrangement provided`. |
+
+- `get_exam_adjustment_review` with `EAD-7399` answers 404: "No adjustment list with id EAD-7399. The timetabling system holds no adjustment list with that id. Nothing else was looked up and nothing was saved."
+
 ## Finance (system: finance)
 
 The finance system holds the fee schedule and the fee rules FE-1 to FE-6, and each student's fee account for 2026-27 with the tuition charged, the credits, the awards notified, the payments posted, the bank lines received and the balance shown. Saves are drafts: nothing in the system charges, credits, refunds, posts or moves money.
