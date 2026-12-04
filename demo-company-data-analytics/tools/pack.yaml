@@ -19,3 +19,6 @@ index:
     - area: Pipelines and transformations
       agents:
         - failed-pipeline-run-brief
+    - area: Data products, platform cost and the governance office
+      agents:
+        - data-platform-cost-breakdown
