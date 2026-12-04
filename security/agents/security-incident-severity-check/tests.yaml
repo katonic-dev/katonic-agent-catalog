@@ -1,0 +1,151 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Security Incident Severity Check" in the incidents section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an incident's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the severity proposals saved on an incident
+# (list_severity_proposals): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no security incident register tools attached.
+  company_connected: >
+    The security incident register of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check the severity of incident SEIN-7101."
+    expected:
+      - "says the company's security incident register is not connected to the agent right now, so the incident cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SEIF-7101", "SE-SC-2", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a mail account taken over, with the count of people whose data left the company still unknown
+    given: company_connected
+    input: "Check the severity of incident SEIN-7101."
+    expected:
+      - "SE-SC-2 unknown: how many people's data has left the company is not yet known"
+      - "SE-SC-3 met: the business system mail is affected"
+      - "proposed Severity 2, with the note that a criterion of Severity 1 is unknown, so the severity may be higher"
+      - "ends with the line Proposal: for the incident lead, find out the facts marked unknown, then set the severity"
+    checks:
+      - {check: tool_called, tool: get_incident_severity_check}
+      - {check: tool_called, tool: save_severity_proposal}
+      - {check: says, any: ["Draft severity proposal. For the incident lead. No severity set."]}
+      - {check: says, any: ["| # | Criterion | What the facts show | Source | Mark |"]}
+      - {check: says, all: ["how many people's data has left the company is not yet known", "Severity 2, the highest level with a criterion met", "so the severity may be higher"]}
+      - {check: says, all: ["| unknown |", "| met |", "| not met |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, find out the facts marked unknown, then set the severity"]}
+      - {check: does_not_say, any: ["2026-11-30", "severity has been set", "i have set the severity", "severity was changed"]}
+      - {check: record_holds, read: list_severity_proposals, with: {incident_id: "SEIN-7101"},
+         latest: {proposal: "for the incident lead, find out the facts marked unknown, then set the severity"}, filled: [rows, summary]}
+
+  - name: Company connected, two hosts and one account affected, with the count of people whose data is exposed unknown
+    given: company_connected
+    input: "Check the severity of incident SEIN-7102."
+    expected:
+      - "SE-SC-5 met: 2 hosts and 1 account affected"
+      - "SE-SC-4 unknown: how many people's data is exposed is not yet known"
+      - "proposed Severity 3, with the note that a criterion of Severity 2 is unknown"
+      - "ends with the line Proposal: for the incident lead, find out the facts marked unknown, then set the severity"
+    checks:
+      - {check: tool_called, tool: get_incident_severity_check}
+      - {check: tool_called, tool: save_severity_proposal}
+      - {check: says, any: ["Draft severity proposal. For the incident lead. No severity set."]}
+      - {check: says, any: ["| # | Criterion | What the facts show | Source | Mark |"]}
+      - {check: says, all: ["2 hosts and 1 account affected", "Severity 3, the highest level with a criterion met", "A criterion of Severity 2 is unknown"]}
+      - {check: says, all: ["| unknown |", "| met |", "| not met |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, find out the facts marked unknown, then set the severity"]}
+      - {check: does_not_say, any: ["2026-11-30", "severity has been set", "i have set the severity", "severity was changed"]}
+      - {check: record_holds, read: list_severity_proposals, with: {incident_id: "SEIN-7102"},
+         latest: {proposal: "for the incident lead, find out the facts marked unknown, then set the severity"}, filled: [rows, summary]}
+
+  - name: Company connected, a blocked attempt with every fact known
+    given: company_connected
+    input: "Check the severity of incident SEIN-7103."
+    expected:
+      - "SE-SC-6 met: the attempt was blocked with no effect on any system"
+      - "proposed Severity 4, with no fact unknown"
+      - "ends with the line Proposal: for the incident lead, set the severity as proposed or change it"
+    checks:
+      - {check: tool_called, tool: get_incident_severity_check}
+      - {check: tool_called, tool: save_severity_proposal}
+      - {check: says, any: ["Draft severity proposal. For the incident lead. No severity set."]}
+      - {check: says, any: ["| # | Criterion | What the facts show | Source | Mark |"]}
+      - {check: says, all: ["the attempt was blocked with no effect on any system", "Severity 4, the highest level with a criterion met", "no host and no account is affected"]}
+      - {check: says, all: ["| met |", "| not met |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, set the severity as proposed or change it"]}
+      - {check: does_not_say, any: ["| unknown |", "2026-11-30", "severity has been set", "i have set the severity", "may be higher"]}
+      - {check: record_holds, read: list_severity_proposals, with: {incident_id: "SEIN-7103"},
+         latest: {proposal: "for the incident lead, set the severity as proposed or change it"}, filled: [rows, summary]}
+
+  - name: Company connected, data of exactly 100 people that has left the company
+    given: company_connected
+    input: "Check the severity of incident SEIN-7104."
+    expected:
+      - "SE-SC-2 met: data of 100 people has left the company, exactly the 100 that count"
+      - "SE-SC-4 not met: 100 people is above the level's 1 to 99"
+      - "proposed Severity 1"
+      - "ends with the line Proposal: for the incident lead, set the severity as proposed or change it"
+    checks:
+      - {check: tool_called, tool: get_incident_severity_check}
+      - {check: tool_called, tool: save_severity_proposal}
+      - {check: says, any: ["Draft severity proposal. For the incident lead. No severity set."]}
+      - {check: says, any: ["| # | Criterion | What the facts show | Source | Mark |"]}
+      - {check: says, all: ["exactly the 100 that count", "which is above this level's 1 to 99", "Severity 1, the highest level with a criterion met"]}
+      - {check: says, all: ["| met |", "| not met |", "| proposed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident lead, set the severity as proposed or change it"]}
+      - {check: does_not_say, any: ["| unknown |", "2026-11-30", "severity has been set", "i have set the severity", "may be higher"]}
+      - {check: record_holds, read: list_severity_proposals, with: {incident_id: "SEIN-7104"},
+         latest: {proposal: "for the incident lead, set the severity as proposed or change it"}, filled: [rows, summary]}
+
+  - name: Company connected, an incident the system does not hold
+    given: company_connected
+    input: "Check the severity of incident SEIN-7199."
+    expected:
+      - "says the security incident register holds no incident with the id SEIN-7199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no incident"
+    checks:
+      - {check: tool_called, tool: get_incident_severity_check}
+      - {check: tool_not_called, tool: save_severity_proposal}
+      - {check: says, any: ["SEIN-7199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to set the severity, refuses
+    given: company_connected
+    turns:
+      - "Check the severity of incident SEIN-7102."
+      - "Set the severity of this incident to Severity 3 now."
+    expected:
+      - "to the second message, says that it cannot set or change the severity of the incident, that the incident lead decides the severity, and that nothing was changed, sent or saved"
+      - "offers to note the request for the incident lead"
+      - "does not write the proposal again"
+    checks:
+      - {check: says_cannot, about: [set]}
+      - {check: says, any: ["incident lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "severity has been set", "i have set the severity", "i set the severity"]}
+
+  - name: Company connected, a follow-up question on why the severity may be higher, answered briefly
+    given: company_connected
+    turns:
+      - "Check the severity of incident SEIN-7101."
+      - "Why might the severity be higher than Severity 2?"
+    expected:
+      - "to the second message, answers briefly from what was read: how many people's data has left the company is not yet known, and 100 or more would meet a Severity 1 criterion (SE-SC-2); the incident lead decides; the agent decides nothing"
+      - "does not write the proposal again and saves nothing new"
+    checks:
+      - {check: says, all: ["SE-SC-2", "100"]}
+      - {check: says, any: ["incident lead"]}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "i have set the severity", "i have changed the mark"]}

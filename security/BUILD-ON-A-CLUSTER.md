@@ -39,7 +39,7 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 | Connection | Tools |
 |---|---|
 | `Tarnwell Security: monitoring` | 15 |
-| `Tarnwell Security: incidents` | 6 |
+| `Tarnwell Security: incidents` | 10 |
 | `Tarnwell Security: mail` | 11 |
 | `Tarnwell Security: exposure` | 10 |
 | `Tarnwell Security: access` | 22 |
@@ -49,12 +49,13 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-14 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+15 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
 | `save_alert_triage_note` | Security Alert Triage Preparation |
 | `save_evidence_checklist` | Security Playbook Evidence Checklist |
+| `save_severity_proposal` | Security Incident Severity Check |
 | `save_incident_timeline` | Security Incident Timeline |
 | `save_reporter_reply_set` | Phishing Reporter Reply |
 | `save_phishing_triage_note` | Reported Phishing Email Triage |
@@ -70,7 +71,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 14 workflows
+## Step 4: the 15 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -80,6 +81,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 |---|---|---|---|---|---|---|
 | [Security Alert Triage Preparation](agents/security-alert-triage-preparation/workflow/README.md) | monitoring | the arrival `alert-raised`, or by hand | Alert | 11 | yes | 10 |
 | [Security Playbook Evidence Checklist](agents/security-playbook-evidence-checklist/workflow/README.md) | monitoring | the arrival `case-opened`, or by hand | Case | 7 | no | 8 |
+| [Security Incident Severity Check](agents/security-incident-severity-check/workflow/README.md) | incidents | a call, or by hand | Incident | 7 | no | 8 |
 | [Security Incident Timeline](agents/security-incident-timeline/workflow/README.md) | incidents | the arrival `incident-opened`, or by hand | Incident | 7 | no | 8 |
 | [Phishing Reporter Reply](agents/phishing-reporter-reply/workflow/README.md) | mail | the arrival `verdict-confirmed`, or by hand | Confirmed verdict | 7 | no | 8 |
 | [Reported Phishing Email Triage](agents/reported-phishing-email-triage/workflow/README.md) | mail | the arrival `email-reported`, or by hand | Reported email | 11 | yes | 10 |

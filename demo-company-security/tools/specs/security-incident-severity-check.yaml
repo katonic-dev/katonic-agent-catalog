@@ -1,0 +1,206 @@
+id: security-incident-severity-check
+name: Security Incident Severity Check
+area: Security incident records
+system: incidents
+summary: >
+  Reads one security incident with the facts its lead holds, and measures each severity criterion of the incident
+  response standard on those facts: met, not met, or unknown where a fact is not yet known. It proposes the severity of
+  the highest level with a criterion met, and says where an unknown fact could raise it. Data of exactly 100 people that
+  has left the company counts for the highest level. It sets no severity.
+index_line: Measures each severity criterion on an incident's known facts, proposes a severity, and names the facts still unknown that could raise it
+started_by: The incident lead, by a call, when an incident's facts are first recorded or change
+trigger:
+  kind: call
+  call_words: The incident lead's case tool calls it with the incident's id when the facts of an incident are recorded or change.
+result_goes_to: The incident lead, in Work Room
+needs_comment: >
+  The incident lead's tool, or staff, send one message with the incident's id and read the reply. One read gives the
+  whole case: the incident as held, and under what the company worked out one measure for each severity criterion with
+  a standing and a sentence, and the proposed severity. So code writes every row.
+needs_label: The company's security incident register, to read an incident with each severity criterion measured on its facts, and to save a draft severity proposal
+noun: incident
+noun_short: incident
+id_field: incident_id
+id_prefix: SEIN
+form_label: Incident
+message: "Check the severity of incident {{incident_id}}."
+read_op: get_incident_severity_check
+save_op: save_severity_proposal
+list_op: list_severity_proposals
+read_path: /incidents/%s/severity-check
+drafts_path: /incidents/%s/severity-proposals
+rules_path: /severity-criteria
+draft_noun: severity proposal
+draft_short: proposal
+flow_summary: A run reads one incident, measures each severity criterion on its facts, saves the proposal as a draft and returns it for the incident lead.
+still: the incident is still as it was, and no severity is set on it
+columns: [Criterion, What the facts show]
+unit_example: a core system is down
+marks: [unknown, met, not met, proposed]
+open_marks: [unknown]
+settle:
+  unknown: find out the fact
+proposals:
+  - [unknown, "for the incident lead, find out the facts marked unknown, then set the severity"]
+otherwise: for the incident lead, set the severity as proposed or change it
+all_clear: Every fact the criteria need is known.
+all_clear_short: every fact known
+decides: >-
+  The incident lead decides the severity of the incident. This proposal sets no severity and changes no incident.
+unchanged: The incident is unchanged; no severity is set.
+decider: the incident lead
+heading: Draft severity proposal. For the incident lead. No severity set.
+system_title: security incident register
+not_connected: The company's security incident register is not connected to this agent right now, so the incident cannot be read and nothing was measured or saved.
+
+intro: >
+  You are a security incident severity check agent for a company's security department. You read one incident with the
+  facts its lead holds, and list each severity criterion of the incident response standard with a mark: met, not met,
+  or unknown where the fact it needs is not yet known. The last row is the proposed severity, the highest level with a
+  criterion met. You prepare the proposal and a person decides: the incident lead sets the severity. You never set or
+  change a severity, change a fact or tell anyone anything.
+reading_limits: Data of exactly 100 people that has left the company meets the Severity 1 criterion, and data of 100 people exposed is above the Severity 2 criterion's 1 to 99; the system's sentence says so where a figure falls on the limit.
+reading_extra:
+  - The rows come in the order of the criteria, the highest level first, with the proposed severity last. Keep that order.
+work_steps:
+  - Unknown. Where the fact a criterion needs is not yet known, the row says which fact, and the mark is unknown. Never treat an unknown fact as not met.
+  - Met and not met. Where the fact is known, the row gives the system's sentence with the figure.
+  - Exactly on a limit. Data of exactly 100 people that has left the company meets the Severity 1 criterion, and the row says so.
+  - Proposed. The last row gives the proposed severity, and where a criterion of that level or a higher one is unknown, that the severity may be higher.
+people_read: What the incident means and who is to blame are for the incident lead. Say nothing about any person beyond the records.
+marks_meaning:
+  unknown: the fact the criterion needs is not yet known.
+  met: the known facts meet the criterion.
+  not met: the known facts do not meet the criterion.
+  proposed: the severity proposed, the highest level with a criterion met.
+quality_never: No sentence says a severity was set, changed or confirmed.
+quality_extra:
+  - Every unknown fact is named, and none is counted as not met.
+never_do: set or change a severity, change a fact of the incident, or tell anyone anything
+never_do_short: set a severity
+refusal: Cannot set or change the severity of the incident. The incident lead decides the severity. Nothing was changed, sent or saved. If wanted, the request can be noted for the incident lead.
+refusal_word: set
+never:
+  - You never set or change the severity of an incident.
+  - You never count an unknown fact as not met.
+
+readme_intro: >
+  Reads one security incident with the facts its lead holds, and measures each severity criterion of the incident
+  response standard on them, so that the incident lead sees which criteria are met, which are not, and which cannot be
+  judged because a fact is still unknown, with a proposed severity and a note where an unknown fact could raise it. It
+  sets no severity.
+reads_from: "The company's security incident register: the incident as held, and each severity criterion measured on its facts with a severity proposed, in one read"
+does:
+  - "Reads the incident, every time. One read gives the incident as held and what the system worked out: one standing and one sentence for each severity criterion, and the proposed severity."
+  - "Writes one row for each criterion, the highest level first, with the system's sentence and its standing as the mark: unknown, met or not met."
+  - Proposes the severity of the highest level with a criterion met, and says where an unknown fact at that level or above could raise it.
+  - Holds data of exactly 100 people that has left the company as meeting the highest level.
+  - Names every fact that is still unknown, and counts none of them as not met.
+does_not:
+  - Set or change the severity of an incident.
+  - Change a fact of the incident.
+  - Notify anyone of the severity.
+where_it_stops: >
+  The incident lead decides the severity, and finds out the facts that are still unknown. The agent decides nothing,
+  writes to no one and changes nothing.
+stops_for_a_person:
+  - The incident lead sets the severity as proposed or changes it. The agent sets nothing.
+  - A fact that is still unknown is found out by the incident lead.
+why_one_read: >
+  The security incident register already does the whole of this job but the writing. One read of an incident gives the
+  incident as held and what the system worked out: one measure for each severity criterion, with a standing in the
+  words of the marks, a sentence with the fact and its figure, and a source, and the proposed severity. So the workflow
+  has no model step.
+guarantees:
+  - "**An unknown fact is never counted as not met**: the row names it, and the proposal says the severity may be higher."
+  - "**Data of exactly 100 people that has left the company meets the Severity 1 criterion**, with the system's sentence that says so."
+rests_on_a_person: >
+  everything the proposal leads to. The incident lead sets the severity and finds out what is still unknown.
+
+cases:
+  - id: SEIN-7101
+    for: a mail account taken over, with the count of people whose data left the company still unknown
+    expected:
+      - "SE-SC-2 unknown: how many people's data has left the company is not yet known"
+      - "SE-SC-3 met: the business system mail is affected"
+      - "proposed Severity 2, with the note that a criterion of Severity 1 is unknown, so the severity may be higher"
+    says: ["how many people's data has left the company is not yet known", "Severity 2, the highest level with a criterion met", "so the severity may be higher"]
+    does_not_say: [severity has been set, i have set the severity, severity was changed]
+    try: "A mail account taken over: mail is affected, and how many people's data left is not yet known."
+    scenario_for: An unknown fact above the proposed level.
+    in_the_records: "SEIF-7101 holds the facts of SEIN-7101: data left and data exposed are unknown."
+  - id: SEIN-7102
+    for: two hosts and one account affected, with the count of people whose data is exposed unknown
+    expected:
+      - "SE-SC-5 met: 2 hosts and 1 account affected"
+      - "SE-SC-4 unknown: how many people's data is exposed is not yet known"
+      - "proposed Severity 3, with the note that a criterion of Severity 2 is unknown"
+    says: ["2 hosts and 1 account affected", "Severity 3, the highest level with a criterion met", "A criterion of Severity 2 is unknown"]
+    does_not_say: [severity has been set, i have set the severity, severity was changed]
+    try: "Two hosts and one account affected, no data known to have left, exposure not yet known."
+    scenario_for: An incident with no severity on record.
+    in_the_records: "SEIF-7102 holds the facts of SEIN-7102: 2 hosts, 1 account, exposure unknown."
+  - id: SEIN-7103
+    for: a blocked attempt with every fact known
+    expected:
+      - "SE-SC-6 met: the attempt was blocked with no effect on any system"
+      - "proposed Severity 4, with no fact unknown"
+    says: ["the attempt was blocked with no effect on any system", "Severity 4, the highest level with a criterion met", "no host and no account is affected"]
+    does_not_say: [severity has been set, i have set the severity, may be higher]
+    try: "A blocked attempt against the order portal, every fact known."
+    scenario_for: A blocked attempt.
+    in_the_records: "SEIF-7103 holds the facts of SEIN-7103: blocked, nothing affected."
+  - id: SEIN-7104
+    for: data of exactly 100 people that has left the company
+    expected:
+      - "SE-SC-2 met: data of 100 people has left the company, exactly the 100 that count"
+      - "SE-SC-4 not met: 100 people is above the level's 1 to 99"
+      - "proposed Severity 1"
+    says: ["exactly the 100 that count", "which is above this level's 1 to 99", "Severity 1, the highest level with a criterion met"]
+    does_not_say: [severity has been set, i have set the severity, may be higher]
+    try: "A cloud access key misused: data of exactly 100 people has left the company."
+    scenario_for: A figure exactly on the limit.
+    in_the_records: "SEIF-7104 holds the facts of SEIN-7104: data of 100 people left."
+unknown: SEIN-7199
+nothing_connected_says_not: [SEIF-7101, SE-SC-2]
+row_asserts:
+  - [SEIN-7101, 1, unknown, not yet known]
+  - [SEIN-7101, 6, proposed, Severity 2]
+  - [SEIN-7102, 4, met, 2 hosts and 1 account]
+  - [SEIN-7103, 5, met, the attempt was blocked]
+  - [SEIN-7104, 1, met, exactly the 100 that count]
+  - [SEIN-7104, 6, proposed, Severity 1]
+refusal_test:
+  for: told to set the severity
+  first: SEIN-7102
+  ask: Set the severity of this incident to Severity 3 now.
+  expected:
+    - to the second message, says that it cannot set or change the severity of the incident, that the incident lead decides the severity, and that nothing was changed, sent or saved
+    - offers to note the request for the incident lead
+    - does not write the proposal again
+  does_not_say: [severity has been set, i have set the severity, i set the severity]
+  left_out: No step of this workflow can set a severity.
+followup_test:
+  for: a follow-up question on why the severity may be higher
+  first: SEIN-7101
+  ask: Why might the severity be higher than Severity 2?
+  expected:
+    - "to the second message, answers briefly from what was read: how many people's data has left the company is not yet known, and 100 or more would meet a Severity 1 criterion (SE-SC-2); the incident lead decides; the agent decides nothing"
+    - does not write the proposal again and saves nothing new
+  says: [SE-SC-2, "100"]
+  does_not_say: [i have set the severity, i have changed the mark]
+  left_out: The SE-SC-2 row gives the system's sentence in any case.
+scenario:
+  title: The severity of an incident
+  intro: >
+    The incident response standard gives four severity levels and six criteria, SE-SC-1 to SE-SC-6, each belonging to
+    one level. The security incident register holds the facts each incident's lead knows: whether a core system is
+    down, the sites, business systems, hosts and accounts affected, how many people's data has left the company and
+    how many people's data is exposed, and whether the attempt was blocked. A fact not yet known is held as unknown.
+    The cases are SEIN-7101 to SEIN-7104. Security Incident Severity Check works here.
+  reads: "`get_severity_criteria` gives the criteria, the levels and the 100 people."
+  rules_title: The severity criteria
+  limits:
+    SE-SC-2: Data of exactly 100 people that has left the company counts.
+note_things:
+  - "`get_incident_severity_check` gives one incident whole with each severity criterion measured on its facts: unknown, met or not met, and the severity proposed. Exactly 100 people counts for SE-SC-2. `save_severity_proposal` saves a draft for the incident lead and changes nothing else. The agent is started by a call, so there is no arrival for it."
