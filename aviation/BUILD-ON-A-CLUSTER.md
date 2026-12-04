@@ -39,7 +39,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 |---|---|
 | `Wrenmoor demo airline: operations` | 24 |
 | `Wrenmoor demo airline: passenger` | 14 |
-| `Wrenmoor demo airline: crew` | 10 |
+| `Wrenmoor demo airline: crew` | 14 |
 | `Wrenmoor demo airline: engineering` | 17 |
 | `Wrenmoor demo airline: airport` | 12 |
 
@@ -68,6 +68,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_work_package` | Maintenance Work Package Draft |
 | `save_delay_code_review` | Flight Delay Code Review |
 | `save_bag_follow_up_list` | Delayed Bag Follow-Up List |
+| `save_qualification_expiry_list` | Crew Qualification Expiry List |
 
 No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
@@ -94,6 +95,7 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Maintenance Work Package Draft](agents/maintenance-work-package-draft/) | engineering | `get_work_package_draft`, `save_work_package` | a call, or by hand | Planned check | `Draft the work package for planned check {{check_id}}.` | 8 |
 | [Flight Delay Code Review](agents/flight-delay-code-review/) | operations | `get_delay_code_review`, `save_delay_code_review` | a clock (`0 7 * * 1`), or by hand | Week (leave empty for the week before) | `Review the delay codes for {{week}}.` | 7 |
 | [Delayed Bag Follow-Up List](agents/delayed-bag-follow-up-list/) | passenger | `get_bag_follow_up_list`, `save_bag_follow_up_list` | a call, or by hand | Station | `List the delayed bags to follow up at station {{station_id}}.` | 8 |
+| [Crew Qualification Expiry List](agents/crew-qualification-expiry-list/) | crew | `get_qualification_expiry_list`, `save_qualification_expiry_list` | a call, or by hand | Crew member | `List the qualifications lapsing for crew member {{crew_id}}.` | 9 |
 
 Things to know:
 
