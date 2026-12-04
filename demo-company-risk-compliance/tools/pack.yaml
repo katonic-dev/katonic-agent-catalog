@@ -25,7 +25,8 @@ index:
     - area: Issues, incidents and notifications
       agents: []
     - area: Third-party risk
-      agents: []
+      agents:
+        - third-party-intake-pre-screen
     - area: Conduct and ethics
       agents: []
     - area: Internal audit

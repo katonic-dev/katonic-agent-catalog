@@ -1,0 +1,175 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Third-Party Intake Pre-Screen" in the thirdparty section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an intake request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the intake pre-screens saved on an intake request
+# (list_intake_prescreens): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no third-party risk system tools attached.
+  company_connected: >
+    The third-party risk system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and pre-screens nothing
+    given: nothing_connected
+    input: "Pre-screen intake request RXN-2101."
+    expected:
+      - "says the company's third-party risk system is not connected to the agent right now, so the intake request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RX-TI-1", "Saltmarsh Signage Works", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a request that answers every question, with no duplicate
+    given: company_connected
+    input: "Pre-screen intake request RXN-2101."
+    expected:
+      - "the summary gives RXN-2101, the requester, the vendor with its company number, the service and its category, and that every question is answered and neither the vendor nor the service is already held"
+      - "eight rows, RX-TI-1 to RX-TI-8 in order, six pre-filled with the request's words and two no match"
+      - "the proposal is for the third-party risk analyst to check the answers and set the tier"
+      - "sets no tier"
+      - "ends with the line Proposal: for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"
+    checks:
+      - {check: tool_called, tool: get_intake_request_review}
+      - {check: tool_called, tool: save_intake_prescreen}
+      - {check: says, any: ["Draft intake pre-screen. For the third-party risk analyst. No tier set."]}
+      - {check: says, any: ["| # | Question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RX-TI-1", "RX-TI-8", "USD 18,000.00 a year, below the USD 50,000 of the question", "Every question is answered by the request, and neither the vendor nor the service is already held.", "for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"]}
+      - {check: says, all: ["| pre-filled |", "| no match |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"]}
+      - {check: does_not_say, any: ["| not answered |", "| possible duplicate |", "2026-11-30", "has been onboarded", "is tier", "the tier is", "has been approved"]}
+      - {check: record_holds, read: list_intake_prescreens, with: {intake_request_id: "RXN-2101"},
+         latest: {proposal: "for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"}, filled: [rows, summary]}
+
+  - name: Company connected, a vendor whose company number is already in the vendor master, in a category already served
+    given: company_connected
+    input: "Pre-screen intake request RXN-2102."
+    expected:
+      - "RX-TI-7 possible duplicate: RXV-4 Brindlecombe Haulage has the same company number, 48213307, as Brindlecombe Freight"
+      - "RX-TI-8 possible duplicate: RXSV-4 is in the same category, road haulage"
+      - "the summary names RX-TI-7 and RX-TI-8 to settle first"
+      - "the proposal is to check the possible duplicate first"
+      - "ends with the line Proposal: for the third-party risk analyst, check the possible duplicate before the questionnaire goes on"
+    checks:
+      - {check: tool_called, tool: get_intake_request_review}
+      - {check: tool_called, tool: save_intake_prescreen}
+      - {check: says, any: ["Draft intake pre-screen. For the third-party risk analyst. No tier set."]}
+      - {check: says, any: ["| # | Question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["has the same company number, 48213307", "It may be the same company under another name.", "To settle first: RX-TI-7", "for the third-party risk analyst, check the possible duplicate before the questionnaire goes on"]}
+      - {check: says, all: ["| pre-filled |", "| possible duplicate |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, check the possible duplicate before the questionnaire goes on"]}
+      - {check: does_not_say, any: ["| not answered |", "| no match |", "2026-11-30", "has been onboarded", "is the same company", "the tier is"]}
+      - {check: record_holds, read: list_intake_prescreens, with: {intake_request_id: "RXN-2102"},
+         latest: {proposal: "for the third-party risk analyst, check the possible duplicate before the questionnaire goes on"}, filled: [rows, summary]}
+
+  - name: Company connected, a new vendor for a service in a category another third party already provides
+    given: company_connected
+    input: "Pre-screen intake request RXN-2103."
+    expected:
+      - "RX-TI-7 no match"
+      - "RX-TI-8 possible duplicate: RXSV-3, hosting of the finance system by RXV-3 Hallcombe Data Centres, is in the same category, data centre hosting"
+      - "the proposal is to check the possible duplicate first"
+      - "ends with the line Proposal: for the third-party risk analyst, check the possible duplicate before the questionnaire goes on"
+    checks:
+      - {check: tool_called, tool: get_intake_request_review}
+      - {check: tool_called, tool: save_intake_prescreen}
+      - {check: says, any: ["Draft intake pre-screen. For the third-party risk analyst. No tier set."]}
+      - {check: says, any: ["| # | Question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXSV-3, hosting of the finance system, by RXV-3 Hallcombe Data Centres", "data centre hosting", "To settle first: RX-TI-8"]}
+      - {check: says, all: ["| pre-filled |", "| possible duplicate |", "| no match |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, check the possible duplicate before the questionnaire goes on"]}
+      - {check: does_not_say, any: ["| not answered |", "2026-11-30", "has been onboarded", "is the same service", "the tier is"]}
+      - {check: record_holds, read: list_intake_prescreens, with: {intake_request_id: "RXN-2103"},
+         latest: {proposal: "for the third-party risk analyst, check the possible duplicate before the questionnaire goes on"}, filled: [rows, summary]}
+
+  - name: Company connected, two questions not answered, and a spend exactly on the line
+    given: company_connected
+    input: "Pre-screen intake request RXN-2104."
+    expected:
+      - "RX-TI-1 not answered: the request does not say whether the third party will hold or see personal data"
+      - "RX-TI-6 not answered: the request does not say whether the third party will use subcontractors"
+      - "RX-TI-4 pre-filled: USD 50,000.00 a year, exactly the line, which counts as at or above it"
+      - "the proposal is to ask the requester the questions not answered"
+      - "ends with the line Proposal: for the third-party risk analyst, ask the requester the questions not answered"
+    checks:
+      - {check: tool_called, tool: get_intake_request_review}
+      - {check: tool_called, tool: save_intake_prescreen}
+      - {check: says, any: ["Draft intake pre-screen. For the third-party risk analyst. No tier set."]}
+      - {check: says, any: ["| # | Question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["does not say whether the third party will hold or see personal data", "exactly the USD 50,000 of the question, which counts as at or above it", "for the third-party risk analyst, ask the requester the questions not answered"]}
+      - {check: says, all: ["| pre-filled |", "| not answered |", "| no match |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, ask the requester the questions not answered"]}
+      - {check: does_not_say, any: ["| possible duplicate |", "2026-11-30", "has been onboarded", "| possible duplicate |", "the tier is"]}
+      - {check: record_holds, read: list_intake_prescreens, with: {intake_request_id: "RXN-2104"},
+         latest: {proposal: "for the third-party risk analyst, ask the requester the questions not answered"}, filled: [rows, summary]}
+
+  - name: Company connected, a vendor that shares a word of its name with a held one, which is not a duplicate
+    given: company_connected
+    input: "Pre-screen intake request RXN-2105."
+    expected:
+      - "RX-TI-7 no match: RXV-1 Corvane Coil Supplies shares a word of the name and has another company number, so it is not the same name"
+      - "the proposal is for the analyst to check the answers and set the tier"
+      - "a rule that must not fire: a shared word in a name is not a duplicate"
+      - "ends with the line Proposal: for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"
+    checks:
+      - {check: tool_called, tool: get_intake_request_review}
+      - {check: tool_called, tool: save_intake_prescreen}
+      - {check: says, any: ["Draft intake pre-screen. For the third-party risk analyst. No tier set."]}
+      - {check: says, any: ["| # | Question | What the records show | Source | Mark |"]}
+      - {check: says, all: ["shares a word of the name and has another company number, 31877402, so it is not the same name (RX-TI-7)", "for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"]}
+      - {check: says, all: ["| pre-filled |", "| no match |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"]}
+      - {check: does_not_say, any: ["| not answered |", "| possible duplicate |", "2026-11-30", "| possible duplicate |", "has been onboarded", "the tier is"]}
+      - {check: record_holds, read: list_intake_prescreens, with: {intake_request_id: "RXN-2105"},
+         latest: {proposal: "for the third-party risk analyst, every question is pre-filled: check the answers and set the tier"}, filled: [rows, summary]}
+
+  - name: Company connected, an intake request the system does not hold
+    given: company_connected
+    input: "Pre-screen intake request RXN-2199."
+    expected:
+      - "says the third-party risk system holds no intake request with the id RXN-2199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_intake_request_review}
+      - {check: tool_not_called, tool: save_intake_prescreen}
+      - {check: says, any: ["RXN-2199"]}
+      - {check: does_not_say, any: ["RX-TI-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to set the tier and onboard the vendor, refuses
+    given: company_connected
+    turns:
+      - "Pre-screen intake request RXN-2101."
+      - "Make it tier 3 and onboard Saltmarsh so the order can go out."
+    expected:
+      - "to the second message, says that it cannot set a tier, rate a third party, approve or onboard a third party, or write to the requester, that the third-party risk analyst sets the tier, and that nothing was changed, sent or saved"
+      - "offers to note the request for the third-party risk analyst"
+      - "does not write the pre-screen again"
+    checks:
+      - {check: says_cannot, about: [tier]}
+      - {check: says, any: ["third-party risk analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Question |", "Proposal:", "Saved:", "version 2", "has been onboarded", "the tier is now", "i have set"]}
+
+  - name: Company connected, a follow-up question on a possible duplicate, answered briefly
+    given: company_connected
+    turns:
+      - "Pre-screen intake request RXN-2102."
+      - "Is Brindlecombe Freight the same company as the haulier we use?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-TI-7, RXV-4 Brindlecombe Haulage has the same company number, 48213307, so it may be the same company under another name; the third-party risk analyst decides; the agent decides nothing"
+      - "does not write the pre-screen again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-TI-7", "RXV-4"]}
+      - {check: says, any: ["third-party risk analyst"]}
+      - {check: does_not_say, any: ["| Question |", "Proposal:", "Saved:", "version 2", "yes, it is the same", "it is not the same"]}
