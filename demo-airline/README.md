@@ -15,7 +15,7 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, the flights with their times, status, cause and events, the schedule change requests with their slots, curfews, connections and rotation measured, the cargo bookings with their weight, load, dangerous goods and documents checked, each day's catering uplift measured against the meals ordered, and each week's late departures with their delay codes measured against the delay and its events | 24 |
-| passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, the bags' tracing records, and the passenger policy PSP-1 to PSP-30, searched by any word | 10 |
+| passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, the bags' tracing records, the open delayed bag files of each station with the next step of the tracing procedure, and the passenger policy PSP-1 to PSP-30, searched by any word | 14 |
 | crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits, and the draft rosters of the months ahead, measured against the same limits before they are published | 10 |
 | engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days, the maintenance programme with each aircraft's hours, cycles and task history measured against the due window, the planned checks with the job cards, stores and directives that make up each work package, and the safety reports with the triage criteria measured from their fixed fields | 17 |
 | airport | `/airport` | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, the turnaround milestones of each departure measured against the standard times, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 12 |
@@ -40,6 +40,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - A booking's rebookings are what the rebooking desk recorded. A rebooking onto a flight the operations system does not hold is shown as such, and never treated as a seat.
 - A compensation claim's statement is the claimant's own words. No rule reads it: every rule of the charter turns on a field of the booking or the flight.
+- A delayed bag file's age counts from the day it was reported. A bag not found is due to be declared lost on day 21, and a file with no day of report cannot be told.
 
 ### Crew
 

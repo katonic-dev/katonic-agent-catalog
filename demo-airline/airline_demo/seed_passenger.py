@@ -207,7 +207,9 @@ def _keyed(records: list[dict]) -> dict:
 def build_passenger(today: date) -> dict:
     from .seed_ps_policy import build_policy  # the policy sections copy the charter rules above, so they import this module
 
-    return {**build_policy(),
+    from .seed_ps_bags import build_bags
+
+    return {**build_policy(), **build_bags(today),
             "ps_bookings": _keyed(booking_records(today)),
             "ps_compensation_rules": {rid: {"id": rid, "title": title, "text": text} for rid, title, text in COMPENSATION_RULES},
             "ps_compensation_claims": _keyed(compensation_claims(today)),

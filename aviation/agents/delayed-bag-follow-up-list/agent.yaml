@@ -1,0 +1,43 @@
+id: delayed-bag-follow-up-list
+name: Delayed Bag Follow-Up List
+pack: aviation
+area: Passenger services
+summary: >
+  Lists the open delayed bag files reported at one station, oldest first: for
+  each bag, its age since the report, its last scan and the station holding
+  it, and the next step the airline's tracing procedure names. It prepares the
+  list for the baggage services manager. It closes no file, declares no bag
+  lost and arranges no delivery.
+
+type: workflow
+form: request-response
+started_by: The baggage services manager asking for one station, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the station's open delayed bag files, each with its age, last scan and next step, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: passenger-system
+    kind: api
+    required: true
+    label: The airline's passenger system, to read a station's open delayed bag files with the next step for each, and to save a draft bag follow-up list
+    operations:
+      - get_bag_follow_up_list
+      - save_bag_follow_up_list
+
+demo_airline_systems: [passenger]
+
+stops_for_a_person:
+  - The baggage services manager decides when a bag is declared lost and how a found bag is forwarded. The agent closes no file.
+  - Where a file has no day of report recorded, the agent marks it cannot tell. The baggage services manager has the file completed.
+  - The agent says nothing to the passenger and promises no delivery day.
+
+# Saving a bag follow-up list is a draft kept with its author, a time and a version number. It leaves the bag files and their scans as they were.
+changes:
+  - {tool: save_bag_follow_up_list, waits_for_approval: false}
