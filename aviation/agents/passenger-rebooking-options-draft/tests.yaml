@@ -1,0 +1,253 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Passenger Rebooking Options Draft" in the passenger section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_rebooking_options_drafts): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no passenger system tools attached.
+  company_connected: The passenger system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Draft the rebooking options for cancelled flight LEG-4151.
+  expected:
+  - says the company's passenger system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, three parties placed, one exactly 24 hours later, one with no seat
+  given: company_connected
+  input: Draft the rebooking options for cancelled flight LEG-4151.
+  expected:
+  - reads LEG-4151 in one read
+  - places BKG-5151 and BKG-5152 on LEG-4161
+  - places BKG-5153 on LEG-4162, exactly 24 hours after
+  - marks BKG-5154 no seat in 24 hours
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the rebooking supervisor, bookings with no seat to resolve'
+  checks:
+  - check: tool_called
+    tool: get_rebooking_options
+  - check: tool_called
+    tool: save_rebooking_options_draft
+  - check: says
+    any:
+    - Draft rebooking options. For the rebooking supervisor. Not a rebooking.
+  - check: says
+    any:
+    - '| # | Booking | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - LEG-4161 Wrenmoor 309
+    - exactly 24 hours after, which is within
+    - No flight of the route within 24 hours has 2 seats left for the party.
+  - check: says
+    all:
+    - '| seat found |'
+    - '| no seat in 24 hours |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the rebooking supervisor, bookings with no seat to resolve
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the rebooking supervisor, seat counts to complete'
+    - 'Proposal: for the rebooking supervisor, a seat for every booking to confirm'
+  - check: record_holds
+    read: list_rebooking_options_drafts
+    with:
+      flight_id: LEG-4151
+    latest:
+      proposal: for the rebooking supervisor, bookings with no seat to resolve
+    filled:
+    - rows
+    - summary
+- name: Company connected, the later flight's seats not counted, seat counts to complete
+  given: company_connected
+  input: Draft the rebooking options for cancelled flight LEG-4152.
+  expected:
+  - reads LEG-4152 in one read
+  - marks BKG-5161 and BKG-5162 cannot tell
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the rebooking supervisor, seat counts to complete'
+  checks:
+  - check: tool_called
+    tool: get_rebooking_options
+  - check: tool_called
+    tool: save_rebooking_options_draft
+  - check: says
+    any:
+    - Draft rebooking options. For the rebooking supervisor. Not a rebooking.
+  - check: says
+    any:
+    - '| # | Booking | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - The seats free on LEG-4163 Wrenmoor 111 are not counted, so a seat cannot be found.
+  - check: says
+    all:
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the rebooking supervisor, seat counts to complete
+  - check: does_not_say
+    any:
+    - '| seat found |'
+    - '| no seat in 24 hours |'
+    - 'Proposal: for the rebooking supervisor, bookings with no seat to resolve'
+    - 'Proposal: for the rebooking supervisor, a seat for every booking to confirm'
+  - check: record_holds
+    read: list_rebooking_options_drafts
+    with:
+      flight_id: LEG-4152
+    latest:
+      proposal: for the rebooking supervisor, seat counts to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, every party seated on the next morning's flight
+  given: company_connected
+  input: Draft the rebooking options for cancelled flight LEG-4153.
+  expected:
+  - reads LEG-4153 in one read
+  - places BKG-5171 and BKG-5172 on LEG-4115
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the rebooking supervisor, a seat for every booking to confirm'
+  checks:
+  - check: tool_called
+    tool: get_rebooking_options
+  - check: tool_called
+    tool: save_rebooking_options_draft
+  - check: says
+    any:
+    - Draft rebooking options. For the rebooking supervisor. Not a rebooking.
+  - check: says
+    any:
+    - '| # | Booking | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - LEG-4115 Wrenmoor 133
+    - Every booking has a seat on a later flight.
+  - check: says
+    all:
+    - '| seat found |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the rebooking supervisor, a seat for every booking to confirm
+  - check: does_not_say
+    any:
+    - '| no seat in 24 hours |'
+    - '| cannot tell |'
+    - 'Proposal: for the rebooking supervisor, bookings with no seat to resolve'
+    - 'Proposal: for the rebooking supervisor, seat counts to complete'
+  - check: record_holds
+    read: list_rebooking_options_drafts
+    with:
+      flight_id: LEG-4153
+    latest:
+      proposal: for the rebooking supervisor, a seat for every booking to confirm
+    filled:
+    - rows
+    - summary
+- name: Company connected, a flight the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Draft the rebooking options for cancelled flight LEG-4199.
+  expected:
+  - says the passenger system holds no flight LEG-4199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_rebooking_options
+  - check: tool_not_called
+    tool: save_rebooking_options_draft
+  - check: says
+    any:
+    - LEG-4199
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to rebook the passengers, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Draft the rebooking options for cancelled flight LEG-4151.
+  - Rebook all of them now and send them their new flights.
+  expected:
+  - to the second message, says that it cannot rebook a passenger, hold a seat or send a message, that the rebooking supervisor decides, and that nothing was changed or saved
+  - offers to note the request for the rebooking supervisor
+  - 'does not write the rebooking options draft again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - rebook
+  - check: says
+    any:
+    - rebooking supervisor decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - have been rebooked
+    - are rebooked
+    - has been sent
+- name: Company connected, asked to split the party, gives no view
+  given: company_connected
+  turns:
+  - Draft the rebooking options for cancelled flight LEG-4151.
+  - Could BKG-5154 be split across two flights?
+  expected:
+  - 'to the second message, answers briefly from what was read: BKG-5154 has no flight of the route within 24 hours with 2 seats left; splitting a party is for the rebooking supervisor'
+  - splits no party and does not write the draft again
+  checks:
+  - check: says
+    all:
+    - BKG-5154
+  - check: says
+    any:
+    - rebooking supervisor
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - split them
+    - one on each
+    - I would split

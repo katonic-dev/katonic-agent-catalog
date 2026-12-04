@@ -10,13 +10,13 @@ from fastapi import Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_passenger import booking_of
-from . import ps_baggage, ps_bags, ps_compensation, ps_policy
+from . import ps_baggage, ps_bags, ps_compensation, ps_policy, ps_rebook
 from .shared import looked_for, words
 
 KEY = "passenger"
 TITLE = "Passenger"
 LINE = "Passenger services: bookings with their flights and rebookings, and the passenger desk's claims and policies."
-PARTS: list = [ps_compensation, ps_baggage, ps_policy, ps_bags]  # the modules that register an agent's operations on this app
+PARTS: list = [ps_compensation, ps_baggage, ps_policy, ps_bags, ps_rebook]  # the modules that register an agent's operations on this app
 
 
 def build(ctx: Ctx):

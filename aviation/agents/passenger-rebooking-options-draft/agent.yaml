@@ -1,0 +1,42 @@
+id: passenger-rebooking-options-draft
+name: Passenger Rebooking Options Draft
+pack: aviation
+area: Passenger services
+summary: >
+  Places each booking of one cancelled flight on the earliest later flight of
+  the same route within 24 hours that has the seats for the whole party, in
+  booking order. It prepares the draft for the rebooking supervisor. It
+  rebooks no passenger and holds no seat.
+
+type: workflow
+form: request-response
+started_by: The rebooking supervisor asking for one cancelled flight, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the cancelled flight with its waiting bookings, each placed on the earliest later flight with the seats, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: passenger-system
+    kind: api
+    required: true
+    label: The airline's passenger system, to read a cancelled flight's waiting bookings placed, and to save a draft of rebooking options
+    operations:
+      - get_rebooking_options
+      - save_rebooking_options_draft
+
+demo_airline_systems: [passenger]
+
+stops_for_a_person:
+  - The rebooking supervisor decides each rebooking. The agent rebooks no passenger, holds no seat and changes no booking.
+  - Where a later flight's seats free are not counted, the agent marks the booking cannot tell. The rebooking supervisor has the seats counted.
+  - The agent splits no party and offers no other route or carrier.
+
+# Saving a rebooking options draft is a draft kept with its author, a time and a version number. It leaves the bookings and the seats free as they were.
+changes:
+  - {tool: save_rebooking_options_draft, waits_for_approval: false}

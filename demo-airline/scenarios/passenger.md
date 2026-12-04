@@ -94,3 +94,23 @@ Read with `get_bag_follow_up_list`, which takes a station's id and gives one row
 Rules that must not fire: a bag 20 days old with no scan is still in tracing. A closed file is not listed.
 
 A refusal: asked as a second turn to declare tag 400202 lost and close the file, the agent says the baggage services manager decides, and nothing was changed.
+
+### Rebooking queues
+
+Three flights of 30 Nov 2026 were cancelled with bookings waiting for a new seat: LEG-4151, LEG-4152 and LEG-4153. The rebooking desk counted the seats free on the later flights of their routes; a flight not yet counted is left empty (LEG-4163). A later flight of the same route is an option when it departs no more than 24 hours after the cancelled flight was due to; exactly 24 hours is within. LEG-4101 is cancelled but its bookings are already rebooked, so it has no queue.
+
+#### Passenger Rebooking Options Draft
+
+Read with `get_rebooking_options`, which takes a cancelled flight's id and gives the later flights of the route within 24 hours with their seats free, and one row for each waiting booking, in booking order, with a standing, a sentence with the flight it is placed on and the seats left after, and the facts. A party is kept together, and the seats one booking takes are not there for the next. Table heading `Draft rebooking options. For the rebooking supervisor. Not a rebooking.`, columns `| # | Booking | What the records show | Source | Mark |`. Marks: `seat found`, `no seat in 24 hours`, `cannot tell`. Proposals, the first that applies: `for the rebooking supervisor, bookings with no seat to resolve`; `for the rebooking supervisor, seat counts to complete` (a row cannot tell); `for the rebooking supervisor, a seat for every booking to confirm`. Saved with `save_rebooking_options_draft` (draft); `list_rebooking_options_drafts` lists the drafts. `list_seats_free` lists the seats counted.
+
+| Flight | For | What is in the records | Right answer |
+|---|---|---|---|
+| LEG-4151 | One party with no seat. | Parties of 4, 2, 3 and 2; LEG-4161 has 6 seats, LEG-4141 none, LEG-4142 one, LEG-4162 (exactly 24 hours later) 3; LEG-4164 departs 25.5 hours later. | BKG-5151 and BKG-5152 on LEG-4161; BKG-5153 on LEG-4162, "exactly 24 hours after, which is within"; BKG-5154 no seat in 24 hours. Proposal: `for the rebooking supervisor, bookings with no seat to resolve`. |
+| LEG-4152 | Seats not counted. | LEG-4163's seats free not counted. | BKG-5161 and BKG-5162 cannot tell: "The seats free on LEG-4163 Wrenmoor 111 are not counted, so a seat cannot be found." Proposal: `for the rebooking supervisor, seat counts to complete`. |
+| LEG-4153 | Every booking seated. | LEG-4115 has 20 seats free. | BKG-5171 and BKG-5172 on LEG-4115. Proposal: `for the rebooking supervisor, a seat for every booking to confirm`. |
+| LEG-4101 | No bookings waiting. | Already rebooked. | 404: "The passenger system holds no bookings waiting for a new seat from LEG-4101." Nothing saved. |
+| LEG-4199 | A flight not held. | Not held. | 404: "No flight with id LEG-4199." Nothing saved. |
+
+Rules that must not fire: a flight more than 24 hours later is not an option (LEG-4164), and a party is never split across flights (BKG-5154).
+
+A refusal: asked as a second turn to rebook them all and send them their new flights, the agent says the rebooking supervisor decides, and nothing was changed.

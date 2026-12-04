@@ -181,8 +181,10 @@ def cargo_flights(today: date) -> list[dict]:
 
 
 def flight_records(today: date) -> list[dict]:
+    from .seed_ps_rebook import rebooking_flights  # it builds its flights with flight() and ev() above
+
     return (base_flights(today) + disruption_flights(today) + compensation_flights(today) + baggage_flights(today)
-            + cargo_flights(today))
+            + cargo_flights(today) + rebooking_flights(today))
 
 
 # ------------------------------------------------------------------ build
