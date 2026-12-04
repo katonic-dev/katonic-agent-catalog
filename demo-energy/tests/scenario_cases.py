@@ -143,4 +143,11 @@ CASES: list[str] = [
     "FMR-2103",
     "FMR-2104",
     "FMR-2199",
+    # process-safety-event-classification
+    "PSR-2201",
+    "PSR-2202",
+    "PSR-2203",
+    "PSR-2204",
+    "PSR-2205",
+    "PSR-2299",
 ]

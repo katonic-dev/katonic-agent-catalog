@@ -1,0 +1,42 @@
+id: process-safety-event-classification
+name: Process Safety Event Classification
+pack: energy
+area: Health, safety and environment
+summary: >
+  For one release record, sets out the release against the process safety event rules PST-1 to PST-5 as the HSE system
+  measured them: the quantity in the worst hour against the tier thresholds of its material, and the consequences
+  recorded. It prepares the proposed tier for the process safety lead and confirms nothing.
+
+type: workflow
+form: by hand
+started_by: The process safety lead, when a release is recorded
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the process safety lead, send one message with the release record's id and read the reply. One read gives the
+# whole case: the release record as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hse-system
+    kind: api
+    required: true
+    label: The company's HSE system, to read a release record with every rule measured, and to save a draft event classification
+    operations:
+      - get_event_classification_case
+      - save_event_classification
+
+demo_energy_systems: [hse]
+
+stops_for_a_person:
+  - The process safety lead confirms the tier. The agent confirms and reports nothing.
+  - A release that meets a tier 1 or tier 2 threshold or consequence is named with the threshold it meets.
+  - Where the material is in a category the thresholds do not cover, the agent says so and the process safety lead decides.
+
+# Saving is a draft kept with its author, a time and a version number. No tier was confirmed and nothing was reported.
+changes:
+  - {tool: save_event_classification, waits_for_approval: false}

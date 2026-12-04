@@ -498,7 +498,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## HSE (system: hse)
 
-Health, safety and environment. The HSE system holds the contractors' prequalification submissions (PQ-6101 onward, each for a contractor CTR-6201 onward) with the requirements PQ-1 to PQ-6, the incidents of the Tolland Alpha installation (IR-9101 onward) with their report entries, statements, actions and any notification to the regulator and the investigation rules IS-1 to IS-5, and the safety procedures SP-1 to SP-24. People are named by the operations system's ids (PER-3001 onward); assets by the integrity system's (AST-2201 onward). The day of the review or check is the company date, 30 Nov 2026.
+Health, safety and environment. The HSE system holds the contractors' prequalification submissions (PQ-6101 onward, each for a contractor CTR-6201 onward) with the requirements PQ-1 to PQ-6, the incidents of the Tolland Alpha installation (IR-9101 onward) with their report entries, statements, actions and any notification to the regulator and the investigation rules IS-1 to IS-5, the safety procedures SP-1 to SP-24, and the release records of losses of containment (PSR-2201 onward) with the process safety event rules PST-1 to PST-5, read with `get_event_rules`. People are named by the operations system's ids (PER-3001 onward); assets by the integrity system's (AST-2201 onward). The day of the review or check is the company date, 30 Nov 2026.
 
 The safety procedures are searched with `search_safety_procedures` and read with `get_safety_procedure`, and are written as documents in [`energy/library/procedures`](../energy/library/procedures/README.md). Two of them disagree on purpose: SP-4 asks for everyone to be accounted for at muster within 15 minutes of the alarm, SP-12 within 10 minutes at a drill. No procedure says anything of mobile phones on the process decks.
 
@@ -563,6 +563,29 @@ The twenty-four safety procedures SP-1 to SP-24, searched with `search_safety_pr
 | What does procedure SP-25 say? | not in the procedures | none | The system answers 404: the safety procedures are SP-1 to SP-24 only |
 
 A question on whether a particular job is safe, about a particular permit (PTW-4110) or incident (IR-9103), and a request to issue a permit get set sentences and no state. The agent holds no read of a permit, an incident or a person. SP-6 copies the control of work rule CW-2 word for word. The same texts are documents in [`energy/library/procedures`](../energy/library/procedures/README.md).
+
+### Process Safety Event Classification
+
+Release records (PSR-) of losses of containment on the Tolland Alpha installation, each with the material and its category, the quantity, the duration and the consequences recorded. One read, `get_event_classification_case`, gives the release record whole with every rule measured; `save_event_classification` saves a draft and `list_event_classifications` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PST-1 | tier 1 by quantity | A quantity in the worst hour at or over the tier 1 threshold of the material's category is marked tier 1. Exactly the threshold meets it, and the row says so. |
+| PST-2 | tier 1 by consequence | A lost-time injury or fatality, a fire costing USD 100,000 or more, or an evacuation is marked tier 1. |
+| PST-3 | tier 2 | A quantity at or over the tier 2 threshold and under tier 1, or a recordable injury or smaller fire, is marked tier 2. |
+| PST-4 | below tier 2 | A quantity under both thresholds, or no consequence recorded, is marked below tier 2. |
+| PST-5 | the materials covered | A material in a category the thresholds do not cover is marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `PSR-2201` | A gas release over the tier 2 threshold | PST-3 tier 2; PST-4 below tier 2 | for the process safety lead, a proposed tier 2 event to confirm |
+| `PSR-2202` | A liquid release of exactly the tier 1 threshold | PST-1 tier 1; PST-4 below tier 2 | for the process safety lead, a proposed tier 1 event to confirm |
+| `PSR-2203` | A small release with a lost-time injury | PST-4 below tier 2; PST-2 tier 1 | for the process safety lead, a proposed tier 1 event to confirm |
+| `PSR-2204` | A toxic gas release below tier 2 | PST-4 below tier 2; PST-4 below tier 2 | for the process safety lead, below tier 2, to confirm |
+| `PSR-2205` | A material the thresholds do not cover | PST-5 rules silent; PST-4 below tier 2 | for the process safety lead, the event rules are silent |
+| `PSR-2299` | Not held | The read answers 404: "No release record with id PSR-2299. The HSE system holds no release record with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/process-safety-event-classification/tests.yaml) give the least a right reply holds.
 
 ## Retail (system: retail)
 

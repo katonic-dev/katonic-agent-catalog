@@ -1,0 +1,87 @@
+# Process Safety Event Classification, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Process Safety Event Classification (workflow form)"
+ID_FIELD = "release_id"
+PROPOSALS = (('for the process safety lead, the event rules are silent', ('rules silent',)), ('for the process safety lead, a proposed tier 1 event to confirm', ('tier 1',)), ('for the process safety lead, a proposed tier 2 event to confirm', ('tier 2',)))
+DEFAULT = 'for the process safety lead, below tier 2, to confirm'
+OPEN_MARKS = ('tier 1', 'tier 2', 'rules silent')
+SETTLE = {'rules silent': 'where the material is in a category the thresholds do not cover'}
+ALL_CLEAR = "The release is below tier 2 on every figure, by the system's measure."
+DECIDES = 'The process safety lead confirms the tier.'
+HEADING = 'Draft process safety event classification. For the process safety lead. The tier is not confirmed.'
+SAVED = 'Saved: version %s of the event classification is saved as a draft. No tier was confirmed and nothing was reported.'
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_company"]["rule_measures"]
+
+
+def _proposal(case):
+    """The first proposal of the instructions whose marks a row has; otherwise the last one."""
+    standings = {m["standing"] for m in _measures(case)}
+    for proposal, marks in PROPOSALS:
+        if standings & set(marks):
+            return proposal
+    return DEFAULT
+
+
+def review_rows(case):
+    """One row for each measure the system gives, in its order. The Check cell is the system's item, What the records show
+    the system's sentence whole, and the mark the system's standing."""
+    return [{"check": _plain(m["item"]), "what_the_records_show": _plain(m["sentence"]), "rule": m["rule"],
+             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most three lines; the Saved line follows once the system has said the draft was saved."""
+    lines = [case["added_by_the_company"]["headline"]]
+    said = ["%s %s: %s" % (m["rule"], m["standing"], _plain(m["sentence"])) for m in _measures(case) if m["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else ALL_CLEAR)
+    settle = ["%s, %s" % (m["rule"], SETTLE[m["standing"]]) for m in _measures(case) if m["standing"] in SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_event_classification, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {ID_FIELD: case["id"], "rows": review_rows(case), "proposal": _proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The HSE system did not say that the event classification of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved event classification of %s, version %s, does not hold the event classification that was built. No reply was written. "
+                         "Read the drafts saved on the release record before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [SAVED % draft["version"], "", HEADING, "",
+                                               "| # | Check | What the records show | Rule | Source | Mark |",
+                                               "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["check"], r["what_the_records_show"], r["rule"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_event_classification_case}}
+saved = {{n_save_event_classification}}
+print(render_reply(case, saved), end="")
