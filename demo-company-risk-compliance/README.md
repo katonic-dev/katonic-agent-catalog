@@ -15,7 +15,7 @@ The agents of [the risk and compliance pack](../risk-compliance/README.md) are b
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | compliance | `/compliance` | The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read | 8 |
-| risk | `/risk` | The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read | 10 |
+| risk | `/risk` | The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read | 15 |
 | controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 20 |
 | thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 12 |
 | audit | `/audit` | The internal audit system: the audit universe with each area's owner, and beside it the engagements, the workpapers, the request lists, the issues and the methodology the agents read | 13 |
@@ -46,6 +46,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Risk system
 
 - A risk unit's head is an employee of the company's register, and the system gives the head by id.
+- `get_committee_question` gives a unit's lines R1, K1, I1, T1 and J1 onwards, by kind. `get_committee_review` takes an answer with a pick for each of risk, indicator, incident, control test and issue (or none) and measures each: cited, check the words, not a choice, none this quarter, missed or does not hold; every number in a line picked is checked against the records' figures. RX-RC-6 gives the cover paper's counts. `POST /admin/simulate/committee-lines` adds lines from RXRC-9901.
 - `get_self_assessment_review` gives one open self-assessment whole with the pre-read worked out, one line for each risk of the unit. What changed counts the records after the day of the last self-assessment; a record of that day was in it, and a reading at its threshold is not over it. The register's gaps are an owner the register does not hold, a review more than 365 days old, a risk with no control and two risks of the unit with the same title words. A review that falls due on the day of the pre-read is not yet overdue. `POST /admin/simulate/self-assessment` adds a self-assessment from RXW-3901.
 
 ### Control testing system
@@ -116,6 +117,7 @@ These routes need the key.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/audit-finding` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "audit-finding", "item_id": "...", "system": "audit", "demo_data": true}`.
+- `POST /admin/simulate/committee-lines` makes one new item arrive in the risk system and tells every subscriber: `{"message": "...", "event_type": "committee-lines", "item_id": "...", "system": "risk", "demo_data": true}`.
 - `POST /admin/simulate/diligence-file` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "diligence-file", "item_id": "...", "system": "thirdparty", "demo_data": true}`.
 - `POST /admin/simulate/evidence-round` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "evidence-round", "item_id": "...", "system": "controls", "demo_data": true}`.
 - `POST /admin/simulate/intake-request` makes one new item arrive in the thirdparty system and tells every subscriber: `{"message": "...", "event_type": "intake-request", "item_id": "...", "system": "thirdparty", "demo_data": true}`.

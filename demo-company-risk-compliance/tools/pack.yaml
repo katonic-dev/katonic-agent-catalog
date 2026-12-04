@@ -21,6 +21,7 @@ index:
     - area: Enterprise and operational risk
       agents:
         - risk-self-assessment-pre-read
+        - risk-committee-report-preparation
     - area: Control testing and monitoring
       agents:
         - control-evidence-request-tracker

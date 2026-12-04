@@ -1,0 +1,50 @@
+id: risk-committee-report-preparation
+name: Risk Committee Report Preparation
+pack: risk-compliance
+area: Enterprise and operational risk
+summary: >
+  Prepares one unit's part of the quarter's risk committee paper against the
+  committee paper rules RX-RC-1 to RX-RC-6, one row for each: the risk whose
+  rating moved, the key risk indicator over its threshold, the incident of
+  the quarter, the control test with exceptions and the issue past due that
+  the report leads with, and the cover paper's counts. A model picks the
+  unit's line for each part, or none, with the words it rests on; the risk
+  system checks every figure of the line against the records and works out
+  the counts from the records. The chief risk officer approves the paper. It
+  never approves a paper or rates a risk.
+
+type: workflow
+form: event-triggered
+started_by: The risk system, when a unit puts forward its lines for the committee paper
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The risk system, or staff, send one message with the id of the unit's lines and read the reply. The first read gives
+# the unit's lines by part of the report, as the lists a model picks from; the second read gives the lines with the
+# picks measured, every figure checked against the records, and one measure for each rule with a standing and a
+# sentence. So the model only picks, and code writes every row and every figure.
+needs:
+  - id: risk-system
+    kind: api
+    required: true
+    label: The company's risk system, to read a unit's committee paper question, to read the lines with an answer measured, and to save a draft committee paper
+    operations:
+      - get_committee_question
+      - get_committee_review
+      - save_committee_paper
+
+demo_company_risk_compliance_systems: [risk]
+
+stops_for_a_person:
+  - The chief risk officer decides what goes to the committee. The agent approves nothing.
+  - Where a line does not hold, the unit corrects it.
+  - Where a part is missed, the chief risk officer adds the line the records hold.
+
+# Saving a committee paper is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_committee_paper, waits_for_approval: false}
