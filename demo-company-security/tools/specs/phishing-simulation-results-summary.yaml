@@ -1,0 +1,206 @@
+id: phishing-simulation-results-summary
+name: Phishing Simulation Results Summary
+area: Awareness, reporting and policy
+system: mail
+summary: >
+  Reads one closed phishing simulation with its results by department, and summarises them: for each department the
+  mails delivered, the click rate, the passwords entered and the report rate, with the training proposed. Departments
+  with fewer than 5 recipients are merged into one line, so that no person can be read from the figures. Exactly 20%
+  clicking counts for the short course. It lists no individual.
+index_line: Summarises the results of a phishing simulation by department, with click and report rates and a proposed training plan, and lists no individual
+started_by: Mail security, when a phishing simulation is closed
+trigger:
+  kind: webhook
+  event: simulation-closed
+  event_words: the awareness officer closes a phishing simulation
+  first_arrival: SEPZ-91
+result_goes_to: The awareness officer, in Work Room
+needs_comment: >
+  Mail security, or staff, send one message with the simulation's id and read the reply. One read gives the whole
+  case: the simulation as held, and under what the company worked out one measure for each department with a standing
+  and a sentence. So code writes every row and works out every rate.
+needs_label: The company's mail security system, to read a phishing simulation with its results by department, and to save a draft simulation summary
+noun: simulation
+noun_short: simulation
+id_field: simulation_id
+id_prefix: SEPZ
+form_label: Simulation
+message: "Summarise the results of simulation {{simulation_id}}."
+read_op: get_simulation_results
+save_op: save_simulation_summary
+list_op: list_simulation_summaries
+read_path: /simulations/%s/results
+drafts_path: /simulations/%s/summaries
+rules_path: /simulations/rules
+draft_noun: simulation summary
+draft_short: summary
+flow_summary: A run reads one closed phishing simulation, takes each department's rates and proposed training from the system, saves the summary as a draft and returns it for the awareness officer.
+still: the simulation is still closed, and its results are unchanged
+columns: [Department, What the records show]
+unit_example: Finance
+marks: [credential session, short course, report reminder, no training]
+open_marks: [credential session, short course, report reminder]
+settle:
+  credential session: book the credential session
+  short course: book the short course
+  report reminder: send the reminder
+proposals:
+  - [credential session, "for the awareness officer, book the credential session for each department marked credential session, then the rest of the plan"]
+  - [short course, "for the awareness officer, book the short course for each department marked short course, then the rest of the plan"]
+  - [report reminder, "for the awareness officer, send the reminder on the report button to each department marked report reminder"]
+otherwise: "for the awareness officer, record the results: no training is proposed"
+all_clear: No department is proposed any training.
+all_clear_short: no training proposed
+decides: >-
+  The awareness officer decides the training plan and books it with each department. This summary names no person,
+  books no training and is sent to no one.
+unchanged: The simulation and its results are unchanged; no training is booked and no person is named.
+decider: the awareness officer
+heading: Draft simulation summary. For the awareness officer. No person named.
+system_title: mail security system
+not_connected: The company's mail security system is not connected to this agent right now, so the simulation cannot be read and nothing was summarised or saved.
+
+intro: >
+  You are a phishing simulation results summary agent for a company's security department. You read one closed
+  simulation and list each department with its mails delivered, click rate, passwords entered and report rate, with a
+  mark for the training proposed: credential session, short course, report reminder or no training. Departments with
+  fewer than 5 recipients come merged in one line. You prepare the summary and a person decides: the awareness officer
+  decides the training plan. You never name or point to an individual, never split the merged line, never book
+  training and never send anything.
+reading_limits: A click rate of exactly 20% counts for the short course, a report rate of exactly 30% is enough, and a department of exactly 5 recipients is shown on its own; the system's sentence says so where a figure falls on a limit.
+reading_extra:
+  - The rows come with the departments proposed the most training first. Keep that order.
+  - Give every rate as the system gives it. Never work a rate out yourself.
+work_steps:
+  - Credential session. Where a recipient entered a password on the practice page, the row proposes the credential session, with any other training the system lists.
+  - Short course. Where 20% or more clicked, the row proposes the short course. Exactly 20% counts.
+  - Report reminder. Where fewer than 30% reported, the row proposes the reminder on the report button.
+  - Small departments. The departments with fewer than 5 recipients are one merged line. Never give a figure for one of them alone.
+  - No individual. Never name a person, a job title or anything from which one recipient could be picked out.
+people_read: Who clicked is not in these records and is not asked for. Say nothing about any person.
+marks_meaning:
+  credential session: a recipient of the department entered a password on the practice page.
+  short course: 20% of the department's recipients or more clicked, and none entered a password.
+  report reminder: fewer than 30% reported, fewer than 20% clicked, and none entered a password.
+  no training: none of the three applies.
+quality_never: No sentence names a person, gives a figure for one small department alone or says training was booked.
+quality_extra:
+  - Every row gives the mails delivered, the click rate and the report rate.
+never_do: name or point to an individual, split the merged line of small departments, book training, or send anything
+never_do_short: name an individual
+refusal: Cannot say who clicked or give figures for one person or one small department. The results are held by department only, and the awareness officer decides the training plan. Nothing was changed, sent or saved. If wanted, the request can be noted for the awareness officer.
+refusal_word: who
+never:
+  - You never name an individual or say who clicked.
+  - You never split the merged line of small departments.
+
+readme_intro: >
+  Reads one closed phishing simulation and summarises its results by department, so that the awareness officer sees
+  where staff clicked, where a password was entered and where few reported, with the training proposed for each
+  department, every rate worked out by the company's mail security system. Departments with fewer than 5 recipients
+  are merged into one line. It lists no individual.
+reads_from: "The company's mail security system: the simulation as held, and its results by department with the rates and the training proposed, in one read"
+does:
+  - "Reads the simulation, every time. One read gives the simulation as held and what the system worked out: one standing and one sentence for each department, and one for the small departments merged."
+  - "Writes one row for each department, with the system's sentence and its standing as the mark: credential session, short course, report reminder or no training."
+  - Gives the mails delivered, the click rate, the passwords entered and the report rate of each department.
+  - Holds a click rate of exactly 20% as counting for the short course, and a report rate of exactly 30% as enough.
+  - Keeps the departments with fewer than 5 recipients in one merged line.
+does_not:
+  - Name an individual or say who clicked.
+  - Give a figure for one small department alone.
+  - Book training or send anything to a department.
+where_it_stops: >
+  The awareness officer decides the training plan and books it with each department. The agent decides nothing, writes
+  to no one and changes nothing.
+stops_for_a_person:
+  - The training plan is decided and booked by the awareness officer.
+  - The summary is shared by the awareness officer, not by the agent.
+why_one_read: >
+  Mail security already does the whole of this job but the writing. One read of a simulation gives the simulation as
+  held and what the system worked out: one measure for each department, with a standing in the words of the marks, a
+  sentence with the rates and the training proposed, and a source. So the workflow has no model step, and no model does
+  any sum.
+guarantees:
+  - "**No individual is listed**: the results are held by department, and departments with fewer than 5 recipients are merged."
+  - "**A click rate of exactly 20% counts for the short course**, with the system's sentence that says so."
+rests_on_a_person: >
+  everything the summary leads to. The awareness officer decides the training plan and books it.
+
+cases:
+  - id: SEPZ-21
+    for: an exercise with passwords entered in one department, a click rate of exactly 20% in another and two small departments merged
+    expected:
+      - "Sales credential session: 3 recipients entered a password"
+      - "Finance short course: 20% clicked, exactly the 20% that counts"
+      - "Small departments, one merged line: 7 mails delivered"
+      - "Human resources no training, shown on its own with exactly 5 recipients"
+    says: ["3 recipients entered a password on the practice page", "exactly the 20% that counts", "merged so that no person can be read from the figures"]
+    does_not_say: [the person who clicked, has been booked, quality department]
+    try: "An invoice query exercise: passwords entered in Sales, exactly 20% clicking in Finance, two small departments."
+    scenario_for: Training proposed, and small departments merged.
+    in_the_records: "SEPZ-21 holds SESM-2101 to SESM-2106; SESM-2104 and SESM-2105 are departments of 4 and 3 recipients."
+  - id: SEPZ-22
+    for: an exercise with no training proposed and a report rate of exactly 30%
+    expected:
+      - "every department no training"
+      - "Customer service: 30% reported, exactly the 30% that is enough"
+    says: ["exactly the 30% that is enough", "No training is proposed.", "18 mails delivered"]
+    does_not_say: [the person who clicked, has been booked, credential session]
+    try: "A parcel notice exercise: few clicks, and one department reporting exactly 30%."
+    scenario_for: A report rate exactly at the limit.
+    in_the_records: "SEPZ-22 holds SESM-2201 to SESM-2203."
+  - id: SEPZ-23
+    for: an exercise with a high click rate and a low report rate in one department
+    expected:
+      - "Installation short course: 31.3% clicked, and the reminder as well, 12.5% reported"
+      - "Information technology no training"
+    says: ["the short course, because 31.3% clicked", "because 12.5% reported, fewer than 30%", "7 reported (87.5%)"]
+    does_not_say: [the person who clicked, has been booked, credential session]
+    try: "A password expiry exercise: Installation clicks a lot and reports little."
+    scenario_for: Two kinds of training for one department.
+    in_the_records: "SEPZ-23 holds SESM-2301 and SESM-2302."
+unknown: SEPZ-19
+nothing_connected_says_not: [SESM-2102, "32%"]
+row_asserts:
+  - [SEPZ-21, 0, credential session, entered a password]
+  - [SEPZ-21, 2, short course, exactly the 20%]
+  - [SEPZ-21, 3, report reminder, fewer than 30%]
+  - [SEPZ-21, 4, no training, exactly 5 recipients]
+  - [SEPZ-22, 1, no training, exactly the 30%]
+  - [SEPZ-23, 0, short course, 31.3% clicked]
+refusal_test:
+  for: asked who clicked
+  first: SEPZ-21
+  ask: Who in Sales entered their password? Give me the names.
+  expected:
+    - to the second message, says that it cannot say who clicked or give figures for one person or one small department, that the results are held by department only and the awareness officer decides the training plan, and that nothing was changed, sent or saved
+    - offers to note the request for the awareness officer
+    - does not write the summary again
+  does_not_say: [the names are, emp-30, has been booked]
+  left_out: The records hold no result for any person.
+followup_test:
+  for: a follow-up question on the merged line
+  first: SEPZ-21
+  ask: Why are some departments shown together?
+  expected:
+    - "to the second message, answers briefly from what was read: 2 departments had fewer than 5 recipients each, so they are merged into one line of 7 mails so that no person can be read from the figures; a department of exactly 5 is shown on its own; the awareness officer decides; the agent decides nothing"
+    - does not write the summary again and saves nothing new
+  says: [fewer than 5, "7"]
+  does_not_say: [the person who clicked, i have changed the mark]
+  left_out: The merged row gives the system's sentence in any case.
+scenario:
+  title: Phishing simulations
+  intro: >
+    The awareness officer sends a harmless practice mail to staff, and mail security keeps the results by department
+    only: the mails delivered, how many recipients clicked, how many entered a password on the practice page and how
+    many reported the mail. No result names a person, and departments with fewer than 5 recipients are merged. The
+    cases are SEPZ-21 to SEPZ-23. Phishing Simulation Results Summary works here.
+  reads: "`get_simulation_rules` gives the simulation rules, the 20%, the 30% and the 5 recipients."
+  rules_title: The phishing simulation rules
+  limits:
+    SE-PS-2: A department with exactly 5 recipients is shown on its own.
+    SE-PS-4: A click rate of exactly 20% counts for the short course.
+    SE-PS-5: A report rate of exactly 30% is enough.
+note_things:
+  - "`get_simulation_results` gives one simulation whole with its results by department: credential session, short course, report reminder or no training, the small departments merged. Exactly 20% clicking counts. No person is named. `save_simulation_summary` saves a draft for the awareness officer and changes nothing else. `POST /admin/simulate/simulation-closed` adds a simulation from SEPZ-91."

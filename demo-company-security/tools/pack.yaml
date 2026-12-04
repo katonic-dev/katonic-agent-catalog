@@ -56,3 +56,4 @@ index:
     - area: Awareness, reporting and policy
       agents:
         - security-operations-metrics-report
+        - phishing-simulation-results-summary
