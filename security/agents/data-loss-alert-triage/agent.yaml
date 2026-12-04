@@ -1,0 +1,48 @@
+id: data-loss-alert-triage
+name: Data Loss Alert Triage
+pack: security
+area: Data loss
+summary: >
+  Triages one alert of the data loss tool: a labelled file that left the
+  company, with the reason the sender gave in the sender's own words. A
+  model reads those words and picks the accepted business reason they state,
+  or none, and what the sender says the file holds, each from a closed list;
+  the security monitoring system measures both picks, matches the line of
+  the data handling policy for the file's label and the kind of destination,
+  and proposes a disposition. It draws no conclusion about the sender and
+  never closes an alert.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when the data loss tool raises an alert
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Security monitoring, or staff, send one message with the alert's id and read the reply. The first read gives the
+# alert with the sender's reason and the two closed lists a model picks from; the second read gives the alert with the
+# picks measured and one measure for each rule with a standing and a sentence. So the model only picks, and code
+# writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read a data loss alert's question, to read the alert with an answer measured, and to save a triage note
+    operations:
+      - get_data_loss_alert_question
+      - get_data_loss_alert_review
+      - save_data_loss_triage_note
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - The data protection analyst decides the disposition and closes the alert. The agent closes nothing.
+  - A transfer the policy never allows is reviewed by a person, whatever reason the sender gives.
+
+# Saving a data loss triage note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_data_loss_triage_note, waits_for_approval: false}

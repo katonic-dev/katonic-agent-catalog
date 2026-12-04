@@ -50,6 +50,7 @@ index:
     - area: Data loss
       agents:
         - sensitive-file-exposure-report
+        - data-loss-alert-triage
     - area: Security assurance
       agents:
         - customer-security-questionnaire-draft
