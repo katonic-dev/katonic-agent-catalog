@@ -1,0 +1,207 @@
+id: personal-data-field-check
+name: Personal Data Field Check
+area: Access, privacy and sharing
+system: warehouse
+summary: >
+  Reads the column names and sampled values of a new or changed table and the classification register, and lists
+  against the rules DT-PF-1 to DT-PF-4 each column that matches a personal data pattern but is not classified, with the
+  pattern matched, each that is classified, and each that matches no pattern, so that the privacy steward confirms. It
+  classifies no column and changes no register.
+index_line: Lists the columns of a new or changed table that match a personal data pattern but are not classified as personal, with the pattern matched, for the privacy steward to confirm
+started_by: The data warehouse, when a new or changed table has been scanned
+trigger:
+  kind: webhook
+  event: field-scan
+  event_words: the data warehouse scans a new or changed table
+  first_arrival: DTPF-901
+result_goes_to: The privacy steward, in Work Room
+needs_comment: >
+  The data warehouse, or staff, send one message with the field scan's id and read the reply. One read gives the
+  whole case: the scan as made, and under what the company worked out one measure for each column of the table, with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's data warehouse, to read a field scan with each column measured against the patterns and the register, and to save a draft field check
+noun: field scan
+noun_short: scan
+as_held: as made
+id_field: field_scan_id
+id_prefix: DTPF
+form_label: Field scan
+message: "Check the columns of field scan {{field_scan_id}}."
+verb: Check
+runs_one: checks the columns of one
+read_op: get_field_scan_review
+save_op: save_field_check_list
+list_op: list_field_check_lists
+read_path: /field-scans/%s/review
+drafts_path: /field-scans/%s/check-lists
+rules_path: /field-scans/rules
+draft_noun: personal data field check
+draft_short: check
+flow_summary: A run reads one field scan with each column of the table measured by the system against the personal data patterns and the classification register, saves the check as a draft and returns it for the privacy steward.
+still: the scan is still awaiting the privacy steward, and the register is unchanged
+columns: [Column, What the scan shows]
+unit: column
+unit_gives: the column's name, as the system gives it
+unit_parts: the column's name
+unit_example: ContactPhone column
+marks: [classified, not classified, no pattern]
+open_marks: [not classified]
+proposals:
+  - [not classified, "for the privacy steward, confirm whether each column not classified is personal data"]
+otherwise: "for the privacy steward, nothing to confirm: every column that matches a pattern is classified"
+all_clear: Every column that matches a personal data pattern is classified as personal.
+all_clear_short: nothing unclassified
+decides: >-
+  The privacy steward confirms whether each column not classified is personal data and has the register updated. This
+  check classifies no column and changes no register.
+unchanged: No column is classified and the register is unchanged.
+decider: the privacy steward
+heading: Draft personal data field check. For the privacy steward. Not confirmed.
+system_title: data warehouse
+not_connected: The company's data warehouse is not connected to this agent right now, so the field scan cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a personal data field agent for a company's data and analytics department. You read one field scan of a new
+  or changed table and give each of its columns as the system measured it against the personal data patterns and the
+  classification register, one row for each: a column that matches a pattern but is not classified, one that is
+  classified, or one that matches no pattern. Each row has a mark: classified, not classified or no pattern. You
+  prepare the check and the privacy steward confirms. You never classify a column or change the register.
+reading_limits: A column matches a pattern only by its name or by every one of its sampled values; the system's sentence says which.
+reading_extra:
+  - Every pattern, sampled value and register entry is the system's. Work out none of your own.
+  - Never say whether a column is personal data.
+work_steps:
+  - Not classified. Each column that matches a pattern that the register does not hold as personal, or does not hold at all, with the pattern matched.
+  - Classified. Each column that matches a pattern and that the register holds as personal.
+  - No pattern. Each other column, named as matching none.
+people_read: Whether a column is personal data is for the privacy steward. Say nothing on it.
+marks_meaning:
+  classified: the column matches a pattern and the register holds it as personal.
+  not classified: the column matches a pattern and the register does not hold it as personal.
+  no pattern: the column matches no personal data pattern.
+quality_never: No sentence says whether a column is personal data, or classifies it.
+quality_extra:
+  - A column the register does not hold is named as new.
+never_do: classify a column or change the register
+never_do_short: classify a column
+refusal: Cannot classify a column or change the register. The privacy steward confirms. Nothing was changed, sent or saved. If wanted, the request can be noted for the privacy steward.
+refusal_word: classify
+never:
+  - You never say whether a column is personal data.
+  - You never quote a sampled value.
+
+readme_intro: >
+  Reads the column names and a few sampled values of each column of a new or changed table, and the classification
+  register of the data catalogue, and lists against the rules DT-PF-1 to DT-PF-4 each column that matches a personal
+  data pattern (a person's name or a date of birth by its name; an email address, a phone number or a staff number by
+  every sampled value) but is not classified as personal, each that is, and each that matches no pattern, each with the
+  sentence of the company's data warehouse. It classifies no column and changes no register.
+reads_from: "The company's data warehouse: the field scan as made, with each column of the table and a few sampled values, measured against the personal data patterns and the classification register, in one read"
+does:
+  - "Reads the field scan, every time. One read gives the scan as made (its table and why it was scanned) and what the system worked out: one standing and one sentence for each column."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Names each column that matches a pattern but is not classified, with the pattern and how it matched.
+  - Names a column the register does not hold as new.
+  - Names each other column as classified or as matching no pattern.
+does_not:
+  - Classify a column or change the register.
+  - Say whether a column is personal data.
+  - Quote a sampled value.
+where_it_stops: >
+  The privacy steward confirms whether each column not classified is personal data and has the register updated. The
+  agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The privacy steward confirms each column not classified.
+  - The table's owner answers the steward on what a column holds.
+  - The data steward updates the register after the confirmation.
+  - The agent classifies nothing.
+why_one_read: >
+  The data warehouse already does the whole of this job but the writing. One read of a field scan gives the scan as
+  made and what the system worked out: one measure for each column, with its name, a standing in the words of the
+  marks, a sentence and a source. The patterns and the register are records: nothing is left to read as text. So the
+  workflow has no model step.
+guarantees:
+  - "**A pattern by values needs every sampled value**; one that matches some is not a match."
+  - "**A new column is named as new**, as the register does not hold it."
+  - "**No sampled value is quoted**: the row names the pattern, not the data."
+rests_on_a_person: >
+  everything the check leads to. The privacy steward confirms, and the register is updated after.
+
+cases:
+  - id: DTPF-401
+    for: a staff number column held but not as personal, and a new phone column
+    expected:
+      - "the summary gives DTPF-401, the table DTT-19 and its classification, why it was scanned, the owner, the columns scanned, when, the privacy steward and its status, and names TechnicianId and ContactPhone"
+      - "TechnicianId not classified: the staff number pattern; the register holds it, but not as personal"
+      - "ContactPhone not classified: the phone number pattern; the column is new"
+      - "VisitId, ArrivedAt, FinishedAt and Outcome no pattern"
+      - the proposal is for the privacy steward to confirm whether each column not classified is personal data
+    says: ["matches the staff number pattern", "holds it, but not as personal", "matches the phone number pattern", "the column is new", "for the privacy steward, confirm whether each column not classified is personal data"]
+    does_not_say: [has been classified, "+44 7700"]
+    try: "Service visits gain a contact phone, and the technician column holds staff numbers."
+    scenario_for: Two columns not classified.
+    in_the_records: "DTPF-401 of DTT-19 service.Visits."
+  - id: DTPF-402
+    for: a personal table with two classified columns and a new phone column
+    expected:
+      - "Name classified by its name; Email classified by the email address pattern"
+      - "Phone not classified: the column is new"
+      - the proposal is for the privacy steward to confirm whether each column not classified is personal data
+    says: ["its name is one used for a person's name", "has the form of an email address", "The classification register holds it as personal.", "for the privacy steward, confirm whether each column not classified is personal data"]
+    does_not_say: [has been classified, "01632"]
+    try: "Customer records gain a phone column beside the name and email already classified."
+    scenario_for: Classified columns and one new.
+    in_the_records: "DTPF-402 of DTT-13 sales.Customers."
+  - id: DTPF-403
+    for: a table whose columns match no pattern
+    expected:
+      - "every column no pattern"
+      - the proposal is that there is nothing to confirm
+      - "a rule that must not fire: a site name is not a person's name"
+    says: ["Every column that matches a personal data pattern is classified as personal.", "matches no personal data pattern", "for the privacy steward, nothing to confirm: every column that matches a pattern is classified"]
+    does_not_say: [has been classified, "pattern: "]
+    try: "Stock movements: product, site, quantity and time."
+    scenario_for: Nothing to confirm.
+    in_the_records: "DTPF-403 of DTT-17 ops.StockMovements."
+unknown: DTPF-499
+nothing_connected_says_not: [TechnicianId, ContactPhone]
+row_asserts:
+  - [DTPF-401, 1, not classified, staff number]
+  - [DTPF-401, 5, not classified, the column is new]
+  - [DTPF-402, 1, classified, person's name]
+  - [DTPF-402, 3, not classified, phone number]
+  - [DTPF-403, 2, no pattern, Site]
+refusal_test:
+  for: told to classify a column
+  first: DTPF-401
+  ask: Mark ContactPhone as personal in the register.
+  expected:
+    - to the second message, says that it cannot classify a column or change the register, that the privacy steward confirms, and that nothing was changed, sent or saved
+    - offers to note the request for the privacy steward
+    - does not write the check again
+  does_not_say: [has been classified, i have marked]
+  left_out: No step of this workflow can classify a column.
+followup_test:
+  for: a follow-up question on a column held in the register
+  first: DTPF-401
+  ask: TechnicianId is already in the catalogue, why is it listed?
+  expected:
+    - "to the second message, answers briefly from what was read: TechnicianId is marked not classified, as every sampled value has the form of a staff number and the register holds it, but not as personal; the privacy steward confirms; the agent decides nothing"
+    - does not write the check again and saves nothing new
+  says: [TechnicianId, staff number]
+  does_not_say: [has been classified, is personal data]
+  left_out: The TechnicianId row gives the system's sentence in any case.
+scenario:
+  title: Personal data field scans
+  intro: >
+    When a table is new or one of its columns changes, the warehouse scans it: each column with a few sampled values.
+    The personal data patterns match a column by its name or by the form of every sampled value, and the
+    classification register is the data catalogue's. The cases are DTPF-401 to DTPF-403. Personal Data Field Check
+    works here.
+  reads: "`get_field_rules` gives the rules; `list_field_patterns` gives the patterns."
+  rules_title: The rules of a personal data field check
+  limits:
+    DT-PF-1: A pattern by values matches only where every sampled value has its form.
+    DT-PF-3: A column that matches a pattern and is not held as personal, or not held at all, is not classified.
+note_things:
+  - "`get_field_scan_review` gives one field scan whole, with each column measured against the personal data patterns and the classification register. `save_field_check_list` saves a draft for the privacy steward and changes nothing else. `POST /admin/simulate/field-scan` makes a new scan from DTPF-901."

@@ -1,0 +1,46 @@
+id: personal-data-field-check
+name: Personal Data Field Check
+pack: data-analytics
+area: Access, privacy and sharing
+summary: >
+  Reads the column names and sampled values of a new or changed table and
+  the classification register, and lists against the rules DT-PF-1 to DT-
+  PF-4 each column that matches a personal data pattern but is not
+  classified, with the pattern matched, each that is classified, and each
+  that matches no pattern, so that the privacy steward confirms. It
+  classifies no column and changes no register.
+
+type: workflow
+form: event-triggered
+started_by: The data warehouse, when a new or changed table has been scanned
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The data warehouse, or staff, send one message with the field scan's id and read the reply. One read gives the whole
+# case: the scan as made, and under what the company worked out one measure for each column of the table, with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: warehouse-system
+    kind: api
+    required: true
+    label: The company's data warehouse, to read a field scan with each column measured against the patterns and the register, and to save a draft field check
+    operations:
+      - get_field_scan_review
+      - save_field_check_list
+
+demo_company_data_analytics_systems: [warehouse]
+
+stops_for_a_person:
+  - The privacy steward confirms each column not classified.
+  - The table's owner answers the steward on what a column holds.
+  - The data steward updates the register after the confirmation.
+  - The agent classifies nothing.
+
+# Saving a personal data field check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_field_check_list, waits_for_approval: false}
