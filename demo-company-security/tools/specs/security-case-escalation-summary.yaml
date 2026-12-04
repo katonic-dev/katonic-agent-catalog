@@ -188,8 +188,8 @@ stops_for_a_person:
   - The open question is answered by a person.
 why_one_read: >
   Security monitoring does the whole of this job but the reading of the analyst's note. The first read gives the note
-  and the three closed lists; a model picks; the second read measures each pick and lists the evidence held and missing
-  from the case and its playbook, as one measure for each rule SE-ES-1 to SE-ES-5 with its title, a standing in the
+  and the three closed lists; a model picks; the second read measures each pick and lists the evidence the case
+  holds and the evidence its playbook still requires, as one measure for each rule SE-ES-1 to SE-ES-5 with its title, a standing in the
   words of the marks, a sentence and a source. So code writes every row.
 guarantees:
   - "**The evidence lists are the system's**: what is held and what is missing come from the case and its playbook, not from the model."
