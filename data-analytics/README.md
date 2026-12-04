@@ -1,6 +1,6 @@
 # Data and analytics pack
 
-Seventeen agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Eighteen agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's data and analytics systems run with their tests in [demo-company-data-analytics](../demo-company-data-analytics/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 
 ## Three things to know before you read the table
 
-- **Seventeen workflows of fixed steps, two of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Eighteen workflows of fixed steps, two of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's data and analytics systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -34,14 +34,15 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 | | **Pipelines and transformations** | | |
 | 12 | [Failed Pipeline Run Brief](agents/failed-pipeline-run-brief/) | Prepares the brief of a failed pipeline run from its steps and log, the change log and the known errors list, with the failing step and its error, the code and source schema changes since the last good run, and the suggested fix | Workflow, event-triggered |
 | 13 | [Schema Change Impact Report](agents/schema-change-impact-report/) | Lists every downstream table, dashboard and model feature a proposed schema change reaches, from the column-level lineage, each marked breaks, owner missing or unaffected, with its owner and how often it was used | Workflow, event-triggered |
+| 14 | [Transformation Test Coverage Check](agents/transformation-test-coverage-check/) | Lists the models a pull request to the transformation code changes with the tests each keeps, the models left with no test, the tests removed and the critical models downstream, with each model's recent incidents, for the reviewer | Workflow, event-triggered |
 | | **Catalogue, documentation and lineage** | | |
-| 14 | [Table Documentation Draft](agents/table-documentation-draft/) | Drafts a table's description from its transformation code and queries, with the business term, a grain checked against a sample of rows and every column described from the column dictionary, for the steward to approve | Workflow, event-triggered |
+| 15 | [Table Documentation Draft](agents/table-documentation-draft/) | Drafts a table's description from its transformation code and queries, with the business term, a grain checked against a sample of rows and every column described from the column dictionary, for the steward to approve | Workflow, event-triggered |
 | | **Access, privacy and sharing** | | |
-| 15 | [Data Set Access Request Check](agents/data-set-access-request-check/) | Checks a request for read access to a data set against the access policy, with whether the policy allows it, the least access that meets the purpose, the duration and the approvals required, for the data owner to decide | Workflow, event-triggered |
+| 16 | [Data Set Access Request Check](agents/data-set-access-request-check/) | Checks a request for read access to a data set against the access policy, with whether the policy allows it, the least access that meets the purpose, the duration and the approvals required, for the data owner to decide | Workflow, event-triggered |
 | | **Model operations and model records** | | |
-| 16 | [Model Drift Brief](agents/model-drift-brief/) | Prepares the weekly drift brief of a deployed model from its monitoring metrics and input distributions against the training baseline, with input drift, the change in performance and a retrain-or-hold note | Workflow, event-triggered |
+| 17 | [Model Drift Brief](agents/model-drift-brief/) | Prepares the weekly drift brief of a deployed model from its monitoring metrics and input distributions against the training baseline, with input drift, the change in performance and a retrain-or-hold note | Workflow, event-triggered |
 | | **Data products, platform cost and the governance office** | | |
-| 17 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/) | Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options | Workflow, event-triggered |
+| 18 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/) | Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options | Workflow, event-triggered |
 
 ## How an agent reaches the company's data and analytics systems
 

@@ -16,7 +16,7 @@ The agents of [the data and analytics pack](../data-analytics/README.md) are bui
 |---|---|---|---|
 | catalogue | `/catalogue` | The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read | 15 |
 | warehouse | `/warehouse` | The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read | 14 |
-| pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 29 |
+| pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 34 |
 | reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 34 |
 | models | `/models` | The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read | 6 |
 | masterdata | `/masterdata` | The master data hub: the master data entities with their stewards, and beside them the golden records, the candidate match pairs, the match rules and the reference code lists the agents read | 2 |
@@ -58,6 +58,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 - `get_quality_scorecard_review` gives one quality scorecard whole, with each quality dimension of its domain's month and each open incident, oldest first. `save_quality_scorecard` saves a draft for the domain owner and the chief data officer and changes nothing else. `POST /admin/simulate/quality-scorecard` opens a new scorecard from DTSC-901.
 - `get_failed_run_review` gives one failed run whole with its brief worked out: the failing step with its error, the code changes and the source schema changes the change log holds between the last good run and the failed run, and the fix the known errors list gives for the error. A run that did not fail answers 404 as a failed run. `save_failed_run_brief` saves a draft for the data engineer and changes nothing else. `POST /admin/simulate/failed-run` records a new failed run from DTR-901.
 - `get_schema_change_review` gives one proposed schema change whole with every downstream asset by the column-level lineage, each marked breaks, owner missing or unaffected, with its owner and its use over the last 30 days. `save_schema_impact_report` saves a draft for the change approver and changes nothing else. `POST /admin/simulate/schema-change` records a new proposed change from DTS-901.
+- `get_pull_request_coverage` gives one pull request whole, with each changed model and each critical model downstream. `save_coverage_check` saves a draft for the reviewer and changes nothing else. `POST /admin/simulate/transformation-pull-request` opens a new pull request from DTPR-901.
 
 ### Reporting and metrics
 
@@ -140,6 +141,7 @@ These routes need the key.
 - `POST /admin/simulate/schema-change` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "schema-change", "item_id": "...", "system": "pipelines", "demo_data": true}`.
 - `POST /admin/simulate/semantic-request` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "semantic-request", "item_id": "...", "system": "reporting", "demo_data": true}`.
 - `POST /admin/simulate/table-to-document` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "table-to-document", "item_id": "...", "system": "catalogue", "demo_data": true}`.
+- `POST /admin/simulate/transformation-pull-request` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "transformation-pull-request", "item_id": "...", "system": "pipelines", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform

@@ -1,0 +1,46 @@
+id: transformation-test-coverage-check
+name: Transformation Test Coverage Check
+pack: data-analytics
+area: Pipelines and transformations
+summary: >
+  Reads a pull request to the transformation code, the tests of the models
+  it touches and their quality incidents of the last 90 days, and lists
+  against the rules DT-TC-1 to DT-TC-4 each changed model with the tests it
+  keeps, each changed model left with no test, each test removed, and each
+  critical model downstream, so that the reviewer approves or asks for
+  tests. It approves, merges and changes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The pipelines and data quality system, when a pull request to the transformation code is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The pipelines and data quality system, or staff, send one message with the pull request's id and read the reply. One
+# read gives the whole case: the pull request as opened, and under what the company worked out one measure for each
+# changed model and each critical model downstream, with a standing and a sentence. So code writes every row.
+needs:
+  - id: pipelines-system
+    kind: api
+    required: true
+    label: The company's pipelines and data quality system, to read a pull request to the transformation code with its models measured, and to save a draft coverage check
+    operations:
+      - get_pull_request_coverage
+      - save_coverage_check
+
+demo_company_data_analytics_systems: [pipelines]
+
+stops_for_a_person:
+  - The reviewer approves or asks for tests.
+  - The author writes any test asked for.
+  - The owner of a critical model downstream is told by the reviewer, where needed.
+  - The agent approves nothing.
+
+# Saving a test coverage check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_coverage_check, waits_for_approval: false}
