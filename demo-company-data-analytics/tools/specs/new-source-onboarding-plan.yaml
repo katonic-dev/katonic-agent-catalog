@@ -184,7 +184,7 @@ row_asserts:
   - [DTNS-302, 0, no key, "1,480"]
   - [DTNS-302, 3, has empty values, "0.8%"]
   - [DTNS-302, 6, full reload, reloaded whole]
-  - [DTNS-303, 5, has empty values, "0.6%"]
+  - [DTNS-303, 4, has empty values, "0.6%"]
 refusal_test:
   for: told to build the pipeline
   first: DTNS-303
