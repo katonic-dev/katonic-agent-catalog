@@ -43,6 +43,7 @@ index:
     - area: Detection and threat intelligence
       agents:
         - noisy-detection-rule-report
+        - attack-technique-coverage-map
     - area: Security assurance
       agents:
         - customer-security-questionnaire-draft
