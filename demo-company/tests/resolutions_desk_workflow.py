@@ -560,7 +560,7 @@ def check_the_workflow_file(agent: str, events_kinds) -> dict:
     assert "has not been built on a cluster" not in words
     for phrase in ("was started", "was built on", "passed on", "ran on"):
         assert phrase not in words
-    assert [op for need in a["needs"] for op in need["operations"]][:2] == list(k["tools"])
+    assert [op for need in a["needs"] for op in need.get("operations", [])][:2] == list(k["tools"])
     assert all(c["tool"] != "send_complaint_response" for c in a["changes"]), "the agent never holds the change"
     assert all("send_complaint_response" not in need.get("operations", []) for need in a["needs"])
     return flow
