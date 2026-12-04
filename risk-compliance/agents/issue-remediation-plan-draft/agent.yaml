@@ -1,0 +1,49 @@
+id: issue-remediation-plan-draft
+name: Issue Remediation Plan Draft
+pack: risk-compliance
+area: Issues, incidents and notifications
+summary: >
+  Drafts a remediation plan for an issue raised against a control, against
+  the plan rules RX-IR-1 to RX-IR-3, one row for each step: the cause, from
+  the issue's own notes; the action, from a past plan for a similar finding;
+  and the evidence that would show it done, from the same. A model picks the
+  passage for each step, or none, with the words it rests on; the control
+  testing system measures every pick, checks that a past plan is for the
+  same control or a control on the same topic, and names a past plan whose
+  finding was raised again. The issue owner sets the dates and commits. It
+  sets no date and commits no one.
+
+type: workflow
+form: event-triggered
+started_by: The control testing system, when a remediation plan is asked for an issue
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The control testing system, or staff, send one message with the plan request's id and read the reply. The first read
+# gives the issue's notes and the past plans' actions and evidence by label, as the list a model picks from for each
+# of the three steps; the second read gives the request with the picks measured and one measure for each rule with a
+# standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: controls-system
+    kind: api
+    required: true
+    label: The company's control testing system, to read a plan request's question, to read the request with an answer measured, and to save a draft remediation plan
+    operations:
+      - get_plan_question
+      - get_plan_review
+      - save_remediation_plan
+
+demo_company_risk_compliance_systems: [controls]
+
+stops_for_a_person:
+  - The issue owner sets the dates and commits. The agent commits no one.
+  - Where no past plan fits, or one did not hold, the owner writes the step.
+
+# Saving a remediation plan is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_remediation_plan, waits_for_approval: false}

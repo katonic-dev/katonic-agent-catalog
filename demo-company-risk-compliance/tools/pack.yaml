@@ -35,6 +35,7 @@ index:
     - area: Issues, incidents and notifications
       agents:
         - overdue-remediation-action-digest
+        - issue-remediation-plan-draft
         - incident-notification-readiness-pack
     - area: Third-party risk
       agents:
