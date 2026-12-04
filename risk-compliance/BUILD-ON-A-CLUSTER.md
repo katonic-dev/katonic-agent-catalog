@@ -103,7 +103,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Control Evidence Request Tracker](agents/control-evidence-request-tracker/workflow/README.md) | controls | the arrival `evidence-round`, or by hand | Evidence round | 7 | no | 9 |
 | [Control Evidence Sufficiency Check](agents/control-evidence-sufficiency-check/workflow/README.md) | controls | the arrival `evidence-submitted`, or by hand | Evidence submission | 11 | yes | 9 |
 | [Control Monitoring Exceptions Digest](agents/control-monitoring-exceptions-digest/workflow/README.md) | controls | the arrival `monitoring-digest`, or by hand | Monitoring digest | 7 | no | 9 |
-| [Control Test Workpaper Preparation](agents/control-test-workpaper-preparation/workflow/README.md) | audit, controls | the arrival `workpaper`, or by hand | Workpaper | 11 | yes | 9 |
+| [Control Test Workpaper Preparation](agents/control-test-workpaper-preparation/workflow/README.md) | controls | the arrival `workpaper`, or by hand | Workpaper | 11 | yes | 9 |
 | [Incident Notification Readiness Pack](agents/incident-notification-readiness-pack/workflow/README.md) | risk | the arrival `incident-reported`, or by hand | Incident notification case | 7 | no | 9 |
 | [Issue Remediation Plan Draft](agents/issue-remediation-plan-draft/workflow/README.md) | controls | the arrival `plan-request`, or by hand | Plan request | 11 | yes | 9 |
 | [Overdue Remediation Action Digest](agents/overdue-remediation-action-digest/workflow/README.md) | controls | the arrival `action-digest`, or by hand | Action digest | 7 | no | 9 |

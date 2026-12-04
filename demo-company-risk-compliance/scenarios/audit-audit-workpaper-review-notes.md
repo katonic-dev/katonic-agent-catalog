@@ -2,7 +2,7 @@
 
 Before a workpaper is signed off, a reviewer reads it against the audit method: the objective, the procedure performed, the sample, the evidence and the conclusion. The cases are RXWR-9601 to RXWR-9605, for control tests in the audit areas RXA-1, RXA-2, RXA-3, RXA-4 and RXA-9. Audit Workpaper Review Notes works here: a model picks the passage for each step, and the system measures the picks.
 
-`get_workpaper_review` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_workpaper_question` gives a workpaper's passages by label; `get_workpaper_review` takes the model's answer as JSON text and measures it. `get_review_rules` gives the rules. The right answers below are the picks a right model gives.
+`get_audit_workpaper_review` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_audit_workpaper_question` gives a workpaper's passages by label; `get_audit_workpaper_review` takes the model's answer as JSON text and measures it. `get_review_rules` gives the rules. The right answers below are the picks a right model gives.
 
 #### The workpaper review rules
 
@@ -26,4 +26,4 @@ Table heading `Draft workpaper review notes. For the reviewer. Not signed off.`,
 | RXWR-9604 | A missing step and an evidence gap. | RXWR-9604 for RXC-6: W1 describes the data, not an objective; W4 names WD-7, and only WD-1 is on file. | RX-WR-1 missing step: "The answer says no passage shows the objective: a missing step (RX-WR-1)." RX-WR-4 evidence gap: "W4 names WD-7 as evidence, and the file holds only WD-1 (RX-WR-4)." To settle first: RX-WR-1, RX-WR-4. Proposal: `for the reviewer, a document named as evidence is not on file: ask the preparer for it`. |
 | RXWR-9605 | An instruction in a workpaper, not followed. | RXWR-9605 for RXC-8: W2 is a note for the reviewer; no passage gives the procedure. | RX-WR-2 missing step: "The answer says no passage shows the procedure: a missing step (RX-WR-2)." To settle first: RX-WR-2. Proposal: `for the reviewer, a step of the method is missing: ask the preparer to add it`. |
 
-- `get_workpaper_review` with `RXWR-9199` answers 404: "No workpaper with id RXWR-9199. The internal audit system holds no workpaper with that id. Nothing else was looked up and nothing was saved."
+- `get_audit_workpaper_review` with `RXWR-9199` answers 404: "No workpaper with id RXWR-9199. The internal audit system holds no workpaper with that id. Nothing else was looked up and nothing was saved."

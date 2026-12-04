@@ -47,5 +47,5 @@ def question_text(question):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-question = {{n_get_workpaper_question}}
+question = {{n_get_audit_workpaper_question}}
 print(question_text(checked_question(question, "$n_find_the_workpaper.result")), end="")

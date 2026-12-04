@@ -86,6 +86,6 @@ def render_reply(case, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-case = {{n_get_workpaper_review}}
+case = {{n_get_audit_workpaper_review}}
 saved = {{n_save_workpaper_review_notes}}
 print(render_reply(case, saved), end="")

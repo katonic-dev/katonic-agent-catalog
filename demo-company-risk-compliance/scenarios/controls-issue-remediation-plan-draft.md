@@ -2,7 +2,7 @@
 
 When an issue is raised against a control, its owner writes a remediation plan: why the issue arose, what will fix it, and the evidence that will show it done. Past plans for similar findings help, unless their finding came back. The cases are RXIR-9501 to RXIR-9505, with the past plans RXPP-1 to RXPP-6. Issue Remediation Plan Draft works here: a model picks the passage for each step, and the system measures the picks.
 
-`get_plan_review` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_plan_question` gives a request's notes and the past plans by label; `get_plan_review` takes the model's answer as JSON text and measures it. `get_plan_rules` gives the rules and `list_past_plans` the past plans. The right answers below are the picks a right model gives.
+`get_plan_review` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_plan_question` gives a request's notes and the past plans by label; `get_plan_review` takes the model's answer as JSON text and measures it. `get_remediation_plan_rules` gives the rules and `list_past_plans` the past plans. The right answers below are the picks a right model gives.
 
 #### The remediation plan rules
 

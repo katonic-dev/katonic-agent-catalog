@@ -14,7 +14,7 @@ table_rows(case)                the rows of the table, one for each measure of t
 save_body(case)                 the body of save_workpaper_review_notes: the workpaper id, rows, proposal, summary, author
 render_reply(case, saved)       the reply, in the shape the agent's instructions set
 
-case is what get_workpaper_review returns and saved what save_workpaper_review_notes returns. A function that cannot go on stops
+case is what get_audit_workpaper_review returns and saved what save_workpaper_review_notes returns. A function that cannot go on stops
 with one plain sentence (SystemExit), and the step after it does not run.
 """
 import json

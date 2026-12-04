@@ -101,7 +101,7 @@ def install(app, ctx: Ctx):
 
     wid_p = Path(..., description="The workpaper's id, for example RXWR-9601.")
 
-    @reg(app, "get", "/workpapers/{workpaper_id}/question", "get_workpaper_question",
+    @reg(app, "get", "/audit-workpapers/{workpaper_id}/question", "get_audit_workpaper_question",
          "Get the question of one workpaper",
          "Read one workpaper, in one call, with its question. First the workpaper as put up: the area, the control, the "
          "preparer, the day prepared, the sample the method asks, the exceptions on the test sheet, the evidence on "
@@ -109,12 +109,12 @@ def install(app, ctx: Ctx):
          "and the question: the workpaper's id and control, and five items (objective, procedure, sample, evidence, "
          "conclusion), each with what is asked and the closed list of the passages by label, each with its words. The "
          "read changes nothing. An id the system does not hold answers 404 with the id written out.")
-    def get_workpaper_question(workpaper_id: str = wid_p):
+    def get_audit_workpaper_question(workpaper_id: str = wid_p):
         r = workpaper_or_404(workpaper_id)
         return {**received_only(r, DRAFTS), "added_by_the_company": {
             "day_of_the_review": long_date(st.settings.company_today.isoformat()), "question": question_of(r)}}
 
-    @reg(app, "get", "/workpapers/{workpaper_id}/review", "get_workpaper_review",
+    @reg(app, "get", "/audit-workpapers/{workpaper_id}/review", "get_audit_workpaper_review",
          "Get one workpaper with an answer measured",
          "Read one workpaper whole, in one call, with an answer to its question measured. The answer is one JSON "
          'object, {"picks": [{"item": "sample", "choice": "W3", "quote": "words of that passage"}, ...]}, one pick for '
@@ -127,13 +127,13 @@ def install(app, ctx: Ctx):
          "the conclusion are checked by the system. The read changes nothing and signs nothing off. An answer that is "
          "not one JSON object with a list of picks answers 422. An id the system does not hold answers 404 with the id "
          "written out.")
-    def get_workpaper_review(workpaper_id: str = wid_p,
+    def get_audit_workpaper_review(workpaper_id: str = wid_p,
                              answer: str = Query(..., description='The answer as JSON text, for example {"picks": '
                                                                   '[{"item": "sample", "choice": "W3", "quote": "25 '
                                                                   'changes picked at random"}]}.')):
         return whole(workpaper_or_404(workpaper_id), answer)
 
-    draft_operations(app, st, path="/workpapers/{workpaper_id}/notes", id_name="workpaper_id", id_example="RXWR-9601",
+    draft_operations(app, st, path="/audit-workpapers/{workpaper_id}/notes", id_name="workpaper_id", id_example="RXWR-9601",
                      record_or_404=workpaper_or_404, field="note_drafts", label="workpaper_review_notes",
                      what="workpaper review notes", list_op="list_workpaper_review_notes",
                      save_op="save_workpaper_review_notes", for_whom="reviewer", marks=MARKS, proposals=PROPOSALS,
