@@ -44,7 +44,7 @@ REPORTS = [
         ("S1", "I am writing about the stock write-offs in the Ferry Row warehouse.", False),
         ("S2", "Since September the warehouse supervisor Linnea Torbett has written off pallets of copper fittings as "
                "damaged when they were not damaged.", False),
-        ("S3", "It happened on at least four Friday night shifts in October, in bay 12.", False),
+        ("S3", "It happened on at least four night shifts in October, in bay 12.", False),
         ("S4", "The pallets were loaded onto a van that is not one of ours.", False),
         ("S5", "You can reach me on 07700 900412 or at kestle.watch@post.example.", True),
     ]),

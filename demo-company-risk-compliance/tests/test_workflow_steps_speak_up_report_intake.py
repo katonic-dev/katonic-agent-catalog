@@ -21,7 +21,7 @@ UNKNOWN = "RXSR-9199"
 FIELD = "report_id"
 # The answer a right model gives for each case: one pick for each part of the question.
 RIGHT = {
-    'RXSR-9401': [{'item': 'what', 'choice': 'S2', 'quote': 'written off pallets of copper fittings as damaged'}, {'item': 'when', 'choice': 'S3', 'quote': 'four Friday night shifts in October, in bay 12'}, {'item': 'who', 'choice': 'S2', 'quote': 'the warehouse supervisor'}, {'item': 'category', 'choice': 'K1', 'quote': 'Fraud or theft'}],
+    'RXSR-9401': [{'item': 'what', 'choice': 'S2', 'quote': 'written off pallets of copper fittings as damaged'}, {'item': 'when', 'choice': 'S3', 'quote': 'four night shifts in October, in bay 12'}, {'item': 'who', 'choice': 'S2', 'quote': 'the warehouse supervisor'}, {'item': 'category', 'choice': 'K1', 'quote': 'Fraud or theft'}],
     'RXSR-9402': [{'item': 'what', 'choice': 'S1', 'quote': 'shouts at junior staff'}, {'item': 'when', 'choice': 'none', 'quote': ''}, {'item': 'who', 'choice': 'S1', 'quote': 'A manager in the finance team'}, {'item': 'category', 'choice': 'K4', 'quote': 'Bullying, harassment or discrimination'}],
     'RXSR-9403': [{'item': 'what', 'choice': 'S2', 'quote': 'changed to nights only'}, {'item': 'when', 'choice': 'S3', 'quote': 'from 3 November'}, {'item': 'who', 'choice': 'S2', 'quote': 'the production manager'}, {'item': 'category', 'choice': 'K7', 'quote': 'Treatment for raising a concern'}],
     'RXSR-9404': [{'item': 'what', 'choice': 'S1', 'quote': 'raised the prices of every meal'}, {'item': 'when', 'choice': 'S2', 'quote': 'started on 1 November'}, {'item': 'who', 'choice': 'S1', 'quote': 'The canteen contractor'}, {'item': 'category', 'choice': 'none', 'quote': ''}],
