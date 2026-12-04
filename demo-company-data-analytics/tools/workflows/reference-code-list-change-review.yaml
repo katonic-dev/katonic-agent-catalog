@@ -1,0 +1,55 @@
+# The steps of the Reference Code List Change Review workflow, for tools/make_workflow_files.py, which writes from them and from
+# data-analytics/agents/reference-code-list-change-review/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Reference Code List Change Review
+connection: masterdata
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_code_list_review
+  kind: code
+  title: Find the code list review
+  file: code-step-1-find-the-code-list-review.py.txt
+  does: the one code list review id the message names
+  runs:
+  - find_code_review
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_code_review(message), end="")
+- id: n_get_code_list_review
+  kind: tool
+  title: Read the code list review
+  args:
+    code_review_id: $n_find_the_code_list_review.result
+- id: n_build_the_list
+  kind: code
+  title: Build the list
+  file: code-step-2-build-the-list.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_code_list_review}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_code_list_review.result"))), end="")
+- id: n_save_code_change_list
+  kind: tool
+  title: Save the draft
+  args:
+    code_review_id: $n_build_the_list.json.code_review_id
+    rows: $n_build_the_list.json.rows
+    proposal: $n_build_the_list.json.proposal
+    summary: $n_build_the_list.json.summary
+    drafted_by: $n_build_the_list.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_code_list_review}}
+    saved = {{n_save_code_change_list}}
+    print(render_reply(case, saved), end="")

@@ -19,7 +19,7 @@ The agents of [the data and analytics pack](../data-analytics/README.md) are bui
 | pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 42 |
 | reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 34 |
 | models | `/models` | The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read | 6 |
-| masterdata | `/masterdata` | The master data hub: the master data entities with their stewards, and beside them the golden records, the candidate match pairs, the match rules and the reference code lists the agents read | 7 |
+| masterdata | `/masterdata` | The master data hub: the master data entities with their stewards, and beside them the golden records, the candidate match pairs, the match rules and the reference code lists the agents read | 12 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -85,6 +85,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - A master data entity's steward is an employee of the company's register, and the system gives the steward by id.
 - `get_match_review` gives one match review whole, with each candidate pair scored. `save_match_proposal` saves a draft for the steward and changes nothing else. `POST /admin/simulate/match-review` opens a new review from DTMB-901.
+- `get_code_list_review` gives one code list review whole, with each code the new version adds, renames or retires. `save_code_change_list` saves a draft for the reference data owner and changes nothing else. `POST /admin/simulate/code-list-review` opens a new review from DTRL-901.
 
 ## Quick start
 
@@ -134,6 +135,7 @@ These routes need the key.
 - `POST /admin/simulate/access-request` makes one new item arrive in the warehouse system and tells every subscriber: `{"message": "...", "event_type": "access-request", "item_id": "...", "system": "warehouse", "demo_data": true}`.
 - `POST /admin/simulate/analysis-drafted` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "analysis-drafted", "item_id": "...", "system": "reporting", "demo_data": true}`.
 - `POST /admin/simulate/change-notice` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "change-notice", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/code-list-review` makes one new item arrive in the masterdata system and tells every subscriber: `{"message": "...", "event_type": "code-list-review", "item_id": "...", "system": "masterdata", "demo_data": true}`.
 - `POST /admin/simulate/column-profile` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "column-profile", "item_id": "...", "system": "pipelines", "demo_data": true}`.
 - `POST /admin/simulate/conflict-scan` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "conflict-scan", "item_id": "...", "system": "reporting", "demo_data": true}`.
 - `POST /admin/simulate/cost-review` makes one new item arrive in the warehouse system and tells every subscriber: `{"message": "...", "event_type": "cost-review", "item_id": "...", "system": "warehouse", "demo_data": true}`.
