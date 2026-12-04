@@ -1,0 +1,33 @@
+# Annulus Pressure Review, Code step 1: the one annulus survey the message names. The same text as find_survey in step.py.
+import re
+
+PATTERN = r"(?i)\bAPS-\d{3,5}\b"
+NAMED = "annulus survey"
+EXAMPLE = "APS-1901"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_survey(message):
+    """The one id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (survey_id: APS-1901 or survey_id APS-1901), in the form as JSON ({"survey_id": "APS-1901"}), or with the field
+    again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no %s. Give its id, for example %s. %s" % (NAMED, EXAMPLE, NOTHING))
+    if len(found) > 1:
+        raise SystemExit("The message must name one %s, and it names %s. %s" % (NAMED, _and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_survey(message), end="")

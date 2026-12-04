@@ -11,7 +11,7 @@ from __future__ import annotations
 from fastapi import HTTPException, Path, Query
 
 from ..common import Ctx, listing, make_subapp, reg
-from . import operations_changes, operations_permits
+from . import operations_changes, operations_overrides, operations_permits, operations_shifts
 from .shared import plural, words
 
 KEY = "operations"
@@ -26,7 +26,10 @@ def build(ctx: Ctx):
         "their competences and expiry dates, the permits to work (hot work, cold work, confined space entry and others) with "
         "their isolation points and certificates, gas tests and task risk assessments, the control of work rules CW-1 to CW-6, "
         "the changes with their risk class, reviews, approvals and documents, and the management of change procedure MC-1 to "
-        "MC-6. The saves are drafts. Nothing here authorises a permit, approves a change or declares anything safe."))
+        "MC-6, the override and inhibit register of each area with the safety system override rules SBR-1 to SBR-5, and the "
+        "log of each shift with its live permits, overrides, standing alarms, production and events, with the shift handover "
+        "rules SHR-1 to SHR-5. The "
+        "saves are drafts. Nothing here authorises a permit, approves a change or declares anything safe."))
     st = ctx.store
 
     def d() -> dict:
@@ -85,4 +88,6 @@ def build(ctx: Ctx):
 
     operations_permits.register(app, ctx)
     operations_changes.register(app, ctx)
+    operations_overrides.register(app, ctx)
+    operations_shifts.register(app, ctx)
     return app

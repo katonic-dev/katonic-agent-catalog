@@ -38,17 +38,17 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Varrowby demo energy: operations` | 12 |
-| `Varrowby demo energy: integrity` | 11 |
-| `Varrowby demo energy: hydrocarbons` | 20 |
-| `Varrowby demo energy: hse` | 10 |
-| `Varrowby demo energy: retail` | 7 |
+| `Varrowby demo energy: operations` | 20 |
+| `Varrowby demo energy: integrity` | 34 |
+| `Varrowby demo energy: hydrocarbons` | 42 |
+| `Varrowby demo energy: hse` | 22 |
+| `Varrowby demo energy: retail` | 15 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-11 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+29 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -63,12 +63,30 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_investigation_summary` | Incident Investigation Summary |
 | `save_site_reconciliation` | Fuel Retail Site Reconciliation |
 | `save_nomination_check` | Lifting and Nomination Check |
+| `save_variance_report` | Daily Production Variance Report |
+| `save_override_review` | Safety System Override Review |
+| `save_replenishment_proposal` | Fuel Tank Replenishment Proposal |
+| `save_shift_handover` | Installation Shift Handover |
+| `save_backlog_report` | Safety-Critical Maintenance Backlog Report |
+| `save_deferment_report` | Production Deferment Report |
+| `save_test_validation` | Well Test Validation |
+| `save_candidate_list` | Well Intervention Candidate List |
+| `save_deferral_check` | Maintenance Deferral Request Check |
+| `save_annulus_review` | Annulus Pressure Review |
+| `save_anomaly_review` | Pipeline Inspection Anomaly Review |
+| `save_production_return` | Field Production Return Preparation |
+| `save_meter_review` | Fiscal Meter Verification Review |
+| `save_event_classification` | Process Safety Event Classification |
+| `save_leak_follow_up` | Methane Leak Repair Follow-Up |
+| `save_discharge_check` | Produced Water Discharge Check |
+| `save_price_check` | Pump Price Change Check |
+| `save_cause_map` | Equipment Failure Cause Draft |
 
 The company has no operation that changes a record: every save is a draft with earlier versions kept. No workflow holds an approval step.
 
-## Step 4: the 11 workflows of fixed steps
+## Step 4: the 29 workflows of fixed steps
 
-Each workflow is seven steps: Request, the Code step that finds the id (or the month), the read of the case, the Code step that builds the draft, the save, the Code step that writes the reply, and Result. There is no model step. Import the folder's `workflow.canvas.yaml`; the Code steps are the `code-step-*.py.txt` files of its `workflow/` folder, word for word. Then run its `tests.yaml`, five runs a test, a test passing only at five passes in a row.
+Each workflow but one is seven steps: Request, the Code step that finds the id (or the month), the read of the case, the Code step that builds the draft, the save, the Code step that writes the reply, and Result. There is no model step in them. Equipment Failure Cause Draft is eleven steps with one model step: it reads the failure's question, a model at the Balanced tier picks from the closed lists of that question, a Code step reads the answer, and a second read gives the case with every pick measured. Its [workflow/README.md](agents/equipment-failure-cause-draft/workflow/README.md) gives the prompt. Import the folder's `workflow.canvas.yaml`; the Code steps are the `code-step-*.py.txt` files of its `workflow/` folder, word for word. Then run its `tests.yaml`, five runs a test, a test passing only at five passes in a row.
 
 | Workflow | Starts by | Form field | Message the Request step receives | Read | Save | Tests |
 |---|---|---|---|---|---|---|
@@ -83,6 +101,24 @@ Each workflow is seven steps: Request, the Code step that finds the id (or the m
 | [Incident Investigation Summary](agents/incident-investigation-summary/) | the arrival `incident-reported`, or by hand | Incident | `Summarise incident {{incident_id}}.` | `get_investigation_summary_case` | `save_investigation_summary` | 8 |
 | [Fuel Retail Site Reconciliation](agents/fuel-retail-site-reconciliation/) | a call, or by hand | Site reconciliation | `Check site reconciliation {{reconciliation_id}}.` | `get_site_reconciliation_case` | `save_site_reconciliation` | 7 |
 | [Lifting and Nomination Check](agents/lifting-and-nomination-check/) | the arrival `nomination-received`, or by hand | Cargo nomination | `Check nomination {{nomination_id}}.` | `get_nomination_check_case` | `save_nomination_check` | 7 |
+| [Daily Production Variance Report](agents/daily-production-variance-report/) | by hand | Daily production report | `Report the production variance of daily production report {{report_id}}.` | `get_variance_report_case` | `save_variance_report` | 7 |
+| [Safety System Override Review](agents/safety-system-override-review/) | by hand | Override register | `Review the safety system overrides of register {{register_id}}.` | `get_override_review_case` | `save_override_review` | 7 |
+| [Fuel Tank Replenishment Proposal](agents/fuel-tank-replenishment-proposal/) | by hand | Stock position | `Propose the replenishment of stock position {{position_id}}.` | `get_replenishment_proposal_case` | `save_replenishment_proposal` | 7 |
+| [Installation Shift Handover](agents/installation-shift-handover/) | by hand | Shift log | `Draft the handover note for shift {{shift_id}}.` | `get_shift_handover_case` | `save_shift_handover` | 7 |
+| [Safety-Critical Maintenance Backlog Report](agents/safety-critical-maintenance-backlog-report/) | by hand | Backlog report | `Prepare the safety-critical backlog of report {{report_id}}.` | `get_backlog_report_case` | `save_backlog_report` | 7 |
+| [Production Deferment Report](agents/production-deferment-report/) | by hand | Period | `Prepare the production deferment report for {{period}}.` | `get_deferment_report_case` | `save_deferment_report` | 7 |
+| [Well Test Validation](agents/well-test-validation/) | by hand | Well test | `Validate well test {{test_id}}.` | `get_test_validation_case` | `save_test_validation` | 8 |
+| [Well Intervention Candidate List](agents/well-intervention-candidate-list/) | by hand | Intervention screen | `List the intervention candidates of screen {{screen_id}}.` | `get_candidate_list_case` | `save_candidate_list` | 7 |
+| [Maintenance Deferral Request Check](agents/maintenance-deferral-request-check/) | by hand | Deferral request | `Check deferral request {{request_id}}.` | `get_deferral_check_case` | `save_deferral_check` | 8 |
+| [Annulus Pressure Review](agents/annulus-pressure-review/) | by hand | Annulus survey | `Review the annulus pressures of survey {{survey_id}}.` | `get_annulus_review_case` | `save_annulus_review` | 7 |
+| [Pipeline Inspection Anomaly Review](agents/pipeline-inspection-anomaly-review/) | by hand | Inspection run | `Review the anomalies of inspection run {{run_id}}.` | `get_anomaly_review_case` | `save_anomaly_review` | 7 |
+| [Field Production Return Preparation](agents/field-production-return-preparation/) | by hand | Period | `Draft the production return for {{period}}.` | `get_production_return_case` | `save_production_return` | 7 |
+| [Fiscal Meter Verification Review](agents/fiscal-meter-verification-review/) | by hand | Meter review | `Review the verification of meter review {{review_id}}.` | `get_meter_review_case` | `save_meter_review` | 7 |
+| [Process Safety Event Classification](agents/process-safety-event-classification/) | by hand | Release record | `Classify release {{release_id}}.` | `get_event_classification_case` | `save_event_classification` | 8 |
+| [Methane Leak Repair Follow-Up](agents/methane-leak-repair-follow-up/) | by hand | Leak survey | `Follow up the leaks of survey {{survey_id}}.` | `get_leak_follow_up_case` | `save_leak_follow_up` | 7 |
+| [Produced Water Discharge Check](agents/produced-water-discharge-check/) | by hand | Period | `Check the produced water discharge for {{period}}.` | `get_discharge_check_case` | `save_discharge_check` | 7 |
+| [Pump Price Change Check](agents/pump-price-change-check/) | by hand | Price check | `Check the station prices of price check {{check_id}}.` | `get_price_check_case` | `save_price_check` | 6 |
+| [Equipment Failure Cause Draft](agents/equipment-failure-cause-draft/) | by hand | Failure | `Draft the cause map of failure {{failure_id}}.` | `get_cause_map_question`, then `get_cause_map_case` | `save_cause_map` | 7 |
 
 Things to know:
 

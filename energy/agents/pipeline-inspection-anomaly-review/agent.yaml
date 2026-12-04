@@ -1,0 +1,42 @@
+id: pipeline-inspection-anomaly-review
+name: Pipeline Inspection Anomaly Review
+pack: energy
+area: Well and pipeline integrity
+summary: >
+  For one inline inspection run, sets out each anomaly against the anomaly response rules PIA-1 to PIA-4 as the
+  integrity system measured them: immediate response, scheduled response or monitoring, with the date each response is
+  due. It lists the anomalies for the pipeline integrity engineer and sets no operating pressure.
+
+type: workflow
+form: by hand
+started_by: The pipeline integrity engineer, when an inspection report is received
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the pipeline integrity engineer, send one message with the inspection run's id and read the reply. One read gives the
+# whole case: the inspection run as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: integrity-system
+    kind: api
+    required: true
+    label: The company's integrity system, to read an inspection run with every rule measured, and to save a draft anomaly review
+    operations:
+      - get_anomaly_review_case
+      - save_anomaly_review
+
+demo_energy_systems: [integrity]
+
+stops_for_a_person:
+  - The pipeline integrity engineer decides the response and any operating pressure. The agent sets and orders nothing.
+  - Each anomaly needing immediate or scheduled response is named with its due date for the pipeline integrity engineer.
+  - Where an anomaly is a feature the rules do not cover, the agent says so and the pipeline integrity engineer decides.
+
+# Saving is a draft kept with its author, a time and a version number. No operating pressure was set and no repair was ordered.
+changes:
+  - {tool: save_anomaly_review, waits_for_approval: false}

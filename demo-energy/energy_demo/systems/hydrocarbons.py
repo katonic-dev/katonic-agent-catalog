@@ -19,7 +19,15 @@ KEY = "hydrocarbons"
 TITLE = "Hydrocarbons"
 LINE = ("Hydrocarbon accounting: production allocation to wells and partners, joint interest billing, flaring, venting and "
         "fuel records, and cargo nominations with entitlement and the lifting schedule.")
-PARTS = ["hydrocarbons_allocation", "hydrocarbons_billing", "hydrocarbons_emissions", "hydrocarbons_liftings"]
+PARTS = ["hydrocarbons_allocation", "hydrocarbons_billing", "hydrocarbons_emissions", "hydrocarbons_liftings",
+         "hydrocarbons_variance", "hydrocarbons_deferment", "hydrocarbons_validation",
+         "hydrocarbons_interventions", "hydrocarbons_returns",
+         "hydrocarbons_meters"]
+# The rule sets get_hydrocarbon_rules reads, each by its name and the ids of its rules.
+RULE_SETS = {"allocation": "HA-1 to HA-4", "billing": "JV-1 to JV-4", "return": "ER-1 to ER-5", "lifting": "LN-1 to LN-5",
+             "variance": "DPV-1 to DPV-4", "deferment": "PDR-1 to PDR-4",
+             "validation": "WTV-1 to WTV-5", "candidate": "WIR-1 to WIR-4",
+             "licence": "FPR-1 to FPR-4", "meter": "FMV-1 to FMV-5"}
 
 
 def build(ctx: Ctx):
@@ -30,8 +38,13 @@ def build(ctx: Ctx):
         "interest billings received from the operator of the Harl North venture with the operating agreement, the approved "
         "budgets and the billing rules JV-1 to JV-4, the monthly flare meter readings, vent events and fuel gas totals with "
         "the return rules ER-1 to ER-5, and the cargo nominations with the entitlements, the lifting schedule, the vessels "
-        "and the lifting rules LN-1 to LN-5. The saves are drafts. Nothing here closes a month, pays a billing, files a "
-        "return or accepts a cargo."))
+        "and the lifting rules LN-1 to LN-5, and the well tests and daily production reports of the Tolland Alpha wells with "
+        "the variance rules DPV-1 to DPV-4 and the well test validation rules WTV-1 to WTV-5, the past well interventions and the "
+        "monthly intervention candidate screens with the candidate rules WIR-1 to WIR-4, the field licences and the "
+        "monthly production returns with the production return rules FPR-1 to FPR-4, the fiscal meter reviews with "
+        "their provings and calibrations and the meter verification rules FMV-1 to FMV-5, and the production loss records of each closed month with their cause codes and "
+        "the deferment rules PDR-1 to PDR-4. The saves are drafts. Nothing here closes a month, pays a billing, files a "
+        "return with any authority, accepts a cargo or accepts a deferment figure."))
     st = ctx.store
 
     @reg(app, "get", "/partners", "list_partners", "List the partners of the Tolland Deep joint venture",
@@ -39,13 +52,16 @@ def build(ctx: Ctx):
     def list_partners():
         return listing(list(st.data["hc_partners"].values()))
 
+    names = ", ".join(list(RULE_SETS)[:-1]) + " or " + list(RULE_SETS)[-1]
+
     @reg(app, "get", "/rules/{rule_set}", "get_hydrocarbon_rules", "Get one set of hydrocarbon accounting rules",
-         "Read one set of rules, each rule with its id, title and words: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), "
-         "return (ER-1 to ER-5) or lifting (LN-1 to LN-5). It judges no record. A set the system does not hold answers 404.")
-    def get_hydrocarbon_rules(rule_set: str = Path(..., description="allocation, billing, return or lifting.")):
-        held = st.data.get(f"hc_{rule_set.strip().lower()}_rules")
+         "Read one set of rules, each rule with its id, title and words: " +
+         ", ".join(f"{k} ({v})" for k, v in RULE_SETS.items()) + ". It judges no record. A set the system does not hold "
+         "answers 404.")
+    def get_hydrocarbon_rules(rule_set: str = Path(..., description=f"The name of the rule set: {names}.")):
+        held = st.data.get(f"hc_{rule_set.strip().lower()}_rules") if rule_set.strip().lower() in RULE_SETS else None
         if held is None:
-            raise HTTPException(404, f"No rule set named {rule_set}. Use allocation, billing, return or lifting.")
+            raise HTTPException(404, f"No rule set named {rule_set}. Use {names}.")
         return listing(list(held.values()))
 
     for name in PARTS:

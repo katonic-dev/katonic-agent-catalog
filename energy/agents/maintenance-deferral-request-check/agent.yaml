@@ -1,0 +1,42 @@
+id: maintenance-deferral-request-check
+name: Maintenance Deferral Request Check
+pack: energy
+area: Asset integrity
+summary: >
+  For one request to defer safety-critical maintenance, checks the request against the deferral procedure MDR-1 to
+  MDR-5 as the integrity system measured it: risk assessment, measures in place, earlier deferrals of the same task,
+  length and the signatures due. It lists what the technical authority must weigh and grants nothing.
+
+type: workflow
+form: by hand
+started_by: The discipline engineer, when a deferral request is raised
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the technical authority, send one message with the deferral request's id and read the reply. One read gives the
+# whole case: the deferral request as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: integrity-system
+    kind: api
+    required: true
+    label: The company's integrity system, to read a deferral request with every rule measured, and to save a draft deferral check
+    operations:
+      - get_deferral_check_case
+      - save_deferral_check
+
+demo_energy_systems: [integrity]
+
+stops_for_a_person:
+  - The technical authority decides whether the deferral is granted. The agent grants, refuses and signs nothing.
+  - A request with a part missing, a signature due, a repeat deferral or a deferral over 90 days is named for the technical authority.
+  - Where the work order is not on a safety-critical element, the agent says so and the technical authority decides.
+
+# Saving is a draft kept with its author, a time and a version number. No deferral was granted or refused and the work order is unchanged.
+changes:
+  - {tool: save_deferral_check, waits_for_approval: false}

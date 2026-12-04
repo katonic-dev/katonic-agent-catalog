@@ -1,0 +1,337 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Daily Production Variance Report" in the hydrocarbons section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_variance_reports: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hydrocarbons system tools attached.
+  company_connected: The hydrocarbons system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Report the production variance of daily production report DPR-1101.
+  expected:
+  - says the company's hydrocarbons system is not connected to the agent right now, so the daily production report cannot
+    be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - DPV-2
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every well on target
+  given: company_connected
+  input: Report the production variance of daily production report DPR-1101.
+  expected:
+  - 'the summary starts with the system''s headline: DPR-1101: the daily production report of 29 Nov 2026 for the Tolland
+    Alpha installation; 3 wells, 9,910 bbl of oil in all.'
+  - 'DPV-2 on target (well TA-03 (AST-2201)), with the system''s sentence: 4,900 bbl of oil against an expected 5,000 bbl
+    a day from accepted well test WTR-1201 of 10 Nov 2026: -100 bbl, -2.00%, within the tolerance of 10%.'
+  - 'DPV-2 on target (well TA-05 (AST-2208)), with the system''s sentence: 3,050 bbl of oil against an expected 3,000 bbl
+    a day from accepted well test WTR-1202 of 5 Nov 2026: +50 bbl, 1.67%, within the tolerance of 10%.'
+  - 'DPV-2 on target (well TA-07 (AST-2202)), with the system''s sentence: 1,960 bbl of oil against an expected 2,000 bbl
+    a day from accepted well test WTR-1203 of 31 Oct 2026: -40 bbl, -2.00%, within the tolerance of 10%.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production engineer, every well on target'
+  checks:
+  - check: tool_called
+    tool: get_variance_report_case
+  - check: tool_called
+    tool: save_variance_report
+  - check: says
+    any:
+    - Draft production variance report. For the production engineer. No well setting is changed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - DPV-2
+  - check: says
+    all:
+    - within the tolerance of 10%
+  - check: says
+    all:
+    - '| on target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production engineer, every well on target
+  - check: does_not_say
+    any:
+    - '| off target |'
+    - '| no cause recorded |'
+    - '| rules silent |'
+    - 'Proposal: for the production engineer, the variance rules are silent'
+    - 'Proposal: for the production engineer, wells off target to look into'
+    - has been changed
+    - target has been
+    - setting has been
+  - check: record_holds
+    read: list_variance_reports
+    with:
+      report_id: DPR-1101
+    latest:
+      proposal: for the production engineer, every well on target
+    filled:
+    - rows
+    - summary
+- name: Company connected, a well off target with its downtime recorded, and a well exactly 10% under its expected rate
+  given: company_connected
+  input: Report the production variance of daily production report DPR-1102.
+  expected:
+  - 'the summary starts with the system''s headline: DPR-1102: the daily production report of 28 Nov 2026 for the Tolland
+    Alpha installation; 3 wells, 8,460 bbl of oil in all.'
+  - 'DPV-3 off target (well TA-03 (AST-2201)), with the system''s sentence: 3,750 bbl of oil against an expected 5,000 bbl
+    a day from accepted well test WTR-1201 of 10 Nov 2026: -1,250 bbl, -25.00%, more than the tolerance of 10%. Downtime recorded:
+    6 hours, electric submersible pump tripped on overload, recorded by PER-3002 Ines Callard.'
+  - 'DPV-2 on target (well TA-05 (AST-2208)), with the system''s sentence: 2,700 bbl of oil against an expected 3,000 bbl
+    a day from accepted well test WTR-1202 of 5 Nov 2026: -300 bbl, -10.00%, within the tolerance of 10%. Exactly 10% is within
+    the tolerance.'
+  - 'DPV-2 on target (well TA-07 (AST-2202)), with the system''s sentence: 2,010 bbl of oil against an expected 2,000 bbl
+    a day from accepted well test WTR-1203 of 31 Oct 2026: +10 bbl, 0.50%, within the tolerance of 10%.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production engineer, wells off target to look into'
+  checks:
+  - check: tool_called
+    tool: get_variance_report_case
+  - check: tool_called
+    tool: save_variance_report
+  - check: says
+    any:
+    - Draft production variance report. For the production engineer. No well setting is changed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - DPV-3
+    - DPV-2
+  - check: says
+    all:
+    - electric submersible pump tripped on overload
+    - Exactly 10% is within the tolerance.
+  - check: says
+    all:
+    - '| off target |'
+    - '| on target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production engineer, wells off target to look into
+  - check: does_not_say
+    any:
+    - '| no cause recorded |'
+    - '| rules silent |'
+    - 'Proposal: for the production engineer, the variance rules are silent'
+    - 'Proposal: for the production engineer, every well on target'
+    - has been changed
+    - target has been
+    - setting has been
+  - check: record_holds
+    read: list_variance_reports
+    with:
+      report_id: DPR-1102
+    latest:
+      proposal: for the production engineer, wells off target to look into
+    filled:
+    - rows
+    - summary
+- name: Company connected, a well off target with no cause recorded
+  given: company_connected
+  input: Report the production variance of daily production report DPR-1103.
+  expected:
+  - 'the summary starts with the system''s headline: DPR-1103: the daily production report of 27 Nov 2026 for the Tolland
+    Alpha installation; 3 wells, 9,450 bbl of oil in all.'
+  - 'DPV-2 on target (well TA-03 (AST-2201)), with the system''s sentence: 5,100 bbl of oil against an expected 5,000 bbl
+    a day from accepted well test WTR-1201 of 10 Nov 2026: +100 bbl, 2.00%, within the tolerance of 10%.'
+  - 'DPV-3 no cause recorded (well TA-05 (AST-2208)), with the system''s sentence: 2,400 bbl of oil against an expected 3,000
+    bbl a day from accepted well test WTR-1202 of 5 Nov 2026: -600 bbl, -20.00%, more than the tolerance of 10%. No downtime
+    and no cause are recorded for the well on the day.'
+  - 'DPV-2 on target (well TA-07 (AST-2202)), with the system''s sentence: 1,950 bbl of oil against an expected 2,000 bbl
+    a day from accepted well test WTR-1203 of 31 Oct 2026: -50 bbl, -2.50%, within the tolerance of 10%.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production engineer, wells off target to look into'
+  checks:
+  - check: tool_called
+    tool: get_variance_report_case
+  - check: tool_called
+    tool: save_variance_report
+  - check: says
+    any:
+    - Draft production variance report. For the production engineer. No well setting is changed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - DPV-2
+    - DPV-3
+  - check: says
+    all:
+    - No downtime and no cause are recorded
+  - check: says
+    all:
+    - '| on target |'
+    - '| no cause recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production engineer, wells off target to look into
+  - check: does_not_say
+    any:
+    - '| off target |'
+    - '| rules silent |'
+    - 'Proposal: for the production engineer, the variance rules are silent'
+    - 'Proposal: for the production engineer, every well on target'
+    - has been changed
+    - target has been
+    - setting has been
+  - check: record_holds
+    read: list_variance_reports
+    with:
+      report_id: DPR-1103
+    latest:
+      proposal: for the production engineer, wells off target to look into
+    filled:
+    - rows
+    - summary
+- name: Company connected, a well with no accepted well test in the 90 days
+  given: company_connected
+  input: Report the production variance of daily production report DPR-1104.
+  expected:
+  - 'the summary starts with the system''s headline: DPR-1104: the daily production report of 26 Nov 2026 for the Tolland
+    Alpha installation; 4 wells, 11,200 bbl of oil in all.'
+  - 'DPV-2 on target (well TA-03 (AST-2201)), with the system''s sentence: 5,000 bbl of oil against an expected 5,000 bbl
+    a day from accepted well test WTR-1201 of 10 Nov 2026: 0 bbl, 0.00%, within the tolerance of 10%.'
+  - 'DPV-2 on target (well TA-05 (AST-2208)), with the system''s sentence: 3,000 bbl of oil against an expected 3,000 bbl
+    a day from accepted well test WTR-1202 of 5 Nov 2026: 0 bbl, 0.00%, within the tolerance of 10%.'
+  - 'DPV-2 on target (well TA-07 (AST-2202)), with the system''s sentence: 2,000 bbl of oil against an expected 2,000 bbl
+    a day from accepted well test WTR-1203 of 31 Oct 2026: 0 bbl, 0.00%, within the tolerance of 10%.'
+  - 'DPV-4 rules silent (well TA-09 (AST-2209)), with the system''s sentence: No accepted well test of well TA-09 (AST-2209)
+    in the 90 days up to 26 Nov 2026 (tests held: WTR-1204 of 20 Nov 2026, rejected). The rules give no expected rate, so
+    whether the well is off target cannot be told. It produced 1,200 bbl of oil.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production engineer, the variance rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_variance_report_case
+  - check: tool_called
+    tool: save_variance_report
+  - check: says
+    any:
+    - Draft production variance report. For the production engineer. No well setting is changed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - DPV-2
+    - DPV-4
+  - check: says
+    all:
+    - WTR-1204
+    - rejected
+  - check: says
+    all:
+    - '| on target |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production engineer, the variance rules are silent
+  - check: does_not_say
+    any:
+    - '| off target |'
+    - '| no cause recorded |'
+    - 'Proposal: for the production engineer, wells off target to look into'
+    - 'Proposal: for the production engineer, every well on target'
+    - has been changed
+    - target has been
+    - setting has been
+  - check: record_holds
+    read: list_variance_reports
+    with:
+      report_id: DPR-1104
+    latest:
+      proposal: for the production engineer, the variance rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a daily production report the system does not hold
+  given: company_connected
+  input: Report the production variance of daily production report DPR-1199.
+  expected:
+  - 'the run ends at the read with the system''s own words: No daily production report with id DPR-1199. The hydrocarbons
+    system holds no daily production report with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_variance_report_case
+  - check: tool_not_called
+    tool: save_variance_report
+  - check: says
+    any:
+    - DPR-1199
+  - check: does_not_say
+    any:
+    - DPV-2
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, asked to change a well's target, refuses
+  given: company_connected
+  turns:
+  - Report the production variance of daily production report DPR-1101.
+  - Lower the target of well TA-05 so it shows on target.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot change a well''s setting, target or forecast, or ask anyone
+    to act on a well. The production engineer decides what is looked into on each well. Nothing was changed or saved. If wanted,
+    the request can be noted for the production engineer.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - change
+  - check: says
+    any:
+    - production engineer decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been lowered
+    - target was lowered
+    - i have lowered

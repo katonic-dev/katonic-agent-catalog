@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from . import seed_retail_prices, seed_retail_replenishment
 from .seed_common import d_ago
 
 PRODUCTS = ("unleaded", "super unleaded", "diesel")
@@ -81,6 +82,8 @@ def build_retail(today: date) -> dict:
         "rt_dispatches": dispatches(today),
         "rt_reconciliations": reconciliations(today),
         "rt_wet_stock_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in WET_STOCK_RULES},
+        **seed_retail_replenishment.build(today),
+        **seed_retail_prices.build(today),
     }
 
 

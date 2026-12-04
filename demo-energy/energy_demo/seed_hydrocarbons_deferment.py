@@ -1,0 +1,79 @@
+"""The hydrocarbons system's production deferment records: for each closed month of the Tolland Deep field, the planned
+and actual oil production and the production loss records, each with its well, start, hours, barrels lost and cause
+code; the cause code library with each code planned or unplanned; and the deferment rules PDR-1 to PDR-4.
+
+Every date is built from the company date. The right answers in scenarios/hydrocarbons.*.md are written for 2026-11-30,
+when the last closed month is October 2026.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from .seed_integrity import add_months
+
+PLAN_BBL_PER_DAY = 6000
+TOLERANCE_PERCENT = 2
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+          "December")
+
+CAUSE_CODES = [
+    ("PM", "planned maintenance", "planned"),
+    ("SD", "planned shutdown", "planned"),
+    ("EF", "equipment failure", "unplanned"),
+    ("PU", "process upset", "unplanned"),
+    ("EX", "export constraint", "unplanned"),
+]
+
+DEFERMENT_RULES = [
+    ("PDR-1", "Losses by cause", "Every production loss record of the month is counted under its cause code, and the code "
+                                 "library says whether the cause is planned or unplanned."),
+    ("PDR-2", "Reconciliation", "The month's deferment is the planned production less the actual production. The loss "
+                                "records explain it when their sum is within 2% of the planned production of it; exactly 2% "
+                                "is within the tolerance."),
+    ("PDR-3", "Uptime", "Facility uptime is the hours of the month less the hours of losses with no well named (the whole "
+                        "installation down), as a share of the hours of the month."),
+    ("PDR-4", "Cause codes", "A loss record with no cause code, or a code not in the library, cannot be counted as planned "
+                             "or unplanned."),
+]
+
+
+def month(today: date, back: int) -> tuple[str, str, date, int]:
+    first = add_months(today.replace(day=1), -back)
+    days = (add_months(first, 1) - first).days
+    return f"{first.year}-{first.month:02d}", f"{MONTHS[first.month - 1]} {first.year}", first, days
+
+
+def deferments(today: date) -> dict:
+    out = {}
+
+    def add(back, losses, gap_per_day):
+        pid, words, first, days = month(today, back)
+        plan = PLAN_BBL_PER_DAY * days
+        records = [{"loss": lid, "well": well, "started_at": (first + timedelta(days=day)).isoformat() + "T" + clock,
+                    "hours": hours, "oil_bbl": bbl, "cause_code": code, "note": note}
+                   for lid, well, day, clock, hours, bbl, code, note in losses]
+        actual = plan - sum(r["oil_bbl"] for r in records) - gap_per_day * days
+        out[pid] = {"id": pid, "period": words, "field": "Tolland Deep", "days_in_month": days, "planned_oil_bbl": plan,
+                    "actual_oil_bbl": actual, "losses": records}
+
+    add(1, [("DFL-1501", "TA-07", 3, "04:20", 20, 4000, "EF", "the well tripped on a failed downhole safety valve signal"),
+            ("DFL-1502", None, 11, "14:05", 6, 3000, "EF", "export pump P-201 seal failure stopped the export"),
+            ("DFL-1503", "TA-03", 17, "07:00", 30, 5000, "PM", "wireline work on the well"),
+            ("DFL-1504", "TA-05", 24, "22:40", 12, 3000, "PU", "separator level upset")], 0)
+    add(2, [("DFL-1511", "TA-09", 5, "09:00", 36, 4400, "PM", "scale treatment of the well"),
+            ("DFL-1512", None, 19, "02:10", 8, 4000, "EX", "the export pipeline was held by the terminal")], 120)
+    add(3, [("DFL-1521", None, 9, "06:00", 48, 12000, "SD", "planned shutdown of the gas compressor train"),
+            ("DFL-1522", "TA-07", 22, "15:30", 30, 6000, "EF", "the well's choke actuator failed")], 260)
+    add(4, [("DFL-1531", "TA-05", 7, "11:00", 16, 3500, "PU", "slugging in the flowline"),
+            ("DFL-1532", "TA-03", 20, "08:30", 10, 2500, None, "the well was shut in; no cause was recorded")], 0)
+    return out
+
+
+def build(today: date) -> dict:
+    return {
+        "hc_deferments": deferments(today),
+        "hc_cause_codes": {c: {"code": c, "title": t, "class": k} for c, t, k in CAUSE_CODES},
+        "hc_deferment_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in DEFERMENT_RULES},
+    }

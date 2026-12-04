@@ -1,0 +1,42 @@
+id: fuel-tank-replenishment-proposal
+name: Fuel Tank Replenishment Proposal
+pack: energy
+area: Fuel retail
+summary: >
+  For the stock position of one service station on one day, sets out each tank against the replenishment rules FRP-1
+  to FRP-4 as the retail system measured them: days of cover, run-out date, the order the rules give and what each
+  booked delivery does to the tank. It proposes the orders for the supply planner and places none.
+
+type: workflow
+form: by hand
+started_by: The supply planner, each morning after the station dips are in
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the supply planner, send one message with the stock position's id and read the reply. One read gives the
+# whole case: the stock position as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: retail-system
+    kind: api
+    required: true
+    label: The company's retail system, to read a stock position with every rule measured, and to save a draft replenishment proposal
+    operations:
+      - get_replenishment_proposal_case
+      - save_replenishment_proposal
+
+demo_energy_systems: [retail]
+
+stops_for_a_person:
+  - The supply planner decides which orders are placed. The agent places, changes and cancels nothing.
+  - A booked delivery that would overfill a tank is named for the supply planner.
+  - Where a tank has too few days of sales for the rules, the agent says so and the supply planner decides.
+
+# Saving is a draft kept with its author, a time and a version number. No order was placed and no booking was changed.
+changes:
+  - {tool: save_replenishment_proposal, waits_for_approval: false}

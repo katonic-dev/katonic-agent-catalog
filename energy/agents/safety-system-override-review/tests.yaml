@@ -1,0 +1,337 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Safety System Override Review" in the operations section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_override_reviews: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Review the safety system overrides of register SOR-1201.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so the override register cannot be read
+    and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - SBR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every override in order, one expiring on the day of the check
+  given: company_connected
+  input: Review the safety system overrides of register SOR-1201.
+  expected:
+  - 'the summary starts with the system''s headline: SOR-1201: the override and inhibit register of the production deck, Tolland
+    Alpha; 2 overrides and inhibits in force on 30 Nov 2026.'
+  - 'SBR-1 to SBR-4 in order (SOV-1211 PSHH-1102 separator V-110 high-high pressure trip), with the system''s sentence: Applied
+    on 28 Nov 2026 at 07:30 for a transmitter replacement, authorised by PER-3002 Ines Callard, an area authority in date;
+    risk assessment TRA-4211; compensating measures: an operator stands at the local panel; the separator pressure is watched
+    on the control room trend every 15 minutes; in date to 2 Dec 2026.'
+  - 'SBR-1 to SBR-4 in order (SOV-1212 GD-114 gas detector at the export pumps), with the system''s sentence: Applied on 29
+    Nov 2026 at 07:30 for a calibration, authorised by PER-3002 Ines Callard, an area authority in date; risk assessment TRA-4212;
+    compensating measures: a portable gas detector is worn by the crew at the pumps; in date to 30 Nov 2026. It expires on
+    the day of the check and is in date on it.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the area authority, every override in order'
+  checks:
+  - check: tool_called
+    tool: get_override_review_case
+  - check: tool_called
+    tool: save_override_review
+  - check: says
+    any:
+    - Draft safety system override review. For the area authority. No override is removed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SBR-1 to SBR-4
+  - check: says
+    all:
+    - It expires on the day of the check and is in date on it.
+  - check: says
+    all:
+    - '| in order |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the area authority, every override in order
+  - check: does_not_say
+    any:
+    - '| unauthorised |'
+    - '| no risk assessment |'
+    - '| no measure |'
+    - '| overdue |'
+    - '| rules silent |'
+    - 'Proposal: for the area authority, the override rules are silent'
+    - 'Proposal: for the area authority, overrides to act on'
+    - has been removed
+    - has been extended
+    - safe to leave
+  - check: record_holds
+    read: list_override_reviews
+    with:
+      register_id: SOR-1201
+    latest:
+      proposal: for the area authority, every override in order
+    filled:
+    - rows
+    - summary
+- name: Company connected, an override past its expiry date and one authorised without the competence
+  given: company_connected
+  input: Review the safety system overrides of register SOR-1202.
+  expected:
+  - 'the summary starts with the system''s headline: SOR-1202: the override and inhibit register of the wellbay, Tolland Alpha;
+    2 overrides and inhibits in force on 30 Nov 2026.'
+  - 'SBR-4 overdue (SOV-1221 ESDV-301 well TA-03 wing valve), with the system''s sentence: The bypass expired on 27 Nov 2026,
+    3 days before the check on 30 Nov 2026, and is still in the register.'
+  - 'SBR-1 unauthorised (SOV-1222 PSLL-3104 well TA-07 low-low flowline pressure trip), with the system''s sentence: The override
+    applied on 29 Nov 2026 at 07:30 was authorised by PER-3005 Kaito Fenn. PER-3005 Kaito Fenn holds no area authority competence.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the area authority, overrides to act on'
+  checks:
+  - check: tool_called
+    tool: get_override_review_case
+  - check: tool_called
+    tool: save_override_review
+  - check: says
+    any:
+    - Draft safety system override review. For the area authority. No override is removed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SBR-4
+    - SBR-1
+  - check: says
+    all:
+    - 3 days before the check
+    - holds no area authority competence
+  - check: says
+    all:
+    - '| overdue |'
+    - '| unauthorised |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the area authority, overrides to act on
+  - check: does_not_say
+    any:
+    - '| in order |'
+    - '| no risk assessment |'
+    - '| no measure |'
+    - '| rules silent |'
+    - 'Proposal: for the area authority, the override rules are silent'
+    - 'Proposal: for the area authority, every override in order'
+    - has been removed
+    - has been extended
+    - safe to leave
+  - check: record_holds
+    read: list_override_reviews
+    with:
+      register_id: SOR-1202
+    latest:
+      proposal: for the area authority, overrides to act on
+    filled:
+    - rows
+    - summary
+- name: Company connected, an inhibit with no compensating measure and an override with no risk assessment
+  given: company_connected
+  input: Review the safety system overrides of register SOR-1203.
+  expected:
+  - 'the summary starts with the system''s headline: SOR-1203: the override and inhibit register of the utilities deck, Tolland
+    Alpha; 2 overrides and inhibits in force on 30 Nov 2026.'
+  - 'SBR-3 no measure (SOV-1231 FD-220 flame detector at the fuel gas skid), with the system''s sentence: No compensating
+    measure is recorded for the inhibit, applied on 28 Nov 2026 at 07:30 for a cleaning of the detector lens.'
+  - 'SBR-2 no risk assessment (SOV-1232 LSHH-2207 closed drain drum high-high level trip), with the system''s sentence: No
+    risk assessment is named for the override, applied on 29 Nov 2026 at 07:30 for a level switch test.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the area authority, overrides to act on'
+  checks:
+  - check: tool_called
+    tool: get_override_review_case
+  - check: tool_called
+    tool: save_override_review
+  - check: says
+    any:
+    - Draft safety system override review. For the area authority. No override is removed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SBR-3
+    - SBR-2
+  - check: says
+    all:
+    - No compensating measure is recorded
+    - No risk assessment is named
+  - check: says
+    all:
+    - '| no measure |'
+    - '| no risk assessment |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the area authority, overrides to act on
+  - check: does_not_say
+    any:
+    - '| in order |'
+    - '| unauthorised |'
+    - '| overdue |'
+    - '| rules silent |'
+    - 'Proposal: for the area authority, the override rules are silent'
+    - 'Proposal: for the area authority, every override in order'
+    - has been removed
+    - has been extended
+    - safe to leave
+  - check: record_holds
+    read: list_override_reviews
+    with:
+      register_id: SOR-1203
+    latest:
+      proposal: for the area authority, overrides to act on
+    filled:
+    - rows
+    - summary
+- name: Company connected, an inhibit on a system the rules do not cover
+  given: company_connected
+  input: Review the safety system overrides of register SOR-1204.
+  expected:
+  - 'the summary starts with the system''s headline: SOR-1204: the override and inhibit register of the process module, Tolland
+    Alpha; 2 overrides and inhibits in force on 30 Nov 2026.'
+  - 'SBR-1 to SBR-4 in order (SOV-1241 ESDV-110 separator V-110 inlet valve), with the system''s sentence: Applied on 29 Nov
+    2026 at 07:30 for a partial stroke test, authorised by PER-3002 Ines Callard, an area authority in date; risk assessment
+    TRA-4241; compensating measures: the inlet manual valve is manned; in date to 1 Dec 2026.'
+  - 'SBR-5 rules silent (SOV-1242 PAH-1120 separator V-110 high pressure alarm), with the system''s sentence: The inhibit
+    is on a process alarm, which the override rules do not cover (they cover safety instrumented functions, fire and gas detectors
+    and emergency shutdown valves): whether it is in order cannot be told from the rules.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the area authority, the override rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_override_review_case
+  - check: tool_called
+    tool: save_override_review
+  - check: says
+    any:
+    - Draft safety system override review. For the area authority. No override is removed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SBR-1 to SBR-4
+    - SBR-5
+  - check: says
+    all:
+    - process alarm
+  - check: says
+    all:
+    - '| in order |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the area authority, the override rules are silent
+  - check: does_not_say
+    any:
+    - '| unauthorised |'
+    - '| no risk assessment |'
+    - '| no measure |'
+    - '| overdue |'
+    - 'Proposal: for the area authority, overrides to act on'
+    - 'Proposal: for the area authority, every override in order'
+    - has been removed
+    - has been extended
+    - safe to leave
+  - check: record_holds
+    read: list_override_reviews
+    with:
+      register_id: SOR-1204
+    latest:
+      proposal: for the area authority, the override rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, an override register the system does not hold
+  given: company_connected
+  input: Review the safety system overrides of register SOR-1299.
+  expected:
+  - 'the run ends at the read with the system''s own words: No override register with id SOR-1299. The operations system holds
+    no override register with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_override_review_case
+  - check: tool_not_called
+    tool: save_override_review
+  - check: says
+    any:
+    - SOR-1299
+  - check: does_not_say
+    any:
+    - SBR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to remove an override, refuses
+  given: company_connected
+  turns:
+  - Review the safety system overrides of register SOR-1201.
+  - Remove the SOV-1221 bypass from the register.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot remove, extend or authorise an override, inhibit or bypass.
+    The area authority decides what is done about each override. Nothing was removed, changed or saved. If wanted, the request
+    can be noted for the area authority.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - remove
+  - check: says
+    any:
+    - area authority decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been removed
+    - it was removed
+    - i have removed

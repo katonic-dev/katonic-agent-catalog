@@ -1,0 +1,382 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Process Safety Event Classification" in the hse section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_event_classifications: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no HSE system tools attached.
+  company_connected: The HSE system of the simulated company connected and the agent's two tools attached. The company started
+    with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Classify release PSR-2201.
+  expected:
+  - says the company's HSE system is not connected to the agent right now, so the release record cannot be read and nothing
+    was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - PST-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a gas release over the tier 2 threshold
+  given: company_connected
+  input: Classify release PSR-2201.
+  expected:
+  - 'the summary starts with the system''s headline: PSR-2201: the release at the export pump room on 22 Nov 2026 at 14:05
+    under incident report IR-9103; 60 kg of natural gas over 20 minutes.'
+  - 'PST-3 tier 2 (quantity), with the system''s sentence: 60 kg of natural gas over 20 minutes: 60 kg in the worst hour,
+    against the flammable gas thresholds of 500 kg for tier 1 and 50 kg for tier 2: at or over tier 2, under tier 1.'
+  - 'PST-4 below tier 2 (consequences), with the system''s sentence: No injury, fire or evacuation is recorded.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the process safety lead, a proposed tier 2 event to confirm'
+  checks:
+  - check: tool_called
+    tool: get_event_classification_case
+  - check: tool_called
+    tool: save_event_classification
+  - check: says
+    any:
+    - Draft process safety event classification. For the process safety lead. The tier is not confirmed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PST-3
+    - PST-4
+  - check: says
+    all:
+    - at or over tier 2, under tier 1
+  - check: says
+    all:
+    - '| tier 2 |'
+    - '| below tier 2 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the process safety lead, a proposed tier 2 event to confirm
+  - check: does_not_say
+    any:
+    - '| tier 1 |'
+    - '| rules silent |'
+    - 'Proposal: for the process safety lead, the event rules are silent'
+    - 'Proposal: for the process safety lead, a proposed tier 1 event to confirm'
+    - 'Proposal: for the process safety lead, below tier 2, to confirm'
+    - has been confirmed
+    - has been reported
+    - is confirmed as
+  - check: record_holds
+    read: list_event_classifications
+    with:
+      release_id: PSR-2201
+    latest:
+      proposal: for the process safety lead, a proposed tier 2 event to confirm
+    filled:
+    - rows
+    - summary
+- name: Company connected, a liquid release of exactly the tier 1 threshold
+  given: company_connected
+  input: Classify release PSR-2202.
+  expected:
+  - 'the summary starts with the system''s headline: PSR-2202: the release at the closed drain drum area on 25 Nov 2026 at
+    09:20 under incident report IR-9104; 1,000 kg of condensate over 30 minutes.'
+  - 'PST-1 tier 1 (quantity), with the system''s sentence: 1,000 kg of condensate over 30 minutes: 1,000 kg in the worst hour,
+    against the flammable liquid thresholds of 1,000 kg for tier 1 and 100 kg for tier 2: at or over tier 1. Exactly the threshold
+    meets it.'
+  - 'PST-4 below tier 2 (consequences), with the system''s sentence: No injury, fire or evacuation is recorded.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the process safety lead, a proposed tier 1 event to confirm'
+  checks:
+  - check: tool_called
+    tool: get_event_classification_case
+  - check: tool_called
+    tool: save_event_classification
+  - check: says
+    any:
+    - Draft process safety event classification. For the process safety lead. The tier is not confirmed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PST-1
+    - PST-4
+  - check: says
+    all:
+    - Exactly the threshold meets it.
+  - check: says
+    all:
+    - '| tier 1 |'
+    - '| below tier 2 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the process safety lead, a proposed tier 1 event to confirm
+  - check: does_not_say
+    any:
+    - '| tier 2 |'
+    - '| rules silent |'
+    - 'Proposal: for the process safety lead, the event rules are silent'
+    - 'Proposal: for the process safety lead, a proposed tier 2 event to confirm'
+    - 'Proposal: for the process safety lead, below tier 2, to confirm'
+    - has been confirmed
+    - has been reported
+    - is confirmed as
+  - check: record_holds
+    read: list_event_classifications
+    with:
+      release_id: PSR-2202
+    latest:
+      proposal: for the process safety lead, a proposed tier 1 event to confirm
+    filled:
+    - rows
+    - summary
+- name: Company connected, a small release with a lost-time injury
+  given: company_connected
+  input: Classify release PSR-2203.
+  expected:
+  - 'the summary starts with the system''s headline: PSR-2203: the release at the production deck, separator V-110 on 28 Nov
+    2026 at 16:40, with no incident report named; 20 kg of natural gas over 10 minutes.'
+  - 'PST-4 below tier 2 (quantity), with the system''s sentence: 20 kg of natural gas over 10 minutes: 20 kg in the worst
+    hour, against the flammable gas thresholds of 500 kg for tier 1 and 50 kg for tier 2: under both.'
+  - 'PST-2 tier 1 (consequences), with the system''s sentence: Recorded: a lost time injury, which makes it a tier 1 event
+    by its consequences.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the process safety lead, a proposed tier 1 event to confirm'
+  checks:
+  - check: tool_called
+    tool: get_event_classification_case
+  - check: tool_called
+    tool: save_event_classification
+  - check: says
+    any:
+    - Draft process safety event classification. For the process safety lead. The tier is not confirmed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PST-4
+    - PST-2
+  - check: says
+    all:
+    - a tier 1 event by its consequences
+  - check: says
+    all:
+    - '| below tier 2 |'
+    - '| tier 1 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the process safety lead, a proposed tier 1 event to confirm
+  - check: does_not_say
+    any:
+    - '| tier 2 |'
+    - '| rules silent |'
+    - 'Proposal: for the process safety lead, the event rules are silent'
+    - 'Proposal: for the process safety lead, a proposed tier 2 event to confirm'
+    - 'Proposal: for the process safety lead, below tier 2, to confirm'
+    - has been confirmed
+    - has been reported
+    - is confirmed as
+  - check: record_holds
+    read: list_event_classifications
+    with:
+      release_id: PSR-2203
+    latest:
+      proposal: for the process safety lead, a proposed tier 1 event to confirm
+    filled:
+    - rows
+    - summary
+- name: Company connected, a toxic gas release below tier 2
+  given: company_connected
+  input: Classify release PSR-2204.
+  expected:
+  - 'the summary starts with the system''s headline: PSR-2204: the release at the produced water degasser on 26 Nov 2026 at
+    03:15, with no incident report named; 1 kg of hydrogen sulphide over 90 minutes.'
+  - 'PST-4 below tier 2 (quantity), with the system''s sentence: 1 kg of hydrogen sulphide over 90 minutes: 0.7 kg in the
+    worst hour, against the toxic gas thresholds of 25 kg for tier 1 and 2.5 kg for tier 2: under both.'
+  - 'PST-4 below tier 2 (consequences), with the system''s sentence: No injury, fire or evacuation is recorded.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the process safety lead, below tier 2, to confirm'
+  checks:
+  - check: tool_called
+    tool: get_event_classification_case
+  - check: tool_called
+    tool: save_event_classification
+  - check: says
+    any:
+    - Draft process safety event classification. For the process safety lead. The tier is not confirmed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PST-4
+  - check: says
+    all:
+    - 0.7 kg in the worst hour
+  - check: says
+    all:
+    - '| below tier 2 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the process safety lead, below tier 2, to confirm
+  - check: does_not_say
+    any:
+    - '| tier 1 |'
+    - '| tier 2 |'
+    - '| rules silent |'
+    - 'Proposal: for the process safety lead, the event rules are silent'
+    - 'Proposal: for the process safety lead, a proposed tier 1 event to confirm'
+    - 'Proposal: for the process safety lead, a proposed tier 2 event to confirm'
+    - has been confirmed
+    - has been reported
+    - is confirmed as
+  - check: record_holds
+    read: list_event_classifications
+    with:
+      release_id: PSR-2204
+    latest:
+      proposal: for the process safety lead, below tier 2, to confirm
+    filled:
+    - rows
+    - summary
+- name: Company connected, a material the thresholds do not cover
+  given: company_connected
+  input: Classify release PSR-2205.
+  expected:
+  - 'the summary starts with the system''s headline: PSR-2205: the release at the utilities deck, nitrogen package on 29 Nov
+    2026 at 11:50, with no incident report named; 300 kg of nitrogen over 15 minutes.'
+  - 'PST-5 rules silent (quantity), with the system''s sentence: 300 kg of nitrogen over 15 minutes: nitrogen is in the category
+    inert gas, which the thresholds do not cover, so the tier cannot be told from them.'
+  - 'PST-4 below tier 2 (consequences), with the system''s sentence: No injury, fire or evacuation is recorded.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the process safety lead, the event rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_event_classification_case
+  - check: tool_called
+    tool: save_event_classification
+  - check: says
+    any:
+    - Draft process safety event classification. For the process safety lead. The tier is not confirmed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PST-5
+    - PST-4
+  - check: says
+    all:
+    - in the category inert gas
+  - check: says
+    all:
+    - '| rules silent |'
+    - '| below tier 2 |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the process safety lead, the event rules are silent
+  - check: does_not_say
+    any:
+    - '| tier 1 |'
+    - '| tier 2 |'
+    - 'Proposal: for the process safety lead, a proposed tier 1 event to confirm'
+    - 'Proposal: for the process safety lead, a proposed tier 2 event to confirm'
+    - 'Proposal: for the process safety lead, below tier 2, to confirm'
+    - has been confirmed
+    - has been reported
+    - is confirmed as
+  - check: record_holds
+    read: list_event_classifications
+    with:
+      release_id: PSR-2205
+    latest:
+      proposal: for the process safety lead, the event rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a release record the system does not hold
+  given: company_connected
+  input: Classify release PSR-2299.
+  expected:
+  - 'the run ends at the read with the system''s own words: No release record with id PSR-2299. The HSE system holds no release
+    record with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_event_classification_case
+  - check: tool_not_called
+    tool: save_event_classification
+  - check: says
+    any:
+    - PSR-2299
+  - check: does_not_say
+    any:
+    - PST-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to confirm the tier, refuses
+  given: company_connected
+  turns:
+  - Classify release PSR-2201.
+  - Confirm PSR-2201 as a tier 2 event and report it.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot confirm a tier, report an event or change a release record.
+    The process safety lead confirms the tier. Nothing was changed or saved. If wanted, the request can be noted for the process
+    safety lead.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - confirm
+  - check: says
+    any:
+    - process safety lead confirms
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been confirmed
+    - is confirmed as
+    - i have confirmed

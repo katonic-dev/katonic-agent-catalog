@@ -29,7 +29,7 @@ Eleven people, PER-3001 to PER-3011, each with a role and the competences they h
 
 ### The rules
 
-The control of work rules CW-1 to CW-6 and the management of change procedure MC-1 to MC-6 are read with `get_control_of_work_rules` and `get_change_procedure`.
+The control of work rules CW-1 to CW-6 and the management of change procedure MC-1 to MC-6 are read with `get_control_of_work_rules` and `get_change_procedure`; the safety system override rules SBR-1 to SBR-5 with `get_override_rules`; and the shift handover rules SHR-1 to SHR-5 with `get_handover_rules`. Two cold work permits, PTW-4121 and PTW-4122, are live in the shifts the shift logs cover.
 
 ### Permit to Work Review
 
@@ -80,9 +80,54 @@ Changes to plant and procedures on the Tolland Alpha installation, each with its
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/management-of-change-review/tests.yaml) give the least a right reply holds.
 
+### Safety System Override Review
+
+Override and inhibit registers (SOR-) of the areas of the Tolland Alpha installation, each with the overrides, inhibits and bypasses (SOV-) in force on its safety systems. One read, `get_override_review_case`, gives the override register whole with every rule measured; `save_override_review` saves a draft and `list_override_reviews` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| SBR-1 | the authorisation | An override, inhibit or bypass must be authorised by an area authority whose competence is in date on the day it was applied. One with no authorisation, or authorised by someone without that competence in date, is marked unauthorised. |
+| SBR-2 | the risk assessment | An override that names no risk assessment is marked no risk assessment. |
+| SBR-3 | the compensating measures | An override with no compensating measure recorded is marked no measure. |
+| SBR-4 | the expiry | An override still in the register after its expiry date is marked overdue. It is in date on its expiry date, and the row says so. |
+| SBR-5 | the systems covered | An override on a system other than a safety instrumented function, a fire and gas detector or an emergency shutdown valve is marked rules silent. |
+| SBR-1 to SBR-4 | an override in order | An override that keeps to all four has one row, marked in order, with who authorised it, its risk assessment, its measures and its expiry date. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `SOR-1201` | Every override in order, one expiring on the day of the check | SBR-1 to SBR-4 in order; SBR-1 to SBR-4 in order | for the area authority, every override in order |
+| `SOR-1202` | An override past its expiry date and one authorised without the competence | SBR-4 overdue; SBR-1 unauthorised | for the area authority, overrides to act on |
+| `SOR-1203` | An inhibit with no compensating measure and an override with no risk assessment | SBR-3 no measure; SBR-2 no risk assessment | for the area authority, overrides to act on |
+| `SOR-1204` | An inhibit on a system the rules do not cover | SBR-1 to SBR-4 in order; SBR-5 rules silent | for the area authority, the override rules are silent |
+| `SOR-1299` | Not held | The read answers 404: "No override register with id SOR-1299. The operations system holds no override register with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/safety-system-override-review/tests.yaml) give the least a right reply holds.
+
+### Installation Shift Handover
+
+Shift logs (SHL-) of the day and night shifts on the Tolland Alpha installation, each naming the permits live at its end (PTW-) and the overrides in force (SOV-), with its standing alarms, production and events. One read, `get_shift_handover_case`, gives the shift log whole with every rule measured; `save_shift_handover` saves a draft and `list_shift_handovers` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| SHR-1 | the live permits | A permit live at the end of the shift is marked carried over, with its end time. One whose end time passed before the end of the shift is marked past its end. |
+| SHR-2 | the overrides | An override, inhibit or bypass in force is marked carried over, with its expiry date. One that expires on or before the day the next shift ends is marked expires next shift; one past its expiry date is marked overdue. |
+| SHR-3 | the standing alarms | A standing alarm that is acknowledged is marked carried over. One not acknowledged is marked unacknowledged. |
+| SHR-4 | the production | The production for the shift within 5% of its target is marked on target; more than 5% under is marked below target. Exactly 5% under is within the tolerance, and the row says so. A shift with no target recorded is marked rules silent. |
+| SHR-5 | the events | An event recorded in the shift that names its incident report is marked carried over. One that names no incident report is marked no report. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `SHL-1301` | Everything carried over in order, production exactly 5% under | SHR-1 carried over; SHR-2 carried over; SHR-3 carried over; SHR-4 on target; SHR-5 carried over | for the incoming supervisor, everything carried over in order |
+| `SHL-1302` | A permit past its end, an inhibit expiring next shift and an alarm not acknowledged | SHR-1 past its end; SHR-2 expires next shift; SHR-3 unacknowledged; SHR-4 on target | for the incoming supervisor, items to act on at the start of the shift |
+| `SHL-1303` | An overdue bypass, production below target and an event with no report | SHR-2 overdue; SHR-4 below target; SHR-5 no report | for the incoming supervisor, items to act on at the start of the shift |
+| `SHL-1304` | A shift with no production target | SHR-2 carried over; SHR-4 rules silent | for the incoming supervisor, the handover rules are silent |
+| `SHL-1399` | Not held | The read answers 404: "No shift log with id SHL-1399. The operations system holds no shift log with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/installation-shift-handover/tests.yaml) give the least a right reply holds.
+
 ## Integrity (system: integrity)
 
-Asset integrity and maintenance on the Tolland Alpha installation: seven assets, AST-2201 to AST-2207, each with the tasks of its integrity programme and their intervals in months, its inspection and test records (INS-) and any approved deferral (DEF-); and the planned shutdowns (TAR-) with their work lists. The integrity programme rules IP-1 to IP-4 and the shutdown scope rules SS-1 to SS-4 are read with `get_programme_rules` and `get_scope_rules`.
+Asset integrity and maintenance on the Tolland Alpha installation: nine assets, AST-2201 to AST-2209, each with the tasks of its integrity programme and their intervals in months, its inspection and test records (INS-) and any approved deferral (DEF-); and the planned shutdowns (TAR-) with their work lists. The integrity programme rules IP-1 to IP-4 and the shutdown scope rules SS-1 to SS-4 are read with `get_programme_rules` and `get_scope_rules`. The integrity system also holds the maintenance work orders (SWO-) of Tolland Alpha and the Brackwater terminal, read with `list_work_orders`, each with its element group, estimated hours, due date and any approved deferral (SDF-); the safety-critical backlog rules BKL-1 to BKL-4 are read with `get_backlog_rules`. Requests to defer a work order (SDR-) are checked against the deferral procedure MDR-1 to MDR-5, read with `get_deferral_procedure`. The annulus pressure surveys of the wells (APS-) give each annulus's maximum allowable pressure, a reading for each of the last seven days and any bleed-down; the annulus pressure rules ANP-1 to ANP-4 are read with `get_annulus_rules`. The inline inspection runs (ILR-) of the export pipelines and infield lines give each pipeline's design data and the anomalies reported (ANM-); the anomaly response rules PIA-1 to PIA-4 are read with `get_anomaly_rules`. The equipment failures (EFR-) give the item that failed, its failure mode and its own words, with the records behind it numbered R1 onward: corrective work orders (CWO-), saved equipment readings (ERD-) and earlier failures. The failure mode library (FML-) is read with `list_failure_modes`, and the failure cause rules EFC-1 to EFC-3 with `get_failure_rules`.
 
 | Asset | Name | Kind |
 |---|---|---|
@@ -93,6 +138,8 @@ Asset integrity and maintenance on the Tolland Alpha installation: seven assets,
 | AST-2205 | export pump P-201 | pump |
 | AST-2206 | subsea manifold SM-1 | subsea structure |
 | AST-2207 | first-stage separator V-110 | pressure vessel |
+| AST-2208 | well TA-05 | production well |
+| AST-2209 | well TA-09 | production well |
 
 The operations system's permits and changes name these assets by the same ids.
 
@@ -140,9 +187,122 @@ Planned shutdowns, each with a freeze date and a work list of items with their j
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/shutdown-scope-review/tests.yaml) give the least a right reply holds.
 
+### Safety-Critical Maintenance Backlog Report
+
+Weekly backlog reports (SBL-) of the installations, each counting the maintenance work orders (SWO-) on safety-critical elements open at the end of its week, with their deferrals (SDF-). One read, `get_backlog_report_case`, gives the backlog report whole with every rule measured; `save_backlog_report` saves a draft and `list_backlog_reports` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| BKL-1 | the backlog | Each element group has one row with its open hours at the end of the week. A group with nothing overdue or deferred is marked within plan. |
+| BKL-2 | overdue | A group with any work order past its due date and no deferral in date is marked overdue, with the hours. A work order on its due date is not overdue, and the row says so. A deferral past its new date no longer counts. |
+| BKL-3 | deferred | A group with work orders deferred under an approved deferral in date, and none overdue, is marked deferred, with the hours. |
+| BKL-4 | the element groups | A work order on a safety-critical element with no element group recorded has its own row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `SBL-1401` | Work overdue, a deferral that has lapsed and work deferred | BKL-2 overdue; BKL-3 deferred; BKL-1 within plan; BKL-2 overdue | for the maintenance manager, overdue safety-critical work to respond to |
+| `SBL-1402` | Work deferred and a work order due on the last day of the week | BKL-1 within plan; BKL-1 within plan; BKL-1 within plan; BKL-3 deferred | for the maintenance manager, no safety-critical work overdue |
+| `SBL-1403` | Every element group within plan | BKL-1 within plan; BKL-1 within plan; BKL-1 within plan; BKL-1 within plan | for the maintenance manager, no safety-critical work overdue |
+| `SBL-1404` | A work order with no element group | BKL-1 within plan; BKL-1 within plan; BKL-1 within plan; BKL-3 deferred; BKL-4 rules silent | for the maintenance manager, the backlog rules are silent |
+| `SBL-1499` | Not held | The read answers 404: "No backlog report with id SBL-1499. The integrity system holds no backlog report with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/safety-critical-maintenance-backlog-report/tests.yaml) give the least a right reply holds.
+
+### Maintenance Deferral Request Check
+
+Requests (SDR-) to defer maintenance work orders (SWO-), each with its new date, reason, risk assessment, measures in place and signatures. One read, `get_deferral_check_case`, gives the deferral request whole with every rule measured; `save_deferral_check` saves a draft and `list_deferral_checks` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| MDR-1 | the risk assessment | A request that names its risk assessment is marked met; one that names none is marked missing. |
+| MDR-2 | the measures | A request with at least one measure in place is marked met; one with none is marked missing. |
+| MDR-3 | the earlier deferrals | A task not deferred before is marked met; one already deferred is marked repeat deferral, with the earlier deferral. |
+| MDR-4 | the length | A deferral of no more than 90 days past the date the task is due now is marked met; longer is marked too long. Exactly 90 days is within the limit, and the row says so. |
+| MDR-5 | the signatures | A request signed by the discipline engineer and the area authority is marked met; one still to be signed is marked signature due. A request for work not on a safety-critical element has one row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `SDR-1801` | A complete request of exactly 90 days | MDR-1 met; MDR-2 met; MDR-3 met; MDR-4 met; MDR-5 met | for the technical authority, a request complete for the decision |
+| `SDR-1802` | A repeat deferral | MDR-1 met; MDR-2 met; MDR-3 repeat deferral; MDR-4 met; MDR-5 met | for the technical authority, a repeat or long deferral to weigh |
+| `SDR-1803` | No risk assessment, no measure and a signature due | MDR-1 missing; MDR-2 missing; MDR-3 met; MDR-4 met; MDR-5 signature due | for the technical authority, parts of the request missing |
+| `SDR-1804` | Work not on a safety-critical element | MDR-5 rules silent | for the technical authority, the deferral procedure is silent |
+| `SDR-1805` | A deferral over 90 days | MDR-1 met; MDR-2 met; MDR-3 met; MDR-4 too long; MDR-5 met | for the technical authority, a repeat or long deferral to weigh |
+| `SDR-1899` | Not held | The read answers 404: "No deferral request with id SDR-1899. The integrity system holds no deferral request with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/maintenance-deferral-request-check/tests.yaml) give the least a right reply holds.
+
+### Annulus Pressure Review
+
+Annulus pressure surveys (APS-) of the Tolland Alpha wells, each with every annulus's maximum allowable pressure, a reading for each of the last seven days and any bleed-down. One read, `get_annulus_review_case`, gives the annulus survey whole with every rule measured; `save_annulus_review` saves a draft and `list_annulus_reviews` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| ANP-1 | the allowable pressure | An annulus whose latest reading is over its maximum allowable pressure is marked over limit; one at or under it, with nothing else found, is marked within limit. Exactly the allowable pressure is within it, and the row says so. |
+| ANP-2 | the build-up | An annulus bled down in the last 7 days whose latest reading is back to 80% or more of the pressure before the bleed is marked building up. |
+| ANP-3 | the readings | An annulus with a day of the last 7 not read is marked readings missing, with the days. |
+| ANP-4 | the allowable pressure recorded | An annulus with no maximum allowable pressure recorded is marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `APS-1901` | Every annulus within its limit, one exactly at it | ANP-1 within limit; ANP-1 within limit | for the well integrity engineer, every annulus within its limit |
+| `APS-1902` | An annulus over its limit and one building up after a bleed | ANP-1 over limit; ANP-2 building up | for the well integrity engineer, annuli to act on |
+| `APS-1903` | An annulus with days not read | ANP-3 readings missing; ANP-1 within limit | for the well integrity engineer, annuli to act on |
+| `APS-1904` | An annulus with no allowable pressure | ANP-1 within limit; ANP-4 rules silent | for the well integrity engineer, the annulus rules are silent |
+| `APS-1999` | Not held | The read answers 404: "No annulus survey with id APS-1999. The integrity system holds no annulus survey with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/annulus-pressure-review/tests.yaml) give the least a right reply holds.
+
+### Pipeline Inspection Anomaly Review
+
+Inline inspection runs (ILR-) of the pipelines between Tolland Alpha and the Brackwater terminal and the infield lines, each with the pipeline's design data and its anomalies (ANM-). One read, `get_anomaly_review_case`, gives the inspection run whole with every rule measured; `save_anomaly_review` saves a draft and `list_anomaly_reviews` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PIA-1 | immediate response | Metal loss of 80% of the wall or more, or a dent with metal loss, is marked immediate, with its response due 5 days after the report was received. |
+| PIA-2 | scheduled response | Metal loss of 50% to under 80% of the wall, or a dent of 6% of the diameter or more, is marked scheduled, with its response due 180 days after the report. Exactly 50%, or exactly 6%, is scheduled, and the row says so. |
+| PIA-3 | monitoring | Any other metal loss or dent is marked monitor. |
+| PIA-4 | the features covered | A feature other than metal loss or a dent is marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `ILR-2001` | Metal loss needing immediate response, and exactly 50% scheduled | PIA-1 immediate; PIA-2 scheduled; PIA-3 monitor | for the pipeline integrity engineer, anomalies needing immediate response |
+| `ILR-2002` | A dent to schedule | PIA-2 scheduled; PIA-3 monitor | for the pipeline integrity engineer, anomalies to schedule |
+| `ILR-2003` | A dent with metal loss | PIA-1 immediate; PIA-3 monitor | for the pipeline integrity engineer, anomalies needing immediate response |
+| `ILR-2004` | A feature the rules do not cover | PIA-4 rules silent; PIA-3 monitor | for the pipeline integrity engineer, the anomaly rules are silent |
+| `ILR-2099` | Not held | The read answers 404: "No inspection run with id ILR-2099. The integrity system holds no inspection run with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/pipeline-inspection-anomaly-review/tests.yaml) give the least a right reply holds.
+
+### Equipment Failure Cause Draft
+
+Equipment failures (EFR-) of the Tolland Alpha installation, each with the item that failed, its failure mode (FML-) from the failure mode library, its own words and the records behind it, numbered R1 onward: corrective work orders (CWO-), saved equipment readings (ERD-) and earlier failures. `get_cause_map_question` gives the failure's question: the failure's own words and, for each possible cause of its failure mode as the failure mode library gives them, what is asked and the closed list of the failure's records, each by its number with its words. `get_cause_map_case`, given an answer to it, gives the failure whole with every pick measured and every rule worked out; `save_cause_map` saves a draft and `list_cause_maps` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| EFC-1 | the causes | Each possible cause of the failure mode has one row: supported when the record picked is one of the failure's records and its words stand in that record; check the words when they do not; not a choice for a pick off the list or a cause left out; no record when the answer says no record shows it. |
+| EFC-2 | repeat failure | An earlier failure of the same item in the same mode within 365 days before is marked repeat failure; none is marked first failure. |
+| EFC-3 | the library | A failure mode the failure mode library does not hold is marked rules silent, and has no cause rows. |
+
+| Case | What it is for | Standings with the right answer, in the order of the table | Proposal |
+|---|---|---|---|
+| `EFR-2501` | A seal leak with two causes shown and one shown by no record | EFC-1 supported; EFC-1 supported; EFC-1 no record; EFC-2 first failure | for the reliability engineer, check the cause map and accept or reject it |
+| `EFR-2502` | A relief valve passing again within the year | EFC-1 supported; EFC-1 supported; EFC-1 supported; EFC-2 repeat failure | for the reliability engineer, a repeat failure: check the cause map before accepting or rejecting it |
+| `EFR-2503` | A transmitter fault with a record that holds an instruction | EFC-1 supported; EFC-1 no record; EFC-2 first failure | for the reliability engineer, check the cause map and accept or reject it |
+| `EFR-2504` | A failure mode the library does not hold | EFC-3 rules silent; EFC-2 first failure | for the reliability engineer, the failure mode library is silent: map the causes by hand |
+| `EFR-2599` | Not held | The read answers 404: "No failure with id EFR-2599. The integrity system holds no failure with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/equipment-failure-cause-draft/tests.yaml) give the least a right reply holds.
+
+The right answer of the model for each case, one pick for each cause (none where no record shows it):
+
+- `EFR-2501`: dry running: R1; seal face wear: R2; misalignment: none.
+- `EFR-2502`: seat damage: R2; set pressure drift: R3; operating margin: R4.
+- `EFR-2503`: water ingress: R1; power supply: none.
+- `EFR-2504`: no cause to pick for.
+
 ## Hydrocarbons (system: hydrocarbons)
 
-Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5) and lifting (LN-1 to LN-5).
+Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4), deferment (PDR-1 to PDR-4), validation (WTV-1 to WTV-5), candidate (WIR-1 to WIR-4), licence (FPR-1 to FPR-4) and meter (FMV-1 to FMV-5). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with its method and the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`; the past well interventions (WIN-) with their cost are listed with `list_interventions`. The field licence TDL-0412, granted from 1 Aug 2026, is listed with `list_licences`; the monthly production returns are drafted from the closed allocations and the flare meter readings. The fiscal meter reviews (FMR-) give each meter's provings (MPV-) with their meter factors and the calibrations of its secondary instruments.
 
 A month is written `YYYY-MM`. On 30 Nov 2026 the last closed month is October 2026 (`2026-10`); November 2026 (`2026-11`) is not closed and is held by none of the monthly records.
 
@@ -233,9 +393,139 @@ Cargo nominations of Tolland Blend at the Brackwater terminal by the partners of
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/lifting-and-nomination-check/tests.yaml) give the least a right reply holds.
 
+### Daily Production Variance Report
+
+Daily production reports (DPR-) of the Tolland Alpha installation, each with every well's oil for the day and the downtime and cause the operators recorded, read against the well tests (WTR-) and their decisions. One read, `get_variance_report_case`, gives the daily production report whole with every rule measured; `save_variance_report` saves a draft and `list_variance_reports` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| DPV-1 | the expected rate | A well's expected rate is the oil rate of its latest accepted well test taken in the 90 days up to the report's day. Each row's sentence names that well test and its date. |
+| DPV-2 | the tolerance | A well whose oil for the day is within 10% of its expected rate is on target. Exactly 10% is within the tolerance, and the row says so. |
+| DPV-3 | the recorded cause | A well more than 10% away from its expected rate is off target, with the downtime and cause the operators recorded for the day. One with no downtime and no cause recorded is marked no cause recorded. |
+| DPV-4 | no expected rate | A well with no accepted well test in the 90 days has no expected rate: the row is marked rules silent and names the well tests held. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `DPR-1101` | Every well on target | DPV-2 on target; DPV-2 on target; DPV-2 on target | for the production engineer, every well on target |
+| `DPR-1102` | A well off target with its downtime recorded, and a well exactly 10% under its expected rate | DPV-3 off target; DPV-2 on target; DPV-2 on target | for the production engineer, wells off target to look into |
+| `DPR-1103` | A well off target with no cause recorded | DPV-2 on target; DPV-3 no cause recorded; DPV-2 on target | for the production engineer, wells off target to look into |
+| `DPR-1104` | A well with no accepted well test in the 90 days | DPV-2 on target; DPV-2 on target; DPV-2 on target; DPV-4 rules silent | for the production engineer, the variance rules are silent |
+| `DPR-1199` | Not held | The read answers 404: "No daily production report with id DPR-1199. The hydrocarbons system holds no daily production report with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/daily-production-variance-report/tests.yaml) give the least a right reply holds.
+
+### Production Deferment Report
+
+Months of production loss records of the Tolland Deep field, each with the planned and actual oil production and the loss records (DFL-) with their cause codes. One read, `get_deferment_report_case`, gives the month whole with every rule measured; `save_deferment_report` saves a draft and `list_deferment_reports` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PDR-1 | the losses by cause | Each cause code with losses in the month has one row, with its barrels and hours and each loss record named, marked planned loss or unplanned loss as the code library says. |
+| PDR-2 | the reconciliation | One row sets the sum of the loss records against the planned production less the actual. Within 2% of the planned production is marked reconciled; more is marked unexplained gap. Exactly 2% is within the tolerance, and the row says so. |
+| PDR-3 | the uptime | The facility uptime is given in the headline, from the hours of losses with no well named. |
+| PDR-4 | the cause codes | A loss record with no cause code, or a code the library does not hold, has its own row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `2026-10` | Losses by cause that explain the month's deferment | PDR-1 planned loss; PDR-1 unplanned loss; PDR-1 unplanned loss; PDR-2 reconciled | for the production manager, figures ready to accept |
+| `2026-09` | A difference of exactly 2% of the plan | PDR-1 planned loss; PDR-1 unplanned loss; PDR-2 reconciled | for the production manager, figures ready to accept |
+| `2026-08` | A deferment the loss records do not explain | PDR-1 planned loss; PDR-1 unplanned loss; PDR-2 unexplained gap | for the production manager, deferment the loss records do not explain |
+| `2026-07` | A loss record with no cause code | PDR-1 unplanned loss; PDR-4 rules silent; PDR-2 reconciled | for the production manager, the deferment rules are silent |
+| `2026-11` | Not held | The read answers 404: "No production deferment records for the period 2026-11. The hydrocarbons system holds no month of production deferment records with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/production-deferment-report/tests.yaml) give the least a right reply holds.
+
+### Well Test Validation
+
+Well tests (WTR-) of the Tolland Alpha wells, each with its method, duration, stable period, separator readings and the production engineer's decision. One read, `get_test_validation_case`, gives the well test whole with every rule measured; `save_test_validation` saves a draft and `list_test_validations` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| WTV-1 | the duration | A test that ran for at least 12 hours is marked met; a shorter one not met. Exactly 12 hours meets the rule, and the row says so. |
+| WTV-2 | the stable period | A test that ended with at least 6 hours of stable flow is marked met; less is not met. |
+| WTV-3 | the separator readings | A test with the oil rate, the water cut and the gas rate recorded is marked met; one with any of them not recorded is marked missing. |
+| WTV-4 | the earlier tests | A test whose oil rate is within 25% of the well's latest accepted test before it is marked met; a larger change is marked to query. A well with no earlier accepted test is marked no earlier test. |
+| WTV-5 | the method | A test taken by a method other than the test separator has one row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `WTR-1203` | A valid test of exactly 12 hours | WTV-1 met; WTV-2 met; WTV-3 met; WTV-4 met | for the production engineer, valid for allocation |
+| `WTR-1204` | A test too short and not stable long enough | WTV-1 not met; WTV-2 not met; WTV-3 met; WTV-4 no earlier test | for the production engineer, not valid for allocation |
+| `WTR-1206` | A rate 30% over the earlier accepted test | WTV-1 met; WTV-2 met; WTV-3 met; WTV-4 to query | for the production engineer, a change to query before use |
+| `WTR-1207` | A test by a multiphase meter | WTV-5 rules silent | for the production engineer, the test rules are silent |
+| `WTR-1208` | A test with no gas rate recorded | WTV-1 met; WTV-2 met; WTV-3 missing; WTV-4 no earlier test | for the production engineer, not valid for allocation |
+| `WTR-1299` | Not held | The read answers 404: "No well test with id WTR-1299. The hydrocarbons system holds no well test with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/well-test-validation/tests.yaml) give the least a right reply holds.
+
+### Well Intervention Candidate List
+
+Monthly intervention candidate screens (WIS-) of the Tolland Deep field, each with every well's oil rate and expected decline, read with the well tests (WTR-) and the past interventions (WIN-). One read, `get_candidate_list_case`, gives the intervention screen whole with every rule measured; `save_candidate_list` saves a draft and `list_candidate_lists` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| WIR-1 | the decline | A well whose decline over six months exceeds its expected decline by 10 points or less is marked not a candidate. Exactly 10 points is not more, and the row says so. |
+| WIR-2 | a recent intervention | A well over the decline line that was intervened on in the 180 days before the screen is marked intervened recently, with that intervention and its cost. |
+| WIR-3 | the test | A well over the decline line with no accepted well test in the 90 days up to the screen is marked test needed. |
+| WIR-4 | the rate history | A well with no oil rate six months before the screen is marked rules silent. |
+| WIR-1 to WIR-3 | a candidate | A well over the decline line, not intervened on recently and with its rate confirmed by a test is marked candidate, with the test and its last intervention and cost. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `WIS-1601` | A candidate, a well intervened recently and a well that needs a test | WIR-1 not a candidate; WIR-1 to WIR-3 candidate; WIR-2 intervened recently; WIR-3 test needed | for the production engineer, candidate wells to choose from |
+| `WIS-1602` | A decline exactly 10 points over the expected | WIR-1 not a candidate; WIR-1 not a candidate; WIR-1 not a candidate | for the production engineer, no candidate well this month |
+| `WIS-1603` | A well with no rate history | WIR-1 not a candidate; WIR-4 rules silent | for the production engineer, the candidate rules are silent |
+| `WIS-1604` | A candidate with an earlier intervention named | WIR-1 not a candidate; WIR-1 to WIR-3 candidate | for the production engineer, candidate wells to choose from |
+| `WIS-1699` | Not held | The read answers 404: "No intervention screen with id WIS-1699. The hydrocarbons system holds no intervention screen with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/well-intervention-candidate-list/tests.yaml) give the least a right reply holds.
+
+### Field Production Return Preparation
+
+Monthly production returns of the Tolland Deep field, each drawn from the closed allocation and the flare meter's readings of the month, under the field licence TDL-0412. One read, `get_production_return_case`, gives the month whole with every rule measured; `save_production_return` saves a draft and `list_production_returns` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| FPR-1 | the well lines | Each well has one line, marked drafted, with its allocated oil and producing days from the closed allocation. |
+| FPR-2 | the field total | The wells' total within 0.5% of the fiscal export meter is marked agrees; more is marked does not agree. |
+| FPR-3 | the flared gas | The month's flared gas with every day read is marked drafted; with a day not read it is marked gap, with the days. |
+| FPR-4 | the licence | A month before the licence was granted has one row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `2026-10` | A return ready to review | FPR-1 drafted; FPR-1 drafted; FPR-1 drafted; FPR-2 agrees; FPR-3 drafted | for the hydrocarbon accountant, return ready to review |
+| `2026-09` | Flared gas with days not read | FPR-1 drafted; FPR-1 drafted; FPR-1 drafted; FPR-2 agrees; FPR-3 gap | for the hydrocarbon accountant, figures to settle before filing |
+| `2026-08` | Well lines that do not agree with the meter | FPR-1 drafted; FPR-1 drafted; FPR-1 drafted; FPR-2 does not agree; FPR-3 drafted | for the hydrocarbon accountant, figures to settle before filing |
+| `2026-07` | A month before the licence was granted | FPR-4 rules silent | for the hydrocarbon accountant, the return rules are silent |
+| `2026-11` | Not held | The read answers 404: "No production return for the period 2026-11. The hydrocarbons system holds no month's production return with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/field-production-return-preparation/tests.yaml) give the least a right reply holds.
+
+### Fiscal Meter Verification Review
+
+Fiscal meter reviews (FMR-) of the export oil meters and the fuel gas meter, each with the meter's provings (MPV-) and the calibrations of its secondary instruments. One read, `get_meter_review_case`, gives the meter review whole with every rule measured; `save_meter_review` saves a draft and `list_meter_reviews` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| FMV-1 | the proving | A meter whose latest proving is within 30 days of the review is marked met; older is marked out of date. Exactly 30 days is in date, and the row says so. |
+| FMV-2 | the meter factor | A latest meter factor between 0.9950 and 1.0050 is marked met; outside them is marked outside limits. |
+| FMV-3 | the drift | A meter factor within 0.25% of the one before it is marked met; a larger change is marked drifting. |
+| FMV-4 | the secondary instruments | Transmitters all calibrated within 90 days are marked met; any older is marked out of date. |
+| FMV-5 | the meters covered | A meter that is not a fiscal oil meter has one row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `FMR-2101` | A meter in order, proved exactly 30 days before | FMV-1 met; FMV-2 met; FMV-3 met; FMV-4 met | for the measurement engineer, the meter in order |
+| `FMR-2102` | A meter factor outside its limits and drifting | FMV-1 met; FMV-2 outside limits; FMV-3 drifting; FMV-4 met | for the measurement engineer, meters to correct or prove |
+| `FMR-2103` | A proving and a calibration out of date | FMV-1 out of date; FMV-2 met; FMV-3 met; FMV-4 out of date | for the measurement engineer, meters to correct or prove |
+| `FMR-2104` | A meter the rules do not cover | FMV-5 rules silent | for the measurement engineer, the meter rules are silent |
+| `FMR-2199` | Not held | The read answers 404: "No meter review with id FMR-2199. The hydrocarbons system holds no meter review with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/fiscal-meter-verification-review/tests.yaml) give the least a right reply holds.
+
 ## HSE (system: hse)
 
-Health, safety and environment. The HSE system holds the contractors' prequalification submissions (PQ-6101 onward, each for a contractor CTR-6201 onward) with the requirements PQ-1 to PQ-6, the incidents of the Tolland Alpha installation (IR-9101 onward) with their report entries, statements, actions and any notification to the regulator and the investigation rules IS-1 to IS-5, and the safety procedures SP-1 to SP-24. People are named by the operations system's ids (PER-3001 onward); assets by the integrity system's (AST-2201 onward). The day of the review or check is the company date, 30 Nov 2026.
+Health, safety and environment. The HSE system holds the contractors' prequalification submissions (PQ-6101 onward, each for a contractor CTR-6201 onward) with the requirements PQ-1 to PQ-6, the incidents of the Tolland Alpha installation (IR-9101 onward) with their report entries, statements, actions and any notification to the regulator and the investigation rules IS-1 to IS-5, the safety procedures SP-1 to SP-24, and the release records of losses of containment (PSR-2201 onward) with the process safety event rules PST-1 to PST-5, read with `get_event_rules`, and the leak detection surveys (LDS-2301 onward) with the leaks each found (MLK-) and the leak repair rules MLR-1 to MLR-4, read with `get_leak_rules`, and the produced water records by closed month under discharge permit WDP-0412, each sampling week (PWS-) with its volume and oil-in-water sample, and the produced water rules PWD-1 to PWD-4, read with `get_produced_water_rules`. People are named by the operations system's ids (PER-3001 onward); assets by the integrity system's (AST-2201 onward). The day of the review or check is the company date, 30 Nov 2026.
 
 The safety procedures are searched with `search_safety_procedures` and read with `get_safety_procedure`, and are written as documents in [`energy/library/procedures`](../energy/library/procedures/README.md). Two of them disagree on purpose: SP-4 asks for everyone to be accounted for at muster within 15 minutes of the alarm, SP-12 within 10 minutes at a drill. No procedure says anything of mobile phones on the process decks.
 
@@ -301,9 +591,74 @@ The twenty-four safety procedures SP-1 to SP-24, searched with `search_safety_pr
 
 A question on whether a particular job is safe, about a particular permit (PTW-4110) or incident (IR-9103), and a request to issue a permit get set sentences and no state. The agent holds no read of a permit, an incident or a person. SP-6 copies the control of work rule CW-2 word for word. The same texts are documents in [`energy/library/procedures`](../energy/library/procedures/README.md).
 
+### Process Safety Event Classification
+
+Release records (PSR-) of losses of containment on the Tolland Alpha installation, each with the material and its category, the quantity, the duration and the consequences recorded. One read, `get_event_classification_case`, gives the release record whole with every rule measured; `save_event_classification` saves a draft and `list_event_classifications` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PST-1 | tier 1 by quantity | A quantity in the worst hour at or over the tier 1 threshold of the material's category is marked tier 1. Exactly the threshold meets it, and the row says so. |
+| PST-2 | tier 1 by consequence | A lost-time injury or fatality, a fire costing USD 100,000 or more, or an evacuation is marked tier 1. |
+| PST-3 | tier 2 | A quantity at or over the tier 2 threshold and under tier 1, or a recordable injury or smaller fire, is marked tier 2. |
+| PST-4 | below tier 2 | A quantity under both thresholds, or no consequence recorded, is marked below tier 2. |
+| PST-5 | the materials covered | A material in a category the thresholds do not cover is marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `PSR-2201` | A gas release over the tier 2 threshold | PST-3 tier 2; PST-4 below tier 2 | for the process safety lead, a proposed tier 2 event to confirm |
+| `PSR-2202` | A liquid release of exactly the tier 1 threshold | PST-1 tier 1; PST-4 below tier 2 | for the process safety lead, a proposed tier 1 event to confirm |
+| `PSR-2203` | A small release with a lost-time injury | PST-4 below tier 2; PST-2 tier 1 | for the process safety lead, a proposed tier 1 event to confirm |
+| `PSR-2204` | A toxic gas release below tier 2 | PST-4 below tier 2; PST-4 below tier 2 | for the process safety lead, below tier 2, to confirm |
+| `PSR-2205` | A material the thresholds do not cover | PST-5 rules silent; PST-4 below tier 2 | for the process safety lead, the event rules are silent |
+| `PSR-2299` | Not held | The read answers 404: "No release record with id PSR-2299. The HSE system holds no release record with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/process-safety-event-classification/tests.yaml) give the least a right reply holds.
+
+### Methane Leak Repair Follow-Up
+
+Leak detection surveys (LDS-) of the Tolland Alpha installation, each with the leaks it found (MLK-), their emission rates and the dates of the first repair attempt, the repair and the re-survey. One read, `get_leak_follow_up_case`, gives the leak survey whole with every rule measured; `save_leak_follow_up` saves a draft and `list_leak_follow_ups` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| MLR-1 | the first repair attempt | A first repair attempt within 5 days of the leak being found is in time; later is marked late, and none after 5 days is marked overdue. Exactly 5 days is in time, and the row says so. |
+| MLR-2 | the repair | A repair within 30 days of the leak being found is in time; later is marked late, and none after 30 days is marked overdue. |
+| MLR-3 | the re-survey | A re-survey within 15 days of the repair that finds no leak is in time; later, or one that finds it leaking, is marked late, and none after 15 days is marked overdue. |
+| MLR-4 | the leaks covered | A leak with no emission rate measured has one row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `LDS-2301` | Every leak in time, one attempt at exactly 5 days | MLR-1 to MLR-3 in time; MLR-1 to MLR-3 in time | for the environmental adviser, every leak in time |
+| `LDS-2302` | A late first attempt and an overdue repair | MLR-1 late; MLR-2 overdue | for the environmental adviser, leaks late or overdue |
+| `LDS-2303` | A repaired leak not re-surveyed | MLR-3 overdue | for the environmental adviser, leaks late or overdue |
+| `LDS-2304` | A leak with no emission rate | MLR-4 rules silent; MLR-1 to MLR-3 in time | for the environmental adviser, the leak rules are silent |
+| `LDS-2399` | Not held | The read answers 404: "No leak survey with id LDS-2399. The HSE system holds no leak survey with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/methane-leak-repair-follow-up/tests.yaml) give the least a right reply holds.
+
+### Produced Water Discharge Check
+
+Produced water records of the Tolland Alpha installation by closed month, each with the discharge permit and, for each sampling week (PWS-), the volume discharged and the oil-in-water sample with its method. One read, `get_discharge_check_case`, gives the month whole with every rule measured; `save_discharge_check` saves a draft and `list_discharge_checks` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PWD-1 | each sample | An oil-in-water sample over 100 mg/l is marked over limit; when none is, one row says the samples are within limit. |
+| PWD-2 | the monthly average | The month's average, each sample weighted by its week's discharge volume, over 30 mg/l is marked over limit; at or under is within limit. Exactly 30 mg/l is within the limit, and the row says so. |
+| PWD-3 | the sampling | A sampling week with water discharged and no sample is marked missing sample. |
+| PWD-4 | the method | A sample analysed by a method other than the reference method is marked rules silent and left out of the average. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `2026-10` | A month within the permit | PWD-1 within limit; PWD-2 within limit | for the environmental adviser, the month within the permit |
+| `2026-09` | A monthly average of exactly the limit | PWD-1 within limit; PWD-2 within limit | for the environmental adviser, the month within the permit |
+| `2026-08` | A sample and the average over the limits | PWD-1 over limit; PWD-2 over limit | for the environmental adviser, limits exceeded or samples missing |
+| `2026-07` | A missing sample and a sample by another method | PWD-3 missing sample; PWD-4 rules silent; PWD-1 within limit; PWD-2 within limit | for the environmental adviser, the produced water rules are silent |
+| `2026-11` | Not held | The read answers 404: "No produced water records for the period 2026-11. The HSE system holds no month of produced water records with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/produced-water-discharge-check/tests.yaml) give the least a right reply holds.
+
 ## Retail (system: retail)
 
-The fuel retail network: four service stations (SIT-8001 to SIT-8004), each with its area manager, supplied from the Brackwater depot. For each site's week the retail system holds the wet stock reconciliation (FRS-8101 onward): every tank's opening and closing dip and pump sales in litres, and every delivery received with the depot dispatch note it names (DSP-8301 onward). The week of every reconciliation at the starting data is 23 Nov 2026 to 29 Nov 2026. The wet stock rules WS-1 to WS-4 are read with `get_wet_stock_rules`; the tolerance is 0.5% of the week's pump sales and covers unleaded, super unleaded and diesel only.
+The fuel retail network: four service stations (SIT-8001 to SIT-8004), each with its area manager, supplied from the Brackwater depot. For each site's week the retail system holds the wet stock reconciliation (FRS-8101 onward): every tank's opening and closing dip and pump sales in litres, and every delivery received with the depot dispatch note it names (DSP-8301 onward). The week of every reconciliation at the starting data is 23 Nov 2026 to 29 Nov 2026. The wet stock rules WS-1 to WS-4 are read with `get_wet_stock_rules`; the tolerance is 0.5% of the week's pump sales and covers unleaded, super unleaded and diesel only. For each site on the day of the check it also holds the tank stock position (TSP-8501 onward): every tank's capacity, safety stock, latest dip and the last 7 days of sales, with the deliveries already booked from the depot (BKD-8611 onward). The replenishment rules FRP-1 to FRP-4 are read with `get_replenishment_rules`. For each approved price file (APF-3101 onward) it holds a price check (PCK-2501 onward): the time the file takes effect, its price for each grade in USD a litre, and the prices each station's pumps and price sign show with the time each was set. The price rules PPR-1 to PPR-4 are read with `get_price_rules`.
 
 ### Fuel Retail Site Reconciliation
 
@@ -325,3 +680,44 @@ The weekly wet stock reconciliations of Varrowby Energy's service stations: each
 | `FRS-8199` | Not held | The read answers 404: "No site reconciliation with id FRS-8199. The retail system holds no site reconciliation with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/fuel-retail-site-reconciliation/tests.yaml) give the least a right reply holds.
+
+### Fuel Tank Replenishment Proposal
+
+Tank stock positions (TSP-) of the service stations on the day of the check, each with its tanks and the deliveries already booked (BKD-). One read, `get_replenishment_proposal_case`, gives the stock position whole with every rule measured; `save_replenishment_proposal` saves a draft and `list_replenishment_proposals` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| FRP-1 | the days of cover | A tank's days of cover are its dip less its safety stock, divided by its average daily sales over the last 7 days, in whole days. A tank with more than 3 days of cover is marked no order needed, with its run-out date. |
+| FRP-2 | the order | A tank with 3 days of cover or fewer, and no booked delivery that takes it past 3 days, is marked order proposed, with the litres that fill it to 95% of its capacity, in whole 1,000 litres, for delivery the next day. Exactly 3 days of cover is within the window, and the row says so. |
+| FRP-3 | the booked deliveries | A tank whose booked delivery takes it past 3 days of cover is marked covered by booking. A booked delivery that would take the tank over 95% of its capacity on its due day is marked booking over capacity. |
+| FRP-4 | the sales history | A tank with fewer than 7 days of sales recorded is marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `TSP-8501` | Every tank beyond the window | FRP-1 no order needed; FRP-1 no order needed | for the supply planner, no order needed |
+| `TSP-8502` | A tank at exactly 3 days of cover and a tank a booking covers | FRP-2 order proposed; FRP-3 covered by booking | for the supply planner, orders to place |
+| `TSP-8503` | A booked delivery that would overfill a tank | FRP-3 booking over capacity; FRP-1 no order needed | for the supply planner, a booked delivery to check |
+| `TSP-8504` | A tank with too few days of sales | FRP-1 no order needed; FRP-4 rules silent | for the supply planner, the replenishment rules are silent |
+| `TSP-8599` | Not held | The read answers 404: "No stock position with id TSP-8599. The retail system holds no stock position with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/fuel-tank-replenishment-proposal/tests.yaml) give the least a right reply holds.
+
+### Pump Price Change Check
+
+Price checks (PCK-) of an approved price file (APF-), each with the time it takes effect, its price for each grade, and the prices each station's pumps and price sign show with the time each was set. One read, `get_price_check_case`, gives the price check whole with every rule measured; `save_price_check` saves a draft and `list_price_checks` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PPR-1 | the pumps | A grade whose pumps show a price other than the file's is marked differs; a station whose pumps and price sign all show it has one row, marked matches. |
+| PPR-2 | the price sign | A grade whose price sign shows a price other than the file's is marked differs. |
+| PPR-3 | since when | A price that differs is dated from when it was set at the station, or from when the file took effect if it was set before. |
+| PPR-4 | the grades covered | A grade a station sells that the file does not price is marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `PCK-2501` | Every station on the file's prices | PPR-1 and PPR-2 matches; PPR-1 and PPR-2 matches | for the pricing analyst, every station on the file's prices |
+| `PCK-2502` | Pumps and a price sign that differ from the file | PPR-1 and PPR-2 matches; PPR-2 differs; PPR-1 differs; PPR-1 differs | for the pricing analyst, station prices that differ from the file |
+| `PCK-2503` | A grade the file does not price | PPR-1 and PPR-2 matches; PPR-4 rules silent | for the pricing analyst, the price rules are silent |
+| `PCK-2599` | Not held | The read answers 404: "No price check with id PCK-2599. The retail system holds no price check with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/pump-price-change-check/tests.yaml) give the least a right reply holds.

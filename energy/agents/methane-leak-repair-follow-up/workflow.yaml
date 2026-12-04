@@ -1,0 +1,29 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
+# finds the leak survey, a Tool step reads it with every rule measured, Code steps write every row from the hse
+# system's fields and sentences and the reply, and a Tool step saves the draft. The system gives every standing and
+# sentence, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Methane Leak Repair Follow-Up
+agent: methane-leak-repair-follow-up
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run follows up the leaks of one leak detection survey against the leak repair rules MLR-1 to MLR-4, saves the follow-up as a draft and returns it for the environmental adviser.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+  # Started by hand from Work Room, Automations with the leak survey's id.
+form:
+  - {id: survey_id, label: Leak survey, kind: text, required: true, example: LDS-0000}
+message: "Follow up the leaks of survey {{survey_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The environmental adviser, in Work Room
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that sends one message to the company connected (LDS-2301, LDS-2302, LDS-2303, LDS-2304). A test passes at five passes in a row.
+  - After each of those runs the company holds the draft the result says was saved, read with list_leak_follow_ups, and the leak survey is as it was.
+  - Started once with LDS-2399. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentence that says the message names no leak survey.
+  - Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads it in each shape its README names.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.

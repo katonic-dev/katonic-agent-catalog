@@ -1,0 +1,43 @@
+id: well-test-validation
+name: Well Test Validation
+pack: energy
+area: Production and wells
+summary: >
+  For one well test of a Tolland Alpha well, sets out the test against the well test validation rules WTV-1 to WTV-5
+  as the hydrocarbons system measured them: duration, stable period, separator readings and the oil rate against the
+  well's latest accepted test. It marks the test valid or not valid for allocation for the production engineer and
+  accepts nothing.
+
+type: workflow
+form: by hand
+started_by: The production engineer, when a well test comes in
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the production engineer, send one message with the well test's id and read the reply. One read gives the
+# whole case: the well test as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hydrocarbons-system
+    kind: api
+    required: true
+    label: The company's hydrocarbons system, to read a well test with every rule measured, and to save a draft test validation
+    operations:
+      - get_test_validation_case
+      - save_test_validation
+
+demo_energy_systems: [hydrocarbons]
+
+stops_for_a_person:
+  - The production engineer decides whether the test is used for allocation. The agent accepts and rejects nothing.
+  - A test that falls short of a rule, or whose rate changed more than 25%, is named for the production engineer.
+  - Where the test was taken by a method the rules do not cover, the agent says so and the production engineer decides.
+
+# Saving is a draft kept with its author, a time and a version number. No test was accepted or rejected.
+changes:
+  - {tool: save_test_validation, waits_for_approval: false}

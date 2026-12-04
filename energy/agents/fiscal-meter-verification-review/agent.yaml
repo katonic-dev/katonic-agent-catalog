@@ -1,0 +1,43 @@
+id: fiscal-meter-verification-review
+name: Fiscal Meter Verification Review
+pack: energy
+area: Hydrocarbon accounting
+summary: >
+  For one fiscal meter's review, sets out the meter against the meter verification rules FMV-1 to FMV-5 as the
+  hydrocarbons system measured them: latest proving, meter factor against its limits and the one before, and the
+  calibration of its secondary instruments. It lists what is out of date, drifting or outside limits for the
+  measurement engineer and corrects nothing.
+
+type: workflow
+form: by hand
+started_by: The measurement engineer, once a month
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Staff, or the measurement engineer, send one message with the meter review's id and read the reply. One read gives the
+# whole case: the meter review as held and, under what the company worked out, one measure for each rule with a
+# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+needs:
+  - id: hydrocarbons-system
+    kind: api
+    required: true
+    label: The company's hydrocarbons system, to read a meter review with every rule measured, and to save a draft meter review
+    operations:
+      - get_meter_review_case
+      - save_meter_review
+
+demo_energy_systems: [hydrocarbons]
+
+stops_for_a_person:
+  - The measurement engineer decides any correction. The agent corrects and changes nothing.
+  - A proving or calibration out of date, a meter factor outside its limits and a drifting meter are named for the measurement engineer.
+  - Where the meter is not a fiscal oil meter, the agent says so and the measurement engineer decides.
+
+# Saving is a draft kept with its author, a time and a version number. No correction was applied and no meter factor was changed.
+changes:
+  - {tool: save_meter_review, waits_for_approval: false}

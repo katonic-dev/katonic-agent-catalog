@@ -13,6 +13,8 @@ import copy
 from datetime import date, timedelta
 
 from .seed_common import d_ago, d_ahead
+from . import (seed_hydrocarbons_deferment, seed_hydrocarbons_interventions, seed_hydrocarbons_production,
+               seed_hydrocarbons_meters, seed_hydrocarbons_returns)
 from .seed_integrity import add_months
 
 MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
@@ -217,6 +219,11 @@ def build_hydrocarbons(today: date) -> dict:
         "hc_return_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in RETURN_RULES},
         **liftings(today),
         "hc_lifting_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in LIFTING_RULES},
+        **seed_hydrocarbons_production.build(today),
+        **seed_hydrocarbons_deferment.build(today),
+        **seed_hydrocarbons_interventions.build(today),
+        **seed_hydrocarbons_returns.build(today),
+        **seed_hydrocarbons_meters.build(today),
     }
 
 
