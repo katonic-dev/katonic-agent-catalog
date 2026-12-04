@@ -1,0 +1,47 @@
+id: key-risk-indicator-breach-review
+name: Key Risk Indicator Breach Review
+pack: risk-compliance
+area: Enterprise and operational risk
+summary: >
+  Reads a unit's key risk indicators at a month-end reading against their
+  thresholds, the incident log and the issue tracker, and prepares the
+  breach review, one row for each indicator: its reading against the
+  threshold and, for an indicator over it, the trend of the last three
+  readings, the incidents logged against its risk in the 90 days to the
+  reading, the open issues against the risk's controls, and the risk owner
+  who states the cause and the action. The marks are over threshold, at
+  threshold or within. It states no cause and sets no action.
+
+type: workflow
+form: event-triggered
+started_by: The risk system, when the month-end indicators of a unit are read
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The risk system, or staff, send one message with the breach review's id and read the reply. One read gives the whole
+# case: the review as opened, and under what the company worked out one measure for each indicator of the unit, with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: risk-system
+    kind: api
+    required: true
+    label: The company's risk system, to read an indicator breach review with every indicator measured, and to save a draft indicator breach review
+    operations:
+      - get_breach_review
+      - save_indicator_breach_review
+
+demo_company_risk_compliance_systems: [risk]
+
+stops_for_a_person:
+  - The risk owner states the cause and the action. The agent suggests neither.
+  - Where an indicator is at its threshold, the risk owner reads the next reading.
+  - The risk manager decides whether a threshold is reviewed.
+
+# Saving an indicator breach review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_indicator_breach_review, waits_for_approval: false}
