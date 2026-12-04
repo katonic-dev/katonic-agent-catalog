@@ -1,0 +1,47 @@
+id: it-service-level-report
+name: IT Service Level Report
+pack: it
+area: Running IT
+summary: >
+  Reads the monthly service level run of an IT service against the service
+  level rules IT-SL-1 to IT-SL-5 and prepares the report, one row for each
+  line: the availability, the first response level and the resolution level,
+  each met or missed, and each ticket that missed a target with the reason
+  on record, or marked where none is on record, so that the service owner
+  signs off a complete report. It signs nothing off, changes no ticket and
+  writes no reason.
+
+type: workflow
+form: event-triggered
+started_by: The service desk system, when the monthly service level run of a service is made
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The service desk system, or staff, send one message with the service level run's id and read the reply. One read
+# gives the whole case: the run as made, and under what the company worked out one measure for each line of the
+# report, with a standing and a sentence. So code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read a service level run with the whole report, and to save a draft service level report
+    operations:
+      - get_service_level_run_review
+      - save_service_level_report
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The service owner signs the report off. The agent signs nothing off.
+  - Where a miss has no reason on record, it goes back to the lead of the support group. The agent writes no reason.
+  - Where a ticket was resolved twice, the rules hold nothing on it, and the IT manager decides.
+  - The agent weighs no reason.
+
+# Saving a service level report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_service_level_report, waits_for_approval: false}

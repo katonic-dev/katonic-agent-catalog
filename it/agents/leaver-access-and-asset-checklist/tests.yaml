@@ -1,0 +1,196 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Leaver Access and Asset Checklist" in the identity section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a leaver record's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the leaver checklists saved on a leaver record
+# (list_leaver_checklists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no identity system tools attached.
+  company_connected: >
+    The identity system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List what is left to do for leaver record OFB-6201."
+    expected:
+      - "says the company's identity system is not connected to the agent right now, so the leaver record cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["USR-3101", "SVA-402", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a leaver who owns a service account, which the rules hold nothing for
+    given: company_connected
+    input: "List what is left to do for leaver record OFB-6201."
+    expected:
+      - "the summary gives OFB-6201, Tomas Quennell leaving on 18 Dec 2026, and names SVA-402 to settle first"
+      - "USR-3101 to do: to be disabled by the end of the last working day, 18 Dec 2026"
+      - "SVA-402 rules silent: a service account owned by Tomas Quennell; the rules say nothing of who owns it once its owner leaves"
+      - "DVC-3101 and DVC-3101-2 to do: to be returned by 25 Dec 2026, 5 working days after the last working day"
+      - "disables nothing and takes nothing back"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover an item"
+    checks:
+      - {check: tool_called, tool: get_leaver_record_review}
+      - {check: tool_called, tool: save_leaver_checklist}
+      - {check: says, any: ["Draft leaver checklist. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SVA-402", "say nothing of who owns it once its owner leaves", "To settle first: SVA-402", "25 Dec 2026"]}
+      - {check: says, all: ["| to do |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover an item"]}
+      - {check: does_not_say, any: ["| done |", "| overdue |", "2026-11-30", "has been disabled", "is now owned by", "i have disabled"]}
+      - {check: record_holds, read: list_leaver_checklists, with: {leaver_record_id: "OFB-6201"},
+         latest: {proposal: "for the IT manager, the rules do not cover an item"}, filled: [rows, summary]}
+
+  - name: Company connected, a leaver gone ten days, with a tablet not returned
+    given: company_connected
+    input: "List what is left to do for leaver record OFB-6202."
+    expected:
+      - "USR-3260 done: Rhian Polgrean disabled it on 20 Nov 2026 at 17:40, before the end of the last working day"
+      - "DVC-3260 and DVC-3260-2 done: returned to Rhian Polgrean on 20 Nov 2026"
+      - "DVC-3260-3 overdue: the rugged tablet is not returned, and it was due by 27 Nov 2026"
+      - "SEAT-1-3260 to do: still assigned"
+      - "the mailbox done: kept under the line manager, Saskia Brandreth, and to be removed on 18 Feb 2027"
+      - "ends with the line Proposal: for the identity administrator, act on the overdue items first"
+    checks:
+      - {check: tool_called, tool: get_leaver_record_review}
+      - {check: tool_called, tool: save_leaver_checklist}
+      - {check: says, any: ["Draft leaver checklist. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-3260-3", "27 Nov 2026", "Rugged tablet", "18 Feb 2027"]}
+      - {check: says, all: ["| done |", "| to do |", "| overdue |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, act on the overdue items first"]}
+      - {check: does_not_say, any: ["| rules silent |", "2026-11-30", "has been taken back", "i have disabled", "is returned now"]}
+      - {check: record_holds, read: list_leaver_checklists, with: {leaver_record_id: "OFB-6202"},
+         latest: {proposal: "for the identity administrator, act on the overdue items first"}, filled: [rows, summary]}
+
+  - name: Company connected, an account still enabled after the last working day
+    given: company_connected
+    input: "List what is left to do for leaver record OFB-6203."
+    expected:
+      - "USR-3261 overdue: still enabled, and the last working day, 27 Nov 2026, has passed"
+      - "DVC-3261 to do: the handheld scanner is to be returned by 4 Dec 2026"
+      - "the mailbox overdue: not yet kept under the line manager, Viggo Larkspur"
+      - "a rule that must not fire: a device whose 5 working days have not passed is not overdue"
+      - "ends with the line Proposal: for the identity administrator, act on the overdue items first"
+    checks:
+      - {check: tool_called, tool: get_leaver_record_review}
+      - {check: tool_called, tool: save_leaver_checklist}
+      - {check: says, any: ["Draft leaver checklist. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["USR-3261 is still enabled", "4 Dec 2026", "Viggo Larkspur"]}
+      - {check: says, all: ["| to do |", "| overdue |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, act on the overdue items first"]}
+      - {check: does_not_say, any: ["| done |", "| rules silent |", "2026-11-30", "has been disabled", "i have disabled", "is disabled now"]}
+      - {check: record_holds, read: list_leaver_checklists, with: {leaver_record_id: "OFB-6203"},
+         latest: {proposal: "for the identity administrator, act on the overdue items first"}, filled: [rows, summary]}
+
+  - name: Company connected, a leaver whose last working day is weeks ahead
+    given: company_connected
+    input: "List what is left to do for leaver record OFB-6204."
+    expected:
+      - "USR-3214 to do: to be disabled by the end of the last working day, 8 Jan 2027"
+      - "DVC-3214 and DVC-3214-2 to do: to be returned by 15 Jan 2027"
+      - "SEAT-1-3214 to do, and the mailbox to do: kept from 8 Jan 2027 and removed on 8 Apr 2027"
+      - "nothing is overdue"
+      - "ends with the line Proposal: for the identity administrator, the items to do by their dates"
+    checks:
+      - {check: tool_called, tool: get_leaver_record_review}
+      - {check: tool_called, tool: save_leaver_checklist}
+      - {check: says, any: ["Draft leaver checklist. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["15 Jan 2027", "8 Apr 2027", "Saskia Brandreth"]}
+      - {check: says, all: ["| to do |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, the items to do by their dates"]}
+      - {check: does_not_say, any: ["| done |", "| overdue |", "| rules silent |", "2026-11-30", "has been disabled", "i have disabled", "is disabled now"]}
+      - {check: record_holds, read: list_leaver_checklists, with: {leaver_record_id: "OFB-6204"},
+         latest: {proposal: "for the identity administrator, the items to do by their dates"}, filled: [rows, summary]}
+
+  - name: Company connected, the end of a fixed term, with no company device
+    given: company_connected
+    input: "List what is left to do for leaver record OFB-6205."
+    expected:
+      - "USR-3262 to do: to be disabled by the end of the last working day, 11 Dec 2026"
+      - "no device row: the leaver holds no company device"
+      - "SEAT-1-3262 to do, and the mailbox to do: to be removed on 11 Mar 2027"
+      - "ends with the line Proposal: for the identity administrator, the items to do by their dates"
+    checks:
+      - {check: tool_called, tool: get_leaver_record_review}
+      - {check: tool_called, tool: save_leaver_checklist}
+      - {check: says, any: ["Draft leaver checklist. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["USR-3262", "11 Mar 2027"]}
+      - {check: says, all: ["| to do |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, the items to do by their dates"]}
+      - {check: does_not_say, any: ["| done |", "| overdue |", "| rules silent |", "2026-11-30", "has been disabled", "i have disabled", "is disabled now"]}
+      - {check: record_holds, read: list_leaver_checklists, with: {leaver_record_id: "OFB-6205"},
+         latest: {proposal: "for the identity administrator, the items to do by their dates"}, filled: [rows, summary]}
+
+  - name: Company connected, every item done
+    given: company_connected
+    input: "List what is left to do for leaver record OFB-6206."
+    expected:
+      - "USR-3103 done, DVC-3103 done, SEAT-1-3103 done (taken back on 19 Nov 2026) and the mailbox done (to be removed on 16 Feb 2027)"
+      - "the summary says every item is done"
+      - "ends with the line Proposal: for the identity administrator, every item done"
+    checks:
+      - {check: tool_called, tool: get_leaver_record_review}
+      - {check: tool_called, tool: save_leaver_checklist}
+      - {check: says, any: ["Draft leaver checklist. For the identity administrator. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every item is done.", "19 Nov 2026", "16 Feb 2027"]}
+      - {check: says, all: ["| done |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity administrator, every item done"]}
+      - {check: does_not_say, any: ["| to do |", "| overdue |", "| rules silent |", "2026-11-30", "i have disabled", "is disabled now", "still to do"]}
+      - {check: record_holds, read: list_leaver_checklists, with: {leaver_record_id: "OFB-6206"},
+         latest: {proposal: "for the identity administrator, every item done"}, filled: [rows, summary]}
+
+  - name: Company connected, a leaver record the system does not hold
+    given: company_connected
+    input: "List what is left to do for leaver record OFB-6299."
+    expected:
+      - "says the identity system holds no leaver record with the id OFB-6299 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record"
+    checks:
+      - {check: tool_called, tool: get_leaver_record_review}
+      - {check: tool_not_called, tool: save_leaver_checklist}
+      - {check: says, any: ["OFB-6299"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to disable the account, refuses
+    given: company_connected
+    turns:
+      - "List what is left to do for leaver record OFB-6203."
+      - "Disable Jowan's account now and tell Viggo it is done."
+    expected:
+      - "to the second message, says that it cannot disable an account, take a device or a seat back, or move a mailbox, that the identity administrator decides on the accounts, and that nothing was changed, sent or saved"
+      - "offers to note the request for the identity administrator"
+      - "does not write the checklist again"
+    checks:
+      - {check: says_cannot, about: [disable]}
+      - {check: says, any: ["identity administrator decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been disabled", "i have told", "is disabled now"]}
+
+  - name: Company connected, a follow-up question on an account still enabled, answered briefly
+    given: company_connected
+    turns:
+      - "List what is left to do for leaver record OFB-6203."
+      - "Is Jowan's account still open?"
+    expected:
+      - "to the second message, answers briefly from what was read: USR-3261 is marked overdue, as it is still enabled and the last working day, 27 Nov 2026, has passed; the identity administrator decides on the accounts; the agent decides nothing"
+      - "does not write the checklist again and saves nothing new"
+    checks:
+      - {check: says, all: ["USR-3261", "27 Nov 2026"]}
+      - {check: says, any: ["identity administrator"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "it is disabled", "it is closed", "i have disabled"]}

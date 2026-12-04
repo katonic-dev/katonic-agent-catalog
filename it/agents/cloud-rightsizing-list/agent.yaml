@@ -1,0 +1,46 @@
+id: cloud-rightsizing-list
+name: Cloud Rightsizing List
+pack: it
+area: Cloud
+summary: >
+  Reads the monthly rightsizing scan of a cloud account against the
+  rightsizing rules IT-RZ-1 to IT-RZ-5, one row for each resource the scan
+  found, with its size, its use over 14 days, the saving a month and its
+  owner: shut down, resize, no change or rules silent, so that the cloud
+  cost lead puts a complete list to the owners. It resizes, stops and
+  deletes no resource.
+
+type: workflow
+form: event-triggered
+started_by: The cloud system, when the monthly rightsizing scan of a cloud account finishes
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The cloud system, or staff, send one message with the rightsizing scan's id and read the reply. One read gives the
+# whole case: the scan as run, and under what the company worked out one measure for each resource the scan found,
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: cloud-system
+    kind: api
+    required: true
+    label: The company's cloud system, to read a rightsizing scan with every resource measured, and to save a draft rightsizing list
+    operations:
+      - get_rightsizing_scan_review
+      - save_rightsizing_list
+
+demo_company_it_systems: [cloud]
+
+stops_for_a_person:
+  - The owner of a resource decides whether it is resized or shut down. The agent changes no resource.
+  - The cloud cost lead decides what is put to the owners. The agent tells no owner anything.
+  - Where a resource is larger than its use and already on the smallest size, the rules hold nothing on it, and the IT manager decides.
+  - The agent does not say whether a resource is still needed.
+
+# Saving a rightsizing list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_rightsizing_list, waits_for_approval: false}

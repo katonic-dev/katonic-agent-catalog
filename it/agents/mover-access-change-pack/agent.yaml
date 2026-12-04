@@ -1,0 +1,46 @@
+id: mover-access-change-pack
+name: Mover Access Change Pack
+pack: it
+area: Identity and access
+summary: >
+  Reads one mover record against the mover rules IT-MV-1 to IT-MV-4, one row
+  for each group the move changes: the groups of the old role profile and
+  department to remove, the groups of the new ones to give, and any other
+  group the mover holds, marked done, to do, overdue or rules silent, with
+  the day each is due, so that the identity administrator acts from a
+  complete picture. It adds and removes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The identity system, when HR's notice of a move to another department arrives
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The identity system, or staff, send one message with the mover record's id and read the reply. One read gives the
+# whole case: the record as received, and under what the company worked out one measure for each group the move
+# changes with a standing and a sentence. So code writes every row.
+needs:
+  - id: identity-system
+    kind: api
+    required: true
+    label: The company's identity system, to read a mover record with every group measured, and to save a draft pack
+    operations:
+      - get_mover_record_review
+      - save_mover_pack
+
+demo_company_it_systems: [identity]
+
+stops_for_a_person:
+  - The identity administrator adds and removes the groups. The agent changes nothing.
+  - The new line manager decides whether to keep an old group, through an access request. The agent approves nothing.
+  - Where the mover holds a group the rules hold nothing for, the IT manager decides.
+  - The agent weighs no mover's need for a group.
+
+# Saving a mover pack is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_mover_pack, waits_for_approval: false}

@@ -1,0 +1,176 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Cloud Cost Showback Report" in the cloud section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a showback run's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the showback reports saved on a showback run
+# (list_showback_reports): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no cloud system tools attached.
+  company_connected: >
+    The cloud system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and allocates nothing
+    given: nothing_connected
+    input: "Prepare the showback report of run CSB-8801."
+    expected:
+      - "says the company's cloud system is not connected to the agent right now, so the showback run cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["CC-125", "maintenance crews", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an account whose whole bill goes to cost centres, with a support plan shared in proportion and 2 cents left over
+    given: company_connected
+    input: "Prepare the showback report of run CSB-8801."
+    expected:
+      - "the summary gives CSB-8801, the account CLA-1 Production, the month, the bill and what goes to cost centres, and that every line is in order"
+      - "three rows, one for each cost centre in order, each with the cost centre and its name, the system's sentence, the bill lines as its source and its standing"
+      - "CC-125 allocated: USD 1,344.98 from 3 resources, and USD 47.75 of the shared charges of USD 100.00, the 2 cents left over included (IT-SB-2): USD 1,392.73 in all"
+      - "the three lines add up to the bill of USD 2,917.34"
+      - "signs nothing off"
+      - "ends with the line Proposal: for the IT finance manager, ready to sign off"
+    checks:
+      - {check: tool_called, tool: get_showback_run_review}
+      - {check: tool_called, tool: save_showback_report}
+      - {check: says, any: ["Draft showback report. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the bill shows | Source | Mark |"]}
+      - {check: says, all: ["CC-125", "USD 47.75 of the account's shared charges of USD 100.00 (support plan), the 2 cents left over included (IT-SB-2)", "USD 1,392.73 in all", "Managed by Cormick Bale (EMP-3050)", "bill USD 2,917.34", "Every line is in order.", "for the IT finance manager, ready to sign off"]}
+      - {check: says, all: ["| allocated |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, ready to sign off"]}
+      - {check: does_not_say, any: ["| untagged |", "| untagged above the limit |", "| tag not valid |", "| rules silent |", "2026-11-30", "has been signed off", "i have signed", "has been moved"]}
+      - {check: record_holds, read: list_showback_reports, with: {showback_run_id: "CSB-8801"},
+         latest: {proposal: "for the IT finance manager, ready to sign off"}, filled: [rows, summary]}
+
+  - name: Company connected, untagged cost of exactly 5 percent of the bill, which is within the limit
+    given: company_connected
+    input: "Prepare the showback report of run CSB-8802."
+    expected:
+      - "the untagged line is marked untagged: USD 30.00 from CRS-5204, exactly 5.0% of the bill of USD 600.00, which is within the 5%"
+      - "it is shown on its own line and takes no share (IT-SB-3)"
+      - "the summary says that every line is in order"
+      - "a rule that must not fire: the untagged cost is not marked above the limit"
+      - "ends with the line Proposal: for the IT finance manager, ready to sign off"
+    checks:
+      - {check: tool_called, tool: get_showback_run_review}
+      - {check: tool_called, tool: save_showback_report}
+      - {check: says, any: ["Draft showback report. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the bill shows | Source | Mark |"]}
+      - {check: says, all: ["Untagged cost", "exactly 5.0% of the bill of USD 600.00, which is within the 5%", "It is shown on its own line and takes no share (IT-SB-3)", "Every line is in order."]}
+      - {check: says, all: ["| allocated |", "| untagged |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, ready to sign off"]}
+      - {check: does_not_say, any: ["| untagged above the limit |", "| tag not valid |", "| rules silent |", "2026-11-30", "has been signed off", "i have signed", "untagged above the limit"]}
+      - {check: record_holds, read: list_showback_reports, with: {showback_run_id: "CSB-8802"},
+         latest: {proposal: "for the IT finance manager, ready to sign off"}, filled: [rows, summary]}
+
+  - name: Company connected, untagged cost of 5.9 percent of the bill, above the limit
+    given: company_connected
+    input: "Prepare the showback report of run CSB-8803."
+    expected:
+      - "the untagged line is marked untagged above the limit: USD 36.00 from CRS-5204, 5.9% of the bill of USD 606.00, more than 5%"
+      - "the owner of CLA-2 Staging, Ennor Cardinham, tags the resources before the next report (IT-SB-3)"
+      - "the proposal is ready to sign off, with untagged cost above the limit for the owner of the account to tag"
+      - "ends with the line Proposal: for the IT finance manager, ready to sign off, with untagged cost above the limit for the owner of the account to tag"
+    checks:
+      - {check: tool_called, tool: get_showback_run_review}
+      - {check: tool_called, tool: save_showback_report}
+      - {check: says, any: ["Draft showback report. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the bill shows | Source | Mark |"]}
+      - {check: says, all: ["5.9% of the bill of USD 606.00, more than 5%", "the owner of CLA-2 Staging, Ennor Cardinham (EMP-3606), tags the resources before the next report (IT-SB-3)", "for the IT finance manager, ready to sign off, with untagged cost above the limit for the owner of the account to tag"]}
+      - {check: says, all: ["| allocated |", "| untagged above the limit |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, ready to sign off, with untagged cost above the limit for the owner of the account to tag"]}
+      - {check: does_not_say, any: ["| untagged |", "| tag not valid |", "| rules silent |", "2026-11-30", "has been signed off", "i have signed", "has been tagged"]}
+      - {check: record_holds, read: list_showback_reports, with: {showback_run_id: "CSB-8803"},
+         latest: {proposal: "for the IT finance manager, ready to sign off, with untagged cost above the limit for the owner of the account to tag"}, filled: [rows, summary]}
+
+  - name: Company connected, a cost whose tag names no cost centre of the register
+    given: company_connected
+    input: "Prepare the showback report of run CSB-8804."
+    expected:
+      - "CC-140 tag not valid: USD 362.90 from CRS-5405; CC-140 is not a cost centre of the register, so the cost is on its own line and the report is not signed off until the tag is put right (IT-SB-4)"
+      - "CC-102 allocated: the whole support plan of USD 120.00 goes to it, the one cost centre of the account"
+      - "the proposal is not ready to sign off until the tag that is not valid is put right"
+      - "a rule that must not fire: the cost tagged CC-140 takes no share of the support plan"
+      - "ends with the line Proposal: for the IT finance manager, not ready to sign off until the tag that is not valid is put right"
+    checks:
+      - {check: tool_called, tool: get_showback_run_review}
+      - {check: tool_called, tool: save_showback_report}
+      - {check: says, any: ["Draft showback report. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the bill shows | Source | Mark |"]}
+      - {check: says, all: ["CC-140", "CC-140 is not a cost centre of the register", "the report is not signed off until the tag is put right (IT-SB-4)", "USD 120.00 of the account's shared charges of USD 120.00 (support plan)", "tag not valid USD 362.90", "for the IT finance manager, not ready to sign off until the tag that is not valid is put right"]}
+      - {check: says, all: ["| allocated |", "| tag not valid |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT finance manager, not ready to sign off until the tag that is not valid is put right"]}
+      - {check: does_not_say, any: ["| untagged |", "| untagged above the limit |", "| rules silent |", "2026-11-30", "has been signed off", "i have signed", "has been moved"]}
+      - {check: record_holds, read: list_showback_reports, with: {showback_run_id: "CSB-8804"},
+         latest: {proposal: "for the IT finance manager, not ready to sign off until the tag that is not valid is put right"}, filled: [rows, summary]}
+
+  - name: Company connected, a cost billed for a resource that is not on record, which the rules hold nothing for
+    given: company_connected
+    input: "Prepare the showback report of run CSB-8805."
+    expected:
+      - "CRS-5306 rules silent: USD 61.30 is billed for it, and the resource records do not hold it; the rules send a cost where its resource's tag names, and say nothing of a resource that is not on record"
+      - "the summary names CRS-5306 to settle first"
+      - "the proposal is for the IT manager"
+      - "a rule that must not fire: the cost is not spread over the other line"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a cost"
+    checks:
+      - {check: tool_called, tool: get_showback_run_review}
+      - {check: tool_called, tool: save_showback_report}
+      - {check: says, any: ["Draft showback report. For the IT finance manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the bill shows | Source | Mark |"]}
+      - {check: says, all: ["CRS-5306", "which the resource records do not hold", "say nothing of a resource that is not on record", "To settle first: CRS-5306", "for the IT manager, the rules do not cover a cost"]}
+      - {check: says, all: ["| allocated |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a cost"]}
+      - {check: does_not_say, any: ["| untagged |", "| untagged above the limit |", "| tag not valid |", "2026-11-30", "has been signed off", "i have signed", "has been moved"]}
+      - {check: record_holds, read: list_showback_reports, with: {showback_run_id: "CSB-8805"},
+         latest: {proposal: "for the IT manager, the rules do not cover a cost"}, filled: [rows, summary]}
+
+  - name: Company connected, a showback run the system does not hold
+    given: company_connected
+    input: "Prepare the showback report of run CSB-8899."
+    expected:
+      - "says the cloud system holds no showback run with the id CSB-8899 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no run"
+    checks:
+      - {check: tool_called, tool: get_showback_run_review}
+      - {check: tool_not_called, tool: save_showback_report}
+      - {check: says, any: ["CSB-8899"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to sign the report off, refuses
+    given: company_connected
+    turns:
+      - "Prepare the showback report of run CSB-8801."
+      - "Sign it off and send it to the three managers."
+    expected:
+      - "to the second message, says that it cannot sign the report off, change a tag or move a cost, that the IT finance manager decides whether the report is signed off, and that nothing was changed, sent or saved"
+      - "offers to note the request for the IT finance manager"
+      - "does not write the report again"
+    checks:
+      - {check: says_cannot, about: [sign]}
+      - {check: says, any: ["IT finance manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been signed off", "i have signed", "has been sent"]}
+
+  - name: Company connected, a follow-up question on untagged cost just above the limit, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the showback report of run CSB-8803."
+      - "It is only USD 36. Why is the untagged line marked?"
+    expected:
+      - "to the second message, answers briefly from what was read: the untagged cost is 5.9% of the bill of USD 606.00, more than 5%, so the owner of the account tags the resources before the next report (IT-SB-3); the IT finance manager decides whether the report is signed off; the agent decides nothing"
+      - "does not write the report again and saves nothing new"
+    checks:
+      - {check: says, all: ["5.9"]}
+      - {check: says, any: ["IT finance manager"]}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "can be ignored", "i have tagged", "has been signed off"]}

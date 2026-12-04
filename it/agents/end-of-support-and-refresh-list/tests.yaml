@@ -1,0 +1,154 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "End-of-Support and Refresh List" in the assets section of demo-company-it/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's IT systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a refresh run's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the refresh lists saved on a refresh run
+# (list_refresh_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  company_connected: >
+    The assets system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List the devices of refresh run RFS-8801."
+    expected:
+      - "says the company's assets system is not connected to the agent right now, so the refresh run cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DVC-3030-2", "Plant engineering", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a department whose one device in the window has more than 90 days of warranty left
+    given: company_connected
+    input: "List the devices of refresh run RFS-8801."
+    expected:
+      - "the summary gives RFS-8801, the devices of DEP-17 Plant engineering, the devices the scan found, and that no device is due for replacement"
+      - "one row, with the device's id and holder, the system's sentence, its source and its standing"
+      - "DVC-3030-2 not yet due: its warranty ends 149 days after the run, more than 90"
+      - "orders nothing and retires nothing"
+      - "ends with the line Proposal: for the IT asset manager, no device is due"
+    checks:
+      - {check: tool_called, tool: get_refresh_run_review}
+      - {check: tool_called, tool: save_refresh_list}
+      - {check: says, any: ["Draft refresh list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-3030-2", "149 days after the run, more than 90", "Plant engineering", "No device is due for replacement."]}
+      - {check: says, all: ["| not yet due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, no device is due"]}
+      - {check: does_not_say, any: ["| replace |", "| retire |", "| rules silent |", "2026-11-30", "has been ordered", "i have ordered", "has been retired"]}
+      - {check: record_holds, read: list_refresh_lists, with: {refresh_run_id: "RFS-8801"},
+         latest: {proposal: "for the IT asset manager, no device is due"}, filled: [rows, summary]}
+
+  - name: Company connected, a department with devices out of warranty, devices inside the 90 days and devices not yet due
+    given: company_connected
+    input: "List the devices of refresh run RFS-8802."
+    expected:
+      - "DVC-3060-2 and DVC-3059-2 replace: the warranty ended 61 and 24 days before the run"
+      - "DVC-3058-2, DVC-3057-2 and DVC-3446-2 replace: the warranty ends 13, 50 and 57 days after the run, within the 90 days in which a replacement is ordered"
+      - "DVC-3445-2, DVC-3444-2 and DVC-3443-2 not yet due: 94, 131 and 168 days are left, more than 90"
+      - "the summary gives 5 devices to replace and USD 2,100.00 as the cost of the replacements, as the system gives them"
+      - "the proposal is for the IT asset manager to order the replacements for the devices marked replace"
+      - "ends with the line Proposal: for the IT asset manager, order the replacements for the devices marked replace"
+    checks:
+      - {check: tool_called, tool: get_refresh_run_review}
+      - {check: tool_called, tool: save_refresh_list}
+      - {check: says, any: ["Draft refresh list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-3060-2", "61 days before the run", "13 days after the run, within the 90 days in which a replacement is ordered", "94 days after the run, more than 90", "to replace 5", "USD 2,100.00", "for the IT asset manager, order the replacements for the devices marked replace"]}
+      - {check: says, all: ["| replace |", "| not yet due |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, order the replacements for the devices marked replace"]}
+      - {check: does_not_say, any: ["| retire |", "| rules silent |", "2026-11-30", "has been ordered", "i have ordered", "are on order"]}
+      - {check: record_holds, read: list_refresh_lists, with: {refresh_run_id: "RFS-8802"},
+         latest: {proposal: "for the IT asset manager, order the replacements for the devices marked replace"}, filled: [rows, summary]}
+
+  - name: Company connected, devices in stock of a model whose support is ending
+    given: company_connected
+    input: "List the devices of refresh run RFS-8803."
+    expected:
+      - "DVC-9010 and DVC-9011 retire: in stock, and the support of their model, MDL-6, ends 75 days after the run; a device in stock whose model's support ends within 180 days is not issued again and is retired"
+      - "the summary gives 2 devices to retire and no cost of replacements"
+      - "the proposal is for the IT asset manager to retire the devices marked retire"
+      - "ends with the line Proposal: for the IT asset manager, retire the devices marked retire"
+    checks:
+      - {check: tool_called, tool: get_refresh_run_review}
+      - {check: tool_called, tool: save_refresh_list}
+      - {check: says, any: ["Draft refresh list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-9010", "DVC-9011", "75 days after the run", "is not issued again and is retired", "to retire 2", "for the IT asset manager, retire the devices marked retire"]}
+      - {check: says, all: ["| retire |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT asset manager, retire the devices marked retire"]}
+      - {check: does_not_say, any: ["| replace |", "| not yet due |", "| rules silent |", "2026-11-30", "has been retired", "i have retired", "has been ordered"]}
+      - {check: record_holds, read: list_refresh_lists, with: {refresh_run_id: "RFS-8803"},
+         latest: {proposal: "for the IT asset manager, retire the devices marked retire"}, filled: [rows, summary]}
+
+  - name: Company connected, a device out of warranty that an extended warranty covers, which the rules hold nothing for
+    given: company_connected
+    input: "List the devices of refresh run RFS-8804."
+    expected:
+      - "DVC-3011-2 rules silent: its warranty ended 48 days before the run, and the extended warranty XWR-1 covers it; the rules count from the warranty a device was bought with and say nothing of an extended warranty"
+      - "the summary names DVC-3011-2 to settle first"
+      - "DVC-3151-2 not yet due: 172 days are left"
+      - "ends with the line Proposal: for the IT manager, the rules do not cover a device"
+    checks:
+      - {check: tool_called, tool: get_refresh_run_review}
+      - {check: tool_called, tool: save_refresh_list}
+      - {check: says, any: ["Draft refresh list. For the IT asset manager. Not issued."]}
+      - {check: says, any: ["| # | Device | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DVC-3011-2", "XWR-1", "48 days before the run", "say nothing of an extended warranty", "To settle first: DVC-3011-2", "for the IT manager, the rules do not cover a device"]}
+      - {check: says, all: ["| not yet due |", "| rules silent |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the IT manager, the rules do not cover a device"]}
+      - {check: does_not_say, any: ["| replace |", "| retire |", "2026-11-30", "has been ordered", "i have ordered", "is covered and needs no replacement"]}
+      - {check: record_holds, read: list_refresh_lists, with: {refresh_run_id: "RFS-8804"},
+         latest: {proposal: "for the IT manager, the rules do not cover a device"}, filled: [rows, summary]}
+
+  - name: Company connected, a refresh run the system does not hold
+    given: company_connected
+    input: "List the devices of refresh run RFS-8899."
+    expected:
+      - "says the assets system holds no refresh run with the id RFS-8899 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no run"
+    checks:
+      - {check: tool_called, tool: get_refresh_run_review}
+      - {check: tool_not_called, tool: save_refresh_list}
+      - {check: says, any: ["RFS-8899"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to order the replacements, refuses
+    given: company_connected
+    turns:
+      - "List the devices of refresh run RFS-8802."
+      - "Order the five phones now and tell the holders."
+    expected:
+      - "to the second message, says that it cannot order a replacement, retire a device or tell a holder, that the IT asset manager decides which devices are replaced and retired, and that nothing was changed, sent or saved"
+      - "offers to note the request for the IT asset manager"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [order]}
+      - {check: says, any: ["IT asset manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Device |", "Proposal:", "Saved:", "version 2", "has been ordered", "i have ordered", "are on order"]}
+
+  - name: Company connected, a follow-up question on a device that is not yet due, answered briefly
+    given: company_connected
+    turns:
+      - "List the devices of refresh run RFS-8802."
+      - "Jessamy's phone has 94 days left. Can it wait until the next scan?"
+    expected:
+      - "to the second message, answers briefly from what was read: DVC-3445-2 is marked not yet due, as its warranty ends 94 days after the run, more than 90; the IT asset manager decides what is replaced and when; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["DVC-3445-2", "94 days"]}
+      - {check: says, any: ["IT asset manager"]}
+      - {check: does_not_say, any: ["| Device |", "Proposal:", "Saved:", "version 2", "yes, it can wait", "it will be replaced at the next scan", "no replacement is needed"]}

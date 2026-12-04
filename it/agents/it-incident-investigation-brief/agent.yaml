@@ -1,0 +1,52 @@
+id: it-incident-investigation-brief
+name: IT Incident Investigation Brief
+pack: it
+area: Incidents and problems
+summary: >
+  Drafts the investigation brief of an incident from the reports people and
+  monitors sent in, against the investigation rules IT-IB-1 to IT-IB-5, one
+  row for each: the symptom, when it began, who or what is affected, what
+  was changed just before, and whether the first response was within the
+  target of its priority. A model picks, for the symptom, the start, the
+  reach and the change, the one report that says it, with the words of that
+  report it rests on; the service desk system measures every pick and works
+  out the time to the first response on the incident's clock. The technician
+  who holds the incident investigates from the brief. It names no cause and
+  changes nothing on the incident.
+
+type: workflow
+form: event-triggered
+started_by: The service desk system, when an incident is put under investigation and its brief is to be written
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The service desk system, or staff, send one message with the incident's ticket id and read the reply. The first read
+# gives the incident's own words and its reports, numbered, as the list a model picks from; the second read gives the
+# incident with the picks measured and one measure for each investigation rule with a standing and a sentence. So the
+# model only picks, and code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read an incident's investigation question, to read the incident with an answer measured, and to save a draft investigation brief
+    operations:
+      - get_investigation_question
+      - get_investigation_review
+      - save_investigation_brief
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The technician who holds the incident investigates and names the cause. The agent names none.
+  - Where no report says a part, the technician asks the people who reported the incident.
+  - Where the first response was past its target, the service desk lead notes the reason.
+  - The agent weighs nothing beyond the reports.
+
+# Saving an investigation brief is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_investigation_brief, waits_for_approval: false}

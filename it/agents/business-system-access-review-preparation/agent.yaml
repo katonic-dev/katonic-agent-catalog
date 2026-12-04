@@ -1,0 +1,46 @@
+id: business-system-access-review-preparation
+name: Business System Access Review Preparation
+pack: it
+area: Identity and access
+summary: >
+  Reads one access review, the quarter's review of one sensitive or
+  privileged group of a business system, against the access review rules IT-
+  RV-1 to IT-RV-6, one row for each account that holds the group: in order,
+  for the owner, for the IT manager or rules silent, so that the business
+  system owner decides from a complete picture. It removes no access and
+  signs nothing off.
+
+type: workflow
+form: event-triggered
+started_by: The identity system, when the quarter's review of a group opens
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The identity system, or staff, send one message with the access review's id and read the reply. One read gives the
+# whole case: the review as opened, and under what the company worked out one measure for each account that holds the
+# group with a standing and a sentence. So code writes every row.
+needs:
+  - id: identity-system
+    kind: api
+    required: true
+    label: The company's identity system, to read an access review with every holding measured, and to save a draft preparation
+    operations:
+      - get_access_review_holdings
+      - save_access_review_preparation
+
+demo_company_it_systems: [identity]
+
+stops_for_a_person:
+  - The business system owner decides on each holding. The agent removes no access.
+  - The IT manager reviews the owner's own access. The agent never puts it to the owner.
+  - Where the rules hold nothing, as for a service account, the IT compliance lead decides.
+  - The agent weighs no person's need for the access.
+
+# Saving an access review preparation is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_access_review_preparation, waits_for_approval: false}

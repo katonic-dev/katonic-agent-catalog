@@ -1,0 +1,46 @@
+id: credential-reset-request-check
+name: Credential Reset Request Check
+pack: it
+area: Identity and access
+summary: >
+  Reads a credential reset request against the reset rules IT-CR-1 to IT-
+  CR-6, one row for each: the account, who asks, how the person was
+  confirmed, where the new password goes, the second analyst an admin
+  account needs and how long a text message may stand in. It lists what is
+  met, not met and missing, so that the service desk analyst decides from a
+  complete picture. It resets nothing and unlocks nothing.
+
+type: workflow
+form: event-triggered
+started_by: The service desk tool, when an analyst logs a credential reset request
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The service desk tool, or staff, send one message with the reset request's id and read the reply. One read gives the
+# whole case: the request as logged, and under what the company worked out the account and one measure for each rule
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: identity-system
+    kind: api
+    required: true
+    label: The company's identity system, to read a credential reset request with every rule measured, and to save a draft check
+    operations:
+      - get_reset_request_review
+      - save_reset_request_check
+
+demo_company_it_systems: [identity]
+
+stops_for_a_person:
+  - The service desk analyst decides whether to reset the password or set up the sign-in method. The agent resets nothing and unlocks nothing.
+  - Where a confirmation of the person is missing, the service desk analyst confirms the person by a method the rules allow. The agent confirms no one.
+  - Where the account is a service account, the rules hold nothing on who may ask for it, and the service desk lead decides.
+  - The agent judges no caller and sends no password or code to anyone.
+
+# Saving a reset request check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_reset_request_check, waits_for_approval: false}

@@ -1,0 +1,47 @@
+id: infrastructure-alert-digest
+name: Infrastructure Alert Digest
+pack: it
+area: Infrastructure
+summary: >
+  Reads a night's alert report from monitoring and lists its alerts as
+  groups, by configuration item and time, one row for each group: set aside
+  where it began and cleared inside a maintenance window, add to the
+  incident where one is open on the item, ticket suggested, no ticket or
+  rules silent, with a suggested ticket for each group that calls for one,
+  so that the infrastructure lead decides what is opened. It opens no
+  incident and acts on no alert.
+
+type: workflow
+form: event-triggered
+started_by: The operations system, when monitoring writes the alert report of a night
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The operations system, or staff, send one message with the alert report's id and read the reply. One read gives the
+# whole case: the report as written, and under what the company worked out one measure for each group of alerts, with
+# a standing and a sentence. So code writes every row.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The company's operations system, to read an alert report with its alerts grouped and every group measured, and to save a draft alert digest
+    operations:
+      - get_alert_report_review
+      - save_alert_digest
+
+demo_company_it_systems: [operations]
+
+stops_for_a_person:
+  - The infrastructure lead decides which of the suggested tickets are opened. The agent opens none.
+  - The infrastructure lead decides whether a group is added to the open incident on its item. The agent adds nothing.
+  - Where an alert is on an item the configuration records do not hold, the rules hold nothing on it, and the IT manager decides.
+  - The agent names no cause and sets no priority.
+
+# Saving an alert digest is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_alert_digest, waits_for_approval: false}

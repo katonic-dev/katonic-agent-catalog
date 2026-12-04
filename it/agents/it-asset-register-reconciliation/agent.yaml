@@ -1,0 +1,46 @@
+id: it-asset-register-reconciliation
+name: IT Asset Register Reconciliation
+pack: it
+area: Assets and licences
+summary: >
+  Reads a reconciliation run, the asset register set beside what the device
+  management service saw in 30 days, against the register rules IT-RG-1 to
+  IT-RG-3, one row for each device the comparison found a difference on: no
+  change, add a record, confirm the holder or rules silent, so that the IT
+  asset manager decides from a complete picture. It adds and changes no
+  record of the register and asks no one.
+
+type: workflow
+form: event-triggered
+started_by: The assets system, when the monthly reconciliation of a department's devices or of the stock finishes
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The assets system, or staff, send one message with the reconciliation run's id and read the reply. One read gives
+# the whole case: the run as compared, and under what the company worked out one measure for each device the
+# comparison found a difference on, with a standing and a sentence. So code writes every row.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The company's assets system, to read a reconciliation run with every difference measured, and to save a draft reconciliation list
+    operations:
+      - get_reconciliation_run_review
+      - save_reconciliation_list
+
+demo_company_it_systems: [assets]
+
+stops_for_a_person:
+  - The IT asset manager decides which records are added and changed. The agent adds and changes none.
+  - A holder is confirmed with the holder's line manager before a record is changed. The agent asks no one.
+  - Where the service saw a personal device, the rules hold nothing on it, and the IT manager decides.
+  - The agent names no holder for a device.
+
+# Saving a reconciliation list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_reconciliation_list, waits_for_approval: false}

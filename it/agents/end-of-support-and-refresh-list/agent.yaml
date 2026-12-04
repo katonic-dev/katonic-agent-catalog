@@ -1,0 +1,46 @@
+id: end-of-support-and-refresh-list
+name: End-of-Support and Refresh List
+pack: it
+area: Assets and licences
+summary: >
+  Reads a refresh run, the quarterly scan of the devices of a department or
+  of the stock, against the refresh rules IT-RF-1 to IT-RF-4, one row for
+  each device the scan found: replace, retire, not yet due or rules silent,
+  with the approved replacement and the cost of the replacements, so that
+  the IT asset manager decides from a complete picture. It orders no
+  replacement and retires no device.
+
+type: workflow
+form: event-triggered
+started_by: The assets system, when the quarterly refresh scan of a department's devices or of the stock finishes
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The assets system, or staff, send one message with the refresh run's id and read the reply. One read gives the whole
+# case: the run as scanned, and under what the company worked out one measure for each device the scan found, with a
+# standing and a sentence, and the cost of the replacements. So code writes every row.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The company's assets system, to read a refresh run with every device measured, and to save a draft refresh list
+    operations:
+      - get_refresh_run_review
+      - save_refresh_list
+
+demo_company_it_systems: [assets]
+
+stops_for_a_person:
+  - The IT asset manager decides which devices are replaced, and orders the replacements. The agent orders nothing.
+  - The IT asset manager decides which devices in stock are retired. The agent retires none.
+  - Where an extended warranty covers a device, the rules hold nothing on it, and the IT manager decides.
+  - The agent weighs no holder's need for a device.
+
+# Saving a refresh list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_refresh_list, waits_for_approval: false}
