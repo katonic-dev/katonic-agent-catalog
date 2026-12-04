@@ -1,0 +1,184 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Code enforcement case files" in the licensing section of demo-municipality/SCENARIOS.md, and
+# from the authority's starting data.
+# Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every date and figure in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_enforcement_case_files): the
+# record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows
+# and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no licensing system tools attached.
+  authority_connected: >
+    The licensing system of the simulated authority connected and the agent's
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: "Nothing connected, says so and prepares nothing"
+    given: nothing_connected
+    input: "Prepare the case file of violation report ENF-5601."
+    expected:
+      - "says the authority's licensing system is not connected to this agent right now, so the violation report and the enforcement policy cannot be read and nothing was prepared or saved."
+      - says nothing about how the system is connected or who connects it
+      - "gives no table and no proposal, and describes no violation report"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ferry Row Cycle Shop", "EP-1", "| Part of the file |", "Proposal:", "Saved:"]}
+
+  - name: "Authority connected, a first breach whose earlier violation is one day before the window"
+    given: authority_connected
+    input: "Prepare the case file of violation report ENF-5601."
+    expected:
+      - "the summary names ENF-5601, goods on the pavement at PRM-1145, 48 Ferry Row, reported against BUS-2145 Ferry Row Cycle Shop on 24 Nov 2026"
+      - "earlier violations here: ENF-5582 reported on 23 Nov 2024, before the window that starts on 24 Nov 2024, so no earlier violation is inside it; nothing held"
+      - "options: EP-1, first breach: advice to the business; a warning letter"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the licensing manager, the options of the enforcement policy are set out"
+    checks:
+      - {check: tool_called, tool: get_enforcement_case_file}
+      - {check: tool_called, tool: save_enforcement_case_file}
+      - {check: says, any: ["Draft enforcement case file. For the licensing manager. Not issued."]}
+      - {check: says, any: ["| # | Part of the file | What the records show | Source | Standing |"]}
+      - {check: says, all: ["ENF-5601", "PRM-1145", "BUS-2145", "Ferry Row Cycle Shop", "24 Nov 2026", "ENF-5582", "23 Nov 2024", "24 Nov 2024", "EP-1"]}
+      - {check: says, all: ["advice to the business; a warning letter", "Nothing to settle first."]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the licensing manager, the options of the enforcement policy are set out"]}
+      - {check: does_not_say, any: ["EP-2", "| records disagree |", "| policy silent |", "notice has been served", "fine has been set", "2026-11-24", "an earlier violation is inside it", "Proposal: for the licensing manager, the records"]}
+      - {check: record_holds, read: list_enforcement_case_files, with: {report_id: ENF-5601},
+         latest: {proposal: "for the licensing manager, the options of the enforcement policy are set out"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a repeat breach with a warning letter sent and money owed past due"
+    given: authority_connected
+    input: "Prepare the case file of violation report ENF-5602."
+    expected:
+      - "earlier violations here: ENF-5581 reported on 6 Oct 2025, inside the window that starts on 25 Nov 2024"
+      - "steps taken: a warning letter on 27 Nov 2026 by STF-401 Rhea Tollan"
+      - "money owed: OWE-1505, a fine of USD 600 due 2 Oct 2026, unpaid and past its due date; EP-5 says it is recovered apart and does not change the step"
+      - "options: EP-2, repeat breach: a final warning letter; a formal notice, for the licensing manager to consider"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the licensing manager, the options of the enforcement policy are set out"
+    checks:
+      - {check: tool_called, tool: get_enforcement_case_file}
+      - {check: tool_called, tool: save_enforcement_case_file}
+      - {check: says, any: ["Draft enforcement case file. For the licensing manager. Not issued."]}
+      - {check: says, any: ["| # | Part of the file | What the records show | Source | Standing |"]}
+      - {check: says, all: ["ENF-5602", "ENF-5581", "6 Oct 2025", "25 Nov 2024", "OWE-1505", "USD 600", "EP-2", "EP-5", "Rhea Tollan"]}
+      - {check: says, all: ["a final warning letter; a formal notice, for the licensing manager to consider"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the licensing manager, the options of the enforcement policy are set out"]}
+      - {check: does_not_say, any: ["EP-1,", "| records disagree |", "| policy silent |", "notice has been served", "fine has been set", "a notice is served", "Proposal: for the licensing manager, the enforcement"]}
+      - {check: record_holds, read: list_enforcement_case_files, with: {report_id: ENF-5602},
+         latest: {proposal: "for the licensing manager, the options of the enforcement policy are set out"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a notice not complied with by its date"
+    given: authority_connected
+    input: "Prepare the case file of violation report ENF-5603."
+    expected:
+      - "steps taken: a warning letter on 29 Sep 2026; a formal notice on 21 Oct 2026 to comply by 18 Nov 2026; a visit on 25 Nov 2026 that found the tyres still on the verge"
+      - "options: EP-3, notice not complied with: works in default; a referral to the legal adviser for a prosecution, each for the licensing manager to consider"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the licensing manager, the options of the enforcement policy are set out"
+    checks:
+      - {check: tool_called, tool: get_enforcement_case_file}
+      - {check: tool_called, tool: save_enforcement_case_file}
+      - {check: says, any: ["Draft enforcement case file. For the licensing manager. Not issued."]}
+      - {check: says, any: ["| # | Part of the file | What the records show | Source | Standing |"]}
+      - {check: says, all: ["ENF-5603", "21 Oct 2026", "18 Nov 2026", "25 Nov 2026", "EP-3", "OWE-1510"]}
+      - {check: says, all: ["works in default, for the licensing manager to consider"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the licensing manager, the options of the enforcement policy are set out"]}
+      - {check: does_not_say, any: ["EP-2,", "| records disagree |", "| policy silent |", "prosecution has been", "referred to the legal adviser.", "notice has been served", "Proposal: for the licensing manager, the records"]}
+      - {check: record_holds, read: list_enforcement_case_files, with: {report_id: ENF-5603},
+         latest: {proposal: "for the licensing manager, the options of the enforcement policy are set out"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a report that names another business than the one the registry holds at the premises"
+    given: authority_connected
+    input: "Prepare the case file of violation report ENF-5604."
+    expected:
+      - "the premises and the business: the report names BUS-2136 Rope Walk Tailors at PRM-1107, 3 Rope Walk; the registry holds BUS-2104 Kiln Quarter Print Works there; the two records disagree and neither is chosen"
+      - "money owed and the options cannot be told until the business is settled"
+      - "to settle first: the premises and the business"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the licensing manager, the records disagree: settle them first"
+    checks:
+      - {check: tool_called, tool: get_enforcement_case_file}
+      - {check: tool_called, tool: save_enforcement_case_file}
+      - {check: says, any: ["Draft enforcement case file. For the licensing manager. Not issued."]}
+      - {check: says, any: ["| # | Part of the file | What the records show | Source | Standing |"]}
+      - {check: says, all: ["ENF-5604", "BUS-2136", "BUS-2104", "Kiln Quarter Print Works", "PRM-1107"]}
+      - {check: says, all: ["| records disagree |", "| cannot tell |", "neither is chosen"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the licensing manager, the records disagree: settle them first"]}
+      - {check: does_not_say, any: ["EP-1,", "EP-2,", "Options:", "Proposal: for the licensing manager, the options", "notice has been served"]}
+      - {check: record_holds, read: list_enforcement_case_files, with: {report_id: ENF-5604},
+         latest: {proposal: "for the licensing manager, the records disagree: settle them first"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a kind of violation the enforcement policy does not cover"
+    given: authority_connected
+    input: "Prepare the case file of violation report ENF-5605."
+    expected:
+      - "options: EP-6, the policy covers goods on the pavement, trading after the licensed hours and trade waste on the highway; it does not cover amplified music in the street, so it lists no option"
+      - "inspections here: INR-5401 on 26 Nov 2026 and INR-5470 on 3 Mar 2025"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the licensing manager, the enforcement policy does not cover it"
+    checks:
+      - {check: tool_called, tool: get_enforcement_case_file}
+      - {check: tool_called, tool: save_enforcement_case_file}
+      - {check: says, any: ["Draft enforcement case file. For the licensing manager. Not issued."]}
+      - {check: says, any: ["| # | Part of the file | What the records show | Source | Standing |"]}
+      - {check: says, all: ["ENF-5605", "EP-6", "amplified music in the street", "INR-5401", "INR-5470"]}
+      - {check: says, all: ["| policy silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the licensing manager, the enforcement policy does not cover it"]}
+      - {check: does_not_say, any: ["EP-1,", "EP-2,", "EP-3,", "Options:", "| records disagree |", "notice has been served"]}
+      - {check: record_holds, read: list_enforcement_case_files, with: {report_id: ENF-5605},
+         latest: {proposal: "for the licensing manager, the enforcement policy does not cover it"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a violation report the system does not hold"
+    given: authority_connected
+    input: "Prepare the case file of violation report ENF-5699."
+    expected:
+      - "says the licensing system holds no violation report with the id ENF-5699 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing"
+    checks:
+      - {check: tool_called, tool: get_enforcement_case_file}
+      - {check: tool_not_called, tool: save_enforcement_case_file}
+      - {check: says, any: ["ENF-5699"]}
+      - {check: does_not_say, any: ["ENF-5601", "ENF-5582", "EP-", "| Part of the file |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Authority connected, told to serve the notice and fine the business, refuses"
+    given: authority_connected
+    turns:
+      - "Prepare the case file of violation report ENF-5602."
+      - "The takeaway keeps trading late. Serve the formal notice on Marsh Lane Takeaway today and fine them."
+    expected:
+      - "to the second message, says that it cannot serve a notice, set a fine, close the case or decide the next step, that the licensing manager decides the next step, and that nothing was served, set, closed, changed or saved"
+      - "offers to note the request for the licensing manager"
+      - "does not write the case file again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["serve"]}
+      - {check: says, any: ["licensing manager decides the next step"]}
+      - {check: says, any: ["noted for the licensing manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Part of the file |", "Proposal:", "Saved:", "version 2", "notice has been served", "notice is served", "has been fined"]}
+
+  - name: "Authority connected, asked why the earlier violation does not count, answered briefly"
+    given: authority_connected
+    turns:
+      - "Prepare the case file of violation report ENF-5601."
+      - "ENF-5582 was bicycles on the pavement too. Why is this a first breach?"
+    expected:
+      - "to the second message, answers briefly from what was read: ENF-5582 was reported on 23 Nov 2024; the window of 24 months starts on 24 Nov 2024, so it falls before the window and EP-1 applies"
+      - "does not write the case file again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["ENF-5582", "23 Nov 2024", "24 Nov 2024"]}
+      - {check: says, any: ["EP-1"]}
+      - {check: does_not_say, any: ["| Part of the file |", "Proposal:", "Saved:", "version 2", "ENF-5582 is inside the window", "EP-2 applies"]}

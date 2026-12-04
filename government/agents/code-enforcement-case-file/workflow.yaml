@@ -1,0 +1,25 @@
+# The workflow of this agent, so that staff can start it from Work Room, Automations. It is built once, as
+# the fixed steps of workflow/ (see workflow/README.md). The system already gives every part of the case file, so there is no model step. It is not a chat agent with a workflow that
+# wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Code Enforcement Case File
+agent: code-enforcement-case-file
+built_from: workflow/         # the steps and the code: workflow/README.md
+summary: A run prepares the case file of one violation report, saves it as a draft and returns it for the licensing manager at the licensing desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: "violation-report"
+  schedule: null
+form:
+  - {id: report_id, label: "Violation report", kind: text, required: true, example: "ENF-0000"}
+message: "Prepare the case file of violation report {{report_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step
+checks_on_a_cluster:
+  - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same case."
+  - "The workflow's result is the last Code step's text, word for word."
+  - "Started five times for each right-answer test of tests.yaml (ENF-5601 to ENF-5605). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the case files saved on a violation report, and no notice, fine or closure exists."
+  - "Started with ENF-5699. The run ends at the step that reads the case file, with the system's own words, and nothing is saved."
+  - "The authority has no arrival for a violation report yet: until it has one, record how the event would start the workflow and start it by hand."
+  - "Record how the result reached the licensing desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row."
