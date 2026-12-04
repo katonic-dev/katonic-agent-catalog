@@ -17,7 +17,7 @@ The agents of [the data and analytics pack](../data-analytics/README.md) are bui
 | catalogue | `/catalogue` | The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read | 10 |
 | warehouse | `/warehouse` | The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read | 14 |
 | pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 24 |
-| reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 2 |
+| reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 7 |
 | models | `/models` | The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read | 6 |
 | masterdata | `/masterdata` | The master data hub: the master data entities with their stewards, and beside them the golden records, the candidate match pairs, the match rules and the reference code lists the agents read | 2 |
 
@@ -60,6 +60,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Reporting and metrics
 
 - A dashboard's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_question_answer_question` gives a business question's own words and the closed lists for the metric, the breakdown and the period, and names no person. `get_question_answer_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the question, check the words when the words are not there, not a choice when off the list or missing, none fits when the answer says none, not a breakdown when the metric has no such breakdown. From proposed picks the system writes the query from the metric's definition, checks that it reads only certified mart tables classified internal, and only then runs it. `POST /admin/simulate/question-asked` asks a new question from DTJ-901.
 
 ### Model registry
 
@@ -121,6 +122,7 @@ These routes need the key.
 - `POST /admin/simulate/find-request` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "find-request", "item_id": "...", "system": "catalogue", "demo_data": true}`.
 - `POST /admin/simulate/monitoring-week` makes one new item arrive in the models system and tells every subscriber: `{"message": "...", "event_type": "monitoring-week", "item_id": "...", "system": "models", "demo_data": true}`.
 - `POST /admin/simulate/quality-incident` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "quality-incident", "item_id": "...", "system": "pipelines", "demo_data": true}`.
+- `POST /admin/simulate/question-asked` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "question-asked", "item_id": "...", "system": "reporting", "demo_data": true}`.
 - `POST /admin/simulate/schema-change` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "schema-change", "item_id": "...", "system": "pipelines", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
