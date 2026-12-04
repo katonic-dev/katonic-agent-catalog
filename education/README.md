@@ -35,18 +35,19 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 14 | [Sponsored Student Reporting Duty List](agents/sponsored-student-reporting/) | Lists each reportable event of sponsored students with the day it must be reported by, and any report overdue or late | Workflow, api |
 | 15 | [Interruption of Studies Request Check](agents/interruption-request-check/) | Sets out each rule of a request to interrupt studies as met or not, with the fee effect and the visa effect listed | Workflow, api |
 | 16 | [Annual Programme Monitoring Pack](agents/programme-monitoring-pack/) | Prepares a programme's yearly monitoring pack with counts only, every count under 5 shown as fewer than 5, for the programme leader's commentary | Workflow, api |
+| 17 | [Student Outcomes Threshold Report](agents/student-outcomes-threshold/) | Sets each programme's continuation and completion rates against the regulator's thresholds, with the programmes below them | Workflow, api |
 | | **Planning and resources** | | |
-| 17 | [Timetable Clash Review](agents/timetable-clash-review/) | Lists the clashes of rooms, staff and student groups in a school's timetable for a term | Workflow, api |
-| 18 | [Staff Workload Allocation Check](agents/workload-allocation-check/) | Checks each member of staff's allocated hours against the workload model; lists who is over or under | Workflow, api |
-| 19 | [Exam Clash and Capacity Check](agents/exam-clash-capacity-check/) | Lists each student group with two exams at once or back to back, and each exam room too small, in a draft exam timetable | Workflow, api |
-| 20 | [Exam Adjustment Arrangement List](agents/exam-adjustment-arrangements/) | Lists for each exam the adjustments due to students and whether the room booked provides them | Workflow, api |
+| 18 | [Timetable Clash Review](agents/timetable-clash-review/) | Lists the clashes of rooms, staff and student groups in a school's timetable for a term | Workflow, api |
+| 19 | [Staff Workload Allocation Check](agents/workload-allocation-check/) | Checks each member of staff's allocated hours against the workload model; lists who is over or under | Workflow, api |
+| 20 | [Exam Clash and Capacity Check](agents/exam-clash-capacity-check/) | Lists each student group with two exams at once or back to back, and each exam room too small, in a draft exam timetable | Workflow, api |
+| 21 | [Exam Adjustment Arrangement List](agents/exam-adjustment-arrangements/) | Lists for each exam the adjustments due to students and whether the room booked provides them | Workflow, api |
 | | **Finance** | | |
-| 21 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
-| 22 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
-| 23 | [Student Finance Enquiry Reply](agents/student-finance-enquiry-reply/) | Drafts a reply to a student's finance question from the fee account, awards, payments and aid status, citing each record | Workflow, api |
+| 22 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
+| 23 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
+| 24 | [Student Finance Enquiry Reply](agents/student-finance-enquiry-reply/) | Drafts a reply to a student's finance question from the fee account, awards, payments and aid status, citing each record | Workflow, api |
 | | **Student support** | | |
-| 24 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
-| 25 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
+| 25 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
+| 26 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
 
 ## How an agent reaches the university's systems
 
