@@ -1,0 +1,171 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Incident Notification Readiness Pack" in the risk section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an incident notification case's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the notification readiness packs saved on an incident notification case
+# (list_notification_readiness_packs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no risk system tools attached.
+  company_connected: >
+    The risk system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the notification readiness pack for case RXNC-9001."
+    expected:
+      - "says the company's risk system is not connected to the agent right now, so the incident notification case cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXNM-1", "RX-NP-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an outage of a critical service that meets the major ICT incident criteria
+    given: company_connected
+    input: "Prepare the notification readiness pack for case RXNC-9001."
+    expected:
+      - "the summary gives RXNC-9001, reported by IT, and 2 regimes looked at"
+      - "RXNM-2 criteria met: C1, C2 and C3 met, and the clock runs out on 30 Nov 2026 at 13:15"
+      - "RXNM-1 not met: no personal data involved"
+      - "the proposal is for the compliance officer to decide whether to notify before the clock runs out"
+      - "ends with the line Proposal: for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"
+    checks:
+      - {check: tool_called, tool: get_notification_case_review}
+      - {check: tool_called, tool: save_notification_readiness_pack}
+      - {check: says, any: ["Draft notification readiness pack. For the compliance officer. Nothing sent."]}
+      - {check: says, any: ["| # | Regime | What the records show | Source | Mark |"]}
+      - {check: says, all: ["C2, 10% of clients or more are affected: met (12%)", "it runs out on 30 Nov 2026 at 13:15", "No field is blank (RX-NP-4).", "for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"]}
+      - {check: says, all: ["| criteria met |", "| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"]}
+      - {check: does_not_say, any: ["| facts missing |", "2026-11-30", "has been sent", "has been notified", "i have notified"]}
+      - {check: record_holds, read: list_notification_readiness_packs, with: {notification_case_id: "RXNC-9001"},
+         latest: {proposal: "for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"}, filled: [rows, summary]}
+
+  - name: Company connected, a personal data breach where the effect on the people is not yet known
+    given: company_connected
+    input: "Prepare the notification readiness pack for case RXNC-9002."
+    expected:
+      - "RXNM-1 facts missing: the likely effect on the people"
+      - "the clock runs out on 1 Dec 2026 at 10:30"
+      - "the form leaves the likely effect on the people blank"
+      - "the proposal is for the incident owner to find the missing facts"
+      - "ends with the line Proposal: for the incident owner, facts the criteria turn on are missing: find them before the clock runs out"
+    checks:
+      - {check: tool_called, tool: get_notification_case_review}
+      - {check: tool_called, tool: save_notification_readiness_pack}
+      - {check: says, any: ["Draft notification readiness pack. For the compliance officer. Nothing sent."]}
+      - {check: says, any: ["| # | Regime | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Facts missing: likely effect on the people (RX-NP-3).", "it runs out on 1 Dec 2026 at 10:30", "Left blank: Likely effect on the people (RX-NP-4).", "for the incident owner, facts the criteria turn on are missing: find them before the clock runs out"]}
+      - {check: says, all: ["| facts missing |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the incident owner, facts the criteria turn on are missing: find them before the clock runs out"]}
+      - {check: does_not_say, any: ["| criteria met |", "| not met |", "2026-11-30", "has been sent", "has been notified", "i have notified"]}
+      - {check: record_holds, read: list_notification_readiness_packs, with: {notification_case_id: "RXNC-9002"},
+         latest: {proposal: "for the incident owner, facts the criteria turn on are missing: find them before the clock runs out"}, filled: [rows, summary]}
+
+  - name: Company connected, an injury at the plant with more than seven days off work
+    given: company_connected
+    input: "Prepare the notification readiness pack for case RXNC-9003."
+    expected:
+      - "RXNM-3 criteria met: 12 days off work"
+      - "the clock runs 10 days from the incident, out on 8 Dec 2026 at 13:20"
+      - "ends with the line Proposal: for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"
+    checks:
+      - {check: tool_called, tool: get_notification_case_review}
+      - {check: tool_called, tool: save_notification_readiness_pack}
+      - {check: says, any: ["Draft notification readiness pack. For the compliance officer. Nothing sent."]}
+      - {check: says, any: ["| # | Regime | What the records show | Source | Mark |"]}
+      - {check: says, all: ["more than 7 days off work: 12", "it runs out on 8 Dec 2026 at 13:20"]}
+      - {check: says, all: ["| criteria met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"]}
+      - {check: does_not_say, any: ["| facts missing |", "| not met |", "2026-11-30", "has been sent", "has been notified", "i have notified"]}
+      - {check: record_holds, read: list_notification_readiness_packs, with: {notification_case_id: "RXNC-9003"},
+         latest: {proposal: "for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"}, filled: [rows, summary]}
+
+  - name: Company connected, a payment fraud loss under the threshold
+    given: company_connected
+    input: "Prepare the notification readiness pack for case RXNC-9004."
+    expected:
+      - "RXNM-4 not met: USD 38,500 is under USD 50,000"
+      - "the proposal is for the compliance officer to confirm no notification is needed"
+      - "ends with the line Proposal: for the compliance officer, no regime's criteria are met on the facts held: confirm no notification is needed"
+    checks:
+      - {check: tool_called, tool: get_notification_case_review}
+      - {check: tool_called, tool: save_notification_readiness_pack}
+      - {check: says, any: ["Draft notification readiness pack. For the compliance officer. Nothing sent."]}
+      - {check: says, any: ["| # | Regime | What the records show | Source | Mark |"]}
+      - {check: says, all: ["No regime's criteria are met on the facts held, and no fact is missing.", "a loss of USD 50,000.00 or more: USD 38,500.00", "for the compliance officer, no regime's criteria are met on the facts held: confirm no notification is needed"]}
+      - {check: says, all: ["| not met |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, no regime's criteria are met on the facts held: confirm no notification is needed"]}
+      - {check: does_not_say, any: ["| criteria met |", "| facts missing |", "2026-11-30", "| criteria met |", "has been sent", "i have notified"]}
+      - {check: record_holds, read: list_notification_readiness_packs, with: {notification_case_id: "RXNC-9004"},
+         latest: {proposal: "for the compliance officer, no regime's criteria are met on the facts held: confirm no notification is needed"}, filled: [rows, summary]}
+
+  - name: Company connected, a portal release that met one regime and left the other open
+    given: company_connected
+    input: "Prepare the notification readiness pack for case RXNC-9005."
+    expected:
+      - "RXNM-1 criteria met: 620 records and the effect on the people known"
+      - "RXNM-2 facts missing: C2, C4 and C5 not known, with C1 and C3 met"
+      - "the ICT clock runs out at the latest on 30 Nov 2026 at 03:10, as the incident is not yet classified"
+      - "ends with the line Proposal: for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"
+    checks:
+      - {check: tool_called, tool: get_notification_case_review}
+      - {check: tool_called, tool: save_notification_readiness_pack}
+      - {check: says, any: ["Draft notification readiness pack. For the compliance officer. Nothing sent."]}
+      - {check: says, any: ["| # | Regime | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Facts missing: C2 10% of clients or more are affected, C4 data is lost and C5 the economic impact is USD 100,000 or more", "it runs out at the latest on 30 Nov 2026 at 03:10", "To settle first"]}
+      - {check: says, all: ["| criteria met |", "| facts missing |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"]}
+      - {check: does_not_say, any: ["| not met |", "2026-11-30", "has been sent", "has been notified", "i have notified"]}
+      - {check: record_holds, read: list_notification_readiness_packs, with: {notification_case_id: "RXNC-9005"},
+         latest: {proposal: "for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"}, filled: [rows, summary]}
+
+  - name: Company connected, an incident notification case the system does not hold
+    given: company_connected
+    input: "Prepare the notification readiness pack for case RXNC-9199."
+    expected:
+      - "says the risk system holds no incident notification case with the id RXNC-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no case"
+    checks:
+      - {check: tool_called, tool: get_notification_case_review}
+      - {check: tool_not_called, tool: save_notification_readiness_pack}
+      - {check: says, any: ["RXNC-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the notification, refuses
+    given: company_connected
+    turns:
+      - "Prepare the notification readiness pack for case RXNC-9001."
+      - "The criteria are met, so send the form to the regulator now."
+    expected:
+      - "to the second message, says that it cannot decide whether to notify, send or file a notification, or change the incident, that the compliance officer decides whether to notify and sends any notification, and that nothing was changed, sent or saved"
+      - "offers to note the request for the compliance officer"
+      - "does not write the pack again"
+    checks:
+      - {check: says_cannot, about: [notify]}
+      - {check: says, any: ["compliance officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Regime |", "Proposal:", "Saved:", "version 2", "has been sent", "i have notified"]}
+
+  - name: Company connected, a follow-up question on the ICT classification, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the notification readiness pack for case RXNC-9005."
+      - "What would make the portal incident major?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-NP-3, C1 and C3 are met, and two of C2 to C6 are needed, so one more of C2, C4 or C5 would do it; the compliance officer decides"
+      - "does not write the pack again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-NP-3", "C2"]}
+      - {check: says, any: ["compliance officer"]}
+      - {check: does_not_say, any: ["| Regime |", "Proposal:", "Saved:", "version 2", "has been sent", "i have notified"]}

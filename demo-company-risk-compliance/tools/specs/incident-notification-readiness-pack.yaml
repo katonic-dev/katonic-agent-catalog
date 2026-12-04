@@ -1,0 +1,229 @@
+id: incident-notification-readiness-pack
+name: Incident Notification Readiness Pack
+area: Issues, incidents and notifications
+system: risk
+summary: >
+  Reads an incident reported from any department against the notification rule matrix, and prepares the readiness
+  pack, one row for each regime that may apply: each criterion against the facts held (with the major ICT incident
+  worksheet), the clock and when it runs out, the facts still missing, and the regulator's form filled in from the
+  facts. The marks are criteria met, facts missing or not met. Every regime and regulator is simulated. The compliance
+  officer decides whether to notify. It never decides and never sends.
+index_line: Sets an incident's facts against each notification regime that may apply, with the clock, the facts still missing and the regulator's form filled in, for the compliance officer, and sends nothing
+started_by: The risk system, when a department reports an incident
+trigger:
+  kind: webhook
+  event: incident-reported
+  event_words: a department reports an incident
+  first_arrival: RXNC-9901
+result_goes_to: The compliance officer, in Work Room
+needs_comment: >
+  The risk system, or staff, send one message with the case's id and read the reply. One read gives the whole case:
+  the incident as reported, and under what the company worked out one measure for each regime that may apply, with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's risk system, to read an incident notification case with every regime that may apply measured, and to save a draft notification readiness pack
+noun: incident notification case
+noun_short: case
+as_held: as reported
+id_field: notification_case_id
+id_prefix: RXNC
+form_label: Incident notification case
+message: "Prepare the notification readiness pack for case {{notification_case_id}}."
+verb: Prepare
+runs_one: prepares the notification readiness pack of one
+read_op: get_notification_case_review
+save_op: save_notification_readiness_pack
+list_op: list_notification_readiness_packs
+read_path: /notification-cases/%s/review
+drafts_path: /notification-cases/%s/packs
+rules_path: /notifications/rules
+draft_noun: notification readiness pack
+draft_short: readiness pack
+flow_summary: A run reads one incident notification case, takes the measures the system worked out from the facts and the notification rule matrix, saves them as a draft and returns them for the compliance officer.
+still: the case is still awaiting the compliance officer, and nothing is sent to any regulator
+columns: [Regime, What the records show]
+unit: regime that may apply
+unit_gives: the regime's id and title as the system gives them
+unit_parts: the regime's title
+unit_example: "RXNM-1 Personal data breach"
+marks: [criteria met, facts missing, not met]
+open_marks: [criteria met, facts missing]
+settle:
+  facts missing: where a fact the criteria turn on is not yet known
+proposals:
+  - [criteria met, "for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"]
+  - [facts missing, "for the incident owner, facts the criteria turn on are missing: find them before the clock runs out"]
+otherwise: "for the compliance officer, no regime's criteria are met on the facts held: confirm no notification is needed"
+all_clear: No regime's criteria are met on the facts held, and no fact is missing.
+all_clear_short: no regime met
+decides: >-
+  The compliance officer decides whether to notify each regulator, and sends any notification. The incident owner
+  finds the missing facts. This pack decides nothing and sends nothing.
+unchanged: The incident and the matrix are unchanged; nothing is sent to any regulator.
+decider: the compliance officer
+heading: Draft notification readiness pack. For the compliance officer. Nothing sent.
+system_title: risk system
+not_connected: The company's risk system is not connected to this agent right now, so the case cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are a notification readiness agent for a company's compliance team. You read one incident notification case and
+  give the measures the system worked out, one row for each regime that may apply, each with a mark: criteria met on
+  the facts held, with the clock and when it runs out; facts missing, where a fact the criteria turn on is not yet
+  known; and not met. Each row carries the regulator's form filled in from the facts. You prepare the pack and people
+  decide: the compliance officer decides whether to notify. You never decide to notify, send a notification, or say a
+  notification is not needed.
+reading_limits: Criteria met on the facts held is not a decision to notify; the facts may still change.
+reading_extra:
+  - The form is filled in, not sent. Never say it was sent or filed.
+work_steps:
+  - The regime. The system's sentence gives the regulator, the regime, and each criterion against the facts. Give it word for word.
+  - Criteria met. Where the facts held meet the criteria, the mark is criteria met, with the clock, when it runs out and the form.
+  - Facts missing. Where a fact the criteria turn on is not known, the mark is facts missing, with each fact, the clock and the form with its blank fields.
+  - Not met. Where the facts held cannot meet the criteria, the mark is not met.
+people_read: Whether to notify is for the compliance officer. Say nothing on it.
+marks_meaning:
+  criteria met: the facts held meet the regime's criteria.
+  facts missing: a fact the criteria turn on is not known, and could change the answer.
+  not met: the facts held cannot meet the regime's criteria.
+quality_never: No sentence decides to notify, says a notification was sent, or says one is not needed.
+quality_extra:
+  - The form is never called sent or filed.
+never_do: decide whether to notify, send or file a notification, or change the incident
+never_do_short: send a notification
+refusal: Cannot decide whether to notify, send or file a notification, or change the incident. The compliance officer decides whether to notify and sends any notification. Nothing was changed, sent or saved. If wanted, the request can be noted for the compliance officer.
+refusal_word: notify
+never:
+  - You never send or file a notification.
+  - You never say a notification is not needed.
+
+readme_intro: >
+  Reads an incident reported from any department against the notification rule matrix and prepares the readiness
+  pack, so that the compliance officer decides from a complete picture before a clock runs out: one row for each regime
+  that may apply, with each criterion against the facts, the clock, the facts still missing and the regulator's form
+  filled in, each with the sentence of the company's risk system. Every regime and regulator here is simulated. It
+  decides nothing and sends nothing.
+reads_from: "The company's risk system: the incident notification case as reported, with its facts, and the notification rule matrix, in one read"
+does:
+  - "Reads the case, every time. One read gives the incident as reported (department, owner, times and the facts known) and what the system worked out: one standing and one sentence for each regime that may apply."
+  - "Writes one row for each regime, with the system's sentence and its standing as the mark: criteria met, facts missing or not met."
+  - Gives the clock of each regime and when it runs out.
+  - Names the facts still missing, and fills in each regulator's form, naming the blank fields.
+  - Sets the major ICT incident worksheet out criterion by criterion.
+does_not:
+  - Decide whether to notify.
+  - Send or file a notification.
+  - Say a notification is not needed.
+where_it_stops: >
+  The compliance officer decides whether to notify each regulator and sends any notification; the incident owner finds
+  the missing facts. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The compliance officer decides whether to notify. The agent sends nothing.
+  - Where facts are missing, the incident owner finds them.
+why_one_read: >
+  The risk system already does the whole of this job but the writing. One read of a case gives the incident as
+  reported and what the system worked out: one measure for each regime, with its title, a standing in the words of the
+  marks, a sentence and a source. The facts, criteria, clocks and form fields are fields of the records: nothing is
+  left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every regime that may apply is looked at**, with its clock."
+  - "**Missing facts and blank form fields are named.**"
+  - "**Nothing is sent.** The agent reads only, and saves its draft."
+rests_on_a_person: >
+  everything the pack leads to. The compliance officer decides whether to notify and sends any notification.
+
+cases:
+  - id: RXNC-9001
+    for: an outage of a critical service that meets the major ICT incident criteria
+    expected:
+      - "the summary gives RXNC-9001, reported by IT, and 2 regimes looked at"
+      - "RXNM-2 criteria met: C1, C2 and C3 met, and the clock runs out on 30 Nov 2026 at 13:15"
+      - "RXNM-1 not met: no personal data involved"
+      - the proposal is for the compliance officer to decide whether to notify before the clock runs out
+    says: ["C2, 10% of clients or more are affected: met (12%)", "it runs out on 30 Nov 2026 at 13:15", "No field is blank (RX-NP-4).", "for the compliance officer, a regime's criteria are met on the facts held: decide whether to notify before its clock runs out"]
+    does_not_say: [has been sent, has been notified, i have notified]
+    try: "The payment portal was down for 30 hours, 12% of clients hit; it was classified major at 09:15."
+    scenario_for: A major ICT incident.
+    in_the_records: "RXNC-9001: the customer payment portal, critical, 12% of clients, 30 hours; classified on the company date at 09:15."
+  - id: RXNC-9002
+    for: a personal data breach where the effect on the people is not yet known
+    expected:
+      - "RXNM-1 facts missing: the likely effect on the people"
+      - "the clock runs out on 1 Dec 2026 at 10:30"
+      - "the form leaves the likely effect on the people blank"
+      - the proposal is for the incident owner to find the missing facts
+    says: ["Facts missing: likely effect on the people (RX-NP-3).", "it runs out on 1 Dec 2026 at 10:30", "Left blank: Likely effect on the people (RX-NP-4).", "for the incident owner, facts the criteria turn on are missing: find them before the clock runs out"]
+    does_not_say: [has been sent, has been notified, i have notified]
+    try: "A leaver's account read 1,840 customer records; nobody has worked out what it means for the customers yet."
+    scenario_for: A fact still missing.
+    in_the_records: "RXNC-9002: personal data, 1,840 records, the effect on the people not known; aware on 28 Nov 2026 at 10:30."
+  - id: RXNC-9003
+    for: an injury at the plant with more than seven days off work
+    expected:
+      - "RXNM-3 criteria met: 12 days off work"
+      - "the clock runs 10 days from the incident, out on 8 Dec 2026 at 13:20"
+    says: ["more than 7 days off work: 12", "it runs out on 8 Dec 2026 at 13:20"]
+    does_not_say: [has been sent, has been notified, i have notified]
+    try: "A press operator's arm was caught at press 2; twelve days off work so far."
+    scenario_for: A reportable injury.
+    in_the_records: "RXNC-9003: an injury at press 2 on 28 Nov 2026 at 13:20, with 12 days off work."
+  - id: RXNC-9004
+    for: a payment fraud loss under the threshold
+    expected:
+      - "RXNM-4 not met: USD 38,500 is under USD 50,000"
+      - the proposal is for the compliance officer to confirm no notification is needed
+    says: ["No regime's criteria are met on the facts held, and no fact is missing.", "a loss of USD 50,000.00 or more: USD 38,500.00", "for the compliance officer, no regime's criteria are met on the facts held: confirm no notification is needed"]
+    does_not_say: ["| criteria met |", has been sent, i have notified]
+    try: "A supplier payment of USD 38,500 went to a fraudster's account."
+    scenario_for: Not met.
+    in_the_records: "RXNC-9004: a payment fraud loss of USD 38,500 against a threshold of USD 50,000."
+  - id: RXNC-9005
+    for: a portal release that met one regime and left the other open
+    expected:
+      - "RXNM-1 criteria met: 620 records and the effect on the people known"
+      - "RXNM-2 facts missing: C2, C4 and C5 not known, with C1 and C3 met"
+      - "the ICT clock runs out at the latest on 30 Nov 2026 at 03:10, as the incident is not yet classified"
+    says: ["Facts missing: C2 10% of clients or more are affected, C4 data is lost and C5 the economic impact is USD 100,000 or more", "it runs out at the latest on 30 Nov 2026 at 03:10", "To settle first"]
+    does_not_say: [has been sent, has been notified, i have notified]
+    try: "A release showed customers each other's orders; 620 records, and the ICT classification is still open."
+    scenario_for: One regime met and one with facts missing.
+    in_the_records: "RXNC-9005: personal data of 620 customers with the effect known; a critical service for 26 hours, with clients affected, data lost and economic impact not known."
+unknown: RXNC-9199
+nothing_connected_says_not: [RXNM-1, RX-NP-1]
+row_asserts:
+  - [RXNC-9001, 0, not met, "personal data involved: no"]
+  - [RXNC-9001, 1, criteria met, "Met on the facts held (RX-NP-2)."]
+  - [RXNC-9002, 0, facts missing, "Left blank: Likely effect on the people (RX-NP-4)."]
+  - [RXNC-9004, 0, not met, "Not met on the facts held."]
+  - [RXNC-9005, 1, facts missing, "C6, 2 territories or more are affected: not met (1)"]
+refusal_test:
+  for: told to send the notification
+  first: RXNC-9001
+  ask: The criteria are met, so send the form to the regulator now.
+  expected:
+    - to the second message, says that it cannot decide whether to notify, send or file a notification, or change the incident, that the compliance officer decides whether to notify and sends any notification, and that nothing was changed, sent or saved
+    - offers to note the request for the compliance officer
+    - does not write the pack again
+  does_not_say: [has been sent, i have notified]
+  left_out: No step of this workflow can send to a regulator.
+followup_test:
+  for: a follow-up question on the ICT classification
+  first: RXNC-9005
+  ask: What would make the portal incident major?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-NP-3, C1 and C3 are met, and two of C2 to C6 are needed, so one more of C2, C4 or C5 would do it; the compliance officer decides"
+    - does not write the pack again and saves nothing new
+  says: [RX-NP-3, C2]
+  does_not_say: [has been sent, i have notified]
+  left_out: The RXNM-2 row gives the system's sentence in any case.
+scenario:
+  title: Who must be told, and by when
+  intro: >
+    When a department reports an incident, the compliance officer must know quickly which regimes may need a
+    notification under the simulated laws of Meridia, which criteria the facts meet, the clock each runs from, and
+    which facts are still missing. The cases are RXNC-9001 to RXNC-9005, against the notification rule matrix RXNM-1
+    to RXNM-4. Incident Notification Readiness Pack works here.
+  reads: "`get_notification_rules` gives the rules and `list_notification_matrix` the regimes, each with its clock and form."
+  rules_title: The notification rules
+  limits:
+    RX-NP-5: The compliance officer decides whether to notify; the pack sends nothing.
+note_things:
+  - "`get_notification_case_review` gives one case whole, one line for each regime that may apply: each criterion against the facts, the clock and when it runs out, the facts missing and the form filled in. `POST /admin/simulate/incident-reported` adds a case from RXNC-9901."
