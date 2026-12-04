@@ -1,0 +1,46 @@
+id: data-quality-incident-brief
+name: Data Quality Incident Brief
+pack: data-analytics
+area: Data quality and observability
+summary: >
+  Reads a quality incident opened from a monitor's alert, with the monitor's
+  readings, the run log, the change log and the lineage, and prepares the
+  brief against the rules DT-QI-1 to DT-QI-4: the first bad run, the likely
+  cause with its evidence, and the affected tables and dashboards with their
+  owners, so that the data engineer acts from a complete picture. It changes
+  no data, reruns nothing and tells no one.
+
+type: workflow
+form: event-triggered
+started_by: The pipelines and data quality system, when it opens a quality incident from a monitor's alert
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The pipelines and data quality system, or staff, send one message with the incident's id and read the reply. One
+# read gives the whole case: the incident as opened, and under what the company worked out the monitor with its
+# readings and one measure for each rule of the brief, with a standing and a sentence. So code writes every row.
+needs:
+  - id: pipelines-system
+    kind: api
+    required: true
+    label: The company's pipelines and data quality system, to read a quality incident with its brief worked out, and to save a draft brief
+    operations:
+      - get_quality_incident_review
+      - save_quality_incident_brief
+
+demo_company_data_analytics_systems: [pipelines]
+
+stops_for_a_person:
+  - The data engineer decides what to fix and whether to rerun a pipeline. The agent changes no data and reruns nothing.
+  - Where the records do not show the first bad run or its cause, the data engineer looks into it before acting.
+  - Where a table or a dashboard has no owner on file, the data governance lead names one. The agent names no owner.
+  - The agent tells no owner of a table or a dashboard anything.
+
+# Saving a quality incident brief is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_quality_incident_brief, waits_for_approval: false}

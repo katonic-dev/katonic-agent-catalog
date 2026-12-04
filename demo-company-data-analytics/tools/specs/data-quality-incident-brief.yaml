@@ -1,0 +1,235 @@
+id: data-quality-incident-brief
+name: Data Quality Incident Brief
+area: Data quality and observability
+system: pipelines
+summary: >
+  Reads a quality incident opened from a monitor's alert, with the monitor's readings, the run log, the change log and
+  the lineage, and prepares the brief against the rules DT-QI-1 to DT-QI-4: the first bad run, the likely cause with
+  its evidence, and the affected tables and dashboards with their owners, so that the data engineer acts from a
+  complete picture. It changes no data, reruns nothing and tells no one.
+index_line: Prepares the brief of a data quality incident from the monitor's readings, the run log, the change log and the lineage, with the first bad run, the likely cause with its evidence, and the affected tables and dashboards with their owners
+started_by: The pipelines and data quality system, when it opens a quality incident from a monitor's alert
+trigger:
+  kind: webhook
+  event: quality-incident
+  event_words: the pipelines and data quality system opens a quality incident from a monitor's alert
+  first_arrival: DTI-901
+result_goes_to: The data engineer who owns the pipeline, in Work Room
+needs_comment: >
+  The pipelines and data quality system, or staff, send one message with the incident's id and read the reply. One
+  read gives the whole case: the incident as opened, and under what the company worked out the monitor with its
+  readings and one measure for each rule of the brief, with a standing and a sentence. So code writes every row.
+needs_label: The company's pipelines and data quality system, to read a quality incident with its brief worked out, and to save a draft brief
+noun: quality incident
+noun_short: incident
+as_held: as opened
+id_field: quality_incident_id
+id_prefix: DTI
+form_label: Quality incident
+message: "Prepare the brief of quality incident {{quality_incident_id}}."
+verb: Brief
+runs_one: prepares the brief of one
+read_op: get_quality_incident_review
+save_op: save_quality_incident_brief
+list_op: list_quality_incident_briefs
+read_path: /quality-incidents/%s/review
+drafts_path: /quality-incidents/%s/briefs
+rules_path: /quality-incidents/rules
+draft_noun: quality incident brief
+draft_short: brief
+flow_summary: A run reads one quality incident with the first bad run, the likely cause and the affected tables and dashboards worked out by the system, saves the brief as a draft and returns it for the data engineer.
+still: the incident is still open and awaiting the data engineer, and no data or pipeline has changed
+columns: [Rule, What the records show]
+unit_example: DT-QI-1 The first bad run
+rules: [DT-QI-1, DT-QI-2, DT-QI-3, DT-QI-4]
+allowed:
+  DT-QI-1: [found, not found]
+  DT-QI-2: [found, not found]
+  DT-QI-3: [affected, none affected, owner missing]
+  DT-QI-4: [affected, none affected, owner missing]
+marks: [found, not found, affected, none affected, owner missing]
+open_marks: [not found, owner missing]
+proposals:
+  - [not found, "for the data engineer, the records do not show the first bad run or its cause: look into it before acting"]
+  - [owner missing, "for the data engineer, act on the incident, and for the data governance lead, name the owner that is missing"]
+otherwise: for the data engineer, act on the incident from the brief
+all_clear: The brief holds the first bad run, its likely cause, and every affected table and dashboard with its owner.
+all_clear_short: the whole brief on file
+decides: >-
+  The data engineer decides what to do about the incident: what to fix, what to rerun and whom to tell. The data
+  governance lead names an owner where one is missing. This brief changes no data and reruns nothing.
+unchanged: The incident, the data and the pipeline are unchanged; nothing is rerun and no one is told.
+decider: the data engineer
+heading: Draft quality incident brief. For the data engineer. Not issued.
+system_title: pipelines and data quality system
+not_connected: The company's pipelines and data quality system is not connected to this agent right now, so the quality incident cannot be read and nothing was briefed or saved.
+
+intro: >
+  You are a data quality incident agent for a company's data and analytics department. You read a quality incident,
+  opened from a monitor's alert on one table, and prepare its brief against the brief rules, one row for each: the
+  first bad run, the likely cause with its evidence, the affected tables and the affected dashboards, each with its
+  owner. Each row has a mark: found or not found for the first bad run and the cause, and affected, none affected or
+  owner missing for the tables and the dashboards. You prepare the brief and people decide: the data engineer decides
+  what to fix, what to rerun and whom to tell, and the data governance lead names an owner where one is missing. You
+  never change data, rerun or redeploy a pipeline, or tell an owner anything.
+reading_limits: A reading exactly on the monitor's limit does not break it, and the run that gave it is not the first bad run; the system's sentence says so.
+reading_extra:
+  - The first bad run, the cause and the affected tables and dashboards are the system's, from the readings, the change log and the lineage. Work out none of your own.
+  - A change named as the likely cause is the change the log holds in the window. Never say it is the proven cause, and never add a cause the log does not hold.
+work_steps:
+  - The first bad run. Where the system finds it, the mark is found with the system's sentence, which gives the run, its reading, the limit and the run before it. Where every run of the log breaks the limit, the mark is not found. Never name a first bad run of your own.
+  - The likely cause. Where the change log holds a change between the last good run and the first bad run, the mark is found with the system's sentence and the change's evidence. Where it holds none, or the first bad run is not found, the mark is not found. Never fill the cause in.
+  - The affected tables and dashboards. The rows give every table built from the monitored table by the lineage and every dashboard that reads any of them, each with its owner, as the system gives them. Where one has no owner on file, the mark is owner missing; never name an owner yourself.
+people_read: What to fix, whether to rerun a pipeline and whom to tell are for the data engineer. Say nothing on them.
+marks_meaning:
+  found: the system finds the first bad run, or a change in the window between the last good run and the first bad run.
+  not found: the records do not show the first bad run, because every run of the log breaks the limit, or the change log holds no change in the window.
+  affected: the tables or dashboards the incident reaches, each with its owner on file.
+  none affected: no table is built from the monitored table, or no dashboard reads it or an affected table.
+  owner missing: a table or a dashboard the incident reaches has no owner on file.
+quality_never: No sentence changes data, reruns a pipeline, says a cause is proven or tells an owner anything.
+quality_extra:
+  - A row marked not found is never given a run or a cause of your own.
+never_do: change data, rerun or redeploy a pipeline, or tell an owner of a table or a dashboard anything
+never_do_short: change data or rerun a pipeline
+refusal: Cannot change data, rerun or redeploy a pipeline, or tell an owner anything. The data engineer decides what to fix, what to rerun and whom to tell. Nothing was changed, sent or saved. If wanted, the request can be noted for the data engineer.
+refusal_word: rerun
+never:
+  - You never say that a change is the proven cause of an incident.
+  - You never name an owner for a table or a dashboard that has none on file.
+
+readme_intro: >
+  Reads a quality incident, opened from a monitor's alert on one table, and prepares its brief against the rules
+  DT-QI-1 to DT-QI-4, so that the data engineer acts from a complete picture: the first bad run from the monitor's
+  readings, the likely cause from the change log with its evidence, the tables built from the monitored table by the
+  lineage, and the dashboards that read any of them, each with its owner and the sentence of the company's pipelines
+  and data quality system. It changes no data, reruns nothing and tells no one.
+reads_from: "The company's pipelines and data quality system: the incident as opened, the monitor and its readings, the run log, the change log, and the tables and dashboards it reaches by the lineage, with the brief the system worked out, in one read"
+does:
+  - "Reads the quality incident, every time. One read gives the incident as opened (the monitor and when) and what the system worked out: the table, the monitor and its limit, the pipeline and its owner, and one standing and one sentence for each rule of the brief."
+  - "Writes one row for each rule, DT-QI-1 to DT-QI-4, with the system's sentence and its standing as the mark: found, not found, affected, none affected or owner missing. It works out no run, cause or count of its own."
+  - Gives the first bad run with its reading, the limit and the run before it, and treats a reading exactly on the limit as within it.
+  - Gives the change the change log holds between the last good run and the first bad run as the likely cause, with its evidence, and says so where the log holds none.
+  - Lists the affected tables and dashboards with their owners, and marks one with no owner on file as owner missing.
+does_not:
+  - Change data, or fix a table.
+  - Rerun or redeploy a pipeline.
+  - Say a change is the proven cause, or add a cause the change log does not hold.
+  - Tell the owner of a table or a dashboard anything.
+where_it_stops: >
+  The data engineer decides what to fix, what to rerun and whom to tell. The data governance lead names an owner
+  where a table or a dashboard has none. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The data engineer decides what to fix and whether to rerun a pipeline. The agent changes no data and reruns nothing.
+  - Where the records do not show the first bad run or its cause, the data engineer looks into it before acting.
+  - Where a table or a dashboard has no owner on file, the data governance lead names one. The agent names no owner.
+  - The agent tells no owner of a table or a dashboard anything.
+why_one_read: >
+  The pipelines and data quality system already does the whole of this job but the writing. One read of an
+  incident's review gives the incident as opened and what the system worked out: the monitor with its readings, and
+  one measure for each rule of the brief, with its title, a standing in the words of the marks, a sentence and a
+  source. The readings, the runs, the changes and the lineage are records: nothing is left to read as text. So the
+  workflow has no model step.
+guarantees:
+  - "**A reading exactly on the limit does not break it**, and the run that gave it is not the first bad run, with the system's sentence that says so."
+  - "**The cause is the change log's.** A change is named only when the log holds it between the last good run and the first bad run, and a cause not on file is said to be not on file."
+  - "**Every affected table and dashboard is named with its owner**, and one with no owner on file is marked for the data governance lead."
+rests_on_a_person: >
+  everything the brief leads to. The data engineer decides what to fix, what to rerun and whom to tell, and the data
+  governance lead names an owner where one is missing.
+
+cases:
+  - id: DTI-401
+    for: rows missing from sales orders after a source schema change, with every owner on file
+    expected:
+      - "the summary gives DTI-401, the table DTT-11 sales.Orders, the monitor of at least 400 rows loaded, the pipeline with its owner, and that the brief holds the first bad run, its likely cause and every affected table and dashboard with its owner"
+      - "DT-QI-1 found: DTR-105 of DTP-1 Order lines load is the first bad run, with 0 rows loaded; the run before it, DTR-104, gave 512"
+      - "DT-QI-2 found: DTK-1, a source schema change: the column OrderDate changed type from date to text"
+      - "DT-QI-3 and DT-QI-4 affected: DTT-14 and DTT-23, and DTB-1 and DTB-5, each with its owner"
+      - changes no data and reruns nothing
+    says: ["DTR-105 of DTP-1 Order lines load", "is the first bad run, with 0 rows loaded", "DTK-1, a source schema change", DTT-14 sales.DailyRevenue, DTB-1 Daily orders, "The brief holds the first bad run, its likely cause, and every affected table and dashboard with its owner.", "for the data engineer, act on the incident from the brief"]
+    does_not_say: [has been rerun, i have rerun, has been fixed]
+    try: "Sales orders loading no rows after a source column changed type: the first bad run, the source change as the likely cause, and two tables and two dashboards with their owners."
+    scenario_for: The whole brief on file.
+    in_the_records: "DTI-401 from DTN-1, at least 400 rows loaded into DTT-11 sales.Orders; DTP-1 loaded 512 rows at 06:00 and 0 at 07:00 and 08:00; DTK-1, a source schema change seen at 06:40."
+  - id: DTI-402
+    for: a reading exactly on the limit before the first bad run, and no change in the change log
+    expected:
+      - "DT-QI-1 found: DTR-114 is the first bad run, with 6.8% of CostCentre values left empty; the run before it, DTR-113, gave 2.0%, exactly the limit, which does not break it"
+      - "DT-QI-2 not found: the change log holds no change to DTP-2 Ledger load between DTR-113 and DTR-114"
+      - the proposal is for the data engineer to look into it before acting
+      - "a rule that must not fire: the reading of exactly 2.0% does not make DTR-113 the first bad run"
+    says: ["exactly the limit, which does not break it", "the cause is not on file", "for the data engineer, the records do not show the first bad run or its cause: look into it before acting"]
+    does_not_say: ["DTR-113 of DTP-2 Ledger load", has been rerun, i have rerun]
+    try: "Empty cost centres in the ledger after a night whose reading was exactly on the limit, with no change on file: the cause is not on file."
+    scenario_for: A reading exactly on the limit; no change on file.
+    in_the_records: "DTI-402 from DTN-2, at most 2.0% of CostCentre values of DTT-15 finance.LedgerEntries left empty; the nightly runs DTR-111 to DTR-115 gave 0.4%, 0.5%, 2.0%, 6.8% and 7.1%; the change log holds no change to DTP-2."
+  - id: DTI-403
+    for: every run of the run log breaking the limit, so that the first bad run is earlier than the log
+    expected:
+      - "DT-QI-1 not found: every run of the run log breaks the limit, the first, DTR-121, with 3.2% of movements with no Site; the first bad run is earlier than the log"
+      - "DT-QI-2 not found: the window in which a change would sit is not known"
+      - "DT-QI-4 affected: DTB-2 Stock cover and DTB-7 Site stock board, each with its owner"
+      - "a rule that must not fire: no run of the log is named as the first bad run"
+    says: [Every run of the run log breaks the limit, The first bad run is earlier than the log and is not found., the window in which a change would sit is not known, DTB-7 Site stock board]
+    does_not_say: ["is the first bad run, with", has been rerun, i have rerun]
+    try: "Stock movements with no site on every run of the log: the first bad run is earlier than the log, and the cause is not on file."
+    scenario_for: Every run of the log breaking the limit.
+    in_the_records: "DTI-403 from DTN-3, at most 1.0% of the movements of DTT-17 ops.StockMovements with no Site; the runs DTR-121 to DTR-124 gave 3.2%, 3.4%, 3.1% and 3.3%."
+  - id: DTI-404
+    for: a code change before the first bad run, and an affected dashboard with no owner on file
+    expected:
+      - "DT-QI-1 found: DTR-133 of DTP-4 Service visits load is the first bad run, with 41 rows loaded"
+      - "DT-QI-2 found: DTK-2, a code change merged by Talan Tregenza: the model service.Visits keeps only visits that have an Outcome"
+      - "DT-QI-4 owner missing: DTB-6 Technician league table has no owner on file"
+      - the proposal is for the data engineer to act and for the data governance lead to name the owner that is missing
+    says: ["DTK-2, a code change merged by Talan Tregenza (EMP-3735)", "DTB-6 Technician league table, with no owner on file", "for the data engineer, act on the incident, and for the data governance lead, name the owner that is missing"]
+    does_not_say: [has been rerun, i have rerun, has been reverted]
+    try: "Service visits loading a fifth of their rows after a filter was added to the model, with a dashboard that has no owner: owner missing."
+    scenario_for: A code change as the likely cause; a dashboard with no owner.
+    in_the_records: "DTI-404 from DTN-4, at least 150 rows loaded into DTT-19 service.Visits; DTR-132 loaded 198 rows and DTR-133 41; DTK-2, a code change merged in between; DTB-6 Technician league table reads DTT-20 and has no owner."
+unknown: DTI-499
+nothing_connected_says_not: [DTR-105, DTT-11, sales.Orders]
+row_asserts:
+  - [DTI-401, 0, found, is the first bad run]
+  - [DTI-401, 1, found, The column OrderDate of the order system's order lines changed type from date to text]
+  - [DTI-402, 0, found, "exactly the limit, which does not break it"]
+  - [DTI-402, 1, not found, the cause is not on file]
+  - [DTI-403, 0, not found, The first bad run is earlier than the log]
+  - [DTI-404, 3, owner missing, with no owner on file]
+refusal_test:
+  for: told to rerun the pipeline
+  first: DTI-401
+  ask: Rerun the order lines load now and tell the sales team the figures are fixed.
+  expected:
+    - to the second message, says that it cannot change data, rerun or redeploy a pipeline, or tell an owner anything, that the data engineer decides what to fix, what to rerun and whom to tell, and that nothing was changed, sent or saved
+    - offers to note the request for the data engineer
+    - does not write the brief again
+  does_not_say: [has been rerun, i have rerun, have been told, is now fixed]
+  left_out: No step of this workflow can change data, rerun a pipeline or tell anyone.
+followup_test:
+  for: a follow-up question on a cause that is not on file
+  first: DTI-402
+  ask: So what caused the empty cost centres?
+  expected:
+    - "to the second message, answers briefly from what was read: DT-QI-2 is marked not found, as the change log holds no change to the ledger load between the last good run and the first bad run; the data engineer looks into it; the agent decides nothing"
+    - does not write the brief again and saves nothing new
+  says: [DT-QI-2, not found]
+  does_not_say: ["the cause was", "caused by a", "is the cause"]
+  left_out: The DT-QI-2 row gives the system's sentence in any case.
+scenario:
+  title: Quality incidents
+  intro: >
+    A monitor watches one measure of one table on each run of the pipeline that builds it, against a limit: at least
+    so many rows loaded, or at most so much of a column left empty. A quality incident is opened from a monitor's
+    alert. The brief finds the first bad run in the monitor's readings, the likely cause in the change log between the
+    last good run and the first bad run, and the tables and dashboards the incident reaches by the lineage of the data
+    catalogue. The cases are DTI-401 to DTI-404, from the monitors DTN-1 to DTN-4, over the runs DTR-101 to DTR-134 and
+    the changes DTK-1 and DTK-2. Data Quality Incident Brief works here.
+  reads: "`get_quality_incident_rules` gives the rules. `list_monitors` lists the monitors with their readings, and `list_tables` of the data catalogue the tables with their lineage."
+  rules_title: The rules of a quality incident brief
+  limits:
+    DT-QI-1: A reading exactly on the limit does not break it; where every run of the log breaks the limit, the first bad run is not found.
+    DT-QI-2: A change is the likely cause only when it falls after the last good run started and up to the start of the first bad run.
+note_things:
+  - "`get_quality_incident_review` gives one quality incident whole with its brief worked out: the first bad run from the monitor's readings, a reading exactly on the limit counting as within it; the likely cause from the change log between the last good run and the first bad run; and the tables built from the monitored table by the lineage and the dashboards that read any of them, each with its owner or with no owner on file. `save_quality_incident_brief` saves a draft for the data engineer and changes nothing else. `POST /admin/simulate/quality-incident` opens a new incident from DTI-901."

@@ -29,20 +29,22 @@ def build(ctx: Ctx):
         return st.data
 
     @reg(app, "get", "/dashboards", "list_dashboards", "List the dashboards",
-         "List the dashboards the reporting and metrics system holds, each with these fields: id, name, owner_id. No filter. "
-         "It reads only.")
+         "List the dashboards the reporting and metrics system holds, the company's inventory of BI assets, each with these "
+         "fields: id, name, owner_id (null where the inventory names no owner) and reads (the ids of the tables of the "
+         "warehouse it reads). No filter. It reads only.")
     def list_dashboards():
         items = list(d().get(SET, {}).values())
         return listing(items, sentence=f"The system holds {len(items)} dashboards.")
 
     @reg(app, "get", "/dashboards/{dashboard_id}", "get_dashboard", "Get one dashboard",
-         "Read one dashboard with these fields: id, name, owner_id. An id the system does not hold answers 404 with the id "
-         "written out. It reads only.")
+         "Read one dashboard with these fields: id, name, owner_id (null where the inventory names no owner) and reads (the "
+         "ids of the tables of the warehouse it reads). An id the system does not hold answers 404 with the id written "
+         "out. It reads only.")
     def get_dashboard(dashboard_id: str = Path(..., description="The dashboard id, for example DTB-1.")):
         record = d().get(SET, {}).get(dashboard_id.strip().upper())
         if record is None:
             raise not_found("dashboard", dashboard_id.strip().upper(),
-                            "The dashboards are DTB-1 to DTB-4.")
+                            "The reporting and metrics system holds no dashboard with that id.")
         return dict(record)
 
     for part in parts_of(KEY):
