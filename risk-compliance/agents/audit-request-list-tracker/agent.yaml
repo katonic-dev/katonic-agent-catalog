@@ -1,0 +1,47 @@
+id: audit-request-list-tracker
+name: Audit Request List Tracker
+pack: risk-compliance
+area: Internal audit
+summary: >
+  Reads an engagement's request list against the prior year's list and the
+  receipts log, and prepares the tracker, one row for each item of the prior
+  year's list: whether its topic is in this year's scope, the request made
+  of the area's owner with the due date, the file received and, where an
+  item is past its due date, a chaser drafted for the owner. The marks are
+  chase, awaiting, received or left off, so that the auditor decides which
+  chasers are sent and accepts each file. It sends nothing and accepts no
+  file.
+
+type: workflow
+form: event-triggered
+started_by: The internal audit system, when the auditor sends an engagement's request list to the area's owner
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The internal audit system, or staff, send one message with the request list's id and read the reply. One read gives
+# the whole case: the list as sent, and under what the company worked out one measure for each item of the prior
+# year's list, with a standing and a sentence. So code writes every row.
+needs:
+  - id: audit-system
+    kind: api
+    required: true
+    label: The company's internal audit system, to read a request list with the whole tracker, and to save a draft request list tracker
+    operations:
+      - get_request_list_review
+      - save_request_list_tracker
+
+demo_company_risk_compliance_systems: [audit]
+
+stops_for_a_person:
+  - The auditor decides which chasers are sent. The agent sends none.
+  - The auditor accepts or queries each file. Arrival is not acceptance.
+  - The scope is the auditor's. The agent asks for nothing left off.
+
+# Saving a request list tracker is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_request_list_tracker, waits_for_approval: false}
