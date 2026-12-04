@@ -39,7 +39,7 @@ In Control Room, Tools, import `<university>/<system>/openapi.json` once for eac
 | Connection | Tools |
 |---|---|
 | `Corrowdale demo university: records` | 33 |
-| `Corrowdale demo university: admissions` | 17 |
+| `Corrowdale demo university: admissions` | 21 |
 | `Corrowdale demo university: timetabling` | 8 |
 | `Corrowdale demo university: finance` | 12 |
 | `Corrowdale demo university: welfare` | 6 |
@@ -48,11 +48,12 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-17 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+18 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
 | `save_application_check` | Admission Application Check |
+| `save_applicant_enquiry_reply` | Applicant Enquiry Reply |
 | `save_offer_conditions_check` | Offer Conditions Results Check |
 | `save_scholarship_assessment` | Scholarship Eligibility Assessment |
 | `save_integrity_case_file` | Academic Integrity Case Preparation |
@@ -72,7 +73,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 17 workflows of fixed steps
+## Step 4: the 18 workflows of fixed steps
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -81,6 +82,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | Workflow | Connection | Starts by | Form field | Steps | Model step | Tests |
 |---|---|---|---|---|---|---|
 | [Admission Application Check](agents/admission-application-check/workflow/README.md) | admissions | the arrival `application-received`, or by hand | Application | 7 | no | 9 |
+| [Applicant Enquiry Reply](agents/applicant-enquiry-reply/workflow/README.md) | admissions | a call, or by hand | Applicant enquiry | 9 | yes | 10 |
 | [Offer Conditions Results Check](agents/offer-conditions-results-check/workflow/README.md) | admissions | a call, or by hand | Conditional offer | 7 | no | 9 |
 | [Scholarship Eligibility Assessment](agents/scholarship-eligibility-assessment/workflow/README.md) | admissions | a call, or by hand | Scholarship application | 7 | no | 9 |
 | [Academic Integrity Case Preparation](agents/integrity-case-preparation/workflow/README.md) | records | a call, or by hand | Academic integrity case | 7 | no | 9 |
@@ -100,7 +102,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 
 Things to know:
 
-- **Course Evaluation Summary and Student Finance Enquiry Reply has the pack's one model step.** Students' comments are free text, so a model sorts each into one theme of a closed list; a Code step checks the answer before anything is saved, and a run whose answer fails the check saves nothing. The check holds the answer to the comments; it cannot tell whether a theme fits its comment. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
+- **Applicant Enquiry Reply and Course Evaluation Summary and Student Finance Enquiry Reply has the pack's one model step.** Students' comments are free text, so a model sorts each into one theme of a closed list; a Code step checks the answer before anything is saved, and a run whose answer fails the check saves nothing. The check holds the answer to the comments; it cannot tell whether a theme fits its comment. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the university does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
 - **One workflow starts by an arrival.** Admission Application Check: point a subscription (`POST <university>/admin/subscriptions`) at the workflow's webhook and send `POST <university>/admin/simulate/application-received`. On a cluster the university sends events only to a public `https` address, unless the host is listed in `UNI_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start. The others start by a call: one call through each workflow's API with a case of its tests, and record what started.

@@ -1,0 +1,229 @@
+# Applicant Enquiry Reply, Code step 4: write the reply once the system says the draft was saved. The same text as check_answer and render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = 'Applicant Enquiry Reply (workflow form)'
+NOTHING = 'Nothing was saved.'
+RECORD = 'applicant enquiry'
+SYSTEM = 'admissions system'
+DRAFT = 'applicant enquiry reply'
+MARKS = ('explained', 'pending a decision', 'cannot tell')
+TOPICS = ('AET-1', 'AET-2', 'AET-3', 'AET-4')
+NO_TOPIC = 'none'
+GREETING = 'greeting'
+QUOTE_LIMIT = 200
+OPEN_MARKS = ('cannot tell', 'left for the officer')
+SETTLE = {'left for the officer': 'the sentences no topic fits'}
+PROPOSALS = (('left for the officer', 'for the admissions officer, a question the records do not answer'), ('cannot tell', 'for the admissions officer, a record to confirm'))
+OTHERWISE = 'for the admissions officer, the draft reply is ready to check'
+WORKED_KEYS = ('day_of_the_review', 'facts', 'measures', 'standing_by_item', 'topics', 'sentences_to_read')
+MEASURE_KEYS = ('item', 'title', 'standing', 'sentence', 'source')
+TEXT_KEYS = ('text', 'result', 'output', 'content', 'response')
+ALL_CLEAR = 'Every topic asked is answered from the records.'
+DECIDES = 'The admissions officer decides what is sent to the applicant. This draft sends nothing, changes no application and says nothing of whether an offer will be made.'
+UNCHANGED = 'The enquiry is unchanged; no reply is sent, no application is changed and nothing is said of whether an offer will be made.'
+HEADING = 'Draft reply to the applicant. For the admissions officer. Not sent.'
+COLUMNS = ('Topic', 'What the records show')
+NOT_ASKED_ROW = 'Not asked in the enquiry.'
+NO_TOPIC_ITEM = 'No topic fits'
+NO_TOPIC_MARK = 'left for the officer'
+NOT_ASKED_MARK = 'not asked'
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _measures(case):
+    return case["added_by_the_university"]["measures"]
+
+
+def _sentences(case):
+    return {s["id"]: s["text"] for s in case["added_by_the_university"]["sentences_to_read"]}
+
+
+def checked_read(case, asked=""):
+    """The read of the case, held to the enquiry asked for and to the parts the reply is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_university"), dict):
+        raise SystemExit("The read did not come back as one %s with its measures. %s" % (RECORD, NOTHING))
+    if asked and case["id"] != asked:
+        raise SystemExit("The message names %s and the %s that was read is %s. %s" % (asked, RECORD, case["id"], NOTHING))
+    worked = case["added_by_the_university"]
+    missing = [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the reply is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    for m in _measures(case):
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("a measure lacks %s" % ", ".join(lacks))
+        elif m["standing"] not in MARKS:
+            faults.append('%s has the standing "%s", which is not one of: %s' % (m["item"], m["standing"], ", ".join(MARKS)))
+        elif not _plain(m["sentence"]) or not _plain(m["title"]):
+            faults.append("%s has no sentence or no title" % m["item"])
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    items = [m["item"] for m in _measures(case)]
+    if items != list(TOPICS):
+        raise SystemExit("The read of %s does not agree with itself: the measures are %s and the topics are %s, each once, in "
+                         "order. %s" % (case["id"], "; ".join(items) or "none", ", ".join(TOPICS), NOTHING))
+    if worked["standing_by_item"] != {m["item"]: m["standing"] for m in _measures(case)}:
+        raise SystemExit("The read of %s does not agree with itself: the standings by item are not the standings of the "
+                         "measures. %s" % (case["id"], NOTHING))
+    if [t.get("id") for t in worked["topics"]] != list(TOPICS):
+        raise SystemExit("The read of %s does not agree with itself: the topics are not %s, each once, in order. %s"
+                         % (case["id"], ", ".join(TOPICS), NOTHING))
+    if not worked["sentences_to_read"]:
+        raise SystemExit("The read of %s gives no sentence to read. %s" % (case["id"], NOTHING))
+    return case
+
+
+def parse_answer(answer):
+    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
+    if isinstance(answer, dict) and "sentences" not in answer:
+        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
+    if isinstance(answer, str):
+        start, end = answer.find("{"), answer.rfind("}")
+        try:
+            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict) or not isinstance(answer.get("sentences"), list):
+        raise SystemExit("The model's answer was not accepted: it is not one JSON object with a list of sentences. %s" % NOTHING)
+    return answer
+
+
+def _bare(words):
+    """Copied words with the quote marks around them and an end mark taken off."""
+    return _plain(words).strip('"').rstrip(".?!").strip()
+
+
+def check_answer(case, answer):
+    """Hold the model's answer to the sentences that were given: the enquiry is the one read, every sentence is given
+    once and no other, each topic is one of the list, greeting or none, and the words are in the sentence, letter for
+    letter. Any fault stops the run. Gives {sentence id: (topic, words)}."""
+    case = checked_read(case)
+    answer = parse_answer(answer)
+    given = _sentences(case)
+    faults, judged = [], {}
+    if answer.get("enquiry_id") != case["id"]:
+        faults.append("it names enquiry %s and the enquiry read is %s" % (answer.get("enquiry_id"), case["id"]))
+    for item in answer["sentences"]:
+        sid = item.get("sentence_id") if isinstance(item, dict) else None
+        topic, words = (item.get("topic"), _bare(item.get("words"))) if isinstance(item, dict) else (None, "")
+        if sid not in given:
+            faults.append("it gives %s, which is not a sentence of the enquiry" % sid)
+        elif sid in judged:
+            faults.append("it gives %s twice" % sid)
+        elif topic not in TOPICS + (GREETING, NO_TOPIC):
+            faults.append('it gives %s the topic "%s", which is not one of: %s' % (sid, topic, ", ".join(TOPICS + (GREETING, NO_TOPIC))))
+        elif len(words) < 3 or len(words) > QUOTE_LIMIT:
+            faults.append("it quotes fewer than 3 or more than %d characters for %s" % (QUOTE_LIMIT, sid))
+        elif words not in _plain(given[sid]):
+            faults.append("it quotes words for %s that the sentence does not hold letter for letter" % sid)
+        else:
+            judged[sid] = (topic, words)
+    left = [sid for sid in given if sid not in judged and not any(f for f in faults if sid in f)]
+    if left:
+        faults.append("it gives no topic for %s" % _and(left))
+    if faults:
+        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    return {sid: judged[sid] for sid in given}
+
+
+def _quoted(case, sids):
+    """The whole sentence that holds each quote, so that the row does not turn on the span the model chose."""
+    given = _sentences(case)
+    return "; ".join('%s "%s"' % (sid, _plain(given[sid])) for sid in sids)
+
+
+def table_rows(case, judged):
+    """One row for each topic, in the system's order. A topic the applicant asked about gives the sentences that ask it,
+    whole, then the system's sentence, its source and its standing; a topic not asked gives one fixed line. Then one
+    row for the sentences no topic fits, where there are any. A greeting has no row."""
+    rows = []
+    for m in _measures(case):
+        sids = [sid for sid, (topic, _) in judged.items() if topic == m["item"]]
+        item = _plain("%s %s" % (m["item"], m["title"]))
+        if not sids:
+            rows.append({"item": item, "what_the_records_show": NOT_ASKED_ROW, "source": "-", "mark": NOT_ASKED_MARK})
+            continue
+        rows.append({"item": item, "what_the_records_show": _plain("Asked in %s. %s" % (_quoted(case, sids), m["sentence"])),
+                     "source": _plain("%s; %s" % (", ".join(sids), m["source"])), "mark": m["standing"]})
+    none = [sid for sid, (topic, _) in judged.items() if topic == NO_TOPIC]
+    if none:
+        rows.append({"item": NO_TOPIC_ITEM, "what_the_records_show": _plain("%s. No topic of the records answers it." % _quoted(case, none)),
+                     "source": ", ".join(none), "mark": NO_TOPIC_MARK})
+    return rows
+
+
+def proposal(rows):
+    """The proposal: the first of the instructions' list whose mark a row holds, else the last."""
+    marks = [r["mark"] for r in rows]
+    for mark, words in PROPOSALS:
+        if mark in marks:
+            return words
+    return OTHERWISE
+
+
+def summary_lines(case, judged):
+    """At most five lines; the Saved line is written once the system has said the draft was saved."""
+    worked = case["added_by_the_university"]
+    rows = table_rows(case, judged)
+    lines = ["%s: %s." % (case["id"], "; ".join("%s %s" % (f["label"], f["value"]) for f in worked["facts"]))]
+    asked = [r["item"] for r in rows if r["mark"] not in (NOT_ASKED_MARK, NO_TOPIC_MARK)]
+    lines.append("Topics asked: %s." % "; ".join(asked) if asked else "The enquiry asks about no topic of the records.")
+    said = ["%s %s" % (r["item"], r["mark"]) for r in rows if r["mark"] in OPEN_MARKS]
+    lines.append("To look at: %s." % "; ".join(said) if said else ALL_CLEAR)
+    settle = ["%s, %s" % (r["item"], SETTLE[r["mark"]]) for r in rows if r["mark"] in SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case, judged):
+    """The fields of save_applicant_enquiry_reply, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    rows = table_rows(case, judged)
+    return {"enquiry_id": case["id"], "rows": rows, "proposal": proposal(rows),
+            "summary": "\n".join(summary_lines(case, judged)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, judged, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case, judged)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The %s did not say that the %s of %s was saved. No reply was written. %s"
+                         % (SYSTEM, DRAFT, case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved %s of %s, version %s, does not hold the %s that was built. No reply was written. Read "
+                         "the drafts saved on the %s before relying on any of them." % (DRAFT, case["id"], draft["version"], DRAFT, RECORD))
+    out = ["Summary"] + summary_lines(case, judged) + [
+        "Saved: version %s of the %s is saved as a draft. %s" % (draft["version"], DRAFT, UNCHANGED),
+        "", HEADING, "",
+        "| # | %s | %s | Source | Mark |" % COLUMNS,
+        "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_applicant_enquiry_review}}
+answer = $n_read_the_sentences
+saved = {{n_save_applicant_enquiry_reply}}
+print(render_reply(case, check_answer(case, answer), saved), end="")
