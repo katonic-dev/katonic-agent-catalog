@@ -1,0 +1,46 @@
+id: schema-change-impact-report
+name: Schema Change Impact Report
+pack: data-analytics
+area: Pipelines and transformations
+summary: >
+  Reads a proposed change to a column of a table, with the column-level
+  lineage and the use of each downstream asset, and lists every downstream
+  table, dashboard and model feature against the rules DT-SI-1 to DT-SI-3:
+  whether it breaks, its owner and how often it was used over the last 30
+  days, so that the change approver decides from a complete picture. It
+  applies no change and tells no owner.
+
+type: workflow
+form: event-triggered
+started_by: The pipelines and data quality system, when a change to a table's schema is proposed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The pipelines and data quality system, or staff, send one message with the schema change's id and read the reply.
+# One read gives the whole case: the change as proposed, and under what the company worked out one measure for each
+# downstream asset, with a standing and a sentence. So code writes every row.
+needs:
+  - id: pipelines-system
+    kind: api
+    required: true
+    label: The company's pipelines and data quality system, to read a proposed schema change with its impact worked out, and to save a draft impact report
+    operations:
+      - get_schema_change_review
+      - save_schema_impact_report
+
+demo_company_data_analytics_systems: [pipelines]
+
+stops_for_a_person:
+  - The change approver decides whether the change goes ahead. The agent applies nothing.
+  - Where an asset that breaks has no owner on file, the change approver names one before approving.
+  - The owners of the assets that break are told by people, after the change is approved. The agent tells no one.
+  - The agent changes no table, dashboard or model.
+
+# Saving a schema change impact report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_schema_impact_report, waits_for_approval: false}
